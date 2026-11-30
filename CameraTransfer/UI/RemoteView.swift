@@ -268,11 +268,11 @@ enum RemoteHelp {
     static func howToConnect(_ camera: RemoteCameraID) -> String {
         switch camera {
         case .sony:
-            return "Sony: on the camera turn on MENU > Network > Bluetooth > Bluetooth Function and Bluetooth Rmt Ctrl, then tap Connect and accept pairing. Live view and settings also need the camera's Wi-Fi (see the log)."
+            return "A7CR (Bluetooth): MENU > Network > Bluetooth > Bluetooth Function On, Bluetooth Rmt Ctrl On, then Pairing. Tap Connect and accept the pairing request on the iPhone and the camera. Live view and settings are not available for the Sony yet."
         case .olympus:
-            return "OM-3: start the camera's smartphone Wi-Fi connection and join it in Settings > Wi-Fi, then tap Connect."
+            return "OM-3: start the camera's smartphone Wi-Fi connection, join its network in Settings > Wi-Fi, then tap Connect. The camera switches to shooting mode; Disconnect switches it back for transfers. Not yet confirmed on the OM-3."
         case .ricoh:
-            return "GR IV: join the camera's Wi-Fi (the GR IV tab can wake it over Bluetooth), then tap Connect."
+            return "GR IV: join the camera's Wi-Fi first (the GR IV tab can wake it over Bluetooth), then tap Connect. Aperture and shutter follow the camera's mode dial. Video and touch focus are experimental."
         }
     }
 
