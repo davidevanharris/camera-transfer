@@ -5,7 +5,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Camera Transfer connects to your camera over its Wi-Fi network to copy photos, and runs a small FTP server so your Sony camera can send photos to this iPhone.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Camera Transfer uses Bluetooth only to switch on your Ricoh GR IV's Wi-Fi and to notice when the camera is turned on.</string>
+	<string>Camera Transfer uses Bluetooth to switch on your Ricoh GR IV's Wi-Fi, to notice when the camera is turned on, and to work as a remote shutter for your Sony camera.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
