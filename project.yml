@@ -5,6 +5,7 @@ options:
   bundleIdPrefix: com.example
   deploymentTarget:
     iOS: "17.0"
+    watchOS: "10.0"
   createIntermediateGroups: true
 settings:
   base:
@@ -22,6 +23,9 @@ targets:
         excludes:
           - Info.plist
           - CameraTransfer.entitlements
+      - path: Shared
+    dependencies:
+      - target: CameraTransferWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.davidharris.CameraTransfer
@@ -40,6 +44,23 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+  CameraTransferWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: CameraTransferWatch
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidharris.CameraTransfer.watchkitapp
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Camera Remote
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.davidharris.CameraTransfer
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
   CameraTransferTests:
     type: bundle.unit-test
     platform: iOS

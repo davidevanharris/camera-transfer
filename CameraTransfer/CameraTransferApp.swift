@@ -6,6 +6,8 @@ struct CameraTransferApp: App {
         AppDefaults.registerAndPrepare()
         AutoTransferSettings.register()
         _ = PhoneBatteryMonitor.shared
+        // Lets the Apple Watch app send remote-control commands through this iPhone.
+        WatchRelay.shared.activate()
         // Recreate the Bluetooth central at launch only if a Ricoh was paired before, so that
         // CoreBluetooth state restoration works and new users are not asked for Bluetooth up front.
         if RicohBLE.shared.rememberedID != nil {

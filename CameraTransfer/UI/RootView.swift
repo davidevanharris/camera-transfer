@@ -27,6 +27,11 @@ struct RootView: View {
             .tabItem { Label("OM-3", systemImage: "camera.aperture") }
 
             NavigationStack {
+                RemoteView(session: RemoteSession.shared)
+            }
+            .tabItem { Label("Remote", systemImage: "camera.shutter.button") }
+
+            NavigationStack {
                 LibraryView(model: libraryModel, refreshToken: ftpController.lastReceivedAt)
             }
             .tabItem { Label("Library", systemImage: "photo.stack") }
