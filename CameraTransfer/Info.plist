@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Camera Transfer connects to your camera over its Wi-Fi network to copy photos, and runs a small FTP server so your Sony camera can send photos to this iPhone.</string>
+	<string>Camera Transfer connects to your camera over its Wi-Fi network to copy photos, and runs a small FTP server so your Sony camera can send photos to this device.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Camera Transfer uses Bluetooth only to switch on your Ricoh GR IV's Wi-Fi and to notice when the camera is turned on.</string>
 	<key>UIBackgroundModes</key>
@@ -21,6 +21,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

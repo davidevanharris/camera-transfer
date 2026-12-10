@@ -3,3 +3,8 @@ xcuserdata/
 DerivedData/
 __pycache__/
 build.log
+build/
+fastlane/report.xml
+fastlane/README.md
+*.ipa
+*.dSYM.zip
