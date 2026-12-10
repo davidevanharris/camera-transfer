@@ -8,7 +8,7 @@ require "base64"
 default_platform(:ios)
 
 BUNDLE_ID = "com.davidharris.CameraTransfer"
-APP_NAME  = "Camera Transfer"
+APP_NAME  = "Multi-Camera Transfer"
 
 platform :ios do
   def asc_key
