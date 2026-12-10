@@ -44,6 +44,33 @@ platform :ios do
     end
   end
 
+  desc "Show TestFlight build processing state and tester groups"
+  lane :status do
+    asc_key
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+      key_id: ENV.fetch("ASC_KEY_ID").strip,
+      issuer_id: ENV.fetch("ASC_ISSUER_ID").strip,
+      key: ENV.fetch("ASC_KEY_P8")
+    )
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("No app record") unless app
+    UI.message("STATUS app: #{app.name}")
+    builds = Spaceship::ConnectAPI::Build.all(app_id: app.id, includes: "preReleaseVersion,buildBetaDetail,betaGroups", limit: 10)
+    UI.message("STATUS builds: #{builds.count}")
+    builds.each do |b|
+      d = b.build_beta_detail
+      groups = (b.beta_groups || []).map(&:name).join(",") rescue ""
+      UI.message("STATUS build #{b.app_version} (#{b.version}) processing=#{b.processing_state} expired=#{b.expired} internal=#{d&.internal_build_state} external=#{d&.external_build_state} encryption=#{b.uses_non_exempt_encryption.inspect} groups=[#{groups}]")
+    end
+    groups = app.get_beta_groups
+    UI.message("STATUS groups: #{groups.count}")
+    groups.each do |g|
+      testers = g.beta_testers rescue []
+      n = begin; Spaceship::ConnectAPI::BetaTester.all(filter: { betaGroups: g.id }).count; rescue => e; "? (#{e.class})"; end
+      UI.message("STATUS group '#{g.name}' internal=#{g.is_internal_group} allBuilds=#{g.has_access_to_all_builds.inspect} testers=#{n}")
+    end
+  end
+
   desc "Sign, build and upload to TestFlight"
   lane :beta do
     setup_ci

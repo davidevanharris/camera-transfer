@@ -5,7 +5,7 @@ on:
       lane:
         description: "register = set up the bundle ID; beta = build and upload to TestFlight"
         type: choice
-        options: [beta, register]
+        options: [beta, register, status]
         default: beta
 permissions:
   contents: write
