@@ -1,0 +1,79 @@
+# Builds Camera Transfer on a GitHub macOS runner and uploads it to TestFlight.
+# Needs these environment variables (GitHub Actions secrets):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8  - App Store Connect API key
+#   MATCH_PASSWORD                          - passphrase that encrypts the signing files
+#   GITHUB_TOKEN                            - provided by Actions (needs contents: write)
+require "base64"
+
+default_platform(:ios)
+
+BUNDLE_ID = "com.davidharris.CameraTransfer"
+APP_NAME  = "Camera Transfer"
+
+platform :ios do
+  def asc_key
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID").strip,
+      issuer_id: ENV.fetch("ASC_ISSUER_ID").strip,
+      key_content: ENV.fetch("ASC_KEY_P8"),
+      is_key_content_base64: false,
+      in_house: false
+    )
+  end
+
+  desc "Register the bundle identifier in the developer account if it is missing"
+  lane :register do
+    asc_key
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+      key_id: ENV.fetch("ASC_KEY_ID").strip,
+      issuer_id: ENV.fetch("ASC_ISSUER_ID").strip,
+      key: ENV.fetch("ASC_KEY_P8")
+    )
+    existing = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
+    if existing
+      UI.success("Bundle ID #{BUNDLE_ID} is already registered")
+    else
+      Spaceship::ConnectAPI::BundleId.create(name: APP_NAME, platform: "IOS", identifier: BUNDLE_ID)
+      UI.success("Registered bundle ID #{BUNDLE_ID}")
+    end
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    if app
+      UI.success("App record exists in App Store Connect: #{app.name}")
+    else
+      UI.important("NO APP RECORD YET: create the app in App Store Connect (My Apps > + > New App) with bundle ID #{BUNDLE_ID}")
+    end
+  end
+
+  desc "Sign, build and upload to TestFlight"
+  lane :beta do
+    setup_ci
+    api_key = asc_key
+    repo = ENV.fetch("GITHUB_REPOSITORY")
+    match(
+      type: "appstore",
+      app_identifier: BUNDLE_ID,
+      api_key: api_key,
+      readonly: false,
+      storage_mode: "git",
+      git_url: "https://github.com/#{repo}.git",
+      git_branch: "certificates",
+      git_basic_authorization: Base64.strict_encode64("x-access-token:#{ENV.fetch('GITHUB_TOKEN')}")
+    )
+    profile = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_profile-name")
+    team    = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_team-id")
+    build   = ENV.fetch("GITHUB_RUN_NUMBER", "1")
+    build_app(
+      project: "CameraTransfer.xcodeproj",
+      scheme: "CameraTransfer",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "build",
+      xcargs: "CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=#{team} " \
+              "PROVISIONING_PROFILE_SPECIFIER='#{profile}' " \
+              "CODE_SIGN_IDENTITY='Apple Distribution' " \
+              "CURRENT_PROJECT_VERSION=#{build}",
+      export_options: { provisioningProfiles: { BUNDLE_ID => profile } }
+    )
+    upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+  end
+end
