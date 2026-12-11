@@ -12,6 +12,8 @@ There are no analytics, no accounts and no third-party code. The app makes no ne
 
 Optional **auto-transfer modes** send the full-size JPEG of each new shot straight to Photos (add-only) while both batteries are healthy (see below).
 
+Optional **RAW catch-up** (Library tab) pairs the RAW files that turn up later (from a card reader, a folder or the camera) with the field JPEGs already in Photos. It is the only feature that ever asks for more than add-only access, and only if you turn on **RAW pairing** (see below).
+
 ---
 
 ## Build and run
@@ -130,12 +132,36 @@ Thresholds are strictly "above": at exactly 75% Default pauses. A phone that is 
 - Tap a file for a QuickLook preview. Long-press for **Share**, **Save to Photos (add-only)** and **Delete**.
 - Tap **Select** to share, save or delete several files at once. If you save a JPEG and a RAW with the same name together, Photos stores them as a single RAW+JPEG item.
 
+### RAW catch-up and pairing
+
+In the field, auto-transfer puts the JPEG of each shot into Photos straight away. Days later the RAWs (ORF/ORI from the OM-3, DNG from the GR IV, ARW from the Sony) become available. iOS has **no API to attach a RAW to an existing Photos item**, so RAW catch-up creates a **new** RAW+JPEG item, copies over what it can from the field JPEG (favorite, hidden, location, date) and then deletes the field JPEG.
+
+Open it from the top of the **Library** tab:
+
+1. **RAW pairing** (also in Settings) is **off by default**. Turning it on asks iOS for Photos access. Choose **Limit Access...**, select **no photos** and tap Done: iOS then lets the app see only the photos it added itself, and nothing else. If access is refused, the switch turns itself off and the rest of the app keeps working with add-only access exactly as before.
+2. **Choose a source**: **Choose card or folder...** opens the Files folder picker (pick the SD card in a card reader, or its DCIM folder; subfolders are searched). The folder is remembered for **Scan again**. Or use a **connected** GR IV / OM-3 (connect in its tab first); the app lists the RAWs on the camera and downloads only the ones it needs. The Sony sends files by FTP, so use a card reader for ARW files.
+3. The app shows a **plan** before doing anything: how many RAWs will be paired, skipped because the JPEG was edited, added as new items, are already paired, or are ambiguous, each with an expandable list of file names.
+4. **Run**. For each RAW matched to an untouched field JPEG, one new item is created with the JPEG (the sibling JPEG from the card/camera, or else the original exported from Photos) as the main photo and the RAW as its alternate. When all are created, iOS asks **once** to delete the replaced field JPEGs. Deleted items stay in Photos' **Recently Deleted** album for about 30 days. If you decline, nothing is lost: both versions stay in Photos, and **Remove replaced JPEGs** offers the deletion again later without creating duplicates.
+
+How matching works: the file name without extension (e.g. `P1010001`) **and** the capture time (EXIF DateTimeOriginal, within 3 seconds) must agree, because camera file numbers wrap around after 9999. When a capture time is not known precisely (file date, camera listing), the same calendar day is required instead; when it is not known at all, the name alone decides. Several possible matches are left alone ("ambiguous").
+
+Rules:
+
+- **Edited photos are never replaced.** If you edited a field JPEG in Photos, its RAW is copied to **Files > Multi-Camera Transfer > RAW Originals/<Camera>/** instead.
+- Only photos the app added itself (recorded in a small file in the app's Application Support folder) are ever replaced or deleted, and a field JPEG is deleted only after its replacement was created successfully.
+- With RAW pairing **off** (or Photos access removed), matched RAWs are copied to **RAW Originals** and Photos is not changed. RAWs with no field JPEG are added as new items (add-only is enough for that) unless **Also import RAWs that have no field JPEG** is off.
+- Photos added before RAW pairing was turned on were added with add-only access and may not be visible to the app; their RAWs are stored in RAW Originals.
+- The OM-3 can write both ORF and ORI for one shot; Photos keeps one RAW per item, so the ORF is paired and the ORI is stored in RAW Originals.
+
+Limits: edits, captions, keywords and album membership are **not** carried over (iOS 26 offers no API for captions/keywords; a code comment marks where to add them with the iOS 27 SDK). Photos in shared albums are not detected, and anything already shared keeps pointing at the old JPEG. **None of this has been tried on a real device yet**; see "Status and known unknowns".
+
 ### Settings
 
 - Camera addresses, FTP port, user name and password.
 - "After download, also add to Photos (add-only)".
 - Auto-transfer mode, "Allow when camera battery is unknown" and "Keep a copy in the app folder".
 - "Forget download history", so that every file shows as *new* again.
+- RAW pairing and "Also import RAWs that have no field JPEG".
 - A Privacy section explaining what the app can and cannot access.
 
 ---
@@ -175,6 +201,7 @@ Please read this before relying on the app.
 - **Sony FTP is the documented route**, but the app's FTP server has not been tested with the real camera.
 - **Hands-off background operation is limited by iOS:** see "Background limits" above. The Bluetooth background mode only helps notice the Ricoh being switched on, not keep transfers running.
 - **Automatic Wi-Fi joining** needs the Hotspot Configuration entitlement, which may not be available with a free Apple ID (see above).
+- **RAW catch-up is untested on a device.** Assumptions that only a device can confirm: that "Limit Access" with no photos selected is accepted and leaves the app's own additions visible to it; that photos the app adds while it has Limited access stay in its selection (so a photo it cannot find is treated as deleted by you and its RAW is added as a new item); that photos added earlier with add-only access are invisible to it; that `hasAdjustments` reliably flags edited photos; that the delete confirmation appears once for the whole batch and that declining it is reported as an error; and that the GR IV / OM-3 serve RAW files over Wi-Fi like JPEGs.
 - RAW support in Photos depends on iOS. A very new body's ARW/ORF may not preview in Photos until Apple adds support. The files are still saved in Files.
 
 ## Troubleshooting
@@ -207,7 +234,8 @@ CameraTransfer/
   Core/                       Models, camera clients, parsers, Ricoh Bluetooth, Wi-Fi joining,
                               transfer policy + auto-transfer, FTP server, storage, Photos export
   UI/                         SwiftUI views and view models
-CameraTransferTests/          XCTest: parsers, FTP session, transfer policy, BLE decoding, file kinds, storage
+CameraTransferTests/          XCTest: parsers, FTP session, transfer policy, BLE decoding, file kinds, storage,
+                              RAW matching/planning/scanning, photo link store
 tools/mock_cameras.py         Fake Ricoh + OM System HTTP cameras
 tools/ftp_push_test.py        Fake Sony FTP client
 ```

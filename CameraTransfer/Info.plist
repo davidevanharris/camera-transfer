@@ -11,7 +11,11 @@
 		<string>bluetooth-central</string>
 	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Camera Transfer can add transferred photos and videos to your library when you ask it to, or automatically in an auto-transfer mode. It cannot see your existing photos.</string>
+	<string>Camera Transfer can add transferred photos and videos to your library when you ask it to, or automatically in an auto-transfer mode. With add-only access it cannot see your existing photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Only used if you turn on RAW pairing, to replace field JPEGs this app added with RAW+JPEG versions. Choose Limited Access and select no photos: the app then sees only the photos it added itself.</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

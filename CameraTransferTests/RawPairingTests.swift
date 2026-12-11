@@ -1,0 +1,330 @@
+import XCTest
+@testable import CameraTransfer
+
+final class RawPairingTests: XCTestCase {
+
+    // MARK: Helpers
+
+    /// 2026-03-05 14:22:01 (camera clock, stored as UTC) plus `offset` seconds.
+    private func time(day: Int = 5, month: Int = 3, offset: TimeInterval = 0, approximate: Bool = false) -> CaptureTime {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = month
+        components.day = day
+        components.hour = 14
+        components.minute = 22
+        components.second = 1
+        let date = RawPairing.utcCalendar.date(from: components)!.addingTimeInterval(offset)
+        return CaptureTime(date: date, isApproximate: approximate)
+    }
+
+    private func link(_ filename: String, _ captureTime: CaptureTime?, id: String? = nil,
+                      state: PhotoLinkState = .jpegOnly, asset: String? = nil) -> PhotoLink {
+        PhotoLink(id: id ?? UUID().uuidString,
+                  localIdentifier: asset ?? "asset-\(filename)-\(UUID().uuidString)",
+                  camera: .olympus,
+                  originalFilename: filename,
+                  captureTime: captureTime,
+                  state: state,
+                  createdWithReadWrite: true)
+    }
+
+    private func raw(_ filename: String, _ captureTime: CaptureTime?, sibling: String? = nil, folder: String = "/card/DCIM/100OMSYS") -> RawCandidate {
+        let url = URL(fileURLWithPath: folder).appendingPathComponent(filename)
+        return RawCandidate(id: url.path,
+                            source: .file(url),
+                            sibling: sibling.map { RawSourceRef.file(URL(fileURLWithPath: folder).appendingPathComponent($0)) },
+                            captureTime: captureTime,
+                            camera: RawPairing.camera(forRAWFilename: filename),
+                            size: 1000)
+    }
+
+    private func pairMode(importUnmatched: Bool = true) -> RawPairingOptions {
+        RawPairingOptions(mode: .pairInPhotos, importUnmatched: importUnmatched)
+    }
+
+    private func available(_ links: [PhotoLink]) -> [String: TrackedAssetStatus] {
+        Dictionary(uniqueKeysWithValues: links.map { ($0.localIdentifier, TrackedAssetStatus.available) })
+    }
+
+    // MARK: Stems and classification
+
+    func testStemNormalisation() {
+        XCTAssertEqual(RawPairing.stem(of: "p1010001.orf"), "P1010001")
+        XCTAssertEqual(RawPairing.stem(of: "/DCIM/100OMSYS/P1010001.ORF"), "P1010001")
+        XCTAssertEqual(RawPairing.stem(of: "R0000001.JPG"), "R0000001")
+        XCTAssertEqual(RawPairing.stem(of: "DSC00001.ARW"), "DSC00001")
+        XCTAssertEqual(RawPairing.stem(of: "my.photo.dng"), "MY.PHOTO")
+        XCTAssertEqual(RawPairing.stem(of: " dsc00002.hif"), "DSC00002")
+        XCTAssertEqual(RawPairing.stem(of: "README"), "README")
+        XCTAssertEqual(RawPairing.stem(of: "P1010001.ORF"), RawPairing.stem(of: "p1010001.jpg"))
+    }
+
+    func testFileRoleClassification() {
+        for name in ["P1.ORF", "p1.ori", "R1.DNG", "DSC1.arw", "X.RAF", "Y.cr3", "Z.NEF", "W.rw2"] {
+            XCTAssertEqual(RawPairing.role(of: name), .raw, name)
+            XCTAssertEqual(FileKind.classify(filename: name), .raw, name)
+        }
+        for name in ["P1.JPG", "p1.jpeg", "DSC1.HIF", "img.heic"] {
+            XCTAssertEqual(RawPairing.role(of: name), .jpeg, name)
+        }
+        for name in ["C0001.MP4", "R1.MOV", "notes.txt", "README", "x.xmp"] {
+            XCTAssertEqual(RawPairing.role(of: name), .other, name)
+        }
+        XCTAssertEqual(RawPairing.camera(forRAWFilename: "P1.ORI"), .olympus)
+        XCTAssertEqual(RawPairing.camera(forRAWFilename: "R1.dng"), .ricoh)
+        XCTAssertEqual(RawPairing.camera(forRAWFilename: "D1.ARW"), .sony)
+        XCTAssertNil(RawPairing.camera(forRAWFilename: "X.NEF"))
+    }
+
+    // MARK: Capture times
+
+    func testEXIFDateParsingIsNaiveUTC() {
+        let date = CaptureTimeReader.parseEXIF("2026:03:05 14:22:01")
+        XCTAssertEqual(date, time().date)
+        XCTAssertEqual(CaptureTimeReader.parseEXIF("2026:03:05 14:22:01\0"), time().date)
+        XCTAssertNil(CaptureTimeReader.parseEXIF("    :  :     :  :  "))
+        XCTAssertNil(CaptureTimeReader.parseEXIF("garbage"))
+    }
+
+    func testCameraClockConversion() {
+        let zone = TimeZone(secondsFromGMT: 3600)!
+        let instant = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertEqual(CaptureTimeReader.cameraClock(fromLocal: instant, timeZone: zone), instant.addingTimeInterval(3600))
+    }
+
+    func testTimeTolerance() {
+        XCTAssertTrue(RawPairing.timesMatch(time(), time(offset: 3)))
+        XCTAssertTrue(RawPairing.timesMatch(time(offset: -3), time()))
+        XCTAssertFalse(RawPairing.timesMatch(time(), time(offset: 4)))
+        XCTAssertTrue(RawPairing.timesMatch(time(), time(offset: 10), tolerance: 10))
+        // Unknown on either side: stem alone decides.
+        XCTAssertTrue(RawPairing.timesMatch(nil, time()))
+        XCTAssertTrue(RawPairing.timesMatch(time(), nil))
+        // Approximate: same calendar day.
+        XCTAssertTrue(RawPairing.timesMatch(time(offset: 3600, approximate: true), time()))
+        XCTAssertFalse(RawPairing.timesMatch(time(day: 6, approximate: true), time()))
+    }
+
+    // MARK: Matching
+
+    func testMatchWithinToleranceSwaps() {
+        let field = link("P1010001.JPG", time())
+        let plan = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 2))],
+                                          links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(plan.entries.first?.action, .swap(field))
+    }
+
+    func testOutsideToleranceIsNotMatched() {
+        let field = link("P1010001.JPG", time())
+        let plan = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 30))],
+                                          links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(plan.entries.first?.action, .importNew(missing: nil))
+    }
+
+    func testWrapAroundSameStemDifferentDayPicksTheRightPhoto() {
+        // The counter wrapped at 9999: two different shots called P1010001.
+        let january = link("P1010001.JPG", time(day: 1, month: 1))
+        let march = link("P1010001.JPG", time())
+        let plan = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 1))],
+                                          links: [january, march],
+                                          status: available([january, march]), options: pairMode())
+        XCTAssertEqual(plan.entries.first?.action, .swap(march))
+    }
+
+    func testWrapAroundWithoutMatchingDayIsNew() {
+        let january = link("P1010001.JPG", time(day: 1, month: 1))
+        let plan = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time())],
+                                          links: [january], status: available([january]), options: pairMode())
+        XCTAssertEqual(plan.entries.first?.action, .importNew(missing: nil))
+    }
+
+    func testApproximateTimeNeedsSameDay() {
+        let field = link("P1010001.JPG", time())
+        let sameDay = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 5000, approximate: true))],
+                                             links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(sameDay.entries.first?.action, .swap(field))
+        let otherDay = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(day: 9, approximate: true))],
+                                              links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(otherDay.entries.first?.action, .importNew(missing: nil))
+    }
+
+    func testUnknownTimeFallsBackToStem() {
+        let field = link("R0000042.JPG", nil)
+        let plan = RawPairingPlanner.plan(raws: [raw("R0000042.DNG", time())],
+                                          links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(plan.entries.first?.action, .swap(field))
+    }
+
+    // MARK: Plan entry kinds
+
+    func testPlanKinds() {
+        let swapLink = link("A.JPG", time())
+        let editedLink = link("B.JPG", time())
+        let pairedLink = link("C.JPG", time(), state: .paired)
+        let dup1 = link("D.JPG", time())
+        let dup2 = link("D.JPG", time(offset: 1))
+        let missingLink = link("E.JPG", time())
+        let hiddenLink = link("F.JPG", time())
+        let links = [swapLink, editedLink, pairedLink, dup1, dup2, missingLink, hiddenLink]
+        let status: [String: TrackedAssetStatus] = [
+            swapLink.localIdentifier: .available,
+            editedLink.localIdentifier: .edited,
+            pairedLink.localIdentifier: .available,
+            dup1.localIdentifier: .available,
+            dup2.localIdentifier: .available,
+            missingLink.localIdentifier: .missing
+            // hiddenLink: not in the map -> not fetchable
+        ]
+        let raws = ["A", "B", "C", "D", "E", "F", "G"].map { raw("\($0).ORF", time()) }
+        let plan = RawPairingPlanner.plan(raws: raws, links: links, status: status, options: pairMode())
+        let actions = plan.entries.map(\.action)
+        XCTAssertEqual(actions[0], .swap(swapLink))
+        XCTAssertEqual(actions[1], .skipEdited(editedLink))
+        XCTAssertEqual(actions[2], .alreadyPaired(pairedLink))
+        XCTAssertEqual(actions[3].kind, .ambiguous)
+        XCTAssertEqual(actions[4], .importNew(missing: missingLink))
+        XCTAssertEqual(actions[5].kind, .storeInApp)
+        XCTAssertEqual(actions[5].link, hiddenLink)
+        XCTAssertEqual(actions[6], .importNew(missing: nil))
+        XCTAssertEqual(plan.count(of: .swap), 1)
+        XCTAssertEqual(plan.count(of: .importNew), 2)
+        XCTAssertEqual(plan.actionableCount, 5)
+
+        let noImport = RawPairingPlanner.plan(raws: raws, links: links, status: status, options: pairMode(importUnmatched: false))
+        XCTAssertEqual(noImport.entries[6].action, .notImported(missing: nil))
+        XCTAssertEqual(noImport.entries[4].action, .notImported(missing: missingLink))
+    }
+
+    func testStoreInAppModeNeverSwaps() {
+        let field = link("A.JPG", time())
+        let stored = link("B.JPG", time(), state: .rawStoredSeparately)
+        let options = RawPairingOptions(mode: .storeInApp, importUnmatched: true)
+        let plan = RawPairingPlanner.plan(raws: [raw("A.ORF", time()), raw("B.ORF", time()), raw("C.ORF", time())],
+                                          links: [field, stored], status: available([field, stored]), options: options)
+        XCTAssertEqual(plan.entries[0].action.kind, .storeInApp)
+        XCTAssertEqual(plan.entries[0].action.link, field)
+        XCTAssertEqual(plan.entries[1].action, .alreadyPaired(stored))
+        // Adding a brand-new item only needs add-only access.
+        XCTAssertEqual(plan.entries[2].action, .importNew(missing: nil))
+    }
+
+    func testEditedLinkThatWasRevertedIsSwapped() {
+        let field = link("A.JPG", time(), state: .skippedEdited)
+        let plan = RawPairingPlanner.plan(raws: [raw("A.ORF", time())], links: [field],
+                                          status: available([field]), options: pairMode())
+        XCTAssertEqual(plan.entries[0].action, .swap(field))
+    }
+
+    func testORFPreferredOverORIForTheSamePhoto() {
+        let field = link("P5.JPG", time())
+        let plan = RawPairingPlanner.plan(raws: [raw("P5.ORI", time()), raw("P5.ORF", time())],
+                                          links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(plan.entries[1].action, .swap(field))
+        XCTAssertEqual(plan.entries[0].action.kind, .storeInApp)
+    }
+
+    func testDuplicateRAWForOnePhotoIsAmbiguous() {
+        let field = link("P6.JPG", time())
+        let plan = RawPairingPlanner.plan(raws: [raw("P6.ORF", time(), folder: "/a"), raw("P6.ORF", time(), folder: "/b")],
+                                          links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(plan.entries.filter { $0.action == .swap(field) }.count, 1)
+        XCTAssertEqual(plan.count(of: .ambiguous), 1)
+    }
+
+    func testUnmatchedDuplicatesImportedOnce() {
+        let plan = RawPairingPlanner.plan(raws: [raw("N1.DNG", time(), folder: "/a"), raw("N1.DNG", time(), sibling: "N1.JPG", folder: "/b")],
+                                          links: [], status: [:], options: pairMode())
+        XCTAssertEqual(plan.count(of: .importNew), 1)
+        // The copy with a sibling JPEG is preferred.
+        XCTAssertEqual(plan.entries[1].action, .importNew(missing: nil))
+        XCTAssertEqual(plan.count(of: .ambiguous), 1)
+    }
+
+    // MARK: Scanning
+
+    func testRecursiveScanFindsRAWsAndSiblings() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("scan-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let files = [
+            "DCIM/100OMSYS/P1.ORF", "DCIM/100OMSYS/P1.JPG",
+            "DCIM/100OMSYS/P2.ORF", "DCIM/100OMSYS/P2.ORI",
+            "DCIM/101RICOH/R1.DNG", "DCIM/101RICOH/R1.hif", "DCIM/101RICOH/R1.jpg",
+            "DCIM/102MSDCF/deep/D1.arw",
+            "DCIM/100OMSYS/.hidden.ORF", "DCIM/notes.txt", "MISC/V1.MOV",
+            "Other/P1.JPG"
+        ]
+        for path in files {
+            let url = root.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: url)
+        }
+        var reported = 0
+        let result = try RawFolderScanner.scan(root: root, readTime: { _ in nil }, progress: { reported = $0 })
+        let names = result.raws.map(\.filename).sorted()
+        XCTAssertEqual(names, ["D1.arw", "P1.ORF", "P2.ORF", "P2.ORI", "R1.DNG"])
+        XCTAssertEqual(result.jpegCount, 4)
+        XCTAssertEqual(reported, result.scannedFiles)
+        let byName = Dictionary(uniqueKeysWithValues: result.raws.map { ($0.filename, $0) })
+        XCTAssertEqual(byName["P1.ORF"]?.sibling?.filename, "P1.JPG")
+        XCTAssertNil(byName["P2.ORF"]?.sibling)
+        XCTAssertEqual(byName["R1.DNG"]?.sibling?.filename, "R1.jpg", "JPEG preferred over HEIF")
+        XCTAssertEqual(byName["R1.DNG"]?.camera, .ricoh)
+        XCTAssertEqual(byName["P1.ORF"]?.stem, "P1")
+        XCTAssertEqual(byName["P1.ORF"]?.size, 1)
+        if case .file(let url)? = byName["P1.ORF"]?.sibling {
+            XCTAssertEqual(url.deletingLastPathComponent().lastPathComponent, "100OMSYS", "sibling must be in the same folder")
+        } else {
+            XCTFail("sibling should be a file")
+        }
+    }
+
+    func testScanReadsFileDateAsApproximate() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("scan-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data("not an image".utf8).write(to: root.appendingPathComponent("X1.DNG"))
+        let result = try RawFolderScanner.scan(root: root)
+        XCTAssertEqual(result.raws.count, 1)
+        XCTAssertEqual(result.raws.first?.captureTime?.isApproximate, true)
+    }
+
+    func testScanCanBeCancelled() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("scan-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: root.appendingPathComponent("X1.DNG"))
+        XCTAssertThrowsError(try RawFolderScanner.scan(root: root, readTime: { _ in nil }, isCancelled: { true }))
+    }
+
+    func testCameraListingCandidates() {
+        let photos = [
+            RemotePhoto(folder: "100RICOH", filename: "R0000001.JPG", date: Date(timeIntervalSince1970: 1_000_000), storage: "sd1"),
+            RemotePhoto(folder: "100RICOH", filename: "R0000001.DNG", date: Date(timeIntervalSince1970: 1_000_000), storage: "sd1"),
+            RemotePhoto(folder: "100RICOH", filename: "R0000001.DNG", storage: "in"),
+            RemotePhoto(folder: "100RICOH", filename: "R0000002.MOV", storage: "sd1")
+        ]
+        let candidates = RawFolderScanner.candidates(fromCameraListing: photos, camera: .ricoh)
+        XCTAssertEqual(candidates.count, 2)
+        let sd = candidates.first { $0.id.contains("sd1") }
+        XCTAssertEqual(sd?.sibling?.filename, "R0000001.JPG")
+        XCTAssertEqual(sd?.captureTime?.isApproximate, true)
+        let internal = candidates.first { $0.id.contains("in/") }
+        XCTAssertNil(internal?.sibling, "siblings must come from the same storage")
+        XCTAssertNil(internal?.captureTime)
+    }
+}
+
+extension RawPairingTests {
+    func testMissingRecordsAreNotMatchedAgain() {
+        let gone = PhotoLink(localIdentifier: "gone", camera: .olympus, originalFilename: "P7.JPG",
+                             captureTime: nil, state: .missing, createdWithReadWrite: true)
+        let readded = PhotoLink(localIdentifier: "new", camera: .olympus, originalFilename: "P7.JPG",
+                                captureTime: nil, state: .paired, createdWithReadWrite: true)
+        let candidate = RawCandidate(id: "/c/P7.ORF", source: .file(URL(fileURLWithPath: "/c/P7.ORF")), sibling: nil,
+                                     captureTime: nil, camera: .olympus, size: nil)
+        let plan = RawPairingPlanner.plan(raws: [candidate], links: [gone, readded], status: [:],
+                                          options: RawPairingOptions(mode: .pairInPhotos))
+        XCTAssertEqual(plan.entries.first?.action, .alreadyPaired(readded))
+    }
+}

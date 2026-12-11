@@ -8,7 +8,7 @@ enum FileKind: String, Codable, Sendable, CaseIterable {
     case other
 
     static let jpegExtensions: Set<String> = ["jpg", "jpeg"]
-    static let rawExtensions: Set<String> = ["dng", "arw", "orf", "ori"]
+    static let rawExtensions: Set<String> = ["dng", "arw", "orf", "ori", "raf", "cr3", "nef", "rw2"]
     static let videoExtensions: Set<String> = ["mov", "mp4"]
 
     static func classify(filename: String) -> FileKind {

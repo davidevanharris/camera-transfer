@@ -267,7 +267,7 @@ final class AutoTransferCoordinator {
         host?.autoTransferDidSave(photo)
 
         do {
-            let result = try await PhotoExporter.export([destination])
+            let result = try await PhotoExporter.export([destination], camera: camera)
             if result.added > 0 && result.failures.isEmpty {
                 transferredCount += 1
                 if !AutoTransferSettings.keepCopy() {
