@@ -10,8 +10,12 @@ enum PhotoLinkState: String, Codable, Sendable, CaseIterable {
     case skippedEdited
     /// RAW pairing was off (or the photo was not visible to the app); the RAW is in "RAW Originals".
     case rawStoredSeparately
-    /// The photo is no longer in Photos.
+    /// Legacy (first TestFlight build): the photo was gone from Photos and its RAW was imported as a
+    /// new item. Not matched again.
     case missing
+    /// The user deleted the field JPEG from Photos, which means "I don't want this shot": its RAW is
+    /// never imported or stored, now or in later runs.
+    case deletedByUser
 
     init(from decoder: Decoder) throws {
         let value = try decoder.singleValueContainer().decode(String.self)
@@ -32,8 +36,9 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
     var captureTime: CaptureTime?
     var addedAt: Date
     var state: PhotoLinkState
-    /// The asset was created while the app had read-write (limited or full) Photos access, so the app
-    /// should be able to fetch it later. Assets created with add-only access may be invisible to it.
+    /// The asset was created while the app had read-write Photos access, so it is in the app's limited
+    /// selection and the app can fetch it later; if it cannot, the user deleted it. Assets created with
+    /// add-only access may simply be invisible to the app, so for them "not found" proves nothing.
     var createdWithReadWrite: Bool
     var rawFilename: String?
     /// Field-JPEG assets that this record's asset replaced and that are still in Photos (the user has

@@ -300,15 +300,15 @@ enum RawPairingMode: String, Sendable {
     case storeInApp
 }
 
-/// What PhotoKit says about a tracked asset (looked up just before planning).
+/// What PhotoKit says about a tracked asset (looked up just before planning, with Limited access).
+/// A link absent from the status map counts as `.notFound`.
 enum TrackedAssetStatus: Equatable, Sendable {
     case available
     /// The user edited it in Photos (`hasAdjustments`): never replace it.
     case edited
-    /// It is gone from Photos (deleted by the user).
-    case missing
-    /// The app cannot see it (for example added with add-only access before RAW pairing was on).
-    case notFetchable
+    /// The app cannot fetch it. The planner decides what that means from `PhotoLink.createdWithReadWrite`:
+    /// created with read-write access -> the user deleted it; created add-only -> merely invisible.
+    case notFound
 }
 
 struct RawPairingOptions: Sendable, Equatable {
@@ -323,9 +323,8 @@ enum RawPlanAction: Equatable, Sendable {
     case swap(PhotoLink)
     /// The field JPEG was edited: keep it, store the RAW in the app.
     case skipEdited(PhotoLink)
-    /// No field JPEG: add the RAW (with its sibling JPEG if any) as a new item. `missing` is the tracked
-    /// photo that was deleted from Photos, if that is why there is no field JPEG.
-    case importNew(missing: PhotoLink?)
+    /// No field JPEG was ever tracked: add the RAW (with its sibling JPEG if any) as a new item.
+    case importNew
     /// Already handled by an earlier run.
     case alreadyPaired(PhotoLink)
     /// Several tracked photos (or RAW files) fit; nothing is done.
@@ -333,7 +332,10 @@ enum RawPlanAction: Equatable, Sendable {
     /// Copy the RAW into the app's "RAW Originals" folder.
     case storeInApp(PhotoLink?, String)
     /// No field JPEG and "Also import RAWs that have no field JPEG" is off.
-    case notImported(missing: PhotoLink?)
+    case notImported
+    /// The user deleted the field JPEG from Photos: the shot is unwanted, its RAW is not imported or
+    /// stored. Overrides "Also import RAWs that have no field JPEG".
+    case skipDeletedByUser(PhotoLink)
 
     var kind: RawPlanKind {
         switch self {
@@ -344,21 +346,21 @@ enum RawPlanAction: Equatable, Sendable {
         case .unmatchedAmbiguous: return .ambiguous
         case .storeInApp: return .storeInApp
         case .notImported: return .notImported
+        case .skipDeletedByUser: return .deletedByUser
         }
     }
 
     var link: PhotoLink? {
         switch self {
-        case .swap(let link), .skipEdited(let link), .alreadyPaired(let link): return link
-        case .importNew(let link), .notImported(let link): return link
+        case .swap(let link), .skipEdited(let link), .alreadyPaired(let link), .skipDeletedByUser(let link): return link
         case .storeInApp(let link, _): return link
-        case .unmatchedAmbiguous: return nil
+        case .importNew, .notImported, .unmatchedAmbiguous: return nil
         }
     }
 }
 
 enum RawPlanKind: String, CaseIterable, Identifiable, Sendable {
-    case swap, skipEdited, importNew, alreadyPaired, ambiguous, storeInApp, notImported
+    case swap, skipEdited, deletedByUser, importNew, alreadyPaired, ambiguous, storeInApp, notImported
 
     var id: String { rawValue }
 
@@ -366,6 +368,7 @@ enum RawPlanKind: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .swap: return "To pair in Photos"
         case .skipEdited: return "Skipped: field JPEG was edited"
+        case .deletedByUser: return "Skipped: you deleted the JPEG"
         case .importNew: return "New (no field JPEG)"
         case .alreadyPaired: return "Already paired or stored"
         case .ambiguous: return "Ambiguous (left alone)"
@@ -384,8 +387,7 @@ struct RawPlanEntry: Identifiable, Equatable, Sendable {
         switch action {
         case .swap(let link): return "Replaces \(link.originalFilename) in Photos"
         case .skipEdited(let link): return "\(link.originalFilename) was edited in Photos; the RAW goes to RAW Originals"
-        case .importNew(let missing):
-            if let missing { return "\(missing.originalFilename) is no longer in Photos; added as a new item" }
+        case .importNew:
             return raw.sibling.map { "Added with \($0.filename) as a new RAW+JPEG item" } ?? "Added on its own as a new item"
         case .alreadyPaired(let link):
             switch link.state {
@@ -395,6 +397,7 @@ struct RawPlanEntry: Identifiable, Equatable, Sendable {
         case .unmatchedAmbiguous(let reason): return reason
         case .storeInApp(_, let reason): return reason
         case .notImported: return "No field JPEG; importing unmatched RAWs is off"
+        case .skipDeletedByUser(let link): return "You deleted \(link.originalFilename) from Photos, so this RAW is left out"
         }
     }
 }
@@ -416,7 +419,7 @@ struct RawPairingPlan: Equatable, Sendable {
         entries.filter {
             switch $0.action.kind {
             case .swap, .skipEdited, .importNew, .storeInApp: return true
-            case .alreadyPaired, .ambiguous, .notImported: return false
+            case .alreadyPaired, .ambiguous, .notImported, .deletedByUser: return false
             }
         }.count
     }
@@ -424,7 +427,7 @@ struct RawPairingPlan: Equatable, Sendable {
 
 enum RawPairingPlanner {
     /// Builds one plan entry per RAW. Pure: the caller supplies the tracked links and what PhotoKit says
-    /// about each tracked asset (keyed by local identifier; absent means `.notFetchable`).
+    /// about each tracked asset (keyed by local identifier; absent means `.notFound`).
     static func plan(raws: [RawCandidate],
                      links: [PhotoLink],
                      status: [String: TrackedAssetStatus],
@@ -485,11 +488,11 @@ enum RawPairingPlanner {
             let ordered = group.sorted { preferred(raws[$0], over: raws[$1]) }
             for (position, index) in ordered.enumerated() {
                 if position == 0 {
-                    actions[index] = options.importUnmatched ? .importNew(missing: nil) : .notImported(missing: nil)
+                    actions[index] = options.importUnmatched ? .importNew : .notImported
                 } else if RawPairing.rawPriority(raws[index].filename) > 0 {
                     actions[index] = options.importUnmatched
                         ? .storeInApp(nil, "Photos keeps one RAW per item; this \((raws[index].filename as NSString).pathExtension.uppercased()) goes to RAW Originals")
-                        : .notImported(missing: nil)
+                        : .notImported
                 } else {
                     actions[index] = .unmatchedAmbiguous("Same shot as \(raws[ordered[0]].filename); only one is used")
                 }
@@ -517,6 +520,9 @@ enum RawPairingPlanner {
         if link.state == .paired {
             return .alreadyPaired(link)
         }
+        if link.state == .deletedByUser {
+            return .skipDeletedByUser(link)
+        }
         switch options.mode {
         case .storeInApp:
             if link.state == .rawStoredSeparately || link.state == .skippedEdited {
@@ -524,14 +530,17 @@ enum RawPairingPlanner {
             }
             return .storeInApp(link, "RAW pairing is off, so Photos is not changed; the RAW goes to RAW Originals")
         case .pairInPhotos:
-            switch status[link.localIdentifier] ?? .notFetchable {
+            switch status[link.localIdentifier] ?? .notFound {
             case .available:
                 return .swap(link)
             case .edited:
                 return .skipEdited(link)
-            case .missing:
-                return options.importUnmatched ? .importNew(missing: link) : .notImported(missing: link)
-            case .notFetchable:
+            case .notFound where link.createdWithReadWrite:
+                // Created in the app's limited selection, so it can only be gone because the user
+                // deleted it: the shot is unwanted.
+                return .skipDeletedByUser(link)
+            case .notFound:
+                // Added with add-only access: probably just invisible to the app. Keep the RAW safe.
                 if link.state == .rawStoredSeparately {
                     return .alreadyPaired(link)
                 }

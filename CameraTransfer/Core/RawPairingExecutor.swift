@@ -7,6 +7,7 @@ enum RawPairingError: LocalizedError {
     case noOriginalResource
     case sourceUnavailable(String)
     case photosNotAllowed
+    case fullAccessRefused
 
     var errorDescription: String? {
         switch self {
@@ -18,6 +19,8 @@ enum RawPairingError: LocalizedError {
             return "\(name) could not be read from its source."
         case .photosNotAllowed:
             return "Adding to Photos is not allowed (Settings > Privacy & Security > Photos)."
+        case .fullAccessRefused:
+            return "RAW pairing does not run while the app has Full Access to your photo library. Switch it to Limited Access in Settings > Privacy & Security > Photos."
         }
     }
 }
@@ -82,7 +85,8 @@ struct RawPairingRunResult: Equatable, Sendable {
     var importedNew: [String] = []
     var storedInApp: [String] = []
     var skippedEdited: [String] = []
-    var markedMissing: [String] = []
+    /// RAWs left out because the user deleted the field JPEG from Photos.
+    var skippedDeleted: [String] = []
     var failures: [String] = []
     var cancelled = false
     var deletion: RawDeletionOutcome = .nothingToDelete
@@ -108,11 +112,11 @@ final class RawPairingExecutor {
 
     // MARK: Asset status (before planning)
 
-    /// Looks up the tracked assets with PhotoKit. Needs read-write access; returns an empty map (all
-    /// "not fetchable") without it.
+    /// Looks up the tracked assets with PhotoKit. Only with Limited access (never with Full Access, never
+    /// add-only); returns an empty map otherwise. What "not found" means is decided by the planner from
+    /// `PhotoLink.createdWithReadWrite`.
     static func assetStatus(for links: [PhotoLink]) -> [String: TrackedAssetStatus] {
-        guard PhotoLibraryAccess.hasReadWriteAccess, !links.isEmpty else { return [:] }
-        let fullAccess = PhotoLibraryAccess.readWriteStatus() == .authorized
+        guard PhotoLibraryAccess.hasLimitedAccess, !links.isEmpty else { return [:] }
         let identifiers = Array(Set(links.map(\.localIdentifier)))
         var edited: [String: Bool] = [:]
         var start = 0
@@ -129,12 +133,8 @@ final class RawPairingExecutor {
         for link in links {
             if let isEdited = edited[link.localIdentifier] {
                 status[link.localIdentifier] = isEdited ? .edited : .available
-            } else if fullAccess || link.createdWithReadWrite {
-                // ASSUMPTION (device-only): an asset the app created with read-write access stays in its
-                // limited selection, so not finding it means the user deleted it.
-                status[link.localIdentifier] = .missing
             } else {
-                status[link.localIdentifier] = .notFetchable
+                status[link.localIdentifier] = .notFound
             }
         }
         return status
@@ -147,15 +147,27 @@ final class RawPairingExecutor {
              progress: (RawPairingProgress) -> Void,
              isCancelled: () -> Bool) async -> RawPairingRunResult {
         var result = RawPairingRunResult()
+        if PhotoLibraryAccess.hasFullAccess {
+            // Refused outright: nothing may read the library while access is full.
+            result.failures.append(RawPairingError.fullAccessRefused.localizedDescription)
+            return result
+        }
+        if plan.options.mode == .pairInPhotos && !PhotoLibraryAccess.hasLimitedAccess {
+            result.failures.append("Photos access changed since the plan was made. Scan again.")
+            return result
+        }
+        recordDeletedByUser(plan)
+        result.skippedDeleted = plan.entries(of: .deletedByUser).map(\.raw.filename)
+
         let work = plan.entries.filter {
             switch $0.action.kind {
             case .swap, .skipEdited, .importNew, .storeInApp: return true
-            case .alreadyPaired, .ambiguous, .notImported: return false
+            case .alreadyPaired, .ambiguous, .notImported, .deletedByUser: return false
             }
         }
 
         let needsPhotos = work.contains { $0.action.kind == .swap || $0.action.kind == .importNew }
-        var canAddToPhotos = PhotoLibraryAccess.hasReadWriteAccess
+        var canAddToPhotos = PhotoLibraryAccess.hasLimitedAccess
         if needsPhotos && !canAddToPhotos {
             canAddToPhotos = await PhotoExporter.requestAddOnlyAccess()
         }
@@ -175,23 +187,19 @@ final class RawPairingExecutor {
                 switch entry.action {
                 case .swap(let link):
                     guard canAddToPhotos else { throw RawPairingError.photosNotAllowed }
-                    try await swapAsset(entry.raw, link: link, importUnmatched: plan.options.importUnmatched,
-                                   provider: provider, work: entryDirectory, result: &result)
+                    try await swapAsset(entry.raw, link: link,
+                                        provider: provider, work: entryDirectory, result: &result)
                 case .skipEdited(let link):
                     try await storeInApp(entry.raw, link: link, newState: .skippedEdited, provider: provider)
                     result.skippedEdited.append(entry.raw.filename)
-                case .importNew(let missing):
-                    if let missing {
-                        markMissing(missing)
-                        result.markedMissing.append(missing.originalFilename)
-                    }
+                case .importNew:
                     guard canAddToPhotos else { throw RawPairingError.photosNotAllowed }
                     try await importNew(entry.raw, provider: provider, work: entryDirectory)
                     result.importedNew.append(entry.raw.filename)
                 case .storeInApp(let link, _):
                     try await storeInApp(entry.raw, link: link, newState: .rawStoredSeparately, provider: provider)
                     result.storedInApp.append(entry.raw.filename)
-                case .alreadyPaired, .unmatchedAmbiguous, .notImported:
+                case .alreadyPaired, .unmatchedAmbiguous, .notImported, .skipDeletedByUser:
                     break
                 }
             } catch {
@@ -218,17 +226,18 @@ final class RawPairingExecutor {
 
     private func swapAsset(_ raw: RawCandidate,
                       link: PhotoLink,
-                      importUnmatched: Bool,
                       provider: RawFileProvider,
                       work: URL,
                       result: inout RawPairingRunResult) async throws {
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [link.localIdentifier], options: nil).firstObject else {
-            // Deleted from Photos since planning.
-            markMissing(link)
-            result.markedMissing.append(link.originalFilename)
-            if importUnmatched {
-                try await importNew(raw, provider: provider, work: work)
-                result.importedNew.append(raw.filename)
+            if link.createdWithReadWrite {
+                // Deleted from Photos since planning: the shot is unwanted, its RAW is left out.
+                markDeletedByUser(link)
+                result.skippedDeleted.append(raw.filename)
+            } else {
+                // Added add-only, so merely invisible: keep the RAW safe in the app.
+                try await storeInApp(raw, link: link, newState: .rawStoredSeparately, provider: provider)
+                result.storedInApp.append(raw.filename)
             }
             return
         }
@@ -266,7 +275,7 @@ final class RawPairingExecutor {
                                                                     raw: rawURL, rawName: raw.filename,
                                                                     copying: copied)
         let oldIdentifier = link.localIdentifier
-        let readWrite = PhotoLibraryAccess.hasReadWriteAccess
+        let readWrite = PhotoLibraryAccess.hasLimitedAccess
         linkStore.update(id: link.id, save: false) { record in
             if !record.replacedIdentifiers.contains(oldIdentifier) {
                 record.replacedIdentifiers.append(oldIdentifier)
@@ -302,15 +311,27 @@ final class RawPairingExecutor {
                                 originalFilename: jpegURL == nil ? raw.filename : (raw.sibling?.filename ?? raw.filename),
                                 captureTime: raw.captureTime,
                                 state: .paired,
-                                createdWithReadWrite: PhotoLibraryAccess.hasReadWriteAccess,
+                                createdWithReadWrite: PhotoLibraryAccess.hasLimitedAccess,
                                 rawFilename: raw.filename), save: true)
     }
 
-    private func markMissing(_ link: PhotoLink) {
+    private func markDeletedByUser(_ link: PhotoLink) {
         linkStore.update(id: link.id, save: false) { record in
-            // A record that replaced other assets keeps them listed; only its own asset is gone.
-            record.state = .missing
+            record.state = .deletedByUser
         }
+    }
+
+    /// Persists "the user deleted this field JPEG" for every such entry in `plan`, so later runs skip
+    /// those shots without looking them up again.
+    func recordDeletedByUser(_ plan: RawPairingPlan) {
+        var changed = false
+        for entry in plan.entries {
+            if case .skipDeletedByUser(let link) = entry.action, link.state != .deletedByUser {
+                markDeletedByUser(link)
+                changed = true
+            }
+        }
+        if changed { linkStore.flush() }
     }
 
     // MARK: Photos
@@ -394,8 +415,11 @@ final class RawPairingExecutor {
     func deleteReplacedAssets() async -> RawDeletionOutcome {
         let links = linkStore.linksWithPendingDeletion()
         guard !links.isEmpty else { return .nothingToDelete }
-        guard PhotoLibraryAccess.hasReadWriteAccess else {
-            return .blocked("Turn on RAW pairing (with Photos access) to remove the replaced JPEGs.")
+        if PhotoLibraryAccess.hasFullAccess {
+            return .blocked(RawPairingError.fullAccessRefused.localizedDescription)
+        }
+        guard PhotoLibraryAccess.hasLimitedAccess else {
+            return .blocked("Turn on RAW pairing (with Limited Photos access) to remove the replaced JPEGs.")
         }
 
         let replacements = PHAsset.fetchAssets(withLocalIdentifiers: links.map(\.localIdentifier), options: nil)

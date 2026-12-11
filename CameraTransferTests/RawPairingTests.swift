@@ -119,7 +119,7 @@ final class RawPairingTests: XCTestCase {
         let field = link("P1010001.JPG", time())
         let plan = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 30))],
                                           links: [field], status: available([field]), options: pairMode())
-        XCTAssertEqual(plan.entries.first?.action, .importNew(missing: nil))
+        XCTAssertEqual(plan.entries.first?.action, .importNew)
     }
 
     func testWrapAroundSameStemDifferentDayPicksTheRightPhoto() {
@@ -136,7 +136,7 @@ final class RawPairingTests: XCTestCase {
         let january = link("P1010001.JPG", time(day: 1, month: 1))
         let plan = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time())],
                                           links: [january], status: available([january]), options: pairMode())
-        XCTAssertEqual(plan.entries.first?.action, .importNew(missing: nil))
+        XCTAssertEqual(plan.entries.first?.action, .importNew)
     }
 
     func testApproximateTimeNeedsSameDay() {
@@ -146,7 +146,7 @@ final class RawPairingTests: XCTestCase {
         XCTAssertEqual(sameDay.entries.first?.action, .swap(field))
         let otherDay = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(day: 9, approximate: true))],
                                               links: [field], status: available([field]), options: pairMode())
-        XCTAssertEqual(otherDay.entries.first?.action, .importNew(missing: nil))
+        XCTAssertEqual(otherDay.entries.first?.action, .importNew)
     }
 
     func testUnknownTimeFallsBackToStem() {
@@ -164,17 +164,18 @@ final class RawPairingTests: XCTestCase {
         let pairedLink = link("C.JPG", time(), state: .paired)
         let dup1 = link("D.JPG", time())
         let dup2 = link("D.JPG", time(offset: 1))
-        let missingLink = link("E.JPG", time())
-        let hiddenLink = link("F.JPG", time())
-        let links = [swapLink, editedLink, pairedLink, dup1, dup2, missingLink, hiddenLink]
+        let deletedLink = link("E.JPG", time())  // created with read-write, now not found
+        var addOnlyLink = link("F.JPG", time())  // created add-only, not found
+        addOnlyLink.createdWithReadWrite = false
+        let links = [swapLink, editedLink, pairedLink, dup1, dup2, deletedLink, addOnlyLink]
         let status: [String: TrackedAssetStatus] = [
             swapLink.localIdentifier: .available,
             editedLink.localIdentifier: .edited,
             pairedLink.localIdentifier: .available,
             dup1.localIdentifier: .available,
             dup2.localIdentifier: .available,
-            missingLink.localIdentifier: .missing
-            // hiddenLink: not in the map -> not fetchable
+            deletedLink.localIdentifier: .notFound
+            // addOnlyLink: absent from the map -> not found
         ]
         let raws = ["A", "B", "C", "D", "E", "F", "G"].map { raw("\($0).ORF", time()) }
         let plan = RawPairingPlanner.plan(raws: raws, links: links, status: status, options: pairMode())
@@ -183,17 +184,47 @@ final class RawPairingTests: XCTestCase {
         XCTAssertEqual(actions[1], .skipEdited(editedLink))
         XCTAssertEqual(actions[2], .alreadyPaired(pairedLink))
         XCTAssertEqual(actions[3].kind, .ambiguous)
-        XCTAssertEqual(actions[4], .importNew(missing: missingLink))
+        XCTAssertEqual(actions[4], .skipDeletedByUser(deletedLink))
         XCTAssertEqual(actions[5].kind, .storeInApp)
-        XCTAssertEqual(actions[5].link, hiddenLink)
-        XCTAssertEqual(actions[6], .importNew(missing: nil))
+        XCTAssertEqual(actions[5].link, addOnlyLink)
+        XCTAssertEqual(actions[6], .importNew)
         XCTAssertEqual(plan.count(of: .swap), 1)
-        XCTAssertEqual(plan.count(of: .importNew), 2)
-        XCTAssertEqual(plan.actionableCount, 5)
+        XCTAssertEqual(plan.count(of: .deletedByUser), 1)
+        XCTAssertEqual(plan.count(of: .importNew), 1)
+        XCTAssertEqual(plan.actionableCount, 4)
 
+        // "Also import RAWs that have no field JPEG" only affects RAWs that never had one.
         let noImport = RawPairingPlanner.plan(raws: raws, links: links, status: status, options: pairMode(importUnmatched: false))
-        XCTAssertEqual(noImport.entries[6].action, .notImported(missing: nil))
-        XCTAssertEqual(noImport.entries[4].action, .notImported(missing: missingLink))
+        XCTAssertEqual(noImport.entries[6].action, .notImported)
+        XCTAssertEqual(noImport.entries[4].action, .skipDeletedByUser(deletedLink))
+    }
+
+    func testDeletedJPEGIsSkippedRegardlessOfImportSetting() {
+        let deleted = link("P8.JPG", time())
+        for importUnmatched in [true, false] {
+            let plan = RawPairingPlanner.plan(raws: [raw("P8.ORF", time(), sibling: "P8.JPG")], links: [deleted],
+                                              status: [deleted.localIdentifier: .notFound],
+                                              options: pairMode(importUnmatched: importUnmatched))
+            XCTAssertEqual(plan.entries[0].action, .skipDeletedByUser(deleted))
+            XCTAssertEqual(plan.actionableCount, 0, "nothing is imported or stored")
+        }
+    }
+
+    func testRecordedDeletionIsSkippedInLaterRunsInEveryMode() {
+        let deleted = link("P9.JPG", time(), state: .deletedByUser)
+        for mode in [RawPairingMode.pairInPhotos, .storeInApp] {
+            let plan = RawPairingPlanner.plan(raws: [raw("P9.ORF", time())], links: [deleted], status: [:],
+                                              options: RawPairingOptions(mode: mode, importUnmatched: true))
+            XCTAssertEqual(plan.entries[0].action, .skipDeletedByUser(deleted))
+        }
+    }
+
+    func testNotFoundAddOnlyPhotoIsStoredNotSkipped() {
+        var addOnly = link("P10.JPG", time())
+        addOnly.createdWithReadWrite = false
+        let plan = RawPairingPlanner.plan(raws: [raw("P10.ORF", time())], links: [addOnly],
+                                          status: [addOnly.localIdentifier: .notFound], options: pairMode())
+        XCTAssertEqual(plan.entries[0].action.kind, .storeInApp)
     }
 
     func testStoreInAppModeNeverSwaps() {
@@ -206,7 +237,7 @@ final class RawPairingTests: XCTestCase {
         XCTAssertEqual(plan.entries[0].action.link, field)
         XCTAssertEqual(plan.entries[1].action, .alreadyPaired(stored))
         // Adding a brand-new item only needs add-only access.
-        XCTAssertEqual(plan.entries[2].action, .importNew(missing: nil))
+        XCTAssertEqual(plan.entries[2].action, .importNew)
     }
 
     func testEditedLinkThatWasRevertedIsSwapped() {
@@ -237,7 +268,7 @@ final class RawPairingTests: XCTestCase {
                                           links: [], status: [:], options: pairMode())
         XCTAssertEqual(plan.count(of: .importNew), 1)
         // The copy with a sibling JPEG is preferred.
-        XCTAssertEqual(plan.entries[1].action, .importNew(missing: nil))
+        XCTAssertEqual(plan.entries[1].action, .importNew)
         XCTAssertEqual(plan.count(of: .ambiguous), 1)
     }
 

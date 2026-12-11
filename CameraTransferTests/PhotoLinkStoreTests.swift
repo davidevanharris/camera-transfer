@@ -110,3 +110,11 @@ final class PhotoLinkStoreTests: XCTestCase {
         XCTAssertNil(CameraModel.inferred(from: URL(fileURLWithPath: "/tmp/P1.JPG")))
     }
 }
+
+extension PhotoLinkStoreTests {
+    func testDeletedByUserStateRoundTrips() throws {
+        let link = PhotoLink(localIdentifier: "X", camera: .olympus, originalFilename: "P1.JPG",
+                             captureTime: nil, state: .deletedByUser, createdWithReadWrite: true)
+        XCTAssertEqual(PhotoLinkStore.decode(try PhotoLinkStore.encode([link]))?.first?.state, .deletedByUser)
+    }
+}
