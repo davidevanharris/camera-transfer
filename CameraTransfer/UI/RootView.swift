@@ -6,6 +6,7 @@ struct RootView: View {
     @State private var olympusModel = CameraBrowserViewModel(camera: .olympus)
     @State private var ftpController = FTPServerController()
     @State private var libraryModel = LibraryViewModel()
+    @State private var rawPairingModel = RawPairingViewModel()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
 
@@ -27,7 +28,10 @@ struct RootView: View {
             .tabItem { Label("OM-3", systemImage: "camera.aperture") }
 
             NavigationStack {
-                LibraryView(model: libraryModel, refreshToken: ftpController.lastReceivedAt)
+                LibraryView(model: libraryModel,
+                            refreshToken: ftpController.lastReceivedAt,
+                            rawPairing: rawPairingModel,
+                            cameras: [ricohModel, olympusModel])
             }
             .tabItem { Label("Library", systemImage: "photo.stack") }
 

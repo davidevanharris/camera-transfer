@@ -17,8 +17,38 @@ struct PhotoExportResult: Sendable {
     var failures: [String] = []
 }
 
-/// Adds files to the Photos library using *add-only* access.
-/// No API that requires read access to the library is ever called.
+/// Photos authorization helpers. Add-only is the default; read-write is requested only when the user turns
+/// on RAW pairing (and is then expected to be "Limited" with no photos selected, so the app sees only the
+/// photos it created itself).
+enum PhotoLibraryAccess {
+    static func readWriteStatus() -> PHAuthorizationStatus {
+        PHPhotoLibrary.authorizationStatus(for: .readWrite)
+    }
+
+    /// Limited or full read-write access. Never prompts.
+    static var hasReadWriteAccess: Bool {
+        let status = readWriteStatus()
+        return status == .authorized || status == .limited
+    }
+
+    static func requestReadWrite() async -> PHAuthorizationStatus {
+        await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+    }
+
+    /// Pair in Photos only when the setting is on *and* read-write access is still granted.
+    static func rawPairingMode(_ defaults: UserDefaults = .standard) -> RawPairingMode {
+        defaults.bool(forKey: SettingsKey.rawPairingEnabled) && hasReadWriteAccess ? .pairInPhotos : .storeInApp
+    }
+}
+
+/// Carries the placeholder identifier out of a `performChanges` block.
+final class CreatedAssetBox: @unchecked Sendable {
+    var localIdentifier: String?
+}
+
+/// Adds files to the Photos library using *add-only* access (or the read-write access the user granted
+/// for RAW pairing, so that the new items stay visible to the app). No library contents are read here.
+/// Every photo added is recorded in `PhotoLinkStore` so RAWs can be paired with it later.
 enum PhotoExporter {
 
     struct ExportItem: Sendable, Equatable {
@@ -88,15 +118,35 @@ enum PhotoExporter {
         return items
     }
 
-    static func export(_ urls: [URL]) async throws -> PhotoExportResult {
-        guard await requestAddOnlyAccess() else {
-            throw PhotoExportError.accessDenied
+    /// Adds `urls` to Photos. `camera` is recorded with each photo (inferred from the file's folder if nil).
+    static func export(_ urls: [URL], camera: CameraModel? = nil, linkStore: PhotoLinkStore = .shared) async throws -> PhotoExportResult {
+        // With RAW pairing on, read-write access (normally Limited) is used so the new items stay in the
+        // app's limited selection and can be paired later. Otherwise add-only, exactly as before.
+        var readWrite = PhotoLibraryAccess.hasReadWriteAccess
+        if !readWrite {
+            guard await requestAddOnlyAccess() else {
+                throw PhotoExportError.accessDenied
+            }
         }
         var result = PhotoExportResult()
         for item in makeItems(from: urls) {
+            // Read before adding: callers may delete the file once it is in Photos.
+            let captureTime = item.kind == .photo ? CaptureTimeReader.read(item.primary) : nil
             do {
-                try await add(item)
+                let identifier = try await add(item)
                 result.added += 1
+                if item.kind == .photo, let identifier {
+                    readWrite = PhotoLibraryAccess.hasReadWriteAccess
+                    let primaryIsRAW = FileKind.classify(filename: item.primary.lastPathComponent) == .raw
+                    let hasRAW = primaryIsRAW || item.alternateRAW != nil
+                    linkStore.add(PhotoLink(localIdentifier: identifier,
+                                            camera: camera ?? CameraModel.inferred(from: item.primary),
+                                            originalFilename: item.primary.lastPathComponent,
+                                            captureTime: captureTime,
+                                            state: hasRAW ? .paired : .jpegOnly,
+                                            createdWithReadWrite: readWrite,
+                                            rawFilename: primaryIsRAW ? item.primary.lastPathComponent : item.alternateRAW?.lastPathComponent))
+                }
             } catch {
                 result.failures.append("\(item.primary.lastPathComponent): \(error.localizedDescription)")
             }
@@ -104,22 +154,28 @@ enum PhotoExporter {
         return result
     }
 
-    private static func add(_ item: ExportItem) async throws {
+    /// Returns the new asset's local identifier (from the creation placeholder).
+    private static func add(_ item: ExportItem) async throws -> String? {
+        let box = CreatedAssetBox()
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
             let options = PHAssetResourceCreationOptions()
             options.shouldMoveFile = false
+            options.originalFilename = item.primary.lastPathComponent
             switch item.kind {
             case .photo:
                 request.addResource(with: .photo, fileURL: item.primary, options: options)
                 if let raw = item.alternateRAW {
                     let rawOptions = PHAssetResourceCreationOptions()
                     rawOptions.shouldMoveFile = false
+                    rawOptions.originalFilename = raw.lastPathComponent
                     request.addResource(with: .alternatePhoto, fileURL: raw, options: rawOptions)
                 }
             case .video:
                 request.addResource(with: .video, fileURL: item.primary, options: options)
             }
+            box.localIdentifier = request.placeholderForCreatedAsset?.localIdentifier
         }
+        return box.localIdentifier
     }
 }

@@ -86,6 +86,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
         connection == .connecting || isDownloading || autoTransfer.isRunning
     }
 
+    /// The client of the current connection (used by RAW catch-up to list and download RAW files).
+    var activeClient: CameraClient? {
+        isConnected ? client : nil
+    }
+
     var filteredPhotos: [RemotePhoto] {
         switch filter {
         case .all: return photos
@@ -396,7 +401,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
             if exportAfterDownload && !saved.isEmpty {
                 do {
-                    let result = try await PhotoExporter.export(saved)
+                    let result = try await PhotoExporter.export(saved, camera: camera)
                     message += " Added \(result.added) to Photos."
                     self.downloadErrors.append(contentsOf: result.failures)
                 } catch {

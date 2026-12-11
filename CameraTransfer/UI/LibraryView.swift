@@ -69,7 +69,7 @@ final class LibraryViewModel {
         isExporting = true
         defer { isExporting = false }
         do {
-            let result = try await PhotoExporter.export(toExport.map(\.url))
+            let result = try await PhotoExporter.export(toExport.map(\.url), camera: toExport.first?.camera)
             if result.failures.isEmpty {
                 message = "Added \(result.added) item(s) to Photos."
             } else {
@@ -85,6 +85,9 @@ struct LibraryView: View {
     @Bindable var model: LibraryViewModel
     /// Changes whenever the FTP server receives a file, so the list refreshes.
     var refreshToken: Date?
+    /// RAW catch-up screen state and the cameras it can read RAWs from.
+    var rawPairing: RawPairingViewModel
+    var cameras: [CameraBrowserViewModel]
 
     @State private var previewURL: URL?
     @State private var pendingDelete: [LocalFile] = []
@@ -95,6 +98,26 @@ struct LibraryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                NavigationLink {
+                    RawPairingView(model: rawPairing, cameras: cameras)
+                } label: {
+                    HStack {
+                        Label("RAW catch-up", systemImage: "camera.aperture")
+                        Spacer()
+                        if rawPairing.pendingDeletionCount > 0 {
+                            Text("\(rawPairing.pendingDeletionCount) to remove")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.bold())
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(10)
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+
                 Picker("Camera", selection: $model.camera) {
                     ForEach(CameraModel.allCases) { camera in
                         Text(camera.shortName).tag(camera)

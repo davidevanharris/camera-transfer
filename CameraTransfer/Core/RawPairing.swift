@@ -1,0 +1,542 @@
+import Foundation
+import ImageIO
+
+// RAW catch-up: matching RAW files that arrive later (card reader, folder, camera) with the field JPEGs
+// the app already added to Photos, and planning what to do with each RAW. Everything in this file is
+// pure (no PhotoKit) so it can be unit-tested.
+
+/// Role of a file for RAW catch-up. Broader than `FileKind`: HEIF files count as a "JPEG" sibling.
+enum PairingFileRole: Equatable, Sendable {
+    case raw
+    case jpeg
+    case other
+}
+
+/// When the camera took the picture.
+struct CaptureTime: Codable, Hashable, Sendable {
+    /// The camera's clock reading stored *as if it were UTC*. EXIF DateTimeOriginal has no reliable
+    /// time zone, so keeping the naive wall-clock time makes values read on different days, or with the
+    /// phone in a different time zone, compare correctly.
+    var date: Date
+    /// true when it came from a file or camera-listing date instead of EXIF DateTimeOriginal.
+    /// Approximate times only have to fall on the same calendar day to match.
+    var isApproximate: Bool
+
+    init(date: Date, isApproximate: Bool) {
+        self.date = date
+        self.isApproximate = isApproximate
+    }
+}
+
+enum RawPairing {
+    static let rawExtensions: Set<String> = ["orf", "ori", "dng", "arw", "raf", "cr3", "nef", "rw2"]
+    static let jpegExtensions: Set<String> = ["jpg", "jpeg", "hif", "heic"]
+    /// Default capture-time tolerance between a RAW and its field JPEG.
+    static let defaultTolerance: TimeInterval = 3
+
+    static func role(of filename: String) -> PairingFileRole {
+        let ext = (filename as NSString).pathExtension.lowercased()
+        if rawExtensions.contains(ext) { return .raw }
+        if jpegExtensions.contains(ext) { return .jpeg }
+        return .other
+    }
+
+    /// Camera-agnostic stem: last path component, extension removed, trimmed, uppercased.
+    /// "/DCIM/100OMSYS/p1010001.orf" -> "P1010001".
+    static func stem(of filename: String) -> String {
+        let name = (filename as NSString).lastPathComponent
+        let base = (name as NSString).deletingPathExtension
+        return base.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+    }
+
+    /// Best guess of the camera from a RAW extension (used for the "RAW Originals/<Camera>" folder only).
+    static func camera(forRAWFilename filename: String) -> CameraModel? {
+        switch (filename as NSString).pathExtension.lowercased() {
+        case "orf", "ori": return .olympus
+        case "dng": return .ricoh
+        case "arw": return .sony
+        default: return nil
+        }
+    }
+
+    /// Lower is preferred when several RAWs share one photo: ORF before ORI (OM System writes both in
+    /// some modes; Photos keeps only one RAW per item).
+    static func rawPriority(_ filename: String) -> Int {
+        (filename as NSString).pathExtension.lowercased() == "ori" ? 1 : 0
+    }
+
+    /// Lower is preferred when a RAW has several siblings: JPEG before HEIF.
+    static func siblingPriority(_ filename: String) -> Int {
+        switch (filename as NSString).pathExtension.lowercased() {
+        case "jpg", "jpeg": return 0
+        default: return 1
+        }
+    }
+
+    /// A UTC Gregorian calendar, matching how `CaptureTime.date` is stored.
+    static let utcCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }()
+
+    /// Do two capture times describe the same shot?
+    /// - both precise: within `tolerance` seconds;
+    /// - either approximate: same calendar day;
+    /// - either unknown: yes (the caller has already required an exact stem match).
+    static func timesMatch(_ lhs: CaptureTime?, _ rhs: CaptureTime?, tolerance: TimeInterval = defaultTolerance) -> Bool {
+        guard let lhs, let rhs else { return true }
+        if lhs.isApproximate || rhs.isApproximate {
+            return utcCalendar.isDate(lhs.date, inSameDayAs: rhs.date)
+        }
+        return abs(lhs.date.timeIntervalSince(rhs.date)) <= tolerance
+    }
+}
+
+// MARK: - Capture time reading
+
+enum CaptureTimeReader {
+    private static let exifFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        return formatter
+    }()
+
+    /// Parses an EXIF "yyyy:MM:dd HH:mm:ss" string as a naive camera-clock time (stored as UTC).
+    static func parseEXIF(_ text: String) -> Date? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
+        guard trimmed.count >= 19 else { return nil }
+        return exifFormatter.date(from: String(trimmed.prefix(19)))
+    }
+
+    /// Turns a real instant that represents local wall-clock time (file dates, camera listings parsed in
+    /// the current time zone) into the naive camera-clock representation used by `CaptureTime`.
+    static func cameraClock(fromLocal date: Date, timeZone: TimeZone = .current) -> Date {
+        date.addingTimeInterval(TimeInterval(timeZone.secondsFromGMT(for: date)))
+    }
+
+    /// EXIF DateTimeOriginal (or TIFF DateTime) read with ImageIO. Works for JPEG, HEIF and the RAW
+    /// formats ImageIO knows. Only metadata is read, never the image.
+    static func exifDate(of url: URL) -> Date? {
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
+              CGImageSourceGetCount(source) > 0,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any] else {
+            return nil
+        }
+        if let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] {
+            if let text = exif[kCGImagePropertyExifDateTimeOriginal] as? String, let date = parseEXIF(text) {
+                return date
+            }
+            if let text = exif[kCGImagePropertyExifDateTimeDigitized] as? String, let date = parseEXIF(text) {
+                return date
+            }
+        }
+        if let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any],
+           let text = tiff[kCGImagePropertyTIFFDateTime] as? String, let date = parseEXIF(text) {
+            return date
+        }
+        return nil
+    }
+
+    /// EXIF date if available (precise), otherwise the file's modification date (approximate).
+    static func read(_ url: URL) -> CaptureTime? {
+        if let date = exifDate(of: url) {
+            return CaptureTime(date: date, isApproximate: false)
+        }
+        if let values = try? url.resourceValues(forKeys: [.contentModificationDateKey]),
+           let modified = values.contentModificationDate {
+            return CaptureTime(date: cameraClock(fromLocal: modified), isApproximate: true)
+        }
+        return nil
+    }
+}
+
+// MARK: - RAW candidates
+
+/// Where a file for RAW catch-up comes from.
+enum RawSourceRef: Hashable, Sendable {
+    /// A file on a card / in a folder picked with the system folder picker.
+    case file(URL)
+    /// A file on a camera reached over Wi-Fi.
+    case camera(CameraModel, RemotePhoto)
+
+    var filename: String {
+        switch self {
+        case .file(let url): return url.lastPathComponent
+        case .camera(_, let photo): return photo.filename
+        }
+    }
+}
+
+/// One RAW file found by a scan, plus its sibling JPEG/HEIF from the same folder if there is one.
+struct RawCandidate: Identifiable, Hashable, Sendable {
+    let id: String
+    let source: RawSourceRef
+    let sibling: RawSourceRef?
+    let filename: String
+    let stem: String
+    let captureTime: CaptureTime?
+    let camera: CameraModel?
+    let size: Int64?
+
+    init(id: String, source: RawSourceRef, sibling: RawSourceRef?, captureTime: CaptureTime?,
+         camera: CameraModel?, size: Int64?) {
+        self.id = id
+        self.source = source
+        self.sibling = sibling
+        self.filename = source.filename
+        self.stem = RawPairing.stem(of: source.filename)
+        self.captureTime = captureTime
+        self.camera = camera
+        self.size = size
+    }
+}
+
+struct RawScanResult: Sendable {
+    var raws: [RawCandidate] = []
+    var jpegCount = 0
+    var scannedFiles = 0
+}
+
+/// Recursively scans a folder or memory card (e.g. DCIM/...) for RAW files and their sibling JPEGs.
+/// Only file names, sizes and metadata are read; nothing is loaded into memory.
+enum RawFolderScanner {
+    static func scan(root: URL,
+                     readTime: (URL) -> CaptureTime? = CaptureTimeReader.read,
+                     isCancelled: () -> Bool = { false },
+                     progress: (Int) -> Void = { _ in }) throws -> RawScanResult {
+        let fileManager = FileManager.default
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
+        guard let enumerator = fileManager.enumerator(at: root,
+                                                      includingPropertiesForKeys: keys,
+                                                      options: [.skipsHiddenFiles, .skipsPackageDescendants]) else {
+            throw CocoaError(.fileReadNoPermission)
+        }
+        var rawFiles: [(url: URL, size: Int64?)] = []
+        // "<folder path>|<STEM>" -> sibling JPEG/HEIF URLs
+        var siblings: [String: [URL]] = [:]
+        var result = RawScanResult()
+
+        func key(_ url: URL) -> String {
+            url.deletingLastPathComponent().standardizedFileURL.path + "|" + RawPairing.stem(of: url.lastPathComponent)
+        }
+
+        for case let url as URL in enumerator {
+            if isCancelled() { throw CancellationError() }
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
+            result.scannedFiles += 1
+            if result.scannedFiles % 200 == 0 { progress(result.scannedFiles) }
+            switch RawPairing.role(of: url.lastPathComponent) {
+            case .raw:
+                rawFiles.append((url: url, size: values.fileSize.map { Int64($0) }))
+            case .jpeg:
+                result.jpegCount += 1
+                siblings[key(url), default: []].append(url)
+            case .other:
+                break
+            }
+        }
+        progress(result.scannedFiles)
+
+        rawFiles.sort { $0.url.path < $1.url.path }
+        for (index, file) in rawFiles.enumerated() {
+            if index % 50 == 0 && isCancelled() { throw CancellationError() }
+            let sibling = siblings[key(file.url)]?
+                .sorted { lhs, rhs in
+                    let l = RawPairing.siblingPriority(lhs.lastPathComponent)
+                    let r = RawPairing.siblingPriority(rhs.lastPathComponent)
+                    return l != r ? l < r : lhs.lastPathComponent < rhs.lastPathComponent
+                }
+                .first
+            result.raws.append(RawCandidate(id: file.url.standardizedFileURL.path,
+                                            source: .file(file.url),
+                                            sibling: sibling.map { RawSourceRef.file($0) },
+                                            captureTime: readTime(file.url),
+                                            camera: RawPairing.camera(forRAWFilename: file.url.lastPathComponent),
+                                            size: file.size))
+        }
+        return result
+    }
+
+    /// Candidates from a camera's file listing (wireless route). Camera listings carry local wall-clock
+    /// dates of limited precision, so their times are marked approximate (same-day matching).
+    static func candidates(fromCameraListing photos: [RemotePhoto], camera: CameraModel) -> [RawCandidate] {
+        func key(_ photo: RemotePhoto) -> String {
+            (photo.storage ?? "") + "|" + photo.folder + "|" + RawPairing.stem(of: photo.filename)
+        }
+        var siblings: [String: [RemotePhoto]] = [:]
+        for photo in photos where RawPairing.role(of: photo.filename) == .jpeg {
+            siblings[key(photo), default: []].append(photo)
+        }
+        return photos
+            .filter { RawPairing.role(of: $0.filename) == .raw }
+            .sorted { $0.id < $1.id }
+            .map { photo in
+                let sibling = siblings[key(photo)]?
+                    .sorted { RawPairing.siblingPriority($0.filename) < RawPairing.siblingPriority($1.filename) }
+                    .first
+                return RawCandidate(id: "\(camera.rawValue):\(photo.id)",
+                                    source: .camera(camera, photo),
+                                    sibling: sibling.map { RawSourceRef.camera(camera, $0) },
+                                    captureTime: photo.date.map {
+                                        CaptureTime(date: CaptureTimeReader.cameraClock(fromLocal: $0), isApproximate: true)
+                                    },
+                                    camera: camera,
+                                    size: photo.size)
+            }
+    }
+}
+
+// MARK: - Planning
+
+/// How RAWs that match a tracked field JPEG are handled.
+enum RawPairingMode: String, Sendable {
+    /// Replace the field JPEG with a new RAW+JPEG item in Photos (needs read-write access).
+    case pairInPhotos
+    /// Copy matched RAWs into the app's "RAW Originals" folder; Photos is not changed.
+    case storeInApp
+}
+
+/// What PhotoKit says about a tracked asset (looked up just before planning).
+enum TrackedAssetStatus: Equatable, Sendable {
+    case available
+    /// The user edited it in Photos (`hasAdjustments`): never replace it.
+    case edited
+    /// It is gone from Photos (deleted by the user).
+    case missing
+    /// The app cannot see it (for example added with add-only access before RAW pairing was on).
+    case notFetchable
+}
+
+struct RawPairingOptions: Sendable, Equatable {
+    var mode: RawPairingMode
+    /// "Also import RAWs that have no field JPEG".
+    var importUnmatched: Bool = true
+    var tolerance: TimeInterval = RawPairing.defaultTolerance
+}
+
+enum RawPlanAction: Equatable, Sendable {
+    /// Create a RAW+JPEG item, copy favorite/hidden/location/date, then delete the field JPEG.
+    case swap(PhotoLink)
+    /// The field JPEG was edited: keep it, store the RAW in the app.
+    case skipEdited(PhotoLink)
+    /// No field JPEG: add the RAW (with its sibling JPEG if any) as a new item. `missing` is the tracked
+    /// photo that was deleted from Photos, if that is why there is no field JPEG.
+    case importNew(missing: PhotoLink?)
+    /// Already handled by an earlier run.
+    case alreadyPaired(PhotoLink)
+    /// Several tracked photos (or RAW files) fit; nothing is done.
+    case unmatchedAmbiguous(String)
+    /// Copy the RAW into the app's "RAW Originals" folder.
+    case storeInApp(PhotoLink?, String)
+    /// No field JPEG and "Also import RAWs that have no field JPEG" is off.
+    case notImported(missing: PhotoLink?)
+
+    var kind: RawPlanKind {
+        switch self {
+        case .swap: return .swap
+        case .skipEdited: return .skipEdited
+        case .importNew: return .importNew
+        case .alreadyPaired: return .alreadyPaired
+        case .unmatchedAmbiguous: return .ambiguous
+        case .storeInApp: return .storeInApp
+        case .notImported: return .notImported
+        }
+    }
+
+    var link: PhotoLink? {
+        switch self {
+        case .swap(let link), .skipEdited(let link), .alreadyPaired(let link): return link
+        case .importNew(let link), .notImported(let link): return link
+        case .storeInApp(let link, _): return link
+        case .unmatchedAmbiguous: return nil
+        }
+    }
+}
+
+enum RawPlanKind: String, CaseIterable, Identifiable, Sendable {
+    case swap, skipEdited, importNew, alreadyPaired, ambiguous, storeInApp, notImported
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .swap: return "To pair in Photos"
+        case .skipEdited: return "Skipped: field JPEG was edited"
+        case .importNew: return "New (no field JPEG)"
+        case .alreadyPaired: return "Already paired or stored"
+        case .ambiguous: return "Ambiguous (left alone)"
+        case .storeInApp: return "To store in the app"
+        case .notImported: return "Not imported (no field JPEG)"
+        }
+    }
+}
+
+struct RawPlanEntry: Identifiable, Equatable, Sendable {
+    let raw: RawCandidate
+    let action: RawPlanAction
+    var id: String { raw.id }
+
+    var detail: String {
+        switch action {
+        case .swap(let link): return "Replaces \(link.originalFilename) in Photos"
+        case .skipEdited(let link): return "\(link.originalFilename) was edited in Photos; the RAW goes to RAW Originals"
+        case .importNew(let missing):
+            if let missing { return "\(missing.originalFilename) is no longer in Photos; added as a new item" }
+            return raw.sibling.map { "Added with \($0.filename) as a new RAW+JPEG item" } ?? "Added on its own as a new item"
+        case .alreadyPaired(let link):
+            switch link.state {
+            case .rawStoredSeparately, .skippedEdited: return "Already stored in RAW Originals"
+            default: return "Already paired in Photos"
+            }
+        case .unmatchedAmbiguous(let reason): return reason
+        case .storeInApp(_, let reason): return reason
+        case .notImported: return "No field JPEG; importing unmatched RAWs is off"
+        }
+    }
+}
+
+struct RawPairingPlan: Equatable, Sendable {
+    var entries: [RawPlanEntry]
+    var options: RawPairingOptions
+
+    func entries(of kind: RawPlanKind) -> [RawPlanEntry] {
+        entries.filter { $0.action.kind == kind }
+    }
+
+    func count(of kind: RawPlanKind) -> Int {
+        entries.reduce(0) { $0 + ($1.action.kind == kind ? 1 : 0) }
+    }
+
+    /// Entries that change something (Photos or the app's files).
+    var actionableCount: Int {
+        entries.filter {
+            switch $0.action.kind {
+            case .swap, .skipEdited, .importNew, .storeInApp: return true
+            case .alreadyPaired, .ambiguous, .notImported: return false
+            }
+        }.count
+    }
+}
+
+enum RawPairingPlanner {
+    /// Builds one plan entry per RAW. Pure: the caller supplies the tracked links and what PhotoKit says
+    /// about each tracked asset (keyed by local identifier; absent means `.notFetchable`).
+    static func plan(raws: [RawCandidate],
+                     links: [PhotoLink],
+                     status: [String: TrackedAssetStatus],
+                     options: RawPairingOptions) -> RawPairingPlan {
+        // Records whose photo is gone are not matched again (the RAW was imported as a new item then).
+        let linksByStem = Dictionary(grouping: links.filter { $0.state != .missing }, by: \.stem)
+        var actions = [RawPlanAction?](repeating: nil, count: raws.count)
+        // link.id -> indices of RAWs matching it
+        var claims: [String: [Int]] = [:]
+        var linkByID: [String: PhotoLink] = [:]
+        var unmatched: [Int] = []
+
+        for (index, raw) in raws.enumerated() {
+            let candidates = (linksByStem[raw.stem] ?? []).filter {
+                RawPairing.timesMatch(raw.captureTime, $0.captureTime, tolerance: options.tolerance)
+            }
+            switch candidates.count {
+            case 0:
+                unmatched.append(index)
+            case 1:
+                let link = candidates[0]
+                linkByID[link.id] = link
+                claims[link.id, default: []].append(index)
+            default:
+                actions[index] = .unmatchedAmbiguous("\(candidates.count) photos added by the app are called \(raw.stem) and were taken at about the same time")
+            }
+        }
+
+        // Several RAWs for one tracked photo: the preferred one gets the action.
+        for (linkID, indices) in claims {
+            guard let link = linkByID[linkID] else { continue }
+            let ordered = indices.sorted { preferred(raws[$0], over: raws[$1]) }
+            for (position, index) in ordered.enumerated() {
+                if position == 0 {
+                    actions[index] = action(for: link, options: options, status: status)
+                } else if RawPairing.rawPriority(raws[index].filename) > 0 {
+                    actions[index] = .storeInApp(link, "Photos keeps one RAW per item; this \((raws[index].filename as NSString).pathExtension.uppercased()) goes to RAW Originals")
+                } else {
+                    actions[index] = .unmatchedAmbiguous("Another RAW file (\(raws[ordered[0]].filename)) already matches \(link.originalFilename)")
+                }
+            }
+        }
+
+        // RAWs without a field JPEG: group same-shot duplicates so each shot is imported once.
+        var groups: [[Int]] = []
+        for index in unmatched {
+            if let groupIndex = groups.firstIndex(where: { group in
+                let first = raws[group[0]]
+                return first.stem == raws[index].stem
+                    && RawPairing.timesMatch(first.captureTime, raws[index].captureTime, tolerance: options.tolerance)
+            }) {
+                groups[groupIndex].append(index)
+            } else {
+                groups.append([index])
+            }
+        }
+        for group in groups {
+            let ordered = group.sorted { preferred(raws[$0], over: raws[$1]) }
+            for (position, index) in ordered.enumerated() {
+                if position == 0 {
+                    actions[index] = options.importUnmatched ? .importNew(missing: nil) : .notImported(missing: nil)
+                } else if RawPairing.rawPriority(raws[index].filename) > 0 {
+                    actions[index] = options.importUnmatched
+                        ? .storeInApp(nil, "Photos keeps one RAW per item; this \((raws[index].filename as NSString).pathExtension.uppercased()) goes to RAW Originals")
+                        : .notImported(missing: nil)
+                } else {
+                    actions[index] = .unmatchedAmbiguous("Same shot as \(raws[ordered[0]].filename); only one is used")
+                }
+            }
+        }
+
+        let entries = raws.enumerated().map { index, raw in
+            RawPlanEntry(raw: raw, action: actions[index] ?? .unmatchedAmbiguous("Not matched"))
+        }
+        return RawPairingPlan(entries: entries, options: options)
+    }
+
+    private static func preferred(_ lhs: RawCandidate, over rhs: RawCandidate) -> Bool {
+        let l = RawPairing.rawPriority(lhs.filename)
+        let r = RawPairing.rawPriority(rhs.filename)
+        if l != r { return l < r }
+        // A RAW that has a sibling JPEG is more useful.
+        if (lhs.sibling != nil) != (rhs.sibling != nil) { return lhs.sibling != nil }
+        return lhs.id < rhs.id
+    }
+
+    private static func action(for link: PhotoLink,
+                               options: RawPairingOptions,
+                               status: [String: TrackedAssetStatus]) -> RawPlanAction {
+        if link.state == .paired {
+            return .alreadyPaired(link)
+        }
+        switch options.mode {
+        case .storeInApp:
+            if link.state == .rawStoredSeparately || link.state == .skippedEdited {
+                return .alreadyPaired(link)
+            }
+            return .storeInApp(link, "RAW pairing is off, so Photos is not changed; the RAW goes to RAW Originals")
+        case .pairInPhotos:
+            switch status[link.localIdentifier] ?? .notFetchable {
+            case .available:
+                return .swap(link)
+            case .edited:
+                return .skipEdited(link)
+            case .missing:
+                return options.importUnmatched ? .importNew(missing: link) : .notImported(missing: link)
+            case .notFetchable:
+                if link.state == .rawStoredSeparately {
+                    return .alreadyPaired(link)
+                }
+                return .storeInApp(link, "The app cannot see \(link.originalFilename) in Photos (it was probably added before RAW pairing was on); the RAW goes to RAW Originals")
+            }
+        }
+    }
+}

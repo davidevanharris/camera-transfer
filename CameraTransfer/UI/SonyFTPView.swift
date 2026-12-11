@@ -201,7 +201,7 @@ final class FTPServerController {
     private func addToPhotos(_ url: URL) {
         Task {
             do {
-                let result = try await PhotoExporter.export([url])
+                let result = try await PhotoExporter.export([url], camera: .sony)
                 if result.added > 0 && result.failures.isEmpty {
                     self.photosAdded += 1
                     if !AutoTransferSettings.keepCopy() {

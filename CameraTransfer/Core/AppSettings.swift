@@ -8,6 +8,12 @@ enum SettingsKey {
     static let ftpUsername = "ftpUsername"
     static let ftpPassword = "ftpPassword"
     static let exportAfterDownload = "exportAfterDownload"
+    /// RAW catch-up: replace field JPEGs in Photos with RAW+JPEG pairs (needs read-write Photos access).
+    static let rawPairingEnabled = "rawPairingEnabled"
+    /// RAW catch-up: also add RAWs that have no field JPEG as new items.
+    static let rawPairingImportUnmatched = "rawPairingImportUnmatched"
+    /// RAW catch-up: bookmark of the last folder / card that was scanned.
+    static let rawPairingFolderBookmark = "rawPairingFolderBookmark"
 }
 
 enum AppDefaults {
@@ -23,7 +29,9 @@ enum AppDefaults {
             SettingsKey.olympusBaseURL: olympusBaseURL,
             SettingsKey.ftpPort: ftpPort,
             SettingsKey.ftpUsername: ftpUsername,
-            SettingsKey.exportAfterDownload: false
+            SettingsKey.exportAfterDownload: false,
+            SettingsKey.rawPairingEnabled: false,
+            SettingsKey.rawPairingImportUnmatched: true
         ])
         let existing = defaults.string(forKey: SettingsKey.ftpPassword) ?? ""
         if existing.isEmpty {

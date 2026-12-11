@@ -104,8 +104,10 @@ struct SettingsView: View {
             } header: {
                 Text("Photos")
             } footer: {
-                Text("Uses \"Add Photos Only\" permission. The app can never see your existing photos.")
+                Text("Uses \"Add Photos Only\" permission, so the app cannot see your existing photos. The only exception is RAW pairing below, which is off unless you turn it on.")
             }
+
+            RawPairingSettingsSection()
 
             Section {
                 ForEach([CameraModel.ricoh, CameraModel.olympus]) { camera in
@@ -123,7 +125,9 @@ struct SettingsView: View {
 
             Section {
                 privacyRow("photo.on.rectangle", "Your photo library",
-                           "Never read. The app does not ask for Photos read access. Saving to Photos (optional, and used by auto-transfer) uses add-only access, so the app can add new items but cannot see, list or change anything already there.")
+                           "By default never read: saving to Photos (optional, and used by auto-transfer) uses add-only access, so the app can add new items but cannot see, list or change anything already there.")
+                privacyRow("camera.aperture", "RAW pairing (off unless you turn it on)",
+                           "Turning it on asks iOS for Photos access. Choose Limited Access and select no photos: iOS then lets the app see only the photos it added itself. It uses that to check whether a field JPEG it added was edited, to copy its favorite, hidden state, location and date to the new RAW+JPEG item, and to delete the replaced JPEG, which iOS asks you to confirm. If you grant Full Access instead, iOS lets the app see your whole library; the app still only looks up photos it added (their identifiers are kept in a small file inside the app).")
                 privacyRow("folder", "Files",
                            "Transferred files are stored only in this app's own folder (Files > On My iPhone > Camera Transfer). Deleting the app deletes them.")
                 privacyRow("wifi", "Network",
