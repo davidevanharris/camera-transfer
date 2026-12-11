@@ -18,26 +18,30 @@ struct PhotoExportResult: Sendable {
 }
 
 /// Photos authorization helpers. Add-only is the default; read-write is requested only when the user turns
-/// on RAW pairing (and is then expected to be "Limited" with no photos selected, so the app sees only the
-/// photos it created itself).
+/// on RAW pairing, and only *Limited* access (with no photos selected, so the app sees only the photos it
+/// created itself) is ever used. With Full Access the app refuses to read the library at all.
 enum PhotoLibraryAccess {
     static func readWriteStatus() -> PHAuthorizationStatus {
         PHPhotoLibrary.authorizationStatus(for: .readWrite)
     }
 
-    /// Limited or full read-write access. Never prompts.
-    static var hasReadWriteAccess: Bool {
-        let status = readWriteStatus()
-        return status == .authorized || status == .limited
+    /// Limited read-write access: the only state in which the app reads anything (its own photos). Never prompts.
+    static var hasLimitedAccess: Bool {
+        readWriteStatus() == .limited
+    }
+
+    /// Full library access was granted. RAW pairing is blocked and nothing reads the library.
+    static var hasFullAccess: Bool {
+        readWriteStatus() == .authorized
     }
 
     static func requestReadWrite() async -> PHAuthorizationStatus {
         await PHPhotoLibrary.requestAuthorization(for: .readWrite)
     }
 
-    /// Pair in Photos only when the setting is on *and* read-write access is still granted.
+    /// Pair in Photos only when the setting is on *and* access is exactly Limited.
     static func rawPairingMode(_ defaults: UserDefaults = .standard) -> RawPairingMode {
-        defaults.bool(forKey: SettingsKey.rawPairingEnabled) && hasReadWriteAccess ? .pairInPhotos : .storeInApp
+        defaults.bool(forKey: SettingsKey.rawPairingEnabled) && hasLimitedAccess ? .pairInPhotos : .storeInApp
     }
 }
 
@@ -120,9 +124,9 @@ enum PhotoExporter {
 
     /// Adds `urls` to Photos. `camera` is recorded with each photo (inferred from the file's folder if nil).
     static func export(_ urls: [URL], camera: CameraModel? = nil, linkStore: PhotoLinkStore = .shared) async throws -> PhotoExportResult {
-        // With RAW pairing on, read-write access (normally Limited) is used so the new items stay in the
-        // app's limited selection and can be paired later. Otherwise add-only, exactly as before.
-        var readWrite = PhotoLibraryAccess.hasReadWriteAccess
+        // With Limited access (RAW pairing), new items join the app's limited selection so they can be
+        // paired later. Otherwise (including Full Access) this behaves exactly as add-only: it only adds.
+        var readWrite = PhotoLibraryAccess.hasLimitedAccess
         if !readWrite {
             guard await requestAddOnlyAccess() else {
                 throw PhotoExportError.accessDenied
@@ -136,7 +140,7 @@ enum PhotoExporter {
                 let identifier = try await add(item)
                 result.added += 1
                 if item.kind == .photo, let identifier {
-                    readWrite = PhotoLibraryAccess.hasReadWriteAccess
+                    readWrite = PhotoLibraryAccess.hasLimitedAccess
                     let primaryIsRAW = FileKind.classify(filename: item.primary.lastPathComponent) == .raw
                     let hasRAW = primaryIsRAW || item.alternateRAW != nil
                     linkStore.add(PhotoLink(localIdentifier: identifier,
