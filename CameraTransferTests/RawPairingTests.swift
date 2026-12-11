@@ -309,9 +309,9 @@ final class RawPairingTests: XCTestCase {
         let sd = candidates.first { $0.id.contains("sd1") }
         XCTAssertEqual(sd?.sibling?.filename, "R0000001.JPG")
         XCTAssertEqual(sd?.captureTime?.isApproximate, true)
-        let internal = candidates.first { $0.id.contains("in/") }
-        XCTAssertNil(internal?.sibling, "siblings must come from the same storage")
-        XCTAssertNil(internal?.captureTime)
+        let internalMemory = candidates.first { $0.id.contains("in/") }
+        XCTAssertNil(internalMemory?.sibling, "siblings must come from the same storage")
+        XCTAssertNil(internalMemory?.captureTime)
     }
 }
 
