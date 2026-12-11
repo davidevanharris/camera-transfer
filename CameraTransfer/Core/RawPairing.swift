@@ -316,6 +316,10 @@ struct RawPairingOptions: Sendable, Equatable {
     /// "Also import RAWs that have no field JPEG".
     var importUnmatched: Bool = true
     var tolerance: TimeInterval = RawPairing.defaultTolerance
+    /// iOS 27+: "Don't replace a photo if its caption, keywords or rating can't be carried over".
+    var requireMetadata: Bool = true
+    /// iOS 27+: "Use RAW as the original" for new RAW+JPEG items.
+    var useRAWAsOriginal: Bool = false
 }
 
 enum RawPlanAction: Equatable, Sendable {
@@ -391,6 +395,7 @@ struct RawPlanEntry: Identifiable, Equatable, Sendable {
             return raw.sibling.map { "Added with \($0.filename) as a new RAW+JPEG item" } ?? "Added on its own as a new item"
         case .alreadyPaired(let link):
             switch link.state {
+            case .keptForMetadata: return "Kept: caption, keywords or rating could not be carried over; RAW in RAW Originals"
             case .rawStoredSeparately, .skippedEdited: return "Already stored in RAW Originals"
             default: return "Already paired in Photos"
             }
@@ -525,12 +530,15 @@ enum RawPairingPlanner {
         }
         switch options.mode {
         case .storeInApp:
-            if link.state == .rawStoredSeparately || link.state == .skippedEdited {
+            if link.state == .rawStoredSeparately || link.state == .skippedEdited || link.state == .keptForMetadata {
                 return .alreadyPaired(link)
             }
             return .storeInApp(link, "RAW pairing is off, so Photos is not changed; the RAW goes to RAW Originals")
         case .pairInPhotos:
             switch status[link.localIdentifier] ?? .notFound {
+            case .available where link.state == .keptForMetadata && options.requireMetadata:
+                // Tried before; its caption, keywords or rating could not be carried over.
+                return .alreadyPaired(link)
             case .available:
                 return .swap(link)
             case .edited:

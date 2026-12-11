@@ -14,6 +14,10 @@ enum SettingsKey {
     static let rawPairingImportUnmatched = "rawPairingImportUnmatched"
     /// RAW catch-up: bookmark of the last folder / card that was scanned.
     static let rawPairingFolderBookmark = "rawPairingFolderBookmark"
+    /// iOS 27+: keep the field JPEG if its caption, keywords or rating can't be carried over (default on).
+    static let rawPairingRequireMetadata = "rawPairingRequireMetadata"
+    /// iOS 27+: make the RAW (instead of the JPEG) the original of new RAW+JPEG items (default off).
+    static let rawPairingUseRAWAsOriginal = "rawPairingUseRAWAsOriginal"
 }
 
 enum AppDefaults {
@@ -31,7 +35,9 @@ enum AppDefaults {
             SettingsKey.ftpUsername: ftpUsername,
             SettingsKey.exportAfterDownload: false,
             SettingsKey.rawPairingEnabled: false,
-            SettingsKey.rawPairingImportUnmatched: true
+            SettingsKey.rawPairingImportUnmatched: true,
+            SettingsKey.rawPairingRequireMetadata: true,
+            SettingsKey.rawPairingUseRAWAsOriginal: false
         ])
         let existing = defaults.string(forKey: SettingsKey.ftpPassword) ?? ""
         if existing.isEmpty {
