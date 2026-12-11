@@ -16,6 +16,9 @@ enum PhotoLinkState: String, Codable, Sendable, CaseIterable {
     /// The user deleted the field JPEG from Photos, which means "I don't want this shot": its RAW is
     /// never imported or stored, now or in later runs.
     case deletedByUser
+    /// iOS 27+: the caption, keywords or rating could not be carried over to the RAW+JPEG copy and the
+    /// user asked not to replace photos then. The field JPEG stays; the RAW is in "RAW Originals".
+    case keptForMetadata
 
     init(from decoder: Decoder) throws {
         let value = try decoder.singleValueContainer().decode(String.self)
@@ -44,6 +47,9 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
     /// Field-JPEG assets that this record's asset replaced and that are still in Photos (the user has
     /// not confirmed the deletion yet). Only these identifiers are ever passed to a delete request.
     var replacedIdentifiers: [String]
+    /// RAW+JPEG copies the app created but does not want to keep (the field JPEG stays because its
+    /// caption, keywords or rating could not be carried over). Deleted together with replaced JPEGs.
+    var rollbackIdentifiers: [String] = []
     /// Path of the stored RAW relative to Documents ("RAW Originals/<Camera>/<file>").
     var storedRAWPath: String?
 
@@ -74,7 +80,7 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case id, localIdentifier, camera, originalFilename, stem, captureTime, addedAt, state
-        case createdWithReadWrite, rawFilename, replacedIdentifiers, storedRAWPath
+        case createdWithReadWrite, rawFilename, replacedIdentifiers, rollbackIdentifiers, storedRAWPath
     }
 
     /// Tolerant: only `localIdentifier` is required; everything else has a sensible default so that
@@ -98,6 +104,7 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
         rawFilename = (try? container.decodeIfPresent(String.self, forKey: .rawFilename)) ?? nil
         replacedIdentifiers = ((try? container.decodeIfPresent([String].self, forKey: .replacedIdentifiers)) ?? nil) ?? []
         storedRAWPath = (try? container.decodeIfPresent(String.self, forKey: .storedRAWPath)) ?? nil
+        rollbackIdentifiers = ((try? container.decodeIfPresent([String].self, forKey: .rollbackIdentifiers)) ?? nil) ?? []
     }
 
     func encode(to encoder: Encoder) throws {
@@ -113,6 +120,7 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
         try container.encode(createdWithReadWrite, forKey: .createdWithReadWrite)
         try container.encodeIfPresent(rawFilename, forKey: .rawFilename)
         try container.encode(replacedIdentifiers, forKey: .replacedIdentifiers)
+        try container.encode(rollbackIdentifiers, forKey: .rollbackIdentifiers)
         try container.encodeIfPresent(storedRAWPath, forKey: .storedRAWPath)
     }
 }
@@ -153,9 +161,12 @@ final class PhotoLinkStore: @unchecked Sendable {
         allLinks().first { $0.id == id }
     }
 
-    /// Records whose asset replaced field JPEGs that are still in Photos.
+    /// Records with app-created assets waiting to be deleted: field JPEGs replaced by a RAW+JPEG item,
+    /// or unwanted RAW+JPEG copies (rollbacks).
     func linksWithPendingDeletion() -> [PhotoLink] {
-        allLinks().filter { $0.state == .paired && !$0.replacedIdentifiers.isEmpty }
+        allLinks().filter {
+            ($0.state == .paired && !$0.replacedIdentifiers.isEmpty) || !$0.rollbackIdentifiers.isEmpty
+        }
     }
 
     // MARK: Writing

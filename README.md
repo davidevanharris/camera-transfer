@@ -134,7 +134,7 @@ Thresholds are strictly "above": at exactly 75% Default pauses. A phone that is 
 
 ### RAW catch-up and pairing
 
-In the field, auto-transfer puts the JPEG of each shot into Photos straight away. Days later the RAWs (ORF/ORI from the OM-3, DNG from the GR IV, ARW from the Sony) become available. iOS has **no API to attach a RAW to an existing Photos item**, so RAW catch-up creates a **new** RAW+JPEG item, copies over what it can from the field JPEG (favorite, hidden, location, date) and then deletes the field JPEG.
+In the field, auto-transfer puts the JPEG of each shot into Photos straight away. Days later the RAWs (ORF/ORI from the OM-3, DNG from the GR IV, ARW from the Sony) become available. iOS has **no API to attach a RAW to an existing Photos item**, so RAW catch-up creates a **new** RAW+JPEG item, copies over what it can from the field JPEG (favorite, hidden, location, date, and on iOS 27 and later also the caption, keywords and star rating) and then deletes the field JPEG.
 
 Open it from the top of the **Library** tab:
 
@@ -154,7 +154,9 @@ Rules:
 - Photos added before RAW pairing was turned on (or while the app had Full Access) were added with add-only access and may not be visible to the app. The app records how each photo was added, so it does not mistake these for deleted photos: their RAWs are stored in RAW Originals.
 - The OM-3 can write both ORF and ORI for one shot; Photos keeps one RAW per item, so the ORF is paired and the ORI is stored in RAW Originals.
 
-Limits: edits, captions, keywords and album membership are **not** carried over (iOS 26 offers no API for captions/keywords; a code comment marks where to add them with the iOS 27 SDK). Photos in shared albums are not detected, and anything already shared keeps pointing at the old JPEG. **None of this has been tried on a real device yet**; see "Status and known unknowns".
+**Captions, keywords and ratings (iOS 27 and later).** The app reads them from the field JPEG (`PHAsset.extendedMetadata`, `PHAsset.rating`), sets them on the new item, then reads the new item back to check they arrived. Anything that did not is listed in the result ("caption not copied for 2 photos"). With **Don't replace a photo if its caption, keywords or rating can't be carried over** (Settings, on by default) such a photo is treated like an edited one: the field JPEG stays, its RAW goes to RAW Originals, and the new copy is removed in the same single iOS delete confirmation. New RAW+JPEG items get the JPEG as their original explicitly; **Use RAW as the original** (off by default) makes the RAW the original instead. The capture time zone is not copied yet: setting it needs iOS 27.3. On iOS 26 and earlier only favorite, hidden, location and date are carried over.
+
+Limits: edits, album placement and shared-album state are **not** carried over. Photos in shared albums are not detected, and anything already shared keeps pointing at the old JPEG. **None of this has been tried on a real device yet**; see "Status and known unknowns".
 
 ### Settings
 

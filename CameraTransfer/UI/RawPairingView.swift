@@ -25,6 +25,8 @@ final class RawPairingViewModel {
     var message: String?
     var deletionMessage: String?
     var pendingDeletionCount = 0
+    /// RAW+JPEG copies to remove because the field JPEG was kept (caption/keywords/rating not carried over).
+    var pendingRollbackCount = 0
     var isDeleting = false
     var rememberedFolderName: String?
 
@@ -45,7 +47,9 @@ final class RawPairingViewModel {
     }
 
     func refreshPending() {
-        pendingDeletionCount = linkStore.linksWithPendingDeletion().reduce(0) { $0 + $1.replacedIdentifiers.count }
+        let pending = linkStore.linksWithPendingDeletion()
+        pendingDeletionCount = pending.reduce(0) { $0 + $1.replacedIdentifiers.count }
+        pendingRollbackCount = pending.reduce(0) { $0 + $1.rollbackIdentifiers.count }
     }
 
     // MARK: Sources
@@ -165,7 +169,9 @@ final class RawPairingViewModel {
         let relevant = linkStore.allLinks().filter { stems.contains($0.stem) }
         let status = mode == .pairInPhotos ? RawPairingExecutor.assetStatus(for: relevant) : [:]
         let options = RawPairingOptions(mode: mode,
-                                        importUnmatched: UserDefaults.standard.bool(forKey: SettingsKey.rawPairingImportUnmatched))
+                                        importUnmatched: UserDefaults.standard.bool(forKey: SettingsKey.rawPairingImportUnmatched),
+                                        requireMetadata: UserDefaults.standard.bool(forKey: SettingsKey.rawPairingRequireMetadata),
+                                        useRAWAsOriginal: UserDefaults.standard.bool(forKey: SettingsKey.rawPairingUseRAWAsOriginal))
         let newPlan = RawPairingPlanner.plan(raws: raws, links: relevant, status: status, options: options)
         // Remember deleted shots right away, so later scans skip them even if this plan is never run.
         RawPairingExecutor(linkStore: linkStore).recordDeletedByUser(newPlan)
@@ -236,7 +242,7 @@ final class RawPairingViewModel {
             return nil
         case .deleted(let count):
             if count == 0 { return "The replaced JPEGs were already gone from Photos." }
-            return "Deleted \(count) replaced field JPEG\(count == 1 ? "" : "s") from Photos. They stay in Photos' Recently Deleted album for about 30 days."
+            return "Deleted \(count) item\(count == 1 ? "" : "s") the app had added (replaced field JPEGs, or RAW+JPEG copies that were not kept). They stay in Photos' Recently Deleted album for about 30 days."
         case .notDeleted(let count, let reason):
             return "The \(count) replaced field JPEG\(count == 1 ? " was" : "s were") kept (\(reason)). Nothing is lost, but Photos now shows both the old JPEG and the new RAW+JPEG item. Use \"Remove replaced JPEGs\" when you are ready; no duplicates are created."
         case .blocked(let reason):
@@ -278,6 +284,8 @@ final class RawPairingViewModel {
 struct RawPairingSettingsSection: View {
     @AppStorage(SettingsKey.rawPairingEnabled) private var enabled = false
     @AppStorage(SettingsKey.rawPairingImportUnmatched) private var importUnmatched = true
+    @AppStorage(SettingsKey.rawPairingRequireMetadata) private var requireMetadata = true
+    @AppStorage(SettingsKey.rawPairingUseRAWAsOriginal) private var useRAWAsOriginal = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var showGuidance = false
@@ -324,6 +332,10 @@ struct RawPairingSettingsSection: View {
                 }
             }
             Toggle("Also import RAWs that have no field JPEG", isOn: $importUnmatched)
+            if #available(iOS 27, *) {
+                Toggle("Don't replace a photo if its caption, keywords or rating can't be carried over", isOn: $requireMetadata)
+                Toggle("Use RAW as the original", isOn: $useRAWAsOriginal)
+            }
             if let message, !isBlocked {
                 Text(message)
                     .font(.footnote)
@@ -336,7 +348,7 @@ struct RawPairingSettingsSection: View {
         } header: {
             Text("RAW pairing")
         } footer: {
-            Text("Off by default; everything else uses add-only access. When on, RAW catch-up replaces field JPEGs the app added with RAW+JPEG items. This needs Limited Access with no photos selected, so the app can see only the photos it added; with Full Access it refuses to run. When off, matched RAWs are stored in the app's RAW Originals folder instead.")
+            Text("Off by default; everything else uses add-only access. When on, RAW catch-up replaces field JPEGs the app added with RAW+JPEG items. This needs Limited Access with no photos selected, so the app can see only the photos it added; with Full Access it refuses to run. When off, matched RAWs are stored in the app's RAW Originals folder instead. On iOS 27 and later the caption, keywords and star rating are carried over too; edits, album placement and shared-album state are not. Use RAW as the original: Photos then shows and edits the RAW instead of the JPEG.")
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -383,7 +395,7 @@ struct RawPairingView: View {
     var body: some View {
         Form {
             Section {
-                Text("Field JPEGs go to Photos straight away; when the RAW files turn up later (from a card reader, a folder or the camera), this replaces each untouched field JPEG with a RAW+JPEG item and keeps its favorite, hidden state, location and date. Edited JPEGs are never replaced: their RAWs are stored in the app instead.")
+                Text("Field JPEGs go to Photos straight away; when the RAW files turn up later (from a card reader, a folder or the camera), this replaces each untouched field JPEG with a RAW+JPEG item and keeps its favorite, hidden state, location and date\(RawPairingTexts.extrasClause). Edited JPEGs are never replaced: their RAWs are stored in the app instead.")
                     .font(.subheadline)
             }
 
@@ -422,7 +434,7 @@ struct RawPairingView: View {
             }
 
             Section("Limits") {
-                Text("Edits, captions, keywords and album membership are not carried over (only favorite, hidden, location and date are). Photos in shared albums are not detected, and anything you already shared keeps pointing at the old JPEG. Untested on a real device so far.")
+                Text(RawPairingTexts.limits)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -466,9 +478,9 @@ struct RawPairingView: View {
                   : "Matched RAWs are stored in the app (RAW Originals), Photos is not changed.",
                   systemImage: currentMode == .pairInPhotos ? "photo.stack" : "folder")
                 .font(.subheadline)
-            if model.pendingDeletionCount > 0 {
+            if model.pendingDeletionCount + model.pendingRollbackCount > 0 {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("\(model.pendingDeletionCount) replaced field JPEG\(model.pendingDeletionCount == 1 ? " is" : "s are") still in Photos next to the new RAW+JPEG item.")
+                    Text(RawPairingTexts.pending(replaced: model.pendingDeletionCount, rollbacks: model.pendingRollbackCount))
                         .font(.footnote)
                     Button(role: .destructive) {
                         model.removeReplacedJPEGs()
@@ -559,6 +571,11 @@ struct RawPairingView: View {
         let swaps = plan.count(of: .swap)
         if swaps > 0 {
             parts.append("\(swaps) new RAW+JPEG item\(swaps == 1 ? "" : "s") will be created. Then iOS asks you once to delete the \(swaps) field JPEG\(swaps == 1 ? "" : "s") listed under \"To pair in Photos\"\(model.pendingDeletionCount > 0 ? ", plus \(model.pendingDeletionCount) replaced in an earlier run" : ""). Nothing else is deleted, and deleted items stay in Photos' Recently Deleted album for about 30 days.")
+            if #available(iOS 27, *) {
+                parts.append(plan.options.requireMetadata
+                             ? "Captions, keywords and ratings are carried over. If one can't be, that field JPEG is kept, its RAW goes to RAW Originals, and the new copy is removed in the same iOS confirmation."
+                             : "Captions, keywords and ratings are carried over; if one can't be, the field JPEG is still replaced and the result lists what was lost.")
+            }
         }
         let deleted = plan.count(of: .deletedByUser)
         if deleted > 0 {
@@ -606,6 +623,12 @@ struct RawPairingView: View {
             resultRow("Stored in RAW Originals", result.storedInApp)
             resultRow("Edited, kept as is (RAW stored)", result.skippedEdited)
             resultRow("Skipped: you deleted the JPEG", result.skippedDeleted)
+            resultRow("Kept: caption, keywords or rating couldn't be carried over", result.keptForMetadata)
+            ForEach(MetadataCarryOver.summaryLines(result.extrasNotCopied), id: \.self) { line in
+                Text(line.prefix(1).uppercased() + line.dropFirst())
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
             resultRow("Failed", result.failures)
             if let deletion = model.deletionMessage {
                 Text(deletion).font(.footnote)
@@ -630,5 +653,35 @@ struct RawPairingView: View {
                 LabeledContent(title, value: "\(names.count)")
             }
         }
+    }
+}
+
+/// Texts that depend on the iOS version (iOS 27 carries captions, keywords and ratings over).
+enum RawPairingTexts {
+    static var carriesExtras: Bool {
+        if #available(iOS 27, *) { return true }
+        return false
+    }
+
+    static var extrasClause: String {
+        carriesExtras ? ", and its caption, keywords and star rating" : ""
+    }
+
+    static var limits: String {
+        let carried = carriesExtras
+            ? "Favorite, hidden, location, date, caption, keywords and star rating are carried over. Edits, album placement and shared-album state are not."
+            : "Only favorite, hidden, location and date are carried over (captions, keywords and ratings need iOS 27). Edits, album placement and shared-album state are not."
+        return carried + " Photos in shared albums are not detected, and anything you already shared keeps pointing at the old JPEG. Untested on a real device so far."
+    }
+
+    static func pending(replaced: Int, rollbacks: Int) -> String {
+        var parts: [String] = []
+        if replaced > 0 {
+            parts.append("\(replaced) replaced field JPEG\(replaced == 1 ? " is" : "s are") still in Photos next to the new RAW+JPEG item.")
+        }
+        if rollbacks > 0 {
+            parts.append("\(rollbacks) RAW+JPEG cop\(rollbacks == 1 ? "y is" : "ies are") waiting to be removed because the field JPEG was kept.")
+        }
+        return parts.joined(separator: " ")
     }
 }

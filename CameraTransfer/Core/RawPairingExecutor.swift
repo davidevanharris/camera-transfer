@@ -87,6 +87,10 @@ struct RawPairingRunResult: Equatable, Sendable {
     var skippedEdited: [String] = []
     /// RAWs left out because the user deleted the field JPEG from Photos.
     var skippedDeleted: [String] = []
+    /// iOS 27+: per extra (caption / keywords / rating), the RAWs whose photo did not get it carried over.
+    var extrasNotCopied: [MetadataExtra: [String]] = [:]
+    /// iOS 27+: field JPEGs kept because an extra could not be carried over (setting on).
+    var keptForMetadata: [String] = []
     var failures: [String] = []
     var cancelled = false
     var deletion: RawDeletionOutcome = .nothingToDelete
@@ -187,14 +191,15 @@ final class RawPairingExecutor {
                 switch entry.action {
                 case .swap(let link):
                     guard canAddToPhotos else { throw RawPairingError.photosNotAllowed }
-                    try await swapAsset(entry.raw, link: link,
+                    try await swapAsset(entry.raw, link: link, options: plan.options,
                                         provider: provider, work: entryDirectory, result: &result)
                 case .skipEdited(let link):
                     try await storeInApp(entry.raw, link: link, newState: .skippedEdited, provider: provider)
                     result.skippedEdited.append(entry.raw.filename)
                 case .importNew:
                     guard canAddToPhotos else { throw RawPairingError.photosNotAllowed }
-                    try await importNew(entry.raw, provider: provider, work: entryDirectory)
+                    try await importNew(entry.raw, useRAWAsOriginal: plan.options.useRAWAsOriginal,
+                                        provider: provider, work: entryDirectory)
                     result.importedNew.append(entry.raw.filename)
                 case .storeInApp(let link, _):
                     try await storeInApp(entry.raw, link: link, newState: .rawStoredSeparately, provider: provider)
@@ -226,6 +231,7 @@ final class RawPairingExecutor {
 
     private func swapAsset(_ raw: RawCandidate,
                       link: PhotoLink,
+                      options: RawPairingOptions,
                       provider: RawFileProvider,
                       work: URL,
                       result: inout RawPairingRunResult) async throws {
@@ -269,11 +275,41 @@ final class RawPairingExecutor {
             jpegName = resource.originalFilename.isEmpty ? name : resource.originalFilename
         }
 
+        // iOS 27+: caption, keywords and rating travel too. Earlier systems: unchanged (no API).
+        var extras: CarriedMetadata?
+        if #available(iOS 27, *) {
+            extras = PhotoMetadataIO.read(asset)
+        }
         let copied = CopiedMetadata(isFavorite: asset.isFavorite, isHidden: asset.isHidden,
-                                    location: asset.location, creationDate: asset.creationDate)
+                                    location: asset.location, creationDate: asset.creationDate,
+                                    extras: extras)
         let newIdentifier = try await RawPairingExecutor.createPair(jpeg: jpegURL, jpegName: jpegName,
                                                                     raw: rawURL, rawName: raw.filename,
-                                                                    copying: copied)
+                                                                    copying: copied,
+                                                                    useRAWAsOriginal: options.useRAWAsOriginal)
+
+        // Check what actually arrived on the new item; never lose a failure silently.
+        var missing: Set<MetadataExtra> = []
+        if #available(iOS 27, *), let extras, !extras.isEmpty {
+            missing = MetadataCarryOver.missing(expected: extras, actual: PhotoMetadataIO.read(localIdentifier: newIdentifier))
+        }
+        for extra in missing {
+            result.extrasNotCopied[extra, default: []].append(raw.filename)
+        }
+        if MetadataCarryOver.decision(missing: missing, keepWhenMissing: options.requireMetadata) == .keepFieldJPEG {
+            // Treat like an edited photo: the field JPEG stays, the RAW goes to RAW Originals, and the
+            // new copy is removed with the next (single) deletion request.
+            try await storeInApp(raw, link: link, newState: .keptForMetadata, provider: provider, localCopy: rawURL)
+            linkStore.update(id: link.id, save: false) { record in
+                if !record.rollbackIdentifiers.contains(newIdentifier) {
+                    record.rollbackIdentifiers.append(newIdentifier)
+                }
+            }
+            linkStore.flush()
+            result.keptForMetadata.append(raw.filename)
+            return
+        }
+
         let oldIdentifier = link.localIdentifier
         let readWrite = PhotoLibraryAccess.hasLimitedAccess
         linkStore.update(id: link.id, save: false) { record in
@@ -289,7 +325,7 @@ final class RawPairingExecutor {
         result.paired.append(raw.filename)
     }
 
-    private func importNew(_ raw: RawCandidate, provider: RawFileProvider, work: URL) async throws {
+    private func importNew(_ raw: RawCandidate, useRAWAsOriginal: Bool, provider: RawFileProvider, work: URL) async throws {
         let rawURL = work.appendingPathComponent("raw", isDirectory: true).appendingPathComponent(raw.filename)
         try await provider.copy(raw.source, to: rawURL)
         var jpegURL: URL?
@@ -305,7 +341,8 @@ final class RawPairingExecutor {
             }
         }
         let newIdentifier = try await RawPairingExecutor.createPair(jpeg: jpegURL, jpegName: raw.sibling?.filename,
-                                                                    raw: rawURL, rawName: raw.filename, copying: nil)
+                                                                    raw: rawURL, rawName: raw.filename, copying: nil,
+                                                                    useRAWAsOriginal: useRAWAsOriginal)
         linkStore.add(PhotoLink(localIdentifier: newIdentifier,
                                 camera: raw.camera,
                                 originalFilename: jpegURL == nil ? raw.filename : (raw.sibling?.filename ?? raw.filename),
@@ -342,13 +379,16 @@ final class RawPairingExecutor {
         var isHidden: Bool
         var location: CLLocation?
         var creationDate: Date?
+        /// Caption, keywords, rating (iOS 27+; nil on earlier systems).
+        var extras: CarriedMetadata?
     }
 
     /// Creates one asset holding the JPEG (`.photo`) and the RAW (`.alternatePhoto`), or the RAW alone
     /// as `.photo`, from file URLs (never loaded into memory). Copies `copying` onto the new asset.
-    /// Nonisolated: Photos runs the change block on its own queue.
+    /// On iOS 27+ the original of a RAW+JPEG item is set explicitly: the JPEG, or the RAW if
+    /// `useRAWAsOriginal`. Nonisolated: Photos runs the change block on its own queue.
     nonisolated static func createPair(jpeg: URL?, jpegName: String?, raw: URL, rawName: String,
-                                       copying: CopiedMetadata?) async throws -> String {
+                                       copying: CopiedMetadata?, useRAWAsOriginal: Bool) async throws -> String {
         let box = CreatedAssetBox()
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
@@ -361,6 +401,10 @@ final class RawPairingExecutor {
                 jpegOptions.originalFilename = jpegName ?? jpeg.lastPathComponent
                 request.addResource(with: .photo, fileURL: jpeg, options: jpegOptions)
                 request.addResource(with: .alternatePhoto, fileURL: raw, options: rawOptions)
+                if #available(iOS 27, *) {
+                    // Only valid for RAW+JPEG items (an error on single-resource assets).
+                    PhotoMetadataIO.setOriginal(of: request, useRAW: useRAWAsOriginal)
+                }
             } else {
                 request.addResource(with: .photo, fileURL: raw, options: rawOptions)
             }
@@ -371,9 +415,11 @@ final class RawPairingExecutor {
                 if let creationDate = copying.creationDate {
                     request.creationDate = creationDate
                 }
-                // TODO(iOS 27): copy the caption, keywords and rating here once the app builds with the
-                // iOS 27 SDK (PhotoKit adds access to them there). Not written now because CI compiles
-                // with the iOS 26 SDK.
+                if #available(iOS 27, *), let extras = copying.extras {
+                    PhotoMetadataIO.apply(extras, to: request)
+                }
+                // Time zone: PHAssetChangeRequest.timeZone exists only from iOS 27.3, which the CI SDK
+                // (Xcode 27.2) does not include yet. TODO: copy extendedMetadata.timeZone there.
             }
             box.localIdentifier = request.placeholderForCreatedAsset?.localIdentifier
         }
@@ -427,10 +473,16 @@ final class RawPairingExecutor {
         for index in 0..<replacements.count {
             existingReplacements.insert(replacements.object(at: index).localIdentifier)
         }
-        var owner: [String: String] = [:]  // old asset id -> link id
-        for link in links where existingReplacements.contains(link.localIdentifier) {
+        var owner: [String: String] = [:]  // asset id to delete -> link id
+        for link in links where link.state == .paired && existingReplacements.contains(link.localIdentifier) {
             for old in link.replacedIdentifiers {
                 owner[old] = link.id
+            }
+        }
+        // Unwanted RAW+JPEG copies (the field JPEG was kept): created by the app, safe to remove.
+        for link in links {
+            for copy in link.rollbackIdentifiers {
+                owner[copy] = link.id
             }
         }
         guard !owner.isEmpty else {
@@ -444,7 +496,7 @@ final class RawPairingExecutor {
         }
         // Already gone (deleted by the user): just forget them.
         for (old, linkID) in owner where !present.contains(old) {
-            linkStore.update(id: linkID, save: false) { $0.replacedIdentifiers.removeAll { $0 == old } }
+            forget(old, in: linkID)
         }
         linkStore.flush()
         guard oldAssets.count > 0 else { return .deleted(count: 0) }
@@ -456,19 +508,27 @@ final class RawPairingExecutor {
         }
         for old in present {
             if let linkID = owner[old] {
-                linkStore.update(id: linkID, save: false) { $0.replacedIdentifiers.removeAll { $0 == old } }
+                forget(old, in: linkID)
             }
         }
         linkStore.flush()
         return .deleted(count: present.count)
     }
 
+    private func forget(_ identifier: String, in linkID: String) {
+        linkStore.update(id: linkID, save: false) { record in
+            record.replacedIdentifiers.removeAll { $0 == identifier }
+            record.rollbackIdentifiers.removeAll { $0 == identifier }
+        }
+    }
+
     // MARK: App folder
 
     /// Copies the RAW to `Documents/RAW Originals/<Camera>/` (visible in the Files app). A file with the
     /// same name and size already there is reused.
+    /// `localCopy`: an already downloaded copy of the RAW, used instead of fetching it again.
     private func storeInApp(_ raw: RawCandidate, link: PhotoLink?, newState: PhotoLinkState,
-                            provider: RawFileProvider) async throws {
+                            provider: RawFileProvider, localCopy: URL? = nil) async throws {
         let cameraFolder = (link?.camera ?? raw.camera)?.folderName ?? "Other"
         let folder = documentsURL
             .appendingPathComponent(RawPairingExecutor.rawOriginalsFolderName, isDirectory: true)
@@ -476,7 +536,11 @@ final class RawPairingExecutor {
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         let destination = uniqueDestination(in: folder, filename: LibraryStore.sanitize(raw.filename, fallback: "raw"), size: raw.size)
         if !fileManager.fileExists(atPath: destination.path) {
-            try await provider.copy(raw.source, to: destination)
+            if let localCopy {
+                try fileManager.copyItem(at: localCopy, to: destination)
+            } else {
+                try await provider.copy(raw.source, to: destination)
+            }
         }
         let relative = RawPairingExecutor.rawOriginalsFolderName + "/" + cameraFolder + "/" + destination.lastPathComponent
         if let link {
@@ -509,5 +573,65 @@ final class RawPairingExecutor {
             counter += 1
         }
         return candidate
+    }
+}
+
+// MARK: - iOS 27 metadata (thin PhotoKit layer)
+
+/// Reads and writes caption, keywords and star rating. Verified against Apple's documentation:
+/// PHAsset.extendedMetadata (PHAssetExtendedMetadata.caption / .keywords), PHAsset.rating,
+/// PHAssetChangeRequest.caption / addKeyword(_:) / rating, PHAssetCreationRequest.originalResourceChoice.
+@available(iOS 27, *)
+enum PhotoMetadataIO {
+    static func read(_ asset: PHAsset) -> CarriedMetadata {
+        let metadata = asset.extendedMetadata
+        return CarriedMetadata(caption: metadata.caption, keywords: metadata.keywords, stars: stars(asset.rating))
+    }
+
+    /// nil when the asset cannot be fetched.
+    static func read(localIdentifier: String) -> CarriedMetadata? {
+        guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject else {
+            return nil
+        }
+        return read(asset)
+    }
+
+    static func apply(_ metadata: CarriedMetadata, to request: PHAssetChangeRequest) {
+        if let caption = metadata.normalizedCaption {
+            request.caption = caption
+        }
+        for keyword in metadata.keywords {
+            request.addKeyword(keyword)
+        }
+        if metadata.stars != 0 {
+            request.rating = rating(stars: metadata.stars)
+        }
+    }
+
+    static func setOriginal(of request: PHAssetCreationRequest, useRAW: Bool) {
+        request.originalResourceChoice = useRAW ? .raw : .compressed
+    }
+
+    static func stars(_ rating: PHAsset.Rating) -> Int {
+        switch rating {
+        case .unset: return 0
+        case .one: return 1
+        case .two: return 2
+        case .three: return 3
+        case .four: return 4
+        case .five: return 5
+        @unknown default: return 0
+        }
+    }
+
+    static func rating(stars: Int) -> PHAsset.Rating {
+        switch stars {
+        case 1: return .one
+        case 2: return .two
+        case 3: return .three
+        case 4: return .four
+        case 5: return .five
+        default: return .unset
+        }
     }
 }
