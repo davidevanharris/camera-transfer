@@ -175,6 +175,11 @@ struct CullMarkLegend: View {
             Image(systemName: "circle.dashed").font(.title3).foregroundStyle(.secondary).frame(width: 28)
             Text("No mark: undecided and not analysed yet")
         }
+        HStack(spacing: 10) {
+            Image(systemName: "heart.fill").font(.title3).foregroundStyle(.pink).frame(width: 28)
+            Text("Favorite (\".\" or the heart; also keeps the photo)")
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -183,11 +183,14 @@ struct BurstReviewView: View {
             }
             paneBadge(id: id, burst: burst, label: label, image: image)
                 .padding(6)
-            if let format = model.item(id)?.format {
-                CullFormatBadge(format: format, compact: paneIDs.count > 2)
-                    .padding(8)
-                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+            VStack(alignment: .trailing, spacing: 6) {
+                if let format = model.item(id)?.format {
+                    CullFormatBadge(format: format, compact: paneIDs.count > 2)
+                }
+                CullHeartButton(model: model, id: id, size: paneIDs.count > 2 ? 34 : 44)
             }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .topTrailing)
             if showWhy, let caption = model.caption(for: id) {
                 VStack {
                     Spacer()
@@ -216,6 +219,7 @@ struct BurstReviewView: View {
                 Button("Make current") { current = id }
                 Button("Remove from compare") { compareIDs.removeAll { $0 == id } }
             }
+            CullFavoriteMenuButton(model: model, id: id)
             Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
             Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
             Button("Clear") { decide(.undecided, id: id, burst: burst, advance: false) }
@@ -410,6 +414,7 @@ struct BurstReviewView: View {
                                     if !compareIDs.contains(id) { compareIDs = Array((compareIDs + [id]).suffix(3)) }
                                     compareMode = true
                                 }
+                                CullFavoriteMenuButton(model: model, id: id)
                                 Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
                                 Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
                                 Button("Clear") { decide(.undecided, id: id, burst: burst, advance: false) }
@@ -490,6 +495,16 @@ struct BurstReviewView: View {
                 bigButton("Keep", symbol: "checkmark", color: .green, shortcut: "P") {
                     if let current { decide(.keep, id: current, burst: burst, advance: true) }
                 }
+                bigButton("Favorite",
+                          symbol: current.map { model.isFavorite($0) } == true ? "heart.fill" : "heart",
+                          color: .pink, shortcut: ".") {
+                    if let current {
+                        let on = !model.isFavorite(current)
+                        model.toggleFavorite(current)
+                        CullHeartFeedback.tapped(on: on)
+                    }
+                }
+                .accessibilityLabel(current.map { model.isFavorite($0) } == true ? "Remove Favorite" : "Favorite")
             }
             HStack(spacing: 10) {
                 Button {
@@ -691,6 +706,7 @@ struct BurstReviewView: View {
             ("u", [], .character("u"), []),
             (.space, [], .space, []), (.return, [], .returnKey, []),
             ("c", [], .character("c"), []), ("f", [], .character("f"), []), ("h", [], .character("h"), []),
+            (".", [], .character("."), []),
             ("z", .command, .character("z"), .command), ("z", [.command, .shift], .character("z"), [.command, .shift]),
             (.leftArrow, .command, .left, .command), (.rightArrow, .command, .right, .command)
         ]
@@ -742,6 +758,12 @@ struct BurstReviewView: View {
         case .undo: model.undo()
         case .redo: model.redo()
         case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst) }
+        case .favorite:
+            if let current {
+                let on = !model.isFavorite(current)
+                model.toggleFavorite(current)
+                CullHeartFeedback.tapped(on: on)
+            }
         }
         keyFocus = true
     }

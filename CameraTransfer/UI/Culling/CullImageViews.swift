@@ -113,6 +113,12 @@ struct CullThumbnail: View {
                     .padding(2)
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            if model.isFavorite(id) {
+                CullHeartBadge(size: size < 50 ? 8 : 11)
+                    .padding(2)
+            }
+        }
         .task(id: id) {
             if let cached = model.images.cachedThumbnail(id) {
                 image = cached

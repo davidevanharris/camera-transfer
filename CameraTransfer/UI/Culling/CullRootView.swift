@@ -53,6 +53,7 @@ struct CullSourceChooserView: View {
     @State private var limitedPicked: [String] = []
     @State private var photosMessage: String?
     @State private var showCullImport = false
+    @State private var showBestOfDay = false
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -62,6 +63,15 @@ struct CullSourceChooserView: View {
                 Text("Finds the sharpest frames of each burst on this device, with Apple's frameworks only. Nothing is uploaded, and nothing is rejected or deleted unless you decide so.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+            Section {
+                Button {
+                    showBestOfDay = true
+                } label: {
+                    Label("Best of the day", systemImage: "sparkles")
+                }
+            } footer: {
+                Text("Not culling: the day's best photos in ranked order, to favourite them with one tap.")
             }
             Section {
                 Button {
@@ -134,6 +144,9 @@ struct CullSourceChooserView: View {
         }
         .fullScreenCover(isPresented: $showCullImport) {
             CullImportEntryView(onClose: { showCullImport = false })
+        }
+        .fullScreenCover(isPresented: $showBestOfDay) {
+            BestOfDayView(onClose: { showBestOfDay = false })
         }
         .onAppear {
             rememberedFolder = CullFolderBookmark.resolve()

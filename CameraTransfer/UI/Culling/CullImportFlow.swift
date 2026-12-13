@@ -22,6 +22,8 @@ final class CullImportRun {
     private(set) var isRunning = false
     /// About rejects that were imported before they were rejected.
     private(set) var lateRejectNote: String?
+    /// About hearted shots: made Favorites in Photos after the import, or why not.
+    private(set) var favoritesNote: String?
 
     @ObservationIgnored private let root: URL
     @ObservationIgnored private let title: String
@@ -85,6 +87,7 @@ final class CullImportRun {
                                          if mode == .allButRejects && handled % 10 == 0 { await self?.syncLateRejects() }
                                      })
         if mode == .allButRejects { await syncLateRejects() }
+        favoritesNote = await session?.favoriteImportedShots(feed.importedAssets)
         work.finish(result.cancelled ? .cancelled : (result.failed.isEmpty ? .success : .failure))
         session?.appendLog("Import: \(result.line)" + (result.cancelled ? " (stopped)" : ""))
         for failure in result.failed.prefix(50) { session?.appendLog("  \(failure)") }
@@ -409,6 +412,9 @@ struct CullImportFlowView: View {
                 .foregroundStyle(.secondary)
             if let note = run.lateRejectNote {
                 Text(note).font(.caption).foregroundStyle(.orange)
+            }
+            if let note = run.favoritesNote {
+                Label(note, systemImage: "heart.fill").font(.caption).foregroundStyle(.pink)
             }
             if !run.isRunning && run.mode == .allButRejects {
                 Button("Update the Rejects album") { Task { await run.syncLateRejects() } }

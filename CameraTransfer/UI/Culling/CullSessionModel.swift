@@ -95,6 +95,19 @@ final class CullSessionModel {
     /// Manual merges and splits on top of automatic grouping.
     var burstEdits = BurstEdits()
     private(set) var history = CullUndoStack<CullEdit>()
+    /// Shots with a heart: the Photos Favorite (with pending changes on top), or the app's own mark for
+    /// card / folder / Library shots.
+    private(set) var favorites: Set<CullContentID> = []
+    /// Photos sources: hearts Photos refused to write; "Apply" writes them (`true` = make Favorite).
+    private(set) var pendingFavorites: [CullContentID: Bool] = [:]
+
+    // Options for other modes built on a session ("Best of the day").
+    /// Show and analyse single photos whatever the Tuning switch says.
+    @ObservationIgnored var forceShowSingles = false
+    /// Never stop to ask which cameras to analyse.
+    @ObservationIgnored var skipCameraChooser = false
+    /// Only these shots of the source are used (e.g. one day of a card).
+    @ObservationIgnored var itemFilter: (@Sendable (CullItem) -> Bool)?
 
     private(set) var source: CullSource?
     @ObservationIgnored private var itemIndex: [CullContentID: Int] = [:]
@@ -105,6 +118,9 @@ final class CullSessionModel {
     @ObservationIgnored let decisionStore: CullDecisionStore
     @ObservationIgnored let images = CullImageCache()
     @ObservationIgnored let burstEditStore: CullBurstEditStore
+    @ObservationIgnored let favoriteStore: CullFavoriteStore
+    /// Photos writes of hearts run one after another, in the order they were tapped.
+    @ObservationIgnored private var favoriteWrites: Task<Void, Never>?
     @ObservationIgnored private var runStarted: Date?
     @ObservationIgnored private var analysedThisRun = 0
     /// Each analysis run gets a number; a cancelled run's tail does nothing once a newer run started.
@@ -129,8 +145,10 @@ final class CullSessionModel {
          cache: CullAnalysisCache = .shared,
          decisionStore: CullDecisionStore = .shared,
          burstEditStore: CullBurstEditStore = .shared,
-         cameraFilterStore: CullCameraFilterStore = .shared) {
+         cameraFilterStore: CullCameraFilterStore = .shared,
+         favoriteStore: CullFavoriteStore = .shared) {
         self.cameraFilterStore = cameraFilterStore
+        self.favoriteStore = favoriteStore
         self.analyzer = analyzer
         self.cache = cache
         self.decisionStore = decisionStore
@@ -247,7 +265,7 @@ final class CullSessionModel {
         loadedCount = 0
         config = CullPreferences.config()
         burstEdits = burstEditStore.edits
-        showSingles = CullPreferences.showSingles()
+        showSingles = forceShowSingles || CullPreferences.showSingles()
         history.clear()
         zoom = .fit
         pausedInBackground = false
@@ -312,6 +330,8 @@ final class CullSessionModel {
         failures = [:]
         bursts = []
         decisions = [:]
+        favorites = []
+        pendingFavorites = [:]
         selectedBurstID = nil
         history.clear()
         zoom = .fit
@@ -325,7 +345,7 @@ final class CullSessionModel {
     }
 
     private func load(_ source: CullSource) async {
-        let loaded: [CullItem]
+        var loaded: [CullItem]
         do {
             loaded = try await source.loadItems { count in
                 Task { @MainActor [weak self] in self?.loadedCount = count }
@@ -340,6 +360,9 @@ final class CullSessionModel {
             keepAwake(false)
             return
         }
+        guard self.source === source, !Task.isCancelled else { return }
+        if let itemFilter { loaded = loaded.filter(itemFilter) }
+        await loadFavorites(loaded, kind: source.kind)
         guard self.source === source, !Task.isCancelled else { return }
         items = loaded
         itemIndex = Dictionary(loaded.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -359,7 +382,7 @@ final class CullSessionModel {
             appendLog("Cameras: " + cameraCounts.map { "\($0.name) \($0.count)" }.joined(separator: ", "))
         }
         regroup()
-        if CullCameraFilter.shouldAsk(counts: cameraCounts, hasRememberedChoice: remembered) {
+        if !skipCameraChooser, CullCameraFilter.shouldAsk(counts: cameraCounts, hasRememberedChoice: remembered) {
             // Nothing is analysed until the user chooses: excluded cameras cost no time.
             phase = .choosingCameras
             keepAwake(false)
@@ -572,7 +595,7 @@ final class CullSessionModel {
     /// Re-reads the tuning settings and re-ranks from the cached analysis.
     func applyTuning() {
         config = CullPreferences.config()
-        showSingles = CullPreferences.showSingles()
+        showSingles = forceShowSingles || CullPreferences.showSingles()
         if filter == .singles && !showSingles { filter = .all }
         regroup()
         ensureAnalysed()
@@ -605,6 +628,129 @@ final class CullSessionModel {
         }
     }
 
+    // MARK: Favorites
+
+    func isFavorite(_ id: CullContentID) -> Bool {
+        favorites.contains(id)
+    }
+
+    /// The heart: favourite (and keep) or un-favourite one shot. Undoable.
+    func toggleFavorite(_ id: CullContentID) {
+        record(CullFavoritePlanner.toggle(id, favorites: favorites, decisions: decisions))
+    }
+
+    /// Hearts several shots at once ("Favorite top N"). Undoable as one step.
+    func setFavorite(_ value: Bool, for ids: [CullContentID]) {
+        record(CullFavoritePlanner.set(value, ids: ids, favorites: favorites, decisions: decisions))
+    }
+
+    private func record(_ change: CullFavoritePlanner.Change) {
+        guard !change.isEmpty else { return }
+        history.record(.favorites(change))
+        applyDecisions(change.decisionsAfter)
+        applyFavorites(change.favoritesAfter)
+        let on = change.favoritesAfter.values.filter { $0 }.count
+        let off = change.favoritesAfter.count - on
+        if on > 0 { appendLog("Favorite: \(on) shot(s)") }
+        if off > 0 { appendLog("Removed favorite: \(off) shot(s)") }
+    }
+
+    /// Shows and stores hearts: files in the app's store; Photos straight into the library.
+    private func applyFavorites(_ values: [CullContentID: Bool]) {
+        guard !values.isEmpty else { return }
+        for (id, value) in values {
+            if value { favorites.insert(id) } else { favorites.remove(id) }
+        }
+        guard sourceKind == .photos else {
+            for (id, value) in values {
+                favoriteStore.set(value ? true : nil, for: item(id)?.memberIDs ?? [id])
+            }
+            return
+        }
+        for value in [true, false] {
+            let ids = values.filter { $0.value == value }.map { $0.key }.sorted()
+            guard !ids.isEmpty else { continue }
+            let assets = ids.flatMap { item($0)?.allAssetIdentifiers ?? [] }
+            let previous = favoriteWrites
+            favoriteWrites = Task { [weak self] in
+                await previous?.value
+                do {
+                    try await CullPhotosUserState.setFavorite(value, identifiers: assets)
+                    self?.favoritesWritten(ids)
+                } catch {
+                    self?.favoritesPending(ids, value: value, reason: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func favoritesWritten(_ ids: [CullContentID]) {
+        let wasPending = ids.filter { pendingFavorites[$0] != nil }
+        guard !wasPending.isEmpty else { return }
+        for id in wasPending { pendingFavorites[id] = nil }
+        favoriteStore.set(nil, for: wasPending)
+    }
+
+    private func favoritesPending(_ ids: [CullContentID], value: Bool, reason: String) {
+        for id in ids { pendingFavorites[id] = value }
+        favoriteStore.set(value, for: ids)
+        reviewNotice = "Photos did not take the Favorite change (\(reason)). It is kept as pending and written when you Apply."
+        appendLog("Favorite pending for \(ids.count) shot(s): \(reason)")
+    }
+
+    /// Writes pending hearts (Photos sources) as part of "Apply". Returns a summary line, nil when none.
+    func applyPendingFavorites() async -> String? {
+        await favoriteWrites?.value
+        guard sourceKind == .photos, !pendingFavorites.isEmpty else { return nil }
+        var done = 0
+        var problems: [String] = []
+        for value in [true, false] {
+            let ids = pendingFavorites.filter { $0.value == value }.map { $0.key }.sorted()
+            guard !ids.isEmpty else { continue }
+            do {
+                try await CullPhotosUserState.setFavorite(value, identifiers: ids.flatMap { item($0)?.allAssetIdentifiers ?? [] })
+                favoritesWritten(ids)
+                done += ids.count
+            } catch {
+                problems.append(error.localizedDescription)
+            }
+        }
+        if problems.isEmpty { return "\(done) pending favorite change(s) written" }
+        return "\(done) pending favorite change(s) written; still pending: \(pendingFavorites.count) (\(problems[0]))"
+    }
+
+    /// After shots from a card were imported to Photos: the hearted ones become Favorites. When Photos
+    /// refuses (add-only access), the wish is kept as pending for those assets and the line says so.
+    func favoriteImportedShots(_ imported: [CullContentID: String]) async -> String? {
+        let assets = CullFavoritePlanner.assetsToFavorite(imported: imported, favorites: favorites)
+        guard !assets.isEmpty else { return nil }
+        do {
+            try await CullPhotosUserState.setFavorite(true, identifiers: assets)
+            appendLog("Import: \(assets.count) hearted photos marked Favorite in Photos")
+            return "\(assets.count) hearted photos are Favorites in Photos."
+        } catch {
+            favoriteStore.set(true, for: assets.map(CullContentID.photosAsset))
+            appendLog("Import: \(assets.count) hearted photos could not be made Favorites: \(error.localizedDescription)")
+            return "\(assets.count) hearted photos were imported but are not Favorites yet: \(error.localizedDescription) They are kept as pending: cull them from Apple Photos and Apply (with Limited or Full access) to write them."
+        }
+    }
+
+    /// Reads hearts for a newly loaded source.
+    private func loadFavorites(_ loaded: [CullItem], kind: CullSourceKind) async {
+        if kind == .photos {
+            let library = await Task.detached(priority: .userInitiated) {
+                CullPhotosUserState.favorites(of: loaded)
+            }.value
+            let pending = favoriteStore.values(for: loaded.map(\.id))
+            pendingFavorites = pending
+            favorites = CullFavoritePlanner.effective(library: library, pending: pending)
+        } else {
+            let values = favoriteStore.values(for: loaded.flatMap(\.memberIDs))
+            pendingFavorites = [:]
+            favorites = Set(loaded.filter { item in item.memberIDs.contains { values[$0] == true } }.map(\.id))
+        }
+    }
+
     // MARK: Undo
 
     var canUndo: Bool { history.canUndo }
@@ -615,6 +761,9 @@ final class CullSessionModel {
         switch edit {
         case .decisions(let before, _): applyDecisions(before)
         case .bursts(let before, _): applyBurstEdits(before)
+        case .favorites(let change):
+            applyDecisions(change.decisionsBefore)
+            applyFavorites(change.favoritesBefore)
         }
         appendLog("Undo: \(edit.label)")
     }
@@ -624,6 +773,9 @@ final class CullSessionModel {
         switch edit {
         case .decisions(_, let after): applyDecisions(after)
         case .bursts(_, let after): applyBurstEdits(after)
+        case .favorites(let change):
+            applyDecisions(change.decisionsAfter)
+            applyFavorites(change.favoritesAfter)
         }
         appendLog("Redo: \(edit.label)")
     }
@@ -859,6 +1011,7 @@ final class CullSessionModel {
         for id in ids {
             if forgetDecisions, let item = item(id) { decisionStore.forget(item.memberIDs) }
             decisions[id] = nil
+            favorites.remove(id)
             analyses[id] = nil
             failures[id] = nil
         }

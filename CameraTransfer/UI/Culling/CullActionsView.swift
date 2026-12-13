@@ -18,6 +18,7 @@ struct CullActionsView: View {
     @AppStorage(SettingsKey.cullWriteXMP) private var writeXMP = false
     @State private var overwriteSidecars = false
     @State private var albumReadiness = CullAlbumReadiness.current
+    @State private var shareTarget: CullShareTarget?
     @Environment(\.openURL) private var openURL
 
     enum Confirmation: String, Identifiable {
@@ -63,6 +64,13 @@ struct CullActionsView: View {
                     ShareLink(item: CullActionPlanner.textList(items: model.scopedItems, decisions: model.decisions)) {
                         Label("Share keeper and reject list (text)", systemImage: "list.bullet")
                     }
+                    let hearted = model.scopedItems.map(\.id).filter { model.isFavorite($0) }
+                    Button {
+                        shareTarget = CullShareTarget(ids: hearted)
+                    } label: {
+                        Label("Share \(hearted.count) favorites to a Shared Album...", systemImage: "rectangle.stack.badge.person.crop")
+                    }
+                    .disabled(hearted.isEmpty)
                 }
                 if busy || summary != nil {
                     Section("Result") {
@@ -89,6 +97,9 @@ struct CullActionsView: View {
                 }
             }
             .interactiveDismissDisabled(busy)
+            .sheet(item: $shareTarget) { target in
+                CullSharedAlbumSheet(model: model, ids: target.ids)
+            }
             .alert(item: $confirmation) { kind in
                 alert(for: kind)
             }
@@ -121,7 +132,7 @@ struct CullActionsView: View {
         } header: {
             Text("Keepers")
         } footer: {
-            Text("Photos gets add-only access; a RAW and its JPEG become one RAW+JPEG item (for OM System ORF+ORI, the ORF). " + albumNote + " Copies to the Library keep every file.")
+            Text("Photos gets add-only access; a RAW and its JPEG become one RAW+JPEG item (for OM System ORF+ORI, the ORF). " + albumNote + " Hearted shots become Favorites after the import when the app may change photos (Limited or Full access); otherwise they are kept as pending. Copies to the Library keep every file.")
         }
         if model.sourceKind == .folder {
             cardOutputs
@@ -193,7 +204,7 @@ struct CullActionsView: View {
             for (id, rank) in burst.ranks { scores[id] = rank.score }
         }
         return CullSidecarPlanner.records(items: model.scopedItems, bursts: model.bursts.map(\.frameIDs),
-                                          scores: scores, decisions: model.decisions)
+                                          scores: scores, decisions: model.decisions, favorites: model.favorites)
     }
 
     @ViewBuilder
@@ -213,7 +224,7 @@ struct CullActionsView: View {
         } header: {
             Text("Ratings for Lightroom and Capture One")
         } footer: {
-            Text("Writes a small .xmp file next to each decided shot (RAW and JPEG share one): best pick of each burst 5 stars, other keepers 4 stars, rejects marked rejected. Photos are not changed. Existing sidecars are left alone unless you turn on replacing them.")
+            Text("Writes a small .xmp file next to each decided shot (RAW and JPEG share one): hearted shots and the best pick of each burst 5 stars, other keepers 4 stars, rejects marked rejected. Photos are not changed. Existing sidecars are left alone unless you turn on replacing them.")
         }
     }
 
@@ -266,7 +277,12 @@ struct CullActionsView: View {
             } label: {
                 Label("Apply without deleting", systemImage: "rectangle.stack.badge.plus")
             }
-            .disabled(busy || (!full && !ratePicks) || (keepers.isEmpty && rejects.isEmpty))
+            .disabled(busy || ((!full && !ratePicks) || (keepers.isEmpty && rejects.isEmpty)) && model.pendingFavorites.isEmpty)
+            if !model.pendingFavorites.isEmpty {
+                Label("\(model.pendingFavorites.count) heart(s) Photos did not take when you tapped them are written by Apply.", systemImage: "heart")
+                    .font(.footnote)
+                    .foregroundStyle(.pink)
+            }
             Toggle("Rate picks: best of each burst 5 stars + Favorite, other keepers 4 stars", isOn: $ratePicks)
             if !CullPhotosActions.ratingsAvailable {
                 Text("Star ratings need iOS 27; on this system only the Favorite is set.")
@@ -398,7 +414,9 @@ struct CullActionsView: View {
                 }
                 var line = result.line
                 if run.alreadyInPhotos > 0 { line += " · \(run.alreadyInPhotos) already in Photos, skipped" }
-                report(line + ".", details: result.failed)
+                line += "."
+                if let note = run.favoritesNote { line += " " + note }
+                report(line, details: result.failed)
             case .copyToLibrary:
                 let result = await CullKeeperImporter.copyToLibrary(keepers,
                                                                     progress: { done, total in progress = (done, total) },
@@ -465,6 +483,9 @@ struct CullActionsView: View {
             } catch {
                 problems.append("Albums: \(error.localizedDescription)")
             }
+        }
+        if let line = await model.applyPendingFavorites() {
+            done.append(line)
         }
         if ratePicks {
             do {
