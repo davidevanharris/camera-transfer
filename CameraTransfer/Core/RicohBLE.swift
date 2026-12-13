@@ -1,8 +1,10 @@
 import Foundation
 import CoreBluetooth
+import UIKit
 
-/// GATT identifiers for the Ricoh GR IV (from third-party reverse engineering on firmware 1.11).
-/// Everything is discovered by UUID, never by handle.
+/// GATT identifiers for the Ricoh GR IV, from public reverse engineering. Everything is discovered by
+/// UUID, never by handle. Only Device Information (180A) is readable without an authenticated,
+/// encrypted (paired) link; every custom characteristic needs pairing.
 enum RicohBLEUUID {
     /// Wireless LAN control service.
     static let wlanService = CBUUID(string: "F37F568F-9071-445D-A938-5441F2E82399")
@@ -10,9 +12,24 @@ enum RicohBLEUUID {
     static let networkType = CBUUID(string: "9111CDD0-9F01-45C4-A2D4-E09E8FB0424D")
     static let ssid = CBUUID(string: "90638E5A-E77D-409D-B550-78F7E1CA5AB4")
     static let passphrase = CBUUID(string: "0F38279C-FE9E-461B-8596-81287E8C9A81")
-    /// Camera power state (0x01 = on). Its service UUID is only known by its prefix.
+    /// Camera Information service (model, serial number, Bluetooth MAC).
+    static let cameraInfoService = CBUUID(string: "9A5ED1C5-74CC-4C50-B5B6-66A48E7CCFF1")
+    /// Serial number: the one protected read used to trigger pairing.
+    static let serialNumber = CBUUID(string: "0D2FC4D5-5CB3-4CDE-B519-445E599957D8")
+    /// Bluetooth control / client registration service.
+    static let bluetoothControlService = CBUUID(string: "0F291746-0C80-4726-87A7-3C501FD3B4B6")
+    /// The phone's display name, written once after pairing.
+    static let clientName = CBUUID(string: "FE3A32F8-A189-42DE-A391-BC81AE4DAA76")
+    /// Camera service (power, operation mode, battery).
+    static let cameraService = CBUUID(string: "4B445988-CAA0-4DD3-941D-37B4F52ACA86")
+    static let shootingService = CBUUID(string: "9F00F387-8345-4BBC-8B92-B87B52E3091A")
+    static let gpsService = CBUUID(string: "84A0DD62-E8AA-4D0F-91DB-819B6724C69E")
+    /// Operation Mode: only the first 8 hex digits are known; used only if a discovered
+    /// characteristic starts with them.
+    static let operationModePrefix = "1452335A"
+    /// Camera power state (0x01 = on); needs pairing.
     static let powerState = CBUUID(string: "B58CE84C-0666-4DE9-BEC8-2D27B27B3211")
-    static let powerServicePrefix = "0F291746"
+    static let deviceInformationService = CBUUID(string: "180A")
     static let batteryService = CBUUID(string: "180F")
     static let batteryLevel = CBUUID(string: "2A19")
 }
@@ -50,6 +67,104 @@ enum RicohBLEDecoding {
         guard let first = data.first else { return nil }
         return first == 0x01
     }
+
+    /// What a GR IV service is for (log labels).
+    static func serviceRole(_ uuidString: String) -> String? {
+        switch uuidString.uppercased() {
+        case "180A": return "Device Information"
+        case "180F": return "Battery"
+        case "9A5ED1C5-74CC-4C50-B5B6-66A48E7CCFF1": return "Camera Information"
+        case "4B445988-CAA0-4DD3-941D-37B4F52ACA86": return "Camera"
+        case "9F00F387-8345-4BBC-8B92-B87B52E3091A": return "Shooting"
+        case "84A0DD62-E8AA-4D0F-91DB-819B6724C69E": return "GPS"
+        case "0F291746-0C80-4726-87A7-3C501FD3B4B6": return "Bluetooth control"
+        case "F37F568F-9071-445D-A938-5441F2E82399": return "WLAN control"
+        default: return nil
+        }
+    }
+
+    static func describe(_ properties: CBCharacteristicProperties) -> String {
+        var names: [String] = []
+        if properties.contains(.read) { names.append("read") }
+        if properties.contains(.write) { names.append("write") }
+        if properties.contains(.writeWithoutResponse) { names.append("writeWithoutResponse") }
+        if properties.contains(.notify) { names.append("notify") }
+        if properties.contains(.indicate) { names.append("indicate") }
+        if properties.contains(.authenticatedSignedWrites) { names.append("signedWrite") }
+        return names.isEmpty ? "none" : names.joined(separator: ",")
+    }
+
+    /// The phone name written to the camera: printable, at most 32 bytes of UTF-8 (never cut inside a
+    /// character).
+    static func clientName(from deviceName: String, maxBytes: Int = 32) -> Data {
+        var result = ""
+        for character in deviceName {
+            let printable = character.unicodeScalars.allSatisfy { $0.value >= 0x20 && $0.value != 0x7F && !(0x80...0x9F).contains($0.value) }
+            guard printable else { continue }
+            if (result + String(character)).utf8.count > maxBytes { break }
+            result.append(character)
+        }
+        let trimmed = result.trimmingCharacters(in: .whitespaces)
+        return Data((trimmed.isEmpty ? "iPhone" : trimmed).utf8)
+    }
+
+    /// Text plus the exact error domain and code ("... [CBATTErrorDomain 15]").
+    static func errorSummary(_ error: Error) -> String {
+        let ns = error as NSError
+        return "\(ns.localizedDescription) [\(ns.domain) \(ns.code)]"
+    }
+
+    /// A characteristic whose UUID starts with `prefix` (8 hex digits), if one was discovered.
+    static func uuid(withPrefix prefix: String, in uuids: [String]) -> String? {
+        uuids.first { $0.uppercased().hasPrefix(prefix.uppercased()) }
+    }
+
+    /// Advertisement summary for the log.
+    static func describeAdvertisement(_ data: [String: Any]) -> String {
+        var parts: [String] = []
+        if let name = data[CBAdvertisementDataLocalNameKey] as? String { parts.append("name \"\(name)\"") }
+        if let services = data[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID], !services.isEmpty {
+            parts.append("services " + services.map(\.uuidString).joined(separator: ","))
+        }
+        if let manufacturer = data[CBAdvertisementDataManufacturerDataKey] as? Data {
+            parts.append("manufacturer " + hex(manufacturer, limit: 64))
+        }
+        if let serviceData = data[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data], !serviceData.isEmpty {
+            parts.append("serviceData " + serviceData.map { "\($0.key.uuidString)=\(hex($0.value, limit: 64))" }.sorted().joined(separator: ";"))
+        }
+        if let connectable = data[CBAdvertisementDataIsConnectable] as? NSNumber {
+            parts.append("connectable \(connectable.boolValue)")
+        }
+        if let power = data[CBAdvertisementDataTxPowerLevelKey] as? NSNumber {
+            parts.append("txPower \(power.intValue)")
+        }
+        return parts.isEmpty ? "(no advertisement data)" : parts.joined(separator: ", ")
+    }
+}
+
+/// Timing rules for pairing and reconnecting (pure, unit tested).
+enum RicohBLETiming {
+    /// Minimum time between two pairing attempts (the camera locks out rapid repeats).
+    static let pairCooldown: TimeInterval = 15
+    /// How long to wait for the user to confirm pairing.
+    static let pairingWait: TimeInterval = 90
+    /// Reconnect delays: start ~3 s, grow to ~15 s, stop after ~2 minutes in total.
+    static func reconnectDelays(first: TimeInterval = 3, maximum: TimeInterval = 15, total: TimeInterval = 120) -> [TimeInterval] {
+        var delays: [TimeInterval] = []
+        var delay = first
+        var sum: TimeInterval = 0
+        while sum + delay <= total {
+            delays.append(delay)
+            sum += delay
+            delay = min(maximum, delay * 1.6)
+        }
+        return delays
+    }
+
+    static func cooldownRemaining(lastAttempt: Date?, now: Date = Date()) -> TimeInterval {
+        guard let lastAttempt else { return 0 }
+        return max(0, pairCooldown - now.timeIntervalSince(lastAttempt))
+    }
 }
 
 enum RicohBLEError: LocalizedError {
@@ -62,6 +177,12 @@ enum RicohBLEError: LocalizedError {
     case characteristicMissing(String)
     case ssidUnreadable(String)
     case timeout(String)
+    case notPaired
+    case pairingRefused
+    case pairingTimedOut
+    case pairingRemoved
+    case cooldown(Int)
+    case gaveUpReconnecting
 
     var errorDescription: String? {
         switch self {
@@ -72,7 +193,7 @@ enum RicohBLEError: LocalizedError {
         case .unsupported:
             return "This device does not support Bluetooth LE."
         case .noCameraFound:
-            return "No Ricoh camera was found nearby. Make sure the camera is on, Bluetooth pairing is set up, then tap Find camera and pick it from the list."
+            return "No Ricoh camera was found nearby. Make sure the camera is on with Action Mode on, then try again."
         case .disconnected:
             return "The camera's Bluetooth connection dropped."
         case .serviceNotFound:
@@ -83,9 +204,22 @@ enum RicohBLEError: LocalizedError {
             return "The camera's Wi-Fi name came back in an unreadable (probably encrypted) form: \(detail)"
         case .timeout(let step):
             return "Timed out while \(step) over Bluetooth."
+        case .notPaired:
+            return "Pair camera first: open Bluetooth pairing above and follow the steps."
+        case .pairingRefused:
+            return "The camera ended the connection without pairing. The GR IV accepts pairing only while its screen shows \"Start pairing. Connect to the camera from GR WORLD.\" (Wireless Communication > Pairing > Execute Pairing, then OK past the GR WORLD download screens). Open that screen, wait for the countdown, then tap Pair again. If it keeps failing, share the debug log."
+        case .pairingTimedOut:
+            return "Pairing was not confirmed in time. Tap Pair again while the camera shows \"Start pairing...\", then accept the iOS Bluetooth Pairing Request whose 6-digit code matches the camera and press OK on the camera."
+        case .pairingRemoved:
+            return "The pairing was removed (on the camera or in iOS). In iOS Settings > Bluetooth, forget the GR_xxxxxx device, tap \"Clear pairing\" here, then pair again."
+        case .cooldown(let seconds):
+            return "Wait \(seconds) s before trying to pair again (the camera locks out rapid repeated attempts)."
+        case .gaveUpReconnecting:
+            return "Could not reach the camera over Bluetooth for 2 minutes. Check that it is on with Action Mode on, then tap Connect again."
         }
     }
 
+    /// Errors that mean "this needs (or lost) pairing".
     static func isPairingError(_ error: Error) -> Bool {
         let ns = error as NSError
         if ns.domain == CBATTErrorDomain {
@@ -113,8 +247,13 @@ private struct Pending<T> {
     let continuation: CheckedContinuation<T, Error>
 }
 
-/// Wakes the Ricoh GR IV's Wi-Fi over Bluetooth LE. All state lives on the main actor;
+/// Pairs with the Ricoh GR IV and wakes its Wi-Fi over Bluetooth LE. All state lives on the main actor;
 /// CoreBluetooth calls back on the main queue through `RicohBLEDelegateProxy`.
+///
+/// Pairing (from public reverse engineering): LE Secure Connections with Numeric Comparison. The camera
+/// accepts a pairing request only while its screen shows "Start pairing. Connect to the camera from GR
+/// WORLD."; at any other time it refuses, disconnects, and repeated attempts lock it out. So pairing is
+/// an explicit user action that makes exactly one protected read, with no automatic retries.
 @MainActor
 @Observable
 final class RicohBLE {
@@ -122,6 +261,8 @@ final class RicohBLE {
     static let restoreIdentifier = "CameraTransfer.RicohBLE"
     private static let rememberedIDKey = "ricohBLEPeripheralID"
     private static let rememberedNameKey = "ricohBLEPeripheralName"
+    private static let pairedIDsKey = "ricohBLEPairedPeripheralIDs"
+    private static let maxLogLines = 3000
 
     enum Stage: Equatable {
         case idle
@@ -129,7 +270,9 @@ final class RicohBLE {
         case connecting
         case discovering
         case waitingForPairing
+        case paired
         case wakingWiFi
+        case reconnecting(Int)
         case ready
         case failed(String)
 
@@ -139,8 +282,10 @@ final class RicohBLE {
             case .scanning: return "Looking for cameras..."
             case .connecting: return "Connecting over Bluetooth..."
             case .discovering: return "Reading the camera's Bluetooth services..."
-            case .waitingForPairing: return "Waiting for pairing - confirm the code on the iPhone and the camera"
+            case .waitingForPairing: return "Waiting for pairing: accept the iOS Bluetooth Pairing Request if its 6-digit code matches the camera, then press OK on the camera"
+            case .paired: return "Paired"
             case .wakingWiFi: return "Asking the camera to start Wi-Fi..."
+            case .reconnecting(let seconds): return "Camera not reachable over Bluetooth; retrying in \(seconds) s..."
             case .ready: return "Camera Wi-Fi started"
             case .failed(let message): return message
             }
@@ -151,9 +296,15 @@ final class RicohBLE {
     private(set) var discovered: [DiscoveredCamera] = []
     private(set) var rememberedID: UUID?
     private(set) var rememberedName: String?
+    private(set) var pairedIDs: Set<UUID> = []
     private(set) var batteryPercent: Int?
     private(set) var cameraPoweredOn: Bool?
     private(set) var isConnected = false
+    private(set) var isPairing = false
+    /// Earliest time the next pairing attempt is allowed.
+    private(set) var nextPairAllowedAt: Date?
+    /// The camera or iOS removed the pairing (shown with a "Clear pairing" button).
+    private(set) var pairingRemoved = false
     private(set) var log: [String] = []
 
     @ObservationIgnored private var central: CBCentralManager?
@@ -161,7 +312,7 @@ final class RicohBLE {
     @ObservationIgnored private var peripheral: CBPeripheral?
     @ObservationIgnored private var peripheralsByID: [UUID: CBPeripheral] = [:]
     @ObservationIgnored private var characteristics: [CBUUID: CBCharacteristic] = [:]
-    @ObservationIgnored private var wlanCharacteristics: [CBCharacteristic] = []
+    @ObservationIgnored private var servicesByCharacteristic: [CBUUID: CBUUID] = [:]
     @ObservationIgnored private var poweredOnWaiters: [CheckedContinuation<Void, Error>] = []
     @ObservationIgnored private var scanWaiter: Pending<CBPeripheral>?
     @ObservationIgnored private var connectWaiter: Pending<Void>?
@@ -171,8 +322,10 @@ final class RicohBLE {
     @ObservationIgnored private var readWaiters: [CBUUID: Pending<Data>] = [:]
     @ObservationIgnored private var writeWaiters: [CBUUID: Pending<Void>] = [:]
     @ObservationIgnored private var powerContinuations: [UUID: AsyncStream<Bool>.Continuation] = [:]
+    @ObservationIgnored private var loggedAdvertisements: Set<UUID> = []
     @ObservationIgnored private var nextToken = 0
-    /// After a successful wake we stay connected (and reconnect) to receive power-on notifications.
+    @ObservationIgnored private var pairTask: Task<Void, Never>?
+    /// After a successful wake we stay connected (iOS reconnects) to receive power-on notifications.
     @ObservationIgnored private var keepConnected = false
 
     init() {
@@ -181,6 +334,13 @@ final class RicohBLE {
             rememberedID = UUID(uuidString: text)
         }
         rememberedName = defaults.string(forKey: RicohBLE.rememberedNameKey)
+        pairedIDs = Set((defaults.stringArray(forKey: RicohBLE.pairedIDsKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    /// The selected camera has been paired by this app.
+    var isPaired: Bool {
+        guard let rememberedID else { return false }
+        return pairedIDs.contains(rememberedID)
     }
 
     // MARK: Public API
@@ -232,7 +392,7 @@ final class RicohBLE {
             peripheral = nil
         }
         remember(id: camera.id, name: camera.name)
-        appendLog("Selected \(camera.name)")
+        appendLog("Selected \(camera.name) (\(camera.id.uuidString))\(pairedIDs.contains(camera.id) ? ", paired" : ", not paired yet")")
     }
 
     func forget() {
@@ -240,47 +400,147 @@ final class RicohBLE {
         if let peripheral {
             central?.cancelPeripheralConnection(peripheral)
         }
+        if let rememberedID { setPaired(rememberedID, false) }
         peripheral = nil
         rememberedID = nil
         rememberedName = nil
         batteryPercent = nil
         cameraPoweredOn = nil
+        pairingRemoved = false
         UserDefaults.standard.removeObject(forKey: RicohBLE.rememberedIDKey)
         UserDefaults.standard.removeObject(forKey: RicohBLE.rememberedNameKey)
         stage = .idle
-        appendLog("Forgot the camera. To pair again, also remove it in iOS Settings > Bluetooth if needed.")
+        appendLog("Forgot the camera. Also forget GR_xxxxxx in iOS Settings > Bluetooth and delete this phone under the camera's Paired Devices before pairing again.")
     }
 
-    /// Connects (retrying while the first pairing settles), asks the camera to start its access point,
-    /// and returns the SSID and, if readable, the passphrase.
+    /// Clears the app's paired state for the selected camera (after the pairing was removed).
+    func clearPairing() {
+        keepConnected = false
+        if let peripheral { central?.cancelPeripheralConnection(peripheral) }
+        if let rememberedID { setPaired(rememberedID, false) }
+        pairingRemoved = false
+        stage = .idle
+        appendLog("Cleared this app's pairing record. Forget GR_xxxxxx in iOS Settings > Bluetooth, then pair again.")
+    }
+
+    // MARK: Pairing (explicit user action)
+
+    /// Starts pairing (no-op while one is running or during the cooldown).
+    func pair() {
+        guard pairTask == nil else { return }
+        pairTask = Task {
+            do {
+                try await self.performPairing()
+            } catch {
+                let message = (error is CancellationError) ? "Pairing cancelled." : CameraError.userMessage(for: error, baseURL: nil)
+                self.stage = .failed(message)
+                self.appendLog("Pairing failed: \(message)")
+            }
+            self.isPairing = false
+            self.pairTask = nil
+        }
+    }
+
+    func cancelPairing() {
+        pairTask?.cancel()
+        if let peripheral, !isPaired { central?.cancelPeripheralConnection(peripheral) }
+    }
+
+    private func performPairing() async throws {
+        if let next = nextPairAllowedAt, next > Date() {
+            throw RicohBLEError.cooldown(Int(next.timeIntervalSinceNow.rounded(.up)))
+        }
+        isPairing = true
+        pairingRemoved = false
+        nextPairAllowedAt = Date().addingTimeInterval(RicohBLETiming.pairCooldown)
+        defer { nextPairAllowedAt = Date().addingTimeInterval(RicohBLETiming.pairCooldown) }
+
+        try await waitUntilPoweredOn()
+        let target = try await resolvePeripheral()
+        peripheral = target
+        appendLog("Pairing with \(target.name ?? rememberedName ?? "camera") (\(target.identifier.uuidString))")
+        stage = .connecting
+        try await connectOnce(target, timeout: 15)
+        stage = .discovering
+        try await discoverEverything(target)
+        await readDeviceInformation()
+
+        // Exactly one protected access; iOS asks for pairing (Numeric Comparison) when the camera
+        // answers "insufficient authentication". Keep the link open and wait.
+        stage = .waitingForPairing
+        appendLog("Reading the serial number (protected) to start pairing; waiting up to \(Int(RicohBLETiming.pairingWait)) s")
+        let serial: Data
+        do {
+            serial = try await readCancellable(RicohBLEUUID.serialNumber, timeout: RicohBLETiming.pairingWait)
+        } catch {
+            appendLog("Protected read failed: \(RicohBLEDecoding.errorSummary(error)); link \(target.state == .connected ? "still up" : "down")")
+            if target.state == .connected {
+                central?.cancelPeripheralConnection(target)
+            }
+            if error is CancellationError { throw error }
+            if let bleError = error as? RicohBLEError {
+                switch bleError {
+                case .timeout: throw RicohBLEError.pairingTimedOut
+                case .disconnected: throw RicohBLEError.pairingRefused
+                default: break
+                }
+            }
+            if RicohBLEError.isPairingError(error) { throw RicohBLEError.pairingRefused }
+            throw error
+        }
+        let serialText = RicohBLEDecoding.text(from: serial) ?? RicohBLEDecoding.hex(serial)
+        appendLog("Paired: serial number read (\(serial.count) bytes, ends \(String(serialText.suffix(4))))")
+        setPaired(target.identifier, true)
+        remember(id: target.identifier, name: target.name ?? rememberedName ?? "GR IV")
+
+        // Register this phone's name with the camera; failure is tolerated.
+        let name = RicohBLEDecoding.clientName(from: UIDevice.current.name)
+        do {
+            try await write(name, to: RicohBLEUUID.clientName)
+            appendLog("Wrote client name \"\(String(decoding: name, as: UTF8.self))\"")
+        } catch {
+            appendLog("Writing the client name failed (ignored): \(RicohBLEDecoding.errorSummary(error))")
+        }
+        stage = .paired
+    }
+
+    // MARK: Wake (after pairing)
+
+    /// Reconnects to the paired camera, asks it to start its access point, and returns the SSID and,
+    /// if readable, the passphrase. Never touches protected characteristics of an unpaired camera.
     func wakeWiFi() async throws -> (ssid: String, passphrase: String?) {
         do {
+            guard isPaired else { throw RicohBLEError.notPaired }
             try await waitUntilPoweredOn()
             let target = try await resolvePeripheral()
             peripheral = target
-            try await connectWithRetry(target)
+            try await connectWithBackoff(target)
             stage = .discovering
             try await discoverEverything(target)
-            await readBatteryAndSubscribePower()
+            await readOperationModeIfKnown()
 
             stage = .wakingWiFi
-            try await withPairingRetry("starting Wi-Fi") {
-                try await self.write(Data([0x01]), to: RicohBLEUUID.networkType)
+            do {
+                try await protected { try await self.write(Data([0x01]), to: RicohBLEUUID.networkType) }
+            } catch RicohBLEError.disconnected {
+                // The first link after a wake from sleep can drop after ~5.5 s: reconnect once.
+                appendLog("Link dropped while waking; reconnecting once")
+                try await connectWithBackoff(target)
+                try await discoverEverything(target)
+                stage = .wakingWiFi
+                try await protected { try await self.write(Data([0x01]), to: RicohBLEUUID.networkType) }
             }
             appendLog("Wrote 0x01 to Network Type (start access point)")
 
-            let ssidData = try await withPairingRetry("reading the SSID") {
-                try await self.read(RicohBLEUUID.ssid)
-            }
+            let ssidData = try await protected { try await self.read(RicohBLEUUID.ssid) }
             var passphraseData: Data?
             do {
-                passphraseData = try await withPairingRetry("reading the passphrase") {
-                    try await self.read(RicohBLEUUID.passphrase)
-                }
+                passphraseData = try await protected { try await self.read(RicohBLEUUID.passphrase) }
+            } catch RicohBLEError.pairingRemoved {
+                throw RicohBLEError.pairingRemoved
             } catch {
-                appendLog("Passphrase read failed: \(error.localizedDescription)")
+                appendLog("Passphrase read failed: \(RicohBLEDecoding.errorSummary(error))")
             }
-            await logOtherWLANCharacteristics()
 
             guard let ssid = RicohBLEDecoding.text(from: ssidData) else {
                 throw RicohBLEError.ssidUnreadable(RicohBLEDecoding.hex(ssidData))
@@ -294,6 +554,7 @@ final class RicohBLE {
             }
             appendLog("Camera Wi-Fi: SSID \(ssid), passphrase \(passphrase == nil ? "unreadable" : "read")")
             keepConnected = true
+            await readBatteryAndSubscribePower()
             stage = .ready
             return (ssid: ssid, passphrase: passphrase)
         } catch {
@@ -306,14 +567,14 @@ final class RicohBLE {
 
     /// Asks the camera to stop its access point (best effort).
     func stopWiFi() async {
-        guard let peripheral, peripheral.state == .connected, characteristics[RicohBLEUUID.networkType] != nil else {
+        guard isPaired, let peripheral, peripheral.state == .connected, characteristics[RicohBLEUUID.networkType] != nil else {
             return
         }
         do {
             try await write(Data([0x00]), to: RicohBLEUUID.networkType)
             appendLog("Wrote 0x00 to Network Type (stop access point)")
         } catch {
-            appendLog("Stop Wi-Fi failed: \(error.localizedDescription)")
+            appendLog("Stop Wi-Fi failed: \(RicohBLEDecoding.errorSummary(error))")
         }
         if stage == .ready { stage = .idle }
     }
@@ -333,8 +594,8 @@ final class RicohBLE {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss"
         log.append("\(formatter.string(from: Date())) BLE: \(text)")
-        if log.count > 400 {
-            log.removeFirst(log.count - 400)
+        if log.count > RicohBLE.maxLogLines {
+            log.removeFirst(log.count - RicohBLE.maxLogLines)
         }
     }
 
@@ -350,6 +611,25 @@ final class RicohBLE {
         rememberedName = name
         UserDefaults.standard.set(id.uuidString, forKey: RicohBLE.rememberedIDKey)
         UserDefaults.standard.set(name, forKey: RicohBLE.rememberedNameKey)
+    }
+
+    private func setPaired(_ id: UUID, _ paired: Bool) {
+        if paired { pairedIDs.insert(id) } else { pairedIDs.remove(id) }
+        UserDefaults.standard.set(pairedIDs.map(\.uuidString).sorted(), forKey: RicohBLE.pairedIDsKey)
+    }
+
+    /// Runs a protected operation on the paired camera; pairing errors mean the pairing was removed.
+    private func protected<T>(_ operation: () async throws -> T) async throws -> T {
+        do {
+            return try await operation()
+        } catch {
+            if RicohBLEError.isPairingError(error) {
+                appendLog("Protected access refused: \(RicohBLEDecoding.errorSummary(error))")
+                pairingRemoved = true
+                throw RicohBLEError.pairingRemoved
+            }
+            throw error
+        }
     }
 
     private func waitUntilPoweredOn() async throws {
@@ -416,33 +696,40 @@ final class RicohBLE {
         return found
     }
 
-    private func connectWithRetry(_ target: CBPeripheral) async throws {
+    /// Connects, retrying only while the camera is actually not connected: 3 s growing to 15 s between
+    /// attempts, giving up after about 2 minutes.
+    private func connectWithBackoff(_ target: CBPeripheral) async throws {
         if target.state == .connected {
             isConnected = true
             return
         }
         stage = .connecting
-        var delay: Double = 1
-        var lastError: Error = RicohBLEError.timeout("connecting")
-        // The first pairing can take ~15 s of failed connects.
-        for attempt in 1...6 {
+        let delays = RicohBLETiming.reconnectDelays()
+        var attempt = 0
+        while true {
+            attempt += 1
             do {
                 try await connectOnce(target, timeout: 10)
                 appendLog("Connected to \(target.name ?? "camera") (attempt \(attempt))")
                 return
             } catch {
-                lastError = error
-                appendLog("Connect attempt \(attempt) failed: \(error.localizedDescription)")
+                appendLog("Connect attempt \(attempt) failed: \(RicohBLEDecoding.errorSummary(error))")
                 try Task.checkCancellation()
+                guard attempt <= delays.count else { throw RicohBLEError.gaveUpReconnecting }
+                let delay = delays[attempt - 1]
+                stage = .reconnecting(Int(delay.rounded()))
                 try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
-                delay = min(delay * 2, 4)
+                stage = .connecting
             }
         }
-        throw lastError
     }
 
     private func connectOnce(_ target: CBPeripheral, timeout: Double) async throws {
         guard let central else { throw RicohBLEError.unsupported }
+        if target.state == .connected {
+            isConnected = true
+            return
+        }
         target.delegate = proxy
         let token = makeToken()
         let targetID = target.identifier
@@ -461,9 +748,10 @@ final class RicohBLE {
         }
     }
 
+    /// Discovers all services and characteristics (unprotected) and logs them with their properties.
     private func discoverEverything(_ target: CBPeripheral) async throws {
         characteristics = [:]
-        wlanCharacteristics = []
+        servicesByCharacteristic = [:]
         let servicesToken = makeToken()
         after(10) { [weak self] in
             guard let self, let waiter = self.servicesWaiter, waiter.token == servicesToken else { return }
@@ -475,7 +763,6 @@ final class RicohBLE {
             target.discoverServices(nil)
         }
         let services = target.services ?? []
-        appendLog("Services: " + services.map { $0.uuid.uuidString }.joined(separator: ", "))
         guard !services.isEmpty else { throw RicohBLEError.serviceNotFound }
 
         let characteristicsToken = makeToken()
@@ -491,16 +778,51 @@ final class RicohBLE {
                 target.discoverCharacteristics(nil, for: service)
             }
         }
+        for service in services {
+            let role = RicohBLEDecoding.serviceRole(service.uuid.uuidString).map { " (\($0))" } ?? ""
+            appendLog("Service \(service.uuid.uuidString)\(role)")
+            for characteristic in service.characteristics ?? [] {
+                appendLog("  char \(characteristic.uuid.uuidString): \(RicohBLEDecoding.describe(characteristic.properties))")
+            }
+        }
         guard services.contains(where: { $0.uuid == RicohBLEUUID.wlanService }) else {
             throw RicohBLEError.serviceNotFound
         }
-        guard characteristics[RicohBLEUUID.networkType] != nil else {
-            throw RicohBLEError.characteristicMissing("Network Type")
+    }
+
+    /// Device Information (180A) is the only service readable without pairing: log every value.
+    private func readDeviceInformation() async {
+        for (uuid, service) in servicesByCharacteristic where service == RicohBLEUUID.deviceInformationService {
+            guard let characteristic = characteristics[uuid], characteristic.properties.contains(.read) else { continue }
+            do {
+                let data = try await read(uuid, timeout: 5)
+                let text = RicohBLEDecoding.text(from: data).map { " \"\($0)\"" } ?? ""
+                appendLog("Device Information \(uuid.uuidString): \(RicohBLEDecoding.hex(data))\(text)")
+            } catch {
+                appendLog("Device Information \(uuid.uuidString): \(RicohBLEDecoding.errorSummary(error))")
+            }
+        }
+    }
+
+    /// Reads Operation Mode only if a characteristic with the known prefix was discovered.
+    private func readOperationModeIfKnown() async {
+        let discovered = characteristics.keys.map(\.uuidString)
+        guard let full = RicohBLEDecoding.uuid(withPrefix: RicohBLEUUID.operationModePrefix, in: discovered) else {
+            appendLog("Operation Mode characteristic (\(RicohBLEUUID.operationModePrefix)...) not found; skipped")
+            return
+        }
+        let uuid = CBUUID(string: full)
+        guard characteristics[uuid]?.properties.contains(.read) == true else { return }
+        do {
+            let data = try await read(uuid)
+            appendLog("Operation Mode \(full): \(RicohBLEDecoding.hex(data))")
+        } catch {
+            appendLog("Operation Mode read failed: \(RicohBLEDecoding.errorSummary(error))")
         }
     }
 
     private func readBatteryAndSubscribePower() async {
-        guard let peripheral else { return }
+        guard isPaired, let peripheral else { return }
         if let power = characteristics[RicohBLEUUID.powerState] {
             if power.properties.contains(.notify) || power.properties.contains(.indicate) {
                 peripheral.setNotifyValue(true, for: power)
@@ -522,49 +844,14 @@ final class RicohBLE {
         }
     }
 
-    /// The Wi-Fi service has more characteristics (security, frequency, BSSID) whose UUIDs are unpublished.
-    private func logOtherWLANCharacteristics() async {
-        let known: Set<CBUUID> = [RicohBLEUUID.networkType, RicohBLEUUID.ssid, RicohBLEUUID.passphrase]
-        for characteristic in wlanCharacteristics where !known.contains(characteristic.uuid) {
-            guard characteristic.properties.contains(.read) else {
-                appendLog("WLAN char \(characteristic.uuid.uuidString): not readable")
-                continue
-            }
-            do {
-                let data = try await read(characteristic.uuid)
-                let text = RicohBLEDecoding.text(from: data).map { " \"\($0)\"" } ?? ""
-                appendLog("WLAN char \(characteristic.uuid.uuidString): \(RicohBLEDecoding.hex(data))\(text)")
-            } catch {
-                appendLog("WLAN char \(characteristic.uuid.uuidString): read failed (\(error.localizedDescription))")
-            }
-        }
-    }
-
-    private func withPairingRetry<T>(_ what: String, _ operation: () async throws -> T) async throws -> T {
-        var attempt = 0
-        while true {
-            do {
-                return try await operation()
-            } catch {
-                attempt += 1
-                let pairing = RicohBLEError.isPairingError(error)
-                var dropped = false
-                if let bleError = error as? RicohBLEError, case .disconnected = bleError {
-                    dropped = true
-                }
-                guard (pairing || dropped) && attempt < 6 else { throw error }
-                if pairing {
-                    stage = .waitingForPairing
-                    appendLog("\(what): needs pairing (\(error.localizedDescription)). Confirm the code on both devices; retrying.")
-                } else {
-                    appendLog("\(what): connection dropped (often happens while pairing); reconnecting.")
-                }
-                try await Task.sleep(nanoseconds: 4_000_000_000)
-                if let peripheral, peripheral.state != .connected {
-                    try await connectWithRetry(peripheral)
-                    try await discoverEverything(peripheral)
-                }
-                stage = .wakingWiFi
+    /// A read that the caller's task can cancel (the pairing wait).
+    private func readCancellable(_ uuid: CBUUID, timeout: Double) async throws -> Data {
+        try await withTaskCancellationHandler {
+            try await read(uuid, timeout: timeout)
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                guard let self, let waiter = self.readWaiters.removeValue(forKey: uuid) else { return }
+                waiter.continuation.resume(throwing: CancellationError())
             }
         }
     }
@@ -633,7 +920,7 @@ final class RicohBLE {
             let waiters = poweredOnWaiters
             poweredOnWaiters = []
             waiters.forEach { $0.resume() }
-            if keepConnected, let peripheral, peripheral.state != .connected {
+            if keepConnected, isPaired, let peripheral, peripheral.state != .connected {
                 central?.connect(peripheral, options: nil)
             }
         case .poweredOff, .unauthorized, .unsupported:
@@ -653,7 +940,7 @@ final class RicohBLE {
         for restored in peripherals {
             restored.delegate = proxy
             peripheralsByID[restored.identifier] = restored
-            if restored.identifier == rememberedID {
+            if restored.identifier == rememberedID, pairedIDs.contains(restored.identifier) {
                 peripheral = restored
                 keepConnected = true
             }
@@ -661,7 +948,11 @@ final class RicohBLE {
         appendLog("Restored \(peripherals.count) Bluetooth peripheral(s)")
     }
 
-    fileprivate func handleDiscover(_ found: CBPeripheral, advertisedName: String?, rssi: Int) {
+    fileprivate func handleDiscover(_ found: CBPeripheral, advertisedName: String?, rssi: Int, advertisement: String) {
+        if !loggedAdvertisements.contains(found.identifier), RicohBLEDecoding.looksLikeCamera(name: found.name ?? advertisedName) {
+            loggedAdvertisements.insert(found.identifier)
+            appendLog("Advertisement from \(found.identifier.uuidString): \(advertisement)")
+        }
         let name = found.name ?? advertisedName
         guard let name, !name.isEmpty else { return }
         peripheralsByID[found.identifier] = found
@@ -685,24 +976,29 @@ final class RicohBLE {
 
     fileprivate func handleConnect(_ connected: CBPeripheral) {
         isConnected = true
+        appendLog("Link up with \(connected.name ?? connected.identifier.uuidString); ancsAuthorized \(connected.ancsAuthorized)")
         if let waiter = connectWaiter {
             connectWaiter = nil
             waiter.continuation.resume()
-        } else if keepConnected && connected.identifier == peripheral?.identifier {
-            // Automatic reconnection: re-discover so power-on notifications keep coming.
+        } else if keepConnected && isPaired && connected.identifier == peripheral?.identifier {
+            // Automatic reconnection (iOS-managed, not a timer): re-discover so power-on notifications keep coming.
             appendLog("Reconnected to camera")
             Task {
                 do {
                     try await self.discoverEverything(connected)
                     await self.readBatteryAndSubscribePower()
                 } catch {
-                    self.appendLog("Re-discovery failed: \(error.localizedDescription)")
+                    self.appendLog("Re-discovery failed: \(RicohBLEDecoding.errorSummary(error))")
                 }
             }
         }
     }
 
     fileprivate func handleFailToConnect(_ failed: CBPeripheral, error: Error?) {
+        appendLog("Failed to connect: \(error.map(RicohBLEDecoding.errorSummary) ?? "no error")")
+        if let error, RicohBLEError.isPairingError(error), pairedIDs.contains(failed.identifier) {
+            pairingRemoved = true
+        }
         if let waiter = connectWaiter {
             connectWaiter = nil
             waiter.continuation.resume(throwing: error ?? RicohBLEError.disconnected)
@@ -711,11 +1007,14 @@ final class RicohBLE {
 
     fileprivate func handleDisconnect(_ lost: CBPeripheral, error: Error?) {
         isConnected = false
-        appendLog("Disconnected\(error.map { ": \($0.localizedDescription)" } ?? "")")
+        appendLog("Disconnected\(error.map { ": \(RicohBLEDecoding.errorSummary($0))" } ?? "")")
+        if let error, RicohBLEError.isPairingError(error), pairedIDs.contains(lost.identifier) {
+            pairingRemoved = true
+        }
         failAllPending(RicohBLEError.disconnected)
         characteristics = [:]
-        wlanCharacteristics = []
-        if keepConnected, lost.identifier == rememberedID {
+        servicesByCharacteristic = [:]
+        if keepConnected, isPaired, !pairingRemoved, lost.identifier == rememberedID {
             // A pending connect has no timeout: iOS reconnects when the camera is back in range / switched on.
             central?.connect(lost, options: nil)
         }
@@ -733,16 +1032,11 @@ final class RicohBLE {
 
     fileprivate func handleCharacteristicsDiscovered(for service: CBService, error: Error?) {
         if let error {
-            appendLog("Characteristics of \(service.uuid.uuidString) failed: \(error.localizedDescription)")
+            appendLog("Characteristics of \(service.uuid.uuidString) failed: \(RicohBLEDecoding.errorSummary(error))")
         }
         for characteristic in service.characteristics ?? [] {
             characteristics[characteristic.uuid] = characteristic
-            if service.uuid == RicohBLEUUID.wlanService {
-                wlanCharacteristics.append(characteristic)
-            }
-        }
-        if service.uuid.uuidString.uppercased().hasPrefix(RicohBLEUUID.powerServicePrefix) {
-            appendLog("Power service \(service.uuid.uuidString) has \(service.characteristics?.count ?? 0) characteristic(s)")
+            servicesByCharacteristic[characteristic.uuid] = service.uuid
         }
         servicesLeft -= 1
         if servicesLeft <= 0, let waiter = characteristicsWaiter {
@@ -781,7 +1075,7 @@ final class RicohBLE {
 
     fileprivate func handleNotificationState(_ characteristic: CBCharacteristic, error: Error?) {
         if let error {
-            appendLog("Subscribe to \(characteristic.uuid.uuidString) failed: \(error.localizedDescription)")
+            appendLog("Subscribe to \(characteristic.uuid.uuidString) failed: \(RicohBLEDecoding.errorSummary(error))")
         } else {
             appendLog("Subscribed to \(characteristic.uuid.uuidString)")
         }
@@ -816,7 +1110,8 @@ final class RicohBLEDelegateProxy: NSObject, CBCentralManagerDelegate, CBPeriphe
         guard let owner else { return }
         let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String
         let rssi = RSSI.intValue
-        MainActor.assumeIsolated { owner.handleDiscover(peripheral, advertisedName: name, rssi: rssi) }
+        let advertisement = RicohBLEDecoding.describeAdvertisement(advertisementData)
+        MainActor.assumeIsolated { owner.handleDiscover(peripheral, advertisedName: name, rssi: rssi, advertisement: advertisement) }
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {

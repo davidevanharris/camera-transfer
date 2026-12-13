@@ -17,6 +17,14 @@ struct CameraBrowserView: View {
                 } else {
                     ConnectionInstructionsView(camera: model.camera, isExpanded: $showInstructions)
                 }
+                if model.camera == .ricoh {
+                    // Diagnostic only: the GR IV's pairing-screen QR code is a GR WORLD download link.
+                    CameraQRCard(camera: model.camera, log: { model.appendLog($0) })
+                } else {
+                    CameraQRCard(camera: model.camera, log: { model.appendLog($0) }, onJoin: { credentials in
+                        model.joinFromQRCode(credentials)
+                    })
+                }
                 connectionSection
                 if case .needsManualJoin(let ssid, let passphrase, let reason) = model.connection {
                     ManualJoinCard(ssid: ssid, passphrase: passphrase, reason: reason) {

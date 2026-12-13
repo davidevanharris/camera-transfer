@@ -126,7 +126,7 @@ struct ManualJoinCard: View {
     }
 }
 
-/// One-time Bluetooth pairing and camera selection for the Ricoh GR IV.
+/// Bluetooth pairing and camera selection for the Ricoh GR IV.
 struct RicohPairingView: View {
     @Bindable var ble: RicohBLE
     @Binding var isExpanded: Bool
@@ -134,24 +134,30 @@ struct RicohPairingView: View {
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("One-time pairing")
+                Text(ble.isPaired ? "Paired" : "First-time pairing")
                     .font(.subheadline.bold())
-                ForEach(Array(RicohPairingView.steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(index + 1).")
-                            .font(.subheadline.monospacedDigit().bold())
-                            .frame(width: 22, alignment: .trailing)
-                        Text(step)
-                            .font(.subheadline)
-                            .fixedSize(horizontal: false, vertical: true)
+                if !ble.isPaired {
+                    ForEach(Array(RicohPairingView.steps.enumerated()), id: \.offset) { index, step in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("\(index + 1).")
+                                .font(.subheadline.monospacedDigit().bold())
+                                .frame(width: 22, alignment: .trailing)
+                            Text(step)
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    Text(RicohPairingView.note)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Divider()
 
                 if let name = ble.rememberedName {
                     HStack {
-                        Label(name, systemImage: "camera")
+                        Label(name, systemImage: ble.isPaired ? "checkmark.seal" : "camera")
                         Spacer()
                         if let battery = ble.batteryPercent {
                             Text("\(battery)%").font(.caption.monospacedDigit())
@@ -160,10 +166,22 @@ struct RicohPairingView: View {
                             .font(.caption)
                     }
                 } else {
-                    Text("No camera selected yet.")
+                    Text("No camera selected yet. Pair finds it automatically, or use Find camera.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+
+                if ble.pairingRemoved {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(RicohBLEError.pairingRemoved.errorDescription ?? "")
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                        Button("Clear pairing", role: .destructive) { ble.clearPairing() }
+                            .font(.footnote)
+                    }
+                }
+
+                pairButton
 
                 HStack {
                     if ble.stage == .scanning {
@@ -173,6 +191,7 @@ struct RicohPairingView: View {
                     } else {
                         Button("Find camera") { ble.startScan() }
                             .buttonStyle(.bordered)
+                            .disabled(ble.isPairing)
                     }
                 }
 
@@ -193,6 +212,7 @@ struct RicohPairingView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .disabled(ble.isPairing)
                 }
             }
             .padding(.top, 8)
@@ -204,18 +224,47 @@ struct RicohPairingView: View {
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
     }
 
+    @ViewBuilder
+    private var pairButton: some View {
+        if ble.isPairing {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    ProgressView()
+                    Text(ble.stage.label).font(.footnote)
+                }
+                Button("Cancel pairing", role: .cancel) { ble.cancelPairing() }
+                    .font(.footnote)
+            }
+        } else {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let wait = Int((ble.nextPairAllowedAt?.timeIntervalSince(context.date) ?? 0).rounded(.up))
+                Button {
+                    ble.pair()
+                } label: {
+                    Label(wait > 0 ? "Pair camera (wait \(wait) s)" : (ble.isPaired ? "Pair again" : "Pair camera"),
+                          systemImage: "link")
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(wait > 0)
+            }
+        }
+    }
+
     static let steps: [String] = [
         "On the GR IV: MENU > Wireless Communication > Action Mode > On.",
-        "Still in Wireless Communication: Pairing > Execute.",
-        "Here: tap Find camera and pick your GR IV from the list (it is remembered).",
-        "Tap Connect below. iOS shows a Bluetooth pairing request with a 6-digit code: check that it matches the camera, then accept on both. The first connection can take about 15 seconds.",
-        "After pairing, Connect wakes the camera's Wi-Fi over Bluetooth, joins it (iOS asks you to confirm) and lists your photos."
+        "If this iPhone was paired before: delete it under the camera's Paired Devices, and forget GR_xxxxxx in iOS Settings > Bluetooth.",
+        "On the camera: Wireless Communication > Pairing > Execute Pairing. Press OK past the \"Install and start GR WORLD\" QR screen(s) (that QR code is only a download link) until the camera shows \"Start pairing. Connect to the camera from GR WORLD.\"",
+        "Now tap Pair camera here.",
+        "iOS shows a Bluetooth Pairing Request with a 6-digit code. Check that it matches the camera, tap Pair, then press OK on the camera."
     ]
+
+    static let note = "The camera accepts pairing only while it shows \"Start pairing...\". At any other time it refuses and disconnects, and repeated attempts can lock it out for a while, so the app makes one attempt per tap and enforces a 15-second pause between attempts. After pairing, Connect wakes the camera's Wi-Fi over Bluetooth and joins it (iOS asks you to confirm). This flow comes from public reverse engineering and has not yet been confirmed on this app's test camera; if it fails, share the debug log."
 }
 
-/// Collapsible debug log.
+/// Collapsible debug log with Copy and Share (full log with app/iOS/device header).
 struct DebugLogView: View {
     let lines: [String]
+    var title: String = "Debug log"
     var onClear: (() -> Void)?
 
     @State private var isExpanded = false
@@ -225,6 +274,24 @@ struct DebugLogView: View {
             VStack(alignment: .leading, spacing: 2) {
                 if lines.isEmpty {
                     Text("Empty.").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    HStack(spacing: 16) {
+                        ShareLink(item: DiagnosticsInfo.shareText(title: title, lines: lines)) {
+                            Label("Share log", systemImage: "square.and.arrow.up")
+                        }
+                        Button {
+                            UIPasteboard.general.string = DiagnosticsInfo.shareText(title: title, lines: lines)
+                        } label: {
+                            Label("Copy", systemImage: "doc.on.doc")
+                        }
+                    }
+                    .font(.caption)
+                    .padding(.bottom, 4)
+                    if lines.count > 200 {
+                        Text("Showing the last 200 of \(lines.count) lines; Share and Copy include all of them.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 ForEach(Array(lines.suffix(200).enumerated()), id: \.offset) { _, line in
                     Text(line)
@@ -240,7 +307,7 @@ struct DebugLogView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 6)
         } label: {
-            Label("Debug log (\(lines.count))", systemImage: "ladybug")
+            Label("\(title) (\(lines.count))", systemImage: "ladybug")
                 .font(.subheadline)
         }
     }
