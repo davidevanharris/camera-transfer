@@ -69,29 +69,24 @@ struct ImportPreviewScreen: View {
                 if showChrome {
                     VStack {
                         HStack {
-                            Button { dismiss() } label: {
-                                Image(systemName: "xmark.circle.fill").font(.title)
-                            }
-                            .accessibilityLabel("Close")
+                            chromeButton("xmark", label: "Close") { dismiss() }
                             Spacer()
                             VStack(spacing: 2) {
                                 Text(item.filename).font(.headline)
-                                Text("\(index + 1) of \(model.visible.count)").font(.caption)
+                                Text("\(index + 1) of \(model.visible.count)").font(.caption).monospacedDigit()
                             }
+                            .padding(.horizontal, Spacing.l)
+                            .padding(.vertical, Spacing.s)
+                            .dsFloatingBar(cornerRadius: 22)
                             Spacer()
-                            Button { showInfo = true } label: {
-                                Image(systemName: "info.circle.fill").font(.title)
-                            }
-                            .accessibilityLabel("Details")
+                            chromeButton("info", label: "Details") { showInfo = true }
                         }
-                        .padding()
-                        .foregroundStyle(.white)
-                        .background(.black.opacity(0.4))
+                        .padding(.horizontal)
+                        .environment(\.colorScheme, .dark)
                         Spacer()
                         HStack {
-                            if let reason = model.importedReasons[item.id] {
-                                Label(reason.label, systemImage: "checkmark.seal")
-                            }
+                            StatusPill(text: model.scanStatus(for: item.id).label,
+                                       tone: model.importedReasons[item.id] == nil ? .neutral : .success)
                             Spacer()
                             Button {
                                 model.isSelecting = true
@@ -100,16 +95,18 @@ struct ImportPreviewScreen: View {
                                 Label(model.selection.contains(item.id) ? "Selected" : "Select",
                                       systemImage: model.selection.contains(item.id) ? "checkmark.circle.fill" : "circle")
                             }
+                            .buttonStyle(.ds(model.selection.contains(item.id) ? .primary : .secondary, fullWidth: false, compact: true))
                         }
-                        .font(.subheadline)
-                        .padding()
-                        .foregroundStyle(.white)
-                        .background(.black.opacity(0.4))
+                        .padding(Spacing.s)
+                        .dsFloatingBar(cornerRadius: 30)
+                        .padding(.horizontal)
+                        .environment(\.colorScheme, .dark)
                     }
                 }
             }
         }
         .statusBarHidden(!showChrome)
+        .animation(.easeOut(duration: 0.2), value: showChrome)
         .sheet(isPresented: $showInfo) {
             if let item = model.item(currentID) {
                 NavigationStack {
@@ -122,7 +119,21 @@ struct ImportPreviewScreen: View {
             }
         }
     }
+
+    private func chromeButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.headline)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .dsFloatingBar(cornerRadius: 22)
+        .accessibilityLabel(label)
+    }
 }
+
 
 /// EXIF inspector shown before import.
 struct ImportInspectorView: View {
