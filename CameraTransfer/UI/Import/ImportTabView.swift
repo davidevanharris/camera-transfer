@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// The Import tab: opens straight to the detected card(s) or camera(s).
+/// The Import tab: opens straight to the detected card(s) or camera(s). While a card is read, the
+/// grid fills in with thumbnails and each one shows whether it is new or already imported.
 struct ImportTabView: View {
     @Bindable var model: ImporterModel
+    var openSettings: (() -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
     @State private var showFolderPicker = false
@@ -10,29 +12,28 @@ struct ImportTabView: View {
     @State private var showFilter = false
     @State private var showLog = false
     @State private var previewID: String?
-    @State private var splitFraction: CGFloat = 0.55
+    @State private var splitFraction: CGFloat = 0.6
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                sourceBar
-                if let message = model.message {
-                    Text(message)
-                        .font(.footnote)
-                        .padding(.horizontal)
-                        .padding(.vertical, 6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.yellow.opacity(0.15))
-                        .onTapGesture { model.message = nil }
+                if !model.sources.isEmpty {
+                    sourceBar
                 }
-                if model.isImporting || model.summary != nil || model.pendingResume?.header.sourceID == model.currentSourceID && model.pendingResume != nil {
+                if let message = model.message {
+                    Banner(kind: .info, message: message, onDismiss: { model.message = nil })
+                        .padding(.horizontal, Spacing.screen)
+                        .padding(.bottom, Spacing.s)
+                }
+                if model.isImporting || model.summary != nil || (model.pendingResume != nil && model.pendingResume?.header.sourceID == model.currentSourceID) {
                     ImportStatusPanel(model: model)
-                        .padding(.horizontal)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, Spacing.screen)
+                        .padding(.bottom, Spacing.s)
                 }
                 content
             }
-            .navigationTitle("Import")
+            .background(Color(uiColor: .systemBackground))
+            .navigationTitle(model.currentSource?.displayName ?? "Import")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
@@ -51,6 +52,7 @@ struct ImportTabView: View {
                             .padding()
                     }
                     .navigationTitle("Import log")
+                    .navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showLog = false } } }
                 }
             }
@@ -61,7 +63,16 @@ struct ImportTabView: View {
                 ShareSheet(items: model.shareURLs)
             }
         }
-        .onAppear { model.start() }
+        .onAppear {
+            model.start()
+            if model.opensOptionsOnAppear {
+                model.opensOptionsOnAppear = false
+                Task {
+                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    showConfirm = true
+                }
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.appBecameActive() }
         }
@@ -73,32 +84,36 @@ struct ImportTabView: View {
 
     // MARK: Pieces
 
+    private func sourceSymbol(_ entry: ImportSourceEntry) -> String {
+        switch entry.kindLabel {
+        case "Folder": return "folder.fill"
+        case "Card or drive": return "sdcard.fill"
+        default: return "camera.fill"
+        }
+    }
+
     private var sourceBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.s) {
                 ForEach(model.sources) { entry in
+                    let isOn = entry.id == model.currentSourceID
                     Button {
                         model.select(entry.id)
                     } label: {
-                        Label("\(entry.name)", systemImage: entry.kindLabel == "Folder" ? "folder" : (entry.kindLabel == "Card or drive" ? "sdcard" : "camera"))
-                            .font(.subheadline)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(entry.id == model.currentSourceID ? Color.accentColor.opacity(0.2) : Color(.secondarySystemBackground),
-                                        in: Capsule())
+                        Label(entry.name, systemImage: sourceSymbol(entry))
+                            .font(.subheadline.weight(isOn ? .semibold : .regular))
+                            .padding(.horizontal, Spacing.m)
+                            .frame(minHeight: 36)
+                            .foregroundStyle(isOn ? Color.white : Color.primary)
+                            .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(model.isImporting)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
-                Button {
-                    showFolderPicker = true
-                } label: {
-                    Label("Choose folder...", systemImage: "folder.badge.plus").font(.subheadline)
-                }
-                .disabled(model.isImporting)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.vertical, Spacing.s)
         }
     }
 
@@ -108,11 +123,15 @@ struct ImportTabView: View {
         case .noSource:
             emptyState
         case .listing(let text):
-            VStack(spacing: 12) {
-                ProgressView()
-                Text(text).font(.footnote).foregroundStyle(.secondary)
+            if model.items.isEmpty {
+                VStack(spacing: Spacing.m) {
+                    ProgressView()
+                    Text(text).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                browser
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .browsing, .importing, .finished:
             browser
         }
@@ -120,52 +139,57 @@ struct ImportTabView: View {
 
     private var emptyState: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Label("Connect a card or camera", systemImage: "sdcard").font(.title3.bold())
-                Text("Put the memory card in a USB-C card reader and plug it into this iPhone or iPad, or connect the camera with a USB-C cable and switch it on (set its USB mode to storage / MTP / PTP if it asks). It appears above automatically.")
-                Text("Nothing shows up? Use Choose folder... and pick the card (or its DCIM folder) in the Files picker: anything that appears in Files works.")
-                    .foregroundStyle(.secondary)
-                if let name = model.rememberedFolderName {
-                    Button("Use \"\(name)\" again") { model.useRememberedFolder() }
-                        .buttonStyle(.bordered)
+            EmptyStateView(symbol: "sdcard",
+                           title: "Connect a card or camera",
+                           message: "Plug a USB-C card reader into this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"), or connect the camera with a cable and switch it on. It shows up here by itself.") {
+                Button {
+                    showFolderPicker = true
+                } label: {
+                    Label("Choose a folder…", systemImage: "folder")
                 }
-                if !model.deviceAuthorization.isEmpty {
-                    Text("Access to connected cameras: \(model.deviceAuthorization)")
-                        .font(.footnote).foregroundStyle(.secondary)
+                .buttonStyle(.dsPrimary)
+                if let name = model.rememberedFolderName {
+                    Button("Open \u{201C}\(name)\u{201D} again") { model.useRememberedFolder() }
+                        .buttonStyle(.dsSecondary)
                 }
             }
-            .font(.subheadline)
-            .padding()
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Footnote("Nothing shows up? Choose the card, or its DCIM folder, with Choose a folder: anything that appears in the Files app works. If the camera asks, set its USB mode to storage, MTP or PTP.")
+                if !model.deviceAuthorization.isEmpty {
+                    Footnote("Access to connected cameras: \(model.deviceAuthorization)")
+                }
+            }
+            .padding(.horizontal, Spacing.xl)
+            .dsReadableWidth()
         }
     }
 
     @ViewBuilder
     private var browser: some View {
         VStack(spacing: 0) {
-            infoBar
-            if model.visible.isEmpty {
-                VStack(spacing: 8) {
-                    Text(model.items.isEmpty ? "No photos or videos on this source." : "Nothing matches the filter.")
+            scanHeader
+            if model.visible.isEmpty && !model.isScanning {
+                EmptyStateView(symbol: "photo.on.rectangle",
+                               title: model.items.isEmpty ? "No photos or videos here" : "Nothing matches the filter") {
                     if model.filter.notYetImported && !model.items.isEmpty {
                         Button("Show already imported too") { model.filter.notYetImported = false }
+                            .buttonStyle(.dsSecondary)
                     }
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxHeight: .infinity)
             } else if sizeClass == .regular {
                 GeometryReader { geometry in
                     HStack(spacing: 0) {
                         ImportGridView(model: model) { id in model.focusedID = id }
                             .frame(width: geometry.size.width * splitFraction)
                         Rectangle()
-                            .fill(Color(.separator))
-                            .frame(width: 6)
-                            .overlay(Capsule().fill(Color.secondary).frame(width: 3, height: 36))
-                            .contentShape(Rectangle().inset(by: -10))
+                            .fill(Color.dsSeparator)
+                            .frame(width: 1)
+                            .overlay(Capsule().fill(Color.secondary).frame(width: 4, height: 36))
+                            .contentShape(Rectangle().inset(by: -12))
                             .gesture(DragGesture().onChanged { value in
                                 let fraction = (geometry.size.width * splitFraction + value.translation.width) / geometry.size.width
-                                splitFraction = min(0.8, max(0.25, fraction))
+                                splitFraction = min(0.8, max(0.3, fraction))
                             })
                             .accessibilityLabel("Resize")
                         previewPane
@@ -175,8 +199,60 @@ struct ImportTabView: View {
             } else {
                 ImportGridView(model: model) { id in previewID = id }
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomBar
         }
+    }
+
+    /// Running counts, and the reading progress while the card is still being read.
+    private var scanHeader: some View {
+        HStack(spacing: Spacing.s) {
+            if model.isScanning {
+                ProgressView().controlSize(.small)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.scanCounts.summary)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .lineLimit(2)
+                    .contentTransition(.numericText())
+                if let detail = scanDetail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
+            Spacer(minLength: Spacing.s)
+            Button {
+                showFilter = true
+            } label: {
+                Label("Filter", systemImage: model.filter == ImportFilter() ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+            }
+            .accessibilityLabel(model.filter == ImportFilter() ? "Filter" : "Filter, on")
+        }
+        .padding(.leading, Spacing.screen)
+        .padding(.trailing, Spacing.s)
+        .padding(.vertical, Spacing.xs)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var scanDetail: String? {
+        var parts: [String] = []
+        if case .listing(let text) = model.phase { parts.append(text) }
+        if model.visible.count != model.items.count {
+            parts.append("\(model.visible.count) shown")
+        }
+        if let progress = model.enrichProgress {
+            parts.append("reading dates \(progress.done) of \(progress.total)")
+        }
+        if let index = model.libraryIndexProgress, index.total > 0 {
+            parts.append("checking Photos \(index.done) of \(index.total)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -187,84 +263,83 @@ struct ImportTabView: View {
                     .background(Color.black)
                     .onTapGesture(count: 2) { previewID = id }
                 ImportInspectorView(model: model, item: item)
-                    .frame(height: 260)
+                    .frame(height: 280)
             }
         } else {
-            Text("Select a photo to preview it.").foregroundStyle(.secondary)
+            EmptyStateView(symbol: "photo", title: "No photo selected", message: "Tap a photo to see it here.")
         }
-    }
-
-    private var infoBar: some View {
-        HStack {
-            Text("\(model.visible.count) shown\(model.items.count != model.visible.count ? " of \(model.items.count)" : "")")
-            if let progress = model.enrichProgress {
-                Text("reading dates \(progress.done)/\(progress.total)")
-            }
-            if let index = model.libraryIndexProgress, index.total > 0 {
-                Text("indexing Photos \(index.done)/\(index.total)")
-            }
-            Spacer()
-            Button {
-                showFilter = true
-            } label: {
-                Label("Filter", systemImage: model.filter == ImportFilter() ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .padding(.horizontal)
-        .padding(.vertical, 4)
     }
 
     private var bottomBar: some View {
-        HStack {
-            if model.isSelecting {
-                Text("\(model.selection.count) selected, \(ImportFormat.bytes(model.selectedBytes))")
-                    .font(.footnote.monospacedDigit())
-                Spacer()
-                Menu("Select") {
-                    Button("All") { model.selectAll() }
-                    Button("None") { model.selectNone() }
+        HStack(spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: 1) {
+                if model.isSelecting {
+                    Text("\(model.selection.count) selected")
+                        .font(.subheadline.weight(.semibold))
+                    Text(ImportFormat.bytes(model.selectedBytes))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text(model.isScanning ? "Still reading…" : "\(model.visible.count) items")
+                        .font(.subheadline.weight(.semibold))
+                    Text(model.isScanning ? "You can look and select meanwhile" : "Import all, or Select some first")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-            } else {
-                Text("Tap Select to choose, or import everything shown.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Spacer()
+            }
+            .monospacedDigit()
+            Spacer(minLength: Spacing.s)
+            if model.isSelecting {
+                Menu {
+                    Button("Select all") { model.selectAll() }
+                    Button("Select none") { model.selectNone() }
+                } label: {
+                    Image(systemName: "checklist")
+                        .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                }
+                .accessibilityLabel("Selection")
             }
             Button {
                 showConfirm = true
             } label: {
-                Label(model.selection.isEmpty ? "Import all" : "Import \(model.selection.count)", systemImage: "square.and.arrow.down")
+                Text(model.selection.isEmpty ? "Import all" : "Import \(model.selection.count)")
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.isImporting || model.visible.isEmpty)
+            .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+            .disabled(model.isImporting || model.isScanning || model.visible.isEmpty)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(.bar)
+        .padding(.leading, Spacing.l)
+        .padding(.trailing, Spacing.s)
+        .padding(.vertical, Spacing.s)
+        .dsFloatingBar()
+        .padding(.horizontal, Spacing.m)
+        .padding(.bottom, Spacing.s)
+        .dsReadableWidth()
     }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Menu {
+                Button { showFolderPicker = true } label: { Label("Choose a folder…", systemImage: "folder") }
+                    .disabled(model.isImporting)
                 Button { model.relist() } label: { Label("Read again", systemImage: "arrow.clockwise") }
                     .disabled(model.isImporting || model.currentSource == nil)
-                Button { showLog = true } label: { Label("Import log", systemImage: "doc.text") }
-                ShareLink(item: DiagnosticsInfo.shareText(title: "Import log", lines: ImportLog.shared.lines())) {
-                    Label("Share import log", systemImage: "square.and.arrow.up")
+                Section("Troubleshooting") {
+                    Button { showLog = true } label: { Label("Import log", systemImage: "doc.text") }
+                }
+                if let openSettings {
+                    Button(action: openSettings) { Label("Settings", systemImage: "gearshape") }
                 }
             } label: {
-                Image(systemName: "ellipsis.circle")
+                Label("More", systemImage: "ellipsis.circle")
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            if model.phase == .browsing || model.phase == .finished {
+            if !model.items.isEmpty {
                 Button(model.isSelecting ? "Done" : "Select") {
                     model.isSelecting.toggle()
                     if !model.isSelecting { model.selectNone() }
                     model.selectionVersion += 1
                 }
+                .fontWeight(model.isSelecting ? .semibold : .regular)
             }
         }
     }

@@ -18,10 +18,13 @@ enum SampleScreen: String, CaseIterable {
     case autoTransfer = "auto-transfer"
     case importer = "import"
     case importEmpty = "import-empty"
+    case importScan = "import-scan"
+    case importOptions = "import-options"
     case library
     case rawPairing = "raw-pairing"
     case cull
     case settings
+    case privacy
     case diagnostics
 }
 
@@ -120,13 +123,29 @@ enum SampleData {
             }
         case .importEmpty:
             app.selectedTab = .importer
+        case .importScan:
+            app.selectedTab = .importer
+            app.importer.extraProviders = [SampleImportedProvider()]
+            app.importer.useExtraSource(SampleScanSource())
+        case .importOptions:
+            app.selectedTab = .importer
+            app.importer.opensOptionsOnAppear = true
+            if let folder = try? writeSampleCard() {
+                app.importer.folderPicked(.success(folder))
+            }
         case .library, .rawPairing:
             app.selectedTab = .library
             writeSampleLibrary()
         case .cull:
             app.selectedTab = .cull
-        case .settings, .diagnostics:
-            app.selectedTab = .settings
+        case .settings:
+            app.showSettings = true
+        case .privacy:
+            app.showSettings = true
+            app.settingsPath = [.privacy]
+        case .diagnostics:
+            app.showSettings = true
+            app.settingsPath = [.diagnostics]
         }
         return app
     }
@@ -269,5 +288,72 @@ struct SampleScreenHost: View {
         default:
             RootView(app: app)
         }
+    }
+}
+
+/// A card that keeps being read: hands over files in batches, then waits, so the screenshot shows
+/// the grid filling in with the scan still running.
+final class SampleScanSource: ImportSource {
+    let id = "sample-scan"
+    let displayName = "SD_CARD"
+    let kindLabel = "Card or drive"
+    let supportsDelete = false
+
+    static func makeItems() -> [ImportItem] {
+        let base = Date(timeIntervalSince1970: 1_780_000_000)
+        return (0..<60).map { index in
+            let raw = index % 6 == 5
+            let name = String(format: raw ? "IMG_%04d.ARW" : "IMG_%04d.JPG", 3000 + index)
+            return ImportItem(id: "DCIM/100SAMPLE/" + name, filename: name, relativePath: "DCIM/100SAMPLE/" + name,
+                              kind: raw ? .raw : .photo, size: raw ? 25_000_000 : 8_000_000,
+                              captureDate: base.addingTimeInterval(TimeInterval(index * 90)))
+        }
+    }
+
+    func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] {
+        try await listItems(progress: progress, found: { _ in })
+    }
+
+    func listItems(progress: @escaping (Int) -> Void, found: @escaping ([ImportItem]) -> Void) async throws -> [ImportItem] {
+        let all = SampleScanSource.makeItems()
+        var start = 0
+        while start < all.count {
+            try await Task.sleep(nanoseconds: 300_000_000)
+            let end = min(all.count, start + 12)
+            found(Array(all[start..<end]))
+            progress(-(end * 100 / 160))
+            start = end
+        }
+        // Keep "reading" so the screenshot catches the scan in progress.
+        while true {
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+    }
+
+    func enrich(_ items: [ImportItem], update: @escaping ([ImportItem]) -> Void) async {}
+
+    func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? {
+        let index = Int(item.filename.dropFirst(4).prefix(4)) ?? 0
+        return await MainActor.run {
+            SampleImages.image(index: index, size: CGSize(width: 300, height: 200)).cgImage
+        }
+    }
+
+    func metadata(for item: ImportItem) async -> ImportMetadata? { nil }
+
+    func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        throw ImportSourceError.notAvailable(displayName)
+    }
+
+    func delete(_ items: [ImportItem]) async -> ImportDeleteReport { ImportDeleteReport() }
+}
+
+/// Marks some sample files as already in Photos and some as imported before.
+struct SampleImportedProvider: ImportedItemProvider {
+    func importedReason(for item: ImportItem) -> ImportedReason? {
+        let number = Int(item.filename.dropFirst(4).prefix(4)) ?? 0
+        if number % 7 == 0 { return .inPhotosLibrary }
+        if number < 3006 { return .importedByImporter }
+        return nil
     }
 }

@@ -140,6 +140,10 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     }
 
     func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] {
+        try await listItems(progress: progress, found: { _ in })
+    }
+
+    func listItems(progress: @escaping (Int) -> Void, found: @escaping ([ImportItem]) -> Void) async throws -> [ImportItem] {
         device.delegate = self
         if #available(iOS 14.0, *) {
             device.mediaPresentation = .originalAssets
@@ -155,37 +159,50 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                 }
             }
         }
+        var map: [String: ICCameraFile] = [:]
+        var items: [ImportItem] = []
+        var seen = Set<ObjectIdentifier>()
+        // Turns the files the catalogue holds so far into items, once each, and publishes them.
+        func collect() -> [ImportItem] {
+            let files = (device.mediaFiles ?? []).compactMap { $0 as? ICCameraFile }
+            var fresh: [ImportItem] = []
+            for file in files where !seen.contains(ObjectIdentifier(file)) {
+                seen.insert(ObjectIdentifier(file))
+                let name = file.name ?? file.originalFilename ?? ""
+                guard let kind = ImportMediaKind.classify(name) else { continue }
+                let path = DeviceImportSource.relativePath(of: file)
+                var id = path
+                if map[id] != nil { id = path + "#\(file.ptpObjectHandle)" }
+                map[id] = file
+                // ImageCaptureCore returns the EXIF date as a Date; it is assumed to have been read in the
+                // device's local time zone and is turned back into the camera's naive clock reading.
+                let capture = file.exifCreationDate.map { CaptureTimeReader.cameraClock(fromLocal: $0) }
+                var item = ImportItem(id: id, filename: name, relativePath: path, kind: kind, size: Int64(file.fileSize),
+                                      captureDate: capture, modified: file.fileModificationDate ?? file.modificationDate)
+                if file.width > 0 { item.pixelWidth = file.width }
+                if file.height > 0 { item.pixelHeight = file.height }
+                items.append(item)
+                fresh.append(item)
+            }
+            if !fresh.isEmpty {
+                lock.lock()
+                filesByID = map
+                lock.unlock()
+            }
+            return fresh
+        }
         // Wait for the complete catalogue (or up to 5 minutes), reporting the percentage as a negative
-        // number (the caller shows "Reading the card... n%").
+        // number, and hand over the files found so far on each pass.
         let deadline = Date().addingTimeInterval(300)
         while !isCatalogComplete && device.contentCatalogPercentCompleted < 100 && Date() < deadline {
             try Task.checkCancellation()
             progress(-device.contentCatalogPercentCompleted)
+            let fresh = collect()
+            if !fresh.isEmpty { found(fresh) }
             try await Task.sleep(nanoseconds: 300_000_000)
         }
-        let files = (device.mediaFiles ?? []).compactMap { $0 as? ICCameraFile }
-        var map: [String: ICCameraFile] = [:]
-        var items: [ImportItem] = []
-        for file in files {
-            let name = file.name ?? file.originalFilename ?? ""
-            guard let kind = ImportMediaKind.classify(name) else { continue }
-            let path = DeviceImportSource.relativePath(of: file)
-            var id = path
-            if map[id] != nil { id = path + "#\(file.ptpObjectHandle)" }
-            map[id] = file
-            // ImageCaptureCore returns the EXIF date as a Date; it is assumed to have been read in the
-            // device's local time zone and is turned back into the camera's naive clock reading.
-            let capture = file.exifCreationDate.map { CaptureTimeReader.cameraClock(fromLocal: $0) }
-            var item = ImportItem(id: id, filename: name, relativePath: path, kind: kind, size: Int64(file.fileSize),
-                                  captureDate: capture, modified: file.fileModificationDate ?? file.modificationDate)
-            if file.width > 0 { item.pixelWidth = file.width }
-            if file.height > 0 { item.pixelHeight = file.height }
-            items.append(item)
-            if items.count % 200 == 0 { progress(items.count) }
-        }
-        lock.lock()
-        filesByID = map
-        lock.unlock()
+        let rest = collect()
+        if !rest.isEmpty { found(rest) }
         progress(items.count)
         return items
     }

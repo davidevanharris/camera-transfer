@@ -1,8 +1,32 @@
 import SwiftUI
 import Observation
 
-enum AppTab: Hashable {
-    case cameras, importer, library, cull, settings
+enum AppTab: String, Hashable, CaseIterable {
+    case cameras, importer, library, cull
+
+    var title: String {
+        switch self {
+        case .cameras: return "Cameras"
+        case .importer: return "Import"
+        case .library: return "Library"
+        case .cull: return "Cull"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .cameras: return "camera"
+        case .importer: return "square.and.arrow.down"
+        case .library: return "photo.on.rectangle"
+        case .cull: return "rectangle.stack.badge.minus"
+        }
+    }
+
+    /// The tab to show for a stored value (from scene storage); unknown or retired values, such as
+    /// the old Settings tab, fall back to Cameras.
+    static func restored(from stored: String?) -> AppTab {
+        stored.flatMap(AppTab.init(rawValue:)) ?? .cameras
+    }
 }
 
 /// Owns every camera's view model for the lifetime of the app, so leaving a camera's screen never
@@ -16,6 +40,9 @@ final class AppModel {
     let rawPairingModel: RawPairingViewModel
     let importer: ImporterModel
     var selectedTab: AppTab = .cameras
+    /// Settings is a sheet (from the Cameras and Library toolbars) with its own navigation path.
+    var showSettings = false
+    var settingsPath: [SettingsRoute] = []
     /// DJI's official Bluetooth remote (R SDK); shared so a future Apple Watch target can use it too.
     let djiRemote: DJIRemoteController
 

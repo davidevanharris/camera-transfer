@@ -53,6 +53,13 @@ final class ImporterModel {
     var importedReasons: [String: ImportedReason] = [:]
     var fieldJPEGIDs: Set<String> = []
     var enrichProgress: (done: Int, total: Int)?
+    /// Items whose date is still being read (their duplicate check may change).
+    var pendingEnrichIDs: Set<String> = []
+    /// Running counts for the top of the grid, updated with every batch and check.
+    var scanCounts = ImportScanCounts()
+    /// Extra "already imported" sources (screenshot mode's sample data only).
+    @ObservationIgnored var extraProviders: [ImportedItemProvider] = []
+    @ObservationIgnored private var scanToken = UUID()
     @ObservationIgnored private var enrichDone = 0
     @ObservationIgnored private var cachedChecker: ImportedChecker? {
         didSet { if cachedChecker == nil { fieldJPEGProvider = nil } }
@@ -114,6 +121,25 @@ final class ImporterModel {
     var currentSource: ImportSource? { sources.first { $0.id == currentSourceID }?.source }
     var isImporting: Bool { phase == .importing }
 
+    /// The source is still being read (the grid fills in meanwhile).
+    var isScanning: Bool {
+        if case .listing = phase { return true }
+        return false
+    }
+
+    /// Duplicate status of one item, as shown on its thumbnail.
+    func scanStatus(for id: String) -> ImportScanStatus {
+        guard let item = itemByID[id] else { return .checking }
+        return scanStatus(of: item)
+    }
+
+    private func scanStatus(of item: ImportItem) -> ImportScanStatus {
+        let reason = importedReasons[item.id]
+        let indexBuilding = libraryIndexProgress != nil && PhotoAccess.hasFullLibrary()
+        let pending = pendingEnrichIDs.contains(item.id) || (indexBuilding && reason == nil)
+        return ImportScanStatus(reason: reason, pending: pending)
+    }
+
     var statusLine: String? {
         switch phase {
         case .importing: return "importing \(progress.unitsDone)/\(progress.unitsTotal)"
@@ -168,6 +194,9 @@ final class ImporterModel {
         if let folderSource {
             entries.append(ImportSourceEntry(id: folderSource.id, name: folderSource.displayName, kindLabel: folderSource.kindLabel, source: folderSource))
         }
+        if let extraSource {
+            entries.insert(ImportSourceEntry(id: extraSource.id, name: extraSource.displayName, kindLabel: extraSource.kindLabel, source: extraSource), at: 0)
+        }
         let previous = currentSourceID
         sources = entries
         if let previous, !entries.contains(where: { $0.id == previous }), !isImporting {
@@ -185,11 +214,25 @@ final class ImporterModel {
     }
     #endif
 
+    /// A source that is neither a device nor a picked folder (screenshot mode's sample card).
+    @ObservationIgnored private var extraSource: ImportSource?
+    /// Screenshot mode: open the import options once the tab appears.
+    @ObservationIgnored var opensOptionsOnAppear = false
+
+    func useExtraSource(_ source: ImportSource) {
+        extraSource = source
+        rebuildSourceList()
+        select(source.id)
+    }
+
     private func rebuildSourceList() {
         #if canImport(ImageCaptureCore)
         refreshDevices()
         #else
         sources = folderSource.map { [ImportSourceEntry(id: $0.id, name: $0.displayName, kindLabel: $0.kindLabel, source: $0)] } ?? []
+        if let extraSource {
+            sources.insert(ImportSourceEntry(id: extraSource.id, name: extraSource.displayName, kindLabel: extraSource.kindLabel, source: extraSource), at: 0)
+        }
         #endif
     }
 
@@ -241,24 +284,36 @@ final class ImporterModel {
         summary = nil
         deleteReport = nil
         enrichProgress = nil
+        pendingEnrichIDs = []
         phase = .listing("Reading \(source.displayName)...")
         invalidateChecker()
+        recomputeImported()
         thumbnails.reset(source: source)
+        let token = UUID()
+        scanToken = token
         listTask = Task { [weak self] in
             do {
-                let listed = try await source.listItems { count in
+                let listed = try await source.listItems(progress: { count in
                     Task { @MainActor in
-                        guard let self else { return }
+                        guard let self, self.scanToken == token else { return }
                         if count < 0 {
                             self.phase = .listing("Reading \(source.displayName)... \(-count)%")
                         } else {
                             self.phase = .listing("Reading \(source.displayName)... \(count) files")
                         }
                     }
-                }
-                guard let self, !Task.isCancelled else { return }
+                }, found: { batch in
+                    Task { @MainActor in
+                        guard let self, self.scanToken == token, self.isScanning else { return }
+                        self.addScanned(batch)
+                    }
+                })
+                guard let self, !Task.isCancelled, self.scanToken == token else { return }
                 self.items = ImportPlanner.ordered(listed)
                 self.phase = .browsing
+                if source.kindLabel == "Folder" {
+                    self.pendingEnrichIDs = Set(listed.filter { $0.kind != .video }.map(\.id))
+                }
                 self.recomputeImported()
                 if listed.isEmpty {
                     self.message = "No photos, RAW files or videos were found on \(source.displayName)."
@@ -268,12 +323,25 @@ final class ImporterModel {
                     self.message = "An import from \(source.displayName) was interrupted: \(resume.remaining(includingFailed: false).count) items still to do."
                 }
                 await self.enrich(source: source, items: listed)
+                if self.scanToken == token {
+                    self.pendingEnrichIDs = []
+                    self.recomputeImported()
+                }
             } catch {
-                guard let self, !(error is CancellationError) else { return }
+                guard let self, !(error is CancellationError), self.scanToken == token else { return }
                 self.phase = .noSource
                 self.message = "Could not read \(source.displayName): \(CameraError.userMessage(for: error, baseURL: nil))"
             }
         }
+    }
+
+    /// Adds files found while the source is still being read, and checks them straight away.
+    func addScanned(_ batch: [ImportItem]) {
+        var accumulator = ImportScanAccumulator(existing: items)
+        let fresh = accumulator.add(batch)
+        guard !fresh.isEmpty else { return }
+        items = ImportPlanner.ordered(accumulator.items)
+        recomputeImported()
     }
 
     private func enrich(source: ImportSource, items listed: [ImportItem]) async {
@@ -291,6 +359,7 @@ final class ImporterModel {
                     if let index = indexByID[item.id] { updated[index] = item }
                 }
                 self.enrichDone += batch.count
+                self.pendingEnrichIDs.subtract(batch.map(\.id))
                 self.enrichProgress = self.enrichDone >= total ? nil : (self.enrichDone, total)
                 self.items = ImportPlanner.ordered(updated)
                 self.recomputeImported()
@@ -314,6 +383,7 @@ final class ImporterModel {
         if PhotoAccess.hasFullLibrary(), !libraryProvider.isEmpty {
             providers.append(libraryProvider)
         }
+        providers.append(contentsOf: extraProviders)
         let checker = ImportedChecker(providers: providers)
         cachedChecker = checker
         return checker
@@ -334,6 +404,7 @@ final class ImporterModel {
         }
         importedReasons = reasons
         fieldJPEGIDs = field
+        scanCounts = ImportScanCounts.count(items) { self.scanStatus(of: $0) }
         applyFilter()
     }
 
@@ -600,6 +671,8 @@ final class ImporterModel {
             }
             self?.libraryIndexProgress = nil
             self?.indexTask = nil
+            // Items waiting for the index are decided now.
+            self?.recomputeImported()
         }
     }
 

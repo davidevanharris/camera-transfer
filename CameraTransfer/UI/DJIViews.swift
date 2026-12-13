@@ -23,39 +23,25 @@ enum DebugLogMerge {
     }
 }
 
-/// Top of the DJI screen: what is official, what is experimental, and the dependable route.
+/// Top of the DJI page: the dependable route first, then what is official and what is beta.
 struct DJIIntroCard: View {
     /// Opens the Import tab (nil hides the entry).
     let openImporter: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Spacing.m) {
             if let openImporter {
                 Button(action: openImporter) {
-                    HStack {
-                        Label("Import from card or USB", systemImage: "externaldrive")
-                            .font(.headline)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.bold())
-                            .foregroundStyle(.tertiary)
-                    }
+                    NavigationRowLabel(title: "Import from the card or USB",
+                                       subtitle: "Recommended. Use a card reader, or connect the camera by cable with USB Mode on (swipe down › Settings › USB Mode).",
+                                       symbol: "sdcard.fill")
                 }
                 .buttonStyle(.plain)
-                Text("The dependable route: the microSD card in a card reader, or the camera on a USB-C cable with USB Mode on (swipe down > Settings > USB Mode). Opens the Import tab, which finds it automatically.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 Divider()
             }
-            Text("Remote uses DJI's official Bluetooth remote protocol. Wi-Fi transfer uses DJI Mimo's media protocol as reverse-engineered by the community: it is experimental, has not been tried with this app on an Action 6, and a DJI firmware update can break it. The camera must have been activated once in DJI Mimo.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Footnote("Remote control uses DJI's official Bluetooth protocol. Wi-Fi transfer is a beta built on community research into DJI Mimo; it hasn't been tried on an Action 6 yet and a DJI update can break it. The camera must have been set up once in DJI Mimo.")
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .dsCard()
     }
 }
 
@@ -69,14 +55,9 @@ struct DJIRemoteCard: View {
     @State private var confirmSleep = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Remote", systemImage: "av.remote")
-                    .font(.headline)
-                Spacer()
-                Text("DJI R SDK, official")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            CardHeader(title: "Remote control", symbol: "av.remote") {
+                StatusPill(text: "Official", tone: .neutral, symbol: "checkmark.seal")
             }
             phaseView
             if remote.phase == .connected {
@@ -84,24 +65,14 @@ struct DJIRemoteCard: View {
                 controls
             }
             if let message = remote.lastMessage {
-                Text(message)
-                    .font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
+                Footnote(message)
             }
             if let errorText {
-                Text(errorText)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
+                Banner(kind: .error, message: errorText)
             }
-            Text("The first time, the camera asks you to confirm this iPhone on its screen. An iPhone cannot wake a sleeping camera (DJI's wake-up is a Bluetooth broadcast that iOS apps cannot send): wake it with one of its buttons. The remote and the Wi-Fi transfer cannot run at the same time.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Footnote("The first time, confirm this device on the camera's screen. A phone can't wake a sleeping camera: press one of its buttons. The remote and Wi-Fi transfer can't run at the same time.")
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .dsCard()
         .confirmationDialog("Put the camera to sleep?", isPresented: $confirmSleep, titleVisibility: .visible) {
             Button("Sleep", role: .destructive) {
                 act { try await remote.sleepCamera() }
@@ -116,10 +87,7 @@ struct DJIRemoteCard: View {
         switch remote.phase {
         case .idle, .failed:
             if case .failed(let message) = remote.phase {
-                Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
+                Banner(kind: .error, message: message)
             }
             Button {
                 errorText = nil
@@ -127,42 +95,22 @@ struct DJIRemoteCard: View {
             } label: {
                 Label("Connect remote", systemImage: "dot.radiowaves.left.and.right")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.dsSecondary)
             .disabled(mediaBusy)
             if mediaBusy {
-                Text("The Wi-Fi transfer is connected. Disconnect it to use the remote.")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                Footnote("Wi-Fi transfer is connected. Disconnect it to use the remote.")
             }
         case .connecting(let step):
-            HStack(spacing: 8) {
-                ProgressView()
-                Text(step).font(.footnote)
-            }
-            Button("Cancel", role: .cancel) { remote.disconnectRemote() }
-                .font(.footnote)
+            ProgressRow(title: step, onCancel: { remote.disconnectRemote() })
         case .awaitingApproval(let code):
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text("Confirm the connection on the camera's screen.")
-                        .font(.footnote.bold())
-                }
-                Text("Code sent to the camera: \(code). The camera may show it in its prompt.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Button("Cancel", role: .cancel) { remote.disconnectRemote() }
-                    .font(.footnote)
-            }
+            ProgressRow(title: "Confirm on the camera's screen", detail: "Code sent to the camera: \(code)",
+                        onCancel: { remote.disconnectRemote() })
         case .connected:
             HStack {
-                Label(remote.sleepRequested ? "Connected (camera asleep)" : "Connected", systemImage: "checkmark.circle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.green)
+                StatusPill(text: remote.sleepRequested ? "Connected · camera asleep" : "Connected", tone: .success)
                 Spacer()
                 Button("Disconnect") { remote.disconnectRemote() }
-                    .font(.footnote)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
             }
         }
     }
@@ -218,15 +166,7 @@ struct DJIRemoteCard: View {
     }
 
     private func row(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(width: 110, alignment: .leading)
-            Text(value)
-                .font(.footnote.monospacedDigit())
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        FactRow(title: title, value: value)
     }
 
     @ViewBuilder
@@ -238,9 +178,8 @@ struct DJIRemoteCard: View {
                     act { try await remote.pressShutter() }
                 } label: {
                     Label("Shutter", systemImage: "circle.inset.filled")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.ds(.primary, compact: true))
                 Menu {
                     ForEach(DJICameraMode.selectable) { mode in
                         Button(mode.name) {
@@ -249,25 +188,22 @@ struct DJIRemoteCard: View {
                     }
                 } label: {
                     Label("Mode", systemImage: "camera.badge.ellipsis")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.ds(.secondary, compact: true))
             }
             HStack {
                 Button {
                     act { try await remote.startRecording() }
                 } label: {
-                    Label("Start recording", systemImage: "record.circle")
-                        .frame(maxWidth: .infinity)
+                    Label("Record", systemImage: "record.circle")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.ds(.secondary, compact: true))
                 Button {
                     act { try await remote.stopRecording() }
                 } label: {
                     Label("Stop", systemImage: "stop.circle")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.ds(.secondary, compact: true))
             }
             HStack {
                 Button(role: .destructive) {
@@ -275,7 +211,7 @@ struct DJIRemoteCard: View {
                 } label: {
                     Label("Sleep", systemImage: "moon.zzz")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.ds(.destructive, fullWidth: false, compact: true))
                 Spacer()
                 if let action = remote.busyAction {
                     ProgressView()
@@ -299,105 +235,84 @@ struct DJIRemoteCard: View {
     }
 }
 
-/// Bluetooth camera selection and the steps of the experimental Wi-Fi transfer.
+/// Bluetooth camera selection and the steps of the beta Wi-Fi transfer.
 struct DJIWirelessCard: View {
     @Bindable var ble: DJIBLE
     @Binding var isExpanded: Bool
     @AppStorage(DJIIdentityStore.useSharedIdentifierKey) private var useSharedIdentifier = false
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(Array(DJIWirelessCard.steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(index + 1).")
-                            .font(.subheadline.monospacedDigit().bold())
-                            .frame(width: 22, alignment: .trailing)
-                        Text(step)
-                            .font(.subheadline)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        DisclosureCard(title: "Wi-Fi transfer (beta)", symbol: "wifi", isExpanded: $isExpanded) {
+            StepList(steps: DJIWirelessCard.steps)
+            Footnote(DJIWirelessCard.note)
+
+            if let name = ble.rememberedName {
+                HStack(spacing: Spacing.m) {
+                    Image(systemName: DJIIdentityStore.isMediaPaired() ? "checkmark.seal.fill" : "camera")
+                        .foregroundStyle(DJIIdentityStore.isMediaPaired() ? Color.dsSuccess : Color.secondary)
+                    Text(name).font(.body.monospaced())
+                    Spacer()
+                    Button("Forget", role: .destructive) { ble.forget() }
+                        .buttonStyle(.ds(.destructive, fullWidth: false, compact: true))
                 }
-                Text(DJIWirelessCard.note)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Footnote("No camera chosen yet. Connect picks the first DJI camera it finds, or use Find camera.")
+            }
 
-                Divider()
+            if ble.stage == .scanning {
+                HStack {
+                    ProgressView()
+                    Text("Looking for cameras…").font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Stop") { ble.stopScan() }
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                }
+            } else {
+                Button("Find camera") { ble.startScan() }
+                    .buttonStyle(.dsSecondary)
+            }
 
-                if let name = ble.rememberedName {
+            ForEach(ble.discovered) { device in
+                Button {
+                    ble.choose(device)
+                } label: {
                     HStack {
-                        Label(name, systemImage: DJIIdentityStore.isMediaPaired() ? "checkmark.seal" : "camera")
+                        Image(systemName: "camera.fill").foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading) {
+                            Text(device.name).foregroundStyle(.primary)
+                            if let model = device.modelName {
+                                Text(model).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                         Spacer()
-                        Button("Forget", role: .destructive) { ble.forget() }
-                            .font(.caption)
+                        if device.id == ble.rememberedID {
+                            Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                        }
                     }
-                } else {
-                    Text("No camera selected yet. Connect picks the first DJI camera it finds, or use Find camera.")
+                    .frame(minHeight: HitTarget.minimum)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            Toggle(isOn: $useSharedIdentifier) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Pair with the shared identifier")
+                        .font(.subheadline)
+                    Text("Try this if pairing fails: it sends the identifier other third-party apps use.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-
-                HStack {
-                    if ble.stage == .scanning {
-                        Button("Stop searching") { ble.stopScan() }
-                            .buttonStyle(.bordered)
-                        ProgressView()
-                    } else {
-                        Button("Find camera") { ble.startScan() }
-                            .buttonStyle(.bordered)
-                    }
-                }
-
-                ForEach(ble.discovered) { device in
-                    Button {
-                        ble.choose(device)
-                    } label: {
-                        HStack {
-                            Image(systemName: "camera.fill")
-                            VStack(alignment: .leading) {
-                                Text(device.name)
-                                if let model = device.modelName {
-                                    Text(model).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer()
-                            if device.id == ble.rememberedID {
-                                Image(systemName: "checkmark")
-                            }
-                            Text("\(device.rssi) dBm")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Toggle(isOn: $useSharedIdentifier) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Pair with the shared identifier")
-                            .font(.footnote)
-                        Text("Fallback if pairing with this iPhone's own identifier fails: sends the identifier other third-party apps use.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
             }
-            .padding(.top, 8)
-        } label: {
-            Label("Wi-Fi transfer (experimental)", systemImage: "wifi")
-                .font(.headline)
         }
-        .padding()
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
     }
 
     static let steps: [String] = [
-        "On the camera, swipe down > Settings > Wireless Connection and make sure it is on. Close DJI Mimo on other phones so it does not hold the camera.",
-        "Tap Connect below. The first time, the camera asks you to confirm this iPhone on its screen: confirm it.",
-        "The app reads the camera's Wi-Fi name and password over Bluetooth and asks iOS to join that network (tap Join). It then lists the camera's files over Wi-Fi; this takes a few seconds per 45 files.",
-        "Pick files and tap Download, or use an auto-transfer mode. Disconnect takes the camera out of playback mode; its Wi-Fi switches itself off when idle."
+        "On the camera, swipe down › Settings › Wireless Connection and make sure it is on. Close DJI Mimo on other phones so it doesn't hold the camera.",
+        "Tap Connect. The first time, confirm this device on the camera's screen.",
+        "The app gets the camera's Wi-Fi details over Bluetooth and asks iOS to join (tap Join). Listing the files takes a few seconds per 45 files.",
+        "Choose files and tap Download, or turn on auto-transfer. Disconnect takes the camera out of playback; its Wi-Fi turns itself off when idle."
     ]
 
-    static let note = "This uses DJI Mimo's media protocol as documented by the open-source projects osmo-sync and Osmosis. It is experimental: untested with this app on a real Action 6, and a DJI firmware update can break it. If something fails, open the debug log at the bottom and tap Share log. Videos are added to Photos only if \"Add videos to Photos\" is on under Import from card or USB."
+    static let note = "Built on DJI Mimo's media protocol as documented by the open-source projects osmo-sync and Osmosis. If something fails, share the log from Troubleshooting (••• menu). Videos go to Photos only if \u{201C}Also add videos downloaded over Wi-Fi (DJI) to Photos\u{201D} is on in the import options."
 }

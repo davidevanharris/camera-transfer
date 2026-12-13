@@ -1,7 +1,29 @@
 import SwiftUI
 import UIKit
 
-/// Mode picker plus the current policy decision. Shown on every camera tab and in Settings.
+extension AutoTransferMode {
+    /// Menu title in plain words.
+    var menuTitle: String {
+        switch self {
+        case .manual: return "Off"
+        case .standard: return "Standard"
+        case .batterySaver: return "Battery saver"
+        case .gonnaChargeSoon: return "Charging soon"
+        }
+    }
+
+    /// One plain sentence about what the mode does.
+    var plainSummary: String {
+        switch self {
+        case .manual: return "New photos stay on the camera until you download them."
+        case .standard: return "Sends new JPEGs to Photos while the phone and camera are above 75%."
+        case .batterySaver: return "Sends new JPEGs only while the phone and camera are above 90%."
+        case .gonnaChargeSoon: return "Sends new JPEGs while the phone and camera are above 25%."
+        }
+    }
+}
+
+/// Mode menu plus what the battery policy decides right now. Shown on camera pages and in Settings.
 struct AutoTransferModePicker: View {
     @AppStorage(AutoTransferSettings.modeKey) private var mode: AutoTransferMode = .manual
     @AppStorage(AutoTransferSettings.allowUnknownCameraBatteryKey) private var allowUnknown = true
@@ -11,121 +33,108 @@ struct AutoTransferModePicker: View {
     private var battery: PhoneBatteryMonitor { PhoneBatteryMonitor.shared }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label("Auto-transfer", systemImage: mode == .manual ? "bolt.slash" : "bolt.fill")
-                    .font(.headline)
-                Spacer()
-                Picker("Auto-transfer mode", selection: $mode) {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(spacing: Spacing.m) {
+                Label {
+                    Text("Auto-transfer").font(.dsCardTitle)
+                } icon: {
+                    Image(systemName: mode == .manual ? "bolt.slash" : "bolt.fill")
+                        .foregroundStyle(mode == .manual ? Color.secondary : Color.accentColor)
+                }
+                Spacer(minLength: Spacing.s)
+                Picker("Auto-transfer", selection: $mode) {
                     ForEach(AutoTransferMode.allCases) { option in
-                        Text(option.displayName).tag(option)
+                        Text(option.menuTitle).tag(option)
                     }
                 }
                 .pickerStyle(.menu)
+                .labelsHidden()
             }
-            Text(mode.summary)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Footnote(mode.plainSummary)
             if showsDecision && mode != .manual {
                 let decision = TransferPolicy.evaluate(mode: mode,
                                                        phonePercent: battery.percent,
                                                        phoneCharging: battery.isCharging,
                                                        camera: cameraBattery,
                                                        allowWhenCameraBatteryUnknown: allowUnknown)
-                Label(decision.reason, systemImage: decision.allowed ? "checkmark.circle" : "pause.circle")
-                    .font(.footnote)
-                    .foregroundStyle(decision.allowed ? Color.green : Color.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+                StatusPill(text: decision.allowed ? "Battery OK" : "Paused for battery",
+                           tone: decision.allowed ? .success : .warning,
+                           symbol: decision.allowed ? "checkmark.circle.fill" : "pause.circle.fill")
+                Footnote(decision.reason)
             }
         }
     }
 }
 
-/// Auto-transfer card for the Ricoh and OM-3 tabs.
+/// Auto-transfer card on the camera pages.
 struct AutoTransferCard: View {
     let model: CameraBrowserViewModel
     @AppStorage(AutoTransferSettings.modeKey) private var mode: AutoTransferMode = .manual
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Spacing.m) {
             TimelineView(.periodic(from: .now, by: 15)) { _ in
                 // Re-evaluated as readings age, so a stale camera battery never counts as current.
                 AutoTransferModePicker(cameraBattery: model.cameraBatteryReading)
             }
             if mode != .manual {
-                Text(model.autoTransfer.statusText)
-                    .font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let error = model.autoTransfer.lastError {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                Divider()
+                HStack(alignment: .firstTextBaseline) {
+                    Text(model.autoTransfer.statusText)
+                        .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack {
-                    if model.autoTransfer.isRunning {
-                        Button("Stop auto-transfer") { model.autoTransfer.stop() }
-                            .buttonStyle(.bordered)
-                    } else {
-                        Button("Start auto-transfer") { model.startAutoTransfer() }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(model.isDownloading || model.connection == .connecting)
-                    }
-                    Spacer()
+                    Spacer(minLength: Spacing.s)
                     Text("\(model.autoTransfer.transferredCount) sent")
-                        .font(.caption.monospacedDigit())
+                        .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
-                Text("Only full-size JPEGs of shots taken after auto mode was switched on are sent, and they go straight to Photos (add-only). Keep the app open: iOS drops the camera Wi-Fi about a minute after the app leaves the foreground.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let error = model.autoTransfer.lastError {
+                    Banner(kind: .error, message: error)
+                }
+                if model.autoTransfer.isRunning {
+                    Button("Stop auto-transfer") { model.autoTransfer.stop() }
+                        .buttonStyle(.dsSecondary)
+                } else {
+                    Button("Start auto-transfer") { model.startAutoTransfer() }
+                        .buttonStyle(.dsPrimary)
+                        .disabled(model.isDownloading || model.connection == .connecting)
+                }
+                Footnote("Only full-size JPEGs of new shots are sent, straight to Photos. Keep the app open: iOS leaves the camera's Wi-Fi about a minute after the app goes to the background.")
             }
         }
-        .padding()
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .dsCard()
     }
 }
 
-/// Shown when the Ricoh's Wi-Fi is up but iOS could not join it automatically.
+/// Shown when the camera's Wi-Fi is on but iOS could not join it automatically.
 struct ManualJoinCard: View {
     let ssid: String
     let passphrase: String?
     let reason: String
     let onContinue: () -> Void
 
-    @State private var copied = false
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Join the camera's Wi-Fi manually", systemImage: "wifi.exclamationmark")
-                .font(.headline)
-            Text(reason)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            LabeledContent("Network") {
-                Text(ssid).font(.body.monospaced()).textSelection(.enabled)
-            }
-            if let passphrase {
-                LabeledContent("Password") {
-                    Text(passphrase).font(.body.monospaced()).textSelection(.enabled)
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            CardHeader(title: "Join the camera's Wi-Fi", symbol: "wifi.exclamationmark", tint: .dsWarning)
+            Footnote(reason)
+            VStack(spacing: 0) {
+                CopyableValueRow(title: "Network", value: ssid)
+                if let passphrase {
+                    Divider()
+                    CopyableValueRow(title: "Password", value: passphrase)
                 }
-                Button(copied ? "Password copied" : "Copy password") {
-                    UIPasteboard.general.string = passphrase
-                    copied = true
-                }
-                .buttonStyle(.bordered)
             }
-            Text("1. Open Settings > Wi-Fi and join \"\(ssid)\".\n2. Come back here and tap Continue.")
-                .font(.footnote)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("I've joined - Continue", action: onContinue)
-                .buttonStyle(.borderedProminent)
+            .padding(.horizontal, Spacing.m)
+            .padding(.vertical, Spacing.xs)
+            .background(Color.dsInset, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
+            StepList(steps: [
+                "Open Settings › Wi-Fi and join \u{201C}\(ssid)\u{201D}\(passphrase == nil ? "" : " with the password above").",
+                "Come back here and tap Continue."
+            ])
+            Button("I've joined – Continue", action: onContinue)
+                .buttonStyle(.dsPrimary)
         }
-        .padding()
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .dsCard()
     }
 }
 
@@ -135,107 +144,78 @@ struct RicohPairingView: View {
     @Binding var isExpanded: Bool
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(ble.isPaired ? "Paired" : "First-time pairing")
-                    .font(.subheadline.bold())
-                if !ble.isPaired {
-                    ForEach(Array(RicohPairingView.steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("\(index + 1).")
-                                .font(.subheadline.monospacedDigit().bold())
-                                .frame(width: 22, alignment: .trailing)
-                            Text(step)
-                                .font(.subheadline)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+        DisclosureCard(title: ble.isPaired ? "Bluetooth" : "Pair with Bluetooth",
+                       symbol: "dot.radiowaves.left.and.right",
+                       isExpanded: $isExpanded) {
+            if let name = ble.rememberedName {
+                HStack(spacing: Spacing.m) {
+                    Image(systemName: ble.isPaired ? "checkmark.seal.fill" : "camera")
+                        .foregroundStyle(ble.isPaired ? Color.dsSuccess : Color.secondary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(name).font(.body.monospaced())
+                        Text(ble.isPaired ? "Paired" : "Chosen, not paired yet")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text(RicohPairingView.note)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Forget", role: .destructive) { ble.forget() }
+                        .buttonStyle(.ds(.destructive, fullWidth: false, compact: true))
                 }
-
-                Divider()
-
-                if let name = ble.rememberedName {
-                    HStack {
-                        Label(name, systemImage: ble.isPaired ? "checkmark.seal" : "camera")
-                        Spacer()
-                        CameraBatteryBadge(camera: .ricoh)
-                        Button("Forget", role: .destructive) { ble.forget() }
-                            .font(.caption)
-                    }
-                } else {
-                    Text("No camera selected yet. Pair finds it automatically, or use Find camera.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                if ble.pairingRemoved {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(RicohBLEError.pairingRemoved.errorDescription ?? "")
-                            .font(.footnote)
-                            .foregroundStyle(.orange)
-                        Button("Clear pairing", role: .destructive) { ble.clearPairing() }
-                            .font(.footnote)
-                    }
-                }
-
-                pairButton
-
-                HStack {
-                    if ble.stage == .scanning {
-                        Button("Stop searching") { ble.stopScan() }
-                            .buttonStyle(.bordered)
-                        ProgressView()
-                    } else {
-                        Button("Find camera") { ble.startScan() }
-                            .buttonStyle(.bordered)
-                            .disabled(ble.isPairing)
-                    }
-                }
-
-                ForEach(ble.discovered) { device in
-                    Button {
-                        ble.choose(device)
-                    } label: {
-                        HStack {
-                            Image(systemName: device.looksLikeCamera ? "camera.fill" : "dot.radiowaves.left.and.right")
-                            Text(device.name)
-                            Spacer()
-                            if device.id == ble.rememberedID {
-                                Image(systemName: "checkmark")
-                            }
-                            Text("\(device.rssi) dBm")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(ble.isPairing)
-                }
+            } else {
+                Footnote("No camera chosen yet. Pair finds it by itself, or use Find camera.")
             }
-            .padding(.top, 8)
-        } label: {
-            Label("Bluetooth pairing", systemImage: "dot.radiowaves.left.and.right")
-                .font(.headline)
+
+            if !ble.isPaired {
+                StepList(steps: RicohPairingView.steps)
+                Footnote(RicohPairingView.note)
+            }
+
+            if ble.pairingRemoved {
+                Banner(kind: .warning, message: RicohBLEError.pairingRemoved.errorDescription ?? "",
+                       actionTitle: "Clear pairing", action: { ble.clearPairing() })
+            }
+
+            pairButton
+
+            if ble.stage == .scanning {
+                HStack {
+                    ProgressView()
+                    Text("Looking for cameras…").font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Stop") { ble.stopScan() }
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                }
+            } else {
+                Button("Find camera") { ble.startScan() }
+                    .buttonStyle(.dsSecondary)
+                    .disabled(ble.isPairing)
+            }
+
+            ForEach(ble.discovered) { device in
+                Button {
+                    ble.choose(device)
+                } label: {
+                    HStack {
+                        Image(systemName: device.looksLikeCamera ? "camera.fill" : "dot.radiowaves.left.and.right")
+                            .foregroundStyle(Color.accentColor)
+                        Text(device.name).foregroundStyle(.primary)
+                        Spacer()
+                        if device.id == ble.rememberedID {
+                            Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .frame(minHeight: HitTarget.minimum)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(ble.isPairing)
+            }
         }
-        .padding()
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
     }
 
     @ViewBuilder
     private var pairButton: some View {
         if ble.isPairing {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    ProgressView()
-                    Text(ble.stage.label).font(.footnote)
-                }
-                Button("Cancel pairing", role: .cancel) { ble.cancelPairing() }
-                    .font(.footnote)
-            }
+            ProgressRow(title: ble.stage.label, onCancel: { ble.cancelPairing() })
         } else {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let wait = Int((ble.nextPairAllowedAt?.timeIntervalSince(context.date) ?? 0).rounded(.up))
@@ -245,21 +225,21 @@ struct RicohPairingView: View {
                     Label(wait > 0 ? "Pair camera (wait \(wait) s)" : (ble.isPaired ? "Pair again" : "Pair camera"),
                           systemImage: "link")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(ble.isPaired ? DSButtonStyle(kind: .secondary) : DSButtonStyle(kind: .primary))
                 .disabled(wait > 0)
             }
         }
     }
 
     static let steps: [String] = [
-        "On the GR IV: MENU > Wireless Communication > Action Mode > On.",
-        "If this iPhone was paired before: delete it under the camera's Paired Devices, and forget GR_xxxxxx in iOS Settings > Bluetooth.",
-        "On the camera: Wireless Communication > Pairing > Execute Pairing. Press OK past the \"Install and start GR WORLD\" QR screen(s) (that QR code is only a download link) until the camera shows \"Start pairing. Connect to the camera from GR WORLD.\"",
-        "Now tap Pair camera here.",
-        "iOS shows a Bluetooth Pairing Request with a 6-digit code. Check that it matches the camera, tap Pair, then press OK on the camera."
+        "On the GR IV: MENU › Wireless Communication › Action Mode › On.",
+        "Paired this device before? Delete it under the camera's Paired Devices, and forget GR_xxxxxx in iOS Settings › Bluetooth.",
+        "On the camera: Wireless Communication › Pairing › Execute Pairing. Press OK past the \u{201C}Install and start GR WORLD\u{201D} QR screens (that code is only a download link) until the camera says \u{201C}Start pairing. Connect to the camera from GR WORLD.\u{201D}",
+        "Tap Pair camera here.",
+        "iOS shows a pairing request with a 6-digit code. Check it matches the camera, tap Pair, then press OK on the camera."
     ]
 
-    static let note = "The camera accepts pairing only while it shows \"Start pairing...\". At any other time it refuses and disconnects, and repeated attempts can lock it out for a while, so the app makes one attempt per tap and enforces a 15-second pause between attempts. After pairing, Connect wakes the camera's Wi-Fi over Bluetooth and joins it (iOS asks you to confirm). This flow comes from public reverse engineering and has not yet been confirmed on this app's test camera; if it fails, share the debug log."
+    static let note = "The camera accepts pairing only while it shows \u{201C}Start pairing…\u{201D}, and repeated tries can lock it for a while, so the app waits 15 seconds between tries. After pairing, Connect wakes the camera's Wi-Fi over Bluetooth and joins it (iOS asks you to confirm). This pairing flow has not yet been confirmed on a real camera; if it fails, share the log from Troubleshooting."
 }
 
 /// Collapsible debug log with Copy and Share (full log with app/iOS/device header).
@@ -267,8 +247,11 @@ struct DebugLogView: View {
     let lines: [String]
     var title: String = "Debug log"
     var onClear: (() -> Void)?
+    /// Open from the start (on a dedicated log page).
+    var startsExpanded = false
 
     @State private var isExpanded = false
+    @State private var appeared = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
@@ -308,8 +291,13 @@ struct DebugLogView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 6)
         } label: {
-            Label("\(title) (\(lines.count))", systemImage: "ladybug")
-                .font(.subheadline)
+            Label("\(title) (\(lines.count) lines)", systemImage: "doc.text.magnifyingglass")
+                .font(.subheadline.weight(.medium))
+        }
+        .onAppear {
+            guard !appeared else { return }
+            appeared = true
+            if startsExpanded { isExpanded = true }
         }
     }
 }

@@ -42,6 +42,10 @@ protocol ImportSource: AnyObject {
 
     /// Lists the importable files (names, sizes, dates; no file contents).
     func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem]
+    /// Same as `listItems(progress:)`, and also hands over files in batches as they are discovered
+    /// (so the grid can fill in while a slow card or camera is still being read). Every item is
+    /// delivered through `found` at least once; the returned list is complete.
+    func listItems(progress: @escaping (Int) -> Void, found: @escaping ([ImportItem]) -> Void) async throws -> [ImportItem]
     /// Fills in capture dates and camera models in the background; `update` gets batches.
     func enrich(_ items: [ImportItem], update: @escaping ([ImportItem]) -> Void) async
     func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage?
@@ -50,6 +54,15 @@ protocol ImportSource: AnyObject {
     /// promptly, also in the middle of a large file, and leave no partial file behind.
     func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws
     func delete(_ items: [ImportItem]) async -> ImportDeleteReport
+}
+
+extension ImportSource {
+    /// Default: no streaming; the whole list is handed over once it is complete.
+    func listItems(progress: @escaping (Int) -> Void, found: @escaping ([ImportItem]) -> Void) async throws -> [ImportItem] {
+        let items = try await listItems(progress: progress)
+        if !items.isEmpty { found(items) }
+        return items
+    }
 }
 
 // MARK: - Chunked copy

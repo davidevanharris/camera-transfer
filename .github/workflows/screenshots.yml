@@ -37,7 +37,7 @@ jobs:
         run: |
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
-          SCREENS="cameras ricoh om3 dji sony manual-join auto-transfer import import-empty library raw-pairing cull settings diagnostics"
+          SCREENS="cameras ricoh om3 dji sony manual-join auto-transfer import import-scan import-options import-empty library raw-pairing cull settings privacy diagnostics"
           pick() { xcrun simctl list devices available | grep -E "$1" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}"; }
           PHONE=$(pick "iPhone [0-9]+ Pro \(")
           [ -z "$PHONE" ] && PHONE=$(pick "iPhone")

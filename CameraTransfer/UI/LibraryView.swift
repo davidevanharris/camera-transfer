@@ -88,76 +88,29 @@ struct LibraryView: View {
     /// RAW catch-up screen state and the cameras it can read RAWs from.
     var rawPairing: RawPairingViewModel
     var cameras: [CameraBrowserViewModel]
+    var openSettings: (() -> Void)? = nil
 
     @State private var previewURL: URL?
     @State private var pendingDelete: [LocalFile] = []
     @State private var showDeleteConfirmation = false
 
-    private let columns = [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 3)]
+    private let columns = [GridItem(.adaptive(minimum: 96, maximum: 160), spacing: 2)]
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                NavigationLink {
-                    RawPairingView(model: rawPairing, cameras: cameras)
-                } label: {
-                    HStack {
-                        Label("RAW catch-up", systemImage: "camera.aperture")
-                        Spacer()
-                        if rawPairing.pendingDeletionCount > 0 {
-                            Text("\(rawPairing.pendingDeletionCount) to remove")
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-                        }
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.bold())
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(10)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
-                }
-                .buttonStyle(.plain)
-
-                Picker("Camera", selection: $model.camera) {
-                    ForEach(CameraModel.displayOrder) { camera in
-                        Text(camera.shortName).tag(camera)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .onChange(of: model.camera) { _, _ in
-                    model.selection = []
-                }
-
-                HStack {
-                    Text("\(model.files.count) files, \(ByteCountFormatter.string(fromByteCount: model.cameraBytes, countStyle: .file))")
-                    Spacer()
-                    Text("Total \(ByteCountFormatter.string(fromByteCount: model.snapshot.totalBytes, countStyle: .file))")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                cameraChips
+                    .padding(.horizontal, -Spacing.screen)
+                summary
                 if let message = model.message {
-                    Text(message)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Banner(kind: .info, message: message, onDismiss: { model.message = nil })
                 }
-
-                if model.isSelecting {
-                    selectionBar
-                }
-
                 if model.files.isEmpty {
-                    VStack(spacing: 8) {
-                        Image(systemName: "photo.on.rectangle.angled")
-                            .font(.largeTitle)
-                            .foregroundStyle(.secondary)
-                        Text(model.isLoading ? "Loading..." : "No files from the \(model.camera.displayName) yet.")
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 60)
+                    EmptyStateView(symbol: "photo.on.rectangle.angled",
+                                   title: model.isLoading ? "Loading…" : "No photos from the \(model.camera.shortName) yet",
+                                   message: model.isLoading ? nil : "Photos you download from this camera, or import into the app's folder, appear here.")
                 } else {
-                    LazyVGrid(columns: columns, spacing: 3) {
+                    LazyVGrid(columns: columns, spacing: 2) {
                         ForEach(model.files) { file in
                             LocalThumbnailCell(file: file,
                                                isSelecting: model.isSelecting,
@@ -180,7 +133,7 @@ struct LibraryView: View {
                                     Button {
                                         Task { await model.exportToPhotos([file]) }
                                     } label: {
-                                        Label("Save to Photos (add-only)", systemImage: "photo.badge.plus")
+                                        Label("Add to Photos", systemImage: "photo.badge.plus")
                                     }
                                     Button(role: .destructive) {
                                         pendingDelete = [file]
@@ -191,10 +144,14 @@ struct LibraryView: View {
                                 }
                         }
                     }
+                    // Edge to edge, as in Photos.
+                    .padding(.horizontal, -Spacing.screen)
                 }
+                rawCatchUpRow
+                    .padding(.top, Spacing.l)
             }
-            .padding(.horizontal)
-            .padding(.bottom, 24)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.bottom, Spacing.xxl)
         }
         .navigationTitle("Library")
         .toolbar {
@@ -203,7 +160,20 @@ struct LibraryView: View {
                     model.isSelecting.toggle()
                     if !model.isSelecting { model.selection = [] }
                 }
+                .fontWeight(model.isSelecting ? .semibold : .regular)
                 .disabled(model.files.isEmpty)
+            }
+            if let openSettings, !model.isSelecting {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: openSettings) {
+                        Label("Settings", systemImage: "gearshape")
+                    }
+                }
+            }
+            if model.isSelecting {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    selectionBar
+                }
             }
         }
         .refreshable { await model.reload() }
@@ -222,7 +192,7 @@ struct LibraryView: View {
                 pendingDelete = []
             }
         } message: {
-            Text("The files are removed from this iPhone. Copies on the camera and in Photos are not affected.")
+            Text("The files are removed from this device. Copies on the camera and in Photos are not affected.")
         }
     }
 
@@ -230,36 +200,86 @@ struct LibraryView: View {
         pendingDelete.count == 1 ? "Delete \(pendingDelete[0].name)?" : "Delete \(pendingDelete.count) files?"
     }
 
+    /// One chip per camera with its file count, like albums.
+    private var cameraChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Spacing.s) {
+                ForEach(CameraModel.displayOrder) { camera in
+                    let isOn = model.camera == camera
+                    let count = model.snapshot.files[camera]?.count ?? 0
+                    Button {
+                        model.camera = camera
+                        model.selection = []
+                    } label: {
+                        HStack(spacing: Spacing.xs) {
+                            Text(camera.shortName)
+                            Text("\(count)").foregroundStyle(isOn ? Color.white.opacity(0.8) : Color.secondary)
+                        }
+                        .font(.subheadline.weight(isOn ? .semibold : .regular).monospacedDigit())
+                        .padding(.horizontal, Spacing.m)
+                        .frame(minHeight: 36)
+                        .foregroundStyle(isOn ? Color.white : Color.primary)
+                        .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(camera.displayName), \(count) files")
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, Spacing.screen)
+        }
+    }
+
+    private var summary: some View {
+        Text("\(model.files.count) files · \(ByteCountFormatter.string(fromByteCount: model.cameraBytes, countStyle: .file)) · \(ByteCountFormatter.string(fromByteCount: model.snapshot.totalBytes, countStyle: .file)) on this device in all")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+    }
+
+    private var rawCatchUpRow: some View {
+        NavigationLink {
+            RawPairingView(model: rawPairing, cameras: cameras)
+        } label: {
+            NavigationRowLabel(title: "RAW catch-up",
+                               subtitle: rawPairing.pendingDeletionCount > 0
+                                   ? "\(rawPairing.pendingDeletionCount) replaced JPEGs to remove"
+                                   : "Pair RAW files with JPEGs already in Photos",
+                               symbol: "camera.aperture",
+                               tint: rawPairing.pendingDeletionCount > 0 ? .dsWarning : .accentColor)
+                .padding(.horizontal, Spacing.l)
+                .padding(.vertical, Spacing.s)
+                .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
     private var selectionBar: some View {
         let selected = model.selectedFiles
-        return HStack {
-            Button("All") {
-                model.selection = Set(model.files.map(\.id))
-            }
-            Spacer()
-            ShareLink(items: selected.map(\.url)) {
-                Label("Share", systemImage: "square.and.arrow.up")
-            }
-            .disabled(selected.isEmpty)
-            Spacer()
-            Button {
-                Task { await model.exportToPhotos(selected) }
-            } label: {
-                Label("Photos", systemImage: "photo.badge.plus")
-            }
-            .disabled(selected.isEmpty || model.isExporting)
-            Spacer()
-            Button(role: .destructive) {
-                pendingDelete = selected
-                showDeleteConfirmation = true
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
-            .disabled(selected.isEmpty)
+        Button("Select all") {
+            model.selection = Set(model.files.map(\.id))
         }
-        .font(.subheadline)
-        .padding(10)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        Spacer()
+        ShareLink(items: selected.map(\.url)) {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        .disabled(selected.isEmpty)
+        Spacer()
+        Button {
+            Task { await model.exportToPhotos(selected) }
+        } label: {
+            Label("Add to Photos", systemImage: "photo.badge.plus")
+        }
+        .disabled(selected.isEmpty || model.isExporting)
+        Spacer()
+        Button(role: .destructive) {
+            pendingDelete = selected
+            showDeleteConfirmation = true
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+        .disabled(selected.isEmpty)
     }
 }
 
@@ -285,32 +305,36 @@ struct LocalThumbnailCell: View {
                 }
             }
             .clipped()
-            .overlay(alignment: .bottomLeading) {
-                Text(file.kind == .other ? file.url.pathExtension.uppercased() : file.kind.label)
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
-                    .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 4))
-                    .foregroundStyle(.white)
-                    .padding(4)
+            .overlay {
+                if isSelected {
+                    Color.white.opacity(0.25)
+                }
             }
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: .bottomLeading) {
+                if file.kind != .jpeg {
+                    Text(file.kind == .other ? file.url.pathExtension.uppercased() : file.kind.label.uppercased())
+                        .font(.caption2.weight(.bold))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(.black.opacity(0.5), in: Capsule())
+                        .foregroundStyle(.white)
+                        .padding(5)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
                 if isSelecting {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
-                        .foregroundStyle(isSelected ? Color.accentColor : Color.white)
-                        .shadow(radius: 2)
-                        .padding(4)
-                }
-            }
-            .overlay {
-                if isSelected {
-                    Rectangle().stroke(Color.accentColor, lineWidth: 3)
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(Color.white, isSelected ? Color.accentColor : Color.black.opacity(0.2))
+                        .shadow(color: .black.opacity(0.3), radius: 2)
+                        .padding(5)
                 }
             }
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(file.name), \(file.kind.label)")
+            .accessibilityLabel("\(file.name), \(file.kind.label)\(isSelected ? ", selected" : "")")
+            .accessibilityAddTraits(.isButton)
             .task(id: file.id) {
                 if image == nil {
                     image = LocalThumbnailCache.shared.cachedImage(for: file.url)

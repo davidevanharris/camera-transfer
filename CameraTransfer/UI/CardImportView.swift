@@ -11,16 +11,13 @@ struct CardOnlyCameraView: View {
     let openImporter: () -> Void
 
     var body: some View {
-        Form {
-            Section {
-                Text("This camera has no wireless route in the app. Use its memory card in a card reader, or connect the camera with a USB cable in its USB / mass-storage mode. Either way the Import tab finds it automatically (or pick it there with Choose folder...).")
+        EmptyStateView(symbol: "sdcard",
+                       title: "Use the memory card",
+                       message: "This camera has no wireless connection in the app. Put its card in a card reader, or connect the camera by cable in its USB storage mode. The Import tab finds it by itself.") {
+            Button(action: openImporter) {
+                Label("Import from a card or USB", systemImage: "sdcard")
             }
-            .font(.subheadline)
-            Section {
-                Button(action: openImporter) {
-                    Label("Import from card or USB", systemImage: "externaldrive")
-                }
-            }
+            .buttonStyle(.dsPrimary)
         }
         .navigationTitle(camera.displayName)
     }

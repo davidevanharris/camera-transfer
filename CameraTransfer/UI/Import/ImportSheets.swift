@@ -7,8 +7,11 @@ struct ImportConfirmSheet: View {
     @Bindable var model: ImporterModel
     let onStart: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var albumTitle = PhotoAlbums.chosenTitle()
+    @State private var showAlbumPicker = false
+    // Read so the destination line follows album and access changes.
     @AppStorage(SettingsKey.importAlbumEnabled) private var albumEnabled = true
+    @AppStorage(SettingsKey.importAlbumTitle) private var albumTitle = ""
+    @AppStorage(SettingsKey.photoAccessMode) private var accessMode = PhotoAccessMode.addOnly.rawValue
 
     var body: some View {
         let units = model.plannedUnits
@@ -16,9 +19,15 @@ struct ImportConfirmSheet: View {
         let totals = ImportPlanner.totals(files)
         let estimate = ImportSpace.estimate(units: units, available: ImportSpace.availableBytes(),
                                             destination: model.options.destination, keepCopy: model.options.alsoKeepCopy)
-        let fullLibrary = PhotoAccess.hasFullLibrary()
+        let destinationText: String = {
+            _ = (albumEnabled, albumTitle, accessMode)
+            return ImportDestinationSummary.current(model.options)
+        }()
         NavigationStack {
             Form {
+                Section {
+                    DestinationLine(text: destinationText)
+                }
                 Section {
                     ForEach(ImportMediaKind.allCases, id: \.self) { kind in
                         if let total = totals[kind] {
@@ -51,26 +60,15 @@ struct ImportConfirmSheet: View {
                         ForEach(ImportDestinationKind.allCases) { Text($0.label).tag($0) }
                     }
                     if model.options.destination == .photos {
+                        AlbumChoiceRows(importer: model, showPicker: $showAlbumPicker)
                         Toggle("Also keep a copy in this app's folder", isOn: $model.options.alsoKeepCopy)
-                        Toggle("Add to an album", isOn: $albumEnabled)
-                            .disabled(!fullLibrary)
-                        if fullLibrary && albumEnabled {
-                            NavigationLink {
-                                PhotoAlbumPicker { title in albumTitle = title }
-                            } label: {
-                                LabeledContent("Album", value: albumTitle)
-                            }
-                        } else if !fullLibrary {
-                            Text("Albums need Full library access (Settings > Photos library access).")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
                     }
                 } header: {
                     Text("Destination")
                 } footer: {
                     switch model.options.destination {
                     case .photos: Text("Originals are added unchanged. A RAW+JPEG pair becomes one Photos item.")
-                    case .appFolder: Text("Files > On My iPhone > Multi-Camera Transfer > <camera> > Imported > <date>.")
+                    case .appFolder: Text("Files › On My iPhone › Multi-Camera Transfer › camera › Imported › date.")
                     case .share: Text("The original files are copied and then offered in the share sheet (save to Files or send to another app). Nothing is recorded as imported, and nothing can be deleted from the card.")
                     }
                 }
@@ -95,6 +93,9 @@ struct ImportConfirmSheet: View {
                     }
                 }
             }
+            .navigationDestination(isPresented: $showAlbumPicker) {
+                PhotoAlbumPicker { title in albumTitle = title }
+            }
             .navigationTitle("Import \(units.count) item\(units.count == 1 ? "" : "s")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -117,61 +118,99 @@ struct PhotoAlbumPicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var albums: [PhotoAlbumInfo] = []
     @State private var newTitle = ""
+    @State private var showNewAlbum = false
     @State private var message: String?
     @State private var current = UserDefaults.standard.string(forKey: SettingsKey.importAlbumIdentifier)
+    @State private var currentTitle = PhotoAlbums.chosenTitle()
 
     var body: some View {
         List {
             Section {
-                HStack {
-                    TextField("New album name", text: $newTitle)
-                    Button("Create") {
-                        let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !title.isEmpty else { return }
-                        Task {
-                            do {
-                                if let created = try await PhotoAlbums.create(title: title) {
-                                    onChoose(created.title)
-                                    dismiss()
-                                }
-                            } catch {
-                                message = error.localizedDescription
-                            }
-                        }
-                    }
+                Button {
+                    newTitle = ""
+                    showNewAlbum = true
+                } label: {
+                    Label("New album…", systemImage: "plus.rectangle.on.rectangle")
                 }
-                Button("Use \"\(PhotoAlbums.defaultTitle)\"") {
-                    PhotoAlbums.choose(id: nil, title: PhotoAlbums.defaultTitle)
-                    onChoose(PhotoAlbums.defaultTitle)
-                    dismiss()
+                if let message {
+                    Text(message).font(.footnote).foregroundStyle(.red)
                 }
-                if let message { Text(message).font(.footnote).foregroundStyle(.red) }
-            } footer: {
-                Text("The default album is created the first time something is added, if it does not exist yet.")
             }
-            Section("Your albums") {
+            Section {
+                albumRow(title: PhotoAlbums.defaultTitle, subtitle: "Made the first time something is added",
+                         isCurrent: current == nil && currentTitle == PhotoAlbums.defaultTitle) {
+                    PhotoAlbums.choose(id: nil, title: PhotoAlbums.defaultTitle)
+                    finish(PhotoAlbums.defaultTitle)
+                }
+            } header: {
+                Text("Suggested")
+            }
+            Section {
+                if albums.isEmpty {
+                    Text("No albums yet.").foregroundStyle(.secondary)
+                }
                 ForEach(albums) { album in
-                    Button {
+                    albumRow(title: album.title, subtitle: album.folderPath.isEmpty ? nil : album.folderPath,
+                             isCurrent: album.id == current) {
                         PhotoAlbums.choose(id: album.id, title: album.title)
-                        onChoose(album.title)
-                        dismiss()
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(album.title)
-                                if !album.folderPath.isEmpty {
-                                    Text(album.folderPath).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer()
-                            if album.id == current { Image(systemName: "checkmark") }
-                        }
+                        finish(album.title)
                     }
                 }
+            } header: {
+                Text("Your albums")
             }
         }
         .navigationTitle("Album")
+        .navigationBarTitleDisplayMode(.inline)
         .task { albums = PhotoAlbums.list() }
+        .alert("New album", isPresented: $showNewAlbum) {
+            TextField("Album name", text: $newTitle)
+            Button("Create") { create() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("New photos from this app go into it.")
+        }
+    }
+
+    private func albumRow(title: String, subtitle: String?, isCurrent: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).foregroundStyle(.primary)
+                    if let subtitle {
+                        Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                if isCurrent {
+                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                        .accessibilityLabel("Current album")
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func create() {
+        let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        Task {
+            do {
+                if let created = try await PhotoAlbums.create(title: title) {
+                    finish(created.title)
+                } else {
+                    message = "The album could not be created (needs Full library access)."
+                }
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    private func finish(_ title: String) {
+        onChoose(title)
+        dismiss()
     }
 }
 
@@ -248,31 +287,37 @@ struct ImportFilterSheet: View {
     }
 }
 
-/// Progress, result summary with failures and Retry, delete from card.
+/// Progress, result summary with failures and Retry, delete from card. Always says where the
+/// items go (or went).
 struct ImportStatusPanel: View {
     @Bindable var model: ImporterModel
     @State private var confirmDelete = false
 
+    private var destinationText: String {
+        ImportDestinationSummary.current(model.session?.header.options ?? model.options)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Spacing.m) {
             if model.isImporting {
                 let p = model.progress
-                HStack {
-                    Text("Importing \(min(p.unitsDone + 1, max(p.unitsTotal, 1))) of \(p.unitsTotal)").font(.subheadline.bold())
-                    Spacer()
-                    Button("Stop", role: .cancel) { model.cancel() }
-                }
-                ProgressView(value: Double(p.bytesDone), total: Double(max(p.bytesTotal, 1)))
-                Text("\(ImportFormat.bytes(p.bytesDone)) of \(ImportFormat.bytes(p.bytesTotal))\(p.currentName.isEmpty ? "" : " - \(p.currentName)")")
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
-                Text("You can leave the app; the import continues in the background where iOS allows it, and resumes here otherwise. Keep the card or cable connected.")
-                    .font(.caption2).foregroundStyle(.secondary)
+                ProgressRow(title: "Importing \(min(p.unitsDone + 1, max(p.unitsTotal, 1))) of \(p.unitsTotal)",
+                            detail: "\(ImportFormat.bytes(p.bytesDone)) of \(ImportFormat.bytes(p.bytesTotal))\(p.currentName.isEmpty ? "" : " · \(p.currentName)")",
+                            value: Double(p.bytesDone) / Double(max(p.bytesTotal, 1)),
+                            cancelTitle: "Stop",
+                            onCancel: { model.cancel() })
+                DestinationLine(text: destinationText)
+                Footnote("You can leave the app: the import continues in the background where iOS allows, and picks up here otherwise. Keep the card or cable connected.")
             } else if let summary = model.summary {
-                HStack {
-                    Text(summary.line).font(.subheadline.bold())
+                HStack(alignment: .firstTextBaseline) {
+                    Label(summary.line, systemImage: summary.failed.isEmpty && summary.skippedForSpace.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
                     Spacer()
                     Button("Done") { model.done() }
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
+                DestinationLine(prefix: "\(summary.imported) went to", text: destinationText)
                 if !summary.failed.isEmpty || !summary.skippedForSpace.isEmpty {
                     DisclosureGroup("Not imported (\(summary.failed.count + summary.skippedForSpace.count))") {
                         ForEach(summary.skippedForSpace + summary.failed) { failure in
@@ -283,18 +328,19 @@ struct ImportStatusPanel: View {
                         }
                     }
                     .font(.footnote)
-                    Button("Retry these") { model.retryFailed() }
-                        .buttonStyle(.bordered)
+                    Button("Try these again") { model.retryFailed() }
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
                 if summary.cancelled, model.pendingResume != nil {
-                    Button("Resume") { model.resume() }.buttonStyle(.borderedProminent)
+                    Button("Resume") { model.resume() }
+                        .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
                 }
                 if let session = model.session, session.header.options.deleteAfterImport, session.header.options.allowsDelete,
                    model.deleteReport == nil, !model.deletableItems.isEmpty {
-                    Button("Delete \(model.deletableItems.count) imported files from \(session.header.sourceName)...", role: .destructive) {
+                    Button("Delete \(model.deletableItems.count) imported files from \(session.header.sourceName)…", role: .destructive) {
                         confirmDelete = true
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.ds(.destructive, fullWidth: false, compact: true))
                 }
                 if let report = model.deleteReport {
                     Text("Deleted \(report.deleted.count) files from the card." + (report.failed.isEmpty ? "" : " \(report.failed.count) could not be deleted."))
@@ -304,19 +350,20 @@ struct ImportStatusPanel: View {
                     }
                 }
             } else if let resume = model.pendingResume, resume.header.sourceID == model.currentSourceID {
-                Text("An earlier import from \(resume.header.sourceName) stopped with \(resume.remaining(includingFailed: false).count) items to do.")
+                Text("An earlier import from \(resume.header.sourceName) stopped with \(resume.remaining(includingFailed: false).count) items to go.")
                     .font(.subheadline)
                 HStack {
-                    Button("Resume") { model.resume() }.buttonStyle(.borderedProminent)
+                    Button("Resume") { model.resume() }
+                        .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
                     Button("Discard") {
                         ImportJournal.shared.clear()
                         model.pendingResume = nil
                     }
+                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
             }
         }
-        .padding(12)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .dsCard()
         .alert("Delete from the card?", isPresented: $confirmDelete) {
             Button("Delete \(model.deletableItems.count) files", role: .destructive) { model.deleteFromSource() }
             Button("Cancel", role: .cancel) {}

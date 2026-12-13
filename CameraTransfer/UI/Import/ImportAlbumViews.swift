@@ -1,0 +1,167 @@
+import SwiftUI
+import UIKit
+import Photos
+
+/// "Going to: …" — where imported items end up, in one plain line.
+enum ImportDestinationSummary {
+    /// Pure, for tests: the line for a destination and the album state.
+    static func line(kind: ImportDestinationKind, albumInEffect: Bool, albumTitle: String, keepCopy: Bool) -> String {
+        switch kind {
+        case .photos:
+            var text = albumInEffect ? "Photos library, album \u{201C}\(albumTitle)\u{201D}" : "Photos library (no album)"
+            if keepCopy { text += ", plus a copy in Files" }
+            return text
+        case .appFolder:
+            return "Files › Multi-Camera Transfer, a folder per camera"
+        case .share:
+            return "The share sheet (you choose where)"
+        }
+    }
+
+    /// The line for the current settings.
+    static func current(_ options: ImportOptions, defaults: UserDefaults = .standard) -> String {
+        let inEffect = PhotoAlbums.isEnabled(defaults) && PhotoAccess.hasFullLibrary(defaults)
+        return line(kind: options.destination, albumInEffect: inEffect,
+                    albumTitle: PhotoAlbums.chosenTitle(defaults), keepCopy: options.alsoKeepCopy)
+    }
+}
+
+/// The always-visible destination line.
+struct DestinationLine: View {
+    var prefix = "Going to"
+    let text: String
+
+    var body: some View {
+        Label {
+            Text("\(prefix): ").foregroundColor(.secondary) + Text(text).foregroundColor(.primary)
+        } icon: {
+            Image(systemName: "arrow.down.to.line.compact")
+                .foregroundStyle(Color.accentColor)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Switches the app to Full library mode for albums: asks iOS only if it has not been asked, and
+/// changes the mode only when iOS grants Full Access (never silently).
+@MainActor
+enum FullLibraryEnabler {
+    static func enable(importer: ImporterModel?) async -> PHAuthorizationStatus {
+        var status = PhotoAccess.readWriteStatus()
+        if status == .notDetermined {
+            status = await PhotoAccess.requestReadWrite()
+        }
+        if status == .authorized {
+            PhotoAccess.setMode(.fullLibrary)
+            UserDefaults.standard.set(true, forKey: SettingsKey.importAlbumEnabled)
+            importer?.loadLibraryIndex()
+        }
+        return status
+    }
+}
+
+/// Album rows for a Form section: never shows a switch that has no effect. When albums are
+/// unavailable it says why and offers the one step that makes them available, right here.
+/// The container attaches `.navigationDestination(isPresented: showPicker)` with `PhotoAlbumPicker`.
+struct AlbumChoiceRows: View {
+    let importer: ImporterModel?
+    @Binding var showPicker: Bool
+    @AppStorage(SettingsKey.importAlbumEnabled) private var albumEnabled = true
+    @AppStorage(SettingsKey.photoAccessMode) private var modeRaw = PhotoAccessMode.addOnly.rawValue
+    @AppStorage(SettingsKey.importAlbumTitle) private var storedTitle = ""
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var status = PhotoAccess.readWriteStatus()
+    @State private var showExplanation = false
+    @State private var working = false
+    @State private var message: String?
+
+    private var mode: PhotoAccessMode { PhotoAccessMode(rawValue: modeRaw) ?? .addOnly }
+    private var availability: PhotoAccess.AlbumAvailability { PhotoAccess.albumAvailability(mode: mode, status: status) }
+    private var albumTitle: String {
+        _ = storedTitle
+        return PhotoAlbums.chosenTitle()
+    }
+
+    var body: some View {
+        Group {
+            switch availability {
+            case .available:
+                Toggle("Add to an album", isOn: $albumEnabled)
+                if albumEnabled {
+                    Button {
+                        showPicker = true
+                    } label: {
+                        HStack {
+                            Text("Album").foregroundStyle(.primary)
+                            Spacer()
+                            Text(albumTitle).foregroundStyle(Color.accentColor).lineLimit(1)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Choose the album, or make a new one")
+                }
+            case .needsFullLibraryMode:
+                LabeledContent("Album", value: "None")
+                Button {
+                    Task { await turnOn(openPicker: true) }
+                } label: {
+                    Label("Use Full library (offline) for imports", systemImage: "rectangle.stack.badge.plus")
+                }
+                .disabled(working)
+                Text("iOS already gives this app Full Access to Photos. Using it here lets imports go into an album and spots photos already in your library. Nothing leaves this device.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            case .needsPermission:
+                LabeledContent("Album", value: "None")
+                Button {
+                    showExplanation = true
+                } label: {
+                    Label("Choose an album… (needs Full library access)", systemImage: "rectangle.stack.badge.plus")
+                }
+                .disabled(working)
+            case .limitedByIOS, .deniedByIOS:
+                LabeledContent("Album", value: "None")
+                Text(availability == .limitedByIOS
+                     ? "iOS gives this app Limited Access to Photos, which can't use albums. To use an album, choose Full Access for this app in iOS Settings › Privacy & Security › Photos."
+                     : "iOS doesn't allow this app to read Photos, so it can't use albums. Imports still go to your library. To use an album, allow Full Access in iOS Settings › Privacy & Security › Photos.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button("Open iOS Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            }
+            if let message {
+                Text(message).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .alert("Use Full library access?", isPresented: $showExplanation) {
+            Button("Continue") { Task { await turnOn(openPicker: true) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("iOS will ask for access to your photos; choose Full Access. The app then reads album names and each item's file name, dates and size, to put imports in an album and to recognise photos already in your library. Everything stays on this device.")
+        }
+        .onAppear { status = PhotoAccess.readWriteStatus() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { status = PhotoAccess.readWriteStatus() }
+        }
+    }
+
+    private func turnOn(openPicker: Bool) async {
+        working = true
+        defer { working = false }
+        let result = await FullLibraryEnabler.enable(importer: importer)
+        status = result
+        modeRaw = PhotoAccess.mode().rawValue
+        if result == .authorized {
+            albumEnabled = true
+            message = nil
+            if openPicker { showPicker = true }
+        } else {
+            message = "iOS didn't grant Full Access, so imports go to your library without an album."
+        }
+    }
+}

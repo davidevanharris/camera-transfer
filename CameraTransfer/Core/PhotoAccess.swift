@@ -66,6 +66,36 @@ enum PhotoAccess {
         return Capabilities(add: readWrite || addOnly, readOwnAssets: readWrite, albums: full, libraryIndex: full)
     }
 
+    /// Whether imports can go into an album, and if not, what would make it possible.
+    enum AlbumAvailability: Equatable, Sendable {
+        /// Full library mode and iOS Full Access: albums work.
+        case available
+        /// iOS already granted Full Access, but the app is set to Add only: one tap (the user's
+        /// choice) switches the app to Full library.
+        case needsFullLibraryMode
+        /// iOS has not been asked yet: switching needs the iOS permission request.
+        case needsPermission
+        /// iOS granted Limited Access, which cannot list or create albums.
+        case limitedByIOS
+        /// iOS access was refused or is restricted: only iOS Settings can change it.
+        case deniedByIOS
+    }
+
+    /// Pure: album availability for a mode and a read-write authorization status.
+    static func albumAvailability(mode: PhotoAccessMode, status: PHAuthorizationStatus) -> AlbumAvailability {
+        if capabilities(mode: mode, status: status).albums { return .available }
+        switch status {
+        case .authorized: return .needsFullLibraryMode
+        case .notDetermined: return .needsPermission
+        case .limited: return .limitedByIOS
+        default: return .deniedByIOS
+        }
+    }
+
+    static func albumAvailability(_ defaults: UserDefaults = .standard) -> AlbumAvailability {
+        albumAvailability(mode: mode(defaults), status: readWriteStatus())
+    }
+
     /// Features that do not work in the current state, in plain words (empty when all work).
     static func unavailableFeatures(mode: PhotoAccessMode, status: PHAuthorizationStatus) -> [String] {
         guard mode == .fullLibrary else { return [] }

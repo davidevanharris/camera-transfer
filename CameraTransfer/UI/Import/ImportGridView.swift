@@ -162,6 +162,7 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
                    selected: model.selection.contains(id),
                    selecting: model.isSelecting,
                    imported: reason,
+                   status: model.scanStatus(for: id),
                    fieldJPEG: model.fieldJPEGIDs.contains(id),
                    focused: model.focusedID == id,
                    compact: (model.zoomLevel) >= 3)
@@ -279,6 +280,7 @@ final class ImportGridCell: UICollectionViewCell {
     private let badge = UILabel()
     private let check = UIImageView()
     private let importedMark = UIImageView()
+    private let newDot = UIView()
     private let dim = UIView()
     private var representedID: String?
     var loadTask: Task<Void, Never>?
@@ -290,7 +292,8 @@ final class ImportGridCell: UICollectionViewCell {
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
         dim.backgroundColor = UIColor.black.withAlphaComponent(0.35)
-        badge.font = .systemFont(ofSize: 9, weight: .bold)
+        badge.font = UIFont.preferredFont(forTextStyle: .caption2).withBold()
+        badge.adjustsFontForContentSizeCategory = false
         badge.textColor = .white
         badge.backgroundColor = UIColor.black.withAlphaComponent(0.55)
         badge.layer.cornerRadius = 3
@@ -298,7 +301,20 @@ final class ImportGridCell: UICollectionViewCell {
         badge.textAlignment = .center
         check.tintColor = .white
         importedMark.tintColor = .white
-        for subview in [imageView, dim, badge, check, importedMark] {
+        importedMark.contentMode = .scaleAspectFit
+        importedMark.layer.shadowColor = UIColor.black.cgColor
+        importedMark.layer.shadowOpacity = 0.4
+        importedMark.layer.shadowRadius = 2
+        importedMark.layer.shadowOffset = .zero
+        check.layer.shadowColor = UIColor.black.cgColor
+        check.layer.shadowOpacity = 0.35
+        check.layer.shadowRadius = 2
+        check.layer.shadowOffset = .zero
+        newDot.backgroundColor = .tintColor
+        newDot.layer.cornerRadius = 4
+        newDot.layer.borderColor = UIColor.white.cgColor
+        newDot.layer.borderWidth = 1
+        for subview in [imageView, dim, badge, check, importedMark, newDot] {
             contentView.addSubview(subview)
         }
     }
@@ -312,7 +328,8 @@ final class ImportGridCell: UICollectionViewCell {
         let size = badge.intrinsicContentSize
         badge.frame = CGRect(x: 3, y: contentView.bounds.height - size.height - 5, width: size.width + 6, height: size.height + 2)
         check.frame = CGRect(x: contentView.bounds.width - 24, y: contentView.bounds.height - 24, width: 20, height: 20)
-        importedMark.frame = CGRect(x: contentView.bounds.width - 20, y: 4, width: 16, height: 16)
+        importedMark.frame = CGRect(x: contentView.bounds.width - 22, y: 5, width: 17, height: 17)
+        newDot.frame = CGRect(x: contentView.bounds.width - 14, y: 6, width: 8, height: 8)
     }
 
     override func prepareForReuse() {
@@ -327,7 +344,8 @@ final class ImportGridCell: UICollectionViewCell {
         imageView.image = image
     }
 
-    func apply(item: ImportItem, selected: Bool, selecting: Bool, imported: ImportedReason?, fieldJPEG: Bool, focused: Bool, compact: Bool) {
+    func apply(item: ImportItem, selected: Bool, selecting: Bool, imported: ImportedReason?, status: ImportScanStatus,
+               fieldJPEG: Bool, focused: Bool, compact: Bool) {
         representedID = item.id
         var label = ""
         if !compact {
@@ -339,15 +357,32 @@ final class ImportGridCell: UICollectionViewCell {
         }
         badge.text = label.isEmpty ? nil : " \(label) "
         badge.isHidden = label.isEmpty
+        // Status on each thumbnail: checking, new (small dot), already in Photos, imported before.
         dim.isHidden = imported == nil && !(selecting && selected)
-        importedMark.isHidden = imported == nil && !fieldJPEG
-        importedMark.image = UIImage(systemName: imported != nil ? "checkmark.seal.fill" : "link.circle.fill")
+        newDot.isHidden = status != .new || fieldJPEG
+        switch status {
+        case .checking:
+            importedMark.isHidden = false
+            importedMark.image = UIImage(systemName: "ellipsis.circle.fill")
+        case .inLibrary:
+            importedMark.isHidden = false
+            importedMark.image = UIImage(systemName: "photo.circle.fill")
+        case .importedByApp:
+            importedMark.isHidden = false
+            importedMark.image = UIImage(systemName: "checkmark.circle.fill")
+        case .new:
+            importedMark.isHidden = !fieldJPEG
+            importedMark.image = UIImage(systemName: "link.circle.fill")
+        }
         check.isHidden = !selecting || compact && !selected
         check.image = UIImage(systemName: selected ? "checkmark.circle.fill" : "circle")
-        check.tintColor = selected ? .systemBlue : .white
+        check.tintColor = selected ? .tintColor : .white
         contentView.layer.borderWidth = focused ? 3 : 0
-        contentView.layer.borderColor = UIColor.systemBlue.cgColor
-        accessibilityLabel = item.filename + (imported != nil ? ", \(imported!.label)" : "") + (selected ? ", selected" : "")
+        contentView.layer.borderColor = UIColor.tintColor.cgColor
+        var label = item.filename + ", " + (imported?.label ?? status.label)
+        if fieldJPEG && imported == nil { label += ", its JPEG is already in Photos" }
+        if selected { label += ", selected" }
+        accessibilityLabel = label
         isAccessibilityElement = true
         setNeedsLayout()
     }

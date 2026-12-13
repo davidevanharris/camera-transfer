@@ -229,131 +229,205 @@ final class FTPServerController {
 struct SonyFTPView: View {
     @Bindable var controller: FTPServerController
     @AppStorage(AutoTransferSettings.modeKey) private var mode: AutoTransferMode = .manual
+    @State private var showSetup = true
+    @State private var showActivity = false
+
+    private var recentFiles: [FTPLogEntry] { Array(controller.log.filter(\.isFile).prefix(5)) }
 
     var body: some View {
-        List {
-            Section {
-                AutoTransferModePicker(cameraBattery: .notApplicable)
-                if mode != .manual {
-                    Text("Auto mode: each JPEG the camera sends is added to Photos (add-only). The camera's battery cannot be read over FTP, so only the phone's battery is checked. Photos added: \(controller.photosAdded).")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Section {
-                Toggle(isOn: Binding(get: { controller.wantsRunning },
-                                     set: { controller.setRunning($0) })) {
-                    Label("FTP server", systemImage: controller.isRunning ? "antenna.radiowaves.left.and.right" : "antenna.radiowaves.left.and.right.slash")
-                }
-                if let paused = controller.pausedReason {
-                    Label(paused + " The server restarts automatically when the battery allows.", systemImage: "pause.circle")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
-                }
-                if let error = controller.errorMessage {
-                    Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                }
-                if controller.isRunning {
-                    LabeledContent("Cameras connected", value: "\(controller.connectedClients)")
-                    LabeledContent("Files received",
-                                   value: "\(controller.receivedCount) (\(ByteCountFormatter.string(fromByteCount: controller.receivedBytes, countStyle: .file)))")
-                }
-            } footer: {
-                Text("Keep this app open in the foreground while the camera transfers. The screen will not auto-lock while the server runs.")
-            }
-
-            Section {
-                if controller.addresses.isEmpty {
-                    Text("No usable network. Join a Wi-Fi network or turn on Personal Hotspot.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(controller.addresses) { address in
-                        LabeledContent("Address (\(address.friendlyName))") {
-                            Text(address.address)
-                                .font(.body.monospaced())
-                                .textSelection(.enabled)
-                        }
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                receiverCard
+                credentialsCard
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    AutoTransferModePicker(cameraBattery: .notApplicable)
+                    if mode != .manual {
+                        Footnote("Each JPEG the camera sends goes straight to Photos. The A7CR's battery can't be read over FTP, so only this device's battery is checked. Added so far: \(controller.photosAdded).")
                     }
                 }
-                LabeledContent("Port") {
-                    Text(String(controller.port)).font(.body.monospaced())
+                .dsCard()
+                DisclosureCard(title: "Set up the camera", symbol: "list.number", isExpanded: $showSetup) {
+                    StepList(steps: SonyFTPView.steps)
                 }
-                LabeledContent("User name") {
-                    Text(controller.username).font(.body.monospaced()).textSelection(.enabled)
-                }
-                LabeledContent("Password") {
-                    Text(controller.password).font(.body.monospaced()).textSelection(.enabled)
-                }
-                LabeledContent("Passive mode", value: "On")
-                LabeledContent("Secure protocol", value: "Off")
-                Button("Refresh addresses") { controller.refreshInfo() }
-            } header: {
-                Text("Enter these on the camera")
-            } footer: {
-                Text("Port, user name and password can be changed in Settings (stop the server first).")
+                recentCard
             }
-
-            Section("Camera setup (A7CR)") {
-                ForEach(Array(SonyFTPView.steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(index + 1).").bold().monospacedDigit()
-                        Text(step).fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.top, Spacing.m)
+            .padding(.bottom, Spacing.xxl)
+            .dsReadableWidth()
+        }
+        .background(Color.dsBackground)
+        .navigationTitle("Sony A7CR")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button { controller.refreshInfo() } label: { Label("Refresh addresses", systemImage: "arrow.clockwise") }
+                    Section {
+                        Button { showActivity = true } label: { Label("Troubleshooting", systemImage: "stethoscope") }
                     }
-                    .font(.subheadline)
-                }
-            }
-
-            Section {
-                if controller.log.isEmpty {
-                    Text("Nothing received yet.").foregroundStyle(.secondary)
-                } else {
-                    ForEach(controller.log) { entry in
-                        HStack(alignment: .firstTextBaseline) {
-                            Image(systemName: entry.isFile ? "checkmark.circle.fill" : "info.circle")
-                                .foregroundStyle(entry.isFile ? Color.green : Color.secondary)
-                            VStack(alignment: .leading) {
-                                Text(entry.text).font(.subheadline)
-                                Text(entry.date, style: .time).font(.caption2).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-            } header: {
-                HStack {
-                    Text("Activity")
-                    Spacer()
-                    if !controller.log.isEmpty {
-                        ShareLink(item: DiagnosticsInfo.shareText(title: "Sony FTP activity",
-                                                                  lines: controller.log.reversed().map { "\($0.date.formatted(date: .omitted, time: .standard)) \($0.text)" })) {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .font(.caption)
-                        Button("Clear") { controller.clearLog() }
-                            .font(.caption)
-                    }
+                } label: {
+                    Label("More", systemImage: "ellipsis.circle")
                 }
             }
         }
-        .navigationTitle("Sony A7CR")
+        .sheet(isPresented: $showActivity) {
+            NavigationStack {
+                FTPActivityView(controller: controller)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showActivity = false } }
+                    }
+            }
+        }
         .onAppear {
             controller.refreshInfo()
             controller.evaluatePolicy()
+            if controller.receivedCount > 0 { showSetup = false }
         }
         .onChange(of: mode) { _, _ in
             controller.evaluatePolicy()
         }
     }
 
+    private var receiverCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Toggle(isOn: Binding(get: { controller.wantsRunning },
+                                 set: { controller.setRunning($0) })) {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Receive from the camera").font(.dsCardTitle)
+                    Text(controller.isRunning
+                         ? (controller.connectedClients > 0 ? "Camera connected" : "Waiting for the camera")
+                         : "Off")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .tint(.accentColor)
+            if let paused = controller.pausedReason {
+                Banner(kind: .warning, title: "Paused for battery",
+                       message: paused + " It starts again by itself when the battery allows.")
+            }
+            if let error = controller.errorMessage {
+                Banner(kind: .error, message: error)
+            }
+            if controller.isRunning {
+                HStack(spacing: Spacing.xl) {
+                    figure("\(controller.connectedClients)", "connected")
+                    figure("\(controller.receivedCount)", "received")
+                    figure(ByteCountFormatter.string(fromByteCount: controller.receivedBytes, countStyle: .file), "in total")
+                }
+            }
+            Footnote("Keep this app open while the camera sends. The screen stays on while receiving.")
+        }
+        .dsCard()
+    }
+
+    private func figure(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(.dsFigure)
+            Text(label).font(.footnote).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var credentialsCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            CardHeader(title: "Enter these on the camera", symbol: "keyboard")
+            VStack(spacing: 0) {
+                if controller.addresses.isEmpty {
+                    Text("No network yet. Join a Wi-Fi network or turn on Personal Hotspot.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, Spacing.m)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    ForEach(controller.addresses) { address in
+                        CopyableValueRow(title: "Host (\(address.friendlyName))", value: address.address)
+                        Divider()
+                    }
+                }
+                CopyableValueRow(title: "Port", value: String(controller.port))
+                Divider()
+                CopyableValueRow(title: "User", value: controller.username)
+                Divider()
+                CopyableValueRow(title: "Password", value: controller.password)
+            }
+            .padding(.horizontal, Spacing.m)
+            .padding(.vertical, Spacing.xs)
+            .background(Color.dsInset, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
+            Footnote("Also set Passive Mode to On and Secure Protocol to Off. Port, user and password can be changed in Settings.")
+        }
+        .dsCard()
+    }
+
+    private var recentCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            CardHeader(title: "Recently received", symbol: "clock")
+            if recentFiles.isEmpty {
+                Footnote("Nothing received yet.")
+            } else {
+                ForEach(recentFiles) { entry in
+                    HStack(alignment: .firstTextBaseline) {
+                        Image(systemName: "photo").foregroundStyle(.secondary)
+                        Text(entry.text).font(.subheadline)
+                        Spacer(minLength: Spacing.s)
+                        Text(entry.date, style: .time).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .dsCard()
+    }
+
     static let steps: [String] = [
-        "Put the iPhone and camera on the same network: turn on Personal Hotspot on this iPhone and join it from the camera (MENU > Network > Wi-Fi > Access Point Set.), or join both to the same Wi-Fi router.",
-        "Turn the FTP server on above. Allow Local Network access if iOS asks.",
-        "On the camera: MENU > Network > Transfer/Remote > FTP Transfer Func. > Server Setting (names vary slightly by firmware). Choose a server slot and enter: Host name = an address shown above (use the Personal Hotspot address, usually 172.20.10.1, if the camera is on your hotspot), Port = the port above, User and Password as shown above.",
-        "In the same Server Setting: Passive Mode = On, Secure Protocol = Off. Directory can stay empty.",
-        "Back in FTP Transfer Func.: turn FTP Function on, select the server slot, then use FTP Transfer to send images (choose target and file type: JPEG, RAW or RAW+JPEG). Auto FTP Transfer can send each shot as you take it.",
-        "Received files appear in the Library tab and in Files > On My iPhone > Camera Transfer > Sony A7CR.",
-        "For hands-off auto-transfer: turn on the camera's Auto FTP Transfer and set the transfer target / file type to JPEG only, then pick an auto mode above."
+        "Put this device and the camera on the same network: turn on Personal Hotspot here and join it from the camera (MENU › Network › Wi-Fi › Access Point Set.), or join both to the same Wi-Fi.",
+        "Turn on Receive from the camera above. Allow Local Network access if iOS asks.",
+        "On the camera: MENU › Network › Transfer/Remote › FTP Transfer Func. › Server Setting (names vary a little by firmware). Pick a server slot and enter the host, port, user and password shown above. On your hotspot, use the Personal Hotspot host.",
+        "In the same Server Setting: Passive Mode On, Secure Protocol Off. Directory can stay empty.",
+        "Back in FTP Transfer Func.: turn FTP Function on, choose the server slot, then use FTP Transfer to send pictures (JPEG, RAW or RAW+JPEG). Auto FTP Transfer sends each shot as you take it.",
+        "Received files appear in the Library tab and in Files › On My iPhone › Camera Transfer › Sony A7CR.",
+        "For hands-off auto-transfer: turn on the camera's Auto FTP Transfer with file type JPEG only, then choose an auto-transfer setting above."
     ]
+}
+
+/// The receiver's full activity (connections, files, refusals), for Troubleshooting.
+struct FTPActivityView: View {
+    let controller: FTPServerController
+
+    var body: some View {
+        List {
+            if controller.log.isEmpty {
+                Text("Nothing yet.").foregroundStyle(.secondary)
+            } else {
+                ForEach(controller.log) { entry in
+                    HStack(alignment: .firstTextBaseline) {
+                        Image(systemName: entry.isFile ? "checkmark.circle.fill" : "info.circle")
+                            .foregroundStyle(entry.isFile ? Color.dsSuccess : Color.secondary)
+                        VStack(alignment: .leading) {
+                            Text(entry.text).font(.subheadline)
+                            Text(entry.date, style: .time).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Receiver activity")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !controller.log.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        ShareLink(item: DiagnosticsInfo.shareText(title: "Sony FTP activity",
+                                                                  lines: controller.log.reversed().map { "\($0.date.formatted(date: .omitted, time: .standard)) \($0.text)" })) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                        Button(role: .destructive) { controller.clearLog() } label: { Label("Clear", systemImage: "trash") }
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
+                    }
+                }
+            }
+        }
+    }
 }

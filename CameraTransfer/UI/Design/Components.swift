@@ -1,0 +1,585 @@
+import SwiftUI
+import UIKit
+
+// Shared components. Screens are built from these so spacing, shapes and states stay consistent.
+
+// MARK: - Surfaces
+
+extension View {
+    /// A card: padded content on the surface colour with continuous corners.
+    func dsCard(padding: CGFloat = Spacing.l) -> some View {
+        self
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+    }
+
+    /// Floating bar background: Liquid Glass on iOS 26 and later, a material before.
+    @ViewBuilder
+    func dsFloatingBar(cornerRadius: CGFloat = 26) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        } else {
+            self
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        }
+    }
+
+    /// Centres content in a readable column on wide screens (iPad).
+    func dsReadableWidth() -> some View {
+        frame(maxWidth: Spacing.readableWidth).frame(maxWidth: .infinity)
+    }
+}
+
+/// A vertical stack of cards on the grouped background, scrolling, with screen margins.
+struct CardScroll<Content: View>: View {
+    var spacing: CGFloat = Spacing.l
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: spacing) {
+                content
+            }
+            .padding(.horizontal, Spacing.screen)
+            .padding(.top, Spacing.s)
+            .padding(.bottom, Spacing.xxl)
+            .dsReadableWidth()
+        }
+        .background(Color.dsBackground)
+    }
+}
+
+// MARK: - Icons
+
+/// An SF Symbol on a tinted rounded square (camera rows, settings rows).
+struct IconTile: View {
+    let symbol: String
+    var tint: Color = .accentColor
+    var size: CGFloat = 44
+    /// Solid fill with a white symbol (settings rows) instead of a soft tint.
+    var solid = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
+            .fill(solid ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(tint.opacity(0.15)))
+            .frame(width: size, height: size)
+            .overlay {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.45, weight: .semibold))
+                    .foregroundStyle(solid ? Color.white : tint)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Status
+
+/// A short status in a capsule: symbol + text, tinted by tone (never colour alone).
+struct StatusPill: View {
+    let text: String
+    var tone: StatusTone = .neutral
+    var symbol: String?
+
+    var body: some View {
+        Label {
+            Text(text)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+        } icon: {
+            Image(systemName: symbol ?? tone.symbol)
+                .foregroundStyle(tone.color)
+                .imageScale(.small)
+        }
+        .font(.footnote.weight(.medium))
+        .labelStyle(.titleAndIcon)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(tone == .neutral ? Color.dsFill : tone.color.opacity(0.14), in: Capsule())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Headers
+
+/// A section title above cards, with an optional trailing control.
+struct DSSectionHeader<Trailing: View>: View {
+    let title: String
+    var subtitle: String?
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title)
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.dsSecondary)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: Spacing.s)
+            trailing
+        }
+        .padding(.top, Spacing.s)
+    }
+}
+
+extension DSSectionHeader where Trailing == EmptyView {
+    init(title: String, subtitle: String? = nil) {
+        self.init(title: title, subtitle: subtitle) { EmptyView() }
+    }
+}
+
+/// Title row of a card: symbol, title, optional trailing view.
+struct CardHeader<Trailing: View>: View {
+    let title: String
+    let symbol: String
+    var tint: Color = .accentColor
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Label {
+                Text(title).font(.dsCardTitle)
+            } icon: {
+                Image(systemName: symbol).foregroundStyle(tint)
+            }
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Spacing.s)
+            trailing
+        }
+    }
+}
+
+extension CardHeader where Trailing == EmptyView {
+    init(title: String, symbol: String, tint: Color = .accentColor) {
+        self.init(title: title, symbol: symbol, tint: tint) { EmptyView() }
+    }
+}
+
+// MARK: - Buttons
+
+/// Full-width (or hugging) capsule button. `.primary` is the one tinted action of a view;
+/// `.secondary` is neutral; `.destructive` is red text on the neutral fill.
+struct DSButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, destructive }
+    var kind: Kind = .primary
+    var fullWidth = true
+    var compact = false
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font((compact ? Font.subheadline : Font.body).weight(.semibold))
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, compact ? Spacing.l : Spacing.xl)
+            .padding(.vertical, compact ? Spacing.s : Spacing.m)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: compact ? HitTarget.minimum : 50)
+            .background(background, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+
+    private var foreground: Color {
+        guard isEnabled else { return Color(uiColor: .tertiaryLabel) }
+        switch kind {
+        case .primary: return .white
+        case .secondary: return .primary
+        case .destructive: return .dsDanger
+        }
+    }
+
+    private var background: Color {
+        guard isEnabled else { return .dsFill }
+        switch kind {
+        case .primary: return .accentColor
+        case .secondary, .destructive: return .dsFill
+        }
+    }
+}
+
+extension ButtonStyle where Self == DSButtonStyle {
+    static var dsPrimary: DSButtonStyle { DSButtonStyle(kind: .primary) }
+    static var dsSecondary: DSButtonStyle { DSButtonStyle(kind: .secondary) }
+    static var dsDestructive: DSButtonStyle { DSButtonStyle(kind: .destructive) }
+    static func ds(_ kind: DSButtonStyle.Kind, fullWidth: Bool = true, compact: Bool = false) -> DSButtonStyle {
+        DSButtonStyle(kind: kind, fullWidth: fullWidth, compact: compact)
+    }
+}
+
+/// A tappable row inside a card or on its own: icon tile, title, subtitle, chevron.
+struct NavigationRowLabel: View {
+    let title: String
+    var subtitle: String?
+    let symbol: String
+    var tint: Color = .accentColor
+    var value: String?
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            IconTile(symbol: symbol, tint: tint, size: 36)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.dsSecondary)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: Spacing.s)
+            if let value {
+                Text(value)
+                    .font(.dsSecondary)
+                    .foregroundStyle(.secondary)
+            }
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: HitTarget.minimum)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Settings-style label: a small solid icon tile and a title.
+struct SettingsLabel: View {
+    let title: String
+    let symbol: String
+    var tint: Color = .accentColor
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            IconTile(symbol: symbol, tint: tint, size: 29, solid: true)
+        }
+    }
+}
+
+// MARK: - Progress
+
+/// A long job: title, optional detail, progress bar and Cancel.
+struct ProgressRow: View {
+    let title: String
+    var detail: String?
+    /// 0...1, or nil for an indeterminate spinner.
+    var value: Double?
+    var cancelTitle = "Cancel"
+    var onCancel: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                if value == nil {
+                    ProgressView()
+                }
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                Spacer(minLength: Spacing.s)
+                if let onCancel {
+                    Button(cancelTitle, role: .cancel, action: onCancel)
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                }
+            }
+            if let value {
+                ProgressView(value: min(1, max(0, value)))
+                    .tint(.accentColor)
+            }
+            if let detail {
+                Text(detail)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Empty states
+
+/// Empty, first-run or nothing-to-show state: symbol, title, message and up to two actions.
+struct EmptyStateView<Actions: View>: View {
+    let symbol: String
+    let title: String
+    var message: String?
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        VStack(spacing: Spacing.m) {
+            Image(systemName: symbol)
+                .font(.system(size: 44, weight: .regular))
+                .foregroundStyle(.secondary)
+                .padding(.bottom, Spacing.xs)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+            if let message {
+                Text(message)
+                    .font(.dsSecondary)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(spacing: Spacing.s) {
+                actions
+            }
+            .padding(.top, Spacing.s)
+            .frame(maxWidth: 360)
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.vertical, Spacing.xxl)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+extension EmptyStateView where Actions == EmptyView {
+    init(symbol: String, title: String, message: String? = nil) {
+        self.init(symbol: symbol, title: title, message: message) { EmptyView() }
+    }
+}
+
+// MARK: - Banners
+
+/// Inline message for errors, warnings, information and permission prompts.
+struct Banner: View {
+    enum Kind {
+        case info, success, warning, error, permission
+
+        var tone: StatusTone {
+            switch self {
+            case .info, .permission: return .active
+            case .success: return .success
+            case .warning: return .warning
+            case .error: return .danger
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .info: return "info.circle.fill"
+            case .success: return "checkmark.circle.fill"
+            case .warning: return "exclamationmark.triangle.fill"
+            case .error: return "exclamationmark.octagon.fill"
+            case .permission: return "hand.raised.fill"
+            }
+        }
+    }
+
+    let kind: Kind
+    var title: String?
+    let message: String
+    var actionTitle: String?
+    var action: (() -> Void)?
+    var onDismiss: (() -> Void)?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            Image(systemName: kind.symbol)
+                .font(.title3)
+                .foregroundStyle(kind.tone.color)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                if let title {
+                    Text(title).font(.subheadline.weight(.semibold))
+                }
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(title == nil ? Color.primary : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                if let actionTitle, let action {
+                    Button(actionTitle, action: action)
+                        .buttonStyle(.ds(kind == .error ? .secondary : .primary, fullWidth: false, compact: true))
+                        .padding(.top, Spacing.xs)
+                }
+            }
+            Spacer(minLength: 0)
+            if let onDismiss {
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, -Spacing.m)
+                .padding(.trailing, -Spacing.m)
+                .accessibilityLabel("Dismiss")
+            }
+        }
+        .padding(Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(kind.tone.color.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous)
+                .strokeBorder(kind.tone.color.opacity(0.25), lineWidth: 1)
+        )
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Steps and values
+
+/// Numbered instructions.
+struct StepList: View {
+    let steps: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                    Text("\(index + 1)")
+                        .font(.footnote.weight(.bold).monospacedDigit())
+                        .foregroundStyle(Color.accentColor)
+                        .frame(minWidth: 24, minHeight: 24)
+                        .background(Color.accentColor.opacity(0.14), in: Circle())
+                        .accessibilityHidden(true)
+                    Text(step)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Step \(index + 1). \(step)")
+            }
+        }
+    }
+}
+
+/// A label with a technical value and a Copy button (Wi-Fi password, FTP address, ...).
+struct CopyableValueRow: View {
+    let title: String
+    let value: String
+    var monospaced = true
+    var canCopy = true
+
+    @State private var copied = false
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text(value)
+                    .font(monospaced ? .dsCode : .body)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Spacing.s)
+            if canCopy {
+                Button {
+                    UIPasteboard.general.string = value
+                    copied = true
+                } label: {
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .font(.body)
+                        .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(copied ? "\(title) copied" : "Copy \(title)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Two-column fact row (label left, value right) used in cards.
+struct FactRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).foregroundStyle(.secondary)
+                Spacer(minLength: Spacing.m)
+                Text(value).monospacedDigit().multilineTextAlignment(.trailing)
+            }
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title).foregroundStyle(.secondary)
+                Text(value).monospacedDigit()
+            }
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Collapsible card section ("How to connect", "Set up the camera").
+struct DisclosureCard<Content: View>: View {
+    let title: String
+    let symbol: String
+    @Binding var isExpanded: Bool
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.snappy(duration: 0.25)) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: Spacing.m) {
+                    Label {
+                        Text(title).font(.dsCardTitle).foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: symbol).foregroundStyle(Color.accentColor)
+                    }
+                    Spacer(minLength: Spacing.s)
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                }
+                .frame(minHeight: HitTarget.minimum)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+            .accessibilityHint(isExpanded ? "Collapses the section" : "Expands the section")
+            if isExpanded {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    content
+                }
+                .padding(.top, Spacing.s)
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, Spacing.l)
+        .padding(.vertical, Spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+    }
+}
+
+/// Small explanatory text under a card or control.
+struct Footnote: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}

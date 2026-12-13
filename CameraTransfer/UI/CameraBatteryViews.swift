@@ -40,8 +40,8 @@ struct CameraBatteryBadge: View {
     }
 }
 
-/// Pinned status bar at the top of each camera screen: connection, battery (with its source and
-/// age). Tapping the battery opens the details.
+/// Pinned status strip at the top of each camera page: connection on the left, battery (with its
+/// source and age) on the right. Quiet by design; tapping the battery shows where the value came from.
 struct CameraStatusHeader: View {
     let app: AppModel
     let camera: CameraModel
@@ -53,40 +53,36 @@ struct CameraStatusHeader: View {
             let status = store.status(for: camera, now: context.date)
             let connection = CameraConnectionText.text(app: app, camera: camera, battery: status, now: context.date)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(spacing: Spacing.m) {
                     connectionLabel(connection)
-                    Spacer(minLength: 8)
-                    batteryButton(status, now: context.date)
+                    Spacer(minLength: Spacing.s)
+                    batteryButton(now: context.date, status: status)
                 }
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Spacing.s) {
                     connectionLabel(connection)
-                    batteryButton(status, now: context.date)
+                    batteryButton(now: context.date, status: status)
                 }
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.vertical, Spacing.s)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
         }
     }
 
     private func connectionLabel(_ connection: (text: String, isConnected: Bool)) -> some View {
-        Label {
-            Text(connection.text)
-        } icon: {
-            Image(systemName: connection.isConnected ? "dot.radiowaves.left.and.right" : "wifi.slash")
-                .foregroundStyle(connection.isConnected ? Color.green : Color.secondary)
-        }
-        .font(.subheadline)
-        .accessibilityElement(children: .combine)
+        StatusPill(text: connection.text,
+                   tone: connection.isConnected ? .success : .neutral,
+                   symbol: connection.isConnected ? "dot.radiowaves.left.and.right" : "wifi.slash")
     }
 
-    private func batteryButton(_ status: CameraBatteryStatus, now: Date) -> some View {
+    private func batteryButton(now: Date, status: CameraBatteryStatus) -> some View {
         Button {
             showDetails = true
         } label: {
-            batteryLabel(status, now: now)
+            BatteryReadout(camera: camera, style: .prominent)
+                .frame(minHeight: HitTarget.minimum)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(CameraBatteryText.accessibility(status, now: now))
@@ -94,32 +90,6 @@ struct CameraStatusHeader: View {
         .popover(isPresented: $showDetails) {
             CameraBatteryDetails(camera: camera)
                 .presentationCompactAdaptation(.popover)
-        }
-    }
-
-    @ViewBuilder
-    private func batteryLabel(_ status: CameraBatteryStatus, now: Date) -> some View {
-        if let reading = status.reading {
-            VStack(alignment: .trailing, spacing: 1) {
-                Label(reading.valueText, systemImage: reading.symbolName)
-                    .font(.subheadline.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(status.isStale ? Color.secondary : (reading.isLow ? Color.red : Color.primary))
-                Text(status.isStale
-                     ? "last read \(BatteryAge.text(since: reading.date, now: now))"
-                     : "\(reading.source.shortLabel), \(BatteryAge.text(since: reading.date, now: now))")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            .opacity(status.isStale ? 0.7 : 1)
-        } else {
-            VStack(alignment: .trailing, spacing: 1) {
-                Label("—", systemImage: "info.circle")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(status.placeholderText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
         }
     }
 }
@@ -190,8 +160,8 @@ struct CameraBatteryDetails: View {
                 row("Power", external ? "External power (AC adapter)" : "Battery")
             }
         }
-        .padding(10)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .padding(Spacing.m)
+        .background(Color.dsInset, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -227,7 +197,7 @@ enum CameraConnectionText {
         if let model = app.browsers[camera] {
             switch model.connection {
             case .connected: return ("Connected over Wi-Fi", true)
-            case .connecting: return ("Connecting...", false)
+            case .connecting: return ("Connecting…", false)
             case .needsManualJoin: return ("Join the camera's Wi-Fi", false)
             case .failed, .idle: break
             }
@@ -241,9 +211,9 @@ enum CameraConnectionText {
         } else if camera.route == .ftpPush {
             let ftp = app.ftpController
             if ftp.isRunning {
-                return ftp.connectedClients > 0 ? ("Camera connected over FTP", true) : ("FTP server on, waiting for the camera", false)
+                return ftp.connectedClients > 0 ? ("Camera connected", true) : ("Waiting for the camera", false)
             }
-            return ("FTP server off", false)
+            return ("Receiver off", false)
         }
         switch battery.connection {
         case .connected: return ("Connected", true)
