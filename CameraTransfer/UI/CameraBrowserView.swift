@@ -163,7 +163,7 @@ struct CameraBrowserView: View {
                     .accessibilityHidden(true)
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
             .contentShape(Rectangle())
         }

@@ -75,7 +75,7 @@ jobs:
                 echo "launch $DEV $S failed, retrying"; sleep 5
                 w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" $EXTRA > /dev/null || { echo "launch $DEV $S failed"; continue; }
               fi
-              case "$S" in cull-*) sleep 14 ;; *) sleep 7 ;; esac
+              case "$S" in cull-*) sleep 40 ;; *) sleep 7 ;; esac
               w 60 xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 || echo "screenshot $DEV $S failed"
               [ -f "$F" ] && sips --resampleWidth $WIDTH "$F" > /dev/null
               echo "$(date +%T) $DEV $MODE $S"

@@ -58,6 +58,8 @@ struct CullRootView: View {
     private func review(_ id: CullContentID) -> some View {
         if sizeClass == .compact && !inspectOnPhone {
             CullQuickReviewView(model: model)
+                // The review owns the bottom of the screen: Keep and Reject sit where the tab bar was.
+                .toolbar(.hidden, for: .tabBar)
                 .toolbar {
                     ToolbarItem(placement: .secondaryAction) {
                         Button {

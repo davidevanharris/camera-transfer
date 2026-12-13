@@ -554,25 +554,20 @@ struct BurstReviewView: View {
                     model.acceptSuggestions(burst)
                     goToNextBurst()
                 } label: {
-                    Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
+                    Label(burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions", systemImage: "wand.and.stars")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
                 .accessibilityHint("Applies the suggestions to the undecided frames of this burst only.")
-                Button {
-                    model.rejectAllButPicks(burst)
-                    goToNextBurst()
-                } label: {
-                    Label(model.rejectRestTitle(burst), systemImage: "star.square.on.square")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .accessibilityHint("Keeps the picks and every frame you kept yourself; rejects the other undecided frames.")
-                .disabled(!burst.isReady || burst.count < 2)
                 Button(role: .destructive) {
                     model.rejectWholeBurst(burst)
                     goToNextBurst()
                 } label: {
-                    Label("Reject burst", systemImage: "xmark.square")
+                    Label("Reject Burst", systemImage: "xmark.square")
+                        .lineLimit(1)
+                        .frame(minHeight: 44)
                 }
                 .disabled(burst.count < 2 || model.isFullyRejected(burst))
                 .accessibilityLabel("Reject the whole burst")
@@ -625,6 +620,13 @@ struct BurstReviewView: View {
             .accessibilityLabel("Redo")
             Menu {
                 Section("Burst") {
+                    Button {
+                        model.rejectAllButPicks(burst)
+                        goToNextBurst()
+                    } label: {
+                        Label(model.rejectRestTitle(burst), systemImage: "star.square.on.square")
+                    }
+                    .disabled(!burst.isReady || burst.count < 2)
                     Button {
                         model.mergeWithPrevious(burst)
                     } label: {

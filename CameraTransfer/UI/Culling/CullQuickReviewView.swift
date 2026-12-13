@@ -262,39 +262,26 @@ struct CullQuickReviewView: View {
     // MARK: Thumb zone
 
     private func controls(burst: CullBurstState, compact: Bool) -> some View {
-        let height: CGFloat = compact ? 60 : 68
+        let height: CGFloat = compact ? 54 : 60
+        let small: CGFloat = 50
         return VStack(spacing: 8) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button {
                     undo()
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.title3.weight(.semibold))
-                        .frame(width: height, height: height)
+                        .frame(width: small, height: small)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.bordered)
-                .clipShape(Circle())
+                .buttonStyle(.plain)
+                .foregroundStyle(model.canUndo ? Color.accentColor : Color.secondary)
                 .disabled(!model.canUndo)
                 .accessibilityLabel("Undo")
-                if let id = current ?? burst.frameIDs.first {
-                    let on = model.isFavorite(id)
-                    Button {
-                        model.toggleFavorite(id)
-                        CullHeartFeedback.tapped(on: !on)
-                        showToast(on ? "Removed Favorite" : "Favorite: \(model.item(id)?.name ?? "")")
-                    } label: {
-                        Image(systemName: on ? "heart.fill" : "heart")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(.pink)
-                            .frame(width: height, height: height)
-                    }
-                    .buttonStyle(.bordered)
-                    .clipShape(Circle())
-                    .accessibilityLabel(on ? "Remove Favorite" : "Favorite")
-                    .accessibilityHint("Favoriting also keeps the photo.")
-                }
                 decisionButton("Reject", symbol: "xmark", color: .red, height: height) { decideCurrent(.reject, burst: burst) }
                 decisionButton("Keep", symbol: "checkmark", color: .green, height: height) { decideCurrent(.keep, burst: burst) }
+                favoriteButton(burst: burst, size: small)
             }
             HStack(spacing: 10) {
                 Button {
@@ -303,7 +290,9 @@ struct CullQuickReviewView: View {
                     showToast("Suggestions accepted for this burst")
                     goToNextBurst()
                 } label: {
-                    Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
+                    Label(burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions", systemImage: "wand.and.stars")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
@@ -315,6 +304,7 @@ struct CullQuickReviewView: View {
                     goToNextBurst()
                 } label: {
                     Label(compact ? "Reject Burst" : "Reject Whole Burst", systemImage: "xmark.square")
+                        .lineLimit(1)
                         .frame(minHeight: 44)
                 }
                 .disabled(burst.count < 2 || model.isFullyRejected(burst))
@@ -340,10 +330,32 @@ struct CullQuickReviewView: View {
         .padding(.bottom, 6)
     }
 
+    @ViewBuilder
+    private func favoriteButton(burst: CullBurstState, size: CGFloat) -> some View {
+        if let id = current ?? burst.frameIDs.first {
+            let on = model.isFavorite(id)
+            Button {
+                toggleFavorite(id)
+            } label: {
+                Image(systemName: on ? "heart.fill" : "heart")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.pink)
+                    .frame(width: size, height: size)
+                    .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(on ? "Remove Favorite" : "Favorite")
+            .accessibilityHint("Favoriting also keeps the photo.")
+        }
+    }
+
     private func decisionButton(_ title: String, symbol: String, color: Color, height: CGFloat, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.title3.weight(.bold))
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: height)
         }
         .buttonStyle(.borderedProminent)

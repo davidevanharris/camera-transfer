@@ -297,7 +297,7 @@ struct ImportTabView: View {
                     Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
                 }
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
                 .contentShape(Rectangle())
             }

@@ -67,7 +67,7 @@ enum WirelessDestination: String, Sendable {
             if let albumTitle { return "Saved to Photos, album \u{201C}\(albumTitle)\u{201D}, and kept in this app" }
             return "Saved to Photos and kept in this app"
         case .appOnly:
-            return "Saved in this app only (\(folder)), not in Photos"
+            return "Saved in this app only, not in Photos"
         }
     }
 

@@ -71,6 +71,9 @@ enum SampleData {
         defaults.set(screen == .autoTransfer ? AutoTransferMode.standard.rawValue : AutoTransferMode.manual.rawValue,
                      forKey: AutoTransferSettings.modeKey)
         defaults.set("sample-pass", forKey: SettingsKey.ftpPassword)
+        // Screens show what a new user gets: Wi-Fi downloads go to Photos.
+        defaults.set(true, forKey: SettingsKey.exportAfterDownload)
+        defaults.set(true, forKey: WirelessDestination.chosenKey)
         defaults.removeObject(forKey: SettingsKey.importFolderBookmark)
         defaults.removeObject(forKey: SettingsKey.rawPairingFolderBookmark)
         for camera in CameraModel.allCases {
