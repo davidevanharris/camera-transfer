@@ -1,0 +1,173 @@
+import SwiftUI
+
+/// "Safe to format?" for the current card: checks every file for a copy this app verified (in Photos,
+/// in the app's folder, or on a backup drive made with Back Up to a Drive) and gives a verdict with
+/// counts and the files that have no verified copy. Never says safe unless every file was verified.
+struct SafeToFormatView: View {
+    let source: ImportSource
+    /// The importer's listing (dates for matching; the only list for cards read directly).
+    let items: [ImportItem]
+    @Environment(\.dismiss) private var dismiss
+    @State private var compareContents = false
+    @State private var running = false
+    @State private var progressText: String?
+    @State private var report: SafeToFormatReport?
+    @State private var coversWholeCard = false
+    @State private var task: Task<Void, Never>?
+    @State private var cancel = ImportCancelFlag()
+
+    private var folderRoot: URL? { (source as? FolderImportSource)?.root }
+
+    var body: some View {
+        List {
+            if let report {
+                resultSections(report)
+            } else {
+                Section {
+                    Text("Checks each file on \(source.displayName) for a verified copy: in Photos (imported by this app and still there), in this app\u{2019}s folder, or on a drive you backed up to with Back Up to a Drive.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if folderRoot != nil {
+                    Section {
+                        Toggle("Compare File Contents", isOn: $compareContents)
+                            .disabled(running)
+                    } footer: {
+                        Text("Reads every file on the card, so it takes longer. Needed for copies in this app\u{2019}s folder and on backup drives to count.")
+                    }
+                } else {
+                    Section {
+                        Footnote("This card is read directly, so only its photos and videos can be checked. To check every file, open the card with Browse Files.")
+                    }
+                }
+            }
+            Section {
+                if running {
+                    HStack(spacing: Spacing.m) {
+                        ProgressView()
+                        Text(progressText ?? "Checking\u{2026}")
+                            .font(.subheadline.monospacedDigit())
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    Button("Stop Checking", role: .cancel) {
+                        cancel.stop(.user)
+                        task?.cancel()
+                    }
+                } else {
+                    Button(report == nil ? "Check" : "Check Again") { start() }
+                        .fontWeight(.semibold)
+                }
+            }
+        }
+        .navigationTitle("Safe to Format?")
+        .navigationBarTitleDisplayMode(.inline)
+        .onDisappear {
+            cancel.stop(.user)
+            task?.cancel()
+        }
+    }
+
+    @ViewBuilder
+    private func resultSections(_ report: SafeToFormatReport) -> some View {
+        let tone: StatusTone = report.verdict == .safe ? .success : .warning
+        Section {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Label {
+                    Text(SafeToFormatWording.headline(report, coversWholeCard: coversWholeCard))
+                        .font(.title3.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: report.verdict == .safe ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(tone.color)
+                }
+                Text(SafeToFormatWording.explanation(report, coversWholeCard: coversWholeCard))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, Spacing.xs)
+            .accessibilityElement(children: .combine)
+        }
+        Section("Copies") {
+            LabeledContent("Files checked", value: "\(report.totalFiles)")
+            LabeledContent("With a verified copy", value: "\(report.verifiedCount)")
+            ForEach(CopyLocation.allCases, id: \.self) { location in
+                let count = report.count(in: location)
+                if count > 0 { LabeledContent("In \(location.label)", value: "\(count)") }
+            }
+            if !report.ignored.isEmpty {
+                LabeledContent("Not checked (system files)", value: "\(report.ignored.count)")
+            }
+            if !report.hashFailures.isEmpty {
+                LabeledContent("Couldn\u{2019}t be read", value: "\(report.hashFailures.count)")
+            }
+        }
+        if !report.unverified.isEmpty {
+            Section("No Verified Copy (\(report.unverified.count))") {
+                ForEach(report.unverified.prefix(500), id: \.file.id) { status in
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(status.file.relativePath)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("\(ImportFormat.bytes(status.file.size)) \u{00B7} \(SafeToFormatWording.reason(status))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if report.unverified.count > 500 {
+                    Footnote("And \(report.unverified.count - 500) more.")
+                }
+            }
+        }
+    }
+
+    private func start() {
+        cancel = ImportCancelFlag()
+        let flag = cancel
+        running = true
+        report = nil
+        progressText = "Listing files\u{2026}"
+        let root = folderRoot
+        let listed = items
+        let compare = compareContents && root != nil
+        task = Task {
+            let result = await Task.detached(priority: .userInitiated) { () -> (SafeToFormatReport, Bool) in
+                var files: [CardFileEntry]
+                var whole = false
+                if let root {
+                    let accessing = root.startAccessingSecurityScopedResource()
+                    defer { if accessing { root.stopAccessingSecurityScopedResource() } }
+                    files = CardFileLister.merge(CardFileLister.allFiles(root: root, isCancelled: { flag.isSet }), with: listed)
+                    whole = true
+                } else {
+                    files = listed.map(CardFileEntry.init)
+                }
+                var hashes: [String: String] = [:]
+                var failures: [String] = []
+                if compare, let root {
+                    let accessing = root.startAccessingSecurityScopedResource()
+                    defer { if accessing { root.stopAccessingSecurityScopedResource() } }
+                    (hashes, failures) = SafeToFormatChecker.hashCardFiles(files, url: { CardFileLister.url(for: $0, root: root) },
+                                                                          isCancelled: { flag.isSet },
+                                                                          progress: { done, total in
+                        Task { @MainActor in progressText = "Reading file \(done + 1) of \(total)\u{2026}" }
+                    })
+                }
+                Task { @MainActor in progressText = "Looking for copies\u{2026}" }
+                let (providers, opened) = SafeToFormatSources.make(appFolder: LibraryStore.shared.documentsURL,
+                                                                   backupFolders: BackupFolderStore.shared.folders())
+                defer { SafeToFormatSources.stopAccessing(opened) }
+                let checker = SafeToFormatChecker(providers: providers)
+                // A stopped check never gives a verdict about files it did not finish.
+                if flag.isSet { files = [] }
+                return (checker.report(for: files, cardHashes: hashes, hashFailures: failures), whole)
+            }.value
+            running = false
+            progressText = nil
+            guard !flag.isSet else { return }
+            report = result.0
+            coversWholeCard = result.1
+            ImportLog.shared.append("Safe to format? \(result.0.title): \(result.0.verifiedCount) of \(result.0.totalFiles) verified")
+        }
+    }
+}

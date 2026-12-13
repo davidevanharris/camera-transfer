@@ -95,6 +95,7 @@ struct LibraryView: View {
     @State private var previewURL: URL?
     @State private var pendingDelete: [LocalFile] = []
     @State private var showDeleteConfirmation = false
+    @State private var showBackup = false
 
     @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
@@ -181,6 +182,16 @@ struct LibraryView: View {
                 .fontWeight(model.isSelecting ? .semibold : .regular)
                 .disabled(model.files.isEmpty)
             }
+            if !model.isSelecting {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showBackup = true
+                    } label: {
+                        Label("Back Up to a Drive", systemImage: "externaldrive.badge.checkmark")
+                    }
+                    .disabled(model.files.isEmpty)
+                }
+            }
             if let openSettings, !model.isSelecting {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: openSettings) {
@@ -200,6 +211,16 @@ struct LibraryView: View {
             Task { await model.reload() }
         }
         .quickLookPreview($previewURL)
+        .sheet(isPresented: $showBackup) {
+            NavigationStack {
+                BackupToDriveView(source: BackupSourceDescription(name: AppTab.onDevice.title,
+                                                                  root: LibraryStore.shared.documentsURL,
+                                                                  folderOnDrive: FileNameCleaner.clean("\(AppIdentity.displayName) \(AppTab.onDevice.title)", fallback: "Backup")))
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { showBackup = false } }
+                }
+            }
+        }
         .confirmationDialog(deleteTitle, isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 let files = pendingDelete

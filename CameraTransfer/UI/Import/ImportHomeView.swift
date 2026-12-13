@@ -132,7 +132,8 @@ struct ImportHomeView: View {
                 ForEach(importer.sources) { entry in
                     NavigationLink(value: ImportRoute.source(entry.id)) {
                         ImportSourceRow(entry: entry,
-                                        detail: entry.id == importer.currentSourceID ? sourceDetail : entry.kindLabel)
+                                        detail: entry.id == importer.currentSourceID ? sourceDetail : entry.kindLabel,
+                                        nickname: importer.cardNames[entry.id])
                     }
                 }
                 ForEach(live) { camera in
@@ -197,6 +198,8 @@ struct ImportHomeView: View {
 struct ImportSourceRow: View {
     let entry: ImportSourceEntry
     let detail: String
+    /// The card's name in this app, when it has one (its own name then shows below).
+    var nickname: String? = nil
 
     var body: some View {
         HStack(spacing: Spacing.m) {
@@ -206,8 +209,11 @@ struct ImportSourceRow: View {
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(entry.name).font(.body.weight(.semibold))
-                Text(detail).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                Text(nickname ?? entry.name).font(.body.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(nickname == nil ? detail : "\(entry.name) \u{00B7} \(detail)")
+                    .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, Spacing.xxs)

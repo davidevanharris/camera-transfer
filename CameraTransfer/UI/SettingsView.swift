@@ -11,6 +11,8 @@ enum SettingsRoute: Hashable {
     case sonyReceiver
     case downloadHistory
     case diagnostics
+    case firmware
+    case supportedCameras
 
     @MainActor @ViewBuilder
     func destination(app: AppModel) -> some View {
@@ -35,6 +37,10 @@ enum SettingsRoute: Hashable {
             DownloadHistoryPage()
         case .diagnostics:
             DiagnosticsScreen(app: app)
+        case .firmware:
+            FirmwarePage()
+        case .supportedCameras:
+            SupportedCamerasPage()
         }
     }
 }
@@ -109,6 +115,12 @@ struct SettingsView: View {
                 }
                 NavigationLink(value: SettingsRoute.downloadHistory) {
                     SettingsLabel(title: "Wi-Fi Download History", symbol: "clock.arrow.circlepath", tint: .gray)
+                }
+                NavigationLink(value: SettingsRoute.firmware) {
+                    SettingsLabel(title: "Firmware", symbol: "cpu", tint: .gray)
+                }
+                NavigationLink(value: SettingsRoute.supportedCameras) {
+                    SettingsLabel(title: "Supported Cameras", symbol: "camera", tint: .gray)
                 }
             } header: {
                 Text("Cameras")

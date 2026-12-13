@@ -291,7 +291,9 @@ final class FolderImportSource: ImportSource {
             return metadata
         }
         return await Task.detached(priority: .userInitiated) {
-            ImportMetadataReader.properties(of: url).map(ImportMetadata.parse)
+            guard let properties = ImportMetadataReader.properties(of: url) else { return nil }
+            if let firmware = ReportedFirmware.fromEXIF(properties) { FirmwareSightingStore.shared.record(firmware) }
+            return ImportMetadata.parse(properties)
         }.value
     }
 

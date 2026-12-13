@@ -325,6 +325,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         setStage("Reading the camera's details…")
         let info = try await newClient.deviceInfo()
         recordBattery(from: info)
+        if let firmware = ReportedFirmware.fromDeviceInfo(info) { FirmwareSightingStore.shared.record(firmware) }
         if camera.route == .olympusWiFi {
             // OM-3 and OM-5 share the protocol and address: never store one body's files as the other's.
             if let recognized = CameraIdentity.recognized(reportedModel: info.model), recognized != camera {

@@ -14,6 +14,9 @@ struct ImportTabView: View {
     @State private var showLog = false
     @State private var showHistory = false
     @State private var showCullImport = false
+    @State private var showSafeToFormat = false
+    @State private var showBackup = false
+    @State private var showRename = false
 
     /// The picked card folder, if the current source is one (the cull-and-import flow starts there).
     private var currentFolder: URL? { (model.currentSource as? FolderImportSource)?.root }
@@ -44,7 +47,7 @@ struct ImportTabView: View {
                 content
             }
             .background(Color(uiColor: .systemBackground))
-            .navigationTitle(model.currentSource?.displayName ?? "Import")
+            .navigationTitle(model.displayName(for: model.currentSourceID) ?? "Import")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(.editor)
             .toolbar { toolbar }
@@ -78,6 +81,40 @@ struct ImportTabView: View {
             }
             .sheet(isPresented: $showFilter) {
                 ImportFilterSheet(model: model)
+            }
+            .sheet(isPresented: $showSafeToFormat) {
+                if let source = model.currentSource {
+                    NavigationStack {
+                        SafeToFormatView(source: source, items: model.items)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) { Button("Done") { showSafeToFormat = false } }
+                            }
+                    }
+                }
+            }
+            .sheet(isPresented: $showBackup) {
+                if let folder = currentFolder, let source = model.currentSource {
+                    NavigationStack {
+                        BackupToDriveView(source: BackupSourceDescription(
+                            name: model.displayName(for: source.id) ?? source.displayName,
+                            root: folder,
+                            folderOnDrive: FileNameCleaner.clean(model.displayName(for: source.id) ?? source.displayName, fallback: "Card"),
+                            knownItems: model.items))
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showBackup = false } }
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $showRename) {
+                if let id = model.currentSourceID {
+                    NavigationStack {
+                        CardRenameView(model: model, sourceID: id)
+                            .toolbar {
+                                ToolbarItem(placement: .cancellationAction) { Button("Done") { showRename = false } }
+                            }
+                    }
+                }
             }
             .sheet(isPresented: $showLog) {
                 NavigationStack {
@@ -388,6 +425,19 @@ struct ImportTabView: View {
                     .disabled(model.isImporting || model.currentSource == nil)
                 Button { showFolderPicker = true } label: { Label("Browse Files\u{2026}", systemImage: "folder") }
                     .disabled(model.isImporting)
+                if model.currentSource != nil {
+                    Section {
+                        Button { showSafeToFormat = true } label: { Label("Safe to Format?\u{2026}", systemImage: "checkmark.shield") }
+                        if currentFolder != nil {
+                            Button { showBackup = true } label: { Label("Back Up to a Drive\u{2026}", systemImage: "externaldrive.badge.checkmark") }
+                                .disabled(model.isImporting)
+                        } else {
+                            Button { showFolderPicker = true } label: { Label("Back Up: Open the Card in Files\u{2026}", systemImage: "externaldrive") }
+                                .disabled(model.isImporting)
+                        }
+                        Button { showRename = true } label: { Label("Rename Card\u{2026}", systemImage: "pencil") }
+                    }
+                }
                 Section {
                     Button { showHistory = true } label: { Label("Import History", systemImage: "clock.arrow.circlepath") }
                     Button { showLog = true } label: { Label("Import Log", systemImage: "doc.text") }

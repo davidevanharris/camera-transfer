@@ -139,6 +139,12 @@ final class ImporterModel {
     @ObservationIgnored private var scanCheckSeconds: Double = 0
     @ObservationIgnored private var scanCheckReported = false
 
+    // Card names (nicknames kept on this device, per card)
+    /// Source id -> nickname, for the Import list and titles.
+    var cardNames: [String: String] = [:]
+    @ObservationIgnored private var cardRecords: [String: CardRecord] = [:]
+    @ObservationIgnored private var cardInfos: [String: CardVolumeInfo] = [:]
+
     // Whole-library index
     var libraryIndexStatus = ""
     var libraryIndexProgress: (done: Int, total: Int)?
@@ -287,6 +293,7 @@ final class ImporterModel {
             entries.append(ImportSourceEntry(id: source.id, name: source.displayName, kindLabel: source.kindLabel, source: source))
         }
         deviceSources = kept
+        defer { refreshCardNames() }
         if let folderSource {
             entries.append(ImportSourceEntry(id: folderSource.id, name: folderSource.displayName, kindLabel: folderSource.kindLabel, source: folderSource))
         }
@@ -328,6 +335,7 @@ final class ImporterModel {
         #if canImport(ImageCaptureCore)
         refreshDevices()
         #else
+        defer { refreshCardNames() }
         sources = folderSource.map { [ImportSourceEntry(id: $0.id, name: $0.displayName, kindLabel: $0.kindLabel, source: $0)] } ?? []
         if let extraSource {
             sources.insert(ImportSourceEntry(id: extraSource.id, name: extraSource.displayName, kindLabel: extraSource.kindLabel, source: extraSource), at: 0)
@@ -970,6 +978,64 @@ final class ImporterModel {
 
     func cancelLibraryIndex() {
         indexCancel.set(true)
+    }
+
+    // MARK: Card names
+
+    /// What can be read about a source's card: the volume for a card opened through Files; for a card
+    /// or camera read directly only its name (identified by the device's id).
+    func cardInfo(for source: ImportSource) -> CardVolumeInfo {
+        if let folder = source as? FolderImportSource { return CardVolumeReader.read(folder.root) }
+        return CardVolumeInfo(volumeName: source.displayName, volumeUUID: source.id)
+    }
+
+    /// Records each connected card and picks up its nickname.
+    func refreshCardNames() {
+        guard !SampleMode.isActive else { return }
+        var names: [String: String] = [:]
+        for entry in sources {
+            let info = cardInfos[entry.id] ?? cardInfo(for: entry.source)
+            cardInfos[entry.id] = info
+            let record = cardRecords[entry.id] ?? CardNicknameStore.shared.see(info)
+            cardRecords[entry.id] = record
+            if let nickname = record.nickname { names[entry.id] = nickname }
+        }
+        if names != cardNames { cardNames = names }
+    }
+
+    func cardRecord(for sourceID: String) -> CardRecord? { cardRecords[sourceID] }
+    func cardVolumeInfo(for sourceID: String) -> CardVolumeInfo? { cardInfos[sourceID] }
+
+    /// The name to show for a source: its nickname, else its own name.
+    func displayName(for sourceID: String?) -> String? {
+        guard let sourceID else { return nil }
+        return cardNames[sourceID] ?? sources.first { $0.id == sourceID }?.name
+    }
+
+    /// Saves a nickname and, when confirmed, also renames the card's own label.
+    func renameCard(sourceID: String, nickname: String, renameVolume: Bool) -> CardRenameResult {
+        guard let record = cardRecords[sourceID] else { return .nicknameOnly(reason: "The card is not connected.") }
+        let source = sources.first { $0.id == sourceID }?.source
+        let volumeURL = (source as? FolderImportSource)?.root
+        let fileSystem = cardInfos[sourceID]?.fileSystem ?? .other
+        let result = CardNamer(store: CardNicknameStore.shared).apply(nickname: nickname, to: record, volumeURL: volumeURL,
+                                                                      fileSystem: fileSystem, renameVolume: renameVolume)
+        cardRecords[sourceID] = CardNicknameStore.shared.records().first { $0.id == record.id } ?? record
+        if case .volumeRenamed = result, let source {
+            cardInfos[sourceID] = cardInfo(for: source)
+        }
+        refreshCardNames()
+        ImportLog.shared.append("Card renamed in the app\(renameVolume ? " (card label: \(result))" : "")")
+        return result
+    }
+
+    /// Name suggestions from the cameras and dates on the card.
+    func cardNameSuggestions(for sourceID: String) -> [CardNameSuggestion] {
+        guard let info = cardInfos[sourceID] else { return [] }
+        let cameraNames = Array(Set(items.compactMap { CameraModel.fromEXIF(make: nil, model: $0.cameraModelName)?.shortName })).sorted()
+        let dates = items.compactMap(\.captureDate)
+        let existing = CardNicknameStore.shared.records().compactMap(\.nickname)
+        return CardNameSuggester.suggestions(for: info, cameraNames: cameraNames, captureDates: dates, existingNicknames: existing)
     }
 
     // MARK: Folder bookmark

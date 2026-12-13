@@ -246,6 +246,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         for (key, value) in dictionary ?? [:] {
             if let key = key as? String { properties[key] = value }
         }
+        if let firmware = ReportedFirmware.fromEXIF(properties) { FirmwareSightingStore.shared.record(firmware) }
         var metadata = ImportMetadata.parse(properties)
         if metadata.pixelWidth == nil, file.width > 0 { metadata.pixelWidth = file.width }
         if metadata.pixelHeight == nil, file.height > 0 { metadata.pixelHeight = file.height }

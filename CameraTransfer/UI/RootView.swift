@@ -130,11 +130,27 @@ struct CameraDestination: View {
     let camera: CameraModel
     /// The connection and auto-transfer sheet of a Wi-Fi camera (opened from the status line).
     @State private var showDetails = false
+    @State private var showFirmware = false
 
     var body: some View {
         page
             .cameraStatusHeader(app: app, camera: camera,
                                 onDetails: app.browsers[camera] == nil ? nil : { showDetails = true })
+            .toolbar {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button { showFirmware = true } label: { Label("Firmware", systemImage: "cpu") }
+                }
+            }
+            .sheet(isPresented: $showFirmware) {
+                NavigationStack {
+                    Form { FirmwareSection(camera: camera) }
+                        .navigationTitle("Firmware")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showFirmware = false } }
+                        }
+                }
+            }
     }
 
     @ViewBuilder
