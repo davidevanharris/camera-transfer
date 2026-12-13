@@ -500,7 +500,8 @@ final class RicohBLE {
         let name = RicohBLEDecoding.clientName(from: UIDevice.current.name)
         do {
             try await write(name, to: RicohBLEUUID.clientName)
-            appendLog("Wrote client name \"\(String(decoding: name, as: UTF8.self))\"")
+            // The phone's name is personal data: only its length goes into the (shareable) log.
+            appendLog("Wrote this phone's name as the client name (\(name.count) bytes)")
         } catch {
             appendLog("Writing the client name failed (ignored): \(RicohBLEDecoding.errorSummary(error))")
         }
