@@ -353,7 +353,7 @@ struct ImportStatusPanel: View {
                     Button("Delete \(model.deletableItems.count) imported files from \(session.header.sourceName)…", role: .destructive) {
                         confirmDelete = true
                     }
-                    .buttonStyle(.ds(.destructive, fullWidth: false, compact: true))
+                    .buttonStyle(.ds(.destructive, fullWidth: true, compact: true))
                 }
                 if let report = model.deleteReport {
                     Text("Deleted \(report.deleted.count) files from the card." + (report.failed.isEmpty ? "" : " \(report.failed.count) could not be deleted."))

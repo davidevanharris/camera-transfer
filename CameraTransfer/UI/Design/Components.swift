@@ -202,8 +202,10 @@ struct DSButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font((compact ? Font.subheadline : Font.body).weight(.semibold))
-            .lineLimit(fullWidth ? 2 : 1)
-            .fixedSize(horizontal: !fullWidth, vertical: false)
+            // Never force a label wider than the screen: long labels wrap onto a second line
+            // (a fixed horizontal size here once pushed a whole screen off both edges).
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.center)
             .foregroundStyle(foreground)
             .padding(.horizontal, compact ? Spacing.l : Spacing.xl)
