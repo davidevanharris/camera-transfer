@@ -120,7 +120,7 @@ enum CullKeeperImporter {
             progress(index, items.count)
             let files = CullActionPlanner.photosFiles(for: item)
             let size = files.reduce(0) { $0 + $1.size }
-            if !FreeSpacePolicy.hasRoom(size: size, freeBytes: FreeSpacePolicy.freeBytes(), addsToPhotos: true) {
+            if !CullSpacePolicy.hasRoom(size: size, freeBytes: CullSpacePolicy.freeBytes(), addsToPhotos: true) {
                 result.skippedForSpace.append(item.name)
                 continue
             }
@@ -129,7 +129,7 @@ enum CullKeeperImporter {
                 var local: [URL] = []
                 for file in files {
                     let destination = directory.appendingPathComponent(LibraryStore.sanitize(file.filename, fallback: "file"))
-                    try await CardImportExecutor.copy(file.url, to: destination, expectedSize: file.size)
+                    try await CullFileCopy.copy(file.url, to: destination, expectedSize: file.size)
                     local.append(destination)
                 }
                 let camera = CullActionPlanner.camera(forModel: item.cameraKey, files: item.files)
@@ -161,7 +161,7 @@ enum CullKeeperImporter {
             }
             progress(index, items.count)
             let size = item.totalSize
-            if !FreeSpacePolicy.hasRoom(size: size, freeBytes: FreeSpacePolicy.freeBytes(), addsToPhotos: false) {
+            if !CullSpacePolicy.hasRoom(size: size, freeBytes: CullSpacePolicy.freeBytes(), addsToPhotos: false) {
                 result.skippedForSpace.append(item.name)
                 continue
             }
@@ -175,7 +175,7 @@ enum CullKeeperImporter {
                         folder = folder.appendingPathComponent(LibraryStore.sanitize(String(component), fallback: "folder"), isDirectory: true)
                     }
                     let destination = folder.appendingPathComponent(LibraryStore.sanitize(file.filename, fallback: "file"))
-                    try await CardImportExecutor.copy(file.url, to: destination, expectedSize: file.size)
+                    try await CullFileCopy.copy(file.url, to: destination, expectedSize: file.size)
                 }
                 result.copied += 1
             } catch {
