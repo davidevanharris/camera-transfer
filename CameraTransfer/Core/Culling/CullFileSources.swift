@@ -158,6 +158,7 @@ final class FileCullSource: CullSource, @unchecked Sendable {
         return try await Task.detached(priority: .userInitiated) { () throws -> [CullItem] in
             let scan = try CardScanner.scan(root: root, isCancelled: { Task.isCancelled }, progress: progress)
             let files: [CullScannedFile] = scan.files.compactMap { file in
+                if CullRejectMover.isInsideRejected(relativePath: file.relativePath) { return nil }
                 let role: CullFileRole
                 switch file.kind {
                 case .photo: role = .jpeg
@@ -225,6 +226,38 @@ final class FileCullSource: CullSource, @unchecked Sendable {
             }
             return outcome
         }.value
+    }
+
+    /// Card or folder only: moves the files of these rejects to `_Rejected/<same path>` (nothing is deleted).
+    func moveToRejected(_ items: [CullItem]) async -> CullRejectMover.Outcome {
+        guard kind == .folder else { return CullRejectMover.Outcome(failures: ["Only files on a card or folder can be moved."]) }
+        let root = self.root
+        return await Task.detached(priority: .userInitiated) { () -> CullRejectMover.Outcome in
+            var total = CullRejectMover.Outcome()
+            for item in items {
+                let moves = CullRejectMover.plan(items: [item], root: root) { FileManager.default.fileExists(atPath: $0.path) }
+                let outcome = CullRejectMover.perform(moves, root: root)
+                total.moved += outcome.moved
+                total.failures += outcome.failures
+                if outcome.failures.isEmpty && outcome.moved > 0 { total.movedIDs.append(item.id) }
+            }
+            return total
+        }.value
+    }
+
+    /// Card or folder only: moves everything in `_Rejected` back to where it was.
+    func restoreRejected() async -> CullRejectMover.Outcome {
+        guard kind == .folder else { return CullRejectMover.Outcome() }
+        let root = self.root
+        return await Task.detached(priority: .userInitiated) { () -> CullRejectMover.Outcome in
+            let moves = CullRejectMover.restorePlan(relativePaths: CullRejectMover.rejectedFiles(root: root), root: root)
+            return CullRejectMover.perform(moves, root: root)
+        }.value
+    }
+
+    /// Number of files waiting in `_Rejected` (card or folder only).
+    func rejectedFileCount() -> Int {
+        kind == .folder ? CullRejectMover.rejectedFiles(root: root).count : 0
     }
 
     func close() {

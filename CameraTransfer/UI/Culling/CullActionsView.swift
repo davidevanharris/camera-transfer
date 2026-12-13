@@ -15,9 +15,10 @@ struct CullActionsView: View {
     @State private var cancelRequested = false
     @State private var confirmation: Confirmation?
     @State private var exportURL: URL?
+    @State private var rejectedOnCard = 0
 
     enum Confirmation: String, Identifiable {
-        case addToPhotos, copyToLibrary, deleteFiles, deletePhotos, applyPhotos
+        case addToPhotos, copyToLibrary, deleteFiles, deletePhotos, applyPhotos, moveRejects, restoreRejects
         var id: String { rawValue }
     }
 
@@ -80,7 +81,10 @@ struct CullActionsView: View {
             .alert(item: $confirmation) { kind in
                 alert(for: kind)
             }
-            .task { exportURL = writeCSV() }
+            .task {
+                exportURL = writeCSV()
+                rejectedOnCard = (model.source as? FileCullSource)?.rejectedFileCount() ?? 0
+            }
         }
     }
 
@@ -106,7 +110,10 @@ struct CullActionsView: View {
         } header: {
             Text("Keepers")
         } footer: {
-            Text("Photos gets add-only access; a RAW and its JPEG become one RAW+JPEG item (for OM System ORF+ORI, the ORF). Copies to the Library keep every file.")
+            Text("Photos gets add-only access; a RAW and its JPEG become one RAW+JPEG item (for OM System ORF+ORI, the ORF). " + albumNote + " Copies to the Library keep every file.")
+        }
+        if model.sourceKind == .folder {
+            cardOutputs
         }
         if model.sourceKind == .library || allowCardDelete {
             Section {
@@ -132,6 +139,40 @@ struct CullActionsView: View {
         }
     }
 
+    /// Keepers go through the importer's album choice.
+    private var albumNote: String {
+        if PhotoAlbums.isEnabled() && PhotoAccess.hasFullLibrary() {
+            return "They go into your import album \"\(PhotoAlbums.chosenTitle())\" (change it in the Import tab)."
+        }
+        return "With Full library access they would also go into your import album."
+    }
+
+    // MARK: Card outputs (_Rejected)
+
+    @ViewBuilder
+    private var cardOutputs: some View {
+        Section {
+            Button {
+                confirmation = .moveRejects
+            } label: {
+                Label("Move \(rejects.count) rejects to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
+            }
+            .disabled(rejects.isEmpty || busy)
+            if rejectedOnCard > 0 {
+                Button {
+                    confirmation = .restoreRejects
+                } label: {
+                    Label("Move \(rejectedOnCard) files back from \(CullRejectMover.folderName)", systemImage: "arrow.uturn.backward")
+                }
+                .disabled(busy)
+            }
+        } header: {
+            Text("Set rejects aside")
+        } footer: {
+            Text("Moves every file of each shot you marked reject into a \(CullRejectMover.folderName) folder on the card, keeping its folder path. Nothing is deleted; culling and the importer skip that folder, and you can move everything back.")
+        }
+    }
+
     private var deleteFilesTitle: String {
         let size = ByteCountFormatter.string(fromByteCount: CullActionPlanner.totalSize(rejects), countStyle: .file)
         let place = model.sourceKind == .folder ? "from the card" : "from the Library"
@@ -142,7 +183,7 @@ struct CullActionsView: View {
 
     @ViewBuilder
     private var photosActions: some View {
-        let full = CullPhotosAccess.level == .full
+        let full = CullPhotosAccess.canUseAlbums
         Section {
             Button {
                 confirmation = .applyPhotos
@@ -159,7 +200,7 @@ struct CullActionsView: View {
         } footer: {
             Text(full
                  ? "Adds rejects to the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\" and keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\" (created if needed). Nothing is deleted; review the Rejects album in Photos and delete from there when you are sure."
-                 : "With Limited access the app cannot create albums; it can mark keepers as Favorites (and on iOS 27, rate them).")
+                 : "Albums need Full Access and \"Full library\" in Settings > Privacy. Without them the app can mark keepers as Favorites (and on iOS 27, rate them).")
         }
         Section {
             Button(role: .destructive) {
@@ -205,6 +246,16 @@ struct CullActionsView: View {
                          message: Text("iOS will ask you to confirm once more. They go to Recently Deleted."),
                          primaryButton: .destructive(Text("Continue")) { run(kind) },
                          secondaryButton: .cancel())
+        case .moveRejects:
+            return Alert(title: Text("Move \(rejects.count) rejects to \(CullRejectMover.folderName)?"),
+                         message: Text("Their files move into the \(CullRejectMover.folderName) folder on the card. Nothing is deleted, and you can move them back."),
+                         primaryButton: .default(Text("Move")) { run(kind) },
+                         secondaryButton: .cancel())
+        case .restoreRejects:
+            return Alert(title: Text("Move \(rejectedOnCard) files back?"),
+                         message: Text("Everything in \(CullRejectMover.folderName) goes back to where it was. Open the card again afterwards to see those shots."),
+                         primaryButton: .default(Text("Move back")) { run(kind) },
+                         secondaryButton: .cancel())
         case .applyPhotos:
             return Alert(title: Text("Apply decisions in Photos?"),
                          message: Text(applyDescription),
@@ -215,7 +266,7 @@ struct CullActionsView: View {
 
     private var applyDescription: String {
         var parts: [String] = []
-        if CullPhotosAccess.level == .full {
+        if CullPhotosAccess.canUseAlbums {
             parts.append("\(rejects.count) rejects to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"")
             parts.append("\(keepers.count) keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\"")
         }
@@ -261,6 +312,22 @@ struct CullActionsView: View {
                 report(line + ".", details: outcome.failures)
             case .applyPhotos:
                 await applyInPhotos(keepers: keepers, rejects: rejects)
+            case .moveRejects:
+                guard let source = model.source as? FileCullSource else { return }
+                let eligible = CullActionPlanner.rejects(rejects, decisions: model.decisions)
+                let outcome = await source.moveToRejected(eligible)
+                model.removeItems(outcome.movedIDs, forgetDecisions: false)
+                var line = "Moved \(outcome.movedIDs.count) shots (\(outcome.moved) files) to \(CullRejectMover.folderName)"
+                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
+                report(line + ".", details: outcome.failures)
+                rejectedOnCard = source.rejectedFileCount()
+            case .restoreRejects:
+                guard let source = model.source as? FileCullSource else { return }
+                let outcome = await source.restoreRejected()
+                var line = "Moved \(outcome.moved) files back"
+                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
+                report(line + ". Open the card again to see them.", details: outcome.failures)
+                rejectedOnCard = source.rejectedFileCount()
             }
             exportURL = writeCSV()
         }
@@ -271,7 +338,7 @@ struct CullActionsView: View {
         var problems: [String] = []
         let keeperIDs = keepers.compactMap(\.assetIdentifier)
         let rejectIDs = rejects.compactMap(\.assetIdentifier)
-        if CullPhotosAccess.level == .full {
+        if CullPhotosAccess.canUseAlbums {
             do {
                 try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.rejectsAlbumTitle, identifiers: rejectIDs)
                 if !rejectIDs.isEmpty { done.append("\(rejectIDs.count) rejects added to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"") }

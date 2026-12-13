@@ -3,9 +3,8 @@ import Photos
 import PhotosUI
 import UIKit
 
-// The ONE place where culling checks and requests Photos library access. The `importer` branch introduces a
-// central `PhotoAccess` type with a "Photos library access" setting; when the branches merge, replace the
-// bodies below with calls to it (the rest of culling only uses `CullPhotosAccess`).
+// Culling's view of Photos library access. Status and requests go through the app-wide `PhotoAccess`;
+// this type only adds the culling-specific levels and the limited-library picker.
 
 /// What culling may do with the Photos library.
 enum CullPhotosAccessLevel: Equatable, Sendable {
@@ -35,12 +34,18 @@ enum CullPhotosAccessLevel: Equatable, Sendable {
 
 enum CullPhotosAccess {
     static var level: CullPhotosAccessLevel {
-        map(PHPhotoLibrary.authorizationStatus(for: .readWrite))
+        map(PhotoAccess.readWriteStatus())
     }
 
     /// Shows iOS's Photos access prompt (the user chooses Limited or Full there).
     static func request() async -> CullPhotosAccessLevel {
-        map(await PHPhotoLibrary.requestAuthorization(for: .readWrite))
+        map(await PhotoAccess.requestReadWrite())
+    }
+
+    /// Albums ("Cull – Keepers" / "Cull – Rejects") follow the app-wide rule: the "Full library" mode in
+    /// Settings and iOS Full Access.
+    static var canUseAlbums: Bool {
+        PhotoAccess.hasFullLibrary()
     }
 
     /// Lets the user change the limited selection. Returns only the identifiers newly selected.

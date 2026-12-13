@@ -329,6 +329,12 @@ struct CullBurstRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 statusLine(counts: counts)
+                if burst.isReady, let caption = model.caption(for: burst.bestID) {
+                    Text(caption)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
             }
         }
         .padding(.vertical, 2)

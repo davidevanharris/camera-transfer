@@ -2,6 +2,7 @@ import Foundation
 import Vision
 import CoreGraphics
 import CoreVideo
+import CoreImage
 
 /// Analyses one decoded working image. Injected so tests can use fakes.
 protocol FrameAnalyzing: Sendable {
@@ -34,7 +35,11 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             analysis.featurePrint = VisionFrameAnalyzer.quantizedPrint(observation)
         }
 
-        // Subject: foreground instance mask, else objectness saliency, else centre.
+        // Cats and dogs: Vision's animal body pose (iOS 17). Used for the eye, and as the subject when
+        // there is no foreground mask.
+        let pose = VisionFrameAnalyzer.animalPose(handler)
+
+        // Subject: foreground instance mask, else animal pose box, else objectness saliency, else centre.
         var mask: SubjectMask?
         let maskRequest = VNGenerateForegroundInstanceMaskRequest()
         if (try? handler.perform([maskRequest])) != nil, let observation = maskRequest.results?.first {
@@ -44,6 +49,11 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             analysis.subjectMethod = .foregroundMask
             analysis.subjectBox = box
             analysis.subjectArea = found.areaFraction
+        } else if let pose, let box = VisionFrameAnalyzer.poseBox(pose, groups: nil)?.padded(by: 0.15), box.area > 0.0005 {
+            analysis.subjectMethod = .animalPose
+            analysis.subjectBox = box
+            analysis.subjectArea = box.area
+            mask = SubjectMask.box(box)
         } else {
             mask = nil
             let saliency = VNGenerateObjectnessBasedSaliencyImageRequest()
@@ -68,12 +78,14 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         analysis.subjectTouchesEdge = analysis.subjectMethod != .centre && analysis.subjectBox.touchesEdge()
         let subjectMask = mask ?? SubjectMask.centreWeighted()
 
-        // Focus inside the subject at working resolution.
+        // Focus inside the subject at working resolution. Ranking uses the texture-normalised measure.
         let region = analysis.subjectBox.padded(by: 0.08)
         if let crop = LumaRenderer.render(image, region: region, maxLongEdge: config.workingSize) {
             let weights = subjectMask.weights(width: crop.width, height: crop.height, region: region)
             let measures = FocusMeasure.measure(crop, weights: weights)
-            analysis.subjectSharpness = measures.sharpness
+            analysis.subjectSharpness = measures.detail
+            analysis.subjectMeanSharpness = measures.sharpness
+            analysis.subjectStructure = measures.structure
             analysis.motionAnisotropy = measures.anisotropy
             analysis.noiseSigma = measures.noiseSigma
             analysis.clippedHighlights = measures.clippedHighlights
@@ -95,9 +107,11 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         }
 
         // Faces (people shots): capture quality of the best face.
+        var faceObservations: [VNFaceObservation] = []
         if detectFaces {
             let faces = VNDetectFaceRectanglesRequest()
             if (try? handler.perform([faces])) != nil, let found = faces.results, !found.isEmpty {
+                faceObservations = found
                 analysis.faceCount = found.count
                 let quality = VNDetectFaceCaptureQualityRequest()
                 quality.inputFaceObservations = found
@@ -106,6 +120,15 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                     analysis.faceQuality = values.max()
                 }
             }
+        }
+
+        // Eye: face landmarks for people, pose eye joints for cats and dogs, else the dark-blob heuristic.
+        if let face = faceObservations.max(by: { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height }) {
+            analysis.eye = VisionFrameAnalyzer.faceEye(face, handler: handler, image: image)
+        } else if let pose, let eye = VisionFrameAnalyzer.poseEye(pose, image: image, subjectBox: analysis.subjectBox) {
+            analysis.eye = eye
+        } else if analysis.subjectMethod != .centre {
+            analysis.eye = VisionFrameAnalyzer.blobEye(image: image, subjectBox: analysis.subjectBox, mask: subjectMask)
         }
 
         // Overall aesthetics (iOS 18+).
@@ -117,6 +140,133 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
         }
         return analysis
+    }
+
+    // MARK: Eyes
+
+    /// The most confident animal body pose (cats and dogs only), nil when none.
+    static func animalPose(_ handler: VNImageRequestHandler) -> VNAnimalBodyPoseObservation? {
+        let request = VNDetectAnimalBodyPoseRequest()
+        guard (try? handler.perform([request])) != nil, let results = request.results, !results.isEmpty else { return nil }
+        return results.max { $0.confidence < $1.confidence }
+    }
+
+    /// Joint location in frame coordinates (top-left origin) and confidence, nil when not found.
+    static func joint(_ pose: VNAnimalBodyPoseObservation, _ name: VNAnimalBodyPoseObservation.JointName, minConfidence: Float = 0.1) -> (point: NormPoint, confidence: Double)? {
+        guard let point = try? pose.recognizedPoint(name), point.confidence >= minConfidence else { return nil }
+        return (NormPoint(x: Double(point.location.x), y: Double(1 - point.location.y)), Double(point.confidence))
+    }
+
+    /// Bounding box of the pose's joints (all, or only `groups`).
+    static func poseBox(_ pose: VNAnimalBodyPoseObservation, groups: [VNAnimalBodyPoseObservation.JointName]?) -> NormRect? {
+        let names = groups ?? pose.availableJointNames
+        let points = names.compactMap { joint(pose, $0)?.point }
+        guard points.count >= 2 else { return nil }
+        let minX = points.map(\.x).min() ?? 0, maxX = points.map(\.x).max() ?? 0
+        let minY = points.map(\.y).min() ?? 0, maxY = points.map(\.y).max() ?? 0
+        return NormRect(x: minX, y: minY, width: max(0.001, maxX - minX), height: max(0.001, maxY - minY))
+    }
+
+    /// People: landmark eye openness (height / width in pixels) plus Core Image's blink flags.
+    static func faceEye(_ face: VNFaceObservation, handler: VNImageRequestHandler, image: CGImage) -> EyeObservation {
+        let box = face.boundingBox
+        var eye = EyeObservation(source: .face,
+                                 headBox: NormRect(x: Double(box.minX), y: Double(1 - box.maxY), width: Double(box.width), height: Double(box.height)))
+        let landmarks = VNDetectFaceLandmarksRequest()
+        landmarks.inputFaceObservations = [face]
+        if (try? handler.perform([landmarks])) != nil, let found = landmarks.results?.first?.landmarks {
+            let width = Double(image.width), height = Double(image.height)
+            var aspects: [Double] = []
+            var centres: [NormPoint] = []
+            for region in [found.leftEye, found.rightEye].compactMap({ $0 }) where region.pointCount >= 4 {
+                // Points are normalised to the face box, origin bottom-left; measure in pixels.
+                let points = region.normalizedPoints.map { p in
+                    (x: (Double(box.minX) + Double(p.x) * Double(box.width)) * width,
+                     y: (Double(box.minY) + Double(p.y) * Double(box.height)) * height)
+                }
+                let xs = points.map { $0.x }, ys = points.map { $0.y }
+                guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max(), maxX - minX > 1 else { continue }
+                aspects.append((maxY - minY) / (maxX - minX))
+                centres.append(NormPoint(x: (minX + maxX) / 2 / width, y: 1 - (minY + maxY) / 2 / height))
+            }
+            if !aspects.isEmpty { eye.aspectRatio = aspects.reduce(0, +) / Double(aspects.count) }
+            if !centres.isEmpty {
+                eye.location = NormPoint(x: centres.map(\.x).reduce(0, +) / Double(centres.count),
+                                         y: centres.map(\.y).reduce(0, +) / Double(centres.count))
+            }
+        }
+        // Core Image's face detector has an explicit blink flag (CIDetectorEyeBlink).
+        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+            let features = detector.features(in: CIImage(cgImage: image), options: [CIDetectorEyeBlink: true])
+            let faces = features.compactMap { $0 as? CIFaceFeature }
+            if let largest = faces.max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }),
+               largest.hasLeftEyePosition || largest.hasRightEyePosition {
+                eye.blinkBothClosed = largest.leftEyeClosed && largest.rightEyeClosed
+            }
+        }
+        return eye
+    }
+
+    /// Cats and dogs: probe for a dark round eye at the more confident eye joint.
+    static func poseEye(_ pose: VNAnimalBodyPoseObservation, image: CGImage, subjectBox: NormRect) -> EyeObservation? {
+        let left = joint(pose, .leftEye)
+        let right = joint(pose, .rightEye)
+        guard let eyeJoint = [left, right].compactMap({ $0 }).max(by: { $0.confidence < $1.confidence }) else { return nil }
+        let width = Double(image.width), height = Double(image.height)
+        func pixels(_ a: NormPoint, _ b: NormPoint) -> Double {
+            (((a.x - b.x) * width) * ((a.x - b.x) * width) + ((a.y - b.y) * height) * ((a.y - b.y) * height)).squareRoot()
+        }
+        // Eye radius from the head's own scale.
+        var radius: Double
+        if let left, let right {
+            radius = 0.2 * pixels(left.point, right.point)
+        } else if let nose = joint(pose, .nose) {
+            radius = 0.15 * pixels(eyeJoint.point, nose.point)
+        } else {
+            radius = 0.015 * max(subjectBox.width * width, subjectBox.height * height)
+        }
+        radius = max(2, radius)
+        var eye = EyeObservation(source: .animalPose,
+                                 location: eyeJoint.point,
+                                 headBox: poseBox(pose, groups: [.leftEye, .rightEye, .nose, .leftEarTop, .rightEarTop, .leftEarBottom, .rightEarBottom]),
+                                 jointConfidence: eyeJoint.confidence)
+        // Crop 10 radii around the joint, at most 256 px.
+        let side = 10 * radius
+        let region = NormRect(x: eyeJoint.point.x - side / 2 / width, y: eyeJoint.point.y - side / 2 / height,
+                              width: side / width, height: side / height)
+        let clamped = NormRect(x: max(0, region.x), y: max(0, region.y),
+                               width: min(1, region.x + region.width) - max(0, region.x),
+                               height: min(1, region.y + region.height) - max(0, region.y))
+        guard clamped.width > 0, clamped.height > 0,
+              let crop = LumaRenderer.render(image, region: clamped, maxLongEdge: 256) else { return eye }
+        let scale = Double(crop.width) / (clamped.width * width)
+        let r = max(1, Int((radius * scale).rounded()))
+        let cx = Int(((eyeJoint.point.x - clamped.x) / clamped.width * Double(crop.width)).rounded())
+        let cy = Int(((eyeJoint.point.y - clamped.y) / clamped.height * Double(crop.height)).rounded())
+        if let blob = EyeBlobDetector.probeNear(crop, x: cx, y: cy, r: r, within: r) {
+            eye.blobs = [EyeBlobDetector.normalised(blob, cropWidth: crop.width, cropHeight: crop.height, region: clamped, subjectBox: subjectBox)]
+        }
+        return eye
+    }
+
+    /// Search crop size and eye radius range (fractions of the crop's long side) for the blob heuristic.
+    static let blobSearchSize = 512
+    static let blobMinRadius = 0.006
+    static let blobMaxRadius = 0.045
+
+    /// Birds and other animals: dark round blobs inside the subject.
+    static func blobEye(image: CGImage, subjectBox: NormRect, mask: SubjectMask) -> EyeObservation {
+        var eye = EyeObservation(source: .blob)
+        let region = subjectBox.padded(by: 0.05)
+        guard let crop = LumaRenderer.render(image, region: region, maxLongEdge: blobSearchSize) else { return eye }
+        let weights = mask.weights(width: crop.width, height: crop.height, region: region)
+        let long = Double(max(crop.width, crop.height))
+        let minRadius = max(2, Int(blobMinRadius * long))
+        let maxRadius = max(minRadius + 1, Int(blobMaxRadius * long))
+        let found = EyeBlobDetector.search(crop, weights: weights, minRadius: minRadius, maxRadius: maxRadius)
+        eye.blobs = found.map { EyeBlobDetector.normalised($0, cropWidth: crop.width, cropHeight: crop.height, region: region, subjectBox: subjectBox) }
+        eye.location = eye.blobs.first?.centre
+        return eye
     }
 
     static func quantizedPrint(_ observation: VNFeaturePrintObservation) -> Data? {

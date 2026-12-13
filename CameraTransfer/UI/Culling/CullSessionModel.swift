@@ -61,6 +61,12 @@ final class CullSessionModel {
     var selectedBurstID: CullContentID?
     /// Frames per second of the current run (for the log and the progress line).
     var rate: Double?
+    /// The review's shared zoom: kept while stepping through the frames of a burst and across compare
+    /// panes; reset when another burst is opened.
+    var zoom = CullZoomState()
+    /// Manual merges and splits on top of automatic grouping.
+    var burstEdits = BurstEdits()
+    private(set) var history = CullUndoStack<CullEdit>()
 
     private(set) var source: CullSource?
     @ObservationIgnored private var itemIndex: [CullContentID: Int] = [:]
@@ -70,15 +76,18 @@ final class CullSessionModel {
     @ObservationIgnored private let cache: CullAnalysisCache
     @ObservationIgnored let decisionStore: CullDecisionStore
     @ObservationIgnored let images = CullImageCache()
+    @ObservationIgnored let burstEditStore: CullBurstEditStore
     @ObservationIgnored private var runStarted: Date?
     @ObservationIgnored private var analysedThisRun = 0
 
     init(analyzer: FrameAnalyzing = VisionFrameAnalyzer(),
          cache: CullAnalysisCache = .shared,
-         decisionStore: CullDecisionStore = .shared) {
+         decisionStore: CullDecisionStore = .shared,
+         burstEditStore: CullBurstEditStore = .shared) {
         self.analyzer = analyzer
         self.cache = cache
         self.decisionStore = decisionStore
+        self.burstEditStore = burstEditStore
     }
 
     var hasSession: Bool { source != nil }
@@ -154,6 +163,9 @@ final class CullSessionModel {
         message = nil
         loadedCount = 0
         config = CullPreferences.config()
+        burstEdits = burstEditStore.edits
+        history.clear()
+        zoom = .fit
         appendLog("Opened \(newSource.title) (\(newSource.kind.rawValue))")
         keepAwake(true)
         task = Task { [weak self] in
@@ -185,6 +197,8 @@ final class CullSessionModel {
         bursts = []
         decisions = [:]
         selectedBurstID = nil
+        history.clear()
+        zoom = .fit
         progressDone = 0
         progressTotal = 0
         rate = nil
@@ -281,7 +295,7 @@ final class CullSessionModel {
             guard let pa = analyses[a]?.featurePrint, let pb = analyses[b]?.featurePrint else { return nil }
             return FeaturePrintMath.distance(pa, pb)
         }
-        let grouped = BurstGrouper.group(frames, config: config, distance: distance)
+        let grouped = BurstEditor.apply(BurstGrouper.group(frames, config: config, distance: distance), edits: burstEdits)
         let failed = Set(failures.keys)
         bursts = grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
@@ -308,12 +322,108 @@ final class CullSessionModel {
         setDecisions([id: decision])
     }
 
+    /// Records decisions (undoable).
     func setDecisions(_ changes: [CullContentID: CullDecision]) {
+        guard !changes.isEmpty else { return }
+        var before: [CullContentID: CullDecision] = [:]
+        for id in changes.keys { before[id] = decision(id) }
+        guard before != changes else { return }
+        history.record(.decisions(before: before, after: changes))
+        applyDecisions(changes)
+    }
+
+    private func applyDecisions(_ changes: [CullContentID: CullDecision]) {
         for (id, decision) in changes {
             decisions[id] = decision == .undecided ? nil : decision
             let members = item(id)?.memberIDs ?? [id]
             decisionStore.set(decision, for: members)
         }
+    }
+
+    // MARK: Undo
+
+    var canUndo: Bool { history.canUndo }
+    var canRedo: Bool { history.canRedo }
+
+    func undo() {
+        guard let edit = history.undo() else { return }
+        switch edit {
+        case .decisions(let before, _): applyDecisions(before)
+        case .bursts(let before, _): applyBurstEdits(before)
+        }
+        appendLog("Undo: \(edit.label)")
+    }
+
+    func redo() {
+        guard let edit = history.redo() else { return }
+        switch edit {
+        case .decisions(_, let after): applyDecisions(after)
+        case .bursts(_, let after): applyBurstEdits(after)
+        }
+        appendLog("Redo: \(edit.label)")
+    }
+
+    // MARK: Manual merge / split
+
+    func mergeWithPrevious(_ burst: CullBurstState) {
+        guard let index = bursts.firstIndex(where: { $0.id == burst.id }), index > 0 else { return }
+        changeBurstEdits(BurstEditor.mergeWithPrevious(burst.burst, edits: burstEdits))
+    }
+
+    func mergeWithNext(_ burst: CullBurstState) {
+        guard let index = bursts.firstIndex(where: { $0.id == burst.id }), index + 1 < bursts.count else { return }
+        changeBurstEdits(BurstEditor.mergeWithPrevious(bursts[index + 1].burst, edits: burstEdits))
+    }
+
+    /// Starts a new burst at `frame`.
+    func split(_ burst: CullBurstState, before frame: CullContentID) {
+        changeBurstEdits(BurstEditor.split(before: frame, in: burst.burst, edits: burstEdits))
+    }
+
+    func resetBurstEdits(_ burst: CullBurstState) {
+        changeBurstEdits(BurstEditor.reset(burst.burst, edits: burstEdits))
+    }
+
+    func canMergeWithPrevious(_ burst: CullBurstState) -> Bool {
+        (bursts.firstIndex { $0.id == burst.id } ?? 0) > 0
+    }
+
+    func canMergeWithNext(_ burst: CullBurstState) -> Bool {
+        guard let index = bursts.firstIndex(where: { $0.id == burst.id }) else { return false }
+        return index + 1 < bursts.count
+    }
+
+    private func changeBurstEdits(_ edits: BurstEdits) {
+        guard edits != burstEdits else { return }
+        history.record(.bursts(before: burstEdits, after: edits))
+        applyBurstEdits(edits)
+    }
+
+    private func applyBurstEdits(_ edits: BurstEdits) {
+        let selectedFrame = selectedBurstID
+        burstEdits = edits
+        burstEditStore.save(edits)
+        regroup()
+        if let selectedFrame { selectedBurstID = burst(selectedFrame)?.id ?? bursts.first?.id }
+    }
+
+    // MARK: Explanations and anchors
+
+    /// One or two sentences for keepers, a short reason for the others (see `CullExplainer`).
+    func caption(for id: CullContentID) -> String? {
+        guard let rank = burst(id)?.ranks[id] else { return nil }
+        let items = self.items
+        let index = self.itemIndex
+        return CullExplainer.caption(why: rank.why, suggestion: rank.suggestion, decision: decision(id)) { other in
+            index[other].map { items[$0].name }
+        }
+    }
+
+    /// The frame's eye / head position for head-locked zoom (nil when not reliable).
+    func anchor(for id: CullContentID) -> CGPoint? {
+        let eye = burst(id)?.ranks[id]?.eye
+        guard let point = EyeClassifier.anchor(analyses[id]?.eye, state: eye, config: config) else { return nil }
+        return CGPoint(x: point.x, y: point.y)
     }
 
     /// Keep picks and keep candidates, reject the rest (suggestions only for analysed frames).
@@ -356,12 +466,13 @@ final class CullSessionModel {
 
     // MARK: After actions
 
-    /// Drops deleted shots from the session and forgets their decisions.
-    func removeItems(_ ids: [CullContentID]) {
+    /// Drops deleted (or moved) shots from the session; deleted shots' decisions are forgotten.
+    func removeItems(_ ids: [CullContentID], forgetDecisions: Bool = true) {
         let gone = Set(ids)
         guard !gone.isEmpty else { return }
+        history.clear()
         for id in ids {
-            if let item = item(id) { decisionStore.forget(item.memberIDs) }
+            if forgetDecisions, let item = item(id) { decisionStore.forget(item.memberIDs) }
             decisions[id] = nil
             analyses[id] = nil
             failures[id] = nil
@@ -403,13 +514,16 @@ final class CullSessionModel {
         var low = 0
         var faces = 0
         var aesthetics = 0
+        var eyeSources: [EyeSource: Int] = [:]
         for analysis in analyses.values {
             methods[analysis.subjectMethod, default: 0] += 1
+            if let eye = analysis.eye { eyeSources[eye.source, default: 0] += 1 }
             if analysis.lowConfidence { low += 1 }
             if analysis.faceCount > 0 { faces += 1 }
             if analysis.aesthetics != nil { aesthetics += 1 }
         }
-        appendLog("Subject found by mask: \(methods[.foregroundMask] ?? 0), saliency: \(methods[.saliency] ?? 0), centre fallback: \(methods[.centre] ?? 0); small previews: \(low); with faces: \(faces); aesthetics scored: \(aesthetics)")
+        appendLog("Eye evidence: face \(eyeSources[.face] ?? 0), cat/dog pose \(eyeSources[.animalPose] ?? 0), blob heuristic \(eyeSources[.blob] ?? 0)")
+        appendLog("Subject found by mask: \(methods[.foregroundMask] ?? 0), animal pose: \(methods[.animalPose] ?? 0), saliency: \(methods[.saliency] ?? 0), centre fallback: \(methods[.centre] ?? 0); small previews: \(low); with faces: \(faces); aesthetics scored: \(aesthetics)")
         appendLog("\(bursts.count) bursts (\(bursts.filter { $0.count > 1 }.count) with several frames)")
     }
 }

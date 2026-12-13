@@ -9,6 +9,8 @@ struct CullTuningView: View {
     @AppStorage(SettingsKey.cullStrictness) private var strictness = 0.5
     @AppStorage(SettingsKey.cullKeepersPerBurst) private var keepers = 0
     @AppStorage(SettingsKey.cullGapSensitivity) private var gapSensitivity = 0.5
+    @AppStorage(SettingsKey.cullNoSubjectPenalty) private var noSubjectPenalty = true
+    @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
 
     var body: some View {
         NavigationStack {
@@ -55,10 +57,26 @@ struct CullTuningView: View {
                     Text("Burst grouping")
                 }
                 Section {
+                    Toggle("Penalise frames with no subject found", isOn: $noSubjectPenalty)
+                } header: {
+                    Text("Subject")
+                } footer: {
+                    Text("Sharpness is measured on the subject (Vision's subject mask, a cat or dog pose, or the salient region) and normalised for how much texture it has, so sky or water around the subject does not count. When nothing is found, the centre of the frame is measured instead; with this on, such frames lose points if other frames of the burst show a subject.")
+                }
+                Section {
+                    Toggle("Lock zoom on the eye / head", isOn: $headLock)
+                } header: {
+                    Text("Review")
+                } footer: {
+                    Text("Off: stepping through frames keeps the same zoom and the same part of the image. On: each frame is re-centred on its detected eye or head; frames where that is uncertain keep the same position. An open eye only breaks ties between similar frames; an uncertain eye never changes the ranking.")
+                }
+                Section {
                     Button("Reset to defaults") {
                         strictness = 0.5
                         keepers = 0
                         gapSensitivity = 0.5
+                        noSubjectPenalty = true
+                        headLock = false
                     }
                 }
             }
@@ -72,6 +90,7 @@ struct CullTuningView: View {
             .onChange(of: strictness) { _, _ in model.applyTuning() }
             .onChange(of: keepers) { _, _ in model.applyTuning() }
             .onChange(of: gapSensitivity) { _, _ in model.applyTuning() }
+            .onChange(of: noSubjectPenalty) { _, _ in model.applyTuning() }
         }
     }
 
