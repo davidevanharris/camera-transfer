@@ -25,9 +25,9 @@ final class CameraIdentityTests: XCTestCase {
     func testOrderAndRoutes() {
         XCTAssertEqual(CameraModel.displayOrder, [.olympus, .om5, .ricoh, .djiAction6, .sony])
         XCTAssertEqual(Set(CameraModel.displayOrder), Set(CameraModel.allCases))
-        XCTAssertEqual(CameraModel.wifiCameras, [.olympus, .om5, .ricoh])
+        XCTAssertEqual(CameraModel.wifiCameras, [.olympus, .om5, .ricoh, .djiAction6])
         XCTAssertEqual(CameraModel.om5.route, .olympusWiFi)
-        XCTAssertEqual(CameraModel.djiAction6.route, .cardOrUSB)
+        XCTAssertEqual(CameraModel.djiAction6.route, .djiWiFi)
         XCTAssertEqual(CameraModel.sony.route, .ftpPush)
     }
 
@@ -38,7 +38,8 @@ final class CameraIdentityTests: XCTestCase {
         defaults.set("http://10.0.0.5", forKey: SettingsKey.olympusBaseURL)
         XCTAssertEqual(AppDefaults.baseURL(for: .olympus, defaults: defaults)?.absoluteString, "http://10.0.0.5")
         XCTAssertEqual(AppDefaults.baseURL(for: .om5, defaults: defaults)?.absoluteString, "http://192.168.0.10")
-        XCTAssertNil(AppDefaults.baseURL(for: .djiAction6, defaults: defaults))
+        XCTAssertEqual(AppDefaults.baseURL(for: .djiAction6, defaults: defaults)?.absoluteString, "http://192.168.2.1")
+        XCTAssertNil(AppDefaults.baseURL(for: .sony, defaults: defaults))
         XCTAssertEqual(AppDefaults.baseURLKey(for: .om5), SettingsKey.om5BaseURL)
     }
 

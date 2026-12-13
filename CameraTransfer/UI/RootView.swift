@@ -120,11 +120,15 @@ struct CameraDestination: View {
             if let model = app.browsers[camera] {
                 CameraBrowserView(model: model, cardImport: app.cardImports[camera])
             }
+        case .djiWiFi:
+            if let model = app.browsers[camera] {
+                CameraBrowserView(model: model, cardImport: app.cardImports[camera], djiRemote: app.djiRemote)
+            }
         case .ftpPush:
             SonyFTPView(controller: app.ftpController)
         case .cardOrUSB:
             if let model = app.cardImports[camera] {
-                DJICameraView(model: model)
+                CardOnlyCameraView(model: model)
             }
         }
     }

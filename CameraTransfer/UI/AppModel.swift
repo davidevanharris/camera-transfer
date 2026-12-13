@@ -11,11 +11,14 @@ final class AppModel {
     let libraryModel: LibraryViewModel
     let rawPairingModel: RawPairingViewModel
     let cardImports: [CameraModel: CardImportViewModel]
+    /// DJI's official Bluetooth remote (R SDK); shared so a future Apple Watch target can use it too.
+    let djiRemote: DJIRemoteController
 
     init() {
         ftpController = FTPServerController()
         libraryModel = LibraryViewModel()
         rawPairingModel = RawPairingViewModel()
+        djiRemote = DJIRemoteController.shared
         var browsers: [CameraModel: CameraBrowserViewModel] = [:]
         for camera in CameraModel.wifiCameras {
             browsers[camera] = CameraBrowserViewModel(camera: camera)
@@ -74,7 +77,11 @@ final class AppModel {
 
     func status(for camera: CameraModel) -> String? {
         if let model = browsers[camera] {
-            return CameraStatusText.browser(model, mode: AutoTransferSettings.mode(), importing: cardImports[camera])
+            var text = CameraStatusText.browser(model, mode: AutoTransferSettings.mode(), importing: cardImports[camera])
+            if camera == .djiAction6, djiRemote.phase == .connected {
+                text = [text, "remote connected"].compactMap { $0 }.joined(separator: ", ")
+            }
+            return text
         }
         if camera.route == .ftpPush {
             return CameraStatusText.ftp(ftpController)

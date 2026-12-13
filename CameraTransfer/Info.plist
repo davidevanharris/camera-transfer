@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Camera Transfer connects to your camera over its Wi-Fi network to copy photos, and runs a small FTP server so your Sony camera can send photos to this device.</string>
+	<string>Camera Transfer connects to your camera over its Wi-Fi network to copy photos and videos (for the DJI Osmo Action 6 also a UDP connection for its file list), and runs a small FTP server so your Sony camera can send photos to this device.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Camera Transfer uses Bluetooth only to switch on your Ricoh GR IV's Wi-Fi and to notice when the camera is turned on.</string>
+	<string>Camera Transfer uses Bluetooth to switch on your Ricoh GR IV's Wi-Fi and notice when it is turned on, and to remote-control your DJI Osmo Action 6 and ask it for its Wi-Fi details.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

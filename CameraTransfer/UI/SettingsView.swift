@@ -33,7 +33,7 @@ struct SettingsView: View {
             } header: {
                 Text("Auto-transfer")
             } footer: {
-                Text("Default: both phone and camera above 75%. Battery saver: above 90%. Gonna charge soon: above 25%. A charging phone always passes the phone check. Auto-transfer sends only the full-size JPEG of each new shot (no RAW, no video) and adds it to Photos with add-only access; shots already on the card when you switch auto mode on are never imported. \"Allow when camera battery is unknown\" matters for the OM-3 and OM-5 (and for a Ricoh whose battery cannot be read). With \"Keep a copy\" off, the app's own copy is deleted after it is safely in Photos; if adding to Photos fails, the file is kept. Auto-transfer runs only while the app is open: iOS drops the camera Wi-Fi about a minute after the app leaves the foreground.")
+                Text("Default: both phone and camera above 75%. Battery saver: above 90%. Gonna charge soon: above 25%. A charging phone always passes the phone check. Auto-transfer sends only the full-size JPEG of each new shot (no RAW, no video) and adds it to Photos with add-only access; shots already on the card when you switch auto mode on are never imported. \"Allow when camera battery is unknown\" matters for the OM-3 and OM-5 (and for a Ricoh or DJI whose battery was not reported; the DJI Osmo Action 6 reports it in a status push over its Wi-Fi session). With \"Keep a copy\" off, the app's own copy is deleted after it is safely in Photos; if adding to Photos fails, the file is kept. Auto-transfer runs only while the app is open: iOS drops the camera Wi-Fi about a minute after the app leaves the foreground.")
             }
 
             ForEach(CameraModel.wifiCameras) { camera in
@@ -111,11 +111,11 @@ struct SettingsView: View {
                 privacyRow("folder", "Files",
                            "Transferred files are stored only in this app's own folder (Files > On My iPhone > Camera Transfer). Deleting the app deletes them.")
                 privacyRow("wifi", "Network",
-                           "The app only talks to your camera on the local network (plain HTTP to the camera, or the camera connecting to this phone's FTP server). No internet requests, no analytics, no accounts, no tracking.")
+                           "The app only talks to your camera on the local network (plain HTTP to the camera, a UDP and a short TCP connection to the DJI Osmo Action 6 for its file list, or the camera connecting to this phone's FTP server). No internet requests, no analytics, no accounts, no tracking.")
                 privacyRow("dot.radiowaves.left.and.right", "Bluetooth",
-                           "Used only to wake the Ricoh GR IV's Wi-Fi and to notice when it is switched on. Nothing else is scanned for or stored, apart from the identifier of the camera you pick.")
+                           "Used to wake the Ricoh GR IV's Wi-Fi and notice when it is switched on, and to remote-control the DJI Osmo Action 6 and ask it for its Wi-Fi name and password (the password is never stored or logged in full). Other Bluetooth devices are ignored and their names are not logged. The app stores the identifier of the camera you pick and, for the DJI, a random pairing identifier and remote id made once on this iPhone (iOS does not give apps the phone's own Bluetooth address).")
                 privacyRow("wifi.router", "Joining camera Wi-Fi",
-                           "The app can ask iOS to join the Ricoh's Wi-Fi for you (you confirm each time); the network is forgotten when the app leaves the foreground.")
+                           "The app can ask iOS to join the Ricoh's or the DJI's Wi-Fi for you (you confirm each time); the network is forgotten when the app leaves the foreground.")
                 privacyRow("location.slash", "Location",
                            "Not used.")
             } header: {
@@ -205,6 +205,8 @@ struct BaseURLSection: View {
                 Text("For testing in the Simulator with tools/mock_cameras.py use http://localhost:8001 (Ricoh) and http://localhost:8002 (OM System).")
             case .om5:
                 Text("Assumed to be the same as the OM-3's (unverified on an OM-5).")
+            case .djiAction6:
+                Text("The camera's address on its own Wi-Fi, used for HTTP and the UDP file-list session (experimental).")
             default:
                 EmptyView()
             }

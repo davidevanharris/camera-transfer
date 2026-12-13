@@ -342,21 +342,18 @@ struct CardImportScreen: View {
     }
 }
 
-/// DJI Osmo Action 6: no wireless route yet, so the import flow is the whole screen.
-struct DJICameraView: View {
+/// A camera with no wireless route: the import flow is the whole screen.
+struct CardOnlyCameraView: View {
     let model: CardImportViewModel
 
     var body: some View {
         Form {
             Section {
-                Text("Wireless transfer from the Osmo Action 6 works only through DJI's Mimo app, so it is not supported here yet.")
-                Text("Use the microSD card in a card reader, or connect the camera with a USB-C cable and turn on USB Mode on the camera (swipe down > Settings > USB Mode). Either way it shows up as a drive in the Files picker below.")
-                Text("The camera must have been activated once in the DJI Mimo app; that is a one-time step the camera requires.")
-                    .foregroundStyle(.secondary)
+                Text("This camera has no wireless route in the app. Use its memory card in a card reader, or connect the camera with a USB cable in its USB / mass-storage mode. Either way it shows up as a drive in the Files picker below.")
             }
             .font(.subheadline)
             CardImportSections(model: model)
         }
-        .navigationTitle(CameraModel.djiAction6.displayName)
+        .navigationTitle(model.camera.displayName)
     }
 }
