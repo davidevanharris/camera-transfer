@@ -234,6 +234,26 @@ final class CullDecisionStore: @unchecked Sendable {
         if let snapshot { CullDecisionStore.write(snapshot, to: fileURL) }
     }
 
+    /// Every decision, for an undo of "Forget all decisions".
+    func snapshot() -> [String: CullDecision] {
+        lock.lock()
+        defer { lock.unlock() }
+        return loadLocked()
+    }
+
+    /// Puts back decisions from `snapshot()` (decisions made since are kept unless the snapshot has
+    /// the same shot).
+    func restore(_ snapshot: [String: CullDecision]) {
+        guard !snapshot.isEmpty else { return }
+        lock.lock()
+        var all = loadLocked()
+        all.merge(snapshot) { _, old in old }
+        entries = all
+        generation += 1
+        lock.unlock()
+        flush()
+    }
+
     func clearAll() {
         lock.lock()
         entries = [:]

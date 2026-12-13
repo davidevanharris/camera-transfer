@@ -87,7 +87,7 @@ enum XMPSidecar {
                 body += "    </rdf:Bag>\n   </lr:hierarchicalSubject>\n"
             }
         }
-        var text = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"Multi-Camera Transfer\">\n"
+        var text = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"\(escape(AppIdentity.displayName))\">\n"
         text += " <rdf:RDF xmlns:rdf=\"\(rdfNamespace)\">\n"
         text += "  <rdf:Description rdf:about=\"\"\n" + attributes
         if body.isEmpty {

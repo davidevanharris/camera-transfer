@@ -134,7 +134,7 @@ struct ImportTabView: View {
                         Label(entry.name, systemImage: sourceSymbol(entry))
                             .font(.subheadline.weight(isOn ? .semibold : .regular))
                             .padding(.horizontal, Spacing.m)
-                            .frame(minHeight: 36)
+                            .frame(minHeight: 44)
                             .foregroundStyle(isOn ? Color.white : Color.primary)
                             .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                     }

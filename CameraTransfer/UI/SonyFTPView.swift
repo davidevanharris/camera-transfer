@@ -386,7 +386,7 @@ struct SonyFTPView: View {
         "On the camera: MENU › Network › Transfer/Remote › FTP Transfer Func. › Server Setting (names vary a little by firmware). Pick a server slot and enter the host, port, user and password shown above. On your hotspot, use the Personal Hotspot host.",
         "In the same Server Setting: Passive Mode On, Secure Protocol Off. Directory can stay empty.",
         "Back in FTP Transfer Func.: turn FTP Function on, choose the server slot, then use FTP Transfer to send pictures (JPEG, RAW or RAW+JPEG). Auto FTP Transfer sends each shot as you take it.",
-        "Received files appear in the Library tab and in Files › On My iPhone › Photo Super App › Sony A7CR.",
+        "Received files appear in the Library tab and in \(AppIdentity.filesPath("Sony A7CR")).",
         "For hands-off auto-transfer: turn on the camera's Auto FTP Transfer with file type JPEG only, then choose an auto-transfer setting above."
     ]
 }

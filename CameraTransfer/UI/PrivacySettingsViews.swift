@@ -40,6 +40,7 @@ struct PhotoAccessSettingsSection: View {
                 }
             }
             Toggle("Let Photos download iCloud originals when needed", isOn: $allowICloud)
+            PhotoSafetyLink()
         } header: {
             Text("Library access")
         } footer: {
@@ -128,7 +129,7 @@ struct PrivacyView: View {
                 PrivacyRow(icon: "camera", title: "Camera",
                            detail: "Only to scan the QR code your camera shows, and (as iOS requires) to read from a camera or card reader on USB. Nothing is recorded.")
                 PrivacyRow(icon: "folder", title: "Files",
-                           detail: "Transferred files stay in this app's own folder (Files › On My iPhone › Photo Super App). Deleting the app deletes them.")
+                           detail: "Transferred files stay in this app's own folder (\(AppIdentity.filesPath())). Deleting the app deletes them.")
                 PrivacyRow(icon: "location.slash", title: "Location", detail: "Not used.")
             } header: {
                 Text("What each permission is for")

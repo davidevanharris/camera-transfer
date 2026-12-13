@@ -7,7 +7,7 @@ enum PhotoExportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .accessDenied:
-            return "Adding to Photos is not allowed. You can enable \"Add Photos Only\" for Camera Transfer in Settings > Privacy & Security > Photos."
+            return "This app isn't allowed to add to Photos. To allow it, open \(AppIdentity.settingsPath("Photos")) › \(AppIdentity.displayName) and choose \"Add Photos Only\" or \"Full Access\"."
         }
     }
 }

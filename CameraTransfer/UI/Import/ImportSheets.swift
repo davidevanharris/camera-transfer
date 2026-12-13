@@ -48,7 +48,7 @@ struct ImportConfirmSheet: View {
                         ForEach(RawJPEGHandling.allCases) { Text($0.label).tag($0) }
                     }
                     Toggle("Skip RAWs whose JPEG is already in Photos", isOn: $model.options.skipRAWsWithFieldJPEG)
-                    Toggle("Also add videos downloaded over Wi-Fi (DJI) to Photos", isOn: $model.options.addWiFiVideosToPhotos)
+                    Toggle("Add DJI Videos to Photos", isOn: $model.options.addWiFiVideosToPhotos)
                     if !model.fieldJPEGIDs.isEmpty {
                         Text("\(model.fieldJPEGIDs.count) RAW files belong to JPEGs this app already put in Photos. RAW catch-up (Library tab) can pair them with those JPEGs instead.")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -68,14 +68,14 @@ struct ImportConfirmSheet: View {
                 } footer: {
                     switch model.options.destination {
                     case .photos: Text("Originals are added unchanged. A RAW+JPEG pair becomes one Photos item.")
-                    case .appFolder: Text("Files › On My iPhone › Photo Super App › camera › Imported › date.")
+                    case .appFolder: Text(AppIdentity.filesPath("camera", "Imported", "date") + ".")
                     case .share: Text("The original files are copied and then offered in the share sheet (save to Files or send to another app). Nothing is recorded as imported, and nothing can be deleted from the card.")
                     }
                 }
 
                 if model.options.allowsDelete {
                     Section {
-                        Toggle("Delete from the card after a successful import", isOn: $model.options.deleteAfterImport)
+                        Toggle("Delete from the Card After Import", isOn: $model.options.deleteAfterImport)
                         if model.options.deleteAfterImport {
                             Toggle("Remember for the next card", isOn: $model.options.rememberDelete)
                         }
@@ -287,11 +287,24 @@ struct ImportFilterSheet: View {
     }
 }
 
+extension ImportStatusPanel {
+    var discardTitle: String {
+        "Discard the unfinished import?"
+    }
+
+    var discardMessage: String {
+        let remaining = model.pendingResume?.remaining(includingFailed: false).count ?? 0
+        let name = model.pendingResume?.header.sourceName ?? "the card"
+        return "Resume won't be offered for these \(remaining) items any more. They stay on \(name) and are not imported; you can import them again later. Photos already imported stay in Photos."
+    }
+}
+
 /// Progress, result summary with failures and Retry, delete from card. Always says where the
 /// items go (or went).
 struct ImportStatusPanel: View {
     @Bindable var model: ImporterModel
     @State private var confirmDelete = false
+    @State private var confirmDiscard = false
 
     private var destinationText: String {
         ImportDestinationSummary.current(model.session?.header.options ?? model.options)
@@ -355,15 +368,23 @@ struct ImportStatusPanel: View {
                 HStack {
                     Button("Resume") { model.resume() }
                         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-                    Button("Discard") {
-                        ImportJournal.shared.clear()
-                        model.pendingResume = nil
+                    Button("Discard…") {
+                        confirmDiscard = true
                     }
                     .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
             }
         }
         .dsCard()
+        .confirmationDialog(discardTitle, isPresented: $confirmDiscard, titleVisibility: .visible) {
+            Button("Discard Unfinished Import", role: .destructive) {
+                ImportJournal.shared.clear()
+                model.pendingResume = nil
+            }
+            Button("Keep It", role: .cancel) {}
+        } message: {
+            Text(discardMessage)
+        }
         .alert("Delete from the card?", isPresented: $confirmDelete) {
             Button("Delete \(model.deletableItems.count) files", role: .destructive) { model.deleteFromSource() }
             Button("Cancel", role: .cancel) {}

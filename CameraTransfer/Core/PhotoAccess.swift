@@ -156,7 +156,33 @@ struct PhotoAlbumInfo: Identifiable, Hashable, Sendable {
 }
 
 enum PhotoAlbums {
-    static let defaultTitle = "Multi-Camera Transfer Imports"
+    /// The default album of earlier builds. Kept when it already exists on the device, so imports don't
+    /// start a second album; otherwise the default is named after the app ("Photo Super App Imports").
+    static let legacyDefaultTitle = "Multi-Camera Transfer Imports"
+
+    /// Pure, for tests: the default album title.
+    static func defaultTitle(legacyAlbumExists: Bool, displayName: String) -> String {
+        legacyAlbumExists ? legacyDefaultTitle : "\(displayName) Imports"
+    }
+
+    /// The default album title on this device (looks for the earlier album only with Full library access;
+    /// without it no album is used at all).
+    static var defaultTitle: String {
+        defaultTitle(legacyAlbumExists: legacyAlbumExists(), displayName: AppIdentity.displayName)
+    }
+
+    /// Whether a user album with the earlier default title exists (needs Full library access).
+    static func legacyAlbumExists() -> Bool {
+        guard PhotoAccess.hasFullLibrary() else { return false }
+        var found = false
+        PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil).enumerateObjects { album, _, stop in
+            if album.localizedTitle == legacyDefaultTitle {
+                found = true
+                stop.pointee = true
+            }
+        }
+        return found
+    }
 
     /// Add new items to an album (default on; only effective with Full library access).
     static func isEnabled(_ defaults: UserDefaults = .standard) -> Bool {

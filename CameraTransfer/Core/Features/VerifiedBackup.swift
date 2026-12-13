@@ -206,7 +206,7 @@ struct BackupManifest: Codable, Equatable, Sendable {
     }
 
     var formatVersion = 1
-    var app = "Multi-Camera Transfer"
+    var app = AppIdentity.displayName
     var createdAt: Date
     var updatedAt: Date
     var entries: [Entry]

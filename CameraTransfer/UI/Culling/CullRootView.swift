@@ -196,8 +196,9 @@ struct CullSourceChooserView: View {
                     Button {
                         Task { photosLevel = await CullPhotosAccess.request() }
                     } label: {
-                        Label("Allow access to photos...", systemImage: "lock.open")
+                        Label("Allow Access to Photos\u{2026}", systemImage: "lock.open")
                     }
+                    PhotoSafetyLink()
                 } else {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -404,7 +405,7 @@ struct CullBurstRow: View {
             HStack(spacing: 2) {
                 ForEach(Array(thumbIDs.enumerated()), id: \.offset) { _, id in
                     CullThumbnail(model: model, id: id, size: 52)
-                        .overlay(Rectangle().strokeBorder(CullStyle.color(model.decision(id)), lineWidth: 2))
+                        .overlay(CullDecisionBorder(decision: model.decision(id), lineWidth: 2))
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -451,13 +452,14 @@ struct CullBurstRow: View {
         } else if !burst.isReady {
             Label("Analysing", systemImage: "hourglass").font(.caption).foregroundStyle(.secondary)
         } else if model.needsReview(burst) {
-            Text("Needs review" + (counts.kept + counts.rejected > 0 ? " · \(counts.kept) kept · \(counts.rejected) rejected" : ""))
+            Label("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
+                  systemImage: "circle.dashed")
                 .font(.caption)
                 .foregroundStyle(.orange)
         } else {
-            Text("\(counts.kept) kept · \(counts.rejected) rejected")
+            Label("Reviewed \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected", systemImage: "checkmark.circle")
                 .font(.caption)
-                .foregroundStyle(.green)
+                .foregroundStyle(.secondary)
         }
     }
 }

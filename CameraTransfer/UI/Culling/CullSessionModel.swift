@@ -222,6 +222,12 @@ final class CullSessionModel {
         return (frames, keep, reject, frames - keep - reject)
     }
 
+    /// Every shot on the source by what happened to it, for the import plan and the end of a review.
+    func importPlan() -> CullImportPlan {
+        let shown = Set(visibleBursts.flatMap(\.frameIDs))
+        return CullImportPlan.make(items: items.map(\.id), inScope: scopedIDs, shown: shown, decisions: decisions)
+    }
+
     func needsReview(_ burst: CullBurstState) -> Bool {
         burst.isReady && burst.frameIDs.contains { decision($0) == .undecided && burst.ranks[$0]?.suggestion != .failed }
     }
@@ -825,12 +831,16 @@ final class CullSessionModel {
     }
 
     /// Ratings for applying picks in Photos, per asset (both assets of a separately added RAW + JPEG).
-    func photoMarks() -> [String: CullPhotoMark] {
+    func pickMarks() -> [CullContentID: CullPhotoMark] {
         var scores: [CullContentID: Double] = [:]
         for burst in bursts {
             for (id, rank) in burst.ranks { scores[id] = rank.score }
         }
-        let marks = CullRatingPlanner.marks(bursts: bursts.map(\.frameIDs), scores: scores, decisions: decisions)
+        return CullRatingPlanner.marks(bursts: bursts.map(\.frameIDs), scores: scores, decisions: decisions)
+    }
+
+    func photoMarks() -> [String: CullPhotoMark] {
+        let marks = pickMarks()
         var result: [String: CullPhotoMark] = [:]
         for (id, mark) in marks {
             for asset in item(id)?.allAssetIdentifiers ?? [] { result[asset] = mark }

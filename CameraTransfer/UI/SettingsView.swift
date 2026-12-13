@@ -4,6 +4,7 @@ import UIKit
 /// Pages pushed inside Settings.
 enum SettingsRoute: Hashable {
     case privacy
+    case photoSafety
     case photosAccess
     case rawPairing
     case culling
@@ -16,6 +17,8 @@ enum SettingsRoute: Hashable {
         switch self {
         case .privacy:
             PrivacyView()
+        case .photoSafety:
+            PhotoSafetyView()
         case .photosAccess:
             PhotosAccessPage(importer: app.importer)
         case .rawPairing:
@@ -60,6 +63,9 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, Spacing.xs)
                 }
+                NavigationLink(value: SettingsRoute.photoSafety) {
+                    SettingsLabel(title: "What This App Can Do to Your Photos", symbol: "checkmark.shield.fill", tint: .green)
+                }
             }
 
             Section {
@@ -73,7 +79,9 @@ struct SettingsView: View {
             }
 
             Section {
-                Toggle("After download, also add to Photos", isOn: $exportAfterDownload)
+                Toggle("Save Wi-Fi Downloads to Photos", isOn: Binding(
+                    get: { _ = exportAfterDownload; return WirelessDestination.current().destination == .photos },
+                    set: { WirelessDestination.choose($0 ? .photos : .appOnly); exportAfterDownload = $0 }))
                 NavigationLink(value: SettingsRoute.photosAccess) {
                     LabeledContent {
                         Text(PhotoAccessMode(rawValue: photoMode)?.label ?? "Add only")

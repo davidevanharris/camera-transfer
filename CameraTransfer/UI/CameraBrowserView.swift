@@ -12,6 +12,14 @@ struct CameraBrowserView: View {
     @State private var showInstructions = true
     @State private var showDiagnostics = false
     @State private var showScanner = false
+    /// Where downloads go (Photos by default for new users; an existing user is asked once).
+    @State private var destination = WirelessDestination.current()
+    @State private var askDestination = false
+    @State private var pendingDownload: PendingDownload?
+    @State private var previewID: String?
+    @AppStorage(SettingsKey.importAlbumTitle) private var storedAlbumTitle = ""
+
+    enum PendingDownload { case allNew, selected }
 
     @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
@@ -69,6 +77,94 @@ struct CameraBrowserView: View {
             if case .connected = newValue {
                 withAnimation { showInstructions = false }
             }
+        }
+        .onAppear { destination = WirelessDestination.current() }
+        .confirmationDialog("Where should photos from the camera go?", isPresented: $askDestination, titleVisibility: .visible) {
+            Button("Save to Photos") { answer(.photos) }
+            Button("Keep in This App Only") { answer(.appOnly) }
+            Button("Cancel", role: .cancel) { pendingDownload = nil }
+        } message: {
+            Text("Until now, downloads stayed in this app (\(AppIdentity.filesPath(model.camera.folderName))) and were not added to Photos. You can change this any time on this page.")
+        }
+        .fullScreenCover(item: Binding(get: { previewID.map(PreviewTarget.init) }, set: { previewID = $0?.id })) { target in
+            RemotePhotoPreview(model: model, startID: target.id) { id in
+                previewID = nil
+                model.isSelecting = true
+                if !model.selection.contains(id), let photo = model.photos.first(where: { $0.id == id }) {
+                    model.toggleSelection(photo)
+                }
+            }
+        }
+    }
+
+    private struct PreviewTarget: Identifiable { let id: String }
+
+    // MARK: Destination
+
+    private var albumTitle: String? {
+        _ = storedAlbumTitle
+        return PhotoAlbums.isEnabled() && PhotoAccess.hasFullLibrary() ? PhotoAlbums.chosenTitle() : nil
+    }
+
+    private var destinationText: String {
+        WirelessDestination.line(destination.destination, albumTitle: albumTitle,
+                                 folder: AppIdentity.filesPath(model.camera.folderName))
+    }
+
+    /// The one line that says where downloads go, and the place to change it.
+    private var destinationMenu: some View {
+        Menu {
+            Picker("Downloads go to", selection: Binding(get: { destination.destination }, set: { choose($0) })) {
+                Label("Save to Photos", systemImage: "photo.on.rectangle").tag(WirelessDestination.photos)
+                Label("Keep in This App Only", systemImage: "folder").tag(WirelessDestination.appOnly)
+            }
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: destination.destination == .photos ? "photo.on.rectangle" : "folder")
+                    .accessibilityHidden(true)
+                Text(destinationText)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Destination: \(destinationText)")
+        .accessibilityHint("Choose whether downloads are saved to Photos or kept in this app only.")
+    }
+
+    private func choose(_ value: WirelessDestination) {
+        WirelessDestination.choose(value)
+        destination = WirelessDestination.current()
+    }
+
+    private func answer(_ value: WirelessDestination) {
+        choose(value)
+        let pending = pendingDownload
+        pendingDownload = nil
+        switch pending {
+        case .allNew?: model.downloadAllNew()
+        case .selected?: model.downloadSelected()
+        case nil: break
+        }
+    }
+
+    /// Asks once (existing users) before the first download after this choice was added.
+    private func download(_ kind: PendingDownload) {
+        destination = WirelessDestination.current()
+        if destination.needsAsk {
+            pendingDownload = kind
+            askDestination = true
+            return
+        }
+        switch kind {
+        case .allNew: model.downloadAllNew()
+        case .selected: model.downloadSelected()
         }
     }
 
@@ -247,7 +343,7 @@ struct CameraBrowserView: View {
                             }
                             .font(.subheadline.weight(isOn ? .semibold : .regular).monospacedDigit())
                             .padding(.horizontal, Spacing.m)
-                            .frame(minHeight: 36)
+                            .frame(minHeight: 44)
                             .foregroundStyle(isOn ? Color.white : Color.primary)
                             .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                         }
@@ -311,8 +407,16 @@ struct CameraBrowserView: View {
                                         isSelected: model.selection.contains(photo.id),
                                         isDownloaded: model.downloadedIDs.contains(photo.id))
                         .onTapGesture {
+                            // As in Photos: a tap opens the photo; in Select mode it selects.
+                            if model.isSelecting {
+                                if !model.isDownloading { model.toggleSelection(photo) }
+                            } else {
+                                previewID = photo.id
+                            }
+                        }
+                        .accessibilityAction(named: model.selection.contains(photo.id) ? "Deselect" : "Select") {
                             if !model.isDownloading {
-                                if !model.isSelecting { model.isSelecting = true }
+                                model.isSelecting = true
                                 model.toggleSelection(photo)
                             }
                         }
@@ -355,32 +459,30 @@ struct CameraBrowserView: View {
             .padding(.bottom, Spacing.s)
             .dsReadableWidth()
         } else if model.isConnected && !model.photos.isEmpty {
-            HStack(spacing: Spacing.m) {
-                VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 0) {
+                destinationMenu
+                HStack(spacing: Spacing.m) {
                     Text(model.isSelecting ? "\(model.selection.count) selected" : "\(model.newPhotos.count) new")
                         .font(.subheadline.weight(.semibold))
-                    Text(model.isSelecting ? "Tap photos to choose" : "Not downloaded yet")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .monospacedDigit()
-                Spacer(minLength: Spacing.s)
-                if model.isSelecting {
-                    Button {
-                        model.downloadSelected()
-                    } label: {
-                        Label("Download", systemImage: "arrow.down.circle.fill")
+                        .monospacedDigit()
+                    Spacer(minLength: Spacing.s)
+                    if model.isSelecting {
+                        Button {
+                            download(.selected)
+                        } label: {
+                            Label(downloadTitle(model.selection.count), systemImage: "arrow.down.circle.fill")
+                        }
+                        .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+                        .disabled(model.selection.isEmpty || model.autoTransfer.isRunning)
+                    } else {
+                        Button {
+                            download(.allNew)
+                        } label: {
+                            Label(downloadTitle(model.newPhotos.count), systemImage: "arrow.down.circle.fill")
+                        }
+                        .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+                        .disabled(model.newPhotos.isEmpty || model.autoTransfer.isRunning)
                     }
-                    .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-                    .disabled(model.selection.isEmpty || model.autoTransfer.isRunning)
-                } else {
-                    Button {
-                        model.downloadAllNew()
-                    } label: {
-                        Label("Download", systemImage: "arrow.down.circle.fill")
-                    }
-                    .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-                    .disabled(model.newPhotos.isEmpty || model.autoTransfer.isRunning)
                 }
             }
             .padding(.leading, Spacing.l)
@@ -390,6 +492,85 @@ struct CameraBrowserView: View {
             .padding(.horizontal, Spacing.m)
             .padding(.bottom, Spacing.s)
             .dsReadableWidth()
+        }
+    }
+}
+
+extension CameraBrowserView {
+    /// "Import 18" when the photos go to Photos, "Download 18" when they stay in the app.
+    func downloadTitle(_ count: Int) -> String {
+        let verb = destination.destination == .photos ? "Import" : "Download"
+        return count > 0 ? "\(verb) \(count)" : verb
+    }
+}
+
+/// Full-screen look at a photo on the camera (the camera's own preview image), with swipe between
+/// photos, as in Photos. "Select" starts selecting with this photo.
+struct RemotePhotoPreview: View {
+    let model: CameraBrowserViewModel
+    let startID: String
+    let onSelect: (String) -> Void
+    @State private var currentID: String = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let photos = model.filteredPhotos
+        NavigationStack {
+            TabView(selection: $currentID) {
+                ForEach(photos) { photo in
+                    RemotePreviewPage(photo: photo, loader: model.thumbnails,
+                                      isDownloaded: model.downloadedIDs.contains(photo.id))
+                        .tag(photo.id)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .background(Color.black.ignoresSafeArea())
+            .navigationTitle(photos.first { $0.id == currentID }?.filename ?? "")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Select") { onSelect(currentID) }
+                }
+            }
+        }
+        .onAppear { currentID = startID }
+    }
+}
+
+private struct RemotePreviewPage: View {
+    let photo: RemotePhoto
+    let loader: RemoteThumbnailLoader
+    let isDownloaded: Bool
+    @State private var image: UIImage?
+
+    var body: some View {
+        VStack(spacing: Spacing.s) {
+            Group {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFit()
+                } else {
+                    ProgressView().tint(.white)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 2) {
+                Text(photo.kind.label + (photo.date.map { " \u{00B7} " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""))
+                Text(isDownloaded ? "Downloaded before" : "Not downloaded yet")
+                Text("Preview image from the camera")
+                    .foregroundStyle(Color.white.opacity(0.7))
+            }
+            .font(.footnote)
+            .foregroundStyle(.white)
+            .padding(.bottom, Spacing.m)
+        }
+        .accessibilityElement(children: .combine)
+        .task(id: photo.id) {
+            if image == nil { image = loader.cachedImage(for: photo) }
+            if image == nil { image = await loader.image(for: photo) }
         }
     }
 }

@@ -314,5 +314,5 @@ struct DJIWirelessCard: View {
         "Choose files and tap Download, or turn on auto-transfer. Disconnect takes the camera out of playback; its Wi-Fi turns itself off when idle."
     ]
 
-    static let note = "Built on DJI Mimo's media protocol as documented by the open-source projects osmo-sync and Osmosis. If something fails, share the log from Troubleshooting (••• menu). Videos go to Photos only if \u{201C}Also add videos downloaded over Wi-Fi (DJI) to Photos\u{201D} is on in the import options."
+    static let note = "Built on DJI Mimo's media protocol as documented by the open-source projects osmo-sync and Osmosis. If something fails, share the log from Troubleshooting (••• menu). Videos go to Photos only if \u{201C}Add DJI Videos to Photos\u{201D} is on in the import options."
 }

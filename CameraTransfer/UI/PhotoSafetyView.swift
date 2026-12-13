@@ -1,0 +1,127 @@
+import SwiftUI
+
+/// "What this app can and can't do to your photos": one page, reachable from Settings and from every
+/// place that asks for Photos access. Every line must stay true of the code; the comment above each
+/// line names the code path it rests on. Change the line when the code changes.
+struct PhotoSafetyView: View {
+    var body: some View {
+        List {
+            Section {
+                // Deleting from Photos exists only in CullPhotosSource.delete (PHAssetChangeRequest.deleteAssets)
+                // and RawPairingExecutor.deleteAssets; iOS shows its own confirmation for every deleteAssets.
+                SafetyRow(symbol: "trash.slash",
+                          title: "Delete from your Photos library without iOS asking you",
+                          detail: "iOS asks before anything is deleted, and deleted items stay in Recently Deleted for about 30 days.")
+                // No PHContentEditingOutput anywhere; card files are only moved, deleted or given a sidecar.
+                SafetyRow(symbol: "wand.and.rays.inverse",
+                          title: "Change what's in a picture",
+                          detail: "It never edits, crops or filters a photo, in Photos or on a card.")
+                // NetworkPolicy refuses non-local addresses; OfflineGuaranteeTests scan the code on every build.
+                SafetyRow(symbol: "network.slash",
+                          title: "Use the internet",
+                          detail: "It talks only to your cameras, on their own Wi-Fi or over Bluetooth. iCloud Photos, if you use it, syncs what's in Photos; that's Apple, not this app.")
+            } header: {
+                Text("Never")
+            }
+
+            Section {
+                // CullActionsView .deletePhotos and the burst review's "Delete Whole Burst" confirm first;
+                // iOS then asks again (see above).
+                SafetyRow(symbol: "trash",
+                          title: "Delete photos you rejected from Photos",
+                          detail: "You confirm in the app, then iOS asks again.")
+                // RawPairingView shows the plan; RawPairingExecutor deletes replaced JPEGs through deleteAssets.
+                SafetyRow(symbol: "camera.aperture",
+                          title: "Replace JPEGs with RAW + JPEG (RAW catch-up)",
+                          detail: "You see the plan first, and iOS asks before the old JPEGs are deleted.")
+                // CullActionsView .applyPhotos (albums, Favorites, star ratings); the ♥ button writes isFavorite.
+                SafetyRow(symbol: "heart",
+                          title: "Set or remove Favorites, set star ratings, add to albums",
+                          detail: "When you tap \u{2665} in Cull, or tap Apply after culling. Apply says beforehand how many photos become Favorites.")
+                // CullActionsView .moveRejects and .writeSidecars, each behind a confirmation.
+                SafetyRow(symbol: "folder.badge.minus",
+                          title: "Move rejected files on a card into a \u{201C}\(CullRejectMover.folderName)\u{201D} folder, or write rating files",
+                          detail: "Nothing is deleted, and you can move them back.")
+                // LibraryView confirmation dialog before LibraryStore.delete.
+                SafetyRow(symbol: "internaldrive",
+                          title: "Delete files kept in this app",
+                          detail: "Only files that are in this app, not in Photos.")
+            } header: {
+                Text("Only when you confirm")
+            }
+
+            Section {
+                // SettingsKey.cullAllowCardDelete (off by default) + CullActionsView .deleteFiles confirmation.
+                SafetyRow(symbol: "sdcard",
+                          title: "Delete rejected files from a card",
+                          detail: "Only with \u{201C}Offer to Delete Rejects from Cards\u{201D} on in Settings, and you confirm each time. Deleting from a card can't be undone.")
+                // ImportOptions.deleteAfterImport (off by default) + ImportStatusPanel confirmation.
+                SafetyRow(symbol: "sdcard",
+                          title: "Delete imported files from a card",
+                          detail: "Only with \u{201C}Delete from the Card After Import\u{201D} on, only files whose import was checked, and you confirm.")
+                // AutoTransferCoordinator.transfer: exports, then deletes the app's own copy unless "Keep a copy".
+                SafetyRow(symbol: "bolt.horizontal",
+                          title: "Add new shots to Photos automatically",
+                          detail: "Auto-transfer adds each new shot to Photos and then removes this app's own copy, unless you keep a copy.")
+                // PhotoAccessMode.fullLibrary, and culling photos in Photos (read-write access).
+                SafetyRow(symbol: "photo.on.rectangle.angled",
+                          title: "Read your photo library",
+                          detail: "Only with Full library access, or when you cull, pick the best of a day or use RAW catch-up with photos in Photos. It reads on this device only.")
+            } header: {
+                Text("Only if you turned it on")
+            } footer: {
+                Text("With the standard \u{201C}Add Photos Only\u{201D} access, iOS lets this app add photos but not see or change any.")
+            }
+        }
+        .navigationTitle("Your Photos")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct SafetyRow: View {
+    let symbol: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+            Image(systemName: symbol)
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body)
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A link to the safety page, for every place that asks for Photos access. Works in any container:
+/// it opens the page in a sheet.
+struct PhotoSafetyLink: View {
+    var title = "What This App Can Do to Your Photos"
+    @State private var show = false
+
+    var body: some View {
+        Button {
+            show = true
+        } label: {
+            Label(title, systemImage: "checkmark.shield")
+                .frame(minHeight: HitTarget.minimum)
+        }
+        .sheet(isPresented: $show) {
+            NavigationStack {
+                PhotoSafetyView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { show = false }
+                        }
+                    }
+            }
+        }
+    }
+}

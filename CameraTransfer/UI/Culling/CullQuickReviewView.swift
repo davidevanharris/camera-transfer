@@ -133,8 +133,14 @@ struct CullQuickReviewView: View {
                                   model.zoom.scale = scale
                                   model.zoom.centre = centre
                               })
-                .accessibilityLabel(model.item(id)?.name ?? "Photo")
-                .accessibilityHint("Swipe up to keep, down to reject, left or right for other frames.")
+                .accessibilityLabel(frameAccessibilityLabel(id))
+                .accessibilityHint("Actions available: Keep, Reject, Favorite, next and previous frame.")
+                .accessibilityAction(named: "Keep") { decideCurrent(.keep, burst: burst) }
+                .accessibilityAction(named: "Reject") { decideCurrent(.reject, burst: burst) }
+                .accessibilityAction(named: model.isFavorite(id) ? "Remove Favorite" : "Favorite") { toggleFavorite(id) }
+                .accessibilityAction(named: "Next frame") { step(1, burst: burst) }
+                .accessibilityAction(named: "Previous frame") { step(-1, burst: burst) }
+                .accessibilityAction(named: "Undo") { undo() }
             if image == nil {
                 ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -152,8 +158,7 @@ struct CullQuickReviewView: View {
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .environment(\.colorScheme, .dark)
+                        .overPhotoBackground(Capsule())
                         .foregroundStyle(.white)
                 }
                 Spacer()
@@ -174,13 +179,13 @@ struct CullQuickReviewView: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 44)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
                     .padding(10)
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .motionAwareTransition()
             }
         }
-        .overlay(Rectangle().strokeBorder(CullStyle.color(model.decision(id)), lineWidth: 4).allowsHitTesting(false))
+        .overlay(CullDecisionBorder(decision: model.decision(id)))
         .clipped()
         .frame(maxHeight: .infinity)
     }
@@ -195,7 +200,7 @@ struct CullQuickReviewView: View {
                             .overlay(alignment: .topTrailing) {
                                 let mark = CullFrameMark.of(suggestion: burst.ranks[id]?.suggestion, decision: decision)
                                 if let symbol = mark.symbol {
-                                    Image(systemName: symbol).font(.system(size: 10, weight: .bold))
+                                    Image(systemName: symbol).font(.caption2.weight(.bold))
                                         .foregroundStyle(CullStyle.tint(mark))
                                         .padding(2)
                                         .background(.black.opacity(0.5), in: Circle())
@@ -330,13 +335,28 @@ struct CullQuickReviewView: View {
                     Text("No bursts to review.").foregroundStyle(.secondary)
                 }
             } else {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(.green)
-                let totals = model.visibleTotals
-                Text("\(totals.keep) kept · \(totals.reject) rejected · \(totals.undecided) undecided")
+                // Counts every photo of the chosen cameras, including single photos the review hides, so
+                // this never says "0 not reviewed" while photos without a decision exist.
+                let plan = model.importPlan()
+                Image(systemName: plan.notReviewed.isEmpty ? "checkmark.circle.fill" : "circle.dashed")
+                    .font(.largeTitle)
+                    .imageScale(.large)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(plan.notReviewed.isEmpty ? "Every burst is reviewed" : "End of the bursts")
+                    .font(.title3.weight(.semibold))
+                Text("\(plan.kept.count) kept \u{00B7} \(plan.rejected.count) rejected \u{00B7} \(plan.notReviewed.count) not reviewed")
                     .font(.headline)
-                Button("Review again from the start") {
+                    .monospacedDigit()
+                if !plan.hiddenSingles.isEmpty {
+                    Text("\(plan.hiddenSingles.count) single \(plan.hiddenSingles.count == 1 ? "photo isn't" : "photos aren't") shown in the review and \(plan.hiddenSingles.count == 1 ? "has" : "have") no decision.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Button("Review Again from the Start") {
                     model.selectedBurstID = model.visibleBursts.first?.id
                 }
+                .frame(minHeight: 44)
             }
             if let finishTitle, let finishAction {
                 Button(action: finishAction) {
@@ -455,6 +475,25 @@ struct CullQuickReviewView: View {
         if let index = burst.frameIDs.firstIndex(of: id) {
             current = burst.frameIDs[(index + 1)...].first { model.decision($0) == .undecided } ?? undecided.first
         }
+    }
+
+    private func frameAccessibilityLabel(_ id: CullContentID) -> String {
+        var parts = [model.item(id)?.name ?? "Photo"]
+        switch model.decision(id) {
+        case .keep: parts.append("Kept")
+        case .reject: parts.append("Rejected")
+        case .undecided:
+            if let suggestion = burst?.ranks[id]?.suggestion { parts.append("Suggested: \(suggestion.label)") }
+        }
+        if model.isFavorite(id) { parts.append("Favorite") }
+        return parts.joined(separator: ", ")
+    }
+
+    private func toggleFavorite(_ id: CullContentID) {
+        let on = !model.isFavorite(id)
+        model.toggleFavorite(id)
+        CullHeartFeedback.tapped(on: on)
+        showToast(on ? "Favorite: \(model.item(id)?.name ?? "")" : "Removed Favorite")
     }
 
     private func undo() {

@@ -304,6 +304,7 @@ struct RawPairingSettingsSection: View {
                 } message: {
                     Text("iOS will now ask about access to your photos. Either works: \"Limit Access...\" with no photos selected lets this app see only the photos it added itself; Full Access also enables albums and \"already in Photos\" detection (Settings > Photos library access). Everything stays on this device.")
                 }
+            PhotoSafetyLink()
             Toggle("Also import RAWs that have no field JPEG", isOn: $importUnmatched)
             if #available(iOS 27, *) {
                 Toggle("Don't replace a photo if its caption, keywords or rating can't be carried over", isOn: $requireMetadata)
@@ -548,7 +549,7 @@ struct RawPairingView: View {
         }
         let stored = plan.count(of: .storeInApp) + plan.count(of: .skipEdited)
         if stored > 0 {
-            parts.append("\(stored) RAW\(stored == 1 ? "" : "s") will be copied to Files > Photo Super App > RAW Originals.")
+            parts.append("\(stored) RAW\(stored == 1 ? "" : "s") will be copied to \(AppIdentity.filesPath("RAW Originals")).")
         }
         if plan.actionableCount == 0 {
             parts.append("Nothing to do.")

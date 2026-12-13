@@ -14,15 +14,14 @@ struct CullFormatBadge: View {
     var body: some View {
         if let badge = format.badge {
             Text(badge)
-                .font(.system(size: compact ? 9 : 11, weight: .heavy, design: .rounded))
+                .font((compact ? Font.caption2 : Font.caption).weight(.heavy))
                 .monospacedDigit()
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, compact ? 4 : 6)
                 .padding(.vertical, compact ? 1 : 2)
-                .background(.ultraThinMaterial, in: Capsule())
+                .overPhotoBackground(Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.5))
-                .environment(\.colorScheme, .dark)
                 .foregroundStyle(.white)
                 .accessibilityLabel(format.accessibilityLabel)
                 .accessibilityAddTraits(.isStaticText)
@@ -68,7 +67,7 @@ struct CullCameraChips: View {
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
-            .frame(minHeight: 36)
+            .frame(minHeight: 44)
             .background(selected ? Color.accentColor : Color(uiColor: .tertiarySystemFill), in: Capsule())
             .foregroundStyle(selected ? Color.white : Color.primary)
         }
@@ -81,12 +80,14 @@ struct CullCameraChips: View {
 /// Shown once for a source that mixes cameras, before any analysis: choose the cameras, then start.
 struct CullCameraChooserCard: View {
     let model: CullSessionModel
+    /// What happens to the other cameras' photos where it matters (cull and import).
+    var leftOutNote: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("\(model.sourceTitle) has photos from \(model.cameraCounts.count) cameras", systemImage: "camera.on.rectangle")
                 .font(.headline)
-            Text("Choose the cameras to cull. Only their photos are analysed; the others are left alone. The choice is remembered for this source.")
+            Text("Choose the cameras to cull. Only their photos are analysed. " + (leftOutNote ?? "Photos from other cameras aren't changed.") + " The choice is remembered for this card or folder.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             CullCameraChips(model: model)

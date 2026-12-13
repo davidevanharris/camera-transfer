@@ -177,6 +177,16 @@ struct BurstReviewView: View {
                               onSwipe: { handleSwipe($0, burst: burst) },
                               onDoubleTap: { point in doubleTap(at: point, on: id) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) })
+                .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
+                .accessibilityHint("Actions available: Keep, Reject, Favorite.")
+                .accessibilityAction(named: "Keep") { decide(.keep, id: id, burst: burst, advance: false) }
+                .accessibilityAction(named: "Reject") { decide(.reject, id: id, burst: burst, advance: false) }
+                .accessibilityAction(named: model.isFavorite(id) ? "Remove Favorite" : "Favorite") {
+                    let on = !model.isFavorite(id)
+                    model.toggleFavorite(id)
+                    CullHeartFeedback.tapped(on: on)
+                }
+                .accessibilityAction(named: "Clear decision") { decide(.undecided, id: id, burst: burst, advance: false) }
             if image == nil {
                 ProgressView().tint(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -208,11 +218,7 @@ struct BurstReviewView: View {
                 .allowsHitTesting(false)
             }
         }
-        .overlay(
-            Rectangle()
-                .strokeBorder(CullStyle.color(model.decision(id)), lineWidth: 4)
-                .allowsHitTesting(false)
-        )
+        .overlay(CullDecisionBorder(decision: model.decision(id)))
         .clipped()
         .contextMenu {
             if id != current {
@@ -226,6 +232,21 @@ struct BurstReviewView: View {
             blurButton(id)
             findInPhotosButtons(id)
         }
+    }
+
+    private func paneAccessibilityLabel(_ id: CullContentID, burst: CullBurstState, label: String?) -> String {
+        var parts: [String] = []
+        if let label { parts.append(label) }
+        parts.append(model.item(id)?.name ?? "Photo")
+        switch model.decision(id) {
+        case .keep: parts.append("Kept")
+        case .reject: parts.append("Rejected")
+        case .undecided:
+            if let suggestion = burst.ranks[id]?.suggestion { parts.append("Suggested: \(suggestion.label)") }
+        }
+        if model.isFavorite(id) { parts.append("Favorite") }
+        if showWhy, let caption = model.caption(for: id) { parts.append(caption) }
+        return parts.joined(separator: ", ")
     }
 
     /// "Blur is intentional": keeps the frame; blur no longer counts against it.
@@ -475,10 +496,13 @@ struct BurstReviewView: View {
                         .padding(2)
                 }
             }
-            .overlay(
-                Rectangle().strokeBorder(id == current ? Color.accentColor : CullStyle.color(decision),
-                                         lineWidth: id == current ? 3 : 2)
-            )
+            .overlay {
+                if id == current {
+                    Rectangle().strokeBorder(Color.accentColor, lineWidth: 3)
+                } else {
+                    CullDecisionBorder(decision: decision, lineWidth: 2)
+                }
+            }
             .opacity(decision == .reject ? 0.55 : 1)
             .accessibilityLabel("\(model.item(id)?.name ?? ""), \(model.item(id)?.format.accessibilityLabel ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
     }

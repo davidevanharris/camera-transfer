@@ -12,7 +12,7 @@ enum ImportDestinationSummary {
             if keepCopy { text += ", plus a copy in Files" }
             return text
         case .appFolder:
-            return "Files › Photo Super App, a folder per camera"
+            return AppIdentity.filesPath() + ", a folder per camera"
         case .share:
             return "The share sheet (you choose where)"
         }
@@ -114,6 +114,7 @@ struct AlbumChoiceRows: View {
                     Label("Use Full library (offline) for imports", systemImage: "rectangle.stack.badge.plus")
                 }
                 .disabled(working)
+                PhotoSafetyLink()
                 Text("iOS already gives this app Full Access to Photos. Using it here lets imports go into an album and spots photos already in your library. Nothing leaves this device.")
                     .font(.footnote).foregroundStyle(.secondary)
             case .needsPermission:
@@ -124,6 +125,7 @@ struct AlbumChoiceRows: View {
                     Label("Choose an album… (needs Full library access)", systemImage: "rectangle.stack.badge.plus")
                 }
                 .disabled(working)
+                PhotoSafetyLink()
             case .limitedByIOS, .deniedByIOS:
                 LabeledContent("Album", value: "None")
                 Text(availability == .limitedByIOS

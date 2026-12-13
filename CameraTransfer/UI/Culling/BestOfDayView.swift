@@ -146,10 +146,12 @@ struct BestOfDaySetupView: View {
                 Text("To find the best photos already in Apple Photos the app needs to see them (Limited or Full access). It stays offline either way.")
                     .font(.footnote)
                 if level == .notDetermined {
-                    Button("Allow access to photos...") {
+                    Button("Allow Access to Photos\u{2026}") {
                         Task { level = await CullPhotosAccess.request() }
                     }
+                    .frame(minHeight: 44)
                 }
+                PhotoSafetyLink()
             }
         }
     }
@@ -340,6 +342,7 @@ struct BestOfDayCard: View {
 
     @State private var image: UIImage?
     @State private var offset: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let session = model.session
@@ -387,13 +390,17 @@ struct BestOfDayCard: View {
                 }
                 .onEnded { value in
                     if abs(value.translation.width) > 120 && abs(value.translation.width) > abs(value.translation.height) * 1.5 {
-                        withAnimation(.easeOut(duration: 0.2)) { offset = value.translation.width > 0 ? 600 : -600 }
-                        Task { @MainActor in
-                            try? await Task.sleep(nanoseconds: 200_000_000)
+                        if reduceMotion {
                             model.dismiss(suggestion.id)
+                        } else {
+                            withAnimation(.easeOut(duration: 0.2)) { offset = value.translation.width > 0 ? 600 : -600 }
+                            Task { @MainActor in
+                                try? await Task.sleep(nanoseconds: 200_000_000)
+                                model.dismiss(suggestion.id)
+                            }
                         }
                     } else {
-                        withAnimation { offset = 0 }
+                        withAnimation(reduceMotion ? nil : .default) { offset = 0 }
                     }
                 }
         )

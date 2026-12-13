@@ -555,7 +555,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
         let camera = self.camera
         let store = self.store
-        let exportAfterDownload = UserDefaults.standard.bool(forKey: SettingsKey.exportAfterDownload)
+        let exportAfterDownload = WirelessDestination.current().destination == .photos
+        let albumTitle: String? = PhotoAlbums.isEnabled() && PhotoAccess.hasFullLibrary() ? PhotoAlbums.chosenTitle() : nil
+        let folderPath = AppIdentity.filesPath(camera.folderName)
         // DJI videos follow the importer's video options (off by default; see ImportOptions).
         let exportVideos = camera == .djiAction6 ? ImportOptions.load().addsWiFiVideosToPhotos : true
 
@@ -591,27 +593,36 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 self.currentFileProgress = 0
             }
 
-            var message = wasCancelled
-                ? "Cancelled after \(saved.count) of \(items.count) files."
-                : "Saved \(saved.count) of \(items.count) files to \(camera.folderName) in the Files app."
-
             var toExport = saved
+            var notAdded = 0
+            var videoNote = ""
             if !exportVideos {
                 let videos = saved.filter { FileKind.classify(filename: $0.lastPathComponent) == .video }
                 toExport = saved.filter { FileKind.classify(filename: $0.lastPathComponent) != .video }
                 if exportAfterDownload && !videos.isEmpty {
-                    message += " \(videos.count) video\(videos.count == 1 ? " was" : "s were") not added to Photos (turn on \"Also add videos downloaded over Wi-Fi (DJI) to Photos\" in the Import tab's import options)."
+                    notAdded += videos.count
+                    videoNote = " Videos from this camera are added to Photos only if \u{201C}Add DJI Videos to Photos\u{201D} is on in the import options."
                 }
             }
-            if exportAfterDownload && !toExport.isEmpty {
-                do {
-                    let result = try await PhotoExporter.export(toExport, camera: camera)
-                    message += " Added \(result.added) to Photos."
-                    self.downloadErrors.append(contentsOf: result.failures)
-                } catch {
-                    message += " " + CameraError.userMessage(for: error, baseURL: nil)
+            var added: Int? = nil
+            var exportError = ""
+            if exportAfterDownload {
+                added = 0
+                if !toExport.isEmpty {
+                    do {
+                        let result = try await PhotoExporter.export(toExport, camera: camera)
+                        added = result.added
+                        notAdded += result.failures.count
+                        self.downloadErrors.append(contentsOf: result.failures)
+                    } catch {
+                        notAdded += toExport.count
+                        exportError = " " + CameraError.userMessage(for: error, baseURL: nil)
+                    }
                 }
             }
+            let message = WirelessDestination.resultLine(saved: saved.count, requested: items.count, cancelled: wasCancelled,
+                                                         addedToPhotos: added, notAdded: notAdded,
+                                                         albumTitle: albumTitle, folder: folderPath) + videoNote + exportError
 
             self.statusMessage = message
             self.isDownloading = false

@@ -14,25 +14,39 @@ extension View {
             .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 
-    /// Floating bar background: Liquid Glass on iOS 26 and later, a material before.
-    @ViewBuilder
+    /// Floating bar background: Liquid Glass on iOS 26 and later, a material before, and a solid
+    /// surface with Reduce Transparency or Increase Contrast.
     func dsFloatingBar(cornerRadius: CGFloat = 26) -> some View {
-        if #available(iOS 26.0, *) {
-            // A light backdrop under the glass keeps text legible over bright, colourful photos.
-            self
-                .background(Color(uiColor: .systemBackground).opacity(0.55),
-                            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        } else {
-            self
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
-        }
+        modifier(FloatingBarBackground(cornerRadius: cornerRadius))
     }
 
     /// Centres content in a readable column on wide screens (iPad).
     func dsReadableWidth() -> some View {
         frame(maxWidth: Spacing.readableWidth).frame(maxWidth: .infinity)
+    }
+}
+
+struct FloatingBarBackground: ViewModifier {
+    let cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if reduceTransparency || contrast == .increased {
+            content
+                .background(Color(uiColor: .secondarySystemBackground), in: shape)
+                .overlay(shape.strokeBorder(Color(uiColor: .separator), lineWidth: 1))
+        } else if #available(iOS 26.0, *) {
+            // A light backdrop under the glass keeps text legible over bright, colourful photos.
+            content
+                .background(Color(uiColor: .systemBackground).opacity(0.55), in: shape)
+                .glassEffect(.regular, in: shape)
+        } else {
+            content
+                .background(.regularMaterial, in: shape)
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        }
     }
 }
 

@@ -104,7 +104,7 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
                                                            subitems: [item])
             let section = NSCollectionLayoutSection(group: group)
             if showHeaders {
-                let header = NSCollectionLayoutBoundarySupplementaryItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(40)),
+                let header = NSCollectionLayoutBoundarySupplementaryItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(44)),
                                                                          elementKind: UICollectionView.elementKindSectionHeader,
                                                                          alignment: .top)
                 header.pinToVisibleBounds = true
@@ -293,7 +293,8 @@ final class ImportGridCell: UICollectionViewCell {
         imageView.clipsToBounds = true
         dim.backgroundColor = UIColor.black.withAlphaComponent(0.35)
         badge.font = UIFont.preferredFont(forTextStyle: .caption2).withBold()
-        badge.adjustsFontForContentSizeCategory = false
+        badge.adjustsFontForContentSizeCategory = true
+        badge.maximumContentSizeCategory = .accessibilityMedium
         badge.textColor = .white
         badge.backgroundColor = UIColor.black.withAlphaComponent(0.55)
         badge.layer.cornerRadius = 3

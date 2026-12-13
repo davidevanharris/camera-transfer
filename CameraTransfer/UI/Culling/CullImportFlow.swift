@@ -33,12 +33,16 @@ final class CullImportRun {
     @ObservationIgnored private var lateRejects = CullLateRejectSync()
     @ObservationIgnored let cancelFlag = CullCancelFlag()
 
-    init(mode: CullImportMode, root: URL, title: String, items: [CullItem], session: CullSessionModel) {
+    /// Cull during import: photos of cameras the person excludes while the import runs are left out.
+    @ObservationIgnored private let respectsScope: Bool
+
+    init(mode: CullImportMode, root: URL, title: String, items: [CullItem], session: CullSessionModel, respectsScope: Bool = true) {
         self.mode = mode
         self.root = root
         self.title = title
         self.items = items
         self.session = session
+        self.respectsScope = respectsScope
     }
 
     func stop() {
@@ -60,11 +64,12 @@ final class CullImportRun {
         let importer = CullEngineImporter(source: source)
         let mode = self.mode
         let currentSession = self.session
+        let respectsScope = self.respectsScope
         let feed = CullDecisionsFeed(mode: mode, items: items) { [weak currentSession] id in
             let session = currentSession
             guard let session else { return nil }
             // During import, photos of cameras the user has since excluded are left out too.
-            if mode == .allButRejects && !session.isInScope(id) { return .reject }
+            if mode == .allButRejects && respectsScope && !session.isInScope(id) { return .reject }
             return session.decision(id)
         }
         self.feed = feed
@@ -128,6 +133,12 @@ final class CullImportFlowModel {
     private(set) var run: CullImportRun?
     private(set) var result: CullImportProgress?
     var message: String?
+    /// Cull before import: the plan sheet (what is imported, what stays on the card).
+    var showPlan = false
+    var choice: CullImportChoice = .allButRejects
+    var includeOtherCameras = false
+    /// After an import: what was imported and what stays on the card.
+    private(set) var report: CullImportReport?
 
     @ObservationIgnored private var waitTask: Task<Void, Never>?
 
@@ -138,6 +149,11 @@ final class CullImportFlowModel {
         CullActionPlanner.keepers(session.scopedItems, decisions: session.decisions)
     }
 
+    var plan: CullImportPlan { session.importPlan() }
+
+    /// How many photos the plan sheet's current choice imports.
+    var plannedCount: Int { plan.toImport(choice, includeOtherCameras: includeOtherCameras).count }
+
     var isImporting: Bool { run?.isRunning == true }
 
     func open(folder url: URL, mode: CullImportMode) {
@@ -145,6 +161,9 @@ final class CullImportFlowModel {
         folder = url
         self.mode = mode
         result = nil
+        report = nil
+        choice = .allButRejects
+        includeOtherCameras = false
         session.start(FileCullSource(folder: url))
         if mode == .allButRejects {
             waitTask = Task { [weak self] in await self?.startWhenScanned() }
@@ -160,24 +179,58 @@ final class CullImportFlowModel {
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
         guard !Task.isCancelled else { return }
-        await startImport(items: session.scopedItems)
+        await startImport(items: session.scopedItems, respectsScope: true)
     }
 
-    /// Cull before import: import the keepers now.
-    func importKeepers() {
-        let list = keepers
-        guard !list.isEmpty, !isImporting else { return }
-        Task { await startImport(items: list) }
+    /// Cull before import: import what the plan sheet says (by default everything except rejects).
+    func importPlanned() {
+        guard !isImporting else { return }
+        showPlan = false
+        let plan = self.plan
+        let ids = plan.toImport(choice, includeOtherCameras: includeOtherCameras)
+        let list = ids.compactMap { session.item($0) }
+        let choice = self.choice
+        let include = includeOtherCameras
+        Task { [self] in
+            await startImport(items: list, respectsScope: false)
+            var left = plan.leftOnCard(choice, includeOtherCameras: include)
+            left.rejected += result?.skippedByCull ?? 0
+            finishReport(left: left)
+        }
     }
 
-    private func startImport(items: [CullItem]) async {
+    private func startImport(items: [CullItem], respectsScope: Bool) async {
         guard let folder, let source = session.source as? FileCullSource, !items.isEmpty else {
             if items.isEmpty { message = "There is nothing to import." }
             return
         }
-        let run = CullImportRun(mode: mode, root: source.root, title: folder.lastPathComponent, items: items, session: session)
+        // Mode .allButRejects: the list is already the plan; a photo rejected while it waits is still left out.
+        let run = CullImportRun(mode: .allButRejects, root: source.root, title: folder.lastPathComponent,
+                                items: items, session: session, respectsScope: respectsScope)
         self.run = run
+        report = nil
+        let started = Set(items.map(\.id))
         result = await run.start()
+        if mode == .allButRejects {
+            // Cull during import: cameras left out were never imported; rejected ones were skipped.
+            var left = CullNotImported()
+            left.otherCameras = session.items.filter { !started.contains($0.id) }.count
+            left.rejected = result?.skippedByCull ?? 0
+            finishReport(left: left)
+        }
+    }
+
+    private func finishReport(left planned: CullNotImported) {
+        guard let result, let run else { return }
+        var left = planned
+        left.failed = result.failed.count
+        left.skippedForSpace = result.skippedForSpace
+        if result.cancelled { left.notReached = max(0, result.total - result.done) }
+        let words = CullImportWording.afterImport(imported: result.imported,
+                                                 alreadyInPhotos: run.alreadyInPhotos + result.alreadyImported,
+                                                 left: left, cancelled: result.cancelled)
+        report = words
+        session.appendLog("Import report: \(words.headline) \(words.detail) \(words.cardNote)")
     }
 
     func stopImport() {
@@ -192,6 +245,7 @@ final class CullImportFlowModel {
         folder = nil
         run = nil
         result = nil
+        report = nil
     }
 }
 
@@ -242,11 +296,11 @@ struct CullImportEntryView: View {
             Section {
                 modeCard(.keepersOnly,
                          title: "Cull before import",
-                         detail: "Scan the card, review its bursts, then import only the keepers. RAW and JPEG stay together.",
+                         detail: "Review the card's bursts first, then import. Before importing you see what will be imported and what stays on the card.",
                          symbol: "checkmark.rectangle.stack")
                 modeCard(.allButRejects,
                          title: "Cull during import",
-                         detail: "The import starts now. Review while it runs: photos you reject before they are copied are left out. Photos rejected later go to the \"\(CullPhotosLibrary.rejectsAlbumTitle)\" album; nothing is deleted.",
+                         detail: "The import starts now. Review while it runs: photos you reject before they are copied aren't imported. Photos you reject later go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. Photos from cameras you leave out aren't imported.",
                          symbol: "arrow.down.circle.dotted")
             } header: {
                 Text("How")
@@ -263,13 +317,13 @@ struct CullImportEntryView: View {
                 Button {
                     picking = true
                 } label: {
-                    Label("Choose card or folder...", systemImage: "folder")
+                    Label("Choose a Card or Folder…", systemImage: "folder")
                         .frame(minHeight: 44)
                 }
             } header: {
                 Text("From")
             } footer: {
-                Text("Photos go to Apple Photos through the app's importer, with your import album, and photos imported before are skipped. Nothing is deleted from the card.")
+                Text("Photos go to Apple Photos, into your import album if you use one. Photos imported before are skipped. Nothing is deleted from the card.")
             }
             if let message = flow.message ?? flow.session.message {
                 Section { Text(message).font(.footnote) }
@@ -315,7 +369,7 @@ struct CullImportEntryView: View {
 /// Review plus import status. One column on narrow screens (iPhone portrait), two panes (burst list and
 /// review) when there is room, decided by the available width.
 struct CullImportFlowView: View {
-    let flow: CullImportFlowModel
+    @Bindable var flow: CullImportFlowModel
     let onClose: () -> Void
     @State private var confirmClose = false
 
@@ -331,7 +385,9 @@ struct CullImportFlowView: View {
                     .background(Color(uiColor: .secondarySystemBackground))
                 if session.phase == .choosingCameras {
                     ScrollView {
-                        CullCameraChooserCard(model: session).padding()
+                        CullCameraChooserCard(model: session,
+                                              leftOutNote: "Photos from cameras you leave out aren't culled and aren't imported unless you include them before importing.")
+                            .padding()
                     }
                 } else if wide {
                     HStack(spacing: 0) {
@@ -355,21 +411,25 @@ struct CullImportFlowView: View {
             }
         }
         .confirmationDialog("Stop the import and close?", isPresented: $confirmClose, titleVisibility: .visible) {
-            Button("Stop and close", role: .destructive) { onClose() }
+            Button("Stop and Close", role: .destructive) { onClose() }
         } message: {
-            Text("Photos imported so far stay in Photos. Your decisions are saved.")
+            Text("Photos imported so far stay in Photos. Your decisions are saved. Photos not imported yet stay on the card.")
+        }
+        .sheet(isPresented: $flow.showPlan) {
+            CullImportPlanSheet(flow: flow)
         }
     }
 
     private var review: some View {
         CullQuickReviewView(model: session,
                             finishTitle: finishTitle,
-                            finishAction: finishTitle == nil ? nil : { flow.importKeepers() })
+                            finishAction: finishTitle == nil ? nil : { flow.showPlan = true })
     }
 
+    /// "Import 97 Photos…" (the plan sheet opens first).
     private var finishTitle: String? {
-        guard flow.mode == .keepersOnly, flow.run == nil, !flow.keepers.isEmpty else { return nil }
-        return "Import \(flow.keepers.count) keepers"
+        guard flow.mode == .keepersOnly, flow.run == nil, flow.plan.total > 0 else { return nil }
+        return CullImportWording.importButton(count: flow.plannedCount) + "\u{2026}"
     }
 
     @ViewBuilder
@@ -379,16 +439,16 @@ struct CullImportFlowView: View {
             case .loading:
                 HStack {
                     ProgressView()
-                    Text("Reading \(session.sourceTitle)... \(session.loadedCount) files").font(.footnote)
+                    Text("Reading \(session.sourceTitle)\u{2026} \(session.loadedCount) files").font(.footnote)
                 }
             case .choosingCameras:
-                Text(flow.mode == .allButRejects ? "Choose the cameras; the import starts after that." : "Choose the cameras to cull.")
+                Text(flow.mode == .allButRejects ? "Choose the cameras. The import starts after that." : "Choose the cameras to cull.")
                     .font(.footnote)
             default:
                 importStatus
             }
             if let message = flow.message ?? session.message {
-                Text(message).font(.caption).foregroundStyle(.secondary)
+                Text(message).font(.footnote).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -398,48 +458,140 @@ struct CullImportFlowView: View {
     private var importStatus: some View {
         if let run = flow.run {
             let progress = run.progress
-            ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
-            HStack {
-                Text(run.isRunning ? "Importing \(progress.done) of \(progress.total)" : (progress.cancelled ? "Import stopped" : "Import finished"))
-                    .font(.footnote.weight(.semibold))
-                Spacer()
-                if run.isRunning {
-                    Button("Stop") { flow.stopImport() }.buttonStyle(.bordered).controlSize(.small)
+            if run.isRunning {
+                ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
+                HStack {
+                    Text("Importing \(progress.done) of \(progress.total) to Photos")
+                        .font(.footnote.weight(.semibold))
+                    Spacer()
+                    Button("Stop") { flow.stopImport() }
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
                 }
+            } else if let report = flow.report {
+                Text(report.headline).font(.subheadline.weight(.semibold))
+                if !report.detail.isEmpty {
+                    Text(report.detail).font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Label(report.cardNote, systemImage: report.everythingIn ? "checkmark.circle" : "exclamationmark.triangle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(report.everythingIn ? Color.primary : Color.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(progress.cancelled ? "Import stopped" : "Import finished").font(.footnote.weight(.semibold))
+                Text(progress.line).font(.footnote).foregroundStyle(.secondary)
             }
-            Text(progress.line + (run.alreadyInPhotos > 0 ? " · \(run.alreadyInPhotos) already imported or in Photos" : ""))
-                .font(.caption)
-                .foregroundStyle(.secondary)
             if let note = run.lateRejectNote {
-                Text(note).font(.caption).foregroundStyle(.orange)
+                Text(note).font(.footnote).foregroundStyle(.secondary)
             }
             if let note = run.favoritesNote {
-                Label(note, systemImage: "heart.fill").font(.caption).foregroundStyle(.pink)
+                Label(note, systemImage: "heart.fill").font(.footnote).foregroundStyle(.secondary)
             }
-            if !run.isRunning && run.mode == .allButRejects {
-                Button("Update the Rejects album") { Task { await run.syncLateRejects() } }
-                    .font(.caption)
+            if !run.isRunning && run.mode == .allButRejects && flow.mode == .allButRejects {
+                Button("Update the Rejects Album") { Task { await run.syncLateRejects() } }
+                    .font(.footnote)
+                    .frame(minHeight: 44)
             }
         } else {
             HStack(spacing: 10) {
                 if session.phase == .analysing {
                     ProgressView(value: Double(session.progressDone), total: Double(max(1, session.progressTotal)))
                         .frame(maxWidth: 120)
-                    Text("Analysed \(session.progressDone) of \(session.progressTotal)").font(.caption).foregroundStyle(.secondary)
+                    Text("Analysed \(session.progressDone) of \(session.progressTotal)").font(.footnote).foregroundStyle(.secondary)
                 } else {
-                    Text("\(session.visibleTotals.keep) keepers").font(.footnote)
+                    let totals = session.totals
+                    Text("\(totals.keep) kept \u{00B7} \(totals.reject) rejected \u{00B7} \(totals.undecided) not reviewed")
+                        .font(.footnote)
+                        .monospacedDigit()
                 }
                 Spacer()
                 if flow.mode == .keepersOnly {
                     Button {
-                        flow.importKeepers()
+                        flow.showPlan = true
                     } label: {
-                        Text("Import \(flow.keepers.count) keepers").font(.subheadline.weight(.semibold))
+                        Text("Import\u{2026}").font(.subheadline.weight(.semibold))
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(flow.keepers.isEmpty)
+                    .frame(minHeight: 44)
+                    .disabled(flow.plan.total == 0)
                 }
             }
         }
+    }
+}
+
+/// Before "Cull before import" imports: what is in each group, the choice (everything except rejects
+/// by default, or only kept photos), and what stays on the card. One glance, one button.
+struct CullImportPlanSheet: View {
+    @Bindable var flow: CullImportFlowModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let plan = flow.plan
+        let left = plan.leftOnCard(flow.choice, includeOtherCameras: flow.includeOtherCameras)
+        NavigationStack {
+            List {
+                Section {
+                    countRow("Kept", plan.kept.count, symbol: "checkmark.circle.fill")
+                    countRow("Not reviewed", plan.notReviewed.count, symbol: "circle.dashed")
+                    countRow("Single photos (not shown in the review)", plan.hiddenSingles.count, symbol: "photo")
+                    countRow("Rejected", plan.rejected.count, symbol: "xmark.circle.fill")
+                    if !plan.otherCameras.isEmpty {
+                        countRow("From cameras you left out", plan.otherCameras.count, symbol: "camera")
+                    }
+                } header: {
+                    Text("On \(flow.session.sourceTitle)")
+                }
+                Section {
+                    Picker("Import", selection: $flow.choice) {
+                        Text("Everything Except Rejects (\(plan.toImport(.allButRejects, includeOtherCameras: flow.includeOtherCameras).count))")
+                            .tag(CullImportChoice.allButRejects)
+                        Text("Kept Photos Only (\(plan.toImport(.keptOnly, includeOtherCameras: flow.includeOtherCameras).count))")
+                            .tag(CullImportChoice.keptOnly)
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                    if !plan.otherCameras.isEmpty {
+                        Toggle("Also Import \(plan.otherCameras.count) from Other Cameras", isOn: $flow.includeOtherCameras)
+                    }
+                } header: {
+                    Text("Import")
+                } footer: {
+                    Text(CullImportWording.beforeImport(left) + " Nothing is deleted from the card.")
+                }
+            }
+            .navigationTitle("Import to Photos")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    flow.importPlanned()
+                } label: {
+                    Text(CullImportWording.importButton(count: flow.plannedCount))
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(flow.plannedCount == 0)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(.bar)
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func countRow(_ title: String, _ count: Int, symbol: String) -> some View {
+        LabeledContent {
+            Text("\(count)").monospacedDigit()
+        } label: {
+            Label(title, systemImage: symbol)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

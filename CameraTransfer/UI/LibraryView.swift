@@ -218,7 +218,7 @@ struct LibraryView: View {
                         }
                         .font(.subheadline.weight(isOn ? .semibold : .regular).monospacedDigit())
                         .padding(.horizontal, Spacing.m)
-                        .frame(minHeight: 36)
+                        .frame(minHeight: 44)
                         .foregroundStyle(isOn ? Color.white : Color.primary)
                         .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                     }

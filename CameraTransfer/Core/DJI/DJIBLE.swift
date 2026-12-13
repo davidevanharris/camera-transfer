@@ -63,7 +63,7 @@ enum DJIBLEError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .bluetoothOff: return "Bluetooth is off. Turn it on in Control Center or Settings."
-        case .unauthorized: return "Bluetooth access is not allowed for Camera Transfer. Allow it in Settings > Privacy & Security > Bluetooth."
+        case .unauthorized: return "Bluetooth is off for \(AppIdentity.displayName). Turn it on in \(AppIdentity.settingsPath("Bluetooth"))."
         case .unsupported: return "This device does not support Bluetooth LE."
         case .noCameraFound: return "No DJI camera was found nearby. Switch the camera on (wake it with a button if it is asleep), make sure its wireless connection is on (swipe down > Settings > Wireless Connection), keep it close and try again."
         case .timeout(let step): return "Timed out while \(step) over Bluetooth."

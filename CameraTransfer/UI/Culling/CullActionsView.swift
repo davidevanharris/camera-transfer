@@ -155,7 +155,7 @@ struct CullActionsView: View {
             }
         } else {
             Section {
-                Text("Deleting rejects from a card is off. Turn on \"Offer to delete rejects from cards\" in Settings > Culling if you want it.")
+                Text("Deleting rejects from a card is off. Turn on \u{201C}Offer to Delete Rejects from Cards\u{201D} in Settings \u{203A} Cull if you want it.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -256,8 +256,9 @@ struct CullActionsView: View {
                             albumReadiness = .current
                         }
                     } label: {
-                        Label("Allow access to photos...", systemImage: "lock.open")
+                        Label("Allow Access to Photos\u{2026}", systemImage: "lock.open")
                     }
+                    PhotoSafetyLink()
                 case .limitedAccess, .denied:
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -272,23 +273,21 @@ struct CullActionsView: View {
             }
         }
         Section {
-            Button {
-                confirmation = .applyPhotos
-            } label: {
-                Label("Apply without deleting", systemImage: "rectangle.stack.badge.plus")
-            }
-            .disabled(busy || ((!full && !ratePicks) || (keepers.isEmpty && rejects.isEmpty)) && model.pendingFavorites.isEmpty)
+            Toggle(CullPhotosActions.ratingsAvailable ? "Set Favorites and Star Ratings" : "Set Favorites", isOn: $ratePicks)
+            Label(applyRatingsLine, systemImage: ratePicks ? "heart.fill" : "heart.slash")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             if !model.pendingFavorites.isEmpty {
-                Label("\(model.pendingFavorites.count) heart(s) Photos did not take when you tapped them are written by Apply.", systemImage: "heart")
-                    .font(.footnote)
-                    .foregroundStyle(.pink)
-            }
-            Toggle("Rate picks: best of each burst 5 stars + Favorite, other keepers 4 stars", isOn: $ratePicks)
-            if !CullPhotosActions.ratingsAvailable {
-                Text("Star ratings need iOS 27; on this system only the Favorite is set.")
+                Label("\(model.pendingFavorites.count) Favorite\(model.pendingFavorites.count == 1 ? "" : "s") you marked with \u{2665} that Photos didn't take yet will also be set.", systemImage: "heart")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            Button {
+                confirmation = .applyPhotos
+            } label: {
+                Label("Apply Without Deleting", systemImage: "rectangle.stack.badge.plus")
+            }
+            .disabled(busy || ((!full && !ratePicks) || (keepers.isEmpty && rejects.isEmpty)) && model.pendingFavorites.isEmpty)
         } header: {
             Text("Non-destructive (recommended)")
         } footer: {
@@ -329,7 +328,7 @@ struct CullActionsView: View {
         case .copyToLibrary:
             let size = ByteCountFormatter.string(fromByteCount: CullActionPlanner.totalSize(keepers), countStyle: .file)
             return Alert(title: Text("Copy \(keepers.count) keepers (\(size)) to the app's Library?"),
-                         message: Text("They are copied to Files > On My iPhone > Camera Transfer > <camera> > Culled."),
+                         message: Text("They are copied to \(AppIdentity.filesPath("<camera>", "Culled")). They are not added to Photos."),
                          primaryButton: .default(Text("Copy")) { run(kind) },
                          secondaryButton: .cancel())
         case .deleteFiles:
@@ -376,18 +375,20 @@ struct CullActionsView: View {
         }
     }
 
+    /// "12 photos (the best of each burst) will become Favorites and get 5 stars; 30 other kept photos get 4 stars."
+    private var applyRatingsLine: String {
+        CullApplyPreview.line(CullApplyPreview.counts(model.pickMarks()), rate: ratePicks,
+                              canRate: CullPhotosActions.ratingsAvailable)
+    }
+
     private var applyDescription: String {
         var parts: [String] = []
         if albumReadiness == .ready {
-            parts.append("\(rejects.count) rejects to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"")
-            parts.append("\(keepers.count) keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\"")
+            parts.append("\(rejects.count) rejected photos go into the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\" and \(keepers.count) kept photos into \"\(CullPhotosLibrary.keepersAlbumTitle)\".")
         }
-        if ratePicks {
-            parts.append(CullPhotosActions.ratingsAvailable
-                         ? "best pick of each burst 5 stars + Favorite, other keepers 4 stars (higher ratings are kept)"
-                         : "best pick of each burst marked Favorite (star ratings need iOS 27)")
-        }
-        return parts.joined(separator: "; ") + ". Nothing is deleted."
+        parts.append(applyRatingsLine)
+        parts.append("Nothing is deleted.")
+        return parts.joined(separator: " ")
     }
 
     // MARK: Running

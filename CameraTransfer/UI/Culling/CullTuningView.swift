@@ -188,11 +188,15 @@ struct CullSettingsSection: View {
     @AppStorage(SettingsKey.cullRatePicks) private var ratePicks = true
     @AppStorage(SettingsKey.cullAllowCardDelete) private var allowCardDelete = false
     @State private var message: String?
+    @State private var confirmForget = false
+    @State private var decisionCount = 0
+    /// What "Forget all" removed, until the page closes (for Undo).
+    @State private var forgotten: [String: CullDecision]?
 
     var body: some View {
         Section {
             Toggle("Allow Photos to download iCloud originals when needed", isOn: $allowICloud)
-            Toggle("Offer to delete rejects from cards", isOn: $allowCardDelete)
+            Toggle("Offer to Delete Rejects from Cards", isOn: $allowCardDelete)
             Toggle("Rate picks when applying in Photos (best 5 stars + Favorite, others 4 stars)", isOn: $ratePicks)
             if !CullPhotosActions.ratingsAvailable {
                 Text("Star ratings need iOS 27; on this system only the Favorite is set.")
@@ -204,17 +208,42 @@ struct CullSettingsSection: View {
                 CullMetadataCache.shared.clear()
                 message = "Analysis cache cleared. Frames are analysed again next time."
             }
-            Button("Forget all keep / reject decisions", role: .destructive) {
-                CullDecisionStore.shared.clearAll()
-                message = "All culling decisions were forgotten."
+            Button("Forget All Keep and Reject Decisions…", role: .destructive) {
+                decisionCount = CullDecisionStore.shared.count
+                if decisionCount == 0 {
+                    message = "There are no Keep or Reject decisions to forget."
+                } else {
+                    confirmForget = true
+                }
             }
             if let message {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+                HStack {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                    if forgotten != nil {
+                        Spacer()
+                        Button("Undo") {
+                            if let forgotten { CullDecisionStore.shared.restore(forgotten) }
+                            forgotten = nil
+                            message = "Your decisions are back."
+                        }
+                        .frame(minHeight: HitTarget.minimum)
+                    }
+                }
             }
         } header: {
             Text("Culling")
         } footer: {
             Text("Culling runs entirely on this device with Apple's frameworks; the app itself makes no network connections. With the iCloud option on, Apple's Photos may download an original that is not on this device; with it off, such photos are judged from a smaller local copy or skipped.")
+        }
+        .alert("Forget \(decisionCount) decisions?", isPresented: $confirmForget) {
+            Button("Forget \(decisionCount) Decisions", role: .destructive) {
+                forgotten = CullDecisionStore.shared.snapshot()
+                CullDecisionStore.shared.clearAll()
+                message = "Forgot \(decisionCount) decisions. Photos and files are not changed."
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every Keep and Reject mark you made, on every card and in Photos, is cleared. No photo or file is changed or deleted. You can undo this until you leave this page.")
         }
     }
 }
