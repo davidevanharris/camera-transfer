@@ -1,8 +1,27 @@
 name: Screenshots
 # Renders every main screen with made-up sample data (launch argument -SampleScreen) on an iPhone and
 # an iPad simulator, light and dark, and commits downsized PNGs to the `screenshots` branch.
+# Two sets:
+# - quick (default; every push to round2): standard and largest iPhone, light, text sizes Large,
+#   xLarge, xxLarge and AX1, for the Cull review, one-handed review, burst list, Import home and grid.
+#   About 15 minutes.
+# - full (manual, or pushes to design): every screen on every device, light and dark, plus the
+#   text-size matrix. Up to two hours.
 on:
   workflow_dispatch:
+    inputs:
+      set:
+        description: "quick or full"
+        default: quick
+      devices:
+        description: "quick set: devices (std max small)"
+        default: "std max"
+      sizes:
+        description: "quick set: text sizes (xSmall Large xLarge xxLarge xxxLarge AX1 AX3)"
+        default: "Large xLarge xxLarge AX1"
+      screens:
+        description: "quick set: scenes"
+        default: "cull-inspect cull-review cull-bursts cameras import-scan"
   push:
     branches: [design, round2]
 permissions:
@@ -12,6 +31,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   capture:
+    if: github.ref == 'refs/heads/design' || inputs.set == 'full'
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
@@ -151,6 +171,11 @@ jobs:
   # Text at the owner's size (xLarge). Runs beside the main capture on its own runner.
   text-sizes:
     runs-on: xcode-27
+    env:
+      SET: ${{ inputs.set || 'quick' }}
+      DEVICES: ${{ inputs.devices || 'std max' }}
+      SIZES: ${{ inputs.sizes || 'Large xLarge xxLarge AX1' }}
+      SCREENS_IN: ${{ inputs.screens || 'cull-inspect cull-review cull-bursts cameras import-scan' }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -197,7 +222,7 @@ jobs:
               xxxLarge) echo extra-extra-extra-large ;; AX1) echo accessibility-medium ;; AX3) echo accessibility-extra-large ;;
             esac
           }
-          SCREENS="cull-review cull-inspect cull-bursts import-scan cameras"
+          SCREENS="$SCREENS_IN"
           mkdir -p out
           shoot() {  # label udid sizes [extra args] [suffix]
             local DEV=$1 UDID=$2 SIZES=$3 EXTRA=$4 SUFFIX=$5
@@ -214,10 +239,23 @@ jobs:
               done
             done
           }
-          STD=$(make "iPhone [0-9]+ \(" "iPhone [0-9]+ Pro \("); MAX=$(make "iPhone [0-9]+ Pro Max"); SMALL=$(make "iPhone SE" "iPhone [0-9]+e \(" "iPhone [0-9]+ mini")
-          if [ -n "$STD" ]; then prepare $STD; shoot std $STD "xLarge xxLarge Large xSmall xxxLarge AX1 AX3"; shoot std $STD "xLarge" "-SampleBoldText YES" "-bold"; fi
-          if [ -n "$MAX" ]; then prepare $MAX; shoot max $MAX "xLarge xxLarge Large xSmall xxxLarge AX1 AX3"; fi
-          if [ -n "$SMALL" ]; then prepare $SMALL; shoot small $SMALL "Large xSmall xxxLarge AX1 AX3"; fi
+          for DEV in $DEVICES; do
+            case "$DEV" in
+              std) UDID=$(make "iPhone [0-9]+ \(" "iPhone [0-9]+ Pro \(") ;;
+              max) UDID=$(make "iPhone [0-9]+ Pro Max") ;;
+              small) UDID=$(make "iPhone SE" "iPhone [0-9]+e \(" "iPhone [0-9]+ mini") ;;
+              *) UDID="" ;;
+            esac
+            [ -z "$UDID" ] && continue
+            prepare $UDID
+            if [ "$SET" = full ]; then
+              shoot $DEV $UDID "xSmall Large xLarge xxLarge xxxLarge AX1 AX3"
+              [ "$DEV" = std ] && shoot std $UDID "xLarge" "-SampleBoldText YES" "-bold"
+            else
+              shoot $DEV $UDID "$SIZES"
+            fi
+            w 120 xcrun simctl shutdown $UDID
+          done
           ls out | wc -l
       - name: Commit to the screenshots branch
         if: always()

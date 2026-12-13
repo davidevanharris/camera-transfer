@@ -15,6 +15,8 @@ struct CullRootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// On narrow widths: show the full review instead of the one-handed one.
     @AppStorage("cullInspectOnPhone") private var inspectOnPhone = false
+    /// The automatic "continue where you left off" happens once per launch.
+    @MainActor static var didAutoOpen = false
 
     init(importer: ImporterModel? = nil, openSettings: (() -> Void)? = nil, session: CullSessionModel? = nil) {
         self.importer = importer
@@ -41,6 +43,16 @@ struct CullRootView: View {
             } else {
                 ContentUnavailableView("Cull bursts", systemImage: "rectangle.stack.badge.minus",
                                        description: Text("Choose a card, a folder, photos in Photos or the photos kept in this app."))
+            }
+        }
+        .onAppear {
+            // The Cull tab opens on bursts: continue the card or folder from last time when it is still
+            // there (decisions and analysis are saved, so this is quick). Once per launch; Close returns
+            // to the list of sources.
+            guard !CullRootView.didAutoOpen, !model.hasSession, !SampleMode.isActive else { return }
+            CullRootView.didAutoOpen = true
+            if let folder = CullFolderBookmark.resolve(), FileManager.default.fileExists(atPath: folder.path) {
+                model.start(FileCullSource(folder: folder))
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -421,12 +433,6 @@ struct CullBurstListView: View {
                 if model.cameraCounts.count > 1 && model.phase != .choosingCameras {
                     CullCameraChips(model: model)
                 }
-                Picker("Show", selection: $model.filter) {
-                    ForEach(model.availableFilters) { filter in
-                        Text(filter.rawValue).tag(filter)
-                    }
-                }
-                .pickerStyle(.segmented)
             }
             Section {
                 ForEach(model.filteredBursts) { burst in
@@ -459,10 +465,29 @@ struct CullBurstListView: View {
                         }
                 }
             } header: {
-                Text("\(model.filteredBursts.count) of \(model.visibleBursts.count) bursts" + (model.showSingles ? "" : " (single photos hidden)"))
+                HStack {
+                    Text(model.filter == .all ? "Bursts" : model.filter.rawValue)
+                    Spacer()
+                    Menu {
+                        Picker("Show", selection: $model.filter) {
+                            ForEach(model.availableFilters) { filter in
+                                Text(filter.rawValue).tag(filter)
+                            }
+                        }
+                    } label: {
+                        Label("Show", systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Show: \(model.filter.rawValue)")
+                }
+            } footer: {
+                if !model.showSingles {
+                    Text("Single photos are not shown. To review them too, turn them on in Tuning.")
+                }
             }
         }
-        .listStyle(.sidebar)
+        .listStyle(.insetGrouped)
         .navigationTitle(model.sourceTitle)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -514,41 +539,48 @@ struct CullProgressHeader: View {
     let model: CullSessionModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             switch model.phase {
             case .loading:
-                ProgressView()
-                Text("Reading \(model.sourceTitle)\u{2026} \(model.loadedCount) files").font(.footnote)
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Reading \(model.sourceTitle)\u{2026} \(model.loadedCount) files")
+                }
+                .font(.subheadline)
             case .choosingCameras:
-                Text("\(model.items.count) photos found. Choose the cameras to cull.").font(.footnote)
+                Text("\(model.items.count) photos found. Choose the cameras to cull.").font(.subheadline)
             case .analysing:
                 ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
                 HStack {
-                    Text("Analysed \(model.progressDone) of \(model.progressTotal)" + (model.rate.map { String(format: " (%.1f/s)", $0) } ?? ""))
+                    Text("Analysing \(model.progressDone) of \(model.progressTotal)")
+                        .monospacedDigit()
                     Spacer()
                     Button("Stop") { model.cancelAnalysis() }
                         .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
                 }
                 .font(.footnote)
+                .foregroundStyle(.secondary)
             case .finished, .idle:
-                let totals = model.visibleTotals
-                Text("\(totals.frames) photos in \(model.visibleBursts.count) bursts: \(totals.keep) kept, \(totals.reject) rejected, \(totals.undecided) undecided")
-                    .font(.footnote)
-                if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
-                    Text(whole)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
+                let needs = model.visibleBursts.filter { model.needsReview($0) }.count
+                Text(needs == 0 ? "Every burst is reviewed" : "\(needs) of \(model.visibleBursts.count) bursts to review")
+                    .font(.headline)
+                let totals = model.totals
+                Text("\(totals.keep) kept \u{00B7} \(totals.reject) rejected \u{00B7} \(totals.undecided) not reviewed")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
                 if !model.failures.isEmpty {
-                    Text("\(model.failures.count) could not be analysed (see the log).")
-                        .font(.caption)
+                    Text("\(model.failures.count) photos could not be analysed.")
+                        .font(.footnote)
                         .foregroundStyle(.orange)
                 }
             }
             if let message = model.message {
-                Text(message).font(.caption).foregroundStyle(.secondary)
+                Text(message).font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .padding(.vertical, 2)
     }
 }
 
@@ -561,7 +593,7 @@ struct CullBurstRow: View {
         HStack(spacing: 10) {
             HStack(spacing: 2) {
                 ForEach(Array(thumbIDs.enumerated()), id: \.offset) { _, id in
-                    CullThumbnail(model: model, id: id, size: 52)
+                    CullThumbnail(model: model, id: id, size: 60)
                         .overlay(CullDecisionBorder(decision: model.decision(id), lineWidth: 2))
                 }
             }
@@ -597,7 +629,7 @@ struct CullBurstRow: View {
 
     private var timeText: String {
         guard let date = model.item(burst.id)?.captureDate else { return model.item(burst.id)?.name ?? "" }
-        return date.formatted(date: .abbreviated, time: .standard)
+        return date.formatted(date: .omitted, time: .standard)
     }
 
     @ViewBuilder

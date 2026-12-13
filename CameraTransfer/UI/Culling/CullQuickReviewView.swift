@@ -99,10 +99,10 @@ struct CullQuickReviewView: View {
                 .fontWeight(.semibold)
             Text("·")
             Text("\(totals.keep) kept")
-                .foregroundStyle(.green)
+                .foregroundStyle(.secondary)
             if !compact {
                 Text("·")
-                Text("\(totals.reject) rejected").foregroundStyle(.red)
+                Text("\(totals.reject) rejected").foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             if let frameIndex, let burst {
