@@ -15,7 +15,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>The camera is used only to scan the QR code that your camera shows on its connection or pairing screen. Nothing is recorded or stored except the decoded text of that code.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Only used if you turn on RAW pairing, to replace field JPEGs this app added with RAW+JPEG versions. Choose Limited Access and select no photos: the app then sees only the photos it added itself.</string>
+	<string>Used for RAW pairing (replacing field JPEGs this app added with RAW+JPEG versions) and for culling bursts already in your library. Everything happens on this device; the app never uploads your photos. For RAW pairing, choose Limited Access with no photos selected.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>

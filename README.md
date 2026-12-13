@@ -8,7 +8,7 @@ An iPhone app (Swift + SwiftUI, iOS 17+) that copies photos and videos (JPEG, RA
 - **DJI Osmo Action 6**: no wireless route yet (DJI's wireless transfer works only through the DJI Mimo app). Import from its microSD card in a card reader, or from the camera connected by USB-C in USB Mode.
 - **Sony A7CR (ILCE-7CR)**: the camera's built-in *FTP Transfer* feature sends files to a small FTP server that runs inside the app.
 
-The app has three tabs: **Cameras** (one row per camera, in the order above, with how it connects and its current status; tap a row to open that camera's screen, and the last one you opened reopens at launch), **Library** and **Settings**. Leaving a camera's screen does not stop anything: an armed auto-transfer, a running FTP server or an import keeps running.
+The app has four tabs: **Cameras** (one row per camera, in the order above, with how it connects and its current status; tap a row to open that camera's screen, and the last one you opened reopens at launch), **Library**, **Cull** (picking the sharp frames of bursts) and **Settings**. Leaving a camera's screen does not stop anything: an armed auto-transfer, a running FTP server or an import keeps running.
 
 The app **never asks for read access to your photo library**. Files go into the app's own Documents folder, which you can see in **Files > On My iPhone > Camera Transfer**. You can also add files to Photos, either one by one or automatically after each download. That uses *add-only* permission, so the app can add photos but can never see the ones already there.
 
@@ -16,7 +16,7 @@ There are no analytics, no accounts and no third-party code. The app makes no ne
 
 Optional **auto-transfer modes** send the full-size JPEG of each new shot straight to Photos (add-only) while both batteries are healthy (see below).
 
-Optional **RAW catch-up** (Library tab) pairs the RAW files that turn up later (from a card reader, a folder or the camera) with the field JPEGs already in Photos. It is the only feature that ever asks for more than add-only access, and only if you turn on **RAW pairing** (see below).
+Optional **RAW catch-up** (Library tab) pairs the RAW files that turn up later (from a card reader, a folder or the camera) with the field JPEGs already in Photos. It and culling photos already in Apple Photos (Cull tab) are the only features that ever ask for more than add-only access: RAW pairing only if you turn it on (see below), culling only when you choose Apple Photos as its source.
 
 ---
 
@@ -156,6 +156,31 @@ Thresholds are strictly "above": at exactly 75% Default pauses. A phone that is 
 - Browse saved files for each camera. Thumbnails come from ImageIO, which uses the JPEG previews embedded in DNG, ARW and ORF files.
 - Tap a file for a QuickLook preview. Long-press for **Share**, **Save to Photos (add-only)** and **Delete**.
 - Tap **Select** to share, save or delete several files at once. If you save a JPEG and a RAW with the same name together, Photos stores them as a single RAW+JPEG item.
+
+### Cull tab (picking the sharp frames of bursts)
+
+The **Cull** tab groups shots into bursts and suggests the sharpest, best frames of each one, so long wildlife bursts can be thinned out quickly. It runs entirely on the device with Apple's frameworks (Vision, ImageIO, Core Graphics); there are no downloaded or bundled models and the app makes no network connections.
+
+**Sources:** a card, USB drive or folder (Files picker; subfolders are searched; remembered for **Open again**), the app's own Library, or Apple Photos. A RAW and a JPEG/HEIF with the same name in the same folder are one shot (OM System ORF+ORI+JPG too).
+
+**How it works**
+
+1. **Bursts.** Frames of one camera (EXIF model) are grouped by capture time including sub-second EXIF (SubSecTimeOriginal, and OffsetTimeOriginal when present). A frame joins the burst if the pause before it is at most max(0.6 s, 3 × the burst's median frame interval), and the file counter (last 4 digits of the name, wrapping at 9999) continues. A run is split where Vision's image feature print shows a scene change, and consecutive near-identical bursts a few seconds apart are merged. Singles are bursts of one.
+2. **Per frame** (from the JPEG, or the RAW's embedded preview, at about 2048 px; RAWs are never demosaiced in bulk): the subject is found with Vision's foreground instance mask (iOS 17), else objectness saliency, else a centre-weighted region. Focus is measured on the luminance inside the subject: Sobel gradient energy at two scales with the estimated sensor noise subtracted (so high-ISO grain does not count as detail), normalised for brightness. Also measured: whole-frame and background sharpness (to catch "background in focus, subject soft"), a motion-blur hint (gradient direction anisotropy), clipped highlights/shadows on the subject, subject size and whether it touches the frame edge, face capture quality for people shots, and Apple's aesthetics score on iOS 18 and later.
+3. **Ranking** is relative within each burst: a frame is "soft" compared with its siblings. Sharpness on the subject dominates, with penalties for motion blur, clipped highlights, a cut-off subject or a sharper background, and small bonuses for a larger subject and aesthetics. Suggestions: **Best pick** (1 for bursts of up to 5 frames, 2 up to 20, 3 beyond; adjustable), **Keep candidate** (close to the best; the strictness slider sets how close), **Near-duplicate** of a better pick, **Soft**, and **Unusable** (an absolute floor only for black/white or detail-free frames).
+
+Results are cached on the device (Application Support/Culling, keyed by file name + capture time + size, or by Photos identifier + modification date), so re-opening a card or resuming after the app was closed is instant. Analysis runs a few frames in parallel; bursts can be reviewed as soon as they are analysed. Keep the app open while it analyses (the screen stays on).
+
+**Reviewing:** each burst shows its suggested picks and counts. In a burst: filmstrip with badges (sharpness rank, suggestion, decision), a large image with pinch zoom, **100% on subject** (or double-tap; one image pixel per screen point, review images are capped at 5000 px), and **Compare** (two frames side by side with synchronised zoom and pan). **Keep / Reject / Clear** buttons, swipe up to keep and down to reject (at fit size), left/right for frames; **Accept suggestions** and **Reject all but picks** for the whole burst. On iPad with a keyboard: P keep, X reject, U clear, ←/→ frames, ↑/↓ bursts, space 100%, C compare, Return or Tab next burst. **Details** shows the measured values behind each suggestion; **Tuning** changes strictness, picks per burst and burst-gap sensitivity and re-ranks instantly from the cache.
+
+**Decisions** (keep / reject / undecided) are saved per shot across launches. Nothing happens to files or photos until you choose an action:
+
+- Card or folder: **Add keepers to Photos** (add-only; RAW+JPEG as one item, the ORF for ORF+ORI), **Copy keepers to the app's Library**, and, only if **Offer to delete rejects from cards** is on in Settings, **Delete rejects from the card** (only shots you marked reject; read-only cards are reported).
+- App Library: **Delete rejects** and **Add keepers to Photos**.
+- Apple Photos: with **Full access** the app lets you choose recent photos, a day, a date range, this app's own imports or an album (optionally without Favorites). With **Limited access** you pick photos in iOS's picker. With add-only access the app explains what it needs and can ask. Images are requested from this device only; originals that are only in iCloud are judged from a smaller local copy (marked lower confidence) or skipped, unless **Allow Photos to download iCloud originals** is on (then Apple's Photos downloads them, not this app). **Apply without deleting** (the default) adds rejects to the album "Cull – Rejects" and keepers to "Cull – Keepers" (Full access only) and can mark keepers as Favorites or, on iOS 27, give unrated keepers 1 star. **Delete rejects** is a separate button: one request that iOS confirms; deleted photos stay in Recently Deleted for about 30 days.
+- **Export**: a CSV of every file's decision and suggestion, or a plain list of keepers and rejects.
+
+**Limits:** it judges sharpness and obvious faults, not the decisive moment, pose or expression: always look at the picks. Subject detection can miss small, distant or camouflaged animals; then the centre of the frame is judged, which the details show. Scores are only comparable within a burst. The thresholds are first guesses and **none of this has been tried on a real device or real wildlife bursts yet.**
 
 ### RAW catch-up and pairing
 

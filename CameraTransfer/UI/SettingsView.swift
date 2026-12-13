@@ -84,10 +84,12 @@ struct SettingsView: View {
             } header: {
                 Text("Photos")
             } footer: {
-                Text("Uses \"Add Photos Only\" permission, so the app cannot see your existing photos. The only exception is RAW pairing below, which is off unless you turn it on.")
+                Text("Uses \"Add Photos Only\" permission, so the app cannot see your existing photos. The exceptions are RAW pairing and culling photos already in Photos, which are off unless you use them.")
             }
 
             RawPairingSettingsSection()
+
+            CullSettingsSection()
 
             Section {
                 ForEach(CameraModel.wifiCameras) { camera in
