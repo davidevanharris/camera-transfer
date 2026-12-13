@@ -65,6 +65,8 @@ enum CameraError: LocalizedError, Equatable {
     case invalidBaseURL(String)
     case httpStatus(Int, String)
     case badResponse(String)
+    /// A different camera answered (OM-3 vs OM-5); the text explains what to do.
+    case wrongCamera(String)
 
     var errorDescription: String? {
         switch self {
@@ -74,6 +76,8 @@ enum CameraError: LocalizedError, Equatable {
             return "The camera answered HTTP \(code) for \(path)."
         case .badResponse(let detail):
             return "Unexpected response from the camera: \(detail)"
+        case .wrongCamera(let message):
+            return message
         }
     }
 

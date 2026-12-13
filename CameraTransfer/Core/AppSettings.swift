@@ -3,7 +3,11 @@ import Foundation
 /// UserDefaults keys shared by @AppStorage in views and by non-view code.
 enum SettingsKey {
     static let ricohBaseURL = "ricohBaseURL"
+    /// OM-3 (kept from the single-Olympus layout so existing settings carry over).
     static let olympusBaseURL = "olympusBaseURL"
+    static let om5BaseURL = "om5BaseURL"
+    /// The camera whose screen was open last (reopened on launch).
+    static let lastOpenedCamera = "lastOpenedCamera"
     static let ftpPort = "ftpPort"
     static let ftpUsername = "ftpUsername"
     static let ftpPassword = "ftpPassword"
@@ -23,6 +27,7 @@ enum SettingsKey {
 enum AppDefaults {
     static let ricohBaseURL = RicohClient.defaultBaseURL
     static let olympusBaseURL = OlympusClient.defaultBaseURL
+    static let om5BaseURL = OlympusClient.defaultBaseURL
     static let ftpPort = 2121
     static let ftpUsername = "camera"
 
@@ -31,6 +36,7 @@ enum AppDefaults {
         defaults.register(defaults: [
             SettingsKey.ricohBaseURL: ricohBaseURL,
             SettingsKey.olympusBaseURL: olympusBaseURL,
+            SettingsKey.om5BaseURL: om5BaseURL,
             SettingsKey.ftpPort: ftpPort,
             SettingsKey.ftpUsername: ftpUsername,
             SettingsKey.exportAfterDownload: false,
@@ -58,13 +64,34 @@ enum AppDefaults {
         return result
     }
 
+    /// UserDefaults key of a Wi-Fi camera's base URL (nil for cameras without one).
+    static func baseURLKey(for camera: CameraModel) -> String? {
+        switch camera {
+        case .ricoh: return SettingsKey.ricohBaseURL
+        case .olympus: return SettingsKey.olympusBaseURL
+        case .om5: return SettingsKey.om5BaseURL
+        case .sony, .djiAction6: return nil
+        }
+    }
+
+    static func defaultBaseURL(for camera: CameraModel) -> String? {
+        switch camera {
+        case .ricoh: return ricohBaseURL
+        case .olympus: return olympusBaseURL
+        case .om5: return om5BaseURL
+        case .sony, .djiAction6: return nil
+        }
+    }
+
     static func baseURL(for camera: CameraModel, defaults: UserDefaults = .standard) -> URL? {
         switch camera {
         case .ricoh:
             return CameraHTTP.parseBaseURL(defaults.string(forKey: SettingsKey.ricohBaseURL) ?? ricohBaseURL)
         case .olympus:
             return CameraHTTP.parseBaseURL(defaults.string(forKey: SettingsKey.olympusBaseURL) ?? olympusBaseURL)
-        case .sony:
+        case .om5:
+            return CameraHTTP.parseBaseURL(defaults.string(forKey: SettingsKey.om5BaseURL) ?? om5BaseURL)
+        case .sony, .djiAction6:
             return nil
         }
     }

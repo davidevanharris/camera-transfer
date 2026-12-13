@@ -2,78 +2,130 @@ import SwiftUI
 
 @MainActor
 struct RootView: View {
-    @State private var ricohModel = CameraBrowserViewModel(camera: .ricoh)
-    @State private var olympusModel = CameraBrowserViewModel(camera: .olympus)
-    @State private var ftpController = FTPServerController()
-    @State private var libraryModel = LibraryViewModel()
-    @State private var rawPairingModel = RawPairingViewModel()
+    @State private var app = AppModel()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
 
     var body: some View {
         TabView {
-            NavigationStack {
-                CameraBrowserView(model: ricohModel)
-            }
-            .tabItem { Label("GR IV", systemImage: "camera") }
+            CamerasView(app: app)
+                .tabItem { Label("Cameras", systemImage: "camera") }
 
             NavigationStack {
-                SonyFTPView(controller: ftpController)
-            }
-            .tabItem { Label("A7CR", systemImage: "antenna.radiowaves.left.and.right") }
-
-            NavigationStack {
-                CameraBrowserView(model: olympusModel)
-            }
-            .tabItem { Label("OM-3", systemImage: "camera.aperture") }
-
-            NavigationStack {
-                LibraryView(model: libraryModel,
-                            refreshToken: ftpController.lastReceivedAt,
-                            rawPairing: rawPairingModel,
-                            cameras: [ricohModel, olympusModel])
+                LibraryView(model: app.libraryModel,
+                            refreshToken: app.ftpController.lastReceivedAt,
+                            rawPairing: app.rawPairingModel,
+                            cameras: app.orderedBrowsers)
             }
             .tabItem { Label("Library", systemImage: "photo.stack") }
 
             NavigationStack {
-                SettingsView(ftpController: ftpController)
+                SettingsView(ftpController: app.ftpController)
             }
             .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                PhoneBatteryMonitor.shared.refresh()
-                ricohModel.appBecameActive()
-                olympusModel.appBecameActive()
-                ftpController.evaluatePolicy()
+                app.appBecameActive()
             case .background:
-                ricohModel.autoTransfer.stopAfterCurrentFile()
-                olympusModel.autoTransfer.stopAfterCurrentFile()
+                app.appEnteredBackground()
             default:
                 break
             }
         }
         .onChange(of: autoMode) { oldMode, newMode in
-            autoModeChanged(from: oldMode, to: newMode)
+            app.autoModeChanged(from: oldMode, to: newMode)
+        }
+    }
+}
+
+/// The Cameras tab: one row per camera; tapping opens that camera's screen.
+@MainActor
+struct CamerasView: View {
+    let app: AppModel
+    @State private var path: [CameraModel] = []
+    @State private var restored = false
+    @AppStorage(SettingsKey.lastOpenedCamera) private var lastOpened = ""
+    @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List(CameraModel.displayOrder) { camera in
+                NavigationLink(value: camera) {
+                    CameraRow(camera: camera, status: status(for: camera))
+                }
+            }
+            .navigationTitle("Cameras")
+            .navigationDestination(for: CameraModel.self) { camera in
+                CameraDestination(app: app, camera: camera)
+            }
+        }
+        .onAppear {
+            // Reopen the camera that was open last, once per launch.
+            guard !restored else { return }
+            restored = true
+            if path.isEmpty, let camera = CameraModel(rawValue: lastOpened) {
+                path = [camera]
+            }
+        }
+        .onChange(of: path) { _, newPath in
+            if let camera = newPath.last {
+                lastOpened = camera.rawValue
+            }
         }
     }
 
-    private func autoModeChanged(from oldMode: AutoTransferMode, to newMode: AutoTransferMode) {
-        if newMode == .manual {
-            // Disarm: forget the baselines and stop polling.
-            LibraryStore.shared.clearBaselines()
-            ricohModel.autoTransfer.stop("Auto-transfer turned off.")
-            olympusModel.autoTransfer.stop("Auto-transfer turned off.")
-        } else if oldMode == .manual {
-            // Arm: the next camera listing records which photos already exist.
-            LibraryStore.shared.clearBaselines()
-            Task {
-                _ = await PhotoExporter.requestAddOnlyAccess()
-                ricohModel.appBecameActive()
-                olympusModel.appBecameActive()
+    private func status(for camera: CameraModel) -> String? {
+        _ = autoMode  // refresh when the mode changes
+        return app.status(for: camera)
+    }
+}
+
+struct CameraRow: View {
+    let camera: CameraModel
+    let status: String?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: camera.systemImage)
+                .font(.title3)
+                .frame(width: 30)
+                .foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(camera.displayName).font(.body.weight(.semibold))
+                Text(camera.connectionSummary)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let status {
+                    Text(status)
+                        .font(.footnote)
+                        .foregroundStyle(.green)
+                }
             }
         }
-        ftpController.evaluatePolicy()
+        .padding(.vertical, 2)
+    }
+}
+
+/// The existing screen of each camera.
+@MainActor
+struct CameraDestination: View {
+    let app: AppModel
+    let camera: CameraModel
+
+    var body: some View {
+        switch camera.route {
+        case .ricohWiFi, .olympusWiFi:
+            if let model = app.browsers[camera] {
+                CameraBrowserView(model: model, cardImport: app.cardImports[camera])
+            }
+        case .ftpPush:
+            SonyFTPView(controller: app.ftpController)
+        case .cardOrUSB:
+            if let model = app.cardImports[camera] {
+                DJICameraView(model: model)
+            }
+        }
     }
 }

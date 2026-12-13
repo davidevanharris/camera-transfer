@@ -524,7 +524,7 @@ struct RawPairingView: View {
         } header: {
             Text("Source")
         } footer: {
-            Text("Card or folder: pick the card (or its DCIM folder) in the Files picker; it is searched including subfolders. Camera: connect in the GR IV or OM-3 tab first. The Sony A7CR sends files by FTP, so use a card reader for its ARW files.")
+            Text("Card or folder: pick the card (or its DCIM folder) in the Files picker; it is searched including subfolders. Camera: connect to the OM-3, OM-5 or GR IV from the Cameras tab first. The Sony A7CR sends files by FTP and the DJI Osmo Action 6 has no supported wireless route, so use a card reader for those.")
         }
     }
 

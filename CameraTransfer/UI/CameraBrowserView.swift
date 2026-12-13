@@ -2,6 +2,8 @@ import SwiftUI
 
 struct CameraBrowserView: View {
     @Bindable var model: CameraBrowserViewModel
+    /// Secondary action: "Import from card or USB" (nil hides it).
+    var cardImport: CardImportViewModel? = nil
     @State private var showInstructions = true
 
     private let columns = [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 3)]
@@ -33,6 +35,22 @@ struct CameraBrowserView: View {
                         errorList
                     }
                     photoGrid
+                }
+                if let cardImport {
+                    NavigationLink {
+                        CardImportScreen(model: cardImport)
+                    } label: {
+                        HStack {
+                            Label("Import from card or USB", systemImage: "externaldrive")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.bold())
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(12)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
                 }
                 DebugLogView(lines: debugLines, onClear: {
                     model.log = []

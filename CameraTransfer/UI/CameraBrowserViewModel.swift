@@ -179,10 +179,10 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     private func makeClient(baseURL: URL) -> CameraClient {
-        switch camera {
-        case .olympus:
+        switch camera.route {
+        case .olympusWiFi:
             return OlympusClient(baseURL: baseURL)
-        case .ricoh, .sony:
+        case .ricohWiFi, .ftpPush, .cardOrUSB:
             return RicohClient(baseURL: baseURL)
         }
     }
@@ -217,6 +217,13 @@ final class CameraBrowserViewModel: AutoTransferHost {
     private func load(_ newClient: CameraClient) async throws {
         setStage("Reading the camera's details...")
         let info = try await newClient.deviceInfo()
+        if camera.route == .olympusWiFi {
+            // OM-3 and OM-5 share the protocol and address: never store one body's files as the other's.
+            if let recognized = CameraIdentity.recognized(reportedModel: info.model), recognized != camera {
+                throw CameraError.wrongCamera(CameraIdentity.mismatchMessage(expected: camera, reportedModel: info.model))
+            }
+            CameraIdentity.setLastConnected(camera)
+        }
         setStage("Listing files...")
         let list = try await newClient.listPhotos()
         if Task.isCancelled { return }
@@ -290,10 +297,19 @@ final class CameraBrowserViewModel: AutoTransferHost {
         guard let baseURL = AppDefaults.baseURL(for: camera) else {
             throw CameraError.invalidBaseURL("Settings")
         }
+        let client: CameraClient
         if camera == .ricoh && RicohBLE.shared.rememberedID != nil {
-            return try await prepareRicohOverBluetooth(baseURL: baseURL)
+            client = try await prepareRicohOverBluetooth(baseURL: baseURL)
+        } else {
+            client = try await prepareDirect(baseURL: baseURL)
         }
-        return try await prepareDirect(baseURL: baseURL)
+        if camera.route == .olympusWiFi {
+            let model = try await client.deviceInfo().model
+            guard CameraIdentity.accepts(camera, reportedModel: model, lastConnected: CameraIdentity.lastConnected()) else {
+                throw CameraError.wrongCamera(CameraIdentity.mismatchMessage(expected: camera, reportedModel: model))
+            }
+        }
+        return client
     }
 
     func autoTransferCameraBattery(info: CameraDeviceInfo?) -> CameraBatteryReading {
