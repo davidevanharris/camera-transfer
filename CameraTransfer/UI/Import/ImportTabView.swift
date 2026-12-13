@@ -12,6 +12,10 @@ struct ImportTabView: View {
     @State private var showFilter = false
     @State private var showLog = false
     @State private var showHistory = false
+    @State private var showCullImport = false
+
+    /// The picked card folder, if the current source is one (the cull-and-import flow starts there).
+    private var currentFolder: URL? { (model.currentSource as? FolderImportSource)?.root }
     @State private var previewID: String?
     @State private var splitFraction: CGFloat = 0.6
 
@@ -57,6 +61,9 @@ struct ImportTabView: View {
                             ToolbarItem(placement: .confirmationAction) { Button("Done") { model.report = nil } }
                         }
                 }
+            }
+            .fullScreenCover(isPresented: $showCullImport) {
+                CullImportEntryView(initialFolder: currentFolder, onClose: { showCullImport = false })
             }
             .sheet(isPresented: $showHistory) {
                 NavigationStack {
@@ -176,6 +183,12 @@ struct ImportTabView: View {
                     Button("Open \u{201C}\(name)\u{201D} again") { model.useRememberedFolder() }
                         .buttonStyle(.dsSecondary)
                 }
+                Button {
+                    showCullImport = true
+                } label: {
+                    Label("Cull and import…", systemImage: "rectangle.stack.badge.minus")
+                }
+                .buttonStyle(.dsSecondary)
             }
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Footnote("Nothing shows up? Choose the card, or its DCIM folder, with Choose a folder: anything that appears in the Files app works. If the camera asks, set its USB mode to storage, MTP or PTP.")
@@ -316,6 +329,17 @@ struct ImportTabView: View {
             }
             .monospacedDigit()
             Spacer(minLength: Spacing.s)
+            if !model.isSelecting {
+                Button {
+                    showCullImport = true
+                } label: {
+                    Label("Cull and import", systemImage: "rectangle.stack.badge.minus")
+                        .labelStyle(.iconOnly)
+                        .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                }
+                .disabled(model.isImporting)
+                .accessibilityLabel("Cull and import")
+            }
             if model.isSelecting {
                 Menu {
                     Button("Select all") { model.selectAll() }
@@ -348,6 +372,8 @@ struct ImportTabView: View {
         ToolbarItem(placement: .topBarLeading) {
             Menu {
                 Button { showFolderPicker = true } label: { Label("Choose a folder…", systemImage: "folder") }
+                    .disabled(model.isImporting)
+                Button { showCullImport = true } label: { Label("Cull and import…", systemImage: "rectangle.stack.badge.minus") }
                     .disabled(model.isImporting)
                 Button { model.relist() } label: { Label("Read again", systemImage: "arrow.clockwise") }
                     .disabled(model.isImporting || model.currentSource == nil)
