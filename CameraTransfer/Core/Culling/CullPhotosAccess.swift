@@ -1,5 +1,6 @@
 import Foundation
 import Photos
+import PhotosUI
 import UIKit
 
 // The ONE place where culling checks and requests Photos library access. The `importer` branch introduces a
