@@ -705,12 +705,75 @@ final class CullSessionModel {
 
     /// One or two sentences for keepers, a short reason for the others (see `CullExplainer`).
     func caption(for id: CullContentID) -> String? {
-        guard let rank = burst(id)?.ranks[id] else { return nil }
+        guard let burst = burst(id), let rank = burst.ranks[id] else { return nil }
+        // Second and third choices (and other kept frames) say what measurably sets them apart from the pick.
+        if rank.why.stack == nil, burst.count > 1, burst.isReady, burst.picks.first.map({ $0 != id }) ?? true,
+           let text = runnerUpCaptions(burst)[id] {
+            return text
+        }
         let items = self.items
         let index = self.itemIndex
         return CullExplainer.caption(why: rank.why, suggestion: rank.suggestion, decision: decision(id)) { other in
             index[other].map { items[$0].name }
         }
+    }
+
+    func runnerUpCaptions(_ burst: CullBurstState) -> [CullContentID: String] {
+        var dates: [CullContentID: Date] = [:]
+        for id in burst.frameIDs {
+            if let date = item(id)?.captureDate { dates[id] = date }
+        }
+        return CullRunnerUpExplainer.captions(frameIDs: burst.frameIDs, picks: burst.picks, decisions: decisions,
+                                              analyses: analyses, ranks: burst.ranks, dates: dates, config: config)
+    }
+
+    // MARK: Whole bursts
+
+    /// Every frame of the burst is marked reject.
+    func isFullyRejected(_ burst: CullBurstState) -> Bool {
+        CullWholeBurst.isFullyRejected(burst.frameIDs, decisions: decisions)
+    }
+
+    /// Visible bursts whose every frame is rejected.
+    var fullyRejectedBurstCount: Int {
+        CullWholeBurst.fullyRejectedCount(visibleBursts.map(\.frameIDs), decisions: decisions)
+    }
+
+    /// "Reject whole burst": every frame rejected in one undoable step. Non-destructive like any reject.
+    func rejectWholeBurst(_ burst: CullBurstState) {
+        setDecisions(CullWholeBurst.rejectAll(burst.frameIDs))
+        appendLog("Rejected the whole burst (\(burst.count) frames)")
+    }
+
+    /// Whether the explicit Delete path exists for this source (Photos, the app's Library, or a card
+    /// with "Offer to delete rejects from cards" on).
+    var canDeleteDirectly: Bool {
+        switch sourceKind {
+        case .photos?, .library?: return true
+        case .folder?: return UserDefaults.standard.bool(forKey: SettingsKey.cullAllowCardDelete)
+        case nil: return false
+        }
+    }
+
+    /// Shots of a burst and how many files (RAW and JPEG both counted).
+    func deletionSummary(_ burst: CullBurstState) -> (shots: Int, files: Int, pairs: Int) {
+        let shots = burst.frameIDs.compactMap { item($0) }
+        return (shots.count, CullActionPlanner.fileCount(shots), shots.filter(\.isRAWPlusJPEG).count)
+    }
+
+    /// "Delete whole burst…" after the user confirmed: rejects every frame (undoable record), then
+    /// deletes them through the source (Photos asks once more and keeps them in Recently Deleted).
+    func deleteWholeBurst(_ burst: CullBurstState) async -> String {
+        guard let source, canDeleteDirectly else { return "Deleting is not available for this source." }
+        rejectWholeBurst(burst)
+        let items = CullActionPlanner.rejects(burst.frameIDs.compactMap { item($0) }, decisions: decisions)
+        let outcome = await source.delete(items)
+        removeItems(outcome.deletedIDs)
+        appendLog("Deleted whole burst: \(outcome.deletedItems) shots, \(outcome.deletedFiles) files")
+        var line = "Deleted \(outcome.deletedItems) shots"
+        if outcome.deletedFiles > 0 { line += " (\(outcome.deletedFiles) files)" }
+        if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems: " + outcome.failures.prefix(3).joined(separator: "; ") }
+        return line + "."
     }
 
     /// The frame's eye / head position for head-locked zoom (nil when not reliable).

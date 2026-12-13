@@ -30,6 +30,7 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
     @State private var compositeBurst: GroupCompositeTarget?
+    @State private var confirmDeleteBurst = false
 
     private var burst: CullBurstState? { model.burst(burstID) }
 
@@ -78,6 +79,13 @@ struct BurstReviewView: View {
                 .sheet(item: $compositeBurst) { target in
                     GroupCompositeView(session: model, burstID: target.id)
                 }
+                .confirmationDialog(deleteBurstTitle(burst), isPresented: $confirmDeleteBurst, titleVisibility: .visible) {
+                    Button("Delete \(burst.count) photos", role: .destructive) {
+                        Task { model.reviewNotice = await model.deleteWholeBurst(burst) }
+                    }
+                } message: {
+                    Text(deleteBurstMessage(burst))
+                }
             } else {
                 ContentUnavailableView("Burst not found", systemImage: "photo.stack",
                                        description: Text("It may have been regrouped. Pick a burst from the list."))
@@ -85,6 +93,20 @@ struct BurstReviewView: View {
         }
         .task(id: loadKey) { await loadPanes() }
         .onChange(of: current) { _, _ in model.reviewNotice = nil }
+    }
+
+    private func deleteBurstTitle(_ burst: CullBurstState) -> String {
+        "Delete all \(burst.count) photos of this burst?"
+    }
+
+    private func deleteBurstMessage(_ burst: CullBurstState) -> String {
+        let summary = model.deletionSummary(burst)
+        var text = "\(summary.shots) photos (\(summary.files) files) are marked reject and deleted."
+        if summary.pairs > 0 { text += " \(summary.pairs) of them are RAW + JPEG: both versions are deleted." }
+        text += model.sourceKind == .photos
+            ? " iOS asks you to confirm once more; they stay in Recently Deleted for about 30 days."
+            : " This cannot be undone."
+        return text
     }
 
     private func title(_ burst: CullBurstState) -> String {
@@ -442,6 +464,14 @@ struct BurstReviewView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .disabled(!burst.isReady || burst.count < 2)
+                Button(role: .destructive) {
+                    model.rejectWholeBurst(burst)
+                    goToNextBurst()
+                } label: {
+                    Label("Reject burst", systemImage: "xmark.square")
+                }
+                .disabled(burst.count < 2 || model.isFullyRejected(burst))
+                .accessibilityLabel("Reject the whole burst")
                 Button {
                     goToNextBurst()
                 } label: {
@@ -513,6 +543,19 @@ struct BurstReviewView: View {
                         model.resetBurstEdits(burst)
                     } label: {
                         Label("Automatic grouping for this burst", systemImage: "arrow.counterclockwise")
+                    }
+                    Button(role: .destructive) {
+                        model.rejectWholeBurst(burst)
+                    } label: {
+                        Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
+                    }
+                    .disabled(model.isFullyRejected(burst))
+                    if model.canDeleteDirectly {
+                        Button(role: .destructive) {
+                            confirmDeleteBurst = true
+                        } label: {
+                            Label("Delete whole burst...", systemImage: "trash")
+                        }
                     }
                 }
                 Section("Focus stack") {

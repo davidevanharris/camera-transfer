@@ -232,12 +232,24 @@ struct CullQuickReviewView: View {
                 }
                 .disabled(!burst.isReady)
                 .accessibilityHint("Keeps the suggested picks of this burst and rejects the rest.")
+                Button(role: .destructive) {
+                    model.rejectWholeBurst(burst)
+                    CullHaptics.decided(.reject)
+                    showToast("Rejected the whole burst")
+                    goToNextBurst()
+                } label: {
+                    Label(compact ? "Reject burst" : "Reject whole burst", systemImage: "xmark.square")
+                        .frame(minHeight: 44)
+                }
+                .disabled(burst.count < 2 || model.isFullyRejected(burst))
                 Button {
                     goToNextBurst()
                 } label: {
-                    Label("Next burst", systemImage: "forward.end")
-                        .frame(minHeight: 44)
+                    Label("Next", systemImage: "forward.end")
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
+                .accessibilityLabel("Next burst")
             }
             .buttonStyle(.bordered)
             .font(.subheadline)

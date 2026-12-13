@@ -258,6 +258,32 @@ struct CullBurstListView: View {
             Section {
                 ForEach(model.filteredBursts) { burst in
                     CullBurstRow(model: model, burst: burst)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if burst.count > 1 && !model.isFullyRejected(burst) {
+                                Button {
+                                    model.rejectWholeBurst(burst)
+                                } label: {
+                                    Label("Reject burst", systemImage: "xmark.square")
+                                }
+                                .tint(.red)
+                            }
+                        }
+                        .contextMenu {
+                            if burst.count > 1 {
+                                Button(role: .destructive) {
+                                    model.rejectWholeBurst(burst)
+                                } label: {
+                                    Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
+                                }
+                                .disabled(model.isFullyRejected(burst))
+                            }
+                            Button {
+                                model.acceptSuggestions(burst)
+                            } label: {
+                                Label("Accept suggestions", systemImage: "wand.and.stars")
+                            }
+                            .disabled(!burst.isReady)
+                        }
                 }
             } header: {
                 Text("\(model.filteredBursts.count) of \(model.visibleBursts.count) bursts" + (model.showSingles ? "" : " (single photos hidden)"))
@@ -337,6 +363,11 @@ struct CullProgressHeader: View {
                 let totals = model.visibleTotals
                 Text("\(totals.frames) photos in \(model.visibleBursts.count) bursts: \(totals.keep) kept, \(totals.reject) rejected, \(totals.undecided) undecided")
                     .font(.footnote)
+                if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
+                    Text(whole)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
                 if !model.failures.isEmpty {
                     Text("\(model.failures.count) could not be analysed (see the log).")
                         .font(.caption)
@@ -384,6 +415,8 @@ struct CullBurstRow: View {
             }
         }
         .padding(.vertical, 2)
+        .opacity(burst.count > 1 && model.isFullyRejected(burst) ? 0.6 : 1)
+        .accessibilityElement(children: .combine)
     }
 
     private var thumbIDs: [CullContentID] {
@@ -398,7 +431,11 @@ struct CullBurstRow: View {
 
     @ViewBuilder
     private func statusLine(counts: (kept: Int, rejected: Int)) -> some View {
-        if !burst.isReady {
+        if burst.count > 1 && model.isFullyRejected(burst) {
+            Label("Whole burst rejected", systemImage: "xmark.square.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.red)
+        } else if !burst.isReady {
             Label("Analysing", systemImage: "hourglass").font(.caption).foregroundStyle(.secondary)
         } else if model.needsReview(burst) {
             Text("Needs review" + (counts.kept + counts.rejected > 0 ? " · \(counts.kept) kept · \(counts.rejected) rejected" : ""))

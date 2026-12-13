@@ -57,7 +57,9 @@ final class CullImportRun {
         let source = CullFilesImportSource(root: root, title: title, units: units, urls: CullImportPlanner.urls(for: items))
         let importer = CullEngineImporter(source: source)
         let mode = self.mode
-        let feed = CullDecisionsFeed(mode: mode, items: items) { [weak session] id in
+        let currentSession = self.session
+        let feed = CullDecisionsFeed(mode: mode, items: items) { [weak currentSession] id in
+            let session = currentSession
             guard let session else { return nil }
             // During import, photos of cameras the user has since excluded are left out too.
             if mode == .allButRejects && !session.isInScope(id) { return .reject }

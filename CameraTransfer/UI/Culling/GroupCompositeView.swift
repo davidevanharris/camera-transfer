@@ -124,11 +124,12 @@ final class GroupCompositeModel {
             images[id] = loaded.image
         }
         let offsets = self.offsets
+        let frameImages = images
         let name = baseItem.name
         let date = baseItem.captureDate
         do {
             let data = try await Task.detached(priority: .userInitiated) { () throws -> Data in
-                let image = try GroupCompositeRenderer.render(plan: plan, images: images, offsets: offsets,
+                let image = try GroupCompositeRenderer.render(plan: plan, images: frameImages, offsets: offsets,
                                                               context: CIContext(options: [.cacheIntermediates: false]))
                 return try GroupCompositeRenderer.jpeg(image, frames: plan.frameCount, captureDate: date)
             }.value

@@ -36,6 +36,11 @@ struct CullActionsView: View {
                 Section {
                     let totals = model.totals
                     Text("\(totals.keep) keepers, \(totals.reject) rejects, \(totals.undecided) undecided")
+                    if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
+                        Text(whole)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
                     Text("Only shots you marked are touched. Undecided shots are never imported or deleted."
                          + (model.cameraSelection.isAll ? "" : " Only photos from \(model.cameraSelection.label(available: model.cameraCounts.map(\.name))) are included."))
                         .font(.footnote)

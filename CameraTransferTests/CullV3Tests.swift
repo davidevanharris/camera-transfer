@@ -317,6 +317,97 @@ final class CullV3Tests: XCTestCase {
         XCTAssertEqual(tiff?[kCGImagePropertyTIFFImageDescription] as? String, "Composite of 2 frames")
     }
 
+    // MARK: Whole bursts
+
+    func testRejectWholeBurst() {
+        let ids = (0..<4).map { CullContentID(rawValue: "F|W\($0)") }
+        var decisions = CullWholeBurst.rejectAll(ids)
+        XCTAssertEqual(decisions.count, 4)
+        XCTAssertTrue(decisions.values.allSatisfy { $0 == .reject })
+        XCTAssertTrue(CullWholeBurst.isFullyRejected(ids, decisions: decisions))
+        let other = [CullContentID(rawValue: "F|X0"), CullContentID(rawValue: "F|X1")]
+        let single = [CullContentID(rawValue: "F|S0")]
+        decisions[single[0]] = .reject
+        XCTAssertEqual(CullWholeBurst.fullyRejectedCount([ids, other, single], decisions: decisions), 1, "singles are not bursts")
+        decisions[ids[1]] = .keep
+        XCTAssertFalse(CullWholeBurst.isFullyRejected(ids, decisions: decisions))
+        XCTAssertNil(CullWholeBurst.summary(0))
+        XCTAssertEqual(CullWholeBurst.summary(3), "3 bursts rejected entirely")
+        XCTAssertEqual(CullWholeBurst.summary(1), "1 burst rejected entirely")
+    }
+
+    // MARK: Runner-up explanations
+
+    private func analysis(sharpness: Double, print: [Float]? = nil, edge: Bool = false) -> FrameAnalysis {
+        var a = FrameAnalysis()
+        a.subjectSharpness = sharpness
+        a.featurePrint = print.map(FeaturePrintMath.quantize)
+        a.subjectTouchesEdge = edge
+        return a
+    }
+
+    private func rank(_ suggestion: CullSuggestion, score: Double, eye: EyeState? = nil) -> FrameRank {
+        FrameRank(score: score, relativeSharpness: 1, sharpnessRank: 1, suggestion: suggestion, eye: eye)
+    }
+
+    /// Words that would describe something the app does not measure.
+    private let unmeasured = ["wing", "expression", "lighting", "composition", "head turn", "better pose", "nicer"]
+
+    func testEveryKeptFrameGetsAMeasuredExplanation() {
+        let ids = (0..<5).map { CullContentID(rawValue: "F|R\($0)") }
+        let base: [Float] = (0..<16).map { Float($0 % 5) }
+        let moved: [Float] = (0..<16).map { Float(($0 * 7) % 11) - 5 }
+        let analyses: [CullContentID: FrameAnalysis] = [
+            ids[0]: analysis(sharpness: 1.0, print: base),
+            ids[1]: analysis(sharpness: 0.9, print: moved),             // different look
+            ids[2]: analysis(sharpness: 0.98, print: base),             // almost identical
+            ids[3]: analysis(sharpness: 0.8, print: base),              // kept by the user
+            ids[4]: analysis(sharpness: 0.5, print: base)               // rejected
+        ]
+        let ranks: [CullContentID: FrameRank] = [
+            ids[0]: rank(.best, score: 1.0, eye: .closed),
+            ids[1]: rank(.best, score: 0.9, eye: .open),
+            ids[2]: rank(.keep, score: 0.95),
+            ids[3]: rank(.soft, score: 0.6),
+            ids[4]: rank(.soft, score: 0.4)
+        ]
+        let dates = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($1, t0.addingTimeInterval(Double($0) * 0.4)) })
+        let decisions: [CullContentID: CullDecision] = [ids[3]: .keep, ids[4]: .reject]
+        let captions = CullRunnerUpExplainer.captions(frameIDs: ids, picks: [ids[0], ids[1]], decisions: decisions,
+                                                      analyses: analyses, ranks: ranks, dates: dates, config: CullConfig())
+        XCTAssertEqual(Set(captions.keys), [ids[1], ids[2], ids[3]], "every kept frame except the pick, nothing for rejects")
+        for (_, text) in captions {
+            XCTAssertTrue((1...2).contains(CullExplainer.sentenceCount(text)), text)
+            for word in unmeasured { XCTAssertFalse(text.lowercased().contains(word), text) }
+        }
+        let second = captions[ids[1]] ?? ""
+        XCTAssertTrue(second.hasPrefix("Second choice: slightly softer on the subject than the pick, but "), second)
+        XCTAssertTrue(second.contains("eye open"), second)
+        XCTAssertTrue(second.contains("a different pose or framing"), second)
+        XCTAssertTrue(second.contains("a different moment 0.4 s later"), second)
+        let third = captions[ids[2]] ?? ""
+        XCTAssertTrue(third.hasPrefix("Third choice: as sharp on the subject as the pick, with a different moment 0.8 s later"), third)
+        XCTAssertFalse(third.contains("pose"), "same feature print: no pose claim")
+        XCTAssertTrue((captions[ids[3]] ?? "").hasPrefix("Kept by you. "))
+    }
+
+    func testBackupWhenNothingMeasuredSetsItApart() {
+        let config = CullConfig()
+        let identical = CullRunnerUpFacts(choice: 1, sharpnessVsPick: 0.92, distanceToPick: 0.02, secondsAfterPick: 0.1)
+        XCTAssertEqual(CullRunnerUpExplainer.explanation(identical, config: config),
+                       "Kept as a backup: almost identical to the pick, slightly softer.")
+        let unknown = CullRunnerUpFacts(choice: 2)
+        let text = CullRunnerUpExplainer.explanation(unknown, config: config)
+        XCTAssertEqual(text, "Kept as a backup: nothing measured sets it apart from the pick (no sharpness difference measured).")
+        XCTAssertEqual(CullExplainer.sentenceCount(text), 1)
+        // An uncertain eye never counts as open; no measured difference means no claimed difference.
+        let uncertain = CullRunnerUpFacts(choice: 1, sharpnessVsPick: 0.99, distanceToPick: 0.05, eye: .uncertain, pickEye: .closed)
+        XCTAssertTrue(CullRunnerUpExplainer.explanation(uncertain, config: config).hasPrefix("Kept as a backup"))
+        let people = CullRunnerUpFacts(choice: 1, sharpnessVsPick: 0.9, smilingEyesOpen: 4, pickSmilingEyesOpen: 3)
+        XCTAssertEqual(CullRunnerUpExplainer.explanation(people, config: config),
+                       "Second choice: slightly softer on the subject than the pick, but more people smiling with eyes open (4 instead of 3).")
+    }
+
     // MARK: Albums on the Apply screen
 
     func testAlbumReadiness() {
