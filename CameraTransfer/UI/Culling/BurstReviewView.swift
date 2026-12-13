@@ -143,6 +143,11 @@ struct BurstReviewView: View {
             }
             paneBadge(id: id, burst: burst, label: label, image: image)
                 .padding(6)
+            if let format = model.item(id)?.format {
+                CullFormatBadge(format: format, compact: paneIDs.count > 2)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+            }
             if showWhy, let caption = model.caption(for: id) {
                 VStack {
                     Spacer()
@@ -214,8 +219,8 @@ struct BurstReviewView: View {
                 Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
                     .foregroundStyle(.purple)
             }
-            if model.item(id)?.isRAWPlusJPEG == true {
-                Text("RAW + JPEG")
+            if let format = model.item(id)?.format {
+                Text(format.detail)
             }
             if let eye = rank?.eye {
                 Label(eye.label, systemImage: CullStyle.symbol(eye))
@@ -361,12 +366,20 @@ struct BurstReviewView: View {
         return CullThumbnail(model: model, id: id, size: size)
             .overlay(alignment: .topTrailing) {
                 if let rank {
-                    Image(systemName: CullStyle.symbol(rank.suggestion))
-                        .font(.caption2.bold())
-                        .foregroundStyle(CullStyle.tint(rank.suggestion))
-                        .padding(3)
-                        .background(.black.opacity(0.6), in: Circle())
-                        .padding(2)
+                    HStack(spacing: 2) {
+                        if rank.suggestion != .pending, rank.suggestion != .failed {
+                            Text("#\(rank.sharpnessRank)")
+                                .font(.caption2.monospacedDigit().bold())
+                                .foregroundStyle(.white)
+                        }
+                        Image(systemName: CullStyle.symbol(rank.suggestion))
+                            .font(.caption2.bold())
+                            .foregroundStyle(CullStyle.tint(rank.suggestion))
+                    }
+                    .padding(.horizontal, 3)
+                    .padding(.vertical, 2)
+                    .background(.black.opacity(0.6), in: Capsule())
+                    .padding(2)
                 }
             }
             .overlay(alignment: .topLeading) {
@@ -377,15 +390,6 @@ struct BurstReviewView: View {
                         .padding(3)
                         .background(.black.opacity(0.6), in: Circle())
                         .padding(2)
-                }
-            }
-            .overlay(alignment: .bottomLeading) {
-                if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
-                    Text("#\(rank.sharpnessRank)")
-                        .font(.caption2.monospacedDigit().bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 3)
-                        .background(.black.opacity(0.6))
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -400,7 +404,7 @@ struct BurstReviewView: View {
                                          lineWidth: id == current ? 3 : 2)
             )
             .opacity(decision == .reject ? 0.55 : 1)
-            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
+            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(model.item(id)?.format.accessibilityLabel ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
     }
 
     private func decisionBar(burst: CullBurstState, wide: Bool) -> some View {
@@ -779,7 +783,8 @@ struct CullFrameDetailsView: View {
                         if let date = item.captureDate {
                             row("Captured", date.formatted(.dateTime.year().month().day().hour().minute().second().secondFraction(.fractional(2))))
                         }
-                        row("Camera", item.cameraKey)
+                        row("Format", item.format.detail)
+                        row("Camera", item.cameraName ?? item.cameraKey)
                         row("Decision", model.decision(id).rawValue)
                     }
                 }

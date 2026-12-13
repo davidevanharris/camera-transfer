@@ -141,6 +141,12 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
 
     func loadItems(progress: @escaping @Sendable (Int) -> Void) async throws -> [CullItem] {
         let fetch = fetchResult
+        // Cameras of the photos this app added (its own records; nothing is read from the files).
+        var linkedCameras: [String: CameraModel] = [:]
+        for link in PhotoLinkStore.shared.allLinks() {
+            if let camera = link.camera { linkedCameras[link.localIdentifier] = camera }
+        }
+        let cameras = linkedCameras
         let built = try await Task.detached(priority: .userInitiated) { () throws -> ([CullItem], [String: Int]) in
             var infos: [CullPhotosAssetInfo] = []
             var positions: [Int] = []
@@ -156,10 +162,12 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                     guard asset.mediaType == .image else { return }
                     let resources = PHAssetResource.assetResources(for: asset)
                     let main = resources.first { $0.type == .photo } ?? resources.first
+                    let alternate = resources.first { $0.type == .alternatePhoto }
                     infos.append(CullPhotosAssetInfo(identifier: asset.localIdentifier,
                                                      filename: main?.originalFilename ?? asset.localIdentifier,
                                                      creationDate: asset.creationDate,
-                                                     hasAlternateRAW: resources.contains { $0.type == .alternatePhoto }))
+                                                     hasAlternateRAW: alternate != nil,
+                                                     alternateFilename: alternate?.originalFilename))
                     positions.append(position)
                     modifiedStamps.append(asset.modificationDate.map { String(Int64($0.timeIntervalSince1970 * 1000)) } ?? "-")
                 }
@@ -172,7 +180,15 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                 let paired = group.dropFirst().map { infos[$0].identifier }
                 for member in group { index[infos[member].identifier] = positions[member] }
                 let rawAndJPEG = primary.hasAlternateRAW || !paired.isEmpty
-                let name = RawPairing.stem(of: primary.filename) + (rawAndJPEG ? " (RAW + JPEG)" : "")
+                let name = RawPairing.stem(of: primary.filename)
+                var extensions: [String] = []
+                for member in group {
+                    extensions.append((infos[member].filename as NSString).pathExtension)
+                    if let alternate = infos[member].alternateFilename {
+                        extensions.append((alternate as NSString).pathExtension)
+                    }
+                }
+                let linked = group.lazy.compactMap { cameras[infos[$0].identifier] }.first
                 items.append(CullItem(id: .photosAsset(primary.identifier),
                                       analysisKey: "P|\(primary.identifier)|\(modifiedStamps[group[0]])",
                                       name: name,
@@ -183,7 +199,9 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                                       frameNumber: CullMetadataReader.frameNumber(fromFilename: primary.filename),
                                       totalSize: 0,
                                       pairedAssetIdentifiers: Array(paired),
-                                      photosHasRAWAndJPEG: rawAndJPEG))
+                                      photosHasRAWAndJPEG: rawAndJPEG,
+                                      cameraName: CullCameraNaming.photosCamera(linked: linked, extensions: extensions),
+                                      photosExtensions: extensions))
             }
             progress(fetch.count)
             return (items, index)
@@ -327,6 +345,20 @@ enum CullPhotosActions {
                 let request = PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: title)
                 request.addAssets(assets)
             }
+        }
+    }
+
+    /// Takes the assets out of the album with this title (the photos stay in the library).
+    static func removeFromAlbum(titled title: String, identifiers: [String]) async throws {
+        guard !identifiers.isEmpty else { return }
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "title == %@", title)
+        guard let existing = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: options).firstObject else {
+            return
+        }
+        try await PHPhotoLibrary.shared().performChanges {
+            let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+            PHAssetCollectionChangeRequest(for: existing)?.removeAssets(assets)
         }
     }
 

@@ -57,7 +57,9 @@ enum CullItemBuilder {
                                   cameraKey: cameraKey,
                                   frameNumber: CullMetadataReader.frameNumber(fromFilename: primary.filename),
                                   totalSize: group.reduce(0) { $0 + $1.size },
-                                  shot: meta.shot))
+                                  shot: meta.shot,
+                                  cameraName: CullCameraNaming.displayName(make: meta.cameraMake, model: meta.cameraModel)
+                                      ?? raws.first.flatMap { RawPairing.camera(forRAWFilename: $0.filename)?.displayName }))
         }
         return items
     }

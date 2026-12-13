@@ -44,6 +44,8 @@ final class CullSessionModel {
     enum Phase: Equatable {
         case idle
         case loading
+        /// The source mixes cameras: waiting for the user to choose which to analyse.
+        case choosingCameras
         case analysing
         case finished
     }
@@ -51,7 +53,15 @@ final class CullSessionModel {
     var phase: Phase = .idle
     var sourceTitle = ""
     var sourceKind: CullSourceKind?
+    /// Every shot of the source.
     var items: [CullItem] = []
+    /// The shots of the chosen cameras: what is grouped, analysed, shown and acted on.
+    private(set) var scopedItems: [CullItem] = []
+    /// Cameras in the source with shot counts, and the user's choice (remembered per source).
+    private(set) var cameraCounts: [CullCameraCount] = []
+    private(set) var cameraSelection = CullCameraSelection.all
+    /// Analysis was paused because the system ended background time; it resumes in the foreground.
+    private(set) var pausedInBackground = false
     var analyses: [CullContentID: FrameAnalysis] = [:]
     var failures: [CullContentID: String] = [:]
     var bursts: [CullBurstState] = []
@@ -89,11 +99,30 @@ final class CullSessionModel {
     @ObservationIgnored let burstEditStore: CullBurstEditStore
     @ObservationIgnored private var runStarted: Date?
     @ObservationIgnored private var analysedThisRun = 0
+    /// Each analysis run gets a number; a cancelled run's tail does nothing once a newer run started.
+    @ObservationIgnored private var runGeneration = 0
+    @ObservationIgnored private var backgroundWork: BackgroundWork?
+    /// Continued processing (system progress while the app is not in front); replaceable in tests.
+    @ObservationIgnored var makeBackgroundWork: @MainActor () -> BackgroundWork? = { BackgroundWork(kind: .cullingAnalysis) }
+    @ObservationIgnored let cameraFilterStore: CullCameraFilterStore
+    @ObservationIgnored private var scopedIDs: Set<CullContentID> = []
+
+    private func setScope(_ list: [CullItem]) {
+        scopedItems = list
+        scopedIDs = Set(list.map(\.id))
+    }
+
+    /// Whether the shot is from one of the chosen cameras.
+    func isInScope(_ id: CullContentID) -> Bool {
+        scopedIDs.contains(id)
+    }
 
     init(analyzer: FrameAnalyzing = VisionFrameAnalyzer(),
          cache: CullAnalysisCache = .shared,
          decisionStore: CullDecisionStore = .shared,
-         burstEditStore: CullBurstEditStore = .shared) {
+         burstEditStore: CullBurstEditStore = .shared,
+         cameraFilterStore: CullCameraFilterStore = .shared) {
+        self.cameraFilterStore = cameraFilterStore
         self.analyzer = analyzer
         self.cache = cache
         self.decisionStore = decisionStore
@@ -102,6 +131,12 @@ final class CullSessionModel {
 
     var hasSession: Bool { source != nil }
     var isRunning: Bool { phase == .loading || phase == .analysing }
+
+    /// Key the camera choice is remembered under: the folder's path, or the Photos scope / Library title.
+    var filterSourceKey: String {
+        if let files = source as? FileCullSource { return "\(files.kind.rawValue)|\(files.root.standardizedFileURL.path)" }
+        return "\(sourceKind?.rawValue ?? "")|\(sourceTitle)"
+    }
 
     func item(_ id: CullContentID) -> CullItem? {
         itemIndex[id].map { items[$0] }
@@ -181,6 +216,7 @@ final class CullSessionModel {
     var totals: (keep: Int, reject: Int, undecided: Int) {
         var keep = 0
         var reject = 0
+        let items = scopedItems
         for item in items {
             switch decision(item.id) {
             case .keep: keep += 1
@@ -206,6 +242,7 @@ final class CullSessionModel {
         showSingles = CullPreferences.showSingles()
         history.clear()
         zoom = .fit
+        pausedInBackground = false
         appendLog("Opened \(newSource.title) (\(newSource.kind.rawValue))")
         keepAwake(true)
         task = Task { [weak self] in
@@ -216,12 +253,37 @@ final class CullSessionModel {
     func cancelAnalysis() {
         task?.cancel()
         task = nil
+        runGeneration += 1
         if isRunning {
             phase = .finished
             appendLog("Analysis stopped by the user (\(progressDone) of \(progressTotal) done; results so far are kept)")
             message = "Analysis stopped. Results so far are kept; open the source again to continue."
         }
+        finishBackgroundWork(.cancelled)
         keepAwake(false)
+    }
+
+    /// The system ended the background time while the app was not in front: stop cleanly (every result
+    /// is cached) and continue when the app is in front again.
+    private func pauseForBackground() {
+        guard phase == .analysing else { return }
+        task?.cancel()
+        task = nil
+        runGeneration += 1
+        phase = .finished
+        pausedInBackground = true
+        backgroundWork = nil
+        appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
+        message = "Analysis paused while the app was in the background; it continues when you return."
+        keepAwake(false)
+    }
+
+    /// Back in the foreground after a pause: continue the analysis.
+    func resumeIfPaused() {
+        guard pausedInBackground, source != nil, !isRunning else { return }
+        pausedInBackground = false
+        message = nil
+        ensureAnalysed()
     }
 
     /// Ends the session (decisions stay saved).
@@ -231,6 +293,12 @@ final class CullSessionModel {
         source?.close()
         source = nil
         items = []
+        setScope([])
+        cameraCounts = []
+        cameraSelection = .all
+        pausedInBackground = false
+        runGeneration += 1
+        finishBackgroundWork(.cancelled)
         itemIndex = [:]
         analyses = [:]
         failures = [:]
@@ -274,12 +342,57 @@ final class CullSessionModel {
         if loaded.isEmpty {
             message = "No photos (JPEG, HEIF or RAW) were found in \(source.title)."
         }
+        cameraCounts = CullCameraFilter.counts(loaded)
+        let key = filterSourceKey
+        let remembered = cameraFilterStore.hasChoice(for: key)
+        cameraSelection = cameraFilterStore.selection(for: key).effective(available: cameraCounts.map(\.name))
+        setScope(CullCameraFilter.apply(cameraSelection, to: loaded))
+        if cameraCounts.count > 1 {
+            appendLog("Cameras: " + cameraCounts.map { "\($0.name) \($0.count)" }.joined(separator: ", "))
+        }
         regroup()
-        let order = analysisOrder(for: loaded)
-        if order.count < loaded.count {
-            appendLog("\(loaded.count - order.count) single photos are not analysed (single photos are hidden)")
+        if CullCameraFilter.shouldAsk(counts: cameraCounts, hasRememberedChoice: remembered) {
+            // Nothing is analysed until the user chooses: excluded cameras cost no time.
+            phase = .choosingCameras
+            keepAwake(false)
+            return
+        }
+        await analyseScope(from: source)
+    }
+
+    private func analyseScope(from source: CullSource) async {
+        let order = analysisOrder(for: scopedItems)
+        if order.count < scopedItems.count {
+            appendLog("\(scopedItems.count - order.count) single photos are not analysed (single photos are hidden)")
         }
         await analyse(order, from: source)
+    }
+
+    /// The user chose cameras (from the chooser or the burst list). Remembered for this source; analysis
+    /// is restarted for the new scope (results already cached are reused).
+    func setCameraSelection(_ selection: CullCameraSelection) {
+        guard let source else { return }
+        let effective = selection.effective(available: cameraCounts.map(\.name))
+        cameraFilterStore.save(effective, for: filterSourceKey)
+        let changed = effective != cameraSelection
+        cameraSelection = effective
+        setScope(CullCameraFilter.apply(effective, to: items))
+        if changed {
+            appendLog("Cameras: \(effective.label(available: cameraCounts.map(\.name))) (\(scopedItems.count) shots)")
+            if let selected = selectedBurstID, !scopedItems.contains(where: { $0.id == selected }) { selectedBurstID = nil }
+        }
+        regroup()
+        if phase == .choosingCameras || (changed && phase == .analysing) {
+            task?.cancel()
+            task = nil
+            runGeneration += 1
+            phase = .finished
+            task = Task { [weak self] in
+                await self?.analyseScope(from: source)
+            }
+        } else if changed {
+            ensureAnalysed()
+        }
     }
 
     /// Frames of multi-frame bursts first, then singles that could still join a burst, then (when shown)
@@ -290,19 +403,22 @@ final class CullSessionModel {
     }
 
     private func analyse(_ list: [CullItem], from source: CullSource) async {
+        runGeneration += 1
+        let generation = runGeneration
         phase = .analysing
         runStarted = Date()
         analysedThisRun = 0
         progressTotal = list.count
         progressDone = 0
         keepAwake(true)
+        beginBackgroundWork(total: list.count)
 
         var pipeline = CullPipeline(source: source, analyzer: analyzer, cache: cache, config: config)
         pipeline.keepOrder = true
         await pipeline.run(items: list) { [weak self] batch in
-            await self?.receive(batch, from: source)
+            await self?.receive(batch, from: source, generation: generation)
         }
-        guard self.source === source else { return }
+        guard self.source === source, generation == runGeneration else { return }
         if !Task.isCancelled {
             phase = .finished
             let failed = failures.count
@@ -311,22 +427,48 @@ final class CullSessionModel {
         }
         regroup()
         keepAwake(false)
-        if !Task.isCancelled { ensureAnalysed() }
+        if !Task.isCancelled {
+            if !ensureAnalysed(continuing: true) { finishBackgroundWork(.success) }
+        }
+    }
+
+    // MARK: Background progress
+
+    private func beginBackgroundWork(total: Int) {
+        if backgroundWork?.isActive != true {
+            backgroundWork = makeBackgroundWork()
+            backgroundWork?.onPause = { [weak self] in self?.pauseForBackground() }
+            backgroundWork?.begin(title: "Analysing \(sourceTitle)", subtitle: "\(total) photos")
+        } else {
+            backgroundWork?.report(done: 0, of: total, verb: "Analysed", subtitle: sourceTitle)
+        }
+    }
+
+    private func finishBackgroundWork(_ outcome: BackgroundWorkOutcome) {
+        backgroundWork?.finish(outcome)
+        backgroundWork = nil
     }
 
     /// After "Show single photos" is turned on: analyse the frames that were skipped.
     func ensureAnalysed() {
-        guard let source, !isRunning else { return }
-        let missing = analysisOrder(for: items).filter { analyses[$0.id] == nil && failures[$0.id] == nil }
-        guard !missing.isEmpty else { return }
+        _ = ensureAnalysed(continuing: false)
+    }
+
+    /// Starts analysis of frames in scope not analysed yet; false when there are none.
+    @discardableResult
+    private func ensureAnalysed(continuing: Bool) -> Bool {
+        guard let source, !isRunning, phase != .choosingCameras else { return false }
+        let missing = analysisOrder(for: scopedItems).filter { analyses[$0.id] == nil && failures[$0.id] == nil }
+        guard !missing.isEmpty else { return false }
         appendLog("Analysing \(missing.count) more frames")
         task = Task { [weak self] in
             await self?.analyse(missing, from: source)
         }
+        return true
     }
 
-    private func receive(_ batch: CullAnalysisBatch, from source: CullSource) {
-        guard self.source === source else { return }
+    private func receive(_ batch: CullAnalysisBatch, from source: CullSource, generation: Int) {
+        guard self.source === source, generation == runGeneration else { return }
         for (id, analysis) in batch.analyses {
             analyses[id] = analysis
         }
@@ -344,6 +486,7 @@ final class CullSessionModel {
             }
         }
         progressDone = batch.done
+        backgroundWork?.report(done: batch.done, of: batch.total, verb: "Analysed", subtitle: sourceTitle)
         scheduleRegroup()
     }
 
@@ -360,7 +503,7 @@ final class CullSessionModel {
 
     /// Groups and ranks from what is known now. Cheap: no files are read.
     func regroup() {
-        let frames = items.map(BurstFrame.init(item:))
+        let frames = scopedItems.map(BurstFrame.init(item:))
         let analyses = self.analyses
         let distance: BurstGrouper.Distance = { a, b in
             guard let pa = analyses[a]?.featurePrint, let pb = analyses[b]?.featurePrint else { return nil }
@@ -629,9 +772,11 @@ final class CullSessionModel {
             failures[id] = nil
         }
         items.removeAll { gone.contains($0.id) }
+        setScope(scopedItems.filter { !gone.contains($0.id) })
+        cameraCounts = CullCameraFilter.counts(items)
         itemIndex = Dictionary(items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
-        progressTotal = items.count
-        progressDone = min(progressDone, items.count)
+        progressTotal = scopedItems.count
+        progressDone = min(progressDone, scopedItems.count)
         regroup()
     }
 

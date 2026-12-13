@@ -34,6 +34,8 @@ struct CullRootView: View {
             if phase == .background {
                 model.decisionStore.flush()
                 CullAnalysisCache.shared.flush()
+            } else if phase == .active {
+                model.resumeIfPaused()
             }
         }
     }
@@ -50,6 +52,7 @@ struct CullSourceChooserView: View {
     @State private var photosLevel = CullPhotosAccess.level
     @State private var limitedPicked: [String] = []
     @State private var photosMessage: String?
+    @State private var showCullImport = false
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -77,6 +80,17 @@ struct CullSourceChooserView: View {
                 Text("Card, USB drive or folder")
             } footer: {
                 Text("Subfolders are searched. A RAW and a JPEG with the same name are one shot, judged by the JPEG (or the RAW's embedded preview).")
+            }
+            Section {
+                Button {
+                    showCullImport = true
+                } label: {
+                    Label("Cull and import from a card...", systemImage: "sdcard.fill")
+                }
+            } header: {
+                Text("Import only the keepers")
+            } footer: {
+                Text("Review a card's bursts before importing and import only the keepers, or start the import and cull while it runs.")
             }
             Section {
                 Button {
@@ -117,6 +131,9 @@ struct CullSourceChooserView: View {
         }
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
+        }
+        .fullScreenCover(isPresented: $showCullImport) {
+            CullImportEntryView(onClose: { showCullImport = false })
         }
         .onAppear {
             rememberedFolder = CullFolderBookmark.resolve()
@@ -217,11 +234,20 @@ struct CullBurstListView: View {
     @State private var showTuning = false
     @State private var showActions = false
     @State private var confirmClose = false
+    @State private var quickReview = false
 
     var body: some View {
         List(selection: $model.selectedBurstID) {
+            if model.phase == .choosingCameras {
+                Section {
+                    CullCameraChooserCard(model: model)
+                }
+            }
             Section {
                 CullProgressHeader(model: model)
+                if model.cameraCounts.count > 1 && model.phase != .choosingCameras {
+                    CullCameraChips(model: model)
+                }
                 Picker("Show", selection: $model.filter) {
                     ForEach(model.availableFilters) { filter in
                         Text(filter.rawValue).tag(filter)
@@ -248,6 +274,13 @@ struct CullBurstListView: View {
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
+                    quickReview = true
+                } label: {
+                    Image(systemName: "hand.draw")
+                }
+                .accessibilityLabel("Quick review (one-handed)")
+                .disabled(model.visibleBursts.isEmpty)
+                Button {
                     showTuning = true
                 } label: {
                     Image(systemName: "slider.horizontal.3")
@@ -272,6 +305,11 @@ struct CullBurstListView: View {
         .sheet(isPresented: $showActions) {
             CullActionsView(model: model)
         }
+        .fullScreenCover(isPresented: $quickReview) {
+            NavigationStack {
+                CullQuickReviewView(model: model, onClose: { quickReview = false })
+            }
+        }
     }
 }
 
@@ -284,6 +322,8 @@ struct CullProgressHeader: View {
             case .loading:
                 ProgressView()
                 Text("Reading \(model.sourceTitle)... \(model.loadedCount) files").font(.footnote)
+            case .choosingCameras:
+                Text("\(model.items.count) photos found. Choose the cameras to analyse.").font(.footnote)
             case .analysing:
                 ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
                 HStack {

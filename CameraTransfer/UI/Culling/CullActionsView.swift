@@ -15,14 +15,20 @@ struct CullActionsView: View {
     @State private var confirmation: Confirmation?
     @State private var exportURL: URL?
     @State private var rejectedOnCard = 0
+    @AppStorage(SettingsKey.cullWriteXMP) private var writeXMP = false
+    @State private var overwriteSidecars = false
+    @State private var albumReadiness = CullAlbumReadiness.current
+    @Environment(\.openURL) private var openURL
 
     enum Confirmation: String, Identifiable {
         case addToPhotos, copyToLibrary, deleteFiles, deletePhotos, applyPhotos, moveRejects, restoreRejects
+        case writeSidecars, fullLibraryMode
         var id: String { rawValue }
     }
 
-    private var keepers: [CullItem] { CullActionPlanner.keepers(model.items, decisions: model.decisions) }
-    private var rejects: [CullItem] { CullActionPlanner.rejects(model.items, decisions: model.decisions) }
+    /// Only the shots of the chosen cameras are acted on.
+    private var keepers: [CullItem] { CullActionPlanner.keepers(model.scopedItems, decisions: model.decisions) }
+    private var rejects: [CullItem] { CullActionPlanner.rejects(model.scopedItems, decisions: model.decisions) }
 
     var body: some View {
         NavigationStack {
@@ -30,7 +36,8 @@ struct CullActionsView: View {
                 Section {
                     let totals = model.totals
                     Text("\(totals.keep) keepers, \(totals.reject) rejects, \(totals.undecided) undecided")
-                    Text("Only shots you marked are touched. Undecided shots are never imported or deleted.")
+                    Text("Only shots you marked are touched. Undecided shots are never imported or deleted."
+                         + (model.cameraSelection.isAll ? "" : " Only photos from \(model.cameraSelection.label(available: model.cameraCounts.map(\.name))) are included."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -48,7 +55,7 @@ struct CullActionsView: View {
                             Label("Share CSV of decisions", systemImage: "tablecells")
                         }
                     }
-                    ShareLink(item: CullActionPlanner.textList(items: model.items, decisions: model.decisions)) {
+                    ShareLink(item: CullActionPlanner.textList(items: model.scopedItems, decisions: model.decisions)) {
                         Label("Share keeper and reject list (text)", systemImage: "list.bullet")
                     }
                 }
@@ -113,6 +120,7 @@ struct CullActionsView: View {
         }
         if model.sourceKind == .folder {
             cardOutputs
+            sidecarSection
         }
         if model.sourceKind == .library || allowCardDelete {
             Section {
@@ -172,6 +180,38 @@ struct CullActionsView: View {
         }
     }
 
+    // MARK: XMP sidecars
+
+    private var sidecarRecords: [RatingRecord] {
+        var scores: [CullContentID: Double] = [:]
+        for burst in model.bursts {
+            for (id, rank) in burst.ranks { scores[id] = rank.score }
+        }
+        return CullSidecarPlanner.records(items: model.scopedItems, bursts: model.bursts.map(\.frameIDs),
+                                          scores: scores, decisions: model.decisions)
+    }
+
+    @ViewBuilder
+    private var sidecarSection: some View {
+        Section {
+            Toggle("Offer XMP sidecars", isOn: $writeXMP)
+            if writeXMP {
+                let count = CullSidecarPlanner.plan(sidecarRecords).count
+                Toggle("Replace sidecars that are already there", isOn: $overwriteSidecars)
+                Button {
+                    confirmation = .writeSidecars
+                } label: {
+                    Label("Write \(count) XMP sidecars to the card", systemImage: "doc.badge.plus")
+                }
+                .disabled(count == 0 || busy)
+            }
+        } header: {
+            Text("Ratings for Lightroom and Capture One")
+        } footer: {
+            Text("Writes a small .xmp file next to each decided shot (RAW and JPEG share one): best pick of each burst 5 stars, other keepers 4 stars, rejects marked rejected. Photos are not changed. Existing sidecars are left alone unless you turn on replacing them.")
+        }
+    }
+
     private var deleteFilesTitle: String {
         let size = ByteCountFormatter.string(fromByteCount: CullActionPlanner.totalSize(rejects), countStyle: .file)
         let place = model.sourceKind == .folder ? "from the card" : "from the Library"
@@ -182,7 +222,39 @@ struct CullActionsView: View {
 
     @ViewBuilder
     private var photosActions: some View {
-        let full = CullPhotosAccess.canUseAlbums
+        let full = albumReadiness == .ready
+        if albumReadiness != .ready {
+            Section {
+                Text(albumReadiness.explanation).font(.footnote)
+                switch albumReadiness {
+                case .needsFullLibraryMode:
+                    Button {
+                        confirmation = .fullLibraryMode
+                    } label: {
+                        Label("Turn on \"Full library\" for albums...", systemImage: "rectangle.stack.badge.plus")
+                    }
+                case .notAsked:
+                    Button {
+                        Task {
+                            _ = await CullPhotosAccess.request()
+                            albumReadiness = .current
+                        }
+                    } label: {
+                        Label("Allow access to photos...", systemImage: "lock.open")
+                    }
+                case .limitedAccess, .denied:
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    } label: {
+                        Label("Open Settings", systemImage: "gear")
+                    }
+                case .ready:
+                    EmptyView()
+                }
+            } header: {
+                Text("Albums")
+            }
+        }
         Section {
             Button {
                 confirmation = .applyPhotos
@@ -201,7 +273,7 @@ struct CullActionsView: View {
         } footer: {
             Text(full
                  ? "Adds rejects to the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\" and keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\" (created if needed). Nothing is deleted; review the Rejects album in Photos and delete from there when you are sure."
-                 : "Albums need Full Access and \"Full library\" in Settings > Privacy. Without them the app can still rate picks and mark the best as Favorite.")
+                 : "Without albums, Apply only rates picks and marks the best as Favorite (if \"Rate picks\" is on). Nothing is moved or deleted.")
         }
         Section {
             Button(role: .destructive) {
@@ -264,12 +336,28 @@ struct CullActionsView: View {
                          message: Text(applyDescription),
                          primaryButton: .default(Text("Apply")) { run(kind) },
                          secondaryButton: .cancel())
+        case .writeSidecars:
+            let count = CullSidecarPlanner.plan(sidecarRecords).count
+            return Alert(title: Text("Write \(count) XMP sidecars?"),
+                         message: Text(overwriteSidecars
+                                       ? "Sidecars already on the card for these shots are replaced (their earlier ratings and keywords are lost)."
+                                       : "Sidecars already on the card are left as they are."),
+                         primaryButton: overwriteSidecars ? .destructive(Text("Write and replace")) { run(kind) } : .default(Text("Write")) { run(kind) },
+                         secondaryButton: .cancel())
+        case .fullLibraryMode:
+            return Alert(title: Text("Turn on \"Full library\"?"),
+                         message: Text("The app's Photos mode becomes \"Full library (offline)\" for the whole app: culling albums, import albums and \"already in Photos\" detection. Nothing is uploaded. You can switch back in Settings > Privacy."),
+                         primaryButton: .default(Text("Turn on")) {
+                             PhotoAccess.setMode(.fullLibrary)
+                             albumReadiness = .current
+                         },
+                         secondaryButton: .cancel())
         }
     }
 
     private var applyDescription: String {
         var parts: [String] = []
-        if CullPhotosAccess.canUseAlbums {
+        if albumReadiness == .ready {
             parts.append("\(rejects.count) rejects to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"")
             parts.append("\(keepers.count) keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\"")
         }
@@ -295,10 +383,17 @@ struct CullActionsView: View {
             defer { busy = false }
             switch kind {
             case .addToPhotos:
-                let result = await CullKeeperImporter.addToPhotos(keepers,
-                                                                  progress: { done, total in progress = (done, total) },
-                                                                  isCancelled: { cancelRequested })
-                report(result.summary, details: result.failures + result.skippedForSpace.map { "\($0): not enough space" })
+                // Through the app's importer: its album choice, its "already imported" ledger and, with
+                // Full library access, the "already in Photos" index.
+                guard let source = model.source as? FileCullSource else { return }
+                let run = CullImportRun(mode: .keepersOnly, root: source.root, title: model.sourceTitle,
+                                        items: keepers, session: model)
+                let result = await run.start(isCancelled: { cancelRequested }) { state in
+                    progress = (state.done, state.total)
+                }
+                var line = result.line
+                if run.alreadyInPhotos > 0 { line += " · \(run.alreadyInPhotos) already in Photos, skipped" }
+                report(line + ".", details: result.failed)
             case .copyToLibrary:
                 let result = await CullKeeperImporter.copyToLibrary(keepers,
                                                                     progress: { done, total in progress = (done, total) },
@@ -327,6 +422,18 @@ struct CullActionsView: View {
                 if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
                 report(line + ".", details: outcome.failures)
                 rejectedOnCard = source.rejectedFileCount()
+            case .writeSidecars:
+                guard let source = model.source as? FileCullSource else { return }
+                let planned = CullSidecarPlanner.plan(sidecarRecords)
+                let overwrite = overwriteSidecars
+                let root = source.root
+                let results = await Task.detached(priority: .userInitiated) {
+                    XMPSidecar.write(planned, into: root, overwriteExisting: overwrite)
+                }.value
+                let outcome = CullSidecarPlanner.outcome(results)
+                report(outcome.summary, details: outcome.failures)
+            case .fullLibraryMode:
+                break
             case .restoreRejects:
                 guard let source = model.source as? FileCullSource else { return }
                 let outcome = await source.restoreRejected()
@@ -344,7 +451,7 @@ struct CullActionsView: View {
         var problems: [String] = []
         let keeperIDs = keepers.flatMap(\.allAssetIdentifiers)
         let rejectIDs = rejects.flatMap(\.allAssetIdentifiers)
-        if CullPhotosAccess.canUseAlbums {
+        if albumReadiness == .ready {
             do {
                 try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.rejectsAlbumTitle, identifiers: rejectIDs)
                 if !rejects.isEmpty { done.append("\(rejects.count) rejects added to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"") }
@@ -373,7 +480,7 @@ struct CullActionsView: View {
     }
 
     private func writeCSV() -> URL? {
-        let csv = CullActionPlanner.csv(items: model.items, decisions: model.decisions, suggestions: model.suggestions)
+        let csv = CullActionPlanner.csv(items: model.scopedItems, decisions: model.decisions, suggestions: model.suggestions)
         let name = "Cull decisions \(LibraryStore.sanitize(model.sourceTitle, fallback: "source")).csv"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         do {

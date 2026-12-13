@@ -1,0 +1,155 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Format badge
+
+/// "RAW+J" / "RAW" on thumbnails, filmstrip cells, review images and compare panes, like the RAW badges
+/// of Lightroom and Darkroom: a small capsule on a material background so it reads on any photo.
+/// Nothing for a plain JPEG or HEIF (the info area says so).
+struct CullFormatBadge: View {
+    let format: CullFormat
+    /// Smaller text for thumbnails below about 70 points.
+    var compact = false
+
+    var body: some View {
+        if let badge = format.badge {
+            Text(badge)
+                .font(.system(size: compact ? 9 : 11, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, compact ? 4 : 6)
+                .padding(.vertical, compact ? 1 : 2)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.5))
+                .environment(\.colorScheme, .dark)
+                .foregroundStyle(.white)
+                .accessibilityLabel(format.accessibilityLabel)
+                .accessibilityAddTraits(.isStaticText)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+// MARK: - Camera filter
+
+/// Camera chips: "All cameras" and one chip per camera with its count. Multi-select; remembered per
+/// source by the session.
+struct CullCameraChips: View {
+    let model: CullSessionModel
+
+    var body: some View {
+        let counts = model.cameraCounts
+        let names = counts.map(\.name)
+        let selection = model.cameraSelection
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip(title: "All cameras", count: model.items.count, selected: selection.isAll) {
+                    model.setCameraSelection(.all)
+                }
+                ForEach(counts) { camera in
+                    chip(title: camera.name, count: camera.count, selected: !selection.isAll && selection.includes(camera.name)) {
+                        model.setCameraSelection(selection.toggling(camera.name, available: names))
+                    }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Cameras")
+    }
+
+    private func chip(title: String, count: Int, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if selected { Image(systemName: "checkmark") }
+                Text(title).lineLimit(1)
+                Text("\(count)").monospacedDigit().foregroundStyle(selected ? Color.white.opacity(0.85) : .secondary)
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 36)
+            .background(selected ? Color.accentColor : Color(uiColor: .tertiarySystemFill), in: Capsule())
+            .foregroundStyle(selected ? Color.white : Color.primary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(count) photos")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Shown once for a source that mixes cameras, before any analysis: choose the cameras, then start.
+struct CullCameraChooserCard: View {
+    let model: CullSessionModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("\(model.sourceTitle) has photos from \(model.cameraCounts.count) cameras", systemImage: "camera.on.rectangle")
+                .font(.headline)
+            Text("Choose the cameras to cull. Only their photos are analysed; the others are left alone. The choice is remembered for this source.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            CullCameraChips(model: model)
+            Button {
+                model.setCameraSelection(model.cameraSelection)
+            } label: {
+                Text("Analyse \(model.scopedItems.count) photos")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// A compact camera menu for toolbars (iPhone review): "All cameras" or the chosen ones.
+struct CullCameraMenu: View {
+    let model: CullSessionModel
+
+    var body: some View {
+        let names = model.cameraCounts.map(\.name)
+        if names.count > 1 {
+            Menu {
+                Button {
+                    model.setCameraSelection(.all)
+                } label: {
+                    if model.cameraSelection.isAll { Label("All cameras", systemImage: "checkmark") } else { Text("All cameras") }
+                }
+                ForEach(model.cameraCounts) { camera in
+                    Button {
+                        model.setCameraSelection(model.cameraSelection.toggling(camera.name, available: names))
+                    } label: {
+                        let on = !model.cameraSelection.isAll && model.cameraSelection.includes(camera.name)
+                        if on { Label("\(camera.name) (\(camera.count))", systemImage: "checkmark") } else { Text("\(camera.name) (\(camera.count))") }
+                    }
+                }
+            } label: {
+                Label(model.cameraSelection.label(available: names), systemImage: "camera")
+            }
+            .accessibilityLabel("Cameras: \(model.cameraSelection.label(available: names))")
+        }
+    }
+}
+
+// MARK: - Haptics
+
+/// Small haptic cues for decisions (no-ops where the hardware has none).
+@MainActor
+enum CullHaptics {
+    static func decided(_ decision: CullDecision) {
+        switch decision {
+        case .keep: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case .reject: UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        case .undecided: UISelectionFeedbackGenerator().selectionChanged()
+        }
+    }
+
+    static func burstDone() {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    static func undo() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+}

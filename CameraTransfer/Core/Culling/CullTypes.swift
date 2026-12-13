@@ -80,6 +80,11 @@ struct CullItem: Identifiable, Hashable, Sendable {
     let photosHasRAWAndJPEG: Bool
     /// Exposure, focus distance and size from EXIF (files only), for focus-stack detection.
     let shot: CullShotInfo?
+    /// Camera as shown to the user and used by the camera filter ("OM-3", "Sony ILCE-7CR"); nil when unknown.
+    let cameraName: String?
+    /// Photos assets: file extensions of the shot's resources ("JPG", "ORF"), for the format badge. Files
+    /// use `files` instead.
+    let photosExtensions: [String]
 
     var primaryFile: CullFileRef? { files.first }
 
@@ -114,7 +119,9 @@ struct CullItem: Identifiable, Hashable, Sendable {
          totalSize: Int64 = 0,
          pairedAssetIdentifiers: [String] = [],
          photosHasRAWAndJPEG: Bool = false,
-         shot: CullShotInfo? = nil) {
+         shot: CullShotInfo? = nil,
+         cameraName: String? = nil,
+         photosExtensions: [String] = []) {
         self.id = id
         self.analysisKey = analysisKey ?? id.rawValue
         self.name = name
@@ -128,7 +135,12 @@ struct CullItem: Identifiable, Hashable, Sendable {
         self.pairedAssetIdentifiers = pairedAssetIdentifiers
         self.photosHasRAWAndJPEG = photosHasRAWAndJPEG
         self.shot = shot
+        self.cameraName = cameraName
+        self.photosExtensions = photosExtensions
     }
+
+    /// What the shot is made of (RAW, JPEG, both), for badges and the info area.
+    var format: CullFormat { CullFormat.of(self) }
 }
 
 enum CullSourceKind: String, Codable, Sendable {

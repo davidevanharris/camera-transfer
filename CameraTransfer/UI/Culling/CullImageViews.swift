@@ -89,6 +89,8 @@ struct CullThumbnail: View {
     let model: CullSessionModel
     let id: CullContentID
     var size: CGFloat = 64
+    /// "RAW+J" / "RAW" badge in the bottom-left corner.
+    var showsFormat = true
 
     @State private var image: UIImage?
 
@@ -105,6 +107,12 @@ struct CullThumbnail: View {
         }
         .frame(width: size, height: size)
         .clipped()
+        .overlay(alignment: .bottomLeading) {
+            if showsFormat, let format = model.item(id)?.format {
+                CullFormatBadge(format: format, compact: size < 70)
+                    .padding(2)
+            }
+        }
         .task(id: id) {
             if let cached = model.images.cachedThumbnail(id) {
                 image = cached
