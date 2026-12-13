@@ -11,10 +11,28 @@ final class CullImageCache {
 
     private let thumbnails = NSCache<NSString, UIImage>()
     private let large = NSCache<NSString, CullDisplayImage>()
+    private let peaking = NSCache<NSString, UIImage>()
 
     init() {
         thumbnails.countLimit = 800
-        large.countLimit = 3
+        // Up to four compare panes plus the prefetched next frame.
+        large.countLimit = 6
+        peaking.countLimit = 6
+    }
+
+    func cachedPeaking(_ id: CullContentID) -> UIImage? {
+        peaking.object(forKey: id.rawValue as NSString)
+    }
+
+    /// Focus-peaking overlay for a display image (computed off the main thread, cached).
+    func peaking(for id: CullContentID, display: CullDisplayImage) async -> UIImage? {
+        if let cached = cachedPeaking(id) { return cached }
+        guard let source = display.image.cgImage else { return nil }
+        let overlay = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            FocusPeaking.overlay(for: source).map { UIImage(cgImage: $0) }
+        }.value
+        if let overlay { peaking.setObject(overlay, forKey: id.rawValue as NSString) }
+        return overlay
     }
 
     func cachedThumbnail(_ id: CullContentID) -> UIImage? {
@@ -50,6 +68,7 @@ final class CullImageCache {
     func removeAll() {
         thumbnails.removeAllObjects()
         large.removeAllObjects()
+        peaking.removeAllObjects()
     }
 }
 
@@ -127,6 +146,22 @@ enum CullStyle {
         case .nearDuplicate: return .orange
         case .soft, .unusable: return .red
         case .pending, .failed: return .gray
+        }
+    }
+
+    static func symbol(_ eye: EyeState) -> String {
+        switch eye {
+        case .open: return "eye"
+        case .closed: return "eye.slash"
+        case .uncertain: return "questionmark.circle"
+        }
+    }
+
+    static func tint(_ eye: EyeState) -> Color {
+        switch eye {
+        case .open: return .green
+        case .closed: return .red
+        case .uncertain: return .gray
         }
     }
 }

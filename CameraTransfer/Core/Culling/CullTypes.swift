@@ -205,6 +205,8 @@ struct NormRect: Codable, Hashable, Sendable {
 enum SubjectMethod: String, Codable, Sendable {
     /// Vision foreground instance mask (iOS 17).
     case foregroundMask
+    /// Vision animal body pose joints (cats and dogs only), when there is no foreground mask.
+    case animalPose
     /// Vision objectness saliency rectangle.
     case saliency
     /// Nothing found: centre-weighted region.
@@ -213,6 +215,7 @@ enum SubjectMethod: String, Codable, Sendable {
     var label: String {
         switch self {
         case .foregroundMask: return "subject mask"
+        case .animalPose: return "animal pose (cat/dog)"
         case .saliency: return "salient region"
         case .centre: return "centre (no subject found)"
         }
@@ -221,7 +224,8 @@ enum SubjectMethod: String, Codable, Sendable {
 
 /// What the analyser measured for one frame. Cached on disk.
 struct FrameAnalysis: Codable, Hashable, Sendable {
-    static let currentVersion = 1
+    /// 2: texture-normalised subject sharpness, eye observation, animal-pose subject.
+    static let currentVersion = 2
 
     var version: Int = FrameAnalysis.currentVersion
     var subjectBox: NormRect = .centre
@@ -229,8 +233,15 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// Mask area (or box area) as a fraction of the frame.
     var subjectArea: Double = 0
     var subjectTouchesEdge: Bool = false
-    /// Multi-scale, noise-corrected, exposure-normalised focus measure inside the subject (higher = sharper).
+    /// Texture-normalised focus measure inside the subject (`FocusMeasures.detail`; higher = sharper).
+    /// Used for ranking: insensitive to how much sky or water the subject region includes.
     var subjectSharpness: Double = 0
+    /// The plain multi-scale gradient measure inside the subject (`FocusMeasures.sharpness`), for details.
+    var subjectMeanSharpness: Double = 0
+    /// Coarse structure in the subject region (`FocusMeasures.structure`).
+    var subjectStructure: Double = 0
+    /// Eye evidence (nil when nothing was looked for, e.g. no subject).
+    var eye: EyeObservation?
     /// Same measure over the whole frame (at a lower resolution).
     var frameSharpness: Double = 0
     /// Subject vs background, both at the frame resolution (nil without a subject region).

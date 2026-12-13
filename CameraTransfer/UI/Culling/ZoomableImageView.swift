@@ -1,64 +1,70 @@
 import SwiftUI
 import UIKit
 
-/// How a zoom pane should frame its image.
-struct ZoomCommand: Equatable {
-    enum Kind: Equatable {
-        case fit
-        /// One image pixel per screen point, centred on a normalised point (the subject).
-        case actualSize(centerX: Double, centerY: Double)
-    }
-
-    var kind: Kind
-    /// Bump to re-apply the same command.
-    var token: Int
-}
-
 enum ZoomSwipe {
     case left, right, up, down
 }
 
-/// Keeps several zoom panes at the same zoom and position (2-up focus comparison).
+/// Keeps several zoom panes at the same zoom and position while the user pinches or pans one of them
+/// (compare view). With head-lock, each pane keeps the same offset from its own frame's eye / head anchor.
 final class ZoomSyncGroup {
-    private var members: [WeakScrollView] = []
+    private var members: [Member] = []
     private var propagating = false
 
-    private struct WeakScrollView {
+    private struct Member {
         weak var view: UIScrollView?
+        var anchor: CGPoint?
     }
 
-    func add(_ view: UIScrollView) {
+    var headLock = false
+
+    func add(_ view: UIScrollView, anchor: CGPoint?) {
         members.removeAll { $0.view == nil || $0.view === view }
-        members.append(WeakScrollView(view: view))
+        members.append(Member(view: view, anchor: anchor))
+    }
+
+    func setAnchor(_ anchor: CGPoint?, for view: UIScrollView) {
+        if let index = members.firstIndex(where: { $0.view === view }) {
+            members[index].anchor = anchor
+        }
     }
 
     func remove(_ view: UIScrollView) {
         members.removeAll { $0.view == nil || $0.view === view }
     }
 
-    /// Copies `source`'s zoom scale and normalised visible centre to the other members.
-    func propagate(from source: UIScrollView) {
-        guard !propagating, source.contentSize.width > 0, source.contentSize.height > 0 else { return }
+    /// Copies `source`'s zoom scale and visible centre (in normalised image coordinates) to the others.
+    func propagate(from source: UIScrollView, imageSize: (UIScrollView) -> CGSize?) {
+        guard !propagating, let sourceImage = imageSize(source) else { return }
         propagating = true
         defer { propagating = false }
-        let centre = ZoomableImageView.normalisedCentre(of: source)
+        let sourceAnchor = members.first { $0.view === source }?.anchor
+        let centre = ZoomMath.centre(offset: source.contentOffset, scale: source.zoomScale, image: sourceImage, viewport: source.bounds.size)
         for member in members {
-            guard let view = member.view, view !== source else { continue }
+            guard let view = member.view, view !== source, let image = imageSize(view) else { continue }
             let scale = min(view.maximumZoomScale, max(view.minimumZoomScale, source.zoomScale))
             view.setZoomScale(scale, animated: false)
-            ZoomableImageView.centre(view, onNormalised: centre)
+            ZoomableImageView.updateInsets(view)
+            let target = ZoomMath.paneCentre(shared: centre, sharedAnchor: sourceAnchor, frameAnchor: member.anchor, headLock: headLock)
+            view.contentOffset = ZoomMath.contentOffset(centre: target, scale: view.zoomScale, image: image, viewport: view.bounds.size)
         }
     }
 }
 
-/// Pinch-zoomable image (UIScrollView) with commands, optional zoom sync and swipe gestures at fit size.
+/// Pinch-zoomable image (UIScrollView). Shows the zoom it is given (scale in points per image pixel,
+/// nil = fit; centre in normalised image coordinates), re-applied whenever the image, `revision` or the
+/// pane size changes, and reports the user's own pinches and pans when they end.
 struct ZoomableImageView: UIViewRepresentable {
     let image: UIImage?
-    let command: ZoomCommand
+    var overlay: UIImage?
+    let scale: CGFloat?
+    let centre: CGPoint
+    let revision: Int
+    var anchor: CGPoint?
     var sync: ZoomSyncGroup?
     var onSwipe: ((ZoomSwipe) -> Void)?
     var onDoubleTap: ((CGPoint) -> Void)?
-    var onZoomChange: ((Bool) -> Void)?
+    var onUserZoom: ((CGFloat?, CGPoint) -> Void)?
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -74,9 +80,16 @@ struct ZoomableImageView: UIViewRepresentable {
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.backgroundColor = .black
         let imageView = UIImageView()
+        imageView.tag = ZoomableImageView.imageViewTag
         imageView.contentMode = .scaleToFill
         scrollView.addSubview(imageView)
+        let overlayView = UIImageView()
+        overlayView.contentMode = .scaleToFill
+        overlayView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        overlayView.isUserInteractionEnabled = false
+        imageView.addSubview(overlayView)
         context.coordinator.imageView = imageView
+        context.coordinator.overlayView = overlayView
         context.coordinator.scrollView = scrollView
 
         for direction in [UISwipeGestureRecognizer.Direction.left, .right, .up, .down] {
@@ -96,18 +109,22 @@ struct ZoomableImageView: UIViewRepresentable {
         coordinator.parent = self
         if let sync, coordinator.sync !== sync {
             coordinator.sync?.remove(scrollView)
-            sync.add(scrollView)
+            sync.add(scrollView, anchor: anchor)
             coordinator.sync = sync
         } else if sync == nil, let old = coordinator.sync {
             old.remove(scrollView)
             coordinator.sync = nil
         }
+        coordinator.sync?.setAnchor(anchor, for: scrollView)
+        if coordinator.overlayView?.image !== overlay {
+            coordinator.overlayView?.image = overlay
+        }
         let imageChanged = coordinator.imageView?.image !== image
         if imageChanged {
             coordinator.setImage(image)
         }
-        if imageChanged || command != coordinator.appliedCommand || scrollView.bounds.size != coordinator.lastBounds {
-            coordinator.apply(command)
+        if imageChanged || revision != coordinator.appliedRevision || scrollView.bounds.size != coordinator.lastBounds {
+            coordinator.apply(scale: scale, centre: centre, revision: revision)
         }
     }
 
@@ -115,35 +132,28 @@ struct ZoomableImageView: UIViewRepresentable {
         coordinator.sync?.remove(scrollView)
     }
 
-    // MARK: Geometry helpers
+    static let imageViewTag = 7_301
 
-    static func normalisedCentre(of view: UIScrollView) -> CGPoint {
-        let size = view.contentSize
-        guard size.width > 0, size.height > 0 else { return CGPoint(x: 0.5, y: 0.5) }
-        let x = (view.contentOffset.x + view.bounds.width / 2) / size.width
-        let y = (view.contentOffset.y + view.bounds.height / 2) / size.height
-        return CGPoint(x: min(1, max(0, x)), y: min(1, max(0, y)))
-    }
-
-    static func centre(_ view: UIScrollView, onNormalised point: CGPoint) {
-        let size = view.contentSize
-        var offset = CGPoint(x: point.x * size.width - view.bounds.width / 2,
-                             y: point.y * size.height - view.bounds.height / 2)
-        let maxX = max(-view.contentInset.left, size.width - view.bounds.width + view.contentInset.right)
-        let maxY = max(-view.contentInset.top, size.height - view.bounds.height + view.contentInset.bottom)
-        offset.x = min(maxX, max(-view.contentInset.left, offset.x))
-        offset.y = min(maxY, max(-view.contentInset.top, offset.y))
-        view.contentOffset = offset
+    /// Centres content smaller than the viewport.
+    static func updateInsets(_ scrollView: UIScrollView) {
+        let inset = ZoomMath.insets(content: scrollView.contentSize, viewport: scrollView.bounds.size)
+        scrollView.contentInset = UIEdgeInsets(top: inset.vertical, left: inset.horizontal, bottom: inset.vertical, right: inset.horizontal)
     }
 
     final class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         var parent: ZoomableImageView?
         weak var imageView: UIImageView?
+        weak var overlayView: UIImageView?
         weak var scrollView: UIScrollView?
         var sync: ZoomSyncGroup?
-        var appliedCommand: ZoomCommand?
+        var appliedRevision: Int?
         var lastBounds: CGSize = .zero
-        private var wasZoomedIn = false
+
+        /// Image size in pixels (the image view's unzoomed bounds).
+        var imageSize: CGSize? {
+            guard let imageView, imageView.image != nil, imageView.bounds.width > 1, imageView.bounds.height > 1 else { return nil }
+            return imageView.bounds.size
+        }
 
         func setImage(_ image: UIImage?) {
             guard let imageView, let scrollView else { return }
@@ -151,47 +161,40 @@ struct ZoomableImageView: UIViewRepresentable {
             let size = image.map { CGSize(width: $0.size.width * $0.scale, height: $0.size.height * $0.scale) } ?? CGSize(width: 1, height: 1)
             scrollView.zoomScale = 1
             imageView.frame = CGRect(origin: .zero, size: size)
+            overlayView?.frame = imageView.bounds
             scrollView.contentSize = size
         }
 
-        func apply(_ command: ZoomCommand) {
-            guard let scrollView, let imageView else { return }
+        func apply(scale: CGFloat?, centre: CGPoint, revision: Int) {
+            guard let scrollView else { return }
             let bounds = scrollView.bounds.size
             lastBounds = bounds
-            appliedCommand = command
-            guard bounds.width > 0, bounds.height > 0, imageView.bounds.width > 1 else { return }
-            let fit = min(bounds.width / imageView.bounds.width, bounds.height / imageView.bounds.height)
-            scrollView.minimumZoomScale = min(fit, 1)
-            scrollView.maximumZoomScale = max(4, fit)
-            switch command.kind {
-            case .fit:
-                scrollView.setZoomScale(scrollView.minimumZoomScale, animated: false)
-                updateInsets()
-            case .actualSize(let x, let y):
-                scrollView.setZoomScale(1, animated: false)
-                updateInsets()
-                ZoomableImageView.centre(scrollView, onNormalised: CGPoint(x: x, y: y))
-            }
-            sync?.propagate(from: scrollView)
-            reportZoom()
+            appliedRevision = revision
+            guard bounds.width > 0, bounds.height > 0, let image = imageSize else { return }
+            let range = ZoomMath.scaleRange(image: image, viewport: bounds)
+            scrollView.minimumZoomScale = range.lowerBound
+            scrollView.maximumZoomScale = range.upperBound
+            scrollView.setZoomScale(ZoomMath.clampScale(scale, image: image, viewport: bounds), animated: false)
+            ZoomableImageView.updateInsets(scrollView)
+            scrollView.contentOffset = ZoomMath.contentOffset(centre: scale == nil ? CGPoint(x: 0.5, y: 0.5) : centre,
+                                                              scale: scrollView.zoomScale, image: image, viewport: bounds)
         }
 
-        private func updateInsets() {
-            guard let scrollView else { return }
-            let content = scrollView.contentSize
-            let bounds = scrollView.bounds.size
-            let horizontal = max(0, (bounds.width - content.width) / 2)
-            let vertical = max(0, (bounds.height - content.height) / 2)
-            scrollView.contentInset = UIEdgeInsets(top: vertical, left: horizontal, bottom: vertical, right: horizontal)
+        /// Tells the review where the user left the zoom.
+        private func report() {
+            guard let scrollView, let image = imageSize else { return }
+            let zoomed = scrollView.zoomScale > scrollView.minimumZoomScale * 1.02
+            let centre = ZoomMath.centre(offset: scrollView.contentOffset, scale: scrollView.zoomScale, image: image, viewport: scrollView.bounds.size)
+            let scale: CGFloat? = zoomed ? scrollView.zoomScale : nil
+            let callback = parent?.onUserZoom
+            DispatchQueue.main.async { callback?(scale, centre) }
         }
 
-        private func reportZoom() {
-            guard let scrollView else { return }
-            let zoomed = scrollView.zoomScale > scrollView.minimumZoomScale * 1.05
-            if zoomed != wasZoomedIn {
-                wasZoomedIn = zoomed
-                let callback = parent?.onZoomChange
-                DispatchQueue.main.async { callback?(zoomed) }
+        private func propagate(_ scrollView: UIScrollView) {
+            sync?.propagate(from: scrollView) { view in
+                guard let imageView = view.viewWithTag(ZoomableImageView.imageViewTag),
+                      imageView.bounds.width > 1, imageView.bounds.height > 1 else { return nil }
+                return imageView.bounds.size
             }
         }
 
@@ -200,17 +203,28 @@ struct ZoomableImageView: UIViewRepresentable {
         }
 
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
-            updateInsets()
+            ZoomableImageView.updateInsets(scrollView)
             if scrollView.isZooming || scrollView.isTracking || scrollView.isDecelerating {
-                sync?.propagate(from: scrollView)
+                propagate(scrollView)
             }
-            reportZoom()
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             if scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating || scrollView.isZooming {
-                sync?.propagate(from: scrollView)
+                propagate(scrollView)
             }
+        }
+
+        func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+            report()
+        }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+            if !decelerate { report() }
+        }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            report()
         }
 
         @objc func swiped(_ recognizer: UISwipeGestureRecognizer) {

@@ -46,7 +46,7 @@ final class CullRankerTests: XCTestCase {
                           analysis(5, print: [0, 0, 1]),
                           analysis(2, print: [1, 1, 0]),
                           analysis(9.8, print: [0, 1, 1]),
-                          analysis(0.005, print: [1, 0, 1])])
+                          analysis(0.002, print: [1, 0, 1])])
         XCTAssertEqual(ranks[id(0)]?.suggestion, .best)
         XCTAssertEqual(ranks[id(4)]?.suggestion, .best)
         XCTAssertEqual(ranks[id(1)]?.suggestion, .keep)

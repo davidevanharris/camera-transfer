@@ -33,6 +33,13 @@ struct FocusMeasures: Equatable, Sendable {
     var mean: Double = 0
     var clippedHighlights: Double = 0
     var clippedShadows: Double = 0
+    /// Texture-normalised sharpness: (sqrt(T1' × T2') / T8')², the fine-scale gradient energy relative to
+    /// the energy of the structure that survives an 8× reduction. How much of the region is textured
+    /// cancels out, so sky or water around the subject does not dilute it. 0 when the region has too
+    /// little structure to judge (see `minStructure`).
+    var detail: Double = 0
+    /// T8' / (mean + 0.05)²: how much coarse structure the region has.
+    var structure: Double = 0
 }
 
 /// Focus maths on luminance images. Pure and deterministic; used on the subject crop (working resolution)
@@ -46,6 +53,8 @@ struct FocusMeasures: Equatable, Sendable {
 enum FocusMeasure {
     static let highlightClip: Float = 250.0 / 255.0
     static let shadowClip: Float = 5.0 / 255.0
+    /// Below this much coarse structure (T8' / (mean + 0.05)²) a region is noise or flat: `detail` is 0.
+    static let minStructure = 0.001
 
     static func measure(_ image: LumaImage, weights: [Float]? = nil) -> FocusMeasures {
         guard image.width >= 8, image.height >= 8 else { return FocusMeasures() }
@@ -71,6 +80,27 @@ enum FocusMeasure {
         let t2 = max(0, coarse.energy - noiseEnergy / 4)
         let brightness = stats.mean + 0.05
         result.sharpness = (t1 * t2).squareRoot() / (brightness * brightness)
+
+        // Texture-normalised detail: divide by the coarsest available level (8×, else 4×).
+        var levelImage = coarseImage
+        var levelWeights = coarseWeights
+        var scale = 2.0
+        var deepest: (energy: Double, scale: Double)?
+        while scale < 8, levelImage.width / 2 >= 8, levelImage.height / 2 >= 8 {
+            let next = downsample2(levelImage)
+            levelWeights = levelWeights.map { downsampleWeights($0, width: levelImage.width, height: levelImage.height) }
+            levelImage = next
+            scale *= 2
+            deepest = (gradientEnergy(levelImage, weights: levelWeights).energy, scale)
+        }
+        if let deepest {
+            let td = max(0, deepest.energy - noiseEnergy / (deepest.scale * deepest.scale))
+            result.structure = td / (brightness * brightness)
+            if td > 0, result.structure >= minStructure {
+                let ratio = min(1, (t1 * t2).squareRoot() / td)
+                result.detail = ratio * ratio
+            }
+        }
 
         let trace = coarse.jxx + coarse.jyy
         if trace > 0 {

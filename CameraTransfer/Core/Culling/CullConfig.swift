@@ -39,7 +39,7 @@ struct CullConfig: Codable, Equatable, Sendable {
     /// Feature-print distance below which a keep candidate is a near-duplicate of a better pick.
     var nearDuplicateDistance: Double = 0.08
     /// Absolute floor: subject sharpness below this is unusable whatever the siblings look like.
-    var unusableSharpness: Double = 0.01
+    var unusableSharpness: Double = 0.004
     /// Frames this dark or bright on average are unusable.
     var unusableDarkLuma: Double = 0.03
     var unusableBrightLuma: Double = 0.97
@@ -49,6 +49,39 @@ struct CullConfig: Codable, Equatable, Sendable {
     var clippedTolerance: Double = 0.05
     /// Subject sharper than background by less than this ratio = "background in focus".
     var backgroundFocusRatio: Double = 0.8
+    /// Penalise frames where no subject was found (centre fallback) when other frames of the burst have one.
+    var noSubjectPenaltyEnabled: Bool = true
+    var noSubjectPenalty: Double = 0.15
+
+    // MARK: Eyes (tie-breaker; see CullEye.swift)
+
+    /// A closed eye costs this much score (about 18% of sharpness): it only decides between frames that are
+    /// otherwise close. An uncertain eye costs nothing.
+    var eyeClosedPenalty: Double = 0.12
+    /// An open eye earns this much (a tie-break against uncertain frames).
+    var eyeOpenBonus: Double = 0.03
+    /// Blob looks like an open eye: contrast and roundness at least these, plus a catchlight ...
+    var eyeOpenContrast: Double = 0.35
+    var eyeOpenRoundness: Double = 0.6
+    var eyeCatchlight: Double = 0.25
+    /// ... or, without a catchlight, very dark and very round.
+    var eyeDarkOpenContrast: Double = 0.5
+    var eyeDarkOpenRoundness: Double = 0.75
+    /// Pose (cats, dogs): an eye joint this confident with less contrast than this is closed.
+    var eyeClosedContrast: Double = 0.12
+    var eyePoseClosedConfidence: Double = 0.5
+    /// Pose eye joints below this confidence are not used for head-locked zoom.
+    var eyePoseMinConfidence: Double = 0.3
+    /// People: landmark eye height / width.
+    var faceOpenAspect: Double = 0.2
+    var faceClosedAspect: Double = 0.1
+    /// Burst-relative "closed" for blobs: same pose (feature-print distance at most this) ...
+    var eyeSamePoseDistance: Double = 0.2
+    /// ... at least this sharp relative to the open frame ...
+    var eyeMinRelativeSharpness: Double = 0.6
+    /// ... and no blob this dark within this distance (fraction of the subject box) of the open eye.
+    var eyeMatchDistance: Double = 0.08
+    var eyeReferenceContrast: Double = 0.2
 
     // MARK: Analysis
 
@@ -59,8 +92,9 @@ struct CullConfig: Codable, Equatable, Sendable {
     /// - strictness 0...1 (default 0.5): higher keeps fewer frames.
     /// - keepersPerBurst: 0 = automatic (1 / 2 / 3 by burst size), otherwise a fixed count.
     /// - gapSensitivity 0...1 (default 0.5): higher splits bursts more readily.
-    static func make(strictness: Double, keepersPerBurst: Int, gapSensitivity: Double) -> CullConfig {
+    static func make(strictness: Double, keepersPerBurst: Int, gapSensitivity: Double, noSubjectPenalty: Bool = true) -> CullConfig {
         var config = CullConfig()
+        config.noSubjectPenaltyEnabled = noSubjectPenalty
         let strict = min(1, max(0, strictness))
         config.keepMargin = 0.30 * (1 - strict) + 0.02
         if keepersPerBurst > 0 {
@@ -90,6 +124,10 @@ extension SettingsKey {
     static let cullAllowICloudDownload = "cullAllowICloudDownload"
     /// Photos, iOS 27+: write the decision as a star rating (keepers 1 star when unrated).
     static let cullWriteRating = "cullWriteRating"
+    /// Penalise frames where no subject was found (on by default).
+    static let cullNoSubjectPenalty = "cullNoSubjectPenalty"
+    /// Review: re-centre zoom on each frame's eye / head (off by default).
+    static let cullHeadLock = "cullHeadLock"
 }
 
 /// The user's culling preferences (UserDefaults, with defaults when unset).
@@ -109,7 +147,12 @@ enum CullPreferences {
     static func config(_ defaults: UserDefaults = .standard) -> CullConfig {
         CullConfig.make(strictness: strictness(defaults),
                         keepersPerBurst: keepersPerBurst(defaults),
-                        gapSensitivity: gapSensitivity(defaults))
+                        gapSensitivity: gapSensitivity(defaults),
+                        noSubjectPenalty: noSubjectPenalty(defaults))
+    }
+
+    static func noSubjectPenalty(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: SettingsKey.cullNoSubjectPenalty) as? Bool ?? true
     }
 
     static func allowICloudDownload(_ defaults: UserDefaults = .standard) -> Bool {

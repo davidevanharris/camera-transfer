@@ -34,8 +34,8 @@ enum CullPhotosScope: Hashable, Sendable {
 
 /// Builds fetch results for scopes. Images only; RAW+JPEG pairs are one asset.
 enum CullPhotosLibrary {
-    /// The album the app's importer adds photos to, if it exists.
-    static let importsAlbumTitle = "Multi-Camera Transfer Imports"
+    /// The album the app's importer adds photos to (the importer's album choice), if it exists.
+    static var importsAlbumTitle: String { PhotoAlbums.chosenTitle() }
     static let rejectsAlbumTitle = "Cull – Rejects"
     static let keepersAlbumTitle = "Cull – Keepers"
 
@@ -87,8 +87,9 @@ enum CullPhotosLibrary {
         collections.enumerateObjects { collection, _, _ in
             albums.append(AlbumInfo(id: collection.localIdentifier, title: collection.localizedTitle ?? "Untitled"))
         }
+        let imports = importsAlbumTitle
         albums.sort { lhs, rhs in
-            if (lhs.title == importsAlbumTitle) != (rhs.title == importsAlbumTitle) { return lhs.title == importsAlbumTitle }
+            if (lhs.title == imports) != (rhs.title == imports) { return lhs.title == imports }
             return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
         }
         return albums
