@@ -56,7 +56,9 @@ enum CullExplainer {
         first += "."
 
         var second: String?
-        if why.similarSofter > 0 {
+        if let people = why.people, let sentence = CullPeopleScoring.sentence(people) {
+            second = sentence
+        } else if why.similarSofter > 0 {
             second = why.similarSofter == 1 ? "One similar frame was slightly softer."
                 : "\(why.similarSofter) similar frames were slightly softer."
         } else if why.penalties.contains(.cutOff) {
@@ -115,6 +117,9 @@ enum CullExplainer {
         }
         if why.penalties.contains(.eyeClosed) {
             return "Eye closed."
+        }
+        if let people = why.people, people.faces >= 2, people.smilingEyesOpen < people.bestInBurst {
+            return "Fewer people smiling with eyes open (\(people.smilingEyesOpen) of \(people.faces); another frame has \(people.bestInBurst))."
         }
         if suggestion == .nearDuplicate {
             let pick = why.duplicateOf.flatMap(name).map { "of \($0)" } ?? "of the pick"

@@ -116,10 +116,15 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 analysis.faceCount = found.count
                 let quality = VNDetectFaceCaptureQualityRequest()
                 quality.inputFaceObservations = found
+                var qualities: [Double?] = found.map { _ in nil }
                 if (try? handler.perform([quality])) != nil, let rated = quality.results {
                     let values = rated.compactMap { $0.faceCaptureQuality }.map(Double.init)
                     analysis.faceQuality = values.max()
+                    if rated.count == found.count {
+                        qualities = rated.map { $0.faceCaptureQuality.map(Double.init) }
+                    }
                 }
+                analysis.faces = VisionFrameAnalyzer.people(found, qualities: qualities, handler: handler, image: image)
             }
         }
 
@@ -206,6 +211,63 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
         }
         return eye
+    }
+
+    /// Every face (up to 12): Vision box, capture quality and landmark eye openness, Core Image smile and
+    /// blink flags (matched by overlap), and sharpness inside the face.
+    static func people(_ found: [VNFaceObservation], qualities: [Double?], handler: VNImageRequestHandler, image: CGImage) -> [CullFace] {
+        let faces = Array(found.prefix(12))
+        let width = Double(image.width), height = Double(image.height)
+        var aspects: [Double?] = faces.map { _ in nil }
+        let landmarks = VNDetectFaceLandmarksRequest()
+        landmarks.inputFaceObservations = faces
+        if (try? handler.perform([landmarks])) != nil, let results = landmarks.results, results.count == faces.count {
+            for (index, result) in results.enumerated() {
+                guard let marks = result.landmarks else { continue }
+                var values: [Double] = []
+                for region in [marks.leftEye, marks.rightEye].compactMap({ $0 }) where region.pointCount >= 4 {
+                    let box = result.boundingBox
+                    let xs = region.normalizedPoints.map { (Double(box.minX) + Double($0.x) * Double(box.width)) * width }
+                    let ys = region.normalizedPoints.map { (Double(box.minY) + Double($0.y) * Double(box.height)) * height }
+                    guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max(), maxX - minX > 1 else { continue }
+                    values.append((maxY - minY) / (maxX - minX))
+                }
+                if !values.isEmpty { aspects[index] = values.reduce(0, +) / Double(values.count) }
+            }
+        }
+        // Core Image smile and blink flags (CIDetectorSmile, CIDetectorEyeBlink), in frame coordinates.
+        var ciFaces: [(box: NormRect, smile: Bool, closed: Bool)] = []
+        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+            let features = detector.features(in: CIImage(cgImage: image), options: [CIDetectorSmile: true, CIDetectorEyeBlink: true])
+            for case let feature as CIFaceFeature in features {
+                let b = feature.bounds
+                ciFaces.append((NormRect(x: Double(b.minX) / width, y: 1 - Double(b.maxY) / height,
+                                         width: Double(b.width) / width, height: Double(b.height) / height),
+                                feature.hasSmile, feature.leftEyeClosed || feature.rightEyeClosed))
+            }
+        }
+        return faces.enumerated().map { index, face in
+            let b = face.boundingBox
+            let box = NormRect(x: Double(b.minX), y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height))
+            var result = CullFace(box: box, quality: index < qualities.count ? qualities[index] : nil, eyeAspect: aspects[index])
+            if let match = ciFaces.max(by: { overlap($0.box, box) < overlap($1.box, box) }), overlap(match.box, box) >= 0.3 {
+                result.smiling = match.smile
+                result.eyeClosed = match.closed
+            }
+            if let crop = LumaRenderer.render(image, region: box, maxLongEdge: 256) {
+                result.sharpness = FocusMeasure.measure(crop).sharpness
+            }
+            return result
+        }
+    }
+
+    /// Intersection over union of two rectangles.
+    static func overlap(_ a: NormRect, _ b: NormRect) -> Double {
+        let w = max(0, min(a.x + a.width, b.x + b.width) - max(a.x, b.x))
+        let h = max(0, min(a.y + a.height, b.y + b.height) - max(a.y, b.y))
+        let intersection = w * h
+        let union = a.area + b.area - intersection
+        return union > 0 ? intersection / union : 0
     }
 
     /// Cats and dogs: probe for a dark round eye at the more confident eye joint.

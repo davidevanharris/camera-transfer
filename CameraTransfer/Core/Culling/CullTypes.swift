@@ -269,6 +269,8 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// Detail (gradient energy) in a 3×3 grid over the frame, row-major: where the frame is sharp
     /// (focus-stack detection).
     var focusGrid: [Double]?
+    /// People: every face found (empty / nil for wildlife).
+    var faces: [CullFace]?
     /// Same measure over the whole frame (at a lower resolution).
     var frameSharpness: Double = 0
     /// Subject vs background, both at the frame resolution (nil without a subject region).

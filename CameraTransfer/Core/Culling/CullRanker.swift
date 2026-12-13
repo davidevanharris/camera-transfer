@@ -48,6 +48,8 @@ struct CullWhy: Hashable, Sendable {
     var unusable: String?
     /// The frame belongs to a focus stack (ranked differently).
     var stack: CullStackWhy?
+    /// People in the frame (only when faces were found).
+    var people: CullPeopleWhy?
 }
 
 /// A frame's standing within its burst.
@@ -116,6 +118,9 @@ enum CullRanker {
         let medianAnisotropy = BurstGrouper.median(analysed.map { $0.1.motionAnisotropy }) ?? 0
         let hasAesthetics = analysed.allSatisfy { $0.1.aesthetics != nil }
         let burstHasSubject = analysed.contains { $0.1.subjectMethod != .centre }
+        var faces: [CullContentID: [CullFace]] = [:]
+        for (id, analysis) in analysed { faces[id] = analysis.faces ?? [] }
+        let people = CullPeopleScoring.bonuses(faces, frameCount: analysed.count, config: config)
         let eyeStates = EyeClassifier.burstStates(analysed.map { id, analysis in
             EyeFrame(id: id, eye: analysis.eye, featurePrint: analysis.featurePrint, sharpness: analysis.subjectSharpness)
         }, config: config)
@@ -165,8 +170,8 @@ enum CullRanker {
             if hasAesthetics, let aesthetics = analysis.aesthetics {
                 score += 0.04 * (min(1, max(-1, aesthetics)) + 1) / 2
             }
-            if let face = analysis.faceQuality {
-                score += 0.1 * min(1, max(0, face))
+            if let bonus = people[id]?.bonus {
+                score += bonus
             }
             if analysis.lowConfidence {
                 penalties.append(.smallPreview)
@@ -250,6 +255,7 @@ enum CullRanker {
             if suggestion == .best {
                 why.similarSofter = duplicateOf.values.filter { $0 == entry.id }.count
             }
+            why.people = people[entry.id]?.why
             result[entry.id] = FrameRank(score: entry.score,
                                          relativeSharpness: entry.relative,
                                          sharpnessRank: rankNumber,

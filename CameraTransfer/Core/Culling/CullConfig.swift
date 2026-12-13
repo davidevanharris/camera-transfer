@@ -53,6 +53,18 @@ struct CullConfig: Codable, Equatable, Sendable {
     var noSubjectPenaltyEnabled: Bool = true
     var noSubjectPenalty: Double = 0.15
 
+    // MARK: People (see CullPeople.swift; only when faces are found)
+
+    /// Most score people factors can add (0.15 ≈ 23% of sharpness).
+    var peopleWeight: Double = 0.15
+    /// Share of that for the group term (people smiling with eyes open); the rest is "most flattering".
+    var peopleGroupShare: Double = 0.6
+    /// "Most flattering" = weighted mix of these.
+    var peopleQualityWeight: Double = 0.4
+    var peopleEyesWeight: Double = 0.3
+    var peopleSmileWeight: Double = 0.2
+    var peopleSharpnessWeight: Double = 0.1
+
     // MARK: Eyes (tie-breaker; see CullEye.swift)
 
     /// A closed eye costs this much score (about 18% of sharpness): it only decides between frames that are
