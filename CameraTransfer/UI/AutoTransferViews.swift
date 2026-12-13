@@ -49,7 +49,10 @@ struct AutoTransferCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            AutoTransferModePicker(cameraBattery: model.cameraBatteryReading)
+            TimelineView(.periodic(from: .now, by: 15)) { _ in
+                // Re-evaluated as readings age, so a stale camera battery never counts as current.
+                AutoTransferModePicker(cameraBattery: model.cameraBatteryReading)
+            }
             if mode != .manual {
                 Text(model.autoTransfer.statusText)
                     .font(.footnote)
@@ -159,9 +162,7 @@ struct RicohPairingView: View {
                     HStack {
                         Label(name, systemImage: ble.isPaired ? "checkmark.seal" : "camera")
                         Spacer()
-                        if let battery = ble.batteryPercent {
-                            Text("\(battery)%").font(.caption.monospacedDigit())
-                        }
+                        CameraBatteryBadge(camera: .ricoh)
                         Button("Forget", role: .destructive) { ble.forget() }
                             .font(.caption)
                     }

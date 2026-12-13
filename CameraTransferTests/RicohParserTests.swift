@@ -58,17 +58,20 @@ final class RicohParserTests: XCTestCase {
         XCTAssertEqual(info.storages[0].numberOfPhotos, 3)
         XCTAssertEqual(info.storages[1].equipped, false)
         XCTAssertEqual(info.storages[0].displayName, "Internal memory")
-        XCTAssertEqual(info.summary, "RICOH GR IV - firmware 1.11 - battery 80%")
+        XCTAssertEqual(info.batteryRaw, "80")
+        XCTAssertEqual(info.summary, "RICOH GR IV - firmware 1.11", "the session summary never carries a battery value")
     }
 
     func testDeviceInfoIsDefensive() throws {
         let info = try XCTUnwrap(RicohParser.parseDeviceInfo(fromProps: data(#"{"model":"GR","batteryLevel":"55%","battery":true}"#)))
-        XCTAssertEqual(info.batteryPercent, 55, "boolean 'battery' is ignored, string percentage is read")
+        XCTAssertNil(info.batteryPercent, "boolean 'battery' is unknown and undocumented keys are not guessed")
+        XCTAssertEqual(info.batteryRaw, "true")
         XCTAssertNil(info.firmware)
         XCTAssertTrue(info.storages.isEmpty)
 
         let odd = try XCTUnwrap(RicohParser.parseDeviceInfo(fromProps: data(#"{"battery":250,"storages":"nope"}"#)))
-        XCTAssertNil(odd.batteryPercent, "out-of-range battery is unknown")
+        XCTAssertNil(odd.batteryPercent, "out-of-range battery is unknown, not clamped to 100")
+        XCTAssertEqual(odd.batteryRaw, "250")
         XCTAssertEqual(odd.model, "Ricoh camera")
         XCTAssertTrue(odd.storages.isEmpty)
 

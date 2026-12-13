@@ -39,14 +39,39 @@ enum RicohParser {
                 break
             }
         }
-        var battery: Int?
-        for key in ["battery", "batteryLevel", "battery_level", "batteryPercent", "batteryRemain"] {
-            if let value = percentValue(root[key]) {
-                battery = value
-                break
-            }
+        let battery = batteryField(root)
+        return CameraDeviceInfo(model: model, firmware: firmware, batteryPercent: battery.percent,
+                                batteryRaw: battery.raw, storages: parseStorages(root["storages"]))
+    }
+
+    /// The documented `battery` member of `/v1/props` (a number; GR WORLD and Image Sync read only
+    /// this key). Returns the raw JSON text for the log and a percentage only for a plain number in
+    /// 0...100. An absent field, `true`/`false`, text or an out-of-range number is unknown, never 100.
+    /// No other key is guessed. Ricoh does not document the scale: the GR II sends only 0, 30, 60 or
+    /// 100 here, so a GR IV value may also be a coarse step.
+    static func batteryField(_ root: [String: Any]) -> (percent: Int?, raw: String?) {
+        guard let value = root["battery"] else { return (nil, nil) }
+        let raw = rawJSONText(value)
+        guard let number = value as? NSNumber, !isBoolean(number) else { return (nil, raw) }
+        let double = number.doubleValue
+        guard double.rounded() == double, (0...100).contains(double) else { return (nil, raw) }
+        return (Int(double), raw)
+    }
+
+    /// A JSON value as text: numbers and booleans as written, strings quoted, null as null.
+    static func rawJSONText(_ value: Any) -> String {
+        if let number = value as? NSNumber {
+            if isBoolean(number) { return number.boolValue ? "true" : "false" }
+            return number.stringValue
         }
-        return CameraDeviceInfo(model: model, firmware: firmware, batteryPercent: battery, storages: parseStorages(root["storages"]))
+        if let string = value as? String { return "\"\(string)\"" }
+        if value is NSNull { return "null" }
+        if JSONSerialization.isValidJSONObject(value),
+           let data = try? JSONSerialization.data(withJSONObject: value),
+           let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+        return String(describing: value)
     }
 
     static func parseStorages(_ any: Any?) -> [CameraStorage] {

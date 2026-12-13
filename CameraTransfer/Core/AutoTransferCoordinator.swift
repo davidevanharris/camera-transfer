@@ -75,6 +75,12 @@ protocol AutoTransferHost: AnyObject {
     func autoTransferCameraBattery(info: CameraDeviceInfo?) -> CameraBatteryReading
     func autoTransferFinish(client: CameraClient) async
     func autoTransferDidSave(_ photo: RemotePhoto)
+    /// Called with every device-info answer read during auto-transfer (battery refresh).
+    func autoTransferDidReadInfo(_ info: CameraDeviceInfo)
+}
+
+extension AutoTransferHost {
+    func autoTransferDidReadInfo(_ info: CameraDeviceInfo) {}
 }
 
 /// Polls a camera for new shots and sends their full-size JPEGs to Photos (add-only) while the
@@ -182,6 +188,7 @@ final class AutoTransferCoordinator {
         }
 
         var info = try? await client.deviceInfo()
+        if let info { host.autoTransferDidReadInfo(info) }
         var failures = 0
         var cycle = 0
 
@@ -192,6 +199,7 @@ final class AutoTransferCoordinator {
             }
             if cycle > 0 && cycle % 10 == 0, let fresh = try? await client.deviceInfo() {
                 info = fresh
+                host.autoTransferDidReadInfo(fresh)
             }
             cycle += 1
 
@@ -228,6 +236,11 @@ final class AutoTransferCoordinator {
                     phase = .transferring(photo.filename)
                     try await transfer(photo, with: client)
                     if stopAfterCurrent { break polling }
+                }
+                if !fresh.isEmpty, let after = try? await client.deviceInfo() {
+                    // Battery after transferring.
+                    info = after
+                    host.autoTransferDidReadInfo(after)
                 }
                 failures = 0
                 phase = .polling

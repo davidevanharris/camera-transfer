@@ -62,6 +62,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     @ObservationIgnored private var connectTask: Task<Void, Never>?
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
     @ObservationIgnored private var powerTask: Task<Void, Never>?
+    @ObservationIgnored private var batteryTask: Task<Void, Never>?
     private let store: LibraryStore
 
     init(camera: CameraModel, store: LibraryStore = .shared) {
@@ -111,8 +112,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
         return min(1, value)
     }
 
+    /// The camera battery as the auto-transfer policy sees it (fresh value or unknown).
     var cameraBatteryReading: CameraBatteryReading {
-        autoTransferCameraBattery(info: cameraInfo)
+        CameraBatteryStore.shared.policyReading(for: camera)
     }
 
     // MARK: Logging
@@ -197,6 +199,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 self.setStage(nil)
                 self.photos = []
                 self.connection = .failed(message)
+                self.stopBatteryRefresh()
             }
         }
     }
@@ -248,6 +251,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     private func load(_ newClient: CameraClient) async throws {
         setStage("Reading the camera's details...")
         let info = try await newClient.deviceInfo()
+        recordBattery(from: info)
         if camera.route == .olympusWiFi {
             // OM-3 and OM-5 share the protocol and address: never store one body's files as the other's.
             if let recognized = CameraIdentity.recognized(reportedModel: info.model), recognized != camera {
@@ -268,6 +272,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         setStage(nil)
         connection = .connected(info.summary)
         appendLog("Connected: \(info.summary), \(list.count) files")
+        startBatteryRefresh()
     }
 
     func disconnect() {
@@ -281,6 +286,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         isSelecting = false
         cameraInfo = nil
         connection = .idle
+        stopBatteryRefresh()
         let isRicoh = camera == .ricoh
         Task {
             if let finishing { await finishing.finishSession() }
@@ -343,20 +349,24 @@ final class CameraBrowserViewModel: AutoTransferHost {
         return client
     }
 
+    /// Same store as the UI: only a fresh reading counts; stale or missing is `.unknown`.
     func autoTransferCameraBattery(info: CameraDeviceInfo?) -> CameraBatteryReading {
-        if let percent = info?.batteryPercent ?? cameraInfo?.batteryPercent {
-            return .percent(percent)
+        CameraBatteryStore.shared.policyReading(for: camera)
+    }
+
+    func autoTransferDidReadInfo(_ info: CameraDeviceInfo) {
+        CameraBatteryStore.shared.setLink(.wifi, connected: true, camera: camera)
+        recordBattery(from: info)
+        if camera == .ricoh {
+            Task { _ = await RicohBLE.shared.refreshBattery() }
         }
-        if camera == .ricoh, let percent = RicohBLE.shared.batteryPercent {
-            return .percent(percent)
-        }
-        return .unknown
     }
 
     func autoTransferFinish(client finishing: CameraClient) async {
         setStage(nil)
         // Keep a manually opened session alive; otherwise end the camera's Wi-Fi.
         if !isConnected {
+            CameraBatteryStore.shared.setLink(.wifi, connected: false, camera: camera)
             await finishing.finishSession()
             if camera == .ricoh { await RicohBLE.shared.stopWiFi() }
         }
@@ -364,6 +374,59 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     func autoTransferDidSave(_ photo: RemotePhoto) {
         downloadedIDs.insert(photo.id)
+    }
+
+    // MARK: Camera battery
+
+    /// Records the battery field of a device-info answer (Ricoh `/v1/props`). The OM System API has
+    /// no battery field, so nothing is recorded for those cameras.
+    private func recordBattery(from info: CameraDeviceInfo) {
+        CameraBatteryStore.shared.setLink(.wifi, connected: true, camera: camera)
+        guard camera.route == .ricohWiFi else { return }
+        let reading = BatteryReading(percent: info.batteryPercent, source: .wifiAPI,
+                                     raw: info.batteryRaw ?? "(no battery field)",
+                                     detail: "GET /v1/props \"battery\"")
+        CameraBatteryStore.shared.update(camera: camera, reading: reading)
+    }
+
+    /// While connected, refresh about every 45 s (the cheapest source first).
+    private func startBatteryRefresh() {
+        batteryTask?.cancel()
+        guard case .readable = camera.batteryAvailability else { return }
+        let camera = self.camera
+        batteryTask = Task { [weak self] in
+            // /v1/props was just read by load(); on connect only the Bluetooth value is added.
+            if camera == .ricoh && RicohBLE.shared.isPaired && RicohBLE.shared.isConnected {
+                _ = await RicohBLE.shared.refreshBattery()
+            }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 45_000_000_000)
+                if Task.isCancelled { return }
+                await self?.refreshBatteryNow(reason: "periodic")
+            }
+        }
+    }
+
+    private func stopBatteryRefresh() {
+        batteryTask?.cancel()
+        batteryTask = nil
+        CameraBatteryStore.shared.setLink(.wifi, connected: false, camera: camera)
+    }
+
+    /// Ricoh: Bluetooth Battery Level when the paired camera's Bluetooth link is up (no Wi-Fi traffic);
+    /// otherwise `/v1/props` over the open Wi-Fi session (skipped while files are downloading).
+    func refreshBatteryNow(reason: String) async {
+        guard case .readable = camera.batteryAvailability else { return }
+        if camera == .ricoh && RicohBLE.shared.isPaired && RicohBLE.shared.isConnected {
+            if await RicohBLE.shared.refreshBattery() { return }
+        }
+        guard let client = activeClient, !isDownloading, !autoTransfer.isRunning else { return }
+        do {
+            let info = try await client.deviceInfo()
+            recordBattery(from: info)
+        } catch {
+            CameraBatteryStore.shared.note(camera: camera, "Wi-Fi read (\(reason)) failed: \(CameraError.userMessage(for: error, baseURL: nil))")
+        }
     }
 
     // MARK: Selection
@@ -458,6 +521,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
             self.statusMessage = message
             self.isDownloading = false
+            await self.refreshBatteryNow(reason: "after download")
             self.currentFileName = nil
             self.thumbnails.isPaused = false
             if self.selection.isEmpty {

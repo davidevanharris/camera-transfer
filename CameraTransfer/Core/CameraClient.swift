@@ -20,21 +20,26 @@ struct CameraStorage: Equatable, Sendable {
 struct CameraDeviceInfo: Equatable, Sendable {
     var model: String
     var firmware: String?
+    /// A 0...100 value read from the camera's battery field; nil when absent or not a percentage.
     var batteryPercent: Int?
+    /// The battery field exactly as the camera sent it (JSON text), nil when the field is absent.
+    var batteryRaw: String?
     var storages: [CameraStorage]
 
-    init(model: String, firmware: String? = nil, batteryPercent: Int? = nil, storages: [CameraStorage] = []) {
+    init(model: String, firmware: String? = nil, batteryPercent: Int? = nil, batteryRaw: String? = nil,
+         storages: [CameraStorage] = []) {
         self.model = model
         self.firmware = firmware
         self.batteryPercent = batteryPercent
+        self.batteryRaw = batteryRaw
         self.storages = storages
     }
 
-    /// "RICOH GR IV - firmware 1.11 - battery 80%"
+    /// "RICOH GR IV - firmware 1.11". The battery is not part of it: this text stays on screen for
+    /// the whole session, and the battery is shown (with its age) by CameraBatteryStore instead.
     var summary: String {
         var parts = [model]
         if let firmware { parts.append("firmware \(firmware)") }
-        if let batteryPercent { parts.append("battery \(batteryPercent)%") }
         return parts.joined(separator: " - ")
     }
 }

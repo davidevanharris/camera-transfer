@@ -59,6 +59,7 @@ struct CamerasView: View {
             .navigationTitle("Cameras")
             .navigationDestination(for: CameraModel.self) { camera in
                 CameraDestination(app: app, camera: camera)
+                    .cameraStatusHeader(app: app, camera: camera)
             }
         }
         .onAppear {
@@ -103,6 +104,8 @@ struct CameraRow: View {
                         .foregroundStyle(.green)
                 }
             }
+            Spacer(minLength: 8)
+            CameraBatteryBadge(camera: camera)
         }
         .padding(.vertical, 2)
     }

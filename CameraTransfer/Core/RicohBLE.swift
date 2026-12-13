@@ -29,7 +29,11 @@ enum RicohBLEUUID {
     static let operationModePrefix = "1452335A"
     /// Camera power state (0x01 = on); needs pairing.
     static let powerState = CBUUID(string: "B58CE84C-0666-4DE9-BEC8-2D27B27B3211")
+    /// Battery Level in the Camera service (read + notify; needs pairing). Byte 0 = level (sint8),
+    /// byte 1 = power source in the 2-byte form. See CameraBatteryDecoding.ricohBatteryLevel.
+    static let ricohBatteryLevel = CBUUID(string: "875FC41D-4980-434C-A653-FD4A4D4410C4")
     static let deviceInformationService = CBUUID(string: "180A")
+    /// Standard Battery service. The GR IV (firmware 1.11) does not offer it; used only if present.
     static let batteryService = CBUUID(string: "180F")
     static let batteryLevel = CBUUID(string: "2A19")
 }
@@ -297,7 +301,6 @@ final class RicohBLE {
     private(set) var rememberedID: UUID?
     private(set) var rememberedName: String?
     private(set) var pairedIDs: Set<UUID> = []
-    private(set) var batteryPercent: Int?
     private(set) var cameraPoweredOn: Bool?
     private(set) var isConnected = false
     private(set) var isPairing = false
@@ -404,8 +407,8 @@ final class RicohBLE {
         peripheral = nil
         rememberedID = nil
         rememberedName = nil
-        batteryPercent = nil
         cameraPoweredOn = nil
+        CameraBatteryStore.shared.setLink(.bluetooth, connected: false, camera: .ricoh)
         pairingRemoved = false
         UserDefaults.standard.removeObject(forKey: RicohBLE.rememberedIDKey)
         UserDefaults.standard.removeObject(forKey: RicohBLE.rememberedNameKey)
@@ -833,15 +836,61 @@ final class RicohBLE {
         } else {
             appendLog("Power-state characteristic not found")
         }
-        if let battery = characteristics[RicohBLEUUID.batteryLevel] {
-            if let data = try? await read(RicohBLEUUID.batteryLevel), let first = data.first {
-                batteryPercent = min(100, Int(first))
-                appendLog("Battery service: \(Int(first))%")
+        _ = await readBattery(subscribe: true)
+    }
+
+    /// Reads the camera battery over Bluetooth (no Wi-Fi needed) and records it in
+    /// CameraBatteryStore. Paired, connected cameras only: the characteristic is protected, and an
+    /// unpaired camera is never touched. Returns true when a usable value was read.
+    func refreshBattery() async -> Bool {
+        await readBattery(subscribe: false)
+    }
+
+    private func readBattery(subscribe: Bool) async -> Bool {
+        guard isPaired, !isPairing, let peripheral, peripheral.state == .connected else { return false }
+        var gotValue = false
+        var found = false
+        for uuid in [RicohBLEUUID.ricohBatteryLevel, RicohBLEUUID.batteryLevel] {
+            guard let characteristic = characteristics[uuid] else { continue }
+            found = true
+            if characteristic.properties.contains(.read) {
+                do {
+                    let data = try await protected { try await self.read(uuid) }
+                    if recordBattery(data, from: uuid, notified: false) { gotValue = true }
+                } catch {
+                    appendLog("Battery read \(uuid.uuidString) failed: \(RicohBLEDecoding.errorSummary(error))")
+                    CameraBatteryStore.shared.note(camera: .ricoh, "Bluetooth read of \(uuid.uuidString) failed: \(RicohBLEDecoding.errorSummary(error))")
+                }
             }
-            if battery.properties.contains(.notify) {
-                peripheral.setNotifyValue(true, for: battery)
+            if subscribe && (characteristic.properties.contains(.notify) || characteristic.properties.contains(.indicate)) {
+                peripheral.setNotifyValue(true, for: characteristic)
             }
         }
+        if !found && subscribe {
+            appendLog("Battery Level characteristic (875FC41D) not found")
+            CameraBatteryStore.shared.note(camera: .ricoh, "Bluetooth Battery Level characteristic 875FC41D not found")
+        }
+        return gotValue
+    }
+
+    /// Decodes a battery value, logs the raw bytes and records it. Returns true for a usable value.
+    @discardableResult
+    private func recordBattery(_ data: Data, from uuid: CBUUID, notified: Bool) -> Bool {
+        let hex = data.isEmpty ? "(empty)" : RicohBLEDecoding.hex(data, limit: 8)
+        let how = notified ? "notification" : "read"
+        let reading: BatteryReading
+        if uuid == RicohBLEUUID.ricohBatteryLevel {
+            let decoded = CameraBatteryDecoding.ricohBatteryLevel(data)
+            reading = BatteryReading(percent: decoded?.percent, externalPower: decoded?.externalPower,
+                                     source: .bluetooth, raw: hex, detail: "Battery Level 875FC41D \(how)")
+        } else {
+            reading = BatteryReading(percent: CameraBatteryDecoding.standardBatteryLevel(data),
+                                     source: .bluetooth, raw: hex, detail: "Battery Service 2A19 \(how)")
+        }
+        appendLog("Battery \(uuid.uuidString) \(how): raw \(hex) -> \(reading.hasValue ? reading.valueText : "no usable value")")
+        CameraBatteryStore.shared.setLink(.bluetooth, connected: true, camera: .ricoh)
+        CameraBatteryStore.shared.update(camera: .ricoh, reading: reading)
+        return reading.hasValue
     }
 
     /// A read that the caller's task can cancel (the pairing wait).
@@ -930,6 +979,7 @@ final class RicohBLE {
             waiters.forEach { $0.resume(throwing: error) }
             failAllPending(error)
             isConnected = false
+            CameraBatteryStore.shared.setLink(.bluetooth, connected: false, camera: .ricoh)
             stage = .failed(error.errorDescription ?? "Bluetooth unavailable")
         default:
             break
@@ -1007,6 +1057,7 @@ final class RicohBLE {
 
     fileprivate func handleDisconnect(_ lost: CBPeripheral, error: Error?) {
         isConnected = false
+        CameraBatteryStore.shared.setLink(.bluetooth, connected: false, camera: .ricoh)
         appendLog("Disconnected\(error.map { ": \(RicohBLEDecoding.errorSummary($0))" } ?? "")")
         if let error, RicohBLEError.isPairingError(error), pairedIDs.contains(lost.identifier) {
             pairingRemoved = true
@@ -1059,8 +1110,8 @@ final class RicohBLE {
         // Notifications.
         if characteristic.uuid == RicohBLEUUID.powerState, let on = RicohBLEDecoding.powerIsOn(value) {
             publishPower(on)
-        } else if characteristic.uuid == RicohBLEUUID.batteryLevel, let first = value.first {
-            batteryPercent = min(100, Int(first))
+        } else if characteristic.uuid == RicohBLEUUID.ricohBatteryLevel || characteristic.uuid == RicohBLEUUID.batteryLevel {
+            recordBattery(value, from: characteristic.uuid, notified: true)
         }
     }
 

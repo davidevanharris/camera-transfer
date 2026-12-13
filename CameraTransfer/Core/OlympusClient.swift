@@ -20,7 +20,9 @@ final class OlympusClient: CameraClient, @unchecked Sendable {
         try await http.waitUntilReachable(path: "/get_caminfo.cgi", timeout: timeout)
     }
 
-    /// The OI.Share API exposes no battery level that we know of, so the battery stays unknown.
+    /// No battery level: none of the documented OI.Share commands (get_caminfo, get_camprop desclist,
+    /// get_commandlist, ...) carries one; the only trace is an undocumented "battempty" flag in the
+    /// live-view RTP header. The UI says "Not reported by this camera" (see CameraBatteryAvailability).
     func ping() async throws -> String {
         let data = try await http.get(try http.url(path: "/get_caminfo.cgi"))
         return OlympusParser.parseModel(fromCamInfo: data) ?? "OM System camera"

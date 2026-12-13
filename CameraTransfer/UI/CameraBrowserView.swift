@@ -62,6 +62,7 @@ struct CameraBrowserView: View {
                 }
                 DebugLogView(lines: debugLines, onClear: {
                     model.log = []
+                    CameraBatteryStore.shared.clearLog(camera: model.camera)
                     if model.camera == .ricoh { RicohBLE.shared.clearLog() }
                 })
             }
@@ -99,10 +100,11 @@ struct CameraBrowserView: View {
     }
 
     private var debugLines: [String] {
+        let battery = CameraBatteryStore.shared.logLines(for: model.camera)
         if model.camera == .ricoh {
-            return (model.log + RicohBLE.shared.log).sorted()
+            return (model.log + RicohBLE.shared.log + battery).sorted()
         }
-        return model.log
+        return battery.isEmpty ? model.log : (model.log + battery).sorted()
     }
 
     // MARK: Sections
