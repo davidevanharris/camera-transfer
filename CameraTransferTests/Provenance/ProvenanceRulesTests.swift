@@ -112,7 +112,10 @@ final class ProvenancePreservationScanTests: XCTestCase {
         let pairing = try source("Core/RawPairingExecutor.swift")
         XCTAssertTrue(pairing.contains("addResource(with: .photo, fileURL:"))
         let engine = try source("Core/Import/ImportEngine.swift")
-        XCTAssertTrue(engine.contains("PhotoExporter.addItem("))
+        // The importer adds staged originals through the exporter's batch call (one Photos change
+        // per block, each item from its file URL).
+        XCTAssertTrue(engine.contains("PhotoExporter.addBatch("))
+        XCTAssertTrue(exporter.contains("static func addBatch("))
         let reencoders = ["CGImageDestination", "jpegData(", "heicData(", "pngData(", "PHContentEditingOutput", "fileURL: nil", "data: Data"]
         for (name, text) in [("PhotoExporter", exporter), ("RawPairingExecutor", pairing), ("ImportEngine", engine)] {
             for token in reencoders {
