@@ -83,9 +83,7 @@ platform :ios do
         resp = Spaceship::ConnectAPI.test_flight_request_client.get("v1/betaTesters", { filter: { betaGroups: g.id } })
         (resp.body["data"] || []).each do |t|
           a = t["attributes"] || {}
-          mail = a["email"].to_s
-          masked = mail.sub(/\A(.{2}).*(@.*)\z/, '\\1***\\2')
-          UI.message("STATUS tester #{masked} inviteType=#{a['inviteType']} state=#{a['state']} appDevices=#{a['appDevices'].inspect}")
+          UI.message("STATUS tester inviteType=#{a['inviteType']} state=#{a['state']}")
         end
       rescue => e
         UI.message("STATUS tester lookup failed: #{e.class} #{e.message[0, 200]}")
@@ -110,11 +108,8 @@ platform :ios do
         items = resp.body["data"] || []
         UI.message("FEEDBACK #{kind}: #{items.count}")
         items.each do |item|
-          a = (item["attributes"] || {}).dup
-          shots = (a.delete("screenshots") || []).map { |x| x["url"] }.compact
-          a.delete("email")
-          UI.message("FEEDBACK #{kind} #{item['id']} #{a.to_json[0, 1500]}")
-          shots.each { |u| UI.message("FEEDBACK   screenshot #{u}") }
+          created = (item["attributes"] || {})["createdDate"]
+          UI.message("FEEDBACK #{kind} #{item['id']} created=#{created} (details withheld: build logs of a public repository are public)")
         end
       rescue => e
         UI.message("FEEDBACK #{kind} lookup failed: #{e.class} #{e.message.to_s[0, 300]}")
