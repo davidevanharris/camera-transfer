@@ -4,88 +4,39 @@ import BackgroundTasks
 
 /// Keeps an import going when the user leaves the app.
 ///
-/// - iOS 26 and later: a `BGContinuedProcessingTask` (user-initiated, progress-reporting work that
-///   starts in the foreground; the system shows its progress and lets the user cancel it). Apple's DTS
-///   guidance is to register a handler for a unique identifier right before submitting it; the
-///   identifiers match the wildcard `$(PRODUCT_BUNDLE_IDENTIFIER).import.*` in
-///   BGTaskSchedulerPermittedIdentifiers. The work itself does not wait for the task to start.
+/// - iOS/iPadOS 26 and later: a continued processing task through `BackgroundWork` (see there): the
+///   system shows its title, subtitle and progress and lets the user stop it. Identifiers match the
+///   wildcard `$(PRODUCT_BUNDLE_IDENTIFIER).import.*` in BGTaskSchedulerPermittedIdentifiers.
+///   Progress is reported in 0.01 % steps with a heartbeat, the task is completed exactly once (also
+///   when the import ends before the system launched it), and an expiration pauses the import only
+///   when the app is in the background (the journal resumes it later); in the foreground it goes on.
 /// - Always: `beginBackgroundTask` around the current item, so a copy in progress can finish when the
 ///   app is suspended on older systems; the import resumes when the app returns.
 @MainActor
 final class ImportBackgroundActivity {
     private var itemTask: UIBackgroundTaskIdentifier = .invalid
-    private var continued: AnyObject?
-    private var totalUnits: Int64 = 1
-    /// Called when the system or the user (system UI) ends the continued task early.
-    var onExpire: (() -> Void)?
+    private let work: BackgroundWork
+    private var totalBytes: Int64 = 1
+    /// Called when the continued task expired while the app was in the background: stop cleanly so
+    /// the import can resume later.
+    var onExpire: (() -> Void)? {
+        didSet { work.onPause = onExpire }
+    }
 
     nonisolated static let taskPrefix = (Bundle.main.bundleIdentifier ?? "app") + ".import."
 
+    init(work: BackgroundWork = BackgroundWork(kind: .importing)) {
+        self.work = work
+    }
+
     func start(title: String, subtitle: String, totalBytes: Int64) {
-        totalUnits = max(1, totalBytes / (1024 * 1024))
-        if #available(iOS 26.0, *) {
-            startContinued(title: title, subtitle: subtitle)
-        }
-    }
-
-    @available(iOS 26.0, *)
-    private func startContinued(title: String, subtitle: String) {
-        let identifier = ImportBackgroundActivity.taskPrefix + UUID().uuidString
-        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { [weak self] task in
-            guard let task = task as? BGContinuedProcessingTask else {
-                task.setTaskCompleted(success: false)
-                return
-            }
-            let box = TaskBox(task)
-            Task { @MainActor in
-                guard let self else {
-                    box.task.setTaskCompleted(success: false)
-                    return
-                }
-                if let continued = box.task as? BGContinuedProcessingTask {
-                    self.attach(continued)
-                }
-            }
-        }
-        guard registered else {
-            ImportLog.shared.append("Background import: could not register the continued task")
-            return
-        }
-        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: title, subtitle: subtitle)
-        request.strategy = .fail
-        if #available(iOS 27.0, *) {
-            BGTaskScheduler.shared.submitTaskRequest(request) { error in
-                if let error {
-                    ImportLog.shared.append("Background import not available: \(error.localizedDescription)")
-                }
-            }
-        } else {
-            do {
-                try BGTaskScheduler.shared.submit(request)
-            } catch {
-                ImportLog.shared.append("Background import not available: \(error.localizedDescription)")
-            }
-        }
-    }
-
-    @available(iOS 26.0, *)
-    private func attach(_ task: BGContinuedProcessingTask) {
-        continued = task
-        task.progress.totalUnitCount = totalUnits
-        task.expirationHandler = { [weak self] in
-            Task { @MainActor in
-                ImportLog.shared.append("Background import ended by the system or from the progress view")
-                self?.continued = nil
-                self?.onExpire?()
-            }
-        }
+        self.totalBytes = max(1, totalBytes)
+        work.onPause = onExpire
+        work.begin(title: title, subtitle: subtitle)
     }
 
     func update(bytesDone: Int64, subtitle: String) {
-        if #available(iOS 26.0, *), let task = continued as? BGContinuedProcessingTask {
-            task.progress.completedUnitCount = min(totalUnits, bytesDone / (1024 * 1024))
-            task.updateTitle(task.title, subtitle: subtitle)
-        }
+        work.report(fraction: Double(max(0, bytesDone)) / Double(totalBytes), subtitle: subtitle)
     }
 
     func beginItem(_ name: String) {
@@ -104,15 +55,6 @@ final class ImportBackgroundActivity {
 
     func finish(success: Bool) {
         endItem()
-        if #available(iOS 26.0, *), let task = continued as? BGContinuedProcessingTask {
-            task.progress.completedUnitCount = totalUnits
-            task.setTaskCompleted(success: success)
-        }
-        continued = nil
+        work.finish(success ? .success : .failure)
     }
-}
-
-private final class TaskBox: @unchecked Sendable {
-    let task: BGTask
-    init(_ task: BGTask) { self.task = task }
 }
