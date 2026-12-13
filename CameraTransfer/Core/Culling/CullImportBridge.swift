@@ -34,8 +34,14 @@ enum CullImportMode: String, Codable, Sendable {
     }
 }
 
-/// The protocol an import queue consults. `ImportEngine` callers (the Import screen) can adopt it with
-/// two calls per unit; see `CullImportWiring` for the exact lines.
+/// The protocol an import queue consults. Culling's own flows drive `ImportEngine` one unit at a time
+/// through `CullImportQueue`. To let the Import screen's engine consult it too, `ImportEngine.run` would
+/// need, inside its unit loop right after the "already imported" check:
+///     if let feed = decisionFeed, await feed.verdict(for: unit) == .skip { record(unit, .skippedByCull); continue }
+/// and after a successful delivery:
+///     await decisionFeed?.unitImported(unit, assetIdentifier: receipt.assetIdentifier)
+/// (a new optional `decisionFeed: CullDecisionFeed?` property and an `ImportUnitStatus.skippedByCull`
+/// case that is not "finished", so a later run can still import it).
 @MainActor
 protocol CullDecisionFeed: AnyObject {
     /// Asked right before the unit's files are copied.

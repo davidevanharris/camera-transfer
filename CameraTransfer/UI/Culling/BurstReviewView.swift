@@ -28,6 +28,8 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
+    @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
+    @State private var compositeBurst: GroupCompositeTarget?
 
     private var burst: CullBurstState? { model.burst(burstID) }
 
@@ -73,6 +75,9 @@ struct BurstReviewView: View {
                 .navigationTitle(title(burst))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar(burst: burst) }
+                .sheet(item: $compositeBurst) { target in
+                    GroupCompositeView(session: model, burstID: target.id)
+                }
             } else {
                 ContentUnavailableView("Burst not found", systemImage: "photo.stack",
                                        description: Text("It may have been regrouped. Pick a burst from the list."))
@@ -531,6 +536,16 @@ struct BurstReviewView: View {
                         } label: {
                             Label("Detect automatically", systemImage: "wand.and.stars")
                         }
+                    }
+                }
+                if experimentalComposite && burst.count >= 2 && !(model.analyses[burst.bestID]?.faces ?? []).isEmpty {
+                    Section("Experimental") {
+                        Button {
+                            compositeBurst = GroupCompositeTarget(id: burst.id)
+                        } label: {
+                            Label("Group composite (everyone smiling)...", systemImage: "person.3")
+                        }
+                        .disabled(!burst.isReady)
                     }
                 }
                 if model.sourceKind == .photos, let current {

@@ -13,6 +13,7 @@ struct CullTuningView: View {
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowSingles) private var showSingles = false
     @AppStorage(SettingsKey.cullStackOption) private var stackOption = FocusStackOption.keepAll.rawValue
+    @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
 
     var body: some View {
         NavigationStack {
@@ -89,6 +90,13 @@ struct CullTuningView: View {
                     Text("Off: stepping through frames keeps the same zoom and the same part of the image. On: each frame is re-centred on its detected eye or head; frames where that is uncertain keep the same position. An open eye only breaks ties between similar frames; an uncertain eye never changes the ranking.")
                 }
                 Section {
+                    Toggle("Group composite (everyone smiling)", isOn: $experimentalComposite)
+                } header: {
+                    Text("Experimental")
+                } footer: {
+                    Text("Adds \"Group composite\" to a burst's menu: faces from other frames of the burst are blended onto the best frame and saved as a new photo named \"Composite of N frames\". Originals are never changed. It refuses when the frames cannot be aligned or the faces matched confidently. Not tested on many real bursts yet.")
+                }
+                Section {
                     Button("Reset to defaults") {
                         strictness = 0.5
                         keepers = 0
@@ -97,6 +105,7 @@ struct CullTuningView: View {
                         headLock = false
                         showSingles = false
                         stackOption = FocusStackOption.keepAll.rawValue
+                        experimentalComposite = false
                     }
                 }
             }

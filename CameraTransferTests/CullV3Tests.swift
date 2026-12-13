@@ -1,4 +1,6 @@
 import XCTest
+import CoreImage
+import ImageIO
 @testable import CameraTransfer
 
 /// Culling v3: format badges, camera filter, the culling / import seam, XMP sidecar ratings, album
@@ -245,6 +247,74 @@ final class CullV3Tests: XCTestCase {
         XCTAssertEqual(outcome.written, 1)
         XCTAssertEqual(outcome.skippedExisting, 1)
         XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "mine")
+    }
+
+    // MARK: Group composite (pure parts)
+
+    func testCompositeOffsetsAndTransforms() {
+        let offset = GroupCompositeMath.normalizedOffset(tx: 20, ty: 10, width: 2000, height: 1000)
+        XCTAssertEqual(offset.dx, 0.01, accuracy: 1e-12)
+        XCTAssertEqual(offset.dy, -0.01, accuracy: 1e-12, "up in Core Image is towards the top: a smaller top-left y")
+        let transform = GroupCompositeMath.translation(dx: offset.dx, dy: offset.dy, width: 2000, height: 1000)
+        XCTAssertEqual(transform.tx, 20, accuracy: 1e-9)
+        XCTAssertEqual(transform.ty, 10, accuracy: 1e-9)
+        XCTAssertEqual(GroupCompositeMath.candidates(tx: 3, ty: 0).count, 2)
+        XCTAssertEqual(GroupCompositeMath.candidates(tx: 0, ty: 0).count, 1)
+        XCTAssertEqual(GroupCompositeMath.candidates(tx: 3, ty: 4).count, 4)
+    }
+
+    func testCompositeRefusesNonTranslationWarps() {
+        let shift: [Double] = [1, 0, 12, 0, 1, -7, 0, 0, 1]
+        XCTAssertTrue(GroupCompositeMath.isNearTranslation(shift, width: 2000, height: 1500))
+        let rotated: [Double] = [0.995, -0.0998, 0, 0.0998, 0.995, 0, 0, 0, 1]
+        XCTAssertFalse(GroupCompositeMath.isNearTranslation(rotated, width: 2000, height: 1500))
+        let perspective: [Double] = [1, 0, 0, 0, 1, 0, 0.00002, 0, 1]
+        XCTAssertFalse(GroupCompositeMath.isNearTranslation(perspective, width: 2000, height: 1500))
+        XCTAssertFalse(GroupCompositeMath.isNearTranslation([1, 0, 0], width: 10, height: 10))
+    }
+
+    func testCompositeMaskGeometry() {
+        let region = NormRect(x: 0.1, y: 0.2, width: 0.2, height: 0.4)
+        let mask = GroupCompositeMath.maskGeometry(region: region, width: 1000, height: 500)
+        XCTAssertEqual(mask.outer.minX, 100, accuracy: 1e-9)
+        XCTAssertEqual(mask.outer.minY, 200, accuracy: 1e-9, "bottom-left origin: 1 - 0.2 - 0.4 = 0.4 of 500")
+        XCTAssertEqual(mask.outer.width, 200, accuracy: 1e-9)
+        XCTAssertEqual(mask.outer.height, 200, accuracy: 1e-9)
+        XCTAssertTrue(mask.outer.contains(mask.inner))
+        XCTAssertEqual(mask.inner.width, 160, accuracy: 1e-9, "feather 20% of the smaller side")
+        XCTAssertGreaterThan(mask.blurRadius, 0)
+        XCTAssertEqual(GroupCompositeMath.caption(frames: 3), "Composite of 3 frames")
+        XCTAssertEqual(GroupComposite.filename(base: "P1010001", frames: 3), "P1010001 Composite of 3 frames.jpg")
+    }
+
+    func testCompositeRenderBlendsOnlyTheFaceRegion() throws {
+        // Two flat synthetic frames: the composite takes the second frame's colour inside the region only.
+        func flat(_ value: UInt8) -> CGImage {
+            let width = 64, height = 64
+            var bytes = [UInt8](repeating: value, count: width * height * 4)
+            for index in stride(from: 3, to: bytes.count, by: 4) { bytes[index] = 255 }
+            let provider = CGDataProvider(data: Data(bytes) as CFData)!
+            return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                           space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                           provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+        }
+        let base = CullContentID(rawValue: "F|BASE")
+        let other = CullContentID(rawValue: "F|OTHER")
+        let plan = GroupComposite.Plan(base: base, replacements: [
+            GroupComposite.Replacement(baseFace: 0, sourceFrame: other, region: NormRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5))
+        ])
+        let output = try GroupCompositeRenderer.render(plan: plan, images: [base: flat(0), other: flat(255)],
+                                                       offsets: [base: (0, 0), other: (0, 0)], context: CIContext())
+        XCTAssertEqual(output.width, 64)
+        let data = try XCTUnwrap(output.dataProvider?.data as Data?)
+        func value(x: Int, y: Int) -> UInt8 { data[y * output.bytesPerRow + x * 4] }
+        XCTAssertGreaterThan(value(x: 32, y: 32), 200, "centre of the face region comes from the other frame")
+        XCTAssertLessThan(value(x: 2, y: 2), 30, "outside the region stays the base frame")
+        let jpeg = try GroupCompositeRenderer.jpeg(output, frames: 2, captureDate: t0)
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(jpeg as CFData, nil))
+        let properties = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+        XCTAssertEqual(tiff?[kCGImagePropertyTIFFImageDescription] as? String, "Composite of 2 frames")
     }
 
     // MARK: Albums on the Apply screen

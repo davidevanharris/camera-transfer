@@ -120,11 +120,11 @@ struct CullQuickReviewView: View {
                               anchor: anchor,
                               onSwipe: { handleSwipe($0, burst: burst) },
                               onDoubleTap: { point in zoomTo(point) },
+                              onSingleTap: { _ in toggleSubjectZoom(id) },
                               onUserZoom: { scale, centre in
                                   model.zoom.scale = scale
                                   model.zoom.centre = centre
-                              },
-                              onSingleTap: { _ in toggleSubjectZoom(id) })
+                              })
                 .accessibilityLabel(model.item(id)?.name ?? "Photo")
                 .accessibilityHint("Swipe up to keep, down to reject, left or right for other frames.")
             if image == nil {
