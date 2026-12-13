@@ -136,7 +136,8 @@ final class CullImportFlowModel {
     /// Cull before import: the plan sheet (what is imported, what stays on the card).
     var showPlan = false
     var choice: CullImportChoice = .allButRejects
-    var includeOtherCameras = false
+    /// On by default: photos are left out only when the person says so.
+    var includeOtherCameras = true
     /// After an import: what was imported and what stays on the card.
     private(set) var report: CullImportReport?
 
@@ -163,7 +164,7 @@ final class CullImportFlowModel {
         result = nil
         report = nil
         choice = .allButRejects
-        includeOtherCameras = false
+        includeOtherCameras = true
         session.start(FileCullSource(folder: url))
         if mode == .allButRejects {
             waitTask = Task { [weak self] in await self?.startWhenScanned() }
@@ -179,7 +180,9 @@ final class CullImportFlowModel {
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
         guard !Task.isCancelled else { return }
-        await startImport(items: session.scopedItems, respectsScope: true)
+        // Every photo on the card is imported except rejects; cameras left out of culling are imported
+        // without culling (never left behind silently).
+        await startImport(items: session.items, respectsScope: false)
     }
 
     /// Cull before import: import what the plan sheet says (by default everything except rejects).
@@ -300,7 +303,7 @@ struct CullImportEntryView: View {
                          symbol: "checkmark.rectangle.stack")
                 modeCard(.allButRejects,
                          title: "Cull during import",
-                         detail: "The import starts now. Review while it runs: photos you reject before they are copied aren't imported. Photos you reject later go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. Photos from cameras you leave out aren't imported.",
+                         detail: "The import starts now. Review while it runs: photos you reject before they are copied aren't imported. Photos you reject later go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. Photos from cameras you leave out are imported without culling.",
                          symbol: "arrow.down.circle.dotted")
             } header: {
                 Text("How")
@@ -386,7 +389,9 @@ struct CullImportFlowView: View {
                 if session.phase == .choosingCameras {
                     ScrollView {
                         CullCameraChooserCard(model: session,
-                                              leftOutNote: "Photos from cameras you leave out aren't culled and aren't imported unless you include them before importing.")
+                                              leftOutNote: flow.mode == .allButRejects
+                                                  ? "Photos from cameras you leave out aren't culled, but they are still imported."
+                                                  : "Photos from cameras you leave out aren't culled. They are imported too unless you turn that off before importing.")
                             .padding()
                     }
                 } else if wide {
@@ -558,7 +563,17 @@ struct CullImportPlanSheet: View {
                 } header: {
                     Text("Import")
                 } footer: {
-                    Text(CullImportWording.beforeImport(left) + " Nothing is deleted from the card.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !plan.otherCameras.isEmpty {
+                            Text(flow.includeOtherCameras
+                                 ? "The \(plan.otherCameras.count) photos from cameras you left out of culling are imported without culling."
+                                 : "The \(plan.otherCameras.count) photos from cameras you left out of culling stay on the card.")
+                        }
+                        Text(CullImportWording.beforeImport(left) + " Nothing is deleted from the card.")
+                    }
+                }
+                Section {
+                    DestinationLine(text: ImportDestinationSummary.current(CullEngineImporter.options()))
                 }
             }
             .navigationTitle("Import to Photos")

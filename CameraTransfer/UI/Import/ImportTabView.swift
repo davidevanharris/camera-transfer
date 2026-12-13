@@ -53,6 +53,9 @@ struct ImportTabView: View {
             }
             .sheet(isPresented: $showConfirm) {
                 ImportConfirmSheet(model: model) { model.startImport() }
+                    .onAppear {
+                        if let id = model.currentSourceID { model.optionsShownFor.insert(id) }
+                    }
             }
             .sheet(item: $model.report) { entry in
                 NavigationStack {
@@ -327,9 +330,10 @@ struct ImportTabView: View {
                     .accessibilityHint("Review the bursts before importing.")
                 }
                 Button {
-                    showConfirm = true
+                    if model.needsOptionsFirst { showConfirm = true } else { model.startImport() }
                 } label: {
-                    Text(model.selection.isEmpty ? "Import All\u{2026}" : "Import \(model.selection.count)\u{2026}")
+                    let more = model.needsOptionsFirst ? "\u{2026}" : ""
+                    Text((model.selection.isEmpty ? "Import All" : "Import \(model.selection.count)") + more)
                 }
                 .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
                 .disabled(model.isImporting || model.isScanning || model.visible.isEmpty)

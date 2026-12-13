@@ -12,6 +12,7 @@ struct ImportHomeView: View {
     @State private var waitingForPickedSource = false
     @State private var showCameraDetails = false
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
+    @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var importer: ImporterModel { app.importer }
@@ -19,6 +20,18 @@ struct ImportHomeView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $app.importRoute) {
+                if !browsingDevices && !SampleMode.isActive {
+                    Section {
+                        Button {
+                            importer.startDeviceBrowsing()
+                        } label: {
+                            Label("Find Cards and Cameras on a Cable", systemImage: "cable.connector")
+                                .frame(minHeight: HitTarget.minimum)
+                        }
+                    } footer: {
+                        Text("iOS asks once whether this app may read a connected card or camera. After that they appear here by themselves.")
+                    }
+                }
                 connectedSection
                 Section {
                     ForEach(cameras) { camera in

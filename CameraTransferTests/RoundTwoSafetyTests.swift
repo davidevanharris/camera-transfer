@@ -134,6 +134,68 @@ final class RoundTwoSafetyTests: XCTestCase {
         XCTAssertEqual(CullApplyPreview.line(counts, rate: false, canRate: true), "No Favorites or star ratings will be set.")
     }
 
+    func testApplyNeverLowersARatingOrRemovesAFavorite() {
+        let best = CullPhotoMark(stars: 5, favorite: true)
+        let other = CullPhotoMark(stars: 4, favorite: false)
+        for existingStars in 0...5 {
+            for existingFavorite in [false, true] {
+                for target in [best, other] {
+                    for canRate in [false, true] {
+                        guard let change = CullRatingPlanner.change(existingStars: existingStars, existingFavorite: existingFavorite,
+                                                                    target: target, canRate: canRate) else { continue }
+                        if let stars = change.stars {
+                            XCTAssertGreaterThan(stars, existingStars, "a rating is only ever raised")
+                        }
+                        // A change can only set Favorite (true); it has no way to clear one.
+                        if change.favorite { XCTAssertFalse(existingFavorite) }
+                        if !target.favorite { XCTAssertFalse(change.favorite) }
+                    }
+                }
+            }
+        }
+        // A photo already at 5 stars and Favorite is left alone by a 4-star target.
+        XCTAssertNil(CullRatingPlanner.change(existingStars: 5, existingFavorite: true, target: other, canRate: true))
+    }
+
+    func testApplyingTwiceChangesNothing() {
+        for existingStars in 0...5 {
+            for existingFavorite in [false, true] {
+                for target in [CullPhotoMark(stars: 5, favorite: true), CullPhotoMark(stars: 4, favorite: false)] {
+                    var stars = existingStars
+                    var favorite = existingFavorite
+                    if let first = CullRatingPlanner.change(existingStars: stars, existingFavorite: favorite, target: target, canRate: true) {
+                        if let new = first.stars { stars = new }
+                        if first.favorite { favorite = true }
+                    }
+                    XCTAssertNil(CullRatingPlanner.change(existingStars: stars, existingFavorite: favorite, target: target, canRate: true),
+                                 "a second Apply finds nothing to change")
+                }
+            }
+        }
+    }
+
+    func testCullBulkTitleCarriesCounts() {
+        XCTAssertEqual(CullBulkWording.acceptTitle((keep: 3, reject: 9)), "Accept: Keep 3, Reject 9")
+        XCTAssertEqual(CullBulkWording.acceptTitle((keep: 0, reject: 2)), "Accept: Reject 2")
+        XCTAssertEqual(CullBulkWording.acceptTitle((keep: 0, reject: 0)), "Suggestions Accepted")
+        XCTAssertEqual(HardwareKeyboard.title("Keep", shortcut: "P", keyboard: false), "Keep")
+        XCTAssertEqual(HardwareKeyboard.title("Keep", shortcut: "P", keyboard: true), "Keep (P)")
+    }
+
+    func testGridSectionsByState() {
+        let base = Date(timeIntervalSince1970: 1_780_000_000)
+        func item(_ n: Int) -> ImportItem {
+            ImportItem(id: "DCIM/\(n).JPG", filename: "\(n).JPG", relativePath: "DCIM/\(n).JPG", kind: .photo, size: 1,
+                       captureDate: base.addingTimeInterval(TimeInterval(n)))
+        }
+        let items = (1...5).map(item)
+        let reasons: [String: ImportedReason] = ["DCIM/2.JPG": .inPhotosLibrary, "DCIM/3.JPG": .importedByImporter, "DCIM/4.JPG": .deletedByUser]
+        let sections = ImportSections.groupByState(items, by: .day) { ImportSectionState(reason: reasons[$0.id]) }
+        XCTAssertEqual(sections.map { ImportSections.title(for: $0) }.suffix(3),
+                       ["Already in Photos", "Imported Before", "Deleted from Photos Since Importing"])
+        XCTAssertEqual(sections.first?.itemIDs, ["DCIM/1.JPG", "DCIM/5.JPG"], "new photos first, by date")
+    }
+
     // MARK: App name and album
 
     func testAppNameComesFromTheBundle() {

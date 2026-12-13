@@ -42,6 +42,15 @@ final class ImporterModel {
 
     // Sources
     var sources: [ImportSourceEntry] = []
+    /// Cards and folders whose import options (with the destination) were shown once; after that,
+    /// Import starts at once. A remembered "delete from the card" still asks after every import.
+    var optionsShownFor: Set<String> = []
+
+    /// Whether Import should show the options first (the first import of each card or folder).
+    var needsOptionsFirst: Bool {
+        guard let id = currentSourceID else { return true }
+        return !optionsShownFor.contains(id)
+    }
     var currentSourceID: String?
     var deviceAuthorization = ""
     var rememberedFolderName: String?
@@ -154,6 +163,18 @@ final class ImporterModel {
 
     // MARK: Lifecycle
 
+    /// Whether iOS was asked before to let the app read connected cards and cameras (so browsing can
+    /// start at launch without a permission prompt; a first-time user starts it from the Import list).
+    static let deviceBrowsingKey = "importDeviceBrowsingStarted"
+    var browsesDevices: Bool { UserDefaults.standard.bool(forKey: ImporterModel.deviceBrowsingKey) }
+
+    /// Starts looking for cards and cameras on a cable (iOS asks the first time).
+    func startDeviceBrowsing() {
+        UserDefaults.standard.set(true, forKey: ImporterModel.deviceBrowsingKey)
+        started = false
+        start()
+    }
+
     func start() {
         guard !started else { return }
         started = true
@@ -170,9 +191,15 @@ final class ImporterModel {
             loadLibraryIndex()
             return
         }
+        guard browsesDevices else {
+            loadLibraryIndex()
+            return
+        }
         let service = DeviceBrowserService.shared
-        observer = service.observe { [weak self] in
-            MainActor.assumeIsolated { self?.refreshDevices() }
+        if observer == nil {
+            observer = service.observe { [weak self] in
+                MainActor.assumeIsolated { self?.refreshDevices() }
+            }
         }
         service.start()
         #endif

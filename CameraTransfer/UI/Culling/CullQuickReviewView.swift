@@ -19,6 +19,9 @@ struct CullQuickReviewView: View {
     @State private var showList = false
     @State private var loadedBurst: CullContentID?
     @FocusState private var keyFocus: Bool
+    @State private var captionExpanded = false
+    @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Toast: Equatable {
         let text: String
@@ -35,6 +38,8 @@ struct CullQuickReviewView: View {
                 statusLine(compact: compact)
                 if let burst {
                     imageArea(burst: burst)
+                        .frame(minHeight: geometry.size.height * 0.45)
+                    whyCaption
                     filmstrip(burst: burst, size: compact ? 44 : 56)
                     controls(burst: burst, compact: compact)
                 } else {
@@ -226,10 +231,32 @@ struct CullQuickReviewView: View {
             }
             .frame(height: size + 8)
             .onChange(of: current) { _, id in
-                if let id { withAnimation { proxy.scrollTo(id, anchor: .center) } }
+                if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
             }
         }
         .background(Color(uiColor: .secondarySystemBackground))
+    }
+
+    /// The reason for this frame, under the photo (never over it): one line, tap to read all of it.
+    @ViewBuilder
+    private var whyCaption: some View {
+        if showWhy, let id = current ?? burst?.bestID, let caption = model.caption(for: id) {
+            Button {
+                captionExpanded.toggle()
+            } label: {
+                Text(caption)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(captionExpanded ? nil : 1)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Why: \(caption)")
+            .accessibilityHint(captionExpanded ? "Shows one line." : "Shows the whole reason.")
+        }
     }
 
     // MARK: Thumb zone
@@ -500,15 +527,16 @@ struct CullQuickReviewView: View {
         guard model.canUndo else { return }
         model.undo()
         CullHaptics.undo()
-        withAnimation { toast = nil }
+        withAnimation(reduceMotion ? nil : .default) { toast = nil }
     }
 
     private func showToast(_ text: String) {
         let next = Toast(text: text)
-        withAnimation(.easeOut(duration: 0.2)) { toast = next }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
-            if toast == next { withAnimation { toast = nil } }
+            // Long enough to reach Undo with a thumb after an accidental swipe.
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if toast == next { withAnimation(reduceMotion ? nil : .default) { toast = nil } }
         }
     }
 

@@ -32,6 +32,14 @@ struct BurstReviewView: View {
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var confirmDeleteBurst = false
     @State private var showKeys = false
+    /// After each Keep or Reject (button, key or swipe): what happened, with Undo in thumb reach.
+    @State private var toast: DecisionToast?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    struct DecisionToast: Equatable {
+        let text: String
+        let id = UUID()
+    }
     @FocusState private var keyFocus: Bool
 
     private var burst: CullBurstState? { model.burst(burstID) }
@@ -54,6 +62,7 @@ struct BurstReviewView: View {
                     let wide = geometry.size.width >= 700
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
+                            .overlay(alignment: .bottom) { toastView }
                         if let stack = burst.stack {
                             stackBar(burst: burst, stack: stack)
                         }
@@ -450,7 +459,7 @@ struct BurstReviewView: View {
             }
             .frame(height: thumbSize + 14)
             .onChange(of: current) { _, id in
-                if let id { withAnimation { proxy.scrollTo(id, anchor: .center) } }
+                if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
             }
         }
         .background(Color(uiColor: .secondarySystemBackground))
@@ -912,9 +921,41 @@ struct BurstReviewView: View {
 
     /// Records a decision; with `advance`, moves to the next undecided frame, and to the next burst that
     /// needs review once this burst is fully decided.
+    @ViewBuilder
+    private var toastView: some View {
+        if let toast {
+            HStack {
+                Text(toast.text).font(.subheadline).lineLimit(1)
+                Spacer()
+                Button("Undo") {
+                    model.undo()
+                    self.toast = nil
+                }
+                .font(.subheadline.bold())
+                .frame(minWidth: 44, minHeight: 44)
+            }
+            .padding(.horizontal, 14)
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+            .padding(10)
+            .motionAwareTransition()
+        }
+    }
+
+    private func showToast(_ text: String) {
+        let next = DecisionToast(text: text)
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if toast == next { withAnimation(reduceMotion ? nil : .default) { toast = nil } }
+        }
+    }
+
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
         model.setDecision(decision, for: id)
+        if decision != .undecided {
+            showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
+        }
         guard advance else { return }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
         if undecided.isEmpty {
