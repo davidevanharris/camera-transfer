@@ -33,12 +33,12 @@ jobs:
             2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Capture screens
+        shell: bash {0}
         run: |
-          set -u
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           SCREENS="cameras ricoh om3 dji sony manual-join auto-transfer import import-empty library raw-pairing cull settings diagnostics"
-          pick() { xcrun simctl list devices available | grep -E "$1" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}" || true; }
+          pick() { xcrun simctl list devices available | grep -E "$1" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}"; }
           PHONE=$(pick "iPhone [0-9]+ Pro \(")
           [ -z "$PHONE" ] && PHONE=$(pick "iPhone")
           PAD=$(pick "iPad Pro 11|iPad Air 11")
@@ -48,27 +48,32 @@ jobs:
           for DEV in phone pad; do
             if [ $DEV = phone ]; then UDID=$PHONE; WIDTH=600; else UDID=$PAD; WIDTH=800; fi
             [ -z "$UDID" ] && continue
-            xcrun simctl boot "$UDID" 2>/dev/null || true
-            xcrun simctl bootstatus "$UDID" -b > /dev/null
-            xcrun simctl install "$UDID" "$APP"
-            xcrun simctl privacy "$UDID" grant all "$BUNDLE" 2>/dev/null || true
+            xcrun simctl boot "$UDID" 2>/dev/null
+            xcrun simctl bootstatus "$UDID" -b > /dev/null || echo "bootstatus failed"
+            xcrun simctl install "$UDID" "$APP" || echo "install failed"
+            for SERVICE in photos photos-add camera; do
+              xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" || echo "privacy $SERVICE failed"
+            done
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
-              --wifiBars 3 --cellularBars 4 --dataNetwork wifi 2>/dev/null || true
+              --wifiBars 3 --cellularBars 4 || echo "status_bar failed"
             for MODE in light dark; do
-              xcrun simctl ui "$UDID" appearance $MODE
+              xcrun simctl ui "$UDID" appearance $MODE || echo "appearance failed"
               for S in $SCREENS; do
-                xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -SampleScreen "$S" > /dev/null
-                sleep 7
                 F="out/$DEV-$MODE-$S.png"
-                xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1
-                sips --resampleWidth $WIDTH "$F" > /dev/null
+                xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
+                xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" > /dev/null || echo "launch $S failed ($?)"
+                sleep 7
+                xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 || echo "screenshot $S failed ($?)"
+                [ -f "$F" ] && sips --resampleWidth $WIDTH "$F" > /dev/null
+                echo "$(date +%T) $DEV $MODE $S"
               done
             done
-            xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-            xcrun simctl shutdown "$UDID" || true
+            xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
+            xcrun simctl shutdown "$UDID"
           done
           ls out | wc -l
       - name: Commit to the screenshots branch
+        if: always()
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -81,6 +86,7 @@ jobs:
             mkdir shots && cd shots && git init --quiet && git checkout --quiet -b screenshots
             git remote add origin "$REMOTE"
           fi
+          ls ../out/*.png > /dev/null || exit 1
           rm -rf "$SHORT" && mkdir -p "$SHORT" && cp ../out/*.png "$SHORT"/
           rm -rf latest && mkdir latest && cp ../out/*.png latest/
           git add -A
