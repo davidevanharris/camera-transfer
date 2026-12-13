@@ -1,0 +1,90 @@
+{
+  "note": "Products whose firmware the weekly workflow checks. Add an entry per camera or lens; see docs/ADDING-A-CAMERA.md. parser: one of the names in firmware_parsers.PARSERS, or \"manual\" when the page cannot be read reliably (the workflow then only records the page for a person to check).",
+  "products": [
+    {
+      "id": "ricoh-gr-iv",
+      "kind": "camera",
+      "brand": "Ricoh",
+      "name": "GR IV",
+      "catalogModelId": "ricoh-gr-iv",
+      "parser": "ricoh-support",
+      "pageURL": "https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html"
+    },
+    {
+      "id": "sony-ilce-7cr",
+      "kind": "camera",
+      "brand": "Sony",
+      "name": "Alpha 7CR (ILCE-7CR)",
+      "catalogModelId": "sony-ilce-7cr",
+      "parser": "sony-dimaging",
+      "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=ILCE-7CR",
+      "userURL": "https://www.sony.ca/en/electronics/support/e-mount-body-ilce-7-series/ilce-7cr/downloads"
+    },
+    {
+      "id": "omsystem-om-3",
+      "kind": "camera",
+      "brand": "OM System",
+      "name": "OM-3",
+      "catalogModelId": "omsystem-om-3",
+      "parser": "manual",
+      "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
+      "manualNote": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
+    },
+    {
+      "id": "omsystem-om-5",
+      "kind": "camera",
+      "brand": "OM System",
+      "name": "OM-5",
+      "catalogModelId": "omsystem-om-5",
+      "parser": "manual",
+      "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
+      "manualNote": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
+    },
+    {
+      "id": "dji-osmo-action-6",
+      "kind": "camera",
+      "brand": "DJI",
+      "name": "Osmo Action 6",
+      "catalogModelId": "dji-osmo-action-6",
+      "parser": "dji-downloads",
+      "pageURL": "https://www.dji.com/downloads/products/osmo-action-6"
+    },
+    {
+      "id": "mzuiko-ed-12-40-pro",
+      "kind": "lens",
+      "brand": "OM System",
+      "name": "M.Zuiko Digital ED 12-40mm F2.8 PRO",
+      "exifLensModels": [
+        "OLYMPUS M.12-40mm F2.8"
+      ],
+      "exifLensModelsVerified": false,
+      "parser": "manual",
+      "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
+      "manualNote": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
+    },
+    {
+      "id": "sony-sel2070g",
+      "kind": "lens",
+      "brand": "Sony",
+      "name": "FE 20-70mm F4 G (SEL2070G)",
+      "exifLensModels": [
+        "FE 20-70mm F4 G"
+      ],
+      "exifLensModelsVerified": false,
+      "parser": "sony-dimaging",
+      "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2070G"
+    },
+    {
+      "id": "sony-sel2470gm2",
+      "kind": "lens",
+      "brand": "Sony",
+      "name": "FE 24-70mm F2.8 GM II (SEL2470GM2)",
+      "exifLensModels": [
+        "FE 24-70mm F2.8 GM II"
+      ],
+      "exifLensModelsVerified": false,
+      "parser": "sony-dimaging",
+      "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2470GM2"
+    }
+  ]
+}

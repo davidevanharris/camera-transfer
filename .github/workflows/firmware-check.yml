@@ -1,0 +1,150 @@
+name: Firmware check
+# Reads the manufacturers' official firmware pages for the products in tools/firmware/tracked.json
+# and proposes an updated CameraTransfer/Core/Catalog/FirmwareVersions.json (bundled into the next
+# app build). The app itself never goes online; this workflow does the checking instead.
+# Never commits to main: changes arrive as a pull request (or the branch firmware-data).
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+  workflow_dispatch:
+  push:
+    # Dry run (tests + check, nothing published) when the checker itself changes.
+    paths:
+      - "tools/firmware/**"
+      - ".github/workflows/firmware-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.run.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests for the page parsers (offline, saved fixtures)
+        run: python3 -m unittest discover -s tools/firmware -p "test_*.py" -v
+      - name: Check the official firmware pages
+        id: run
+        run: |
+          python3 tools/firmware/firmware_check.py --changes "$RUNNER_TEMP/changes.json"
+          if git diff --quiet -- CameraTransfer/Core/Catalog/FirmwareVersions.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo "## Firmware check"
+            echo
+            echo '```'
+            python3 - <<'PY'
+          import json
+          data = json.load(open("CameraTransfer/Core/Catalog/FirmwareVersions.json"))
+          for p in data["products"]:
+              print("%-22s %-13s %-8s %s" % (p["id"], p["status"], p.get("latestVersion") or "-", p.get("releaseDate") or p.get("message") or ""))
+          PY
+            echo '```'
+            echo
+            echo "### Changes to FirmwareVersions.json"
+            echo '```diff'
+            git diff -- CameraTransfer/Core/Catalog/FirmwareVersions.json | head -200
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cp "$RUNNER_TEMP/changes.json" changes.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-data
+          path: |
+            CameraTransfer/Core/Catalog/FirmwareVersions.json
+            changes.json
+          retention-days: 14
+
+  publish:
+    needs: check
+    if: github.event_name != 'push' && needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write        # push the firmware-data branch (never main)
+      pull-requests: write   # open the pull request
+      issues: write          # one issue per new firmware version
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: firmware-data
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware-data
+          path: ${{ runner.temp }}/firmware-data
+      - name: Commit to the firmware-data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BASE="${GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+            git merge --no-edit -X theirs "origin/$BASE" || { git merge --abort; git reset --hard "origin/$BRANCH"; }
+          else
+            git checkout -B "$BRANCH" "origin/$BASE"
+          fi
+          cp "$RUNNER_TEMP/firmware-data/CameraTransfer/Core/Catalog/FirmwareVersions.json" CameraTransfer/Core/Catalog/FirmwareVersions.json
+          git add CameraTransfer/Core/Catalog/FirmwareVersions.json
+          if git diff --cached --quiet; then echo "Nothing new on $BRANCH"; exit 0; fi
+          git commit -m "Firmware data: weekly check $(date -u +%Y-%m-%d)"
+          git push origin "$BRANCH"
+      - name: Open or update the pull request
+        run: |
+          BASE="${GITHUB_REF_NAME}"
+          if [ -n "$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[].number')" ]; then
+            echo "The open pull request from $BRANCH now has the new data."
+          elif ! gh pr create --head "$BRANCH" --base "$BASE" \
+                 --title "Firmware data: new versions found" \
+                 --body "Weekly firmware check (workflow run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Review the diff of CameraTransfer/Core/Catalog/FirmwareVersions.json; versions come only from the official pages listed in tools/firmware/tracked.json."; then
+            {
+              echo "## Pull request not created"
+              echo "This workflow's token may not create pull requests (repository setting). The data is on the branch \`$BRANCH\`:"
+              echo '```diff'
+              git diff "origin/$BASE...origin/$BRANCH" -- CameraTransfer/Core/Catalog/FirmwareVersions.json | head -200
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: One issue per new firmware version
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          changes = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "firmware-data", "changes.json")))
+          summary = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
+          for change in changes:
+              title = "Firmware: %s %s %s released; check app compatibility" % (change["brand"], change["name"], change["version"])
+              body = ("The weekly firmware check found %s firmware %s for the %s %s (previously %s).\n\n"
+                      "Released: %s\nOfficial page: %s\n\n"
+                      "Please re-test the app with this firmware (Wi-Fi/Bluetooth/FTP routes, file types, EXIF), then update "
+                      "`testedFirmware` in CameraTransfer/Core/Catalog/CameraCatalog.json.") % (
+                      change["kind"], change["version"], change["brand"], change["name"], change.get("previous") or "not recorded",
+                      change.get("releaseDate") or "not stated", change["url"])
+              found = subprocess.run(["gh", "issue", "list", "--state", "open", "--search", title + " in:title",
+                                      "--json", "number,title"], capture_output=True, text=True)
+              existing = [i for i in json.loads(found.stdout or "[]") if i["title"] == title] if found.returncode == 0 else []
+              if existing:
+                  cmd = ["gh", "issue", "edit", str(existing[0]["number"]), "--body", body]
+              else:
+                  cmd = ["gh", "issue", "create", "--title", title, "--body", body]
+              result = subprocess.run(cmd, capture_output=True, text=True)
+              if result.returncode != 0:
+                  summary.write("\n### %s\n%s\n(Issue could not be created: %s)\n" % (title, body, result.stderr.strip()[:300]))
+              else:
+                  print(result.stdout.strip())
+          PY
