@@ -26,7 +26,9 @@ final class RemotePhotoTests: XCTestCase {
     func testBaseURLParsing() {
         XCTAssertEqual(CameraHTTP.parseBaseURL("192.168.0.1")?.absoluteString, "http://192.168.0.1")
         XCTAssertEqual(CameraHTTP.parseBaseURL(" http://192.168.0.10/ ")?.absoluteString, "http://192.168.0.10")
-        XCTAssertEqual(CameraHTTP.parseBaseURL("localhost:8001")?.absoluteString, "http://localhost:8001")
+        XCTAssertEqual(CameraHTTP.parseBaseURL("localhost:8001")?.absoluteString, "http://127.0.0.1:8001")
+        XCTAssertNil(CameraHTTP.parseBaseURL("camera.example.com"), "host names are refused (offline guarantee)")
+        XCTAssertNil(CameraHTTP.parseBaseURL("8.8.8.8"), "public addresses are refused")
         XCTAssertNil(CameraHTTP.parseBaseURL(""))
     }
 

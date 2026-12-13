@@ -25,14 +25,13 @@ enum DebugLogMerge {
 
 /// Top of the DJI screen: what is official, what is experimental, and the dependable route.
 struct DJIIntroCard: View {
-    let cardImport: CardImportViewModel?
+    /// Opens the Import tab (nil hides the entry).
+    let openImporter: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let cardImport {
-                NavigationLink {
-                    CardImportScreen(model: cardImport)
-                } label: {
+            if let openImporter {
+                Button(action: openImporter) {
                     HStack {
                         Label("Import from card or USB", systemImage: "externaldrive")
                             .font(.headline)
@@ -43,7 +42,7 @@ struct DJIIntroCard: View {
                     }
                 }
                 .buttonStyle(.plain)
-                Text("The dependable route: the microSD card in a card reader, or the camera on a USB-C cable with USB Mode on (swipe down > Settings > USB Mode).")
+                Text("The dependable route: the microSD card in a card reader, or the camera on a USB-C cable with USB Mode on (swipe down > Settings > USB Mode). Opens the Import tab, which finds it automatically.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

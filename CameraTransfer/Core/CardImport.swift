@@ -1,8 +1,8 @@
 import Foundation
 
-// "Import from card or USB": a memory card in a card reader, or a camera in USB mass-storage mode
-// (DJI Osmo Action 6 "USB Mode"), both of which iOS shows as an external drive. Pure parts here;
-// the copying / Photos side is in CardImportExecutor.swift.
+// Folder scanning and the old "Import from card or USB" history. The importer (Core/Import) uses the
+// scanner for folder sources and reads the history so that files imported by the old flow are still
+// recognised as imported.
 
 enum CardFileKind: String, Codable, CaseIterable, Sendable {
     case photo
@@ -57,78 +57,6 @@ struct CardFile: Identifiable, Hashable, Sendable {
     }
 }
 
-struct CardKindSummary: Equatable, Sendable {
-    var count = 0
-    var bytes: Int64 = 0
-    var newCount = 0
-    var newBytes: Int64 = 0
-}
-
-/// Per-camera options, persisted.
-struct CardImportOptions: Codable, Equatable, Sendable {
-    var addPhotos = true
-    var importRAW = true
-    var addVideos = false
-    var keepCopy = false
-    var onlyNew = true
-
-    init(addPhotos: Bool = true, importRAW: Bool = true, addVideos: Bool = false, keepCopy: Bool = false, onlyNew: Bool = true) {
-        self.addPhotos = addPhotos
-        self.importRAW = importRAW
-        self.addVideos = addVideos
-        self.keepCopy = keepCopy
-        self.onlyNew = onlyNew
-    }
-
-    private enum CodingKeys: String, CodingKey { case addPhotos, importRAW, addVideos, keepCopy, onlyNew }
-
-    /// Tolerant: missing keys take the defaults.
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let defaults = CardImportOptions()
-        addPhotos = ((try? container.decodeIfPresent(Bool.self, forKey: .addPhotos)) ?? nil) ?? defaults.addPhotos
-        importRAW = ((try? container.decodeIfPresent(Bool.self, forKey: .importRAW)) ?? nil) ?? defaults.importRAW
-        addVideos = ((try? container.decodeIfPresent(Bool.self, forKey: .addVideos)) ?? nil) ?? defaults.addVideos
-        keepCopy = ((try? container.decodeIfPresent(Bool.self, forKey: .keepCopy)) ?? nil) ?? defaults.keepCopy
-        onlyNew = ((try? container.decodeIfPresent(Bool.self, forKey: .onlyNew)) ?? nil) ?? defaults.onlyNew
-    }
-
-    static func key(for camera: CameraModel) -> String { "cardImportOptions.\(camera.rawValue)" }
-
-    static func load(for camera: CameraModel, defaults: UserDefaults = .standard) -> CardImportOptions {
-        guard let data = defaults.data(forKey: key(for: camera)),
-              let options = try? JSONDecoder().decode(CardImportOptions.self, from: data) else {
-            return CardImportOptions()
-        }
-        return options
-    }
-
-    func save(for camera: CameraModel, defaults: UserDefaults = .standard) {
-        if let data = try? JSONEncoder().encode(self) {
-            defaults.set(data, forKey: CardImportOptions.key(for: camera))
-        }
-    }
-
-    /// Whether files of this kind go to Photos at all.
-    func wants(_ kind: CardFileKind) -> Bool {
-        switch kind {
-        case .photo: return addPhotos
-        case .raw: return importRAW
-        case .video: return addVideos
-        case .sidecar, .other: return false
-        }
-    }
-}
-
-/// One unit of work: the files of one Photos item (a RAW+JPEG pair is one item).
-struct CardImportItem: Identifiable, Equatable, Sendable {
-    let files: [CardFile]
-    var id: String { files.map(\.relativePath).joined(separator: "+") }
-    var totalSize: Int64 { files.reduce(0) { $0 + $1.size } }
-    var isVideo: Bool { files.contains { $0.kind == .video } }
-    var name: String { files.first?.filename ?? "" }
-}
-
 enum CardImport {
     static func importKey(relativePath: String, size: Int64, modified: Date) -> String {
         "\(relativePath.uppercased())|\(size)|\(Int(modified.timeIntervalSince1970.rounded(.down)))"
@@ -151,88 +79,6 @@ enum CardImport {
             components.insert("DCIM", at: 0)
         }
         return components.joined(separator: "/")
-    }
-
-    static func summarize(_ files: [CardFile], imported: Set<String>) -> [CardFileKind: CardKindSummary] {
-        var result: [CardFileKind: CardKindSummary] = [:]
-        for file in files {
-            var summary = result[file.kind] ?? CardKindSummary()
-            summary.count += 1
-            summary.bytes += file.size
-            if !imported.contains(file.importKey) {
-                summary.newCount += 1
-                summary.newBytes += file.size
-            }
-            result[file.kind] = summary
-        }
-        return result
-    }
-
-    /// What to import, in a stable order. A RAW is paired with its JPEG sibling (same folder and name)
-    /// when both are wanted, exactly like PhotoExporter pairs them; otherwise each file is its own item.
-    static func plan(files: [CardFile], options: CardImportOptions, imported: Set<String>) -> [CardImportItem] {
-        let candidates = files
-            .filter { options.wants($0.kind) }
-            .filter { !options.onlyNew || !imported.contains($0.importKey) }
-            .sorted { $0.relativePath < $1.relativePath }
-
-        func pairKey(_ file: CardFile) -> String {
-            file.directory.uppercased() + "|" + RawPairing.stem(of: file.filename)
-        }
-        var jpegByKey: [String: CardFile] = [:]
-        for file in candidates where file.kind == .photo && FileKind.classify(filename: file.filename) == .jpeg {
-            if jpegByKey[pairKey(file)] == nil { jpegByKey[pairKey(file)] = file }
-        }
-        // JPEG path -> its RAW (ORF preferred over ORI when a camera writes both).
-        var rawForJPEG: [String: CardFile] = [:]
-        for file in candidates where file.kind == .raw {
-            guard let jpeg = jpegByKey[pairKey(file)] else { continue }
-            if let current = rawForJPEG[jpeg.relativePath],
-               RawPairing.rawPriority(current.filename) <= RawPairing.rawPriority(file.filename) {
-                continue
-            }
-            rawForJPEG[jpeg.relativePath] = file
-        }
-        let pairedRAWs = Set(rawForJPEG.values.map(\.relativePath))
-
-        var items: [CardImportItem] = []
-        for file in candidates {
-            if pairedRAWs.contains(file.relativePath) { continue }
-            if let raw = rawForJPEG[file.relativePath] {
-                items.append(CardImportItem(files: [file, raw]))
-            } else {
-                items.append(CardImportItem(files: [file]))
-            }
-        }
-        return items
-    }
-
-    static func totalSize(_ items: [CardImportItem]) -> Int64 {
-        items.reduce(0) { $0 + $1.totalSize }
-    }
-}
-
-/// Whether there is room on the phone before copying an item.
-enum FreeSpacePolicy {
-    /// Kept free on top of what the item needs.
-    static let margin: Int64 = 500 * 1024 * 1024
-
-    /// The app's own copy (temporary or kept) plus, when it goes to Photos, Photos' copy.
-    static func required(size: Int64, addsToPhotos: Bool) -> Int64 {
-        size * (addsToPhotos ? 2 : 1) + margin
-    }
-
-    static func hasRoom(size: Int64, freeBytes: Int64?, addsToPhotos: Bool) -> Bool {
-        guard let freeBytes else { return true }  // unknown: let the copy itself fail if it must
-        return freeBytes >= required(size: size, addsToPhotos: addsToPhotos)
-    }
-
-    static func freeBytes() -> Int64? {
-        let home = URL(fileURLWithPath: NSHomeDirectory())
-        guard let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]) else {
-            return nil
-        }
-        return values.volumeAvailableCapacityForImportantUsage
     }
 }
 
@@ -280,7 +126,8 @@ enum CardScanner {
     }
 }
 
-/// Keys of files already imported from a camera's cards (Application Support/CardImport/<camera>.json).
+/// Keys of files imported by the old card import (Application Support/CardImport/<camera>.json).
+/// Read-only for the importer (it records new imports in ImportLedger).
 final class CardImportHistory: @unchecked Sendable {
     let fileURL: URL
     private let lock = NSLock()

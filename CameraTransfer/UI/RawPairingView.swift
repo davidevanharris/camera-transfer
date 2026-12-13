@@ -73,15 +73,8 @@ final class RawPairingViewModel {
         scanFolder(url)
     }
 
-    /// Full library access: RAW catch-up refuses to run at all.
-    private func refusedForFullAccess() -> Bool {
-        guard PhotoLibraryAccess.hasFullAccess else { return false }
-        message = RawPairingError.fullAccessRefused.localizedDescription
-        return true
-    }
-
     func scanFolder(_ url: URL) {
-        guard !isBusy, !refusedForFullAccess() else { return }
+        guard !isBusy else { return }
         releaseScope()
         if url.startAccessingSecurityScopedResource() {
             scopedURL = url
@@ -107,7 +100,7 @@ final class RawPairingViewModel {
     }
 
     func scanCamera(_ camera: CameraBrowserViewModel) {
-        guard !isBusy, !refusedForFullAccess() else { return }
+        guard !isBusy else { return }
         guard let client = camera.activeClient else {
             message = "Connect to the \(camera.camera.displayName) in its tab first, then come back here."
             return
@@ -159,12 +152,7 @@ final class RawPairingViewModel {
     }
 
     private func buildPlan(_ raws: [RawCandidate]) {
-        if refusedForFullAccess() {
-            phase = .idle
-            releaseScope()
-            return
-        }
-        let mode = PhotoLibraryAccess.rawPairingMode()
+        let mode = PhotoAccess.rawPairingMode()
         let stems = Set(raws.map(\.stem))
         let relevant = linkStore.allLinks().filter { stems.contains($0.stem) }
         let status = mode == .pairInPhotos ? RawPairingExecutor.assetStatus(for: relevant) : [:]
@@ -186,7 +174,7 @@ final class RawPairingViewModel {
     // MARK: Run
 
     func run() {
-        guard let plan, let provider, !isBusy, !refusedForFullAccess() else { return }
+        guard let plan, let provider, !isBusy else { return }
         phase = .running
         cancelRequested = false
         result = nil
@@ -291,26 +279,12 @@ struct RawPairingSettingsSection: View {
     @State private var showGuidance = false
     @State private var message: String?
     /// Re-read when the app returns to the foreground (the user may have changed access in Settings).
-    @State private var status = PhotoLibraryAccess.readWriteStatus()
+    @State private var status = PhotoAccess.readWriteStatus()
 
-    private var isBlocked: Bool { status == .authorized }
+    private var canRead: Bool { status == .authorized || status == .limited }
 
     var body: some View {
         Section {
-            if isBlocked {
-                Toggle("RAW pairing (blocked)", isOn: .constant(false))
-                    .disabled(true)
-                Text("The app has Full Access to your photo library, so RAW pairing is blocked: it refuses to run with access to all your photos. In Settings, tap Photos and choose \"Limited Access\" with no photos selected. The app then sees only the photos it added itself.")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
-                } label: {
-                    Label("Open Settings", systemImage: "gear")
-                }
-            } else {
                 Toggle("RAW pairing", isOn: Binding(
                     get: { enabled },
                     set: { newValue in
@@ -328,49 +302,47 @@ struct RawPairingSettingsSection: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("iOS will now ask about access to your photos. Choose \"Limit Access...\", select no photos and tap Done. iOS then lets this app see only the photos it added itself. Full Access is refused.")
+                    Text("iOS will now ask about access to your photos. Either works: \"Limit Access...\" with no photos selected lets this app see only the photos it added itself; Full Access also enables albums and \"already in Photos\" detection (Settings > Photos library access). Everything stays on this device.")
                 }
-            }
             Toggle("Also import RAWs that have no field JPEG", isOn: $importUnmatched)
             if #available(iOS 27, *) {
                 Toggle("Don't replace a photo if its caption, keywords or rating can't be carried over", isOn: $requireMetadata)
                 Toggle("Use RAW as the original", isOn: $useRAWAsOriginal)
             }
-            if let message, !isBlocked {
+            if let message {
                 Text(message)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-            } else if enabled && !isBlocked && status != .limited {
-                Text("Photos access was removed in iOS Settings, so RAWs are stored in the app instead of being paired. Allow Limited Access again in Settings > Privacy & Security > Photos.")
+            } else if enabled && !canRead {
+                Text("Photos access was removed in iOS Settings, so RAWs are stored in the app instead of being paired. Allow Limited or Full Access again in Settings > Privacy & Security > Photos.")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
         } header: {
             Text("RAW pairing")
         } footer: {
-            Text("Off by default; everything else uses add-only access. When on, RAW catch-up replaces field JPEGs the app added with RAW+JPEG items. This needs Limited Access with no photos selected, so the app can see only the photos it added; with Full Access it refuses to run. When off, matched RAWs are stored in the app's RAW Originals folder instead. On iOS 27 and later the caption, keywords and star rating are carried over too; edits, album placement and shared-album state are not. Use RAW as the original: Photos then shows and edits the RAW instead of the JPEG.")
+            Text("Off by default. When on, RAW catch-up replaces field JPEGs the app added with RAW+JPEG items. This needs read access to Photos: Limited Access (with no photos selected the app sees only the photos it added) or Full Access. When off, matched RAWs are stored in the app's RAW Originals folder instead. On iOS 27 and later the caption, keywords and star rating are carried over too; edits, album placement and shared-album state are not. Use RAW as the original: Photos then shows and edits the RAW instead of the JPEG.")
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                status = PhotoLibraryAccess.readWriteStatus()
+                status = PhotoAccess.readWriteStatus()
             }
         }
         .onAppear {
-            status = PhotoLibraryAccess.readWriteStatus()
+            status = PhotoAccess.readWriteStatus()
         }
     }
 
     private func enable() async {
-        let result = await PhotoLibraryAccess.requestReadWrite()
+        let result = await PhotoAccess.requestReadWrite()
         status = result
         switch result {
         case .limited:
             enabled = true
             message = "On, with Limited Access: the app can see only the photos it added."
         case .authorized:
-            // Keep the user's intent; pairing stays blocked until access is Limited.
             enabled = true
-            message = nil
+            message = "On, with Full Access."
         default:
             enabled = false
             message = "Photos access was not allowed, so RAW pairing stays off. Everything else keeps working with add-only access. You can change this in Settings > Privacy & Security > Photos."
@@ -452,27 +424,16 @@ struct RawPairingView: View {
         }
     }
 
-    private var isFullAccess: Bool {
-        _ = accessCheck
-        return PhotoLibraryAccess.hasFullAccess
-    }
-
     // MARK: Sections
 
     private var currentMode: RawPairingMode {
         _ = pairingEnabled  // re-evaluate when the setting changes
         _ = accessCheck
-        return PhotoLibraryAccess.rawPairingMode()
+        return PhotoAccess.rawPairingMode()
     }
 
     private var statusSection: some View {
         Section("Status") {
-            if isFullAccess {
-                Label("Blocked: the app has Full Access to your photo library. RAW catch-up refuses to run until access is Limited (see RAW pairing above).",
-                      systemImage: "hand.raised")
-                    .font(.subheadline)
-                    .foregroundStyle(.orange)
-            }
             Label(currentMode == .pairInPhotos
                   ? "Matched RAWs are paired in Photos."
                   : "Matched RAWs are stored in the app (RAW Originals), Photos is not changed.",
@@ -487,7 +448,7 @@ struct RawPairingView: View {
                     } label: {
                         Label(model.isDeleting ? "Removing..." : "Remove replaced JPEGs", systemImage: "trash")
                     }
-                    .disabled(model.isBusy || currentMode != .pairInPhotos || isFullAccess)
+                    .disabled(model.isBusy || currentMode != .pairInPhotos)
                 }
             }
             if let deletion = model.deletionMessage {
@@ -503,14 +464,14 @@ struct RawPairingView: View {
             } label: {
                 Label("Choose card or folder...", systemImage: "sdcard")
             }
-            .disabled(model.isBusy || isFullAccess)
+            .disabled(model.isBusy)
             if let name = model.rememberedFolderName {
                 Button {
                     model.rescanRememberedFolder()
                 } label: {
                     Label("Scan \"\(name)\" again", systemImage: "arrow.clockwise")
                 }
-                .disabled(model.isBusy || isFullAccess)
+                .disabled(model.isBusy)
             }
             ForEach(cameras, id: \.camera) { camera in
                 Button {
@@ -519,7 +480,7 @@ struct RawPairingView: View {
                     Label(camera.isConnected ? "\(camera.camera.displayName) (connected)" : "\(camera.camera.displayName) (not connected)",
                           systemImage: "wifi")
                 }
-                .disabled(model.isBusy || !camera.isConnected || isFullAccess)
+                .disabled(model.isBusy || !camera.isConnected)
             }
         } header: {
             Text("Source")
@@ -561,7 +522,7 @@ struct RawPairingView: View {
             } label: {
                 Label("Run", systemImage: "play.fill")
             }
-            .disabled(plan.actionableCount == 0 || model.isBusy || isFullAccess)
+            .disabled(plan.actionableCount == 0 || model.isBusy)
             Button("Start over", role: .cancel) { model.reset() }
         }
     }

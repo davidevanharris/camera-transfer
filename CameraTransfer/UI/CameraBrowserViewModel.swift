@@ -556,8 +556,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
         let camera = self.camera
         let store = self.store
         let exportAfterDownload = UserDefaults.standard.bool(forKey: SettingsKey.exportAfterDownload)
-        // DJI videos follow the card import's "Add videos to Photos" option (off by default).
-        let exportVideos = camera == .djiAction6 ? CardImportOptions.load(for: camera).addVideos : true
+        // DJI videos follow the importer's video options (off by default; see ImportOptions).
+        let exportVideos = camera == .djiAction6 ? ImportOptions.load().addsWiFiVideosToPhotos : true
 
         downloadTask = Task {
             var saved: [URL] = []
@@ -600,7 +600,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 let videos = saved.filter { FileKind.classify(filename: $0.lastPathComponent) == .video }
                 toExport = saved.filter { FileKind.classify(filename: $0.lastPathComponent) != .video }
                 if exportAfterDownload && !videos.isEmpty {
-                    message += " \(videos.count) video\(videos.count == 1 ? " was" : "s were") not added to Photos (\"Add videos to Photos\" is off under Import from card or USB)."
+                    message += " \(videos.count) video\(videos.count == 1 ? " was" : "s were") not added to Photos (turn on \"Also add videos downloaded over Wi-Fi (DJI) to Photos\" in the Import tab's import options)."
                 }
             }
             if exportAfterDownload && !toExport.isEmpty {

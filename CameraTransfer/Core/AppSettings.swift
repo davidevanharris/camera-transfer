@@ -24,6 +24,16 @@ enum SettingsKey {
     static let rawPairingRequireMetadata = "rawPairingRequireMetadata"
     /// iOS 27+: make the RAW (instead of the JPEG) the original of new RAW+JPEG items (default off).
     static let rawPairingUseRAWAsOriginal = "rawPairingUseRAWAsOriginal"
+    /// "Add only" (default) or "Full library (offline)"; see PhotoAccess.
+    static let photoAccessMode = "photoAccessMode"
+    /// Let Photos download iCloud originals when a feature needs full-resolution data (default off).
+    static let allowICloudOriginals = "allowICloudOriginals"
+    /// Album for new Photos items (Full library access only).
+    static let importAlbumEnabled = "importAlbumEnabled"
+    static let importAlbumIdentifier = "importAlbumIdentifier"
+    static let importAlbumTitle = "importAlbumTitle"
+    /// Bookmark of the folder last picked as an import source.
+    static let importFolderBookmark = "importFolderBookmark"
 }
 
 enum AppDefaults {
@@ -47,7 +57,10 @@ enum AppDefaults {
             SettingsKey.rawPairingEnabled: false,
             SettingsKey.rawPairingImportUnmatched: true,
             SettingsKey.rawPairingRequireMetadata: true,
-            SettingsKey.rawPairingUseRAWAsOriginal: false
+            SettingsKey.rawPairingUseRAWAsOriginal: false,
+            SettingsKey.photoAccessMode: PhotoAccessMode.addOnly.rawValue,
+            SettingsKey.allowICloudOriginals: false,
+            SettingsKey.importAlbumEnabled: true
         ])
         let existing = defaults.string(forKey: SettingsKey.ftpPassword) ?? ""
         if existing.isEmpty {

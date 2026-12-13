@@ -3,19 +3,24 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Camera Transfer connects to your camera over its Wi-Fi network to copy photos and videos (for the DJI Osmo Action 6 also a UDP connection for its file list), and runs a small FTP server so your Sony camera can send photos to this device.</string>
+	<string>Camera Transfer connects to your camera over its Wi-Fi network to copy photos and videos (for the DJI Osmo Action 6 also a UDP session and a short TCP connection for its file list), and runs a small FTP server so your Sony camera can send photos to this device. It only connects to local network addresses, never to the internet.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Camera Transfer uses Bluetooth to switch on your Ricoh GR IV's Wi-Fi and notice when it is turned on, and to remote-control your DJI Osmo Action 6 and ask it for its Wi-Fi details.</string>
+	<string>Camera Transfer uses Bluetooth to switch on your Ricoh GR IV's Wi-Fi, notice when it is turned on and read its battery level, and to remote-control your DJI Osmo Action 6, read the status and battery it reports and ask it for its Wi-Fi details.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
+		<string>processing</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).import.*</string>
 	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Camera Transfer can add transferred photos and videos to your library when you ask it to, or automatically in an auto-transfer mode. With add-only access it cannot see your existing photos.</string>
+	<string>Camera Transfer adds transferred and imported photos and videos to your library when you ask it to, or automatically in an auto-transfer mode. With add-only access it cannot see your existing photos.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera is used only to scan the QR code that your camera shows on its connection or pairing screen. Nothing is recorded or stored except the decoded text of that code.</string>
+	<string>The camera is used only to scan the QR code that your camera shows on its connection or pairing screen, and this permission also lets the app read photos from a camera or memory card connected by USB. Nothing is recorded or sent anywhere.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Only used if you turn on RAW pairing, to replace field JPEGs this app added with RAW+JPEG versions. Choose Limited Access and select no photos: the app then sees only the photos it added itself.</string>
+	<string>Used only if you turn on RAW pairing or choose Full library access: to pair RAWs with JPEGs this app added, put imports in an album and recognise photos already in your library. Everything stays on this device; the app never uses the internet.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>

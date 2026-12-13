@@ -45,8 +45,11 @@ final class DJIUDPChannel: @unchecked Sendable {
     private let log: @Sendable (String) -> Void
     private static let maxQueued = 4000
 
-    init(host: String, port: UInt16, log: @escaping @Sendable (String) -> Void) {
-        let parameters = NWParameters.udp
+    /// Throws (before anything is sent) unless `host` passes the offline gate (`NetworkPolicy`).
+    init(host: String, port: UInt16, log: @escaping @Sendable (String) -> Void) throws {
+        try NetworkPolicy.validate(host: host)
+        // Never cellular (LocalSession); and only Wi-Fi unless it is the Simulator's loopback mock.
+        let parameters = LocalSession.localParameters(NWParameters.udp)
         if !DJIUDPChannel.isLoopback(host) {
             // The camera is only reachable over its own Wi-Fi, never over cellular.
             parameters.requiredInterfaceType = .wifi
@@ -134,7 +137,13 @@ final class DJIUDPChannel: @unchecked Sendable {
     /// TCP "poke" to port 7001 before the handshake: connect (1.2 s), write `payload`, wait 400 ms,
     /// close (osmo-sync section 4.4). Failure is logged and otherwise ignored.
     static func tcpPoke(host: String, port: UInt16, payload: [UInt8], log: @escaping @Sendable (String) -> Void) async -> Bool {
-        let parameters = NWParameters.tcp
+        do {
+            try NetworkPolicy.validate(host: host)
+        } catch {
+            log("TCP poke to \(host) refused: \(error.localizedDescription)")
+            return false
+        }
+        let parameters = LocalSession.localParameters(NWParameters.tcp)
         if !isLoopback(host) {
             parameters.requiredInterfaceType = .wifi
         }
@@ -224,6 +233,9 @@ actor DJIDatalinkSession {
     /// Brings the session up: poke, handshake, registration (reopened once if the camera stays
     /// silent), playback mode, then the hold loop. Leaves ~1.7 s for the stores to mount.
     func open() async throws {
+        // Offline gate: only a local IP address (the camera is 192.168.2.1); throws before the TCP
+        // poke or any datagram is sent.
+        try NetworkPolicy.validate(host: host)
         var registered = false
         for attempt in 1...2 {
             try await openOnce()
@@ -255,7 +267,7 @@ actor DJIDatalinkSession {
         _ = await DJIUDPChannel.tcpPoke(host: host, port: DJIDatalinkPacket.pokePort,
                                         payload: DJIMediaBLE.setPairingPIN(identifier: DJIMediaBLE.sharedIdentifier).encode(),
                                         log: log)
-        let channel = DJIUDPChannel(host: host, port: DJIDatalinkPacket.port, log: log)
+        let channel = try DJIUDPChannel(host: host, port: DJIDatalinkPacket.port, log: log)
         self.channel = channel
         try await channel.start(timeout: 8)
 

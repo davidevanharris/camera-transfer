@@ -2,8 +2,8 @@ import SwiftUI
 
 struct CameraBrowserView: View {
     @Bindable var model: CameraBrowserViewModel
-    /// Secondary action: "Import from card or USB" (nil hides it).
-    var cardImport: CardImportViewModel? = nil
+    /// Secondary action: "Import from card or USB" opens the Import tab (nil hides it).
+    var openImporter: (() -> Void)? = nil
     /// DJI only: the Bluetooth remote (R SDK) shown as the "Remote" section.
     var djiRemote: DJIRemoteController? = nil
     @State private var showInstructions = true
@@ -14,7 +14,7 @@ struct CameraBrowserView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if model.camera == .djiAction6 {
-                    DJIIntroCard(cardImport: cardImport)
+                    DJIIntroCard(openImporter: openImporter)
                     if let djiRemote {
                         DJIRemoteCard(remote: djiRemote,
                                       mediaBusy: model.isConnected || model.connection == .connecting || model.autoTransfer.isRunning)
@@ -56,10 +56,9 @@ struct CameraBrowserView: View {
                     }
                     photoGrid
                 }
-                if let cardImport, model.camera != .djiAction6 {
-                    NavigationLink {
-                        CardImportScreen(model: cardImport)
-                    } label: {
+                // DJI: the card/USB entry is at the top of the screen (DJIIntroCard).
+                if let openImporter, model.camera != .djiAction6 {
+                    Button(action: openImporter) {
                         HStack {
                             Label("Import from card or USB", systemImage: "externaldrive")
                             Spacer()

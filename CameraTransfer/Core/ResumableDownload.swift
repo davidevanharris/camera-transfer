@@ -3,7 +3,7 @@ import Foundation
 extension CameraHTTP {
     /// HEAD request: HTTP status and Content-Length (nil if absent).
     func head(_ url: URL, timeout: TimeInterval = 3) async throws -> (status: Int, length: Int64?) {
-        var request = makeRequest(url)
+        var request = try checkedRequest(url)
         request.httpMethod = "HEAD"
         request.timeoutInterval = timeout
         let (_, response) = try await session.data(for: request)
@@ -24,6 +24,8 @@ extension CameraHTTP {
                            expectedSize: Int64?,
                            log: (@Sendable (String) -> Void)? = nil,
                            progress: @escaping @Sendable (Double) -> Void) async throws {
+        // Offline gate first: throws before anything is sent or created on disk.
+        let request = try checkedRequest(url)
         let fileManager = FileManager.default
         let directory = destination.deletingLastPathComponent()
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -43,7 +45,7 @@ extension CameraHTTP {
         while true {
             try Task.checkCancellation()
             let offset = partSize()
-            let operation = StreamingFileDownload(request: makeRequest(url), partURL: partURL, offset: offset,
+            let operation = StreamingFileDownload(request: request, partURL: partURL, offset: offset,
                                                   expectedSize: expectedSize, log: log, progress: progress)
             do {
                 try await operation.run(configuration: configuration)
@@ -120,7 +122,8 @@ final class StreamingFileDownload: NSObject, URLSessionDataDelegate, @unchecked 
                 self.continuation = continuation
                 let queue = OperationQueue()
                 queue.maxConcurrentOperationCount = 1
-                let session = URLSession(configuration: configuration, delegate: self, delegateQueue: queue)
+                // Only through the factory (offline guarantee); `configuration` is CameraHTTP's LocalSession one.
+                let session = LocalSession.make(configuration: configuration, delegate: self, delegateQueue: queue)
                 let task = session.dataTask(with: request)
                 self.task = task
                 lock.unlock()

@@ -1,0 +1,327 @@
+import SwiftUI
+import Photos
+
+/// Before importing: counts and sizes per kind, destination, options, and a space estimate (information
+/// only; each item is checked again just before it is copied).
+struct ImportConfirmSheet: View {
+    @Bindable var model: ImporterModel
+    let onStart: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var albumTitle = PhotoAlbums.chosenTitle()
+    @AppStorage(SettingsKey.importAlbumEnabled) private var albumEnabled = true
+
+    var body: some View {
+        let units = model.plannedUnits
+        let files = units.flatMap(\.items)
+        let totals = ImportPlanner.totals(files)
+        let estimate = ImportSpace.estimate(units: units, available: ImportSpace.availableBytes(),
+                                            destination: model.options.destination, keepCopy: model.options.alsoKeepCopy)
+        let fullLibrary = PhotoAccess.hasFullLibrary()
+        NavigationStack {
+            Form {
+                Section {
+                    ForEach(ImportMediaKind.allCases, id: \.self) { kind in
+                        if let total = totals[kind] {
+                            LabeledContent(kind.label, value: "\(total.count) (\(ImportFormat.bytes(total.bytes)))")
+                        }
+                    }
+                    LabeledContent("Items", value: "\(units.count)\(units.contains(where: \.isPair) ? ", \(units.filter(\.isPair).count) RAW+JPEG pairs" : "")")
+                    LabeledContent("From", value: model.currentSource?.displayName ?? "")
+                } header: {
+                    Text(model.selection.isEmpty ? "Everything shown" : "Selected items")
+                }
+
+                Section("What to import") {
+                    Picker("Import", selection: $model.options.what) {
+                        ForEach(ImportWhat.allCases) { Text($0.label).tag($0) }
+                    }
+                    Picker("RAW + JPEG", selection: $model.options.rawJPEG) {
+                        ForEach(RawJPEGHandling.allCases) { Text($0.label).tag($0) }
+                    }
+                    Toggle("Skip RAWs whose JPEG is already in Photos", isOn: $model.options.skipRAWsWithFieldJPEG)
+                    Toggle("Also add videos downloaded over Wi-Fi (DJI) to Photos", isOn: $model.options.addWiFiVideosToPhotos)
+                    if !model.fieldJPEGIDs.isEmpty {
+                        Text("\(model.fieldJPEGIDs.count) RAW files belong to JPEGs this app already put in Photos. RAW catch-up (Library tab) can pair them with those JPEGs instead.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+
+                Section {
+                    Picker("Destination", selection: $model.options.destination) {
+                        ForEach(ImportDestinationKind.allCases) { Text($0.label).tag($0) }
+                    }
+                    if model.options.destination == .photos {
+                        Toggle("Also keep a copy in this app's folder", isOn: $model.options.alsoKeepCopy)
+                        Toggle("Add to an album", isOn: $albumEnabled)
+                            .disabled(!fullLibrary)
+                        if fullLibrary && albumEnabled {
+                            NavigationLink {
+                                PhotoAlbumPicker { title in albumTitle = title }
+                            } label: {
+                                LabeledContent("Album", value: albumTitle)
+                            }
+                        } else if !fullLibrary {
+                            Text("Albums need Full library access (Settings > Photos library access).")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    Text("Destination")
+                } footer: {
+                    switch model.options.destination {
+                    case .photos: Text("Originals are added unchanged. A RAW+JPEG pair becomes one Photos item.")
+                    case .appFolder: Text("Files > On My iPhone > Multi-Camera Transfer > <camera> > Imported > <date>.")
+                    case .share: Text("The original files are copied and then offered in the share sheet (save to Files or send to another app). Nothing is recorded as imported, and nothing can be deleted from the card.")
+                    }
+                }
+
+                if model.options.allowsDelete {
+                    Section {
+                        Toggle("Delete from the card after a successful import", isOn: $model.options.deleteAfterImport)
+                        if model.options.deleteAfterImport {
+                            Toggle("Remember for the next card", isOn: $model.options.rememberDelete)
+                        }
+                    } footer: {
+                        Text("Only files whose import was verified in this session are deleted, after you confirm the count. Off again for each new card unless remembered.")
+                    }
+                }
+
+                Section("Space") {
+                    LabeledContent("Needed (about)", value: ImportFormat.bytes(estimate.needed))
+                    LabeledContent("Available", value: estimate.available.map(ImportFormat.bytes) ?? "Unknown")
+                    if let available = estimate.available, available < estimate.needed {
+                        Text("Probably not everything fits. The import goes ahead: each item is checked just before it is copied, and items that do not fit are skipped and listed.")
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
+                }
+            }
+            .navigationTitle("Import \(units.count) item\(units.count == 1 ? "" : "s")")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Import") {
+                        dismiss()
+                        onStart()
+                    }
+                    .disabled(units.isEmpty)
+                }
+            }
+        }
+    }
+}
+
+/// Lists the user's albums (with their folder path) and creates new ones. Full library access only.
+struct PhotoAlbumPicker: View {
+    let onChoose: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var albums: [PhotoAlbumInfo] = []
+    @State private var newTitle = ""
+    @State private var message: String?
+    @State private var current = UserDefaults.standard.string(forKey: SettingsKey.importAlbumIdentifier)
+
+    var body: some View {
+        List {
+            Section {
+                HStack {
+                    TextField("New album name", text: $newTitle)
+                    Button("Create") {
+                        let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !title.isEmpty else { return }
+                        Task {
+                            do {
+                                if let created = try await PhotoAlbums.create(title: title) {
+                                    onChoose(created.title)
+                                    dismiss()
+                                }
+                            } catch {
+                                message = error.localizedDescription
+                            }
+                        }
+                    }
+                }
+                Button("Use \"\(PhotoAlbums.defaultTitle)\"") {
+                    PhotoAlbums.choose(id: nil, title: PhotoAlbums.defaultTitle)
+                    onChoose(PhotoAlbums.defaultTitle)
+                    dismiss()
+                }
+                if let message { Text(message).font(.footnote).foregroundStyle(.red) }
+            } footer: {
+                Text("The default album is created the first time something is added, if it does not exist yet.")
+            }
+            Section("Your albums") {
+                ForEach(albums) { album in
+                    Button {
+                        PhotoAlbums.choose(id: album.id, title: album.title)
+                        onChoose(album.title)
+                        dismiss()
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(album.title)
+                                if !album.folderPath.isEmpty {
+                                    Text(album.folderPath).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            if album.id == current { Image(systemName: "checkmark") }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Album")
+        .task { albums = PhotoAlbums.list() }
+    }
+}
+
+/// Filters: kinds, extensions, camera, dates, not yet imported.
+struct ImportFilterSheet: View {
+    @Bindable var model: ImporterModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("Only not yet imported", isOn: $model.filter.notYetImported)
+                }
+                Section("Kind") {
+                    ForEach(ImportMediaKind.allCases, id: \.self) { kind in
+                        Toggle(kind.label, isOn: Binding(
+                            get: { model.filter.kinds.contains(kind) },
+                            set: { on in
+                                if on { model.filter.kinds.insert(kind) } else { model.filter.kinds.remove(kind) }
+                            }))
+                    }
+                }
+                Section {
+                    ForEach(model.availableExtensions, id: \.self) { ext in
+                        Toggle(ext.uppercased(), isOn: Binding(
+                            get: { model.filter.extensions.isEmpty || model.filter.extensions.contains(ext) },
+                            set: { on in
+                                var set = model.filter.extensions.isEmpty ? Set(model.availableExtensions) : model.filter.extensions
+                                if on { set.insert(ext) } else { set.remove(ext) }
+                                model.filter.extensions = set.count == model.availableExtensions.count ? [] : set
+                            }))
+                    }
+                } header: {
+                    Text("File type")
+                }
+                if model.availableCameraModels.count > 1 {
+                    Section("Camera") {
+                        ForEach(model.availableCameraModels, id: \.self) { name in
+                            Toggle(name.isEmpty ? "Unknown camera" : name, isOn: Binding(
+                                get: { model.filter.cameraModels.isEmpty || model.filter.cameraModels.contains(name) },
+                                set: { on in
+                                    var set = model.filter.cameraModels.isEmpty ? Set(model.availableCameraModels) : model.filter.cameraModels
+                                    if on { set.insert(name) } else { set.remove(name) }
+                                    model.filter.cameraModels = set.count == model.availableCameraModels.count ? [] : set
+                                }))
+                        }
+                    }
+                }
+                Section("Dates") {
+                    Toggle("From", isOn: Binding(get: { model.filter.from != nil },
+                                                 set: { model.filter.from = $0 ? (model.items.first?.sortDate ?? Date()) : nil }))
+                    if let from = model.filter.from {
+                        DatePicker("From", selection: Binding(get: { from }, set: { model.filter.from = $0 }), displayedComponents: .date)
+                            .environment(\.timeZone, TimeZone(identifier: "UTC") ?? .current)
+                    }
+                    Toggle("To", isOn: Binding(get: { model.filter.to != nil },
+                                               set: { model.filter.to = $0 ? (model.items.last?.sortDate ?? Date()) : nil }))
+                    if let to = model.filter.to {
+                        DatePicker("To", selection: Binding(get: { to }, set: { model.filter.to = $0 }), displayedComponents: .date)
+                            .environment(\.timeZone, TimeZone(identifier: "UTC") ?? .current)
+                    }
+                }
+                Section {
+                    Button("Reset filters") { model.filter = ImportFilter() }
+                }
+            }
+            .navigationTitle("Filter")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+    }
+}
+
+/// Progress, result summary with failures and Retry, delete from card.
+struct ImportStatusPanel: View {
+    @Bindable var model: ImporterModel
+    @State private var confirmDelete = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if model.isImporting {
+                let p = model.progress
+                HStack {
+                    Text("Importing \(min(p.unitsDone + 1, max(p.unitsTotal, 1))) of \(p.unitsTotal)").font(.subheadline.bold())
+                    Spacer()
+                    Button("Stop", role: .cancel) { model.cancel() }
+                }
+                ProgressView(value: Double(p.bytesDone), total: Double(max(p.bytesTotal, 1)))
+                Text("\(ImportFormat.bytes(p.bytesDone)) of \(ImportFormat.bytes(p.bytesTotal))\(p.currentName.isEmpty ? "" : " - \(p.currentName)")")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                Text("You can leave the app; the import continues in the background where iOS allows it, and resumes here otherwise. Keep the card or cable connected.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            } else if let summary = model.summary {
+                HStack {
+                    Text(summary.line).font(.subheadline.bold())
+                    Spacer()
+                    Button("Done") { model.done() }
+                }
+                if !summary.failed.isEmpty || !summary.skippedForSpace.isEmpty {
+                    DisclosureGroup("Not imported (\(summary.failed.count + summary.skippedForSpace.count))") {
+                        ForEach(summary.skippedForSpace + summary.failed) { failure in
+                            VStack(alignment: .leading) {
+                                Text(failure.name).font(.caption.bold())
+                                Text(failure.reason).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .font(.footnote)
+                    Button("Retry these") { model.retryFailed() }
+                        .buttonStyle(.bordered)
+                }
+                if summary.cancelled, model.pendingResume != nil {
+                    Button("Resume") { model.resume() }.buttonStyle(.borderedProminent)
+                }
+                if let session = model.session, session.header.options.deleteAfterImport, session.header.options.allowsDelete,
+                   model.deleteReport == nil, !model.deletableItems.isEmpty {
+                    Button("Delete \(model.deletableItems.count) imported files from \(session.header.sourceName)...", role: .destructive) {
+                        confirmDelete = true
+                    }
+                    .buttonStyle(.bordered)
+                }
+                if let report = model.deleteReport {
+                    Text("Deleted \(report.deleted.count) files from the card." + (report.failed.isEmpty ? "" : " \(report.failed.count) could not be deleted."))
+                        .font(.footnote)
+                    ForEach(Array(report.failed.prefix(20).enumerated()), id: \.offset) { _, failure in
+                        Text("\(failure.0): \(failure.1)").font(.caption).foregroundStyle(.orange)
+                    }
+                }
+            } else if let resume = model.pendingResume, resume.header.sourceID == model.currentSourceID {
+                Text("An earlier import from \(resume.header.sourceName) stopped with \(resume.remaining(includingFailed: false).count) items to do.")
+                    .font(.subheadline)
+                HStack {
+                    Button("Resume") { model.resume() }.buttonStyle(.borderedProminent)
+                    Button("Discard") {
+                        ImportJournal.shared.clear()
+                        model.pendingResume = nil
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .alert("Delete from the card?", isPresented: $confirmDelete) {
+            Button("Delete \(model.deletableItems.count) files", role: .destructive) { model.deleteFromSource() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("\(model.deletableItems.count) files whose import was verified will be deleted from \(model.currentSource?.displayName ?? "the card"). Nothing else is touched. This cannot be undone.")
+        }
+    }
+}
