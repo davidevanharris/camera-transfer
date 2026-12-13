@@ -37,6 +37,11 @@ final class RemoteThumbnailLoader {
         cache.object(forKey: photo.id as NSString)
     }
 
+    /// Puts an image in the cache (screenshot mode's sample thumbnails).
+    func prime(_ image: UIImage, for photo: RemotePhoto) {
+        cache.setObject(image, forKey: photo.id as NSString)
+    }
+
     func image(for photo: RemotePhoto) async -> UIImage? {
         if let cached = cachedImage(for: photo) { return cached }
         await acquire()

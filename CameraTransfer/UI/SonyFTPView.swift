@@ -79,7 +79,7 @@ final class FTPServerController {
     }
 
     func refreshInfo() {
-        addresses = NetworkInterfaces.ipv4Addresses()
+        addresses = SampleMode.isActive ? SampleData.ftpAddresses : NetworkInterfaces.ipv4Addresses()
         if !isRunning {
             port = AppDefaults.ftpPortValue()
             username = AppDefaults.ftpUsernameValue()
@@ -158,7 +158,7 @@ final class FTPServerController {
         switch event {
         case .started(let port):
             append("Listening on port \(port).", isFile: false)
-            addresses = NetworkInterfaces.ipv4Addresses()
+            refreshInfo()
         case .stopped:
             append("Server stopped.", isFile: false)
         case .failed(let message):

@@ -2,7 +2,11 @@ import SwiftUI
 
 @MainActor
 struct RootView: View {
-    @State private var app = AppModel()
+    @State private var app: AppModel
+
+    init(app: AppModel? = nil) {
+        _app = State(initialValue: app ?? AppModel())
+    }
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
 
@@ -27,6 +31,7 @@ struct RootView: View {
 
             CullRootView()
                 .tabItem { Label("Cull", systemImage: "camera.aperture") }
+                .tag(AppTab.cull)
 
             NavigationStack {
                 SettingsView(ftpController: app.ftpController, importer: app.importer)
@@ -35,6 +40,7 @@ struct RootView: View {
             .tag(AppTab.settings)
         }
         .onChange(of: scenePhase) { _, phase in
+            guard !SampleMode.isActive else { return }
             switch phase {
             case .active:
                 app.appBecameActive()
@@ -45,6 +51,7 @@ struct RootView: View {
             }
         }
         .onChange(of: autoMode) { oldMode, newMode in
+            guard !SampleMode.isActive else { return }
             app.autoModeChanged(from: oldMode, to: newMode)
         }
     }

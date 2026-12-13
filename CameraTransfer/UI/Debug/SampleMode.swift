@@ -1,0 +1,267 @@
+import SwiftUI
+import UIKit
+import ImageIO
+import UniformTypeIdentifiers
+
+// Screenshot mode: renders one screen with made-up sample data. Inert unless the app is launched
+// with `-SampleScreen <name>` (only the screenshots workflow does that). Every value below is
+// invented: placeholder camera names, generated gradient images, documentation-range addresses.
+
+/// The screens the screenshots workflow captures.
+enum SampleScreen: String, CaseIterable {
+    case cameras
+    case ricoh
+    case om3
+    case dji
+    case sony
+    case manualJoin = "manual-join"
+    case autoTransfer = "auto-transfer"
+    case importer = "import"
+    case importEmpty = "import-empty"
+    case library
+    case rawPairing = "raw-pairing"
+    case cull
+    case settings
+    case diagnostics
+}
+
+enum SampleMode {
+    static let argument = "-SampleScreen"
+
+    /// The requested screen, or nil in normal use.
+    static let screen: SampleScreen? = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: argument), index + 1 < arguments.count else { return nil }
+        return SampleScreen(rawValue: arguments[index + 1])
+    }()
+
+    static var isActive: Bool { screen != nil }
+}
+
+/// Sample data for screenshot mode.
+@MainActor
+enum SampleData {
+    static let ricohBluetoothName = "GR_A1B2C3"
+    static let djiBluetoothName = "OA6_D4E5F6"
+
+    /// Addresses shown on the Sony screen instead of the machine's real ones.
+    static let ftpAddresses = [
+        LocalAddress(interface: "bridge100", address: "172.20.10.1"),
+        LocalAddress(interface: "en0", address: "192.168.1.20")
+    ]
+
+    /// Runs before any singleton reads its settings (called first in the app's init).
+    static func prepareDefaults() {
+        guard let screen = SampleMode.screen else { return }
+        let defaults = UserDefaults.standard
+        // No remembered Bluetooth identifiers: nothing may start Bluetooth in screenshot mode.
+        defaults.removeObject(forKey: "ricohBLEPeripheralID")
+        defaults.removeObject(forKey: "djiBLEPeripheralID")
+        defaults.set(ricohBluetoothName, forKey: "ricohBLEPeripheralName")
+        defaults.set(djiBluetoothName, forKey: "djiBLEPeripheralName")
+        defaults.set(screen == .autoTransfer ? AutoTransferMode.standard.rawValue : AutoTransferMode.manual.rawValue,
+                     forKey: AutoTransferSettings.modeKey)
+        defaults.set("sample-pass", forKey: SettingsKey.ftpPassword)
+        defaults.removeObject(forKey: SettingsKey.importFolderBookmark)
+        defaults.removeObject(forKey: SettingsKey.rawPairingFolderBookmark)
+        for camera in CameraModel.allCases {
+            defaults.removeObject(forKey: "lastCameraQRPayload.\(camera.rawValue)")
+        }
+        let opened: CameraModel?
+        switch screen {
+        case .ricoh, .autoTransfer: opened = .ricoh
+        case .om3, .manualJoin: opened = .olympus
+        case .dji: opened = .djiAction6
+        case .sony: opened = .sony
+        default: opened = nil
+        }
+        defaults.set(opened?.rawValue ?? "", forKey: SettingsKey.lastOpenedCamera)
+    }
+
+    /// The app model filled with sample state for `screen`.
+    static func makeApp(for screen: SampleScreen) -> AppModel {
+        let app = AppModel()
+        seedBatteries()
+        if let ricoh = app.browsers[.ricoh] {
+            ricoh.connection = .connected("GR IV")
+            let photos = samplePhotos(count: 30)
+            ricoh.photos = photos
+            ricoh.downloadedIDs = Set(photos.suffix(12).map(\.id))
+            for (index, photo) in photos.enumerated() {
+                ricoh.thumbnails.prime(SampleImages.image(index: index, size: CGSize(width: 320, height: 214)), for: photo)
+            }
+        }
+        if screen == .manualJoin, let om3 = app.browsers[.olympus] {
+            om3.connection = .needsManualJoin(ssid: "OM-3-P-A1B2C3", passphrase: "12345678",
+                                              reason: "iOS could not join the camera's network automatically.")
+        }
+        let ftp = app.ftpController
+        ftp.wantsRunning = true
+        ftp.isRunning = true
+        ftp.connectedClients = 1
+        ftp.receivedCount = 12
+        ftp.receivedBytes = 12 * 9_800_000
+        let now = Date()
+        ftp.log = (0..<5).map { index in
+            FTPLogEntry(date: now.addingTimeInterval(Double(-index * 40)),
+                        text: index == 4 ? "Camera connected." : "Received DSC0\(4210 - index).JPG (9.8 MB)",
+                        isFile: index != 4)
+        }
+        switch screen {
+        case .cameras, .ricoh, .om3, .dji, .sony, .manualJoin, .autoTransfer:
+            app.selectedTab = .cameras
+        case .importer:
+            app.selectedTab = .importer
+            if let folder = try? writeSampleCard() {
+                app.importer.folderPicked(.success(folder))
+            }
+        case .importEmpty:
+            app.selectedTab = .importer
+        case .library, .rawPairing:
+            app.selectedTab = .library
+            writeSampleLibrary()
+        case .cull:
+            app.selectedTab = .cull
+        case .settings, .diagnostics:
+            app.selectedTab = .settings
+        }
+        return app
+    }
+
+    private static func seedBatteries() {
+        let store = CameraBatteryStore.shared
+        store.setLink(.bluetooth, connected: true, camera: .ricoh)
+        store.update(camera: .ricoh, reading: BatteryReading(percent: 82, source: .bluetooth, raw: "52", detail: "Battery Level"))
+        store.setLink(.bluetooth, connected: true, camera: .djiAction6)
+        store.update(camera: .djiAction6, reading: BatteryReading(percent: 64, source: .statusPush, raw: "40", detail: "Status push"))
+    }
+
+    static func samplePhotos(count: Int) -> [RemotePhoto] {
+        let start = Date().addingTimeInterval(-3 * 3600)
+        var photos: [RemotePhoto] = []
+        for index in 0..<count {
+            let number = 1000 + count - index
+            let ext = index % 5 == 1 ? "DNG" : "JPG"
+            photos.append(RemotePhoto(folder: "100RICOH", filename: "R000\(number).\(ext)",
+                                      size: ext == "DNG" ? 31_000_000 : 9_000_000,
+                                      date: start.addingTimeInterval(Double((count - index) * 120))))
+        }
+        return photos
+    }
+
+    /// A fake memory card (DCIM/100SAMPLE with generated JPEGs) in the app's caches.
+    private static func writeSampleCard() throws -> URL {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let card = caches.appendingPathComponent("SAMPLE_CARD", isDirectory: true)
+        let folder = card.appendingPathComponent("DCIM/100SAMPLE", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let base = Date().addingTimeInterval(-26 * 3600)
+        for index in 0..<36 {
+            let url = folder.appendingPathComponent(String(format: "IMG_%04d.JPG", 2000 + index))
+            if FileManager.default.fileExists(atPath: url.path) { continue }
+            let date = base.addingTimeInterval(Double(index) * (index < 18 ? 300 : 900) + (index < 18 ? 0 : 20 * 3600))
+            try SampleImages.jpegData(index: index, size: CGSize(width: 900, height: 600), date: date).write(to: url)
+        }
+        return card
+    }
+
+    /// Generated files in the Library folders (only adds missing sample files; never deletes).
+    private static func writeSampleLibrary() {
+        let base = Date().addingTimeInterval(-5 * 3600)
+        let plan: [(CameraModel, String, Int)] = [(.ricoh, "R00%04d.JPG", 18), (.sony, "DSC0%04d.JPG", 6), (.olympus, "P%07d.JPG", 9)]
+        for (camera, pattern, count) in plan {
+            let folder = LibraryStore.shared.folder(for: camera)
+            for index in 0..<count {
+                let url = folder.appendingPathComponent(String(format: pattern, 4100 + index))
+                if FileManager.default.fileExists(atPath: url.path) { continue }
+                let data = SampleImages.jpegData(index: index + 7, size: CGSize(width: 900, height: 600),
+                                                 date: base.addingTimeInterval(Double(index) * 240))
+                try? data.write(to: url)
+            }
+        }
+    }
+}
+
+/// Generated "landscape" images: a sky gradient, a sun and layered hills. No real photos.
+enum SampleImages {
+    static func image(index: Int, size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let cg = context.cgContext
+            let hue = CGFloat((index * 37) % 100) / 100
+            let top = UIColor(hue: hue, saturation: 0.55, brightness: 0.95, alpha: 1)
+            let bottom = UIColor(hue: (hue + 0.08).truncatingRemainder(dividingBy: 1), saturation: 0.35, brightness: 0.75, alpha: 1)
+            let colors = [top.cgColor, bottom.cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
+                cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+            }
+            let sun = CGFloat((index * 53) % 70 + 15) / 100
+            cg.setFillColor(UIColor(white: 1, alpha: 0.85).cgColor)
+            let radius = size.height * 0.09
+            cg.fillEllipse(in: CGRect(x: size.width * sun - radius, y: size.height * 0.22, width: radius * 2, height: radius * 2))
+            for layer in 0..<3 {
+                let shade = UIColor(hue: (hue + 0.45).truncatingRemainder(dividingBy: 1),
+                                    saturation: 0.35 + CGFloat(layer) * 0.1,
+                                    brightness: 0.55 - CGFloat(layer) * 0.15, alpha: 1)
+                cg.setFillColor(shade.cgColor)
+                let baseY = size.height * (0.55 + CGFloat(layer) * 0.13)
+                cg.move(to: CGPoint(x: 0, y: size.height))
+                let steps = 6
+                for step in 0...steps {
+                    let x = size.width * CGFloat(step) / CGFloat(steps)
+                    let wobble = sin(Double(step * (layer + 2) + index)) * Double(size.height) * 0.06
+                    cg.addLine(to: CGPoint(x: x, y: baseY + CGFloat(wobble)))
+                }
+                cg.addLine(to: CGPoint(x: size.width, y: size.height))
+                cg.closePath()
+                cg.fillPath()
+            }
+        }
+    }
+
+    /// JPEG data with an EXIF capture date and a placeholder camera model.
+    static func jpegData(index: Int, size: CGSize, date: Date) -> Data {
+        let image = image(index: index, size: size)
+        let data = NSMutableData()
+        guard let cgImage = image.cgImage,
+              let destination = CGImageDestinationCreateWithData(data as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil) else {
+            return image.jpegData(compressionQuality: 0.8) ?? Data()
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        let stamp = formatter.string(from: date)
+        let properties: [CFString: Any] = [
+            kCGImageDestinationLossyCompressionQuality: 0.8,
+            kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: stamp],
+            kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFModel: "Sample Camera", kCGImagePropertyTIFFDateTime: stamp]
+        ]
+        CGImageDestinationAddImage(destination, cgImage, properties as CFDictionary)
+        CGImageDestinationFinalize(destination)
+        return data as Data
+    }
+}
+
+/// Shows the requested screen with sample data.
+@MainActor
+struct SampleScreenHost: View {
+    let screen: SampleScreen
+    @State private var app: AppModel
+
+    init(screen: SampleScreen) {
+        self.screen = screen
+        _app = State(initialValue: SampleData.makeApp(for: screen))
+    }
+
+    var body: some View {
+        switch screen {
+        case .rawPairing:
+            NavigationStack {
+                RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
+            }
+        default:
+            RootView(app: app)
+        }
+    }
+}

@@ -3,6 +3,8 @@ import SwiftUI
 @main
 struct CameraTransferApp: App {
     init() {
+        // Screenshot mode only (launch argument -SampleScreen): sample settings before anything reads them.
+        SampleData.prepareDefaults()
         AppDefaults.registerAndPrepare()
         AutoTransferSettings.register()
         _ = PhoneBatteryMonitor.shared
@@ -19,7 +21,11 @@ struct CameraTransferApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            if let screen = SampleMode.screen {
+                SampleScreenHost(screen: screen)
+            } else {
+                RootView()
+            }
         }
     }
 }
