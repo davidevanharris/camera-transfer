@@ -67,7 +67,7 @@ enum TransferPolicy {
         guard let threshold = mode.threshold else {
             return TransferDecision(allowed: false, reason: "Auto-transfer is off.")
         }
-        let requirement = "\(mode.displayName) mode needs above \(threshold)%"
+        let requirement = "auto-transfer needs above \(threshold)%"
 
         // Phone side.
         let phoneText: String

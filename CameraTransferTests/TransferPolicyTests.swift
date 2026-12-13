@@ -48,9 +48,9 @@ final class TransferPolicyTests: XCTestCase {
 
     func testDenyReasonIsReadable() {
         XCTAssertEqual(decide(.standard, phone: 62, camera: .percent(100)).reason,
-                       "Paused: phone at 62%, Default mode needs above 75%.")
+                       "Paused: phone at 62%, auto-transfer needs above 75%.")
         XCTAssertEqual(decide(.batterySaver, phone: 95, camera: .percent(40)).reason,
-                       "Paused: camera at 40%, Battery saver mode needs above 90%.")
+                       "Paused: camera at 40%, auto-transfer needs above 90%.")
     }
 
     func testUnknownCameraBattery() {
