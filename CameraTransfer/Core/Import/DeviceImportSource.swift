@@ -91,7 +91,6 @@ final class DeviceBrowserService: NSObject, ICDeviceBrowserDelegate {
     }
 
     func deviceBrowser(_ browser: ICDeviceBrowser, deviceDidChangeName device: ICDevice) { notify() }
-    func deviceBrowser(_ browser: ICDeviceBrowser, requestsSelect device: ICDevice) {}
 }
 
 /// A camera or card found by ImageCaptureCore.
