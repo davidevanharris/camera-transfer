@@ -65,9 +65,8 @@ final class C2PAReaderTests: XCTestCase {
     }
 
     func testSidecarChecksTheAssetBytes() throws {
-        let key = P256.Signing.PrivateKey()
         let asset = Data(Factory.jpegPrefix + Factory.jpegSuffix)
-        let store = Factory.store([Factory.ManifestSpec()], key: key,
+        let store = Factory.store([Factory.ManifestSpec()],
                                   dataHash: Factory.DataHashSpec(exclusion: nil, hash: Data(SHA256.hash(data: asset))))
         let sidecar = Data(store)
         XCTAssertEqual(C2PAContainerReader.format(of: sidecar), .sidecar)
@@ -79,7 +78,7 @@ final class C2PAReaderTests: XCTestCase {
     }
 
     func testBMFFAndTIFFExtraction() throws {
-        let store = Factory.store([Factory.ManifestSpec()], key: P256.Signing.PrivateKey(), dataHash: nil)
+        let store = Factory.store([Factory.ManifestSpec()], dataHash: nil)
         // ISO BMFF: ftyp, then the C2PA uuid box (FullBox, purpose "manifest", 8-byte offset, store).
         let ftyp = Factory.box("ftyp", Factory.ascii("heic") + [0, 0, 0, 0] + Factory.ascii("mif1heic"))
         let uuidPayload = C2PAContainerReader.bmffUUID + [0, 0, 0, 0] + Factory.ascii("manifest") + [0] + [UInt8](repeating: 0, count: 8) + store

@@ -124,7 +124,21 @@ enum C2PATestFactory {
         var hash: Data
     }
 
-    static func manifest(_ spec: ManifestSpec, key: P256.Signing.PrivateKey, dataHash: DataHashSpec?) -> [UInt8] {
+    /// A signing key with its certificates, made once so every rebuild has the same length.
+    struct Signer {
+        var key = P256.Signing.PrivateKey()
+        var certificate: Data
+        /// A certificate for a different key.
+        var otherCertificate: Data
+
+        init() {
+            certificate = C2PATestFactory.certificate(for: key)
+            otherCertificate = C2PATestFactory.certificate(for: P256.Signing.PrivateKey())
+        }
+    }
+
+    static func manifest(_ spec: ManifestSpec, signer: Signer, dataHash: DataHashSpec?) -> [UInt8] {
+        let key = signer.key
         var assertions: [(label: String, bytes: [UInt8])] = []
         assertions.append(("c2pa.actions.v2", cborAssertion("c2pa.actions.v2", cmap([("actions", .array(spec.actions))]))))
         for (index, ingredient) in spec.ingredients.enumerated() {
@@ -153,8 +167,7 @@ enum C2PATestFactory {
         let claimBytes = CBOREncoder.encode(claim)
         let claimBox = superBox("c2cl", label: "c2pa.claim.v2", [box("cbor", [UInt8](claimBytes))])
 
-        let certificateKey = spec.mismatchedCertificate ? P256.Signing.PrivateKey() : key
-        let certificateDER = certificate(for: certificateKey)
+        let certificateDER = spec.mismatchedCertificate ? signer.otherCertificate : signer.certificate
         let protected = CBOREncoder.encode(.map([CBORPair(key: .integer(1), value: .integer(-7)),
                                                  CBORPair(key: .integer(33), value: .array([.bytes(certificateDER)]))]))
         let toBeSigned = CBOREncoder.encode(.array([.text("Signature1"), .bytes(protected), .bytes(Data()), .bytes(claimBytes)]))
@@ -171,10 +184,10 @@ enum C2PATestFactory {
     }
 
     /// A store; only the last (active) manifest gets the data hash.
-    static func store(_ specs: [ManifestSpec], key: P256.Signing.PrivateKey, dataHash: DataHashSpec?) -> [UInt8] {
+    static func store(_ specs: [ManifestSpec], signer: Signer = Signer(), dataHash: DataHashSpec?) -> [UInt8] {
         var manifests: [[UInt8]] = []
         for (index, spec) in specs.enumerated() {
-            manifests.append(manifest(spec, key: key, dataHash: index == specs.count - 1 ? dataHash : nil))
+            manifests.append(manifest(spec, signer: signer, dataHash: index == specs.count - 1 ? dataHash : nil))
         }
         return superBox("c2pa", label: "c2pa", manifests)
     }
@@ -221,18 +234,19 @@ enum C2PATestFactory {
                            prefix: [UInt8] = C2PATestFactory.jpegPrefix,
                            suffix: [UInt8] = C2PATestFactory.jpegSuffix,
                            wrap: ([UInt8]) -> [UInt8] = { C2PATestFactory.app11Segments($0) }) -> SignedFile {
-        let key = P256.Signing.PrivateKey()
+        let signer = Signer()
         let hash = Data(SHA256.hash(data: Data(prefix + suffix)))
         var length = 0
         var store: [UInt8] = []
         var wrapped: [UInt8] = []
         for _ in 0..<6 {
-            store = self.store(specs, key: key, dataHash: DataHashSpec(exclusion: (prefix.count, length), hash: hash))
+            store = self.store(specs, signer: signer, dataHash: DataHashSpec(exclusion: (prefix.count, length), hash: hash))
             wrapped = wrap(store)
             if wrapped.count == length { break }
             length = wrapped.count
         }
-        return SignedFile(data: Data(prefix + wrapped + suffix), store: store, key: key)
+        precondition(wrapped.count == length, "the synthetic file did not settle")
+        return SignedFile(data: Data(prefix + wrapped + suffix), store: store, key: signer.key)
     }
 
     static func formatDate(_ date: Date) -> String {

@@ -53,7 +53,7 @@ enum C2PAContainerReader {
         if count >= 8, raw[0] == 0x49, raw[1] == 0x49, raw[2] == 0x2A, raw[3] == 0x00 { return .tiff }
         if count >= 8, raw[0] == 0x4D, raw[1] == 0x4D, raw[2] == 0x00, raw[3] == 0x2A { return .tiff }
         if count >= 12, fourCC(raw, 4) == "ftyp" { return .bmff }
-        if count >= 28, fourCC(raw, 4) == "jumb", fourCC(raw, 12) == "jumd", fourCC(raw, 24) == "c2pa" { return .sidecar }
+        if count >= 20, fourCC(raw, 4) == "jumb", fourCC(raw, 12) == "jumd", fourCC(raw, 16) == "c2pa" { return .sidecar }
         return .unknown
     }
 
