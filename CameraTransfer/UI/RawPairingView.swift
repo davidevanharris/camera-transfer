@@ -174,7 +174,7 @@ final class RawPairingViewModel {
     // MARK: Run
 
     func run() {
-        guard let plan, let provider, !isBusy, !refusedForFullAccess() else { return }
+        guard let plan, let provider, !isBusy else { return }
         phase = .running
         cancelRequested = false
         result = nil

@@ -172,7 +172,7 @@ final class FolderImportSource: ImportSource {
         var batch: [ImportItem] = []
         for item in items where item.kind != .video {
             if Task.isCancelled { return }
-            guard let url = try? url(for: item) else { continue }
+            guard let url = try? self.url(for: item) else { continue }
             let properties: [String: Any]? = await Task.detached(priority: .utility) {
                 ImportMetadataReader.properties(of: url)
             }.value
@@ -193,7 +193,7 @@ final class FolderImportSource: ImportSource {
     }
 
     func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? {
-        guard let url = try? url(for: item) else { return nil }
+        guard let url = try? self.url(for: item) else { return nil }
         if item.kind == .video {
             return await ThumbnailGenerator.videoThumbnail(at: url, maxPixelSize: maxPixelSize)
         }
@@ -203,7 +203,7 @@ final class FolderImportSource: ImportSource {
     }
 
     func metadata(for item: ImportItem) async -> ImportMetadata? {
-        guard let url = try? url(for: item) else { return nil }
+        guard let url = try? self.url(for: item) else { return nil }
         if item.kind == .video {
             let asset = AVURLAsset(url: url)
             var metadata = ImportMetadata()

@@ -484,7 +484,8 @@ final class ImporterModel {
             self?.interruptedByBackground = true
             flag.set(true)
         }
-        let bytes = ImportPlanner.totalSize(units.filter { state.remaining(includingFailed: includeFailed).contains($0.id) })
+        let remainingIDs = Set(state.remaining(includingFailed: includeFailed))
+        let bytes = ImportPlanner.totalSize(units.filter { remainingIDs.contains($0.id) })
         background.start(title: "Importing from \(engine.source.displayName)", subtitle: "\(total) items", totalBytes: bytes)
         runTask = Task { [weak self] in
             let (summary, finalState) = await engine.run(

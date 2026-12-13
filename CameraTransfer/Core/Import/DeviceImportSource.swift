@@ -208,7 +208,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     }
 
     func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? {
-        guard let file = try? file(for: item) else { return nil }
+        guard let file = try? self.file(for: item) else { return nil }
         let data: Data? = await withCheckedContinuation { continuation in
             file.requestThumbnailData(options: [.imageSourceThumbnailMaxPixelSize: maxPixelSize]) { data, _ in
                 continuation.resume(returning: data)
@@ -219,7 +219,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     }
 
     func metadata(for item: ImportItem) async -> ImportMetadata? {
-        guard let file = try? file(for: item) else { return nil }
+        guard let file = try? self.file(for: item) else { return nil }
         let dictionary: [AnyHashable: Any]? = await withCheckedContinuation { continuation in
             file.requestMetadataDictionary(options: nil) { metadata, _ in
                 continuation.resume(returning: metadata)
@@ -238,7 +238,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     }
 
     func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
-        let file = try file(for: item)
+        let file = try self.file(for: item)
         let fileManager = FileManager.default
         let directory = destination.deletingLastPathComponent()
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -302,7 +302,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         var files: [ICCameraItem] = []
         var itemByFile: [ObjectIdentifier: ImportItem] = [:]
         for item in items {
-            guard let file = try? file(for: item) else {
+            guard let file = try? self.file(for: item) else {
                 report.failed.append((item.filename, "No longer on the card."))
                 continue
             }
