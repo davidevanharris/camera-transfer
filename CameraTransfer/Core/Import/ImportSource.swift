@@ -238,6 +238,9 @@ final class FolderImportSource: ImportSource {
         var items: [ImportItem] = []
         for file in scan.files {
             guard let kind = ImportMediaKind.classify(file.filename) else { continue }
+            // Ids are unique paths below the picked folder (finding 9); a duplicate is never allowed
+            // to stand for another file.
+            guard map[file.relativePath] == nil else { continue }
             map[file.relativePath] = file.url
             items.append(ImportItem(id: file.relativePath, filename: file.filename, relativePath: file.relativePath,
                                     kind: kind, size: file.size, modified: file.modified))

@@ -134,10 +134,13 @@ struct SafeToFormatView: View {
             let result = await Task.detached(priority: .userInitiated) { () -> (SafeToFormatReport, Bool) in
                 var files: [CardFileEntry]
                 var whole = false
+                var listingProblems = 0
                 if let root {
                     let accessing = root.startAccessingSecurityScopedResource()
                     defer { if accessing { root.stopAccessingSecurityScopedResource() } }
-                    files = CardFileLister.merge(CardFileLister.allFiles(root: root, isCancelled: { flag.isSet }), with: listed)
+                    let listing = CardFileLister.listAll(root: root, isCancelled: { flag.isSet })
+                    files = CardFileLister.merge(listing.entries, with: listed)
+                    listingProblems = listing.problems
                     whole = true
                 } else {
                     files = listed.map(CardFileEntry.init)
@@ -160,7 +163,7 @@ struct SafeToFormatView: View {
                 let checker = SafeToFormatChecker(providers: providers)
                 // A stopped check never gives a verdict about files it did not finish.
                 if flag.isSet { files = [] }
-                return (checker.report(for: files, cardHashes: hashes, hashFailures: failures), whole)
+                return (checker.report(for: files, cardHashes: hashes, hashFailures: failures, listingProblems: listingProblems), whole)
             }.value
             running = false
             progressText = nil

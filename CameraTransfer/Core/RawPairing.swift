@@ -408,9 +408,12 @@ enum TrackedAssetStatus: Equatable, Sendable {
     case available
     /// The user edited it in Photos (`hasAdjustments`): never replace it.
     case edited
-    /// The app cannot fetch it. The planner decides what that means from `PhotoLink.createdWithReadWrite`:
-    /// created with read-write access -> the user deleted it; created add-only -> merely invisible.
+    /// The app cannot fetch it. That proves nothing: the user may have deleted it, or it is outside a
+    /// Limited selection, or access changed (finding 7). The RAW is kept in the app, never dropped.
     case notFound
+    /// Photos itself reported the deletion (its change history). Only this counts as "the user
+    /// deleted it".
+    case deleted
 }
 
 struct RawPairingOptions: Sendable, Equatable {
@@ -664,16 +667,16 @@ enum RawPairingPlanner {
                 return .swap(link)
             case .edited:
                 return .skipEdited(link)
-            case .notFound where link.createdWithReadWrite:
-                // Created in the app's limited selection, so it can only be gone because the user
-                // deleted it: the shot is unwanted.
+            case .deleted:
+                // Photos reported the deletion: the shot is unwanted.
                 return .skipDeletedByUser(link)
             case .notFound:
-                // Added with add-only access: probably just invisible to the app. Keep the RAW safe.
+                // Invisible is not deleted (Limited selection edited, access changed, added
+                // add-only): never decided for good. The RAW is kept safe in the app.
                 if link.state == .rawStoredSeparately {
                     return .alreadyPaired(link)
                 }
-                return .storeInApp(link, "The app cannot see \(link.originalFilename) in Photos (it was probably added before RAW pairing was on); the RAW goes to RAW Originals")
+                return .storeInApp(link, "The app can\u{2019}t see \(link.originalFilename) in Photos (deleted, or not shared with the app); the RAW is kept in RAW Originals, not added to Photos")
             }
         }
     }

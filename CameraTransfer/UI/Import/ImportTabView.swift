@@ -98,11 +98,15 @@ struct ImportTabView: View {
             .sheet(isPresented: $showBackup) {
                 if let folder = currentFolder, let source = model.currentSource {
                     NavigationStack {
+                        // The drive folder is keyed by the card's identity, not only its name (finding 8).
+                        let card = model.cardRecord(for: source.id)
                         BackupToDriveView(source: BackupSourceDescription(
                             name: model.displayName(for: source.id) ?? source.displayName,
                             root: folder,
-                            folderOnDrive: FileNameCleaner.clean(model.displayName(for: source.id) ?? source.displayName, fallback: "Card"),
-                            knownItems: model.items))
+                            folderOnDrive: BackupIdentity.folderName(cardName: model.displayName(for: source.id) ?? source.displayName,
+                                                                    cardKey: card?.identity.key),
+                            knownItems: model.items,
+                            cardIdentity: card.map { $0.identity.kind.rawValue + ":" + $0.identity.key }))
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) { Button("Done") { showBackup = false } }
                         }
@@ -431,6 +435,8 @@ struct ImportTabView: View {
                 if model.currentSource != nil {
                     Section {
                         Button { showSafeToFormat = true } label: { Label("Safe to Format?\u{2026}", systemImage: "checkmark.shield") }
+                            // Only on a completely read listing (finding 10).
+                            .disabled(!model.canUseCardTools)
                         if currentFolder != nil {
                             Button { showBackup = true } label: { Label("Back Up to a Drive\u{2026}", systemImage: "externaldrive.badge.checkmark") }
                                 .disabled(model.isImporting)

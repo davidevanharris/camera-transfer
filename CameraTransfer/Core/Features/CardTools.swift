@@ -6,28 +6,44 @@ import Foundation
 /// Every file a card holds (not only photos), for "Safe to format?" and backups.
 enum CardFileLister {
     /// Regular files below `root`, hidden system files left out (".Spotlight-V100", ".Trashes", "._x").
+    /// Every folder that can hold photos is included (the `_Rejected` folder culling creates, and
+    /// folders outside DCIM).
     static func allFiles(root: URL, isCancelled: () -> Bool = { false }) -> [CardFileEntry] {
+        listAll(root: root, isCancelled: isCancelled).entries
+    }
+
+    /// `allFiles` plus how many entries could not be read: a listing with problems is not complete,
+    /// so no verdict about the whole card may be given from it (finding 10).
+    static func listAll(root: URL, isCancelled: () -> Bool = { false }) -> (entries: [CardFileEntry], problems: Int) {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        var problems = 0
         guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys,
-                                                              options: [.skipsHiddenFiles, .skipsPackageDescendants]) else {
-            return []
+                                                              options: [.skipsHiddenFiles, .skipsPackageDescendants],
+                                                              errorHandler: { _, _ in
+                                                                  problems += 1
+                                                                  return true
+                                                              }) else {
+            return ([], 1)
         }
         var result: [CardFileEntry] = []
         for case let url as URL in enumerator {
             if isCancelled() { break }
-            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
+            guard let values = try? url.resourceValues(forKeys: Set(keys)) else {
+                problems += 1
+                continue
+            }
+            guard values.isRegularFile == true else { continue }
             let path = CardImport.relativePath(of: url, root: root)
             result.append(CardFileEntry(id: path, relativePath: path, filename: url.lastPathComponent,
                                         size: Int64(values.fileSize ?? 0), modified: values.contentModificationDate))
         }
-        return result.sorted { $0.relativePath < $1.relativePath }
+        return (result.sorted { $0.relativePath < $1.relativePath }, problems)
     }
 
-    /// The file's URL on the mounted card.
+    /// The file's URL on the mounted card (also when the picked folder is the DCIM folder itself, whose
+    /// paths start with "DCIM/" like the card's; finding 9).
     static func url(for entry: CardFileEntry, root: URL) -> URL {
-        var url = root
-        for component in entry.relativePath.split(separator: "/") { url.appendPathComponent(String(component)) }
-        return url
+        CardImport.url(forRelativePath: entry.relativePath, root: root)
     }
 
     /// Uses the importer's dates for files it listed (the duplicate matchers need capture times).
@@ -135,7 +151,7 @@ enum SafeToFormatWording {
         switch report.verdict {
         case .nothingChecked: return "Nothing was checked"
         case .notSafe: return "Not safe to format"
-        case .safe: return coversWholeCard ? "Safe to format" : "Every photo and video has a verified copy"
+        case .safe: return coversWholeCard ? "Safe to format" : "Every listed photo and video has a verified copy"
         }
     }
 
@@ -145,12 +161,16 @@ enum SafeToFormatWording {
             return "No files were found to check, so this makes no claim about the card."
         case .notSafe:
             let n = report.unverified.count
+            if n == 0 && report.listingProblems > 0 {
+                let m = report.listingProblems
+                return "\(m) \(m == 1 ? "item" : "items") on the card could not be read, so the card is not called safe to format."
+            }
             return "\(n) \(n == 1 ? "file has" : "files have") no verified copy (\(ImportFormat.bytes(report.unverifiedBytes))). Formatting the card would lose \(n == 1 ? "it" : "them")."
         case .safe:
             if coversWholeCard {
                 return "All \(report.totalFiles) files on the card have a verified copy."
             }
-            return "All \(report.totalFiles) photos and videos have a verified copy. Other files on the card (settings, sidecar files) can't be read this way and were not checked: to check them too, open the card with Browse Files."
+            return "All \(report.totalFiles) photos and videos listed have a verified copy. Not checked: shots culling set aside in the _Rejected folder, and other files on the card (settings, sidecar files). This is not a verdict on the whole card: to check every file, open the card with Browse Files."
         }
     }
 

@@ -169,7 +169,7 @@ final class RawPairingTests: XCTestCase {
         let pairedLink = link("C.JPG", time(), state: .paired)
         let dup1 = link("D.JPG", time())
         let dup2 = link("D.JPG", time(offset: 1))
-        let deletedLink = link("E.JPG", time())  // created with read-write, now not found
+        let deletedLink = link("E.JPG", time())  // Photos reported its deletion
         var addOnlyLink = link("F.JPG", time())  // created add-only, not found
         addOnlyLink.createdWithReadWrite = false
         let links = [swapLink, editedLink, pairedLink, dup1, dup2, deletedLink, addOnlyLink]
@@ -179,7 +179,7 @@ final class RawPairingTests: XCTestCase {
             pairedLink.localIdentifier: .available,
             dup1.localIdentifier: .available,
             dup2.localIdentifier: .available,
-            deletedLink.localIdentifier: .notFound
+            deletedLink.localIdentifier: .deleted
             // addOnlyLink: absent from the map -> not found
         ]
         let raws = ["A", "B", "C", "D", "E", "F", "G"].map { raw("\($0).ORF", time()) }
@@ -208,7 +208,7 @@ final class RawPairingTests: XCTestCase {
         let deleted = link("P8.JPG", time())
         for importUnmatched in [true, false] {
             let plan = RawPairingPlanner.plan(raws: [raw("P8.ORF", time(), sibling: "P8.JPG")], links: [deleted],
-                                              status: [deleted.localIdentifier: .notFound],
+                                              status: [deleted.localIdentifier: .deleted],
                                               options: pairMode(importUnmatched: importUnmatched))
             XCTAssertEqual(plan.entries[0].action, .skipDeletedByUser(deleted))
             XCTAssertEqual(plan.actionableCount, 0, "nothing is imported or stored")
@@ -222,6 +222,16 @@ final class RawPairingTests: XCTestCase {
                                               options: RawPairingOptions(mode: mode, importUnmatched: true))
             XCTAssertEqual(plan.entries[0].action, .skipDeletedByUser(deleted))
         }
+    }
+
+    func testFinding7InvisibleIsNotDeletedEvenWhenCreatedWithReadWrite() {
+        // Limited selection edited, or Full access turned into Limited: the photo is merely invisible.
+        let field = link("P11.JPG", time())
+        XCTAssertTrue(field.createdWithReadWrite)
+        let plan = RawPairingPlanner.plan(raws: [raw("P11.ORF", time(), sibling: "P11.JPG")], links: [field],
+                                          status: [field.localIdentifier: .notFound], options: pairMode())
+        XCTAssertEqual(plan.entries[0].action.kind, .storeInApp, "the RAW is kept, never dropped for good")
+        XCTAssertEqual(plan.count(of: .deletedByUser), 0)
     }
 
     func testNotFoundAddOnlyPhotoIsStoredNotSkipped() {

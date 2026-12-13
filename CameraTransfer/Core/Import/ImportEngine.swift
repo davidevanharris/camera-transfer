@@ -915,7 +915,11 @@ final class ImportEngine {
                 }
                 copiedBefore += item.size
                 files.append(target)
-                records.append(StagedFileRecord(item: item, stagedPath: "\(folder)/\(name)", sha256: checksum))
+                // RAW files of some cameras all have one size, so the ledger keeps their checksum
+                // ("Safe to format?" then compares contents, not only name and size; finding 11).
+                var copyHash = checksum
+                if copyHash == nil && item.kind == .raw { copyHash = try? ImportChecksum.sha256(of: target) }
+                records.append(StagedFileRecord(item: item, stagedPath: "\(folder)/\(name)", sha256: checksum, copySHA256: copyHash))
             }
             if shouldStopCard(context) && context.isCancelled() { throw CancellationError() }
             let record = StagedUnitRecord(files: records)
@@ -1013,10 +1017,12 @@ final class ImportEngine {
     private func complete(_ unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?, context: RunContext) {
         let box = context.box
         let now = Date()
+        let hashes = Dictionary((staged?.record.files ?? []).map { ($0.id, $0.copySHA256) }, uniquingKeysWith: { first, _ in first })
         do {
             try ledger.append(unit.items.map {
                 ImportLedger.Entry(identity: $0.identity, importedAt: now,
-                                   destination: context.options.destination, assetIdentifier: receipt.assetIdentifier)
+                                   destination: context.options.destination, assetIdentifier: receipt.assetIdentifier,
+                                   sha256: hashes[$0.id] ?? nil)
             })
         } catch {
             // The item is imported; only the "already imported" record failed. The journal still

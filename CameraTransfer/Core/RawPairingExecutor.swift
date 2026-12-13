@@ -232,15 +232,10 @@ final class RawPairingExecutor {
                       work: URL,
                       result: inout RawPairingRunResult) async throws {
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [link.localIdentifier], options: nil).firstObject else {
-            if link.createdWithReadWrite {
-                // Deleted from Photos since planning: the shot is unwanted, its RAW is left out.
-                markDeletedByUser(link)
-                result.skippedDeleted.append(raw.filename)
-            } else {
-                // Added add-only, so merely invisible: keep the RAW safe in the app.
-                try await storeInApp(raw, link: link, newState: .rawStoredSeparately, provider: provider)
-                result.storedInApp.append(raw.filename)
-            }
+            // Not visible since planning. That does not prove a deletion (finding 7): keep the RAW
+            // safe in the app and decide nothing for good.
+            try await storeInApp(raw, link: link, newState: .rawStoredSeparately, provider: provider)
+            result.storedInApp.append(raw.filename)
             return
         }
         if asset.hasAdjustments {

@@ -118,23 +118,51 @@ protocol VerifiedCopyProvider {
 /// cannot read the library, e.g. add-only access) nothing from the ledger counts as present.
 struct PhotosLedgerCopyProvider: VerifiedCopyProvider {
     private let index: [String: [ImportLedger.Entry]]
+    /// RAW sizes recorded for more than one file: name and size cannot tell those files apart.
+    private let sharedRAWSizes: Set<Int64>
     let existingAssetIDs: Set<String>?
 
     init(entries: [ImportLedger.Entry], existingAssetIDs: Set<String>?) {
-        index = Dictionary(grouping: entries.filter { $0.destination == .photos }, by: { $0.identity.bucket })
+        let photos = entries.filter { $0.destination == .photos }
+        index = Dictionary(grouping: photos, by: { $0.identity.bucket })
+        var namesBySize: [Int64: Set<String>] = [:]
+        for entry in photos where ImportMediaKind.classify(entry.identity.filename) == .raw {
+            namesBySize[entry.identity.size, default: []].insert(entry.identity.filename)
+        }
+        sharedRAWSizes = Set(namesBySize.filter { $0.value.count > 1 }.keys)
         self.existingAssetIDs = existingAssetIDs
     }
 
-    func evidence(for file: CardFileEntry, cardSHA256: String?) -> [CopyEvidence] {
+    /// A ledger entry stands for this card file (finding 11): with both checksums, they must be
+    /// equal; otherwise name, size and the exact capture second (no time-zone hour shifts: both
+    /// were read by this app from the same file) must match, and a RAW whose size other RAWs share
+    /// (uncompressed RAWs) needs the checksums.
+    static func sameFile(_ entry: ImportLedger.Entry, _ file: CardFileEntry, cardSHA256: String?, sharedRAWSizes: Set<Int64>) -> Bool {
         let identity = file.identity
-        let matches = (index[identity.bucket] ?? []).filter { $0.identity.matches(identity) }
+        guard entry.identity.filename == identity.filename, entry.identity.size == identity.size else { return false }
+        if let cardSHA256, let recorded = entry.sha256 { return cardSHA256 == recorded }
+        if ImportMediaKind.classify(file.filename) == .raw && sharedRAWSizes.contains(file.size) { return false }
+        if let lhs = entry.identity.captureSecond, let rhs = identity.captureSecond { return abs(lhs - rhs) <= 1 }
+        if let lhsPath = entry.identity.path, lhsPath == identity.path,
+           let lhs = entry.identity.modifiedSecond, let rhs = identity.modifiedSecond {
+            return abs(lhs - rhs) <= 2
+        }
+        return false
+    }
+
+    func evidence(for file: CardFileEntry, cardSHA256: String?) -> [CopyEvidence] {
+        let matches = (index[file.identity.bucket] ?? []).filter {
+            PhotosLedgerCopyProvider.sameFile($0, file, cardSHA256: cardSHA256, sharedRAWSizes: sharedRAWSizes)
+        }
         return matches.map { entry in
             guard let asset = entry.assetIdentifier, let existing = existingAssetIDs, existing.contains(asset) else {
                 return CopyEvidence(location: .photosLibrary, strength: .recordedButMissing,
                                     detail: existingAssetIDs == nil ? "Imported, but Photos cannot be checked with the current access"
                                                                     : "Imported, but the photo is no longer in Photos")
             }
-            return CopyEvidence(location: .photosLibrary, strength: .photosImportConfirmed, detail: "Photos item \(asset)")
+            let compared = cardSHA256 != nil && entry.sha256 != nil
+            return CopyEvidence(location: .photosLibrary, strength: compared ? .checksumMatch : .photosImportConfirmed,
+                                detail: "Photos item \(asset)")
         }
     }
 }
@@ -296,6 +324,9 @@ struct SafeToFormatReport: Equatable, Sendable {
     /// Card files that could not be hashed (counted as unverified).
     var hashFailures: [String]
     var checkedAt: Date
+    /// Entries of the card listing that could not be read: the listing is incomplete, so the card is
+    /// never called safe (finding 10).
+    var listingProblems = 0
 
     var isSafeToFormat: Bool { verdict == .safe }
     var totalFiles: Int { files.count }
@@ -327,6 +358,7 @@ struct SafeToFormatReport: Equatable, Sendable {
                 lines.append("\(unverified.count) files (\(ImportFormat.bytes(unverifiedBytes))) have no verified copy.")
             }
             if !ignored.isEmpty { lines.append("\(ignored.count) files were not checked (ignored).") }
+            if listingProblems > 0 { lines.append("\(listingProblems) items on the card could not be read.") }
             return lines
         }
     }
@@ -347,7 +379,7 @@ struct SafeToFormatChecker {
     /// `cardHashes` maps file id -> SHA-256 for files that were hashed (`hashCardFiles`). Ids listed
     /// in `hashFailures` are reported and are never verified by checksum.
     func report(for files: [CardFileEntry], cardHashes: [String: String] = [:], hashFailures: [String] = [],
-                now: Date = Date()) -> SafeToFormatReport {
+                listingProblems: Int = 0, now: Date = Date()) -> SafeToFormatReport {
         var statuses: [SafeToFormatFileStatus] = []
         var ignored: [CardFileEntry] = []
         for file in files {
@@ -362,14 +394,16 @@ struct SafeToFormatChecker {
                                                    verifiedLocations: Set(verified.map(\.location))))
         }
         let verdict: SafeToFormatVerdict
-        if statuses.isEmpty {
+        if statuses.isEmpty && listingProblems == 0 {
             verdict = .nothingChecked
-        } else if statuses.allSatisfy(\.isVerified) {
+        } else if listingProblems == 0 && statuses.allSatisfy(\.isVerified) {
             verdict = .safe
         } else {
             verdict = .notSafe
         }
-        return SafeToFormatReport(verdict: verdict, files: statuses, ignored: ignored, hashFailures: hashFailures, checkedAt: now)
+        var report = SafeToFormatReport(verdict: verdict, files: statuses, ignored: ignored, hashFailures: hashFailures, checkedAt: now)
+        report.listingProblems = listingProblems
+        return report
     }
 
     /// Hashes card files (SHA-256, streamed). `url(file)` maps a file to its URL on the mounted card.

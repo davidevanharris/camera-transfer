@@ -97,15 +97,15 @@ struct PhotoLinkProvider: ImportedItemProvider {
         byStem = Dictionary(grouping: links, by: \.stem)
     }
 
+    /// Same shot by time: known on both sides and within seconds (or two minutes for approximate
+    /// times), also across whole-hour time-zone offsets. Never by day only (findings 6 and 7): a
+    /// file name that repeats on another body or in another year must not hide a card file.
     static func timeMatches(_ link: PhotoLink, _ item: ImportItem) -> Bool {
         guard let time = link.captureTime else { return false }
-        if time.isApproximate || item.captureDate == nil {
-            return RawPairing.utcCalendar.isDate(time.date, inSameDayAs: item.sortDate)
-        }
-        guard let captured = item.captureDate else { return false }
+        let tolerance: Int64 = (time.isApproximate || item.captureDate == nil) ? Int64(RawPairing.approximateTolerance) : 2
         return ContentIdentity.timesAgree(Int64(time.date.timeIntervalSince1970.rounded(.down)),
-                                          Int64(captured.timeIntervalSince1970.rounded(.down)),
-                                          tolerance: 2)
+                                          Int64(item.sortDate.timeIntervalSince1970.rounded(.down)),
+                                          tolerance: tolerance)
     }
 
     func importedReason(for item: ImportItem) -> ImportedReason? {
@@ -141,6 +141,9 @@ final class ImportLedger: @unchecked Sendable {
         var importedAt: Date
         var destination: ImportDestinationKind
         var assetIdentifier: String?
+        /// SHA-256 of the copy that went to the destination, when it was computed (always for RAW
+        /// files): "Safe to format?" compares it with the card file (finding 11).
+        var sha256: String? = nil
     }
 
     let fileURL: URL
@@ -293,8 +296,10 @@ struct StagedFileRecord: Codable, Equatable, Sendable {
     var stagedPath: String
     /// SHA-256 of the copy, which matched a second read of the card (only with delete-from-card).
     var sha256: String?
+    /// SHA-256 of the copy as read once (RAW files, or `sha256` when verified), for the ledger.
+    var copySHA256: String?
 
-    init(item: ImportItem, stagedPath: String, sha256: String?) {
+    init(item: ImportItem, stagedPath: String, sha256: String?, copySHA256: String? = nil) {
         id = item.id
         filename = item.filename
         relativePath = item.relativePath
@@ -305,6 +310,7 @@ struct StagedFileRecord: Codable, Equatable, Sendable {
         cameraModelName = item.cameraModelName
         self.stagedPath = stagedPath
         self.sha256 = sha256
+        self.copySHA256 = copySHA256 ?? sha256
     }
 
     var item: ImportItem {

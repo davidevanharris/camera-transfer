@@ -188,6 +188,12 @@ final class ImporterModel {
         return false
     }
 
+    /// Card tools that judge or change the whole card (Safe to Format?, Rename Card) wait for a
+    /// completely read listing and an idle card (findings 10 and 18).
+    var canUseCardTools: Bool {
+        !isImporting && !isScanning && enrichProgress == nil
+    }
+
     /// Duplicate status of one item, as shown on its thumbnail.
     func scanStatus(for id: String) -> ImportScanStatus {
         guard let item = itemByID[id] else { return .checking }
