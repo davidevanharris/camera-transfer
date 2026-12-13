@@ -69,7 +69,7 @@ platform :ios do
       n = begin; Spaceship::ConnectAPI::BetaTester.all(filter: { betaGroups: g.id }).count; rescue => e; "? (#{e.class})"; end
       UI.message("STATUS group '#{g.name}' internal=#{g.is_internal_group} allBuilds=#{g.has_access_to_all_builds.inspect} testers=#{n}")
       begin
-        resp = Spaceship::ConnectAPI.test_flight_request_client.get("betaTesters", { filter: { betaGroups: g.id } })
+        resp = Spaceship::ConnectAPI.test_flight_request_client.get("v1/betaTesters", { filter: { betaGroups: g.id } })
         (resp.body["data"] || []).each do |t|
           a = t["attributes"] || {}
           mail = a["email"].to_s
