@@ -94,6 +94,14 @@ jobs:
           if [ -n "$PAD" ]; then prepare $PAD; shoot pad $PAD 800 light "$ALL"; shoot pad $PAD 800 dark "$WIDE settings"
             shoot pad $PAD 1000 land "$WIDE" "-SampleLandscape YES"; finish $PAD; fi
           ls out | wc -l
+      - name: Crash reports (app only)
+        if: always()
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/CameraTransfer*; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")"
+            grep -oE '"(type|signal|subtype|indicator|symbol)" *: *"[^"]{0,160}"' "$f" | head -40
+          done
       - name: Commit to the screenshots branch
         if: always()
         env:

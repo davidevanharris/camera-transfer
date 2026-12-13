@@ -165,6 +165,11 @@ final class ImporterModel {
         }
         rememberedFolderName = rememberedFolder()?.lastPathComponent
         #if canImport(ImageCaptureCore)
+        // Screenshot mode never browses for devices (the Simulator has none to offer).
+        guard !SampleMode.isActive else {
+            loadLibraryIndex()
+            return
+        }
         let service = DeviceBrowserService.shared
         observer = service.observe { [weak self] in
             MainActor.assumeIsolated { self?.refreshDevices() }
@@ -176,7 +181,9 @@ final class ImporterModel {
 
     func appBecameActive() {
         #if canImport(ImageCaptureCore)
-        deviceAuthorization = DeviceBrowserService.shared.authorizationText
+        if !SampleMode.isActive {
+            deviceAuthorization = DeviceBrowserService.shared.authorizationText
+        }
         #endif
         if interruptedByBackground, !isImporting, let state = ImportJournal.shared.load(), !state.isComplete,
            state.header.sourceID == currentSourceID {
@@ -190,11 +197,11 @@ final class ImporterModel {
 
     #if canImport(ImageCaptureCore)
     private func refreshDevices() {
-        let service = DeviceBrowserService.shared
-        deviceAuthorization = service.authorizationText
+        let service: DeviceBrowserService? = SampleMode.isActive ? nil : DeviceBrowserService.shared
+        deviceAuthorization = service?.authorizationText ?? ""
         var entries: [ImportSourceEntry] = []
         var kept: [ICCameraDevice: DeviceImportSource] = [:]
-        for device in service.cameras {
+        for device in service?.cameras ?? [] {
             let source = deviceSources[device] ?? DeviceImportSource(device: device)
             kept[device] = source
             entries.append(ImportSourceEntry(id: source.id, name: source.displayName, kindLabel: source.kindLabel, source: source))
