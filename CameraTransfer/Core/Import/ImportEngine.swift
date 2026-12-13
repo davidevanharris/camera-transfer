@@ -148,16 +148,18 @@ final class FolderImportDestination: ImportDestination {
         for (file, item) in zip(stagedFiles, unit.items) {
             var target = directory.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
             if fileManager.fileExists(atPath: target.path) {
-                let existing = (try? fileManager.attributesOfItem(atPath: target.path))?[.size] as? NSNumber
-                if existing?.int64Value == item.size {
-                    // Same name and size already there (an earlier interrupted run): keep it.
+                // The very same bytes already there (an earlier interrupted run): keep that copy. Name
+                // and size alone prove nothing (Sony uncompressed RAWs all have one size), so the
+                // contents are compared (finding 5); anything else gets a new name.
+                if FolderImportDestination.sameContents(target, file) {
                     try? fileManager.removeItem(at: file)
                     result.append(target)
                     continue
                 }
                 let base = (item.filename as NSString).deletingPathExtension
                 let ext = (item.filename as NSString).pathExtension
-                target = directory.appendingPathComponent("\(base)-\(UUID().uuidString.prefix(4)).\(ext)")
+                target = ImportStagingJanitor.uniqueURL(for: ext.isEmpty ? base : "\(base)-\(UUID().uuidString.prefix(4)).\(ext)",
+                                                        in: directory)
             }
             try fileManager.moveItem(at: file, to: target)
             let size = (try fileManager.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.int64Value ?? -1
@@ -167,6 +169,17 @@ final class FolderImportDestination: ImportDestination {
             result.append(target)
         }
         return ImportReceipt(assetIdentifier: nil, files: result)
+    }
+
+    /// Whether two local files hold the same bytes (size first, then SHA-256).
+    static func sameContents(_ lhs: URL, _ rhs: URL) -> Bool {
+        let fileManager = FileManager.default
+        guard let left = (try? fileManager.attributesOfItem(atPath: lhs.path))?[.size] as? NSNumber,
+              let right = (try? fileManager.attributesOfItem(atPath: rhs.path))?[.size] as? NSNumber,
+              left.int64Value == right.int64Value,
+              let leftHash = try? ImportChecksum.sha256(of: lhs),
+              let rightHash = try? ImportChecksum.sha256(of: rhs) else { return false }
+        return leftHash == rightHash
     }
 }
 
@@ -1107,11 +1120,13 @@ final class ImportEngine {
         let fileManager = FileManager.default
         let folder = FolderImportDestination.folder(root: root, camera: ImportEngine.camera(for: staged.unit), date: staged.unit.sortDate)
         for (file, item) in zip(staged.files, staged.unit.items) {
-            let target = folder.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
-            if !fileManager.fileExists(atPath: target.path) {
-                try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-                try fileManager.copyItem(at: file, to: target)
-            }
+            let name = LibraryStore.sanitize(item.filename, fallback: "file")
+            let target = folder.appendingPathComponent(name)
+            // Already kept (same bytes): nothing to do. A different file of the same name is never
+            // taken as the copy; this one is kept under a new name (finding 14).
+            if fileManager.fileExists(atPath: target.path) && FolderImportDestination.sameContents(target, file) { continue }
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            try fileManager.copyItem(at: file, to: ImportStagingJanitor.uniqueURL(for: name, in: folder))
         }
     }
 

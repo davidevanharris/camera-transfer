@@ -169,15 +169,16 @@ final class CullDecisionStore: @unchecked Sendable {
     }
 
     /// Decision for a file, by the same identity the culling sources use (see `CullContentID.file`).
-    func decision(filename: String, captureDate: Date?, size: Int64) -> CullDecision {
-        decision(for: .file(filename: filename, captureDate: captureDate, size: size))
+    func decision(filename: String, captureDate: Date?, size: Int64, modified: Date? = nil) -> CullDecision {
+        decision(for: .file(filename: filename, captureDate: captureDate, size: size, modified: modified))
     }
 
     /// Decision for a file on disk (reads its EXIF capture time).
     func decision(forFileAt url: URL) -> CullDecision {
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
         let metadata = CullMetadataReader.read(url)
-        return decision(filename: url.lastPathComponent, captureDate: metadata.date, size: Int64(size))
+        return decision(filename: url.lastPathComponent, captureDate: metadata.date, size: Int64(values?.fileSize ?? 0),
+                        modified: values?.contentModificationDate)
     }
 
     func decisions(for ids: [CullContentID]) -> [CullContentID: CullDecision] {

@@ -328,6 +328,11 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                 report.failed.append((item.filename, "The file is protected on the card."))
                 continue
             }
+            // The camera's file right now is the one listed (finding 4).
+            if Int64(file.fileSize) != item.size {
+                report.failed.append((item.filename, ImportDeleteIdentity.notSameFileReason))
+                continue
+            }
             files.append(file)
             itemByFile[ObjectIdentifier(file)] = item
         }

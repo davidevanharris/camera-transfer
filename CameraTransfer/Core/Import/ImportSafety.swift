@@ -198,12 +198,18 @@ enum ImportDeleteIdentity {
 
     /// A folder source's file right before it is removed: same size and modification time as listed.
     static func fileStillMatches(_ url: URL, item: ImportItem) -> Bool {
+        fileStillMatches(url, size: item.size, modified: item.modified)
+    }
+
+    /// The file at `url` right now has this size and (when given) this modification time, read
+    /// fresh from the disk (a card swapped at the same path is noticed).
+    static func fileStillMatches(_ url: URL, size expected: Int64, modified listed: Date?) -> Bool {
         var fresh = url
         fresh.removeAllCachedResourceValues()
         guard let values = try? fresh.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey]),
               values.isRegularFile == true,
-              let size = values.fileSize, Int64(size) == item.size else { return false }
-        if let listed = item.modified {
+              let size = values.fileSize, Int64(size) == expected else { return false }
+        if let listed {
             guard let now = values.contentModificationDate,
                   abs(now.timeIntervalSince(listed)) <= 2 else { return false }
         }

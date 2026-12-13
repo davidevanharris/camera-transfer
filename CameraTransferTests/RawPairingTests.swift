@@ -98,11 +98,13 @@ final class RawPairingTests: XCTestCase {
         XCTAssertTrue(RawPairing.timesMatch(time(offset: -3), time()))
         XCTAssertFalse(RawPairing.timesMatch(time(), time(offset: 4)))
         XCTAssertTrue(RawPairing.timesMatch(time(), time(offset: 10), tolerance: 10))
-        // Unknown on either side: stem alone decides.
-        XCTAssertTrue(RawPairing.timesMatch(nil, time()))
-        XCTAssertTrue(RawPairing.timesMatch(time(), nil))
-        // Approximate: same calendar day.
+        // Unknown on either side: never a match (safety review finding 6).
+        XCTAssertFalse(RawPairing.timesMatch(nil, time()))
+        XCTAssertFalse(RawPairing.timesMatch(time(), nil))
+        // Approximate: within two minutes, also across a whole-hour time-zone offset; never by day only.
         XCTAssertTrue(RawPairing.timesMatch(time(offset: 3600, approximate: true), time()))
+        XCTAssertTrue(RawPairing.timesMatch(time(offset: 90, approximate: true), time()))
+        XCTAssertFalse(RawPairing.timesMatch(time(offset: 5000, approximate: true), time()))
         XCTAssertFalse(RawPairing.timesMatch(time(day: 6, approximate: true), time()))
     }
 
@@ -139,21 +141,24 @@ final class RawPairingTests: XCTestCase {
         XCTAssertEqual(plan.entries.first?.action, .importNew)
     }
 
-    func testApproximateTimeNeedsSameDay() {
+    func testApproximateTimeNeedsTheSameTimeNotJustTheSameDay() {
         let field = link("P1010001.JPG", time())
+        let close = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 3600 + 40, approximate: true))],
+                                           links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(close.entries.first?.action, .swap(field))
         let sameDay = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 5000, approximate: true))],
                                              links: [field], status: available([field]), options: pairMode())
-        XCTAssertEqual(sameDay.entries.first?.action, .swap(field))
+        XCTAssertEqual(sameDay.entries.first?.action, .importNew, "same day is not the same shot")
         let otherDay = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(day: 9, approximate: true))],
                                               links: [field], status: available([field]), options: pairMode())
         XCTAssertEqual(otherDay.entries.first?.action, .importNew)
     }
 
-    func testUnknownTimeFallsBackToStem() {
-        let field = link("R0000042.JPG", nil)
-        let plan = RawPairingPlanner.plan(raws: [raw("R0000042.DNG", time())],
+    func testUnknownTimeIsLeftAloneNeverSwapped() {
+        let field = link("P1010042.JPG", nil)
+        let plan = RawPairingPlanner.plan(raws: [raw("P1010042.ORF", time())],
                                           links: [field], status: available([field]), options: pairMode())
-        XCTAssertEqual(plan.entries.first?.action, .swap(field))
+        XCTAssertEqual(plan.entries.first?.action.kind, .ambiguous, "a missing time never matches, and is never imported twice")
     }
 
     // MARK: Plan entry kinds
@@ -356,6 +361,8 @@ extension RawPairingTests {
                                      captureTime: nil, camera: .olympus, size: nil)
         let plan = RawPairingPlanner.plan(raws: [candidate], links: [gone, readded], status: [:],
                                           options: RawPairingOptions(mode: .pairInPhotos))
-        XCTAssertEqual(plan.entries.first?.action, .alreadyPaired(readded))
+        // Without capture times it can't be confirmed as the re-added photo: left alone, not imported again.
+        XCTAssertEqual(plan.entries.first?.action.kind, .ambiguous)
+        XCTAssertEqual(plan.actionableCount, 0)
     }
 }

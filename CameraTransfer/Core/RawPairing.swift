@@ -83,16 +83,61 @@ enum RawPairing {
         return calendar
     }()
 
+    /// Approximate times (file dates, camera listings) are read in the phone's time zone and may lag
+    /// the shot by a few seconds while the camera writes a burst; they match within this tolerance,
+    /// also when off by whole hours (another time zone). Never by day only (finding 6).
+    static let approximateTolerance: TimeInterval = 120
+
     /// Do two capture times describe the same shot?
     /// - both precise: within `tolerance` seconds;
-    /// - either approximate: same calendar day;
-    /// - either unknown: yes (the caller has already required an exact stem match).
+    /// - either approximate: within `approximateTolerance`, or that far from a whole-hour offset;
+    /// - either unknown: no. A missing time never matches (finding 6).
     static func timesMatch(_ lhs: CaptureTime?, _ rhs: CaptureTime?, tolerance: TimeInterval = defaultTolerance) -> Bool {
-        guard let lhs, let rhs else { return true }
+        guard let lhs, let rhs else { return false }
         if lhs.isApproximate || rhs.isApproximate {
-            return utcCalendar.isDate(lhs.date, inSameDayAs: rhs.date)
+            return ContentIdentity.timesAgree(Int64(lhs.date.timeIntervalSince1970.rounded()),
+                                              Int64(rhs.date.timeIntervalSince1970.rounded()),
+                                              tolerance: Int64(max(tolerance, approximateTolerance)))
         }
         return abs(lhs.date.timeIntervalSince(rhs.date)) <= tolerance
+    }
+
+    /// Whether a RAW and a tracked photo were taken by the same camera body, as far as known.
+    enum CameraMatch: Equatable { case same, different, unknown }
+
+    static func cameraMatch(raw: RawCandidate, link: PhotoLink) -> CameraMatch {
+        if let lhs = raw.identifiedCamera, let rhs = link.camera, lhs != rhs { return .different }
+        if let lhs = normalizedSerial(raw.serial), let rhs = normalizedSerial(link.cameraSerial), lhs != rhs { return .different }
+        if raw.identifiedCamera != nil && link.camera != nil { return .same }
+        return .unknown
+    }
+
+    static func normalizedSerial(_ text: String?) -> String? {
+        let value = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0"))).uppercased()
+        return value.isEmpty ? nil : value
+    }
+
+    /// How a RAW relates to a tracked photo of the same file stem.
+    enum LinkMatch: Equatable {
+        /// Same camera, capture times known and matching.
+        case same
+        /// Another camera, or another time: another shot.
+        case different
+        /// Could be the same shot but it cannot be confirmed (a time or the camera is unknown).
+        case uncertain(String)
+    }
+
+    static func linkMatch(raw: RawCandidate, link: PhotoLink, tolerance: TimeInterval = defaultTolerance) -> LinkMatch {
+        let camera = cameraMatch(raw: raw, link: link)
+        if camera == .different { return .different }
+        guard raw.captureTime != nil, link.captureTime != nil else {
+            return .uncertain("\(link.originalFilename) has the same name, but a capture time is unknown, so it can't be confirmed as the same shot; left alone")
+        }
+        guard timesMatch(raw.captureTime, link.captureTime, tolerance: tolerance) else { return .different }
+        guard camera == .same else {
+            return .uncertain("\(link.originalFilename) has the same name and time, but the camera can't be confirmed; left alone")
+        }
+        return .same
     }
 }
 
@@ -182,11 +227,24 @@ struct RawCandidate: Identifiable, Hashable, Sendable {
     let filename: String
     let stem: String
     let captureTime: CaptureTime?
+    /// Best guess of the camera (also from the file extension), for the "RAW Originals" folder.
     let camera: CameraModel?
+    /// The camera that took it, when proven (EXIF of the RAW or its sibling, or the camera it was
+    /// listed on). Pairing with a tracked photo requires it (finding 6).
+    let identifiedCamera: CameraModel?
+    /// EXIF body serial number, when the file has one.
+    let serial: String?
     let size: Int64?
 
+    /// `camera` is taken as proven (tests and callers that know the camera).
     init(id: String, source: RawSourceRef, sibling: RawSourceRef?, captureTime: CaptureTime?,
          camera: CameraModel?, size: Int64?) {
+        self.init(id: id, source: source, sibling: sibling, captureTime: captureTime, camera: camera,
+                  identifiedCamera: camera, serial: nil, size: size)
+    }
+
+    init(id: String, source: RawSourceRef, sibling: RawSourceRef?, captureTime: CaptureTime?,
+         camera: CameraModel?, identifiedCamera: CameraModel?, serial: String?, size: Int64?) {
         self.id = id
         self.source = source
         self.sibling = sibling
@@ -194,7 +252,33 @@ struct RawCandidate: Identifiable, Hashable, Sendable {
         self.stem = RawPairing.stem(of: source.filename)
         self.captureTime = captureTime
         self.camera = camera
+        self.identifiedCamera = identifiedCamera
+        self.serial = serial
         self.size = size
+    }
+}
+
+/// The camera body a file says it came from (EXIF make/model and serial number).
+struct CameraBody: Equatable, Sendable {
+    var camera: CameraModel?
+    var serial: String?
+
+    static let unknown = CameraBody(camera: nil, serial: nil)
+
+    /// Pure, for tests: from an ImageIO property dictionary.
+    static func parse(_ properties: [String: Any]) -> CameraBody {
+        let tiff = properties["{TIFF}"] as? [String: Any] ?? [:]
+        let exif = properties["{Exif}"] as? [String: Any] ?? [:]
+        let aux = properties["{ExifAux}"] as? [String: Any] ?? [:]
+        let camera = CameraModel.fromEXIF(make: tiff["Make"] as? String, model: tiff["Model"] as? String)
+        let serial = RawPairing.normalizedSerial((exif["BodySerialNumber"] as? String) ?? (aux["SerialNumber"] as? String))
+        return CameraBody(camera: camera, serial: serial)
+    }
+
+    /// Reads only metadata, never the image.
+    static func read(_ url: URL) -> CameraBody {
+        guard let properties = ImportMetadataReader.properties(of: url) else { return .unknown }
+        return parse(properties)
     }
 }
 
@@ -209,6 +293,7 @@ struct RawScanResult: Sendable {
 enum RawFolderScanner {
     static func scan(root: URL,
                      readTime: (URL) -> CaptureTime? = CaptureTimeReader.read,
+                     readBody: (URL) -> CameraBody = CameraBody.read,
                      isCancelled: () -> Bool = { false },
                      progress: (Int) -> Void = { _ in }) throws -> RawScanResult {
         let fileManager = FileManager.default
@@ -254,11 +339,25 @@ enum RawFolderScanner {
                     return l != r ? l < r : lhs.lastPathComponent < rhs.lastPathComponent
                 }
                 .first
+            // The RAW's own EXIF first; a RAW format ImageIO cannot read yet falls back to its
+            // sibling JPEG from the same shot (same folder and name).
+            var time = readTime(file.url)
+            var body = readBody(file.url)
+            if let sibling, time == nil || time?.isApproximate == true, let siblingTime = readTime(sibling), !siblingTime.isApproximate {
+                time = siblingTime
+            }
+            if let sibling, body.camera == nil {
+                let siblingBody = readBody(sibling)
+                body.camera = siblingBody.camera
+                if body.serial == nil { body.serial = siblingBody.serial }
+            }
             result.raws.append(RawCandidate(id: file.url.standardizedFileURL.path,
                                             source: .file(file.url),
                                             sibling: sibling.map { RawSourceRef.file($0) },
-                                            captureTime: readTime(file.url),
-                                            camera: RawPairing.camera(forRAWFilename: file.url.lastPathComponent),
+                                            captureTime: time,
+                                            camera: body.camera ?? RawPairing.camera(forRAWFilename: file.url.lastPathComponent),
+                                            identifiedCamera: body.camera,
+                                            serial: body.serial,
                                             size: file.size))
         }
         return result
@@ -449,8 +548,21 @@ enum RawPairingPlanner {
         var unmatched: [Int] = []
 
         for (index, raw) in raws.enumerated() {
-            let candidates = (linksByStem[raw.stem] ?? []).filter {
-                RawPairing.timesMatch(raw.captureTime, $0.captureTime, tolerance: options.tolerance)
+            // A tracked photo is the same shot only with the same camera and a known, matching
+            // capture time (finding 6). Same name with a missing time or an unconfirmed camera is
+            // left alone: never replaced, never added a second time.
+            var candidates: [PhotoLink] = []
+            var uncertain: String?
+            for link in linksByStem[raw.stem] ?? [] {
+                switch RawPairing.linkMatch(raw: raw, link: link, tolerance: options.tolerance) {
+                case .same: candidates.append(link)
+                case .different: break
+                case .uncertain(let reason): uncertain = uncertain ?? reason
+                }
+            }
+            if candidates.isEmpty, let uncertain {
+                actions[index] = .unmatchedAmbiguous(uncertain)
+                continue
             }
             switch candidates.count {
             case 0:
@@ -484,8 +596,14 @@ enum RawPairingPlanner {
         for index in unmatched {
             if let groupIndex = groups.firstIndex(where: { group in
                 let first = raws[group[0]]
-                return first.stem == raws[index].stem
-                    && RawPairing.timesMatch(first.captureTime, raws[index].captureTime, tolerance: options.tolerance)
+                let other = raws[index]
+                guard first.stem == other.stem else { return false }
+                if first.captureTime == nil && other.captureTime == nil {
+                    // Copies of one file (same size, same camera when known) in two folders.
+                    return first.size != nil && first.size == other.size && first.identifiedCamera == other.identifiedCamera
+                }
+                return RawPairing.timesMatch(first.captureTime, other.captureTime, tolerance: options.tolerance)
+                    && first.identifiedCamera == other.identifiedCamera
             }) {
                 groups[groupIndex].append(index)
             } else {

@@ -14,11 +14,16 @@ struct CullContentID: Hashable, Codable, Sendable, Comparable, CustomStringConve
         self.rawValue = rawValue
     }
 
-    /// `captureDate` as read by `CullMetadataReader` (millisecond precision is kept).
-    static func file(filename: String, captureDate: Date?, size: Int64) -> CullContentID {
+    /// `captureDate` as read by `CullMetadataReader` (millisecond precision is kept). Without a
+    /// capture date, name and size alone would let a decision made on one card apply to a different
+    /// file on another, so the modification time is part of the key then (finding 17).
+    static func file(filename: String, captureDate: Date?, size: Int64, modified: Date? = nil) -> CullContentID {
         let name = (filename as NSString).lastPathComponent.uppercased()
-        let time = captureDate.map { String(Int64(($0.timeIntervalSince1970 * 1000).rounded())) } ?? "-"
-        return CullContentID(rawValue: "F|\(name)|\(time)|\(size)")
+        if let captureDate {
+            return CullContentID(rawValue: "F|\(name)|\(Int64((captureDate.timeIntervalSince1970 * 1000).rounded()))|\(size)")
+        }
+        let suffix = modified.map { "|m\(Int64($0.timeIntervalSince1970.rounded(.down)))" } ?? ""
+        return CullContentID(rawValue: "F|\(name)|-|\(size)" + suffix)
     }
 
     static func photosAsset(_ localIdentifier: String) -> CullContentID {

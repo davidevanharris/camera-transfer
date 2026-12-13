@@ -52,6 +52,9 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
     var rollbackIdentifiers: [String] = []
     /// Path of the stored RAW relative to Documents ("RAW Originals/<Camera>/<file>").
     var storedRAWPath: String?
+    /// EXIF body serial number of the camera that took it, when the file had one (RAW pairing
+    /// requires the same body when both are known).
+    var cameraSerial: String?
 
     init(id: String = UUID().uuidString,
          localIdentifier: String,
@@ -63,7 +66,8 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
          createdWithReadWrite: Bool,
          rawFilename: String? = nil,
          replacedIdentifiers: [String] = [],
-         storedRAWPath: String? = nil) {
+         storedRAWPath: String? = nil,
+         cameraSerial: String? = nil) {
         self.id = id
         self.localIdentifier = localIdentifier
         self.camera = camera
@@ -76,11 +80,12 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
         self.rawFilename = rawFilename
         self.replacedIdentifiers = replacedIdentifiers
         self.storedRAWPath = storedRAWPath
+        self.cameraSerial = cameraSerial
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, localIdentifier, camera, originalFilename, stem, captureTime, addedAt, state
-        case createdWithReadWrite, rawFilename, replacedIdentifiers, rollbackIdentifiers, storedRAWPath
+        case createdWithReadWrite, rawFilename, replacedIdentifiers, rollbackIdentifiers, storedRAWPath, cameraSerial
     }
 
     /// Tolerant: only `localIdentifier` is required; everything else has a sensible default so that
@@ -105,6 +110,7 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
         replacedIdentifiers = ((try? container.decodeIfPresent([String].self, forKey: .replacedIdentifiers)) ?? nil) ?? []
         storedRAWPath = (try? container.decodeIfPresent(String.self, forKey: .storedRAWPath)) ?? nil
         rollbackIdentifiers = ((try? container.decodeIfPresent([String].self, forKey: .rollbackIdentifiers)) ?? nil) ?? []
+        cameraSerial = (try? container.decodeIfPresent(String.self, forKey: .cameraSerial)) ?? nil
     }
 
     func encode(to encoder: Encoder) throws {
@@ -122,6 +128,7 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
         try container.encode(replacedIdentifiers, forKey: .replacedIdentifiers)
         try container.encode(rollbackIdentifiers, forKey: .rollbackIdentifiers)
         try container.encodeIfPresent(storedRAWPath, forKey: .storedRAWPath)
+        try container.encodeIfPresent(cameraSerial, forKey: .cameraSerial)
     }
 }
 
