@@ -133,9 +133,7 @@ final class FakeCullSource: CullSource, @unchecked Sendable {
     }
 
     func image(for item: CullItem, maxPixelSize: Int, purpose: CullImagePurpose) async throws -> CullLoadedImage {
-        lock.lock()
-        imageRequests += 1
-        lock.unlock()
+        lock.withLock { imageRequests += 1 }
         if failing.contains(item.name) { throw CullImageError.notOnDevice(item.name) }
         return CullLoadedImage(image: CullTestSupport.cgImage())
     }
