@@ -332,6 +332,9 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         var units: [[String]]
         var unitNames: [String]
         var startedAt: Date
+        /// The card's volume identity when the session started (volume UUID, else a fingerprint; nil
+        /// when the source cannot tell). Delete-from-card requires the same card (finding 4).
+        var sourceVolume: String? = nil
     }
 
     struct Event: Codable, Equatable, Sendable {
@@ -347,6 +350,9 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     var stagedRecords: [String: StagedUnitRecord] = [:]
     /// Done units whose copy matched a second read of the card by SHA-256 before it went to Photos.
     var checksumVerifiedUnitIDs: Set<String> = []
+    /// What the card listing said about each file of a done unit when it was copied (size, dates,
+    /// checksum), by file id. Delete-from-card compares the card's current file with it (finding 4).
+    var doneFileRecords: [String: StagedFileRecord] = [:]
 
     var unitIDs: [String] { header.units.map { $0.joined(separator: "+") } }
 
@@ -356,7 +362,10 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         switch event.status {
         case .staged(let record): stagedRecords[event.unitID] = record
         case .done:
-            if stagedRecords[event.unitID]?.isVerified == true { checksumVerifiedUnitIDs.insert(event.unitID) }
+            if let staged = stagedRecords[event.unitID] {
+                if staged.isVerified { checksumVerifiedUnitIDs.insert(event.unitID) }
+                for file in staged.files { doneFileRecords[file.id] = file }
+            }
             stagedRecords[event.unitID] = nil
         case .alreadyImported: stagedRecords[event.unitID] = nil
         case .pending, .skippedForSpace, .failed, .delivering: break
@@ -385,6 +394,31 @@ struct ImportSessionState: Codable, Equatable, Sendable {
 
     var isComplete: Bool { remaining(includingFailed: false).isEmpty }
 
+    /// Whether the session's record may be forgotten: nothing left to do and no copy kept in the
+    /// staging folder (a unit Photos rejected keeps its only copy there; finding 2).
+    var canBeForgotten: Bool { isComplete && stagedRecords.isEmpty }
+
+    /// Staged units that still go to Photos on Resume (not the failed ones, which wait for Try Again).
+    var stagedAwaitingIDs: [String] {
+        let remainingIDs = Set(remaining(includingFailed: false))
+        return unitIDs.filter { stagedRecords[$0] != nil && remainingIDs.contains($0) }
+    }
+
+    /// Units that failed (for example Photos rejected them) but whose copy is kept in staging.
+    var stagedFailedIDs: [String] {
+        unitIDs.filter { id in
+            guard stagedRecords[id] != nil else { return false }
+            if case .failed = status(of: id) { return true }
+            if case .skippedForSpace = status(of: id) { return true }
+            return false
+        }
+    }
+
+    /// Files whose only copy on this device is in the app's staging folder (not in Photos yet).
+    var filesOnlyInStaging: Int {
+        stagedPendingIDs.reduce(0) { $0 + (stagedRecords[$1]?.files.count ?? 0) }
+    }
+
     /// File ids whose import was verified in this session (eligible for deletion from the card):
     /// confirmed by the destination (a Photos asset identifier for Photos) and, when the session was
     /// started with "Delete from the card", checksum-verified against a second read of the card.
@@ -401,19 +435,36 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     }
 }
 
-/// Persists a session: header written atomically once, then one appended line per unit.
+/// Persists import sessions: one folder per session (`<directory>/<session id>/`), its header written
+/// atomically once, then one appended line per unit. Several unfinished sessions can coexist: starting
+/// a new one never touches another's record (finding 3).
 final class ImportJournal: @unchecked Sendable {
+    /// Holds one sub-folder per session.
     let directory: URL
+    /// The old single-session folder (header.json and events.jsonl directly inside); moved into
+    /// `directory` the first time sessions are read.
+    let legacyDirectory: URL?
     private let lock = NSLock()
+    /// The session `record(_:)` writes to when no session id is given (the last one begun here).
+    private var lastBegunID: String?
 
-    static let shared = ImportJournal(directory: ImportPaths.root.appendingPathComponent("Session", isDirectory: true))
+    static let shared = ImportJournal(directory: ImportPaths.root.appendingPathComponent("Sessions", isDirectory: true),
+                                      legacyDirectory: ImportPaths.root.appendingPathComponent("Session", isDirectory: true))
 
-    init(directory: URL) {
+    init(directory: URL, legacyDirectory: URL? = nil) {
         self.directory = directory
+        self.legacyDirectory = legacyDirectory
     }
 
-    private var headerURL: URL { directory.appendingPathComponent("header.json") }
-    private var eventsURL: URL { directory.appendingPathComponent("events.jsonl") }
+    private func sessionDirectory(_ sessionID: String) -> URL {
+        directory.appendingPathComponent(ImportJournal.folderName(sessionID), isDirectory: true)
+    }
+
+    /// Session ids are UUIDs; anything else is made safe for a folder name.
+    static func folderName(_ sessionID: String) -> String {
+        let cleaned = sessionID.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" ? $0 : "_" }
+        return cleaned.isEmpty ? "session" : String(cleaned)
+    }
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -427,32 +478,96 @@ final class ImportJournal: @unchecked Sendable {
         return decoder
     }()
 
+    /// Starts a session's record. Other sessions are left alone.
     func begin(_ header: ImportSessionState.Header) throws {
         lock.lock()
         defer { lock.unlock() }
+        migrateLegacyLocked()
         let fileManager = FileManager.default
-        try? fileManager.removeItem(at: directory)
-        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        try ImportJournal.encoder.encode(header).write(to: headerURL, options: .atomic)
+        let folder = sessionDirectory(header.sessionID)
+        try? fileManager.removeItem(at: folder)
+        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try ImportJournal.encoder.encode(header).write(to: folder.appendingPathComponent("header.json"), options: .atomic)
+        lastBegunID = header.sessionID
     }
 
-    func record(_ event: ImportSessionState.Event) throws {
+    /// Appends one unit's new status to `sessionID`'s record (nil: the session last begun here, else
+    /// the newest one on disk).
+    func record(_ event: ImportSessionState.Event, sessionID: String? = nil) throws {
         lock.lock()
         defer { lock.unlock() }
+        guard let id = sessionID ?? lastBegunID ?? newestIDLocked() else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        let folder = sessionDirectory(id)
+        guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("header.json").path) else {
+            // Never recreate a session that was discarded.
+            throw CocoaError(.fileNoSuchFile)
+        }
         var data = try ImportJournal.encoder.encode(event)
         data.append(0x0A)
-        try JSONLines.append(data, to: eventsURL)
+        try JSONLines.append(data, to: folder.appendingPathComponent("events.jsonl"))
     }
 
+    /// The newest session (by start time), finished or not.
     func load() -> ImportSessionState? {
+        loadAll().first
+    }
+
+    func load(sessionID: String) -> ImportSessionState? {
         lock.lock()
         defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: headerURL),
+        migrateLegacyLocked()
+        return loadLocked(folder: sessionDirectory(sessionID))
+    }
+
+    /// Every recorded session, newest first.
+    func loadAll() -> [ImportSessionState] {
+        lock.lock()
+        defer { lock.unlock() }
+        migrateLegacyLocked()
+        return allLocked()
+    }
+
+    /// Ids of every recorded session (their staging folders must be kept).
+    func sessionIDs() -> Set<String> {
+        Set(loadAll().map(\.header.sessionID))
+    }
+
+    /// Forgets one session.
+    func clear(sessionID: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        try? FileManager.default.removeItem(at: sessionDirectory(sessionID))
+        if lastBegunID == sessionID { lastBegunID = nil }
+    }
+
+    /// Forgets every session.
+    func clear() {
+        lock.lock()
+        defer { lock.unlock() }
+        try? FileManager.default.removeItem(at: directory)
+        if let legacyDirectory { try? FileManager.default.removeItem(at: legacyDirectory) }
+        lastBegunID = nil
+    }
+
+    private func allLocked() -> [ImportSessionState] {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        return folders.compactMap { loadLocked(folder: $0) }
+            .sorted { $0.header.startedAt > $1.header.startedAt }
+    }
+
+    private func newestIDLocked() -> String? {
+        allLocked().first?.header.sessionID
+    }
+
+    private func loadLocked(folder: URL) -> ImportSessionState? {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent("header.json")),
               let header = try? ImportJournal.decoder.decode(ImportSessionState.Header.self, from: data) else {
             return nil
         }
         var state = ImportSessionState(header: header)
-        for line in JSONLines.read(eventsURL) {
+        for line in JSONLines.read(folder.appendingPathComponent("events.jsonl")) {
             if let event = try? ImportJournal.decoder.decode(ImportSessionState.Event.self, from: line) {
                 state.apply(event)
             }
@@ -460,10 +575,19 @@ final class ImportJournal: @unchecked Sendable {
         return state
     }
 
-    func clear() {
-        lock.lock()
-        defer { lock.unlock() }
-        try? FileManager.default.removeItem(at: directory)
+    /// Moves the old single-session record into its own folder (never drops it).
+    private func migrateLegacyLocked() {
+        guard let legacyDirectory else { return }
+        let fileManager = FileManager.default
+        let headerURL = legacyDirectory.appendingPathComponent("header.json")
+        guard let data = try? Data(contentsOf: headerURL),
+              let header = try? ImportJournal.decoder.decode(ImportSessionState.Header.self, from: data) else {
+            return
+        }
+        let target = sessionDirectory(header.sessionID)
+        guard !fileManager.fileExists(atPath: target.path) else { return }
+        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? fileManager.moveItem(at: legacyDirectory, to: target)
     }
 }
 

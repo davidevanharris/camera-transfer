@@ -103,7 +103,12 @@ final class CullEngineImporter: CullUnitImporting {
     }
 
     func begin(units: [ImportUnit]) throws {
-        state = try engine.begin(units: units, options: CullEngineImporter.options())
+        // Culling keeps one session at a time, as before: its imports never delete from the card, so
+        // the card still holds anything an earlier culling import left staged.
+        engine.journal.clear()
+        let started = try engine.begin(units: units, options: CullEngineImporter.options())
+        engine.removeUnreferencedStaging(except: started.header.sessionID)
+        state = started
     }
 
     func importUnit(_ unit: ImportUnit, isCancelled: @escaping () -> Bool,

@@ -1,0 +1,224 @@
+import Foundation
+
+// Safety rules the importer applies before it claims something or destroys anything. Pure where
+// possible so each rule has a regression test (findings refer to the safety review).
+
+// MARK: - Off the card (finding 1)
+
+enum ImportCardStage {
+    /// Units of `unitIDs` that are not off the card: neither copied into staging (kept there even
+    /// when Photos rejected them), nor in their destination, nor already imported. A unit that failed
+    /// to copy (read error, two reads that disagree, size mismatch), was skipped for space or was
+    /// never reached is still only on the card.
+    static func notCopied(_ unitIDs: [String], state: ImportSessionState) -> Int {
+        unitIDs.filter { !isOffTheCard($0, state: state) }.count
+    }
+
+    static func isOffTheCard(_ unitID: String, state: ImportSessionState) -> Bool {
+        if state.stagedRecords[unitID] != nil { return true }
+        switch state.status(of: unitID) {
+        case .done, .alreadyImported, .staged, .delivering: return true
+        case .pending, .failed, .skippedForSpace: return false
+        }
+    }
+
+    /// What the running import says once card reading has ended.
+    static func message(notCopied: Int, keepForDelete: Bool) -> String {
+        if notCopied > 0 {
+            let items = notCopied == 1 ? "1 item" : "\(notCopied) items"
+            return "\(items) could not be copied off the card. Keep the card and don\u{2019}t format it; the summary lists what is missing."
+        }
+        return keepForDelete
+            ? "All files are copied off the card. Adding to Photos continues\u{2026} Keep the card connected to delete the imported files from it afterwards."
+            : "All files are copied off the card: you can remove it. Adding to Photos continues\u{2026}"
+    }
+}
+
+// MARK: - Unfinished sessions (findings 2 and 3)
+
+enum ImportSessionWording {
+    /// The banner for an unfinished import of another card (or one whose card is not needed).
+    static func interruptedMessage(_ state: ImportSessionState) -> String {
+        let remaining = state.remaining(includingFailed: false).count
+        let awaiting = state.stagedAwaitingIDs.count
+        let kept = state.stagedFailedIDs.count
+        var parts: [String] = []
+        if awaiting > 0 {
+            parts.append("\(awaiting) of its items are already copied to this device and go to Photos without the card: tap Resume.")
+        }
+        let needCard = remaining - awaiting
+        if needCard > 0 {
+            parts.append("\(needCard) still need \(state.header.sourceName): connect it and tap Resume.")
+        }
+        if kept > 0 {
+            parts.append("\(kept) that Photos did not take are kept in this app until you try again or save them to Files.")
+        }
+        let head = "The import from \(state.header.sourceName) is unfinished."
+        return ([head] + parts).joined(separator: " ")
+    }
+
+    /// The confirmation before discarding an unfinished import: says how many photos exist only
+    /// in the app's staging folder.
+    static func discardMessage(_ state: ImportSessionState) -> String {
+        let remaining = state.remaining(includingFailed: false).count
+        let onlyHere = state.filesOnlyInStaging
+        var text = "Resume won't be offered for these \(remaining) items any more. Items not copied yet stay on \(state.header.sourceName). Photos already imported stay in Photos."
+        if onlyHere > 0 {
+            let files = onlyHere == 1 ? "1 file exists" : "\(onlyHere) files exist"
+            text += " \(files) only in this app (copied off the card, not in Photos) and will be deleted from this device. If the card was erased, they are gone for good."
+        }
+        return text
+    }
+
+    static func discardButtonTitle(_ state: ImportSessionState) -> String {
+        let onlyHere = state.filesOnlyInStaging
+        return onlyHere > 0 ? "Delete \(onlyHere) Copies and Discard" : "Discard Unfinished Import"
+    }
+}
+
+/// Staging folders no journal refers to (left by older versions, which cleared the journal while
+/// a copy Photos had rejected was still kept) are never deleted: their files are moved to the
+/// app's folder in Files, so nothing is lost silently.
+enum ImportStagingJanitor {
+    static let recoveredFolderName = "Recovered imports"
+
+    /// Moves the files of unreferenced staging folders into `documents/Recovered imports/<folder>/`
+    /// and removes the folders that held no complete file. Partial copies (".x.part", ".verify-x")
+    /// are not photos and are discarded. Returns how many files were recovered.
+    @discardableResult
+    static func recoverOrphans(stagingRoot: URL, referencedSessionIDs: Set<String>, documents: URL) -> Int {
+        let fileManager = FileManager.default
+        let referenced = Set(referencedSessionIDs.map(ImportJournal.folderName))
+        let folders = (try? fileManager.contentsOfDirectory(at: stagingRoot, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        var recovered = 0
+        for folder in folders where !referenced.contains(folder.lastPathComponent) {
+            guard (try? folder.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { continue }
+            let files = completeFiles(in: folder)
+            if files.isEmpty {
+                try? fileManager.removeItem(at: folder)
+                continue
+            }
+            let target = documents
+                .appendingPathComponent(recoveredFolderName, isDirectory: true)
+                .appendingPathComponent(folder.lastPathComponent, isDirectory: true)
+            var moved = 0
+            for file in files {
+                do {
+                    try fileManager.createDirectory(at: target, withIntermediateDirectories: true)
+                    try fileManager.moveItem(at: file, to: uniqueURL(for: file.lastPathComponent, in: target))
+                    moved += 1
+                } catch {
+                    continue
+                }
+            }
+            recovered += moved
+            // The folder goes only once every complete file left it.
+            if completeFiles(in: folder).isEmpty { try? fileManager.removeItem(at: folder) }
+        }
+        return recovered
+    }
+
+    static func completeFiles(in folder: URL) -> [URL] {
+        let enumerator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
+        var result: [URL] = []
+        while let url = enumerator?.nextObject() as? URL {
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+            let name = url.lastPathComponent
+            if name.hasPrefix(".") && (name.hasSuffix(".part") || name.hasPrefix(".verify-")) { continue }
+            result.append(url)
+        }
+        return result.sorted { $0.path < $1.path }
+    }
+
+    /// `name` in `folder`, or `stem-2.ext`, `stem-3.ext`, ... when taken (never overwrites).
+    static func uniqueURL(for name: String, in folder: URL) -> URL {
+        let fileManager = FileManager.default
+        var candidate = folder.appendingPathComponent(name)
+        let stem = (name as NSString).deletingPathExtension
+        let ext = (name as NSString).pathExtension
+        var counter = 2
+        while fileManager.fileExists(atPath: candidate.path) {
+            candidate = folder.appendingPathComponent(ext.isEmpty ? "\(stem)-\(counter)" : "\(stem)-\(counter).\(ext)")
+            counter += 1
+        }
+        return candidate
+    }
+}
+
+// MARK: - Identity before deleting from the card (finding 4)
+
+enum ImportDeleteIdentity {
+    enum CardMatch: Equatable { case same, different, unknown }
+
+    static let notSameFileReason = "Not deleted: could not confirm it is the same file that was imported."
+    static let differentCardReason = "Not deleted: this does not look like the card the files were imported from."
+
+    /// Whether the card now connected is the one the session imported from. Unknown when the
+    /// session did not record one (older sessions, cameras over USB); the per-file checks still apply.
+    static func sameCard(recorded: String?, current: String?) -> CardMatch {
+        guard let recorded, !recorded.isEmpty else { return .unknown }
+        guard let current, !current.isEmpty else { return .different }
+        return recorded == current ? .same : .different
+    }
+
+    /// Whether the card's current file still looks like the one copied: same name, same size, and
+    /// the same modification or capture time where both are known. With no date to compare, only a
+    /// stored checksum (checked by reading the file again) can confirm it.
+    static func metadataMatches(record: StagedFileRecord, current: ImportItem) -> Bool {
+        guard record.filename.uppercased() == current.filename.uppercased(),
+              record.size > 0, record.size == current.size else { return false }
+        var dateConfirmed = false
+        if let then = record.modified, let now = current.modified {
+            let lhs = Int64(then.timeIntervalSince1970.rounded(.down))
+            let rhs = Int64(now.timeIntervalSince1970.rounded(.down))
+            // FAT times have 2-second steps; a time-zone change shifts them by whole hours, which only
+            // a checksum may then confirm.
+            let agrees = record.sha256 != nil ? ContentIdentity.timesAgree(lhs, rhs, tolerance: 2) : abs(lhs - rhs) <= 2
+            guard agrees else { return false }
+            dateConfirmed = true
+        }
+        if let then = record.captureDate, let now = current.captureDate {
+            guard abs(then.timeIntervalSince(now)) < 1.5 else { return false }
+            dateConfirmed = true
+        }
+        return dateConfirmed || record.sha256 != nil
+    }
+
+    /// The files of a session that may be offered for deletion: verified in the session, and the
+    /// card's current file still matches what was copied (a swapped or reused card offers nothing).
+    static func deletable(_ items: [ImportItem], state: ImportSessionState, currentVolume: String?) -> [ImportItem] {
+        if sameCard(recorded: state.header.sourceVolume, current: currentVolume) == .different { return [] }
+        let eligible = ImportDeletePolicy.eligible(items, verifiedIDs: state.verifiedFileIDs,
+                                                   destination: state.header.options.destination)
+        return eligible.filter { item in
+            guard let record = state.doneFileRecords[item.id] else { return false }
+            return metadataMatches(record: record, current: item)
+        }
+    }
+
+    /// A folder source's file right before it is removed: same size and modification time as listed.
+    static func fileStillMatches(_ url: URL, item: ImportItem) -> Bool {
+        var fresh = url
+        fresh.removeAllCachedResourceValues()
+        guard let values = try? fresh.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey]),
+              values.isRegularFile == true,
+              let size = values.fileSize, Int64(size) == item.size else { return false }
+        if let listed = item.modified {
+            guard let now = values.contentModificationDate,
+                  abs(now.timeIntervalSince(listed)) <= 2 else { return false }
+        }
+        return true
+    }
+}
+
+/// The identity of the card a folder source reads (`CardIdentity`: the volume UUID when there is one,
+/// else a fingerprint), read fresh each time so a swapped card is noticed.
+enum CardVolumeIdentity {
+    static func current(of root: URL) -> String? {
+        var fresh = root
+        fresh.removeAllCachedResourceValues()
+        guard (try? fresh.resourceValues(forKeys: [.volumeNameKey]))?.volumeName != nil else { return nil }
+        let identity = CardIdentity(CardVolumeReader.read(fresh))
+        return identity.kind.rawValue + ":" + identity.key
+    }
+}

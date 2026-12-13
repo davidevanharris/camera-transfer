@@ -27,12 +27,15 @@ struct ImportTabView: View {
     var body: some View {
         Group {
             VStack(spacing: 0) {
-                if let resume = model.pendingResume, !model.isImporting, resume.header.sourceID != model.currentSourceID {
-                    Banner(kind: .warning, title: "Import interrupted",
-                           message: "The import from \(resume.header.sourceName) stopped with \(resume.remaining(includingFailed: false).count) items to go. Connect it and tap Resume; items already imported are skipped.",
-                           actionTitle: "Resume", action: { model.resume() })
-                        .padding(.horizontal, Spacing.screen)
-                        .padding(.bottom, Spacing.s)
+                if !model.isImporting {
+                    // Every unfinished import of another card is listed; none is ever replaced.
+                    ForEach(model.otherUnfinishedSessions, id: \.header.sessionID) { resume in
+                        Banner(kind: .warning, title: "Import unfinished",
+                               message: ImportSessionWording.interruptedMessage(resume),
+                               actionTitle: "Resume", action: { model.resume(resume) })
+                            .padding(.horizontal, Spacing.screen)
+                            .padding(.bottom, Spacing.s)
+                    }
                 }
                 if let message = model.message {
                     Banner(kind: .info, message: message, onDismiss: { model.message = nil })
