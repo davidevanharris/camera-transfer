@@ -2,7 +2,7 @@ import SwiftUI
 import Observation
 
 enum AppTab: Hashable {
-    case cameras, importer, library, settings
+    case cameras, importer, library, cull, settings
 }
 
 /// Owns every camera's view model for the lifetime of the app, so leaving a camera's screen never

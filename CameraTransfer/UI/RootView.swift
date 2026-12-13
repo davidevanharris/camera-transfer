@@ -27,6 +27,7 @@ struct RootView: View {
 
             CullRootView()
                 .tabItem { Label("Cull", systemImage: "camera.aperture") }
+                .tag(AppTab.cull)
 
             NavigationStack {
                 SettingsView(ftpController: app.ftpController, importer: app.importer)
