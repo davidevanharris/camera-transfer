@@ -88,6 +88,8 @@ struct LibraryView: View {
     /// RAW catch-up screen state and the cameras it can read RAWs from.
     var rawPairing: RawPairingViewModel
     var cameras: [CameraBrowserViewModel]
+    /// For Import History.
+    var importer: ImporterModel? = nil
     var openSettings: (() -> Void)? = nil
 
     @State private var previewURL: URL?
@@ -108,7 +110,7 @@ struct LibraryView: View {
                 if model.files.isEmpty {
                     EmptyStateView(symbol: "photo.on.rectangle.angled",
                                    title: model.isLoading ? "Loading…" : "No photos from the \(model.camera.shortName) yet",
-                                   message: model.isLoading ? nil : "Photos you download from this camera, or import into the app's folder, appear here.")
+                                   message: model.isLoading ? nil : "Photos you keep in this app instead of Photos appear here: Wi-Fi downloads, copies you choose to keep, and photos the camera sends.")
                 } else {
                     LazyVGrid(columns: PhotoGridDensity.columns(level: density), spacing: PhotoGridDensity.spacing) {
                         ForEach(model.files) { file in
@@ -148,13 +150,28 @@ struct LibraryView: View {
                     .padding(.horizontal, -Spacing.screen)
                     .photoGridPinch(level: $density)
                 }
-                rawCatchUpRow
-                    .padding(.top, Spacing.l)
+                VStack(spacing: Spacing.s) {
+                    if let importer {
+                        NavigationLink {
+                            ImportHistoryView(model: importer)
+                        } label: {
+                            NavigationRowLabel(title: "Import History",
+                                               subtitle: importer.history.first.map { "Last: \($0.headline)" } ?? "Every import, with what went where",
+                                               symbol: "clock.arrow.circlepath")
+                                .padding(.horizontal, Spacing.l)
+                                .padding(.vertical, Spacing.s)
+                                .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    rawCatchUpRow
+                }
+                .padding(.top, Spacing.l)
             }
             .padding(.horizontal, Spacing.screen)
             .padding(.bottom, Spacing.xxl)
         }
-        .navigationTitle("Library")
+        .navigationTitle(AppTab.onDevice.title)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(model.isSelecting ? "Done" : "Select") {
@@ -165,7 +182,7 @@ struct LibraryView: View {
                 .disabled(model.files.isEmpty)
             }
             if let openSettings, !model.isSelecting {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(action: openSettings) {
                         Label("Settings", systemImage: "gearshape")
                     }
@@ -193,7 +210,7 @@ struct LibraryView: View {
                 pendingDelete = []
             }
         } message: {
-            Text("The files are removed from this device. Copies on the camera and in Photos are not affected.")
+            Text("They are deleted from this app. Copies on the camera and in Photos stay.")
         }
     }
 
@@ -232,17 +249,21 @@ struct LibraryView: View {
     }
 
     private var summary: some View {
-        Text("\(model.files.count) files · \(ByteCountFormatter.string(fromByteCount: model.cameraBytes, countStyle: .file)) · \(ByteCountFormatter.string(fromByteCount: model.snapshot.totalBytes, countStyle: .file)) on this device in all")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .monospacedDigit()
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text("Kept in this app, not in Photos")
+                .font(.subheadline.weight(.semibold))
+            Text("\(model.files.count) files from the \(model.camera.shortName) \u{00B7} \(ByteCountFormatter.string(fromByteCount: model.cameraBytes, countStyle: .file)) \u{00B7} \(ByteCountFormatter.string(fromByteCount: model.snapshot.totalBytes, countStyle: .file)) in all")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
     }
 
     private var rawCatchUpRow: some View {
         NavigationLink {
             RawPairingView(model: rawPairing, cameras: cameras)
         } label: {
-            NavigationRowLabel(title: "RAW catch-up",
+            NavigationRowLabel(title: "RAW Catch-Up",
                                subtitle: rawPairing.pendingDeletionCount > 0
                                    ? "\(rawPairing.pendingDeletionCount) replaced JPEGs to remove"
                                    : "Pair RAW files with JPEGs already in Photos",

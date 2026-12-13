@@ -43,9 +43,9 @@ jobs:
         run: |
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
-          ALL="cameras ricoh om3 dji sony manual-join auto-transfer import import-scan import-options import-empty library raw-pairing cull settings privacy diagnostics"
-          KEY="cameras ricoh om3 sony import-scan import-options library settings"
-          WIDE="cameras ricoh import-scan library"
+          ALL="cameras ricoh om3 dji sony manual-join auto-transfer import import-scan import-options import-empty library raw-pairing cull cull-bursts cull-review cull-best settings privacy diagnostics"
+          KEY="cameras ricoh sony import-scan import-options library cull cull-bursts cull-review cull-best settings"
+          WIDE="cameras ricoh import-scan library cull-bursts cull-review cull-best"
           w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           echo "::group::Device types and runtimes"; xcrun simctl list devicetypes; xcrun simctl list runtimes; echo "::endgroup::"
           RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")
@@ -63,12 +63,19 @@ jobs:
           mkdir -p out
           shoot() {  # device label, udid, width, mode, screens, extra args
             local DEV=$1 UDID=$2 WIDTH=$3 MODE=$4 SCREENS=$5 EXTRA=$6
+            # Never capture the Home Screen: skip a device whose install did not succeed.
+            if ! xcrun simctl get_app_container "$UDID" "$BUNDLE" > /dev/null 2>&1; then
+              echo "::warning::$DEV: app not installed, no captures"; return
+            fi
             w 60 xcrun simctl ui "$UDID" appearance $([ "$MODE" = dark ] && echo dark || echo light)
             for S in $SCREENS; do
               F="out/$DEV-$MODE-$S.png"
               xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
-              w 60 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" $EXTRA > /dev/null || echo "launch $DEV $S failed"
-              sleep 7
+              if ! w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" $EXTRA > /dev/null; then
+                echo "launch $DEV $S failed, retrying"; sleep 5
+                w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" $EXTRA > /dev/null || { echo "launch $DEV $S failed"; continue; }
+              fi
+              case "$S" in cull-*) sleep 14 ;; *) sleep 7 ;; esac
               w 60 xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 || echo "screenshot $DEV $S failed"
               [ -f "$F" ] && sips --resampleWidth $WIDTH "$F" > /dev/null
               echo "$(date +%T) $DEV $MODE $S"
@@ -77,8 +84,14 @@ jobs:
           prepare() {
             local UDID=$1
             xcrun simctl boot "$UDID" 2>/dev/null
-            w 600 xcrun simctl bootstatus "$UDID" -b > /dev/null || echo "bootstatus failed"
-            w 120 xcrun simctl install "$UDID" "$APP" || echo "install failed"
+            w 900 xcrun simctl bootstatus "$UDID" -b > /dev/null || echo "bootstatus failed"
+            sleep 20
+            for TRY in 1 2 3; do
+              w 400 xcrun simctl install "$UDID" "$APP" && xcrun simctl get_app_container "$UDID" "$BUNDLE" > /dev/null 2>&1 && break
+              echo "install attempt $TRY failed; rebooting the simulator"
+              w 120 xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID" 2>/dev/null
+              w 900 xcrun simctl bootstatus "$UDID" -b > /dev/null; sleep 20
+            done
             for SERVICE in photos photos-add camera; do
               w 30 xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" > /dev/null 2>&1
             done
@@ -97,10 +110,10 @@ jobs:
           if [ -n "$STD" ]; then prepare $STD; shoot phone $STD 600 light "$ALL"; shoot phone $STD 600 dark "$ALL"; finish $STD; fi
           if [ -n "$MAX" ]; then prepare $MAX; shoot max $MAX 600 light "$KEY"; shoot max $MAX 600 dark "$KEY"
             shoot max $MAX 900 land "$WIDE" "-SampleLandscape YES"; finish $MAX; fi
-          if [ -n "$SMALL" ]; then prepare $SMALL; shoot small $SMALL 600 light "$KEY"; finish $SMALL; fi
+          if [ -n "$SMALL" ]; then prepare $SMALL; shoot small $SMALL 600 light "$KEY"; shoot small $SMALL 600 dark "$WIDE"; finish $SMALL; fi
           if [ -n "$FOLD" ]; then prepare $FOLD; shoot fold $FOLD 700 light "$KEY"; shoot fold $FOLD 700 dark "$WIDE"
             shoot fold $FOLD 900 land "$WIDE" "-SampleLandscape YES"; finish $FOLD; fi
-          if [ -n "$PAD" ]; then prepare $PAD; shoot pad $PAD 800 light "$ALL"; shoot pad $PAD 800 dark "$WIDE settings"
+          if [ -n "$PAD" ]; then prepare $PAD; shoot pad $PAD 800 light "$KEY import privacy"; shoot pad $PAD 800 dark "$WIDE settings"
             shoot pad $PAD 1000 land "$WIDE" "-SampleLandscape YES"; finish $PAD; fi
           ls out | wc -l
       - name: Crash reports (app only)

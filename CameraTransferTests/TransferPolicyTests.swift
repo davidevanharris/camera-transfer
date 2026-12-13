@@ -18,7 +18,7 @@ final class TransferPolicyTests: XCTestCase {
         XCTAssertEqual(AutoTransferMode.batterySaver.threshold, 90)
         XCTAssertEqual(AutoTransferMode.gonnaChargeSoon.threshold, 25)
         XCTAssertEqual(AutoTransferMode.standard.rawValue, "default")
-        XCTAssertEqual(AutoTransferMode.gonnaChargeSoon.displayName, "Gonna charge soon")
+        XCTAssertEqual(AutoTransferMode.gonnaChargeSoon.displayName, "On, Above 25% Battery")
     }
 
     func testManualAlwaysDenies() {

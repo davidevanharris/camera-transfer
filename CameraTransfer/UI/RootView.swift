@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// Tabs: Cameras, Import, Library, Cull. Settings opens as a sheet from the Cameras and Library
-/// toolbars (it is rarely needed, so it does not take a tab). On iPad (iOS 18 and later) the tab bar
-/// can become a sidebar. The selected tab is kept per scene across backgrounding and relaunch.
+/// Three tabs: Import (cards, cables and cameras in one list), Cull, and On iPhone / On iPad (what is
+/// kept in this app but not in Photos, import history, RAW catch-up). Settings opens as a sheet from a
+/// gear on each tab's root screen. On iPad (iOS 18 and later) the tab bar can become a sidebar. The
+/// selected tab is kept per scene across backgrounding and relaunch.
 @MainActor
 struct RootView: View {
     @State private var app: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
-    @SceneStorage("selectedTab") private var storedTab = AppTab.cameras.rawValue
+    @SceneStorage("selectedTab") private var storedTab = AppTab.importer.rawValue
     @State private var restoredTab = false
 
     init(app: AppModel? = nil) {
@@ -34,8 +35,12 @@ struct RootView: View {
                 guard !SampleMode.isActive else { return }
                 switch phase {
                 case .active:
+                    // Coming back never moves you to another tab: the stored tab wins.
+                    let stored = AppTab.restored(from: storedTab)
+                    if app.selectedTab != stored { app.selectedTab = stored }
                     app.appBecameActive()
                 case .background:
+                    storedTab = app.selectedTab.rawValue
                     app.appEnteredBackground()
                 default:
                     break
@@ -51,58 +56,49 @@ struct RootView: View {
     private var tabs: some View {
         if #available(iOS 18.0, *) {
             TabView(selection: $app.selectedTab) {
-                Tab(AppTab.cameras.title, systemImage: AppTab.cameras.symbol, value: AppTab.cameras) {
-                    camerasTab
-                }
                 Tab(AppTab.importer.title, systemImage: AppTab.importer.symbol, value: AppTab.importer) {
                     importTab
                 }
-                Tab(AppTab.library.title, systemImage: AppTab.library.symbol, value: AppTab.library) {
-                    libraryTab
-                }
                 Tab(AppTab.cull.title, systemImage: AppTab.cull.symbol, value: AppTab.cull) {
                     cullTab
+                }
+                Tab(AppTab.onDevice.title, systemImage: AppTab.onDevice.symbol, value: AppTab.onDevice) {
+                    onDeviceTab
                 }
             }
             .tabViewStyle(.sidebarAdaptable)
         } else {
             TabView(selection: $app.selectedTab) {
-                camerasTab
-                    .tabItem { Label(AppTab.cameras.title, systemImage: AppTab.cameras.symbol) }
-                    .tag(AppTab.cameras)
                 importTab
                     .tabItem { Label(AppTab.importer.title, systemImage: AppTab.importer.symbol) }
                     .tag(AppTab.importer)
-                libraryTab
-                    .tabItem { Label(AppTab.library.title, systemImage: AppTab.library.symbol) }
-                    .tag(AppTab.library)
                 cullTab
                     .tabItem { Label(AppTab.cull.title, systemImage: AppTab.cull.symbol) }
                     .tag(AppTab.cull)
+                onDeviceTab
+                    .tabItem { Label(AppTab.onDevice.title, systemImage: AppTab.onDevice.symbol) }
+                    .tag(AppTab.onDevice)
             }
         }
     }
 
-    private var camerasTab: some View {
-        CamerasView(app: app)
-    }
-
     private var importTab: some View {
-        ImportTabView(model: app.importer, openSettings: { app.showSettings = true })
+        ImportHomeView(app: app)
     }
 
-    private var libraryTab: some View {
+    private var onDeviceTab: some View {
         NavigationStack {
             LibraryView(model: app.libraryModel,
                         refreshToken: app.ftpController.lastReceivedAt,
                         rawPairing: app.rawPairingModel,
                         cameras: app.orderedBrowsers,
+                        importer: app.importer,
                         openSettings: { app.showSettings = true })
         }
     }
 
     private var cullTab: some View {
-        CullRootView()
+        CullRootView(importer: app.importer, openSettings: { app.showSettings = true }, session: app.sampleCullSession)
     }
 }
 
@@ -127,100 +123,30 @@ struct SettingsSheet: View {
     }
 }
 
-/// The Cameras tab: one card per camera; selecting one opens its page. On iPad the list stays as a
-/// sidebar beside the camera page.
-@MainActor
-struct CamerasView: View {
-    let app: AppModel
-    @State private var selection: CameraModel?
-    @State private var restored = false
-    @AppStorage(SettingsKey.lastOpenedCamera) private var lastOpened = ""
-    @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    var body: some View {
-        NavigationSplitView {
-            List(selection: $selection) {
-                Section {
-                    ForEach(CameraModel.displayOrder) { camera in
-                        NavigationLink(value: camera) {
-                            CameraCard(camera: camera, status: status(for: camera))
-                        }
-                    }
-                }
-                Section {
-                    Button {
-                        app.openImporter()
-                    } label: {
-                        NavigationRowLabel(title: "Import from a card or USB",
-                                           subtitle: "Any camera's memory card, or a camera on a cable",
-                                           symbol: "sdcard.fill")
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .navigationTitle("Cameras")
-            .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 420)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        app.showSettings = true
-                    } label: {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-                }
-            }
-        } detail: {
-            if let camera = selection {
-                NavigationStack {
-                    CameraDestination(app: app, camera: camera)
-                        .cameraStatusHeader(app: app, camera: camera)
-                }
-                .id(camera)
-            } else {
-                EmptyStateView(symbol: "camera",
-                               title: "Choose a camera",
-                               message: "Pick a camera from the list to connect to it and see its photos.")
-            }
-        }
-        .onAppear {
-            // Reopen the camera that was open last, once per launch (on iPad, or the first camera).
-            guard !restored else { return }
-            restored = true
-            if let camera = CameraModel(rawValue: lastOpened) {
-                selection = camera
-            } else if sizeClass == .regular && !SampleMode.isActive {
-                selection = CameraModel.displayOrder.first
-            }
-        }
-        .onChange(of: selection) { _, camera in
-            if let camera {
-                lastOpened = camera.rawValue
-            }
-        }
-    }
-
-    private func status(for camera: CameraModel) -> CameraStatusSummary {
-        _ = autoMode  // refresh when the mode changes
-        return CameraStatusSummary.make(app: app, camera: camera)
-    }
-}
-
-/// The page of each camera.
+/// The page of each camera, with its status line (connection and battery) pinned at the top.
 @MainActor
 struct CameraDestination: View {
     let app: AppModel
     let camera: CameraModel
+    /// The connection and auto-transfer sheet of a Wi-Fi camera (opened from the status line).
+    @State private var showDetails = false
 
     var body: some View {
+        page
+            .cameraStatusHeader(app: app, camera: camera,
+                                onDetails: app.browsers[camera] == nil ? nil : { showDetails = true })
+    }
+
+    @ViewBuilder
+    private var page: some View {
         switch camera.route {
         case .ricohWiFi, .olympusWiFi:
             if let model = app.browsers[camera] {
-                CameraBrowserView(model: model, openImporter: { app.openImporter() })
+                CameraBrowserView(model: model, openImporter: { app.openImporter() }, showDetails: $showDetails)
             }
         case .djiWiFi:
             if let model = app.browsers[camera] {
-                CameraBrowserView(model: model, openImporter: { app.openImporter() }, djiRemote: app.djiRemote)
+                CameraBrowserView(model: model, openImporter: { app.openImporter() }, djiRemote: app.djiRemote, showDetails: $showDetails)
             }
         case .ftpPush:
             SonyFTPView(controller: app.ftpController)

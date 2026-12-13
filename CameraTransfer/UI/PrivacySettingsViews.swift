@@ -39,12 +39,17 @@ struct PhotoAccessSettingsSection: View {
                     }
                 }
             }
-            Toggle("Let Photos download iCloud originals when needed", isOn: $allowICloud)
+            Toggle("Let Photos Download iCloud Originals", isOn: $allowICloud)
             PhotoSafetyLink()
         } header: {
             Text("Library access")
         } footer: {
-            Text("Add only (default): the app can add photos and videos but can't see anything in your library. Full library (offline): the app reads album names and each item's file name, dates, size, favourite and edit state, so imports can go into an album and photos already in your library are recognised. It reads image data only for photos you ask it to pair or analyse. Nothing leaves this device. With iCloud downloads on, Apple's iCloud Photos (not this app) fetches an original when a feature such as RAW pairing needs it.")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Add only: this app can add photos but can't see your library. Full library: imports can go into an album, and photos you already have are recognised. Nothing leaves this device.")
+                DisclosureGroup("Learn More") {
+                    Text("With Full library access the app reads album names and each item's file name, dates, size, Favorite and edit state. It reads image data only for photos you ask it to pair or cull. With iCloud originals on, iCloud Photos (not this app) fetches an original when a feature such as RAW pairing needs it.")
+                }
+            }
         }
         .alert("Full library access", isPresented: $showExplanation) {
             Button("Continue") {
@@ -57,7 +62,7 @@ struct PhotoAccessSettingsSection: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("iOS will ask for access to your photos; choose Full Access. The app then reads album names and each item's file name, dates, size, favourite and edit state to put imports in an album and to recognise photos already in your library. It reads image data only for photos you ask it to pair or analyse. The app works offline: nothing is sent anywhere.")
+            Text("iOS will ask for access to your photos; choose Full Access. The app then reads album names and each item's file name, dates, size, Favorite and edit state to put imports in an album and to recognise photos already in your library. It reads image data only for photos you ask it to pair or analyse. The app works offline: nothing is sent anywhere.")
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { status = PhotoAccess.readWriteStatus() }
@@ -70,7 +75,7 @@ struct PhotoAccessSettingsSection: View {
         } header: {
             Text("Album")
         } footer: {
-            Text("The album applies to everything the app adds to Photos: imports, auto-transfer, downloads and RAW catch-up.")
+            Text("Used for everything this app adds to Photos.")
         }
 
         if PhotoAccess.hasFullLibrary() {
@@ -123,9 +128,9 @@ struct PrivacyView: View {
                 PrivacyRow(icon: "wifi.router", title: "Joining camera Wi-Fi",
                            detail: "The app can ask iOS to join the Ricoh's or DJI's Wi-Fi for you (you confirm each time); the network is forgotten when the app leaves the foreground.")
                 PrivacyRow(icon: "photo.on.rectangle", title: "Your photo library",
-                           detail: "By default never read: saving uses add-only access, so the app can add but can't see or change anything. With Full library access (your choice) it reads album names and each item's file name, dates, size, favourite and edit state, on this device only.")
+                           detail: "By default never read: saving uses add-only access, so the app can add but can't see or change anything. With Full library access (your choice) it reads album names and each item's file name, dates, size, Favorite and edit state, on this device only.")
                 PrivacyRow(icon: "camera.aperture", title: "RAW pairing (off unless you turn it on)",
-                           detail: "Needs Photos access. With Limited Access and no photos selected, the app sees only the photos it added itself. It copies a replaced JPEG's favourite, hidden state, location and date (on iOS 27 also caption, keywords and rating) to the new RAW+JPEG item, and deletes the replaced JPEG only after iOS asks you.")
+                           detail: "Needs Photos access. With Limited Access and no photos selected, the app sees only the photos it added itself. It copies a replaced JPEG's Favorite, hidden state, location and date (on iOS 27 also caption, keywords and rating) to the new RAW+JPEG item, and deletes the replaced JPEG only after iOS asks you.")
                 PrivacyRow(icon: "camera", title: "Camera",
                            detail: "Only to scan the QR code your camera shows, and (as iOS requires) to read from a camera or card reader on USB. Nothing is recorded.")
                 PrivacyRow(icon: "folder", title: "Files",

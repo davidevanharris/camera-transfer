@@ -84,9 +84,15 @@ final class ImportScanTests: XCTestCase {
 
     func testRestoredTab() {
         XCTAssertEqual(AppTab.restored(from: "cull"), .cull)
-        XCTAssertEqual(AppTab.restored(from: "library"), .library)
-        XCTAssertEqual(AppTab.restored(from: "settings"), .cameras, "the retired Settings tab falls back")
-        XCTAssertEqual(AppTab.restored(from: nil), .cameras)
+        XCTAssertEqual(AppTab.restored(from: "library"), .onDevice, "the Library tab's stored value carries over")
+        XCTAssertEqual(AppTab.restored(from: "cameras"), .importer, "Cameras is part of Import now")
+        XCTAssertEqual(AppTab.restored(from: "settings"), .importer, "the retired Settings tab falls back")
+        XCTAssertEqual(AppTab.restored(from: nil), .importer)
+        XCTAssertEqual(AppTab.allCases.count, 3)
+        XCTAssertEqual(AppTab.onDeviceTitle(device: "iPad"), "On iPad")
+        XCTAssertEqual(ImportRoute(stored: ImportRoute.camera(.ricoh).stored), .camera(.ricoh))
+        XCTAssertEqual(ImportRoute(stored: ImportRoute.source("ic:abc").stored), .source("ic:abc"))
+        XCTAssertNil(ImportRoute(stored: "nonsense"))
         for tab in AppTab.allCases {
             XCTAssertEqual(AppTab.restored(from: tab.rawValue), tab)
         }

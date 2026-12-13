@@ -47,10 +47,10 @@ struct ImportConfirmSheet: View {
                     Picker("RAW + JPEG", selection: $model.options.rawJPEG) {
                         ForEach(RawJPEGHandling.allCases) { Text($0.label).tag($0) }
                     }
-                    Toggle("Skip RAWs whose JPEG is already in Photos", isOn: $model.options.skipRAWsWithFieldJPEG)
+                    Toggle("Skip RAWs of JPEGs Already in Photos", isOn: $model.options.skipRAWsWithFieldJPEG)
                     Toggle("Add DJI Videos to Photos", isOn: $model.options.addWiFiVideosToPhotos)
                     if !model.fieldJPEGIDs.isEmpty {
-                        Text("\(model.fieldJPEGIDs.count) RAW files belong to JPEGs this app already put in Photos. RAW catch-up (Library tab) can pair them with those JPEGs instead.")
+                        Text("\(model.fieldJPEGIDs.count) RAW files belong to JPEGs this app already put in Photos. RAW Catch-Up (in \(AppTab.onDevice.title)) can pair them with those JPEGs instead.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -61,7 +61,7 @@ struct ImportConfirmSheet: View {
                     }
                     if model.options.destination == .photos {
                         AlbumChoiceRows(importer: model, showPicker: $showAlbumPicker)
-                        Toggle("Also keep a copy in this app's folder", isOn: $model.options.alsoKeepCopy)
+                        Toggle("Also Keep a Copy in This App", isOn: $model.options.alsoKeepCopy)
                     }
                 } header: {
                     Text("Destination")
@@ -77,7 +77,7 @@ struct ImportConfirmSheet: View {
                     Section {
                         Toggle("Delete from the Card After Import", isOn: $model.options.deleteAfterImport)
                         if model.options.deleteAfterImport {
-                            Toggle("Remember for the next card", isOn: $model.options.rememberDelete)
+                            Toggle("Remember for the Next Card", isOn: $model.options.rememberDelete)
                         }
                     } footer: {
                         Text("Only files whose import was verified in this session are deleted, after you confirm the count. Off again for each new card unless remembered.")
@@ -223,7 +223,7 @@ struct ImportFilterSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle("Only not yet imported", isOn: $model.filter.notYetImported)
+                    Toggle("Only Photos Not Imported Yet", isOn: $model.filter.notYetImported)
                 }
                 Section("Kind") {
                     ForEach(ImportMediaKind.allCases, id: \.self) { kind in
@@ -275,7 +275,7 @@ struct ImportFilterSheet: View {
                     }
                 }
                 Section {
-                    Button("Reset filters") { model.filter = ImportFilter() }
+                    Button("Reset Filters") { model.filter = ImportFilter() }
                 }
             }
             .navigationTitle("Filter")
@@ -341,7 +341,7 @@ struct ImportStatusPanel: View {
                         }
                     }
                     .font(.footnote)
-                    Button("Try these again") { model.retryFailed() }
+                    Button("Try Again") { model.retryFailed() }
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
                 if summary.cancelled, model.pendingResume != nil {

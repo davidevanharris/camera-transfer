@@ -381,7 +381,7 @@ struct RawPairingView: View {
                 Section("Scanning \(model.sourceName ?? "")") {
                     HStack {
                         ProgressView()
-                        Text(model.scannedCount > 0 ? "\(model.scannedCount) files looked at..." : "Looking for RAW files...")
+                        Text(model.scannedCount > 0 ? "\(model.scannedCount) files checked\u{2026}" : "Looking for RAW files\u{2026}")
                             .foregroundStyle(.secondary)
                     }
                     Button("Cancel", role: .cancel) { model.cancel() }
@@ -447,7 +447,7 @@ struct RawPairingView: View {
                     Button(role: .destructive) {
                         model.removeReplacedJPEGs()
                     } label: {
-                        Label(model.isDeleting ? "Removing..." : "Remove replaced JPEGs", systemImage: "trash")
+                        Label(model.isDeleting ? "Deleting\u{2026}" : "Delete Replaced JPEGs\u{2026}", systemImage: "trash")
                     }
                     .disabled(model.isBusy || currentMode != .pairInPhotos)
                 }
@@ -463,7 +463,7 @@ struct RawPairingView: View {
             Button {
                 showImporter = true
             } label: {
-                Label("Choose card or folder...", systemImage: "sdcard")
+                Label("Choose a Card or Folder\u{2026}", systemImage: "sdcard")
             }
             .disabled(model.isBusy)
             if let name = model.rememberedFolderName {

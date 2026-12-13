@@ -283,13 +283,13 @@ final class RicohBLE {
         var label: String {
             switch self {
             case .idle: return "Idle"
-            case .scanning: return "Looking for cameras..."
-            case .connecting: return "Connecting over Bluetooth..."
-            case .discovering: return "Reading the camera's Bluetooth services..."
+            case .scanning: return "Looking for cameras…"
+            case .connecting: return "Connecting over Bluetooth…"
+            case .discovering: return "Reading the camera's Bluetooth services…"
             case .waitingForPairing: return "Waiting for pairing: accept the iOS Bluetooth Pairing Request if its 6-digit code matches the camera, then press OK on the camera"
             case .paired: return "Paired"
-            case .wakingWiFi: return "Asking the camera to start Wi-Fi..."
-            case .reconnecting(let seconds): return "Camera not reachable over Bluetooth; retrying in \(seconds) s..."
+            case .wakingWiFi: return "Asking the camera to start Wi-Fi…"
+            case .reconnecting(let seconds): return "Camera not reachable over Bluetooth; retrying in \(seconds) s…"
             case .ready: return "Camera Wi-Fi started"
             case .failed(let message): return message
             }

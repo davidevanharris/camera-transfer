@@ -37,9 +37,9 @@ struct CullSharedAlbumSheet: View {
                         Task { await share() }
                     } label: {
                         if busy {
-                            HStack { ProgressView(); Text("Preparing photos...") }
+                            HStack { ProgressView(); Text("Preparing photos\u{2026}") }
                         } else {
-                            Label("Share to Shared Album...", systemImage: "rectangle.stack.badge.person.crop")
+                            Label("Share to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
                         }
                     }
                     .disabled(busy || ids.isEmpty)

@@ -23,11 +23,11 @@ enum SettingsRoute: Hashable {
             PhotosAccessPage(importer: app.importer)
         case .rawPairing:
             Form { RawPairingSettingsSection() }
-                .navigationTitle("RAW pairing")
+                .navigationTitle("RAW Pairing")
                 .navigationBarTitleDisplayMode(.inline)
         case .culling:
             Form { CullSettingsSection() }
-                .navigationTitle("Culling")
+                .navigationTitle("Cull")
                 .navigationBarTitleDisplayMode(.inline)
         case .sonyReceiver:
             SonyReceiverSettings(ftpController: app.ftpController)
@@ -56,7 +56,7 @@ struct SettingsView: View {
                         IconTile(symbol: "lock.shield.fill", tint: .green, size: 40, solid: true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Privacy").font(.headline)
-                            Text("Works offline. Never connects to the internet.")
+                            Text("Works offline. Never uses the internet.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
@@ -70,12 +70,12 @@ struct SettingsView: View {
 
             Section {
                 AutoTransferModePicker(cameraBattery: .unknown, showsDecision: false)
-                Toggle("Allow when the camera's battery is unknown", isOn: $allowUnknownCameraBattery)
-                Toggle("Keep a copy in the app's folder", isOn: $keepCopy)
+                Toggle("Also When the Camera Battery Is Unknown", isOn: $allowUnknownCameraBattery)
+                Toggle("Keep a Copy in This App", isOn: $keepCopy)
             } header: {
                 Text("Auto-transfer")
             } footer: {
-                Text("Auto-transfer sends only the full-size JPEG of each new shot to Photos, never RAW or video, and never shots that were already on the card. A charging phone always passes the phone check. The OM-3 and OM-5 don't report their battery, so the second switch decides for them. Without a copy, the app's own file is deleted once it is safely in Photos. Works only while the app is open.")
+                Text("Adds the JPEG of each new shot to Photos while this app is open. The OM-3 and OM-5 don't report their battery; the second switch decides for them. Without a copy, this app's own file is removed once the photo is in Photos.")
             }
 
             Section {
@@ -86,7 +86,7 @@ struct SettingsView: View {
                     LabeledContent {
                         Text(PhotoAccessMode(rawValue: photoMode)?.label ?? "Add only")
                     } label: {
-                        SettingsLabel(title: "Library access and album", symbol: "photo.on.rectangle", tint: .orange)
+                        SettingsLabel(title: "Photos Access and Album", symbol: "photo.on.rectangle", tint: .orange)
                     }
                 }
                 NavigationLink(value: SettingsRoute.rawPairing) {
@@ -97,7 +97,7 @@ struct SettingsView: View {
                     }
                 }
                 NavigationLink(value: SettingsRoute.culling) {
-                    SettingsLabel(title: "Culling", symbol: "rectangle.stack", tint: .teal)
+                    SettingsLabel(title: "Cull", symbol: "rectangle.stack", tint: .teal)
                 }
             } header: {
                 Text("Photos")
@@ -108,7 +108,7 @@ struct SettingsView: View {
                     SettingsLabel(title: "Sony A7CR receiver", symbol: "antenna.radiowaves.left.and.right", tint: .blue)
                 }
                 NavigationLink(value: SettingsRoute.downloadHistory) {
-                    SettingsLabel(title: "Download history", symbol: "clock.arrow.circlepath", tint: .gray)
+                    SettingsLabel(title: "Wi-Fi Download History", symbol: "clock.arrow.circlepath", tint: .gray)
                 }
             } header: {
                 Text("Cameras")
@@ -119,7 +119,7 @@ struct SettingsView: View {
                     SettingsLabel(title: "Diagnostics", symbol: "stethoscope", tint: .gray)
                 }
             } footer: {
-                Text("Logs, raw battery values, camera addresses and refused connections, for troubleshooting.")
+                Text("For troubleshooting: logs and connection details.")
             }
 
             Section {
@@ -228,7 +228,7 @@ struct DownloadHistoryPage: View {
                 Section { Text(message).font(.footnote).foregroundStyle(.secondary) }
             }
         }
-        .navigationTitle("Download history")
+        .navigationTitle("Wi-Fi Downloads")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Forget the download history?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
                             titleVisibility: .visible, presenting: pending) { camera in

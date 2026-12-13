@@ -2,12 +2,25 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The Cull tab: choose a source, watch analysis progress, review bursts as soon as they are analysed.
-/// Split view: burst list beside the review on iPad; a push on iPhone.
+/// The Cull tab. It leads with what to do next ("Continue where you left off", the card that is
+/// connected), then the other places to cull from; "Best of the Day" is the clearly labelled second
+/// view. With a source open: the burst list beside the review on wide layouts, a push on narrow ones,
+/// where the one-handed review is the default (the full review is one tap away, "Inspect").
 struct CullRootView: View {
-    @State private var model = CullSessionModel()
+    var importer: ImporterModel? = nil
+    var openSettings: (() -> Void)? = nil
+    @State private var model: CullSessionModel
     @State private var columns: NavigationSplitViewVisibility = .all
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// On narrow widths: show the full review instead of the one-handed one.
+    @AppStorage("cullInspectOnPhone") private var inspectOnPhone = false
+
+    init(importer: ImporterModel? = nil, openSettings: (() -> Void)? = nil, session: CullSessionModel? = nil) {
+        self.importer = importer
+        self.openSettings = openSettings
+        _model = State(initialValue: session ?? CullSessionModel())
+    }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -15,19 +28,19 @@ struct CullRootView: View {
                 if model.hasSession {
                     CullBurstListView(model: model)
                 } else {
-                    CullSourceChooserView(model: model)
+                    CullSourceChooserView(model: model, importer: importer, openSettings: openSettings)
                 }
             }
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
         } detail: {
             if model.hasSession, let id = model.selectedBurstID {
-                BurstReviewView(model: model, burstID: id)
+                review(id)
             } else if model.hasSession {
                 ContentUnavailableView("Pick a burst", systemImage: "photo.stack",
                                        description: Text("Bursts appear in the list as soon as they are analysed."))
             } else {
-                ContentUnavailableView("Cull bursts", systemImage: "camera.aperture",
-                                       description: Text("Choose a card, folder, the app's Library or Apple Photos."))
+                ContentUnavailableView("Cull bursts", systemImage: "rectangle.stack.badge.minus",
+                                       description: Text("Choose a card, a folder, photos in Photos or the photos kept in this app."))
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -39,96 +52,110 @@ struct CullRootView: View {
             }
         }
     }
+
+    /// Narrow: one-handed review unless the person chose Inspect. Wide: the full review.
+    @ViewBuilder
+    private func review(_ id: CullContentID) -> some View {
+        if sizeClass == .compact && !inspectOnPhone {
+            CullQuickReviewView(model: model)
+                .toolbar {
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button {
+                            inspectOnPhone = true
+                        } label: {
+                            Label("Inspect (Full Review)", systemImage: "rectangle.split.2x1")
+                        }
+                    }
+                }
+        } else {
+            BurstReviewView(model: model, burstID: id)
+                .toolbar {
+                    if sizeClass == .compact {
+                        ToolbarItem(placement: .secondaryAction) {
+                            Button {
+                                inspectOnPhone = false
+                            } label: {
+                                Label("One-Handed Review", systemImage: "hand.point.up.left")
+                            }
+                        }
+                    }
+                }
+        }
+    }
 }
 
 // MARK: - Source chooser
 
+/// What to cull: "Continue where you left off", the connected card, then every other source.
+/// "Best of the Day" is the second view, chosen at the top.
 struct CullSourceChooserView: View {
     let model: CullSessionModel
+    var importer: ImporterModel? = nil
+    var openSettings: (() -> Void)? = nil
 
+    enum Page: String, CaseIterable, Identifiable {
+        case bursts = "Bursts"
+        case best = "Best of the Day"
+        var id: String { rawValue }
+    }
+
+    @SceneStorage("cullPage") private var page: Page = .bursts
     @State private var showFolderPicker = false
     @State private var rememberedFolder: URL?
     @State private var showTuning = false
+    @State private var showLog = false
     @State private var photosLevel = CullPhotosAccess.level
     @State private var limitedPicked: [String] = []
     @State private var photosMessage: String?
     @State private var showCullImport = false
+    @State private var cullImportFolder: URL?
     @State private var showBestOfDay = false
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
+    /// The card or folder open in the Import tab, when it is a folder culling can read.
+    private var importFolder: URL? {
+        (importer?.currentSource as? FolderImportSource)?.root
+    }
+
     var body: some View {
         List {
             Section {
-                Text("Finds the sharpest frames of each burst on this device, with Apple's frameworks only. Nothing is uploaded, and nothing is rejected or deleted unless you decide so.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Picker("View", selection: $page) {
+                    ForEach(Page.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
-            Section {
-                Button {
-                    showBestOfDay = true
-                } label: {
-                    Label("Best of the day", systemImage: "sparkles")
-                }
-            } footer: {
-                Text("Not culling: the day's best photos in ranked order, to favourite them with one tap.")
-            }
-            Section {
-                Button {
-                    showFolderPicker = true
-                } label: {
-                    Label("Choose card or folder...", systemImage: "sdcard")
-                }
-                if let rememberedFolder {
-                    Button {
-                        model.start(FileCullSource(folder: rememberedFolder))
-                    } label: {
-                        Label("Open again: \(rememberedFolder.lastPathComponent)", systemImage: "arrow.clockwise")
-                    }
-                }
-            } header: {
-                Text("Card, USB drive or folder")
-            } footer: {
-                Text("Subfolders are searched. A RAW and a JPEG with the same name are one shot, judged by the JPEG (or the RAW's embedded preview).")
-            }
-            Section {
-                Button {
-                    showCullImport = true
-                } label: {
-                    Label("Cull and import from a card...", systemImage: "sdcard.fill")
-                }
-            } header: {
-                Text("Import only the keepers")
-            } footer: {
-                Text("Review a card's bursts before importing and import only the keepers, or start the import and cull while it runs.")
-            }
-            Section {
-                Button {
-                    model.start(FileCullSource())
-                } label: {
-                    Label("Cull the app's Library", systemImage: "folder")
-                }
-            } header: {
-                Text("This app's Library")
-            }
-            photosSection
-            Section {
-                Button {
-                    showTuning = true
-                } label: {
-                    Label("Tuning...", systemImage: "slider.horizontal.3")
-                }
+            switch page {
+            case .bursts:
+                burstSources
+            case .best:
+                bestOfDay
             }
             if let message = model.message {
                 Section {
                     Text(message).font(.footnote)
                 }
             }
-            Section {
-                DebugLogView(lines: model.log, title: "Culling log", onClear: { model.clearLog() })
-            }
         }
         .navigationTitle("Cull")
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu {
+                    Button { showTuning = true } label: { Label("Tuning\u{2026}", systemImage: "slider.horizontal.3") }
+                    Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
+                } label: {
+                    Label("More", systemImage: "ellipsis.circle")
+                }
+                if let openSettings {
+                    Button(action: openSettings) {
+                        Label("Settings", systemImage: "gearshape")
+                    }
+                }
+            }
+        }
         .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
             switch result {
             case .success(let url):
@@ -142,8 +169,19 @@ struct CullSourceChooserView: View {
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
         }
+        .sheet(isPresented: $showLog) {
+            NavigationStack {
+                ScrollView {
+                    DebugLogView(lines: model.log, title: "Cull log", onClear: { model.clearLog() })
+                        .padding()
+                }
+                .navigationTitle("Cull Log")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showLog = false } } }
+            }
+        }
         .fullScreenCover(isPresented: $showCullImport) {
-            CullImportEntryView(onClose: { showCullImport = false })
+            CullImportEntryView(initialFolder: cullImportFolder, onClose: { showCullImport = false })
         }
         .fullScreenCover(isPresented: $showBestOfDay) {
             BestOfDayView(onClose: { showBestOfDay = false })
@@ -157,6 +195,95 @@ struct CullSourceChooserView: View {
         }
     }
 
+    // MARK: Bursts
+
+    @ViewBuilder
+    private var burstSources: some View {
+        if let rememberedFolder {
+            Section {
+                Button {
+                    model.start(FileCullSource(folder: rememberedFolder))
+                } label: {
+                    CullLeadRow(title: rememberedFolder.lastPathComponent,
+                                subtitle: "Your Keep and Reject marks are saved",
+                                symbol: "sdcard",
+                                action: "Continue")
+                }
+                .buttonStyle(.plain)
+            } header: {
+                Text("Continue Where You Left Off")
+            }
+        }
+        if let folder = importFolder, folder != rememberedFolder {
+            Section {
+                Button {
+                    cullImportFolder = folder
+                    showCullImport = true
+                } label: {
+                    CullLeadRow(title: folder.lastPathComponent,
+                                subtitle: "Review the bursts, then import",
+                                symbol: "sdcard",
+                                action: "Cull")
+                }
+                .buttonStyle(.plain)
+            } header: {
+                Text("Open in Import")
+            }
+        }
+        Section {
+            Button {
+                cullImportFolder = importFolder
+                showCullImport = true
+            } label: {
+                Label("Cull Before Importing\u{2026}", systemImage: "square.and.arrow.down.on.square")
+                    .frame(minHeight: HitTarget.minimum)
+            }
+            Button {
+                showFolderPicker = true
+            } label: {
+                Label("Card or Folder\u{2026}", systemImage: "folder")
+                    .frame(minHeight: HitTarget.minimum)
+            }
+            Button {
+                model.start(FileCullSource())
+            } label: {
+                Label("Photos Kept in This App", systemImage: AppTab.onDevice.symbol)
+                    .frame(minHeight: HitTarget.minimum)
+            }
+        } header: {
+            Text("Cull From")
+        } footer: {
+            Text("Nothing is rejected or deleted unless you decide. A RAW and its JPEG are one photo.")
+        }
+        photosSection
+    }
+
+    // MARK: Best of the Day
+
+    @ViewBuilder
+    private var bestOfDay: some View {
+        Section {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Label("Best of the Day", systemImage: "sparkles")
+                    .font(.headline)
+                Text("The day's best photos in ranked order, with the reason for each. Mark the ones you like as Favorites.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button {
+                    showBestOfDay = true
+                } label: {
+                    Text("Find the Best Photos\u{2026}")
+                        .frame(maxWidth: .infinity, minHeight: HitTarget.minimum)
+                }
+                .buttonStyle(.borderedProminent)
+                .padding(.top, Spacing.xs)
+            }
+            .padding(.vertical, Spacing.xs)
+        } footer: {
+            Text("From a day in Photos or from a card. Nothing is changed until you tap \u{2665}.")
+        }
+    }
+
     @ViewBuilder
     private var photosSection: some View {
         Section {
@@ -165,7 +292,7 @@ struct CullSourceChooserView: View {
                 NavigationLink {
                     CullPhotosBrowserView(model: model)
                 } label: {
-                    Label("Choose photos to cull...", systemImage: "photo.on.rectangle.angled")
+                    Label("Choose Photos to Cull\u{2026}", systemImage: "photo.on.rectangle.angled")
                 }
             case .limited:
                 Button {
@@ -175,22 +302,22 @@ struct CullSourceChooserView: View {
                         photosMessage = picked.isEmpty ? "No new photos were picked." : "\(picked.count) photos picked."
                     }
                 } label: {
-                    Label("Pick photos to cull...", systemImage: "photo.badge.plus")
+                    Label("Pick Photos to Cull\u{2026}", systemImage: "photo.badge.plus")
                 }
                 if !limitedPicked.isEmpty {
                     Button {
                         model.start(PhotosCullSource(scope: .assets(limitedPicked, title: "Picked photos"), excludeFavorites: false))
                     } label: {
-                        Label("Cull the \(limitedPicked.count) photos just picked", systemImage: "play")
+                        Label("Cull the \(limitedPicked.count) Photos You Picked", systemImage: "play")
                     }
                 }
                 Button {
                     model.start(PhotosCullSource(scope: .allVisible, excludeFavorites: false))
                 } label: {
-                    Label("Cull all photos the app can see", systemImage: "photo.stack")
+                    Label("Cull All Photos This App Can See", systemImage: "photo.stack")
                 }
             case .notDetermined, .denied:
-                Text("The app now has add-only access: it can add photos but not see them. To cull photos already in Apple Photos it needs Limited access (only the photos you pick) or Full access. Either way it stays offline: it never uploads or downloads anything itself.")
+                Text("To cull photos that are already in Photos, this app needs to see them: only the ones you pick, or all. It stays offline either way.")
                     .font(.footnote)
                 if photosLevel == .notDetermined {
                     Button {
@@ -203,7 +330,7 @@ struct CullSourceChooserView: View {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: {
-                        Label("Open Settings (Photos access)", systemImage: "gear")
+                        Label("Open iOS Settings", systemImage: "gear")
                     }
                 }
             case .restricted:
@@ -213,10 +340,40 @@ struct CullSourceChooserView: View {
                 Text(photosMessage).font(.footnote).foregroundStyle(.secondary)
             }
         } header: {
-            Text("Apple Photos (\(photosLevel.label))")
+            Text("In Photos")
         } footer: {
-            Text("Photos are read at working size from this device only. Originals stored only in iCloud are skipped or judged from a smaller local copy, unless you allow Photos to download them in Settings.")
+            Text("Photos stored only in iCloud are judged from a smaller copy on this device.")
         }
+    }
+}
+
+/// A visual row that leads the Cull screen: a source and the one thing to do with it.
+struct CullLeadRow: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let action: String
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .frame(width: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title).font(.headline)
+                Text(subtitle).font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: Spacing.s)
+            Text(action)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+        }
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -277,7 +434,7 @@ struct CullBurstListView: View {
                                 Button {
                                     model.rejectWholeBurst(burst)
                                 } label: {
-                                    Label("Reject burst", systemImage: "xmark.square")
+                                    Label("Reject Burst", systemImage: "xmark.square")
                                 }
                                 .tint(.red)
                             }
@@ -287,23 +444,20 @@ struct CullBurstListView: View {
                                 Button(role: .destructive) {
                                     model.rejectWholeBurst(burst)
                                 } label: {
-                                    Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
+                                    Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
                                 }
                                 .disabled(model.isFullyRejected(burst))
                             }
                             Button {
                                 model.acceptSuggestions(burst)
                             } label: {
-                                Label("Accept suggestions", systemImage: "wand.and.stars")
+                                Label("Accept Suggestions", systemImage: "wand.and.stars")
                             }
                             .disabled(!burst.isReady)
                         }
                 }
             } header: {
                 Text("\(model.filteredBursts.count) of \(model.visibleBursts.count) bursts" + (model.showSingles ? "" : " (single photos hidden)"))
-            }
-            Section {
-                DebugLogView(lines: model.log, title: "Culling log", onClear: { model.clearLog() })
             }
         }
         .listStyle(.sidebar)
@@ -313,31 +467,32 @@ struct CullBurstListView: View {
                 Button("Close") { confirmClose = true }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
-                    quickReview = true
+                Menu {
+                    Button {
+                        quickReview = true
+                    } label: {
+                        Label("One-Handed Review", systemImage: "hand.point.up.left")
+                    }
+                    .disabled(model.visibleBursts.isEmpty)
+                    Button {
+                        showTuning = true
+                    } label: {
+                        Label("Tuning\u{2026}", systemImage: "slider.horizontal.3")
+                    }
                 } label: {
-                    Image(systemName: "hand.draw")
+                    Label("More", systemImage: "ellipsis.circle")
                 }
-                .accessibilityLabel("Quick review (one-handed)")
-                .disabled(model.visibleBursts.isEmpty)
-                Button {
-                    showTuning = true
-                } label: {
-                    Image(systemName: "slider.horizontal.3")
-                }
-                .accessibilityLabel("Tuning")
-                Button {
+                Button("Finish\u{2026}") {
                     showActions = true
-                } label: {
-                    Image(systemName: "square.and.arrow.down.on.square")
                 }
-                .accessibilityLabel("Act on decisions")
+                .fontWeight(.semibold)
+                .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
             }
         }
         .confirmationDialog("Close \(model.sourceTitle)?", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Close") { model.close() }
         } message: {
-            Text("Your keep / reject decisions and the analysis stay saved; opening it again continues where you left off.")
+            Text("Your Keep and Reject marks are saved. Open it again to continue where you left off.")
         }
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
@@ -361,9 +516,9 @@ struct CullProgressHeader: View {
             switch model.phase {
             case .loading:
                 ProgressView()
-                Text("Reading \(model.sourceTitle)... \(model.loadedCount) files").font(.footnote)
+                Text("Reading \(model.sourceTitle)\u{2026} \(model.loadedCount) files").font(.footnote)
             case .choosingCameras:
-                Text("\(model.items.count) photos found. Choose the cameras to analyse.").font(.footnote)
+                Text("\(model.items.count) photos found. Choose the cameras to cull.").font(.footnote)
             case .analysing:
                 ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
                 HStack {

@@ -186,7 +186,7 @@ struct BurstReviewView: View {
                     model.toggleFavorite(id)
                     CullHeartFeedback.tapped(on: on)
                 }
-                .accessibilityAction(named: "Clear decision") { decide(.undecided, id: id, burst: burst, advance: false) }
+                .accessibilityAction(named: "Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
             if image == nil {
                 ProgressView().tint(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -228,7 +228,7 @@ struct BurstReviewView: View {
             CullFavoriteMenuButton(model: model, id: id)
             Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
             Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
-            Button("Clear") { decide(.undecided, id: id, burst: burst, advance: false) }
+            Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
             blurButton(id)
             findInPhotosButtons(id)
         }
@@ -438,7 +438,7 @@ struct BurstReviewView: View {
                                 CullFavoriteMenuButton(model: model, id: id)
                                 Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
                                 Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
-                                Button("Clear") { decide(.undecided, id: id, burst: burst, advance: false) }
+                                Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
                                 if id != burst.frameIDs.first {
                                     Button("Start a new burst here") { model.split(burst, before: id) }
                                 }
@@ -513,7 +513,7 @@ struct BurstReviewView: View {
                 bigButton("Reject", symbol: "xmark", color: .red, shortcut: "X") {
                     if let current { decide(.reject, id: current, burst: burst, advance: true) }
                 }
-                bigButton("Clear", symbol: "circle.dashed", color: .gray, shortcut: "U") {
+                bigButton("Unmark", symbol: "circle.dashed", color: .gray, shortcut: "U") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
                 }
                 bigButton("Keep", symbol: "checkmark", color: .green, shortcut: "P") {
@@ -531,20 +531,31 @@ struct BurstReviewView: View {
                 .accessibilityLabel(current.map { model.isFavorite($0) } == true ? "Remove Favorite" : "Favorite")
             }
             HStack(spacing: 10) {
+                // Undo in the thumb zone, not only in the top bar.
+                Button {
+                    model.undo()
+                } label: {
+                    Label("Undo", systemImage: "arrow.uturn.backward")
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .disabled(!model.canUndo)
+                .accessibilityLabel("Undo")
                 Button {
                     model.acceptSuggestions(burst)
                     goToNextBurst()
                 } label: {
-                    Label("Accept suggestions", systemImage: "wand.and.stars")
-                        .frame(maxWidth: .infinity)
+                    Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .disabled(!burst.isReady)
+                .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
+                .accessibilityHint("Applies the suggestions to the undecided frames of this burst only.")
                 Button {
                     model.rejectAllButPicks(burst)
                     goToNextBurst()
                 } label: {
                     Label(model.rejectRestTitle(burst), systemImage: "star.square.on.square")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .accessibilityHint("Keeps the picks and every frame you kept yourself; rejects the other undecided frames.")
                 .disabled(!burst.isReady || burst.count < 2)
@@ -578,7 +589,7 @@ struct BurstReviewView: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.title2.bold())
-                Text("\(title) (\(shortcut))").font(.caption)
+                Text(HardwareKeyboard.title(title, shortcut: shortcut, keyboard: HardwareKeyboard.shared.isConnected)).font(.caption)
             }
             .frame(maxWidth: .infinity, minHeight: 54)
         }

@@ -36,13 +36,13 @@ struct CullActionsView: View {
             List {
                 Section {
                     let totals = model.totals
-                    Text("\(totals.keep) keepers, \(totals.reject) rejects, \(totals.undecided) undecided")
+                    Text("\(totals.keep) kept, \(totals.reject) rejected, \(totals.undecided) not reviewed")
                     if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
                         Text(whole)
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
-                    Text("Only shots you marked are touched. Undecided shots are never imported or deleted."
+                    Text("Only photos you marked are touched here. Photos you didn't mark are never deleted."
                          + (model.cameraSelection.isAll ? "" : " Only photos from \(model.cameraSelection.label(available: model.cameraCounts.map(\.name))) are included."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -58,17 +58,17 @@ struct CullActionsView: View {
                 Section("Export") {
                     if let exportURL {
                         ShareLink(item: exportURL) {
-                            Label("Share CSV of decisions", systemImage: "tablecells")
+                            Label("Share Decisions as a Spreadsheet (CSV)", systemImage: "tablecells")
                         }
                     }
                     ShareLink(item: CullActionPlanner.textList(items: model.scopedItems, decisions: model.decisions)) {
-                        Label("Share keeper and reject list (text)", systemImage: "list.bullet")
+                        Label("Share List of Kept and Rejected Photos", systemImage: "list.bullet")
                     }
                     let hearted = model.scopedItems.map(\.id).filter { model.isFavorite($0) }
                     Button {
                         shareTarget = CullShareTarget(ids: hearted)
                     } label: {
-                        Label("Share \(hearted.count) favorites to a Shared Album...", systemImage: "rectangle.stack.badge.person.crop")
+                        Label("Share \(hearted.count) Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
                     }
                     .disabled(hearted.isEmpty)
                 }
@@ -89,7 +89,7 @@ struct CullActionsView: View {
                     }
                 }
             }
-            .navigationTitle("Act on decisions")
+            .navigationTitle("Finish")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -118,21 +118,21 @@ struct CullActionsView: View {
             Button {
                 confirmation = .addToPhotos
             } label: {
-                Label("Add \(keepers.count) keepers to Photos", systemImage: "photo.badge.plus")
+                Label("Import \(keepers.count) Kept Photos to Photos", systemImage: "photo.badge.plus")
             }
             .disabled(keepers.isEmpty || busy)
             if model.sourceKind == .folder {
                 Button {
                     confirmation = .copyToLibrary
                 } label: {
-                    Label("Copy \(keepers.count) keepers to the app's Library", systemImage: "folder.badge.plus")
+                    Label("Copy \(keepers.count) Kept Photos to This App", systemImage: "folder.badge.plus")
                 }
                 .disabled(keepers.isEmpty || busy)
             }
         } header: {
-            Text("Keepers")
+            Text("Kept Photos")
         } footer: {
-            Text("Photos gets add-only access; a RAW and its JPEG become one RAW+JPEG item (for OM System ORF+ORI, the ORF). " + albumNote + " Hearted shots become Favorites after the import when the app may change photos (Limited or Full access); otherwise they are kept as pending. Copies to the Library keep every file.")
+            Text("A RAW and its JPEG become one item in Photos. " + albumNote + " Photos you marked as Favorite become Favorites after the import when the app may change photos.")
         }
         if model.sourceKind == .folder {
             cardOutputs
@@ -178,7 +178,7 @@ struct CullActionsView: View {
             Button {
                 confirmation = .moveRejects
             } label: {
-                Label("Move \(rejects.count) rejects to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
+                Label("Move \(rejects.count) Rejected Photos to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
             }
             .disabled(rejects.isEmpty || busy)
             if rejectedOnCard > 0 {
@@ -210,7 +210,7 @@ struct CullActionsView: View {
     @ViewBuilder
     private var sidecarSection: some View {
         Section {
-            Toggle("Offer XMP sidecars", isOn: $writeXMP)
+            Toggle("Offer Ratings Files (XMP)", isOn: $writeXMP)
             if writeXMP {
                 let count = CullSidecarPlanner.plan(sidecarRecords).count
                 Toggle("Replace sidecars that are already there", isOn: $overwriteSidecars)
@@ -222,9 +222,9 @@ struct CullActionsView: View {
                 .disabled(count == 0 || busy)
             }
         } header: {
-            Text("Ratings for Lightroom and Capture One")
+            Text("Ratings Files for Lightroom and Capture One")
         } footer: {
-            Text("Writes a small .xmp file next to each decided shot (RAW and JPEG share one): hearted shots and the best pick of each burst 5 stars, other keepers 4 stars, rejects marked rejected. Photos are not changed. Existing sidecars are left alone unless you turn on replacing them.")
+            Text("A small .xmp file next to each marked photo: Favorites and the best of each burst 5 stars, other kept photos 4 stars, rejected photos marked rejected. The photos themselves are not changed.")
         }
     }
 
@@ -247,7 +247,7 @@ struct CullActionsView: View {
                     Button {
                         confirmation = .fullLibraryMode
                     } label: {
-                        Label("Turn on \"Full library\" for albums...", systemImage: "rectangle.stack.badge.plus")
+                        Label("Use Full Library Access for Albums\u{2026}", systemImage: "rectangle.stack.badge.plus")
                     }
                 case .notAsked:
                     Button {
@@ -289,7 +289,7 @@ struct CullActionsView: View {
             }
             .disabled(busy || ((!full && !ratePicks) || (keepers.isEmpty && rejects.isEmpty)) && model.pendingFavorites.isEmpty)
         } header: {
-            Text("Non-destructive (recommended)")
+            Text("Apply in Photos (Nothing Is Deleted)")
         } footer: {
             Text(full
                  ? "Adds rejects to the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\" and keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\" (created if needed). Nothing is deleted; review the Rejects album in Photos and delete from there when you are sure."
@@ -299,7 +299,7 @@ struct CullActionsView: View {
             Button(role: .destructive) {
                 confirmation = .deletePhotos
             } label: {
-                Label("Delete \(rejects.count) rejects from Photos...", systemImage: "trash")
+                Label("Delete \(rejects.count) Rejected Photos\u{2026}", systemImage: "trash")
             }
             .disabled(rejects.isEmpty || busy)
         } header: {
@@ -321,7 +321,7 @@ struct CullActionsView: View {
     private func alert(for kind: Confirmation) -> Alert {
         switch kind {
         case .addToPhotos:
-            return Alert(title: Text("Add \(keepers.count) keepers to Photos?"),
+            return Alert(title: Text("Import \(keepers.count) kept photos to Photos?"),
                          message: Text("Uses add-only access. Files on the card are not changed." + rawNote(keepers)),
                          primaryButton: .default(Text("Add")) { run(kind) },
                          secondaryButton: .cancel())
@@ -337,7 +337,7 @@ struct CullActionsView: View {
                          primaryButton: .destructive(Text("Delete")) { run(kind) },
                          secondaryButton: .cancel())
         case .deletePhotos:
-            return Alert(title: Text("Delete \(rejects.count) rejects from Photos?"),
+            return Alert(title: Text("Delete \(rejects.count) rejected photos from Photos?"),
                          message: Text("\(rejects.count) photos. iOS will ask you to confirm once more. They go to Recently Deleted." + rawNote(rejects)),
                          primaryButton: .destructive(Text("Continue")) { run(kind) },
                          secondaryButton: .cancel())

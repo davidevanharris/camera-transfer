@@ -6,19 +6,19 @@ extension AutoTransferMode {
     var menuTitle: String {
         switch self {
         case .manual: return "Off"
-        case .standard: return "Standard"
-        case .batterySaver: return "Battery saver"
-        case .gonnaChargeSoon: return "Charging soon"
+        case .standard: return "On, Above 75% Battery"
+        case .batterySaver: return "On, Above 90% Battery"
+        case .gonnaChargeSoon: return "On, Above 25% Battery"
         }
     }
 
     /// One plain sentence about what the mode does.
     var plainSummary: String {
         switch self {
-        case .manual: return "New photos stay on the camera until you download them."
-        case .standard: return "Sends new JPEGs to Photos while the phone and camera are above 75%."
-        case .batterySaver: return "Sends new JPEGs only while the phone and camera are above 90%."
-        case .gonnaChargeSoon: return "Sends new JPEGs while the phone and camera are above 25%."
+        case .manual: return "New photos stay on the camera until you import them."
+        case .standard: return "Adds new JPEGs to Photos while the phone and camera are above 75%."
+        case .batterySaver: return "Adds new JPEGs only while the phone and camera are above 90%."
+        case .gonnaChargeSoon: return "Adds new JPEGs while the phone and camera are above 25%."
         }
     }
 }

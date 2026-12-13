@@ -121,6 +121,27 @@ struct ImportSection: Identifiable, Equatable, Sendable {
     let date: Date
     let grouping: ImportGrouping
     var itemIDs: [String]
+    /// A section named for a state ("Already in Photos") instead of a date.
+    var fixedTitle: String? = nil
+}
+
+/// Where an item belongs in the grid: new items by date first, then one section per state, as Photos'
+/// own Import does with "Already Imported".
+enum ImportSectionState: Hashable, Sendable {
+    case new
+    case inPhotos
+    case importedBefore
+    /// Imported by this app, then deleted from Photos: shown apart so it never looks safely in Photos.
+    case deletedFromPhotos
+
+    init(reason: ImportedReason?) {
+        switch reason {
+        case nil: self = .new
+        case .inPhotosLibrary?: self = .inPhotos
+        case .deletedByUser?: self = .deletedFromPhotos
+        case .importedByImporter?, .legacyCardImport?, .addedByApp?: self = .importedBefore
+        }
+    }
 }
 
 enum ImportSections {
@@ -161,6 +182,30 @@ enum ImportSections {
         return sections
     }
 
+    /// New items grouped by date, then "Already in Photos", "Imported Before" and "Deleted from Photos
+    /// Since Importing" sections (in that order, each only when it has items).
+    static func groupByState(_ items: [ImportItem], by grouping: ImportGrouping,
+                             state: (ImportItem) -> ImportSectionState) -> [ImportSection] {
+        var fresh: [ImportItem] = []
+        var buckets: [ImportSectionState: [String]] = [:]
+        for item in items {
+            let value = state(item)
+            if value == .new { fresh.append(item) } else { buckets[value, default: []].append(item.id) }
+        }
+        var sections = group(fresh, by: grouping)
+        let tail: [(ImportSectionState, String, String)] = [
+            (.inPhotos, "state-in-photos", "Already in Photos"),
+            (.importedBefore, "state-imported", "Imported Before"),
+            (.deletedFromPhotos, "state-deleted", "Deleted from Photos Since Importing")
+        ]
+        for (value, id, title) in tail {
+            if let ids = buckets[value], !ids.isEmpty {
+                sections.append(ImportSection(id: id, date: .distantPast, grouping: grouping, itemIDs: ids, fixedTitle: title))
+            }
+        }
+        return sections
+    }
+
     private static func formatter(_ format: String) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.timeZone = TimeZone(identifier: "UTC")
@@ -173,6 +218,7 @@ enum ImportSections {
     private static let yearFormatter = formatter("y")
 
     static func title(for section: ImportSection) -> String {
+        if let fixed = section.fixedTitle { return fixed }
         switch section.grouping {
         case .day: return dayFormatter.string(from: section.date)
         case .month: return monthFormatter.string(from: section.date)

@@ -135,7 +135,7 @@ struct DJIRemoteCard: View {
             }
             row("Battery", DJIRemoteCard.batteryText(CameraBatteryStore.shared.status(for: .djiAction6)))
             if status == nil && remote.remoteStatusText == nil {
-                Text("Waiting for the camera's status...")
+                Text("Waiting for the camera's status…")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

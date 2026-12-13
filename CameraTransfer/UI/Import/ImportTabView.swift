@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The Import tab: opens straight to the detected card(s) or camera(s). While a card is read, the
-/// grid fills in with thumbnails and each one shows whether it is new or already imported.
+/// One card, cable-connected camera or folder: the photo grid with one destination line and one
+/// Import button. Opened from the Import tab's list (`ImportHomeView`). While a card is read, the grid
+/// fills in with thumbnails, grouped into New, Already in Photos and Imported before.
 struct ImportTabView: View {
     @Bindable var model: ImporterModel
     var openSettings: (() -> Void)? = nil
@@ -18,13 +19,11 @@ struct ImportTabView: View {
     private var currentFolder: URL? { (model.currentSource as? FolderImportSource)?.root }
     @State private var previewID: String?
     @State private var splitFraction: CGFloat = 0.6
+    @State private var showCountDetail = false
 
     var body: some View {
-        NavigationStack {
+        Group {
             VStack(spacing: 0) {
-                if !model.sources.isEmpty {
-                    sourceBar
-                }
                 if let resume = model.pendingResume, !model.isImporting, resume.header.sourceID != model.currentSourceID {
                     Banner(kind: .warning, title: "Import interrupted",
                            message: "The import from \(resume.header.sourceName) stopped with \(resume.remaining(includingFailed: false).count) items to go. Connect it and tap Resume; items already imported are skipped.",
@@ -47,6 +46,7 @@ struct ImportTabView: View {
             .background(Color(uiColor: .systemBackground))
             .navigationTitle(model.currentSource?.displayName ?? "Import")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarRole(.editor)
             .toolbar { toolbar }
             .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
                 model.folderPicked(result)
@@ -115,39 +115,6 @@ struct ImportTabView: View {
 
     // MARK: Pieces
 
-    private func sourceSymbol(_ entry: ImportSourceEntry) -> String {
-        switch entry.kindLabel {
-        case "Folder": return "folder.fill"
-        case "Card or drive": return "sdcard.fill"
-        default: return "camera.fill"
-        }
-    }
-
-    private var sourceBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.s) {
-                ForEach(model.sources) { entry in
-                    let isOn = entry.id == model.currentSourceID
-                    Button {
-                        model.select(entry.id)
-                    } label: {
-                        Label(entry.name, systemImage: sourceSymbol(entry))
-                            .font(.subheadline.weight(isOn ? .semibold : .regular))
-                            .padding(.horizontal, Spacing.m)
-                            .frame(minHeight: 44)
-                            .foregroundStyle(isOn ? Color.white : Color.primary)
-                            .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(model.isImporting)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-            }
-            .padding(.horizontal, Spacing.screen)
-            .padding(.vertical, Spacing.s)
-        }
-    }
-
     @ViewBuilder
     private var content: some View {
         switch model.phase {
@@ -171,12 +138,12 @@ struct ImportTabView: View {
     private var emptyState: some View {
         ScrollView {
             EmptyStateView(symbol: "sdcard",
-                           title: "Connect a card or camera",
+                           title: "Not connected",
                            message: "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. It shows up here by itself.") {
                 Button {
                     showFolderPicker = true
                 } label: {
-                    Label("Choose a folder…", systemImage: "folder")
+                    Label("Browse Files\u{2026}", systemImage: "folder")
                 }
                 .buttonStyle(.dsPrimary)
                 if let name = model.rememberedFolderName {
@@ -186,7 +153,7 @@ struct ImportTabView: View {
                 Button {
                     showCullImport = true
                 } label: {
-                    Label("Cull and import…", systemImage: "rectangle.stack.badge.minus")
+                    Label("Cull Before Importing\u{2026}", systemImage: "rectangle.stack.badge.minus")
                 }
                 .buttonStyle(.dsSecondary)
             }
@@ -207,9 +174,9 @@ struct ImportTabView: View {
             scanHeader
             if model.visible.isEmpty && !model.isScanning {
                 EmptyStateView(symbol: "photo.on.rectangle",
-                               title: model.items.isEmpty ? "No photos or videos here" : "Nothing matches the filter") {
+                               title: model.items.isEmpty ? "No photos or videos here" : "Nothing new to import") {
                     if model.filter.notYetImported && !model.items.isEmpty {
-                        Button("Show already imported too") { model.filter.notYetImported = false }
+                        Button("Show Photos Imported Before") { model.filter.notYetImported = false }
                             .buttonStyle(.dsSecondary)
                     }
                 }
@@ -254,16 +221,16 @@ struct ImportTabView: View {
                 ProgressView().controlSize(.small)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.scanCounts.summary)
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                Text(model.scanCounts.headline(isScanning: model.isScanning))
+                    .font(.headline.monospacedDigit())
                     .lineLimit(2)
                     .contentTransition(.numericText())
-                if let detail = scanDetail {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
+                Text(([model.scanCounts.detail] + (scanDetail.map { [$0] } ?? [])).joined(separator: " \u{00B7} "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(showCountDetail ? nil : 1)
+                    .onTapGesture { showCountDetail.toggle() }
             }
             Spacer(minLength: Spacing.s)
             Button {
@@ -312,51 +279,61 @@ struct ImportTabView: View {
         }
     }
 
+    /// One bottom action area: where the photos go (tap to change the options), what is chosen, and
+    /// one primary Import button. Cull is the second path, with a label.
     private var bottomBar: some View {
-        HStack(spacing: Spacing.m) {
-            VStack(alignment: .leading, spacing: 1) {
-                if model.isSelecting {
-                    Text("\(model.selection.count) selected")
-                        .font(.subheadline.weight(.semibold))
-                    Text(ImportFormat.bytes(model.selectedBytes))
-                        .font(.caption).foregroundStyle(.secondary)
-                } else {
-                    Text(model.isScanning ? "Still reading…" : "\(model.visible.count) items")
-                        .font(.subheadline.weight(.semibold))
-                    Text(model.isScanning ? "You can look and select meanwhile" : "Import all, or Select some first")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            .monospacedDigit()
-            Spacer(minLength: Spacing.s)
-            if !model.isSelecting {
-                Button {
-                    showCullImport = true
-                } label: {
-                    Label("Cull and import", systemImage: "rectangle.stack.badge.minus")
-                        .labelStyle(.iconOnly)
-                        .frame(width: HitTarget.minimum, height: HitTarget.minimum)
-                }
-                .disabled(model.isImporting)
-                .accessibilityLabel("Cull and import")
-            }
-            if model.isSelecting {
-                Menu {
-                    Button("Select all") { model.selectAll() }
-                    Button("Select none") { model.selectNone() }
-                } label: {
-                    Image(systemName: "checklist")
-                        .frame(width: HitTarget.minimum, height: HitTarget.minimum)
-                }
-                .accessibilityLabel("Selection")
-            }
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             Button {
                 showConfirm = true
             } label: {
-                Text(model.selection.isEmpty ? "Import all" : "Import \(model.selection.count)")
+                HStack(spacing: Spacing.xs) {
+                    Image(systemName: "arrow.down.to.line.compact").accessibilityHidden(true)
+                    Text(ImportDestinationSummary.current(model.options))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-            .disabled(model.isImporting || model.isScanning || model.visible.isEmpty)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Destination: \(ImportDestinationSummary.current(model.options))")
+            .accessibilityHint("Shows the import options.")
+            HStack(spacing: Spacing.m) {
+                Text(model.isSelecting ? "\(model.selection.count) selected" : (model.isScanning ? "Finding photos\u{2026}" : "\(model.visible.count) shown"))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                Spacer(minLength: Spacing.s)
+                if model.isSelecting {
+                    Menu {
+                        Button("Select All") { model.selectAll() }
+                        Button("Select None") { model.selectNone() }
+                    } label: {
+                        Image(systemName: "checklist")
+                            .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                    }
+                    .accessibilityLabel("Selection")
+                } else {
+                    Button {
+                        showCullImport = true
+                    } label: {
+                        Label("Cull", systemImage: "rectangle.stack.badge.minus")
+                    }
+                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    .disabled(model.isImporting)
+                    .accessibilityHint("Review the bursts before importing.")
+                }
+                Button {
+                    showConfirm = true
+                } label: {
+                    Text(model.selection.isEmpty ? "Import All\u{2026}" : "Import \(model.selection.count)\u{2026}")
+                }
+                .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+                .disabled(model.isImporting || model.isScanning || model.visible.isEmpty)
+            }
         }
         .padding(.leading, Spacing.l)
         .padding(.trailing, Spacing.s)
@@ -369,26 +346,7 @@ struct ImportTabView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Menu {
-                Button { showFolderPicker = true } label: { Label("Choose a folder…", systemImage: "folder") }
-                    .disabled(model.isImporting)
-                Button { showCullImport = true } label: { Label("Cull and import…", systemImage: "rectangle.stack.badge.minus") }
-                    .disabled(model.isImporting)
-                Button { model.relist() } label: { Label("Read again", systemImage: "arrow.clockwise") }
-                    .disabled(model.isImporting || model.currentSource == nil)
-                Button { showHistory = true } label: { Label("Import history", systemImage: "clock.arrow.circlepath") }
-                Section("Troubleshooting") {
-                    Button { showLog = true } label: { Label("Import log", systemImage: "doc.text") }
-                }
-                if let openSettings {
-                    Button(action: openSettings) { Label("Settings", systemImage: "gearshape") }
-                }
-            } label: {
-                Label("More", systemImage: "ellipsis.circle")
-            }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
             if !model.items.isEmpty {
                 Button(model.isSelecting ? "Done" : "Select") {
                     model.isSelecting.toggle()
@@ -396,6 +354,20 @@ struct ImportTabView: View {
                     model.selectionVersion += 1
                 }
                 .fontWeight(model.isSelecting ? .semibold : .regular)
+            }
+            Menu {
+                Button { showCullImport = true } label: { Label("Cull Before Importing\u{2026}", systemImage: "rectangle.stack.badge.minus") }
+                    .disabled(model.isImporting)
+                Button { model.relist() } label: { Label("Read Again", systemImage: "arrow.clockwise") }
+                    .disabled(model.isImporting || model.currentSource == nil)
+                Button { showFolderPicker = true } label: { Label("Browse Files\u{2026}", systemImage: "folder") }
+                    .disabled(model.isImporting)
+                Section {
+                    Button { showHistory = true } label: { Label("Import History", systemImage: "clock.arrow.circlepath") }
+                    Button { showLog = true } label: { Label("Import Log", systemImage: "doc.text") }
+                }
+            } label: {
+                Label("More", systemImage: "ellipsis.circle")
             }
         }
     }

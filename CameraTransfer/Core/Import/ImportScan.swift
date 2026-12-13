@@ -54,6 +54,23 @@ struct ImportScanCounts: Equatable, Sendable {
         return counts
     }
 
+    /// The answer first: "46 new photos" ("Finding photos…" while reading and nothing is known yet).
+    func headline(isScanning: Bool) -> String {
+        if found == 0 { return isScanning ? "Finding photos\u{2026}" : "No photos or videos" }
+        if new == 0 && checking == 0 { return "Nothing new" }
+        if new == 0 { return "Checking \(checking) \(checking == 1 ? "item" : "items")\u{2026}" }
+        return new == 1 ? "1 new item" : "\(new) new items"
+    }
+
+    /// The detail, on demand: "60 in all · 9 already in Photos · 5 imported before".
+    var detail: String {
+        var parts = ["\(found) in all"]
+        if inLibrary > 0 { parts.append("\(inLibrary) already in Photos") }
+        if importedByApp > 0 { parts.append("\(importedByApp) imported before") }
+        if checking > 0 { parts.append("\(checking) checking") }
+        return parts.joined(separator: " \u{00B7} ")
+    }
+
     /// One line; parts that are zero are left out (except "found").
     var summary: String {
         var parts = ["\(found) found"]

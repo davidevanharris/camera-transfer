@@ -18,9 +18,9 @@ extension CameraModel {
     var routeLine: String {
         switch self {
         case .olympus: return "Camera Wi-Fi"
-        case .om5: return "Camera Wi-Fi · not yet tested"
+        case .om5: return "Camera Wi-Fi (Beta)"
         case .ricoh: return "Bluetooth, then camera Wi-Fi"
-        case .djiAction6: return "Card or USB · Wi-Fi in beta"
+        case .djiAction6: return "Card, USB or Wi-Fi (Beta)"
         case .sony: return "Camera sends photos over FTP"
         }
     }
@@ -64,13 +64,13 @@ struct CameraStatusSummary: Equatable {
                 details.append("Downloading \(min(model.completedCount + 1, model.totalCount)) of \(model.totalCount)")
             } else if model.isConnected {
                 let new = model.newPhotos.count
-                details.append(new == 0 ? "\(model.photos.count) files, nothing new" : "\(new) new of \(model.photos.count) files")
+                details.append(new == 0 ? "Nothing new" : "\(new) new")
             }
             if !model.autoTransfer.isRunning && mode != .manual {
                 details.append("Auto-transfer ready")
             }
             if model.autoTransfer.transferredCount > 0 {
-                details.append("\(model.autoTransfer.transferredCount) sent to Photos")
+                details.append("\(model.autoTransfer.transferredCount) added to Photos")
             }
             summary.detail = details.isEmpty ? nil : details.joined(separator: " · ")
             return summary
@@ -89,7 +89,7 @@ struct CameraStatusSummary: Equatable {
             }
             var details: [String] = []
             if ftp.receivedCount > 0 { details.append("\(ftp.receivedCount) received") }
-            if ftp.photosAdded > 0 { details.append("\(ftp.photosAdded) sent to Photos") }
+            if ftp.photosAdded > 0 { details.append("\(ftp.photosAdded) added to Photos") }
             summary.detail = details.isEmpty ? nil : details.joined(separator: " · ")
             return summary
         }
@@ -216,38 +216,39 @@ struct CameraCard: View {
     let status: CameraStatusSummary
     var isSelected = false
 
+    /// One glanceable row: a monochrome icon, the name with its battery, and one status line. Colour
+    /// only for a warning; blue stays for actions and selection.
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            IconTile(symbol: camera.tileSymbol, tint: .accentColor, size: 48)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
+        HStack(alignment: .center, spacing: Spacing.m) {
+            Image(systemName: camera.tileSymbol)
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                     Text(camera.displayName)
-                        .font(.headline)
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: Spacing.s)
                     BatteryReadout(camera: camera, style: .compact)
                 }
-                Text(camera.routeLine)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                Text(statusLine)
+                    .font(.footnote)
+                    .foregroundStyle(status.tone == .warning ? Color.orange : Color.secondary)
+                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.s) {
-                        StatusPill(text: status.text, tone: status.tone, symbol: status.symbol)
-                        detail
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        StatusPill(text: status.text, tone: status.tone, symbol: status.symbol)
-                        detail
-                    }
-                }
-                .padding(.top, Spacing.xxs)
             }
         }
-        .padding(.vertical, Spacing.xs)
+        .padding(.vertical, Spacing.xxs)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    /// "Connected · 18 new" or "Not connected · Wi-Fi and Bluetooth".
+    private var statusLine: String {
+        [status.text, status.detail ?? camera.routeLine].joined(separator: " \u{00B7} ")
     }
 
     @ViewBuilder

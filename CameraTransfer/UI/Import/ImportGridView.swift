@@ -358,22 +358,20 @@ final class ImportGridCell: UICollectionViewCell {
         }
         badge.text = label.isEmpty ? nil : " \(label) "
         badge.isHidden = label.isEmpty
-        // Status on each thumbnail: checking, new (small dot), already in Photos, imported before.
+        // The section says the state (New / Already in Photos / Imported Before), so a cell needs no
+        // mark in the common case. Only "still checking" and "its JPEG is already in Photos" get one,
+        // and neither looks like the selection checkmark.
         dim.isHidden = imported == nil && !(selecting && selected)
-        newDot.isHidden = status != .new || fieldJPEG
+        newDot.isHidden = true
         switch status {
         case .checking:
             importedMark.isHidden = false
-            importedMark.image = UIImage(systemName: "ellipsis.circle.fill")
-        case .inLibrary:
-            importedMark.isHidden = false
-            importedMark.image = UIImage(systemName: "photo.circle.fill")
-        case .importedByApp:
-            importedMark.isHidden = false
-            importedMark.image = UIImage(systemName: "checkmark.circle.fill")
+            importedMark.image = UIImage(systemName: "hourglass.circle.fill")
         case .new:
             importedMark.isHidden = !fieldJPEG
             importedMark.image = UIImage(systemName: "link.circle.fill")
+        case .inLibrary, .importedByApp:
+            importedMark.isHidden = true
         }
         check.isHidden = !selecting || compact && !selected
         check.image = UIImage(systemName: selected ? "checkmark.circle.fill" : "circle")

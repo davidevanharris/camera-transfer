@@ -9,6 +9,8 @@ struct CameraBrowserView: View {
     var openImporter: (() -> Void)? = nil
     /// DJI only: the Bluetooth remote (R SDK) shown as the "Remote control" card.
     var djiRemote: DJIRemoteController? = nil
+    /// The connection and auto-transfer sheet, opened from the status line at the top.
+    var showDetails: Binding<Bool> = .constant(false)
     @State private var showInstructions = true
     @State private var showDiagnostics = false
     @State private var showScanner = false
@@ -33,15 +35,19 @@ struct CameraBrowserView: View {
                                       mediaBusy: model.isConnected || model.connection == .connecting || model.autoTransfer.isRunning)
                     }
                 }
-                connectionCard
-                if case .needsManualJoin(let ssid, let passphrase, let reason) = model.connection {
-                    ManualJoinCard(ssid: ssid, passphrase: passphrase, reason: reason) {
-                        model.connectWithoutBluetooth()
-                    }
-                }
-                AutoTransferCard(model: model)
+                // Connected: the photos lead; the connection and auto-transfer are one tap away in the
+                // status line's sheet. Not connected: how to connect is the content.
                 if !model.isConnected {
+                    connectionCard
+                    if case .needsManualJoin(let ssid, let passphrase, let reason) = model.connection {
+                        ManualJoinCard(ssid: ssid, passphrase: passphrase, reason: reason) {
+                            model.connectWithoutBluetooth()
+                        }
+                    }
+                    AutoTransferCard(model: model)
                     setupGuide
+                } else if model.autoTransfer.isRunning {
+                    Banner(kind: .info, message: "Auto-transfer is using the camera. Stop it to browse and download yourself.")
                 }
                 if model.isConnected {
                     photosSection
@@ -57,6 +63,33 @@ struct CameraBrowserView: View {
         .toolbar { toolbar }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomBar
+        }
+        .sheet(isPresented: showDetails) {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.l) {
+                        connectionCard
+                        AutoTransferCard(model: model)
+                        Button {
+                            showDetails.wrappedValue = false
+                            showDiagnostics = true
+                        } label: {
+                            Label("Troubleshooting", systemImage: "stethoscope")
+                                .frame(minHeight: HitTarget.minimum)
+                        }
+                    }
+                    .padding(Spacing.screen)
+                }
+                .background(Color.dsBackground)
+                .navigationTitle(model.camera.displayName)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showDetails.wrappedValue = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showDiagnostics) {
             NavigationStack {
@@ -200,9 +233,6 @@ struct CameraBrowserView: View {
                     Button { showScanner = true } label: { Label("Scan the camera's QR code", systemImage: "qrcode.viewfinder") }
                         .disabled(model.isBusy)
                 }
-                if let openImporter, model.camera != .djiAction6 {
-                    Button(action: openImporter) { Label("Import from a card or USB", systemImage: "sdcard") }
-                }
                 Section {
                     Button { showDiagnostics = true } label: { Label("Troubleshooting", systemImage: "stethoscope") }
                 }
@@ -233,7 +263,7 @@ struct CameraBrowserView: View {
                     Button {
                         showScanner = true
                     } label: {
-                        Label("Scan the camera's QR code", systemImage: "qrcode.viewfinder")
+                        Label("Scan the Camera's QR Code", systemImage: "qrcode.viewfinder")
                     }
                     .buttonStyle(.dsSecondary)
                     .disabled(model.isBusy)
@@ -290,7 +320,7 @@ struct CameraBrowserView: View {
     @ViewBuilder
     private var directConnectButton: some View {
         if (model.camera == .ricoh || model.camera == .djiAction6) && !model.isConnected {
-            Button("Already on the camera's Wi-Fi? Connect directly") {
+            Button("Already on the Camera's Wi-Fi? Connect Directly") {
                 model.connectWithoutBluetooth()
             }
             .font(.subheadline)
@@ -327,6 +357,36 @@ struct CameraBrowserView: View {
         filter == .newOnly ? "New" : filter.rawValue
     }
 
+    /// The answer first ("18 new of 30"), with the filter on demand, as in Photos.
+    private var filterMenu: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(model.newPhotos.isEmpty ? "Nothing new" : "\(model.newPhotos.count) new")
+                .font(.headline)
+                .monospacedDigit()
+            Text("of \(model.photos.count) on the camera")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            Spacer(minLength: Spacing.s)
+            Menu {
+                Picker("Show", selection: $model.filter) {
+                    ForEach(CameraBrowserViewModel.Filter.allCases) { filter in
+                        let number = count(filter)
+                        if number > 0 || filter == .all || filter == .newOnly {
+                            Text("\(title(filter)) (\(number))").tag(filter)
+                        }
+                    }
+                }
+            } label: {
+                Label(model.filter == .all ? "Filter" : title(model.filter),
+                      systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    .font(.subheadline)
+                    .frame(minHeight: HitTarget.minimum)
+            }
+            .accessibilityLabel(model.filter == .all ? "Filter" : "Filter: \(title(model.filter))")
+        }
+    }
+
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Spacing.s) {
@@ -359,7 +419,7 @@ struct CameraBrowserView: View {
     @ViewBuilder
     private var photosSection: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            filterChips
+            filterMenu
             if let message = model.statusMessage {
                 Banner(kind: model.downloadErrors.isEmpty ? .success : .warning, message: message,
                        onDismiss: { model.statusMessage = nil })
@@ -373,7 +433,7 @@ struct CameraBrowserView: View {
 
     private var errorList: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Label("Some files didn't download", systemImage: "exclamationmark.triangle.fill")
+            Label("Some files weren't saved", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.dsWarning)
             ForEach(Array(model.downloadErrors.prefix(10).enumerated()), id: \.offset) { _, error in
@@ -396,7 +456,7 @@ struct CameraBrowserView: View {
         let visible = model.filteredPhotos
         if visible.isEmpty {
             EmptyStateView(symbol: model.photos.isEmpty ? "sdcard" : "line.3.horizontal.decrease.circle",
-                           title: model.photos.isEmpty ? "The memory card is empty" : "Nothing here",
+                           title: model.photos.isEmpty ? "No photos on the camera" : "Nothing matches the filter",
                            message: model.photos.isEmpty ? nil : "No files match this filter.")
         } else {
             LazyVGrid(columns: PhotoGridDensity.columns(level: density), spacing: PhotoGridDensity.spacing) {
@@ -679,7 +739,7 @@ struct DownloadProgressPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ProgressRow(title: "Downloading \(min(model.completedCount + 1, model.totalCount)) of \(model.totalCount)",
+            ProgressRow(title: "\(WirelessDestination.current().destination == .photos ? "Importing" : "Downloading") \(min(model.completedCount + 1, model.totalCount)) of \(model.totalCount)",
                         detail: model.currentFileName.map { "\($0) · \(Int(model.currentFileProgress * 100))%" },
                         value: model.overallProgress,
                         onCancel: { model.cancelDownloads() })

@@ -14,6 +14,8 @@ struct CullShareTarget: Identifiable {
 /// then favourite the day's best photos from a ranked list. Separate from culling: nothing is rejected.
 struct BestOfDayView: View {
     var onClose: () -> Void
+    /// Starts right away on this card or folder (screenshot mode).
+    var startFolder: URL? = nil
 
     @State private var model = BestOfDayModel()
     @State private var started = false
@@ -25,6 +27,12 @@ struct BestOfDayView: View {
                     BestOfDayResultsView(model: model)
                 } else {
                     BestOfDaySetupView(model: model) { started = true }
+                }
+            }
+            .onAppear {
+                if let startFolder, !started {
+                    model.start(folder: startFolder, day: nil)
+                    started = true
                 }
             }
             .toolbar {
@@ -79,7 +87,7 @@ struct BestOfDaySetupView: View {
     var body: some View {
         Form {
             Section {
-                Text("The day's best photos in ranked order, a few per scene and spread over the day, so you can favourite them with one tap. Nothing is rejected or deleted; everything is judged on this device.")
+                Text("The day's best photos in ranked order, a few per scene and spread over the day, so you can mark them as Favorites with one tap. Nothing is rejected or deleted; everything is judged on this device.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Picker("From", selection: $source) {
@@ -135,7 +143,7 @@ struct BestOfDaySetupView: View {
                     model.start(photos: scope)
                     onStart()
                 } label: {
-                    Label("Find the best", systemImage: "sparkles")
+                    Label("Find the Best Photos", systemImage: "sparkles")
                 }
                 .disabled(photosChoice == .importSession && sessions.isEmpty)
             } footer: {
@@ -165,10 +173,10 @@ struct BestOfDaySetupView: View {
             Button {
                 showFolderPicker = true
             } label: {
-                Label("Choose card or folder...", systemImage: "sdcard")
+                Label("Choose a Card or Folder\u{2026}", systemImage: "sdcard")
             }
         } footer: {
-            Text("The day is the camera clock's day. Hearted shots become Favorites when you import them to Photos, and get 5 stars in XMP sidecars.")
+            Text("The day is the camera clock's day. Photos you mark as Favorite become Favorites when you import them to Photos, and get 5 stars in XMP sidecars.")
         }
     }
 
@@ -243,13 +251,13 @@ struct BestOfDayResultsView: View {
                     Button {
                         shareTarget = CullShareTarget(ids: model.favoritesInList)
                     } label: {
-                        Label("Share favorites to Shared Album...", systemImage: "rectangle.stack.badge.person.crop")
+                        Label("Share Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
                     }
                     .disabled(model.favoritesInList.isEmpty)
                     Button {
                         showSettings = true
                     } label: {
-                        Label("Ranking weights...", systemImage: "slider.horizontal.3")
+                        Label("Ranking Weights\u{2026}", systemImage: "slider.horizontal.3")
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -539,7 +547,7 @@ struct BestOfDaySettingsForm: View {
             } header: {
                 Text("Weights")
             } footer: {
-                Text("Each signal is ranked across the day first (best = 1, worst = 0), then these weights mix them. Photos you hearted or rated 5 stars always come first; photos you edited get a small boost. These are first guesses, not learned values.")
+                Text("Each signal is ranked across the day first (best = 1, worst = 0), then these weights mix them. Favorites and photos rated 5 stars always come first; photos you edited get a small boost. These are first guesses, not learned values.")
             }
             Section {
                 Stepper("Suggestions: \(settings.listLength)", value: $settings.listLength, in: 5...60, step: 5)

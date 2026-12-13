@@ -733,11 +733,11 @@ final class CullSessionModel {
         do {
             try await CullPhotosUserState.setFavorite(true, identifiers: assets)
             appendLog("Import: \(assets.count) hearted photos marked Favorite in Photos")
-            return "\(assets.count) hearted photos are Favorites in Photos."
+            return "\(assets.count) photos you marked as Favorite are Favorites in Photos."
         } catch {
             favoriteStore.set(true, for: assets.map(CullContentID.photosAsset))
             appendLog("Import: \(assets.count) hearted photos could not be made Favorites: \(error.localizedDescription)")
-            return "\(assets.count) hearted photos were imported but are not Favorites yet: \(error.localizedDescription) They are kept as pending: cull them from Apple Photos and Apply (with Limited or Full access) to write them."
+            return "\(assets.count) photos you marked as Favorite were imported but are not Favorites yet (\(error.localizedDescription)). To set them, cull those photos in Photos and tap Apply."
         }
     }
 
@@ -959,6 +959,26 @@ final class CullSessionModel {
 
     /// Keep picks and keep candidates, reject the rest (suggestions only for analysed frames). Frames
     /// you already decided are left as they are.
+    /// What "Accept Suggestions" would change in this burst: how many frames it keeps and rejects.
+    func acceptSuggestionsCounts(_ burst: CullBurstState) -> (keep: Int, reject: Int) {
+        let changes = CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
+                                                          suggestions: burst.ranks.mapValues(\.suggestion),
+                                                          decisions: decisions)
+        let keep = changes.values.filter { $0 == .keep }.count
+        let reject = changes.values.filter { $0 == .reject }.count
+        return (keep, reject)
+    }
+
+    /// "Keep 3, Reject 9" for the Accept Suggestions button ("Nothing to accept" when it changes nothing).
+    func acceptSuggestionsTitle(_ burst: CullBurstState) -> String {
+        CullBulkWording.acceptTitle(acceptSuggestionsCounts(burst))
+    }
+
+    func hasSuggestionsToAccept(_ burst: CullBurstState) -> Bool {
+        let counts = acceptSuggestionsCounts(burst)
+        return counts.keep + counts.reject > 0
+    }
+
     func acceptSuggestions(_ burst: CullBurstState) {
         setDecisions(CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
                                                          suggestions: burst.ranks.mapValues(\.suggestion),

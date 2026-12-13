@@ -45,7 +45,10 @@ struct CameraBatteryBadge: View {
 struct CameraStatusHeader: View {
     let app: AppModel
     let camera: CameraModel
+    /// Opens the camera's connection and auto-transfer sheet (Wi-Fi cameras).
+    var onDetails: (() -> Void)? = nil
     @State private var showDetails = false
+    @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
     @Environment(\.dynamicTypeSize) private var typeSize
     private var store: CameraBatteryStore { CameraBatteryStore.shared }
 
@@ -83,10 +86,30 @@ struct CameraStatusHeader: View {
         }
     }
 
+    /// "Connected · Auto-transfer on", plain text; with a details button for Wi-Fi cameras.
+    @ViewBuilder
     private func connectionLabel(_ connection: (text: String, isConnected: Bool)) -> some View {
-        StatusPill(text: connection.text,
-                   tone: connection.isConnected ? .success : .neutral,
-                   symbol: connection.isConnected ? "dot.radiowaves.left.and.right" : "wifi.slash")
+        let text = connection.text + (app.browsers[camera] != nil && autoMode != .manual ? " \u{00B7} Auto-transfer on" : "")
+        let label = Label(text, systemImage: connection.isConnected ? "dot.radiowaves.left.and.right" : "wifi.slash")
+            .font(.subheadline)
+            .foregroundStyle(connection.isConnected ? Color.primary : Color.secondary)
+            .lineLimit(2)
+        if let onDetails {
+            Button(action: onDetails) {
+                HStack(spacing: Spacing.xs) {
+                    label
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: HitTarget.minimum)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows the connection and auto-transfer.")
+        } else {
+            label
+        }
     }
 
     private func batteryButton(now: Date, status: CameraBatteryStatus) -> some View {
@@ -238,9 +261,9 @@ enum CameraConnectionText {
 
 extension View {
     /// Pins the camera status header (connection + battery) above a camera screen's content.
-    func cameraStatusHeader(app: AppModel, camera: CameraModel) -> some View {
+    func cameraStatusHeader(app: AppModel, camera: CameraModel, onDetails: (() -> Void)? = nil) -> some View {
         safeAreaInset(edge: .top, spacing: 0) {
-            CameraStatusHeader(app: app, camera: camera)
+            CameraStatusHeader(app: app, camera: camera, onDetails: onDetails)
         }
     }
 }

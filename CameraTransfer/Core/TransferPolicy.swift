@@ -12,9 +12,9 @@ enum AutoTransferMode: String, CaseIterable, Identifiable, Codable, Sendable {
     var displayName: String {
         switch self {
         case .manual: return "Off"
-        case .standard: return "Default"
-        case .batterySaver: return "Battery saver"
-        case .gonnaChargeSoon: return "Gonna charge soon"
+        case .standard: return "On, Above 75% Battery"
+        case .batterySaver: return "On, Above 90% Battery"
+        case .gonnaChargeSoon: return "On, Above 25% Battery"
         }
     }
 
@@ -30,7 +30,7 @@ enum AutoTransferMode: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var summary: String {
         switch self {
-        case .manual: return "Auto-transfer is off. Use Download on each camera tab."
+        case .manual: return "Auto-transfer is off. Import from each camera's page."
         case .standard: return "Auto-transfer new JPEGs while phone and camera are both above 75%."
         case .batterySaver: return "Auto-transfer only while phone and camera are both above 90%."
         case .gonnaChargeSoon: return "Auto-transfer while phone and camera are both above 25%."

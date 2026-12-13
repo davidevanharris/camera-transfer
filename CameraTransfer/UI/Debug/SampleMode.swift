@@ -23,6 +23,9 @@ enum SampleScreen: String, CaseIterable {
     case library
     case rawPairing = "raw-pairing"
     case cull
+    case cullBursts = "cull-bursts"
+    case cullReview = "cull-review"
+    case cullBest = "cull-best"
     case settings
     case privacy
     case diagnostics
@@ -117,12 +120,26 @@ enum SampleData {
         }
         ftp.log = entries
         switch screen {
-        case .cameras, .ricoh, .om3, .dji, .sony, .manualJoin, .autoTransfer:
-            app.selectedTab = .cameras
+        case .cameras:
+            app.selectedTab = .importer
+            app.importRoute = nil
+        case .ricoh, .autoTransfer:
+            app.selectedTab = .importer
+            app.importRoute = .camera(.ricoh)
+        case .om3, .manualJoin:
+            app.selectedTab = .importer
+            app.importRoute = .camera(.olympus)
+        case .dji:
+            app.selectedTab = .importer
+            app.importRoute = .camera(.djiAction6)
+        case .sony:
+            app.selectedTab = .importer
+            app.importRoute = .camera(.sony)
         case .importer:
             app.selectedTab = .importer
             if let folder = try? writeSampleCard() {
                 app.importer.folderPicked(.success(folder))
+                app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
             }
         case .importEmpty:
             app.selectedTab = .importer
@@ -130,17 +147,27 @@ enum SampleData {
             app.selectedTab = .importer
             app.importer.extraProviders = [SampleImportedProvider()]
             app.importer.useExtraSource(SampleScanSource())
+            app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
         case .importOptions:
             app.selectedTab = .importer
             app.importer.opensOptionsOnAppear = true
             if let folder = try? writeSampleCard() {
                 app.importer.folderPicked(.success(folder))
+                app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
             }
         case .library, .rawPairing:
-            app.selectedTab = .library
+            app.selectedTab = .onDevice
             writeSampleLibrary()
-        case .cull:
+        case .cull, .cullBest:
             app.selectedTab = .cull
+        case .cullBursts, .cullReview:
+            app.selectedTab = .cull
+            if let folder = try? writeSampleBursts() {
+                let session = CullSessionModel()
+                session.skipCameraChooser = true
+                session.start(FileCullSource(folder: folder))
+                app.sampleCullSession = session
+            }
         case .settings:
             app.showSettings = true
         case .privacy:
@@ -188,6 +215,35 @@ enum SampleData {
             let dayOffset: TimeInterval = index < 18 ? 0 : 20 * 3600
             let date = base.addingTimeInterval(TimeInterval(index) * step + dayOffset)
             try SampleImages.jpegData(index: index, size: CGSize(width: 900, height: 600), date: date).write(to: url)
+        }
+        return card
+    }
+
+    /// A fake card of bursts (DCIM/100BURST): six bursts of five frames a second apart, a few minutes
+    /// between bursts, plus three single photos. Generated images only.
+    static func writeSampleBursts() throws -> URL {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let card = caches.appendingPathComponent("BURST_CARD", isDirectory: true)
+        let folder = card.appendingPathComponent("DCIM/100BURST", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let base = Date(timeIntervalSince1970: 1_780_000_000)
+        var number = 4000
+        for burst in 0..<6 {
+            for frame in 0..<5 {
+                let url = folder.appendingPathComponent(String(format: "IMG_%04d.JPG", number))
+                number += 1
+                if FileManager.default.fileExists(atPath: url.path) { continue }
+                let date = base.addingTimeInterval(TimeInterval(burst * 300 + frame))
+                // Same scene within a burst (index by burst), slightly different frames.
+                try SampleImages.jpegData(index: burst * 7, size: CGSize(width: 1200, height: 800), date: date).write(to: url)
+            }
+        }
+        for single in 0..<3 {
+            let url = folder.appendingPathComponent(String(format: "IMG_%04d.JPG", number))
+            number += 1
+            if FileManager.default.fileExists(atPath: url.path) { continue }
+            let date = base.addingTimeInterval(TimeInterval(2400 + single * 600))
+            try SampleImages.jpegData(index: 50 + single, size: CGSize(width: 1200, height: 800), date: date).write(to: url)
         }
         return card
     }
@@ -296,6 +352,20 @@ struct SampleScreenHost: View {
     @ViewBuilder
     private var content: some View {
         switch screen {
+        case .cullBest:
+            BestOfDayView(onClose: {}, startFolder: try? SampleData.writeSampleBursts())
+        case .cullReview:
+            RootView(app: app)
+                .task {
+                    // Open the first burst once the sample card is analysed.
+                    for _ in 0..<40 {
+                        if let session = app.sampleCullSession, let first = session.visibleBursts.first?.id {
+                            session.selectedBurstID = first
+                            return
+                        }
+                        try? await Task.sleep(nanoseconds: 250_000_000)
+                    }
+                }
         case .rawPairing:
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)

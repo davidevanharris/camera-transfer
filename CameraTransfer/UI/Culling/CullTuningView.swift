@@ -195,9 +195,9 @@ struct CullSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Allow Photos to download iCloud originals when needed", isOn: $allowICloud)
+            Toggle("Let Photos Download iCloud Originals", isOn: $allowICloud)
             Toggle("Offer to Delete Rejects from Cards", isOn: $allowCardDelete)
-            Toggle("Rate picks when applying in Photos (best 5 stars + Favorite, others 4 stars)", isOn: $ratePicks)
+            Toggle("Set Favorites and Star Ratings When Applying", isOn: $ratePicks)
             if !CullPhotosActions.ratingsAvailable {
                 Text("Star ratings need iOS 27; on this system only the Favorite is set.")
                     .font(.footnote)
@@ -231,9 +231,9 @@ struct CullSettingsSection: View {
                 }
             }
         } header: {
-            Text("Culling")
+            Text("Cull")
         } footer: {
-            Text("Culling runs entirely on this device with Apple's frameworks; the app itself makes no network connections. With the iCloud option on, Apple's Photos may download an original that is not on this device; with it off, such photos are judged from a smaller local copy or skipped.")
+            Text("Culling runs on this device. With iCloud originals on, Photos (not this app) may download an original; with it off, such photos are judged from a smaller copy.")
         }
         .alert("Forget \(decisionCount) decisions?", isPresented: $confirmForget) {
             Button("Forget \(decisionCount) Decisions", role: .destructive) {

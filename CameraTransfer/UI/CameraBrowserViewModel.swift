@@ -153,7 +153,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         connection = .connecting
         appendLog("Joining \"\(credentials.ssid)\" from the camera's QR code (\(credentials.format))")
         connectTask = Task {
-            self.setStage("Joining \"\(credentials.ssid)\"...")
+            self.setStage("Joining \"\(credentials.ssid)\"…")
             let result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password.isEmpty ? nil : credentials.password)
             if Task.isCancelled { return }
             self.setStage(nil)
@@ -225,27 +225,27 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     private func prepareDirect(baseURL: URL) async throws -> CameraClient {
         let newClient = makeClient(baseURL: baseURL)
-        setStage("Waiting for the camera at \(baseURL.host ?? baseURL.absoluteString)...")
+        setStage("Waiting for the camera at \(baseURL.host ?? baseURL.absoluteString)…")
         try await newClient.waitUntilReachable(timeout: 20)
         return newClient
     }
 
     private func prepareRicohOverBluetooth(baseURL: URL) async throws -> CameraClient {
-        setStage("Waking the camera's Wi-Fi over Bluetooth...")
+        setStage("Waking the camera's Wi-Fi over Bluetooth…")
         let credentials = try await RicohBLE.shared.wakeWiFi()
         guard let passphrase = credentials.passphrase else {
             throw RicohConnectError.manualJoinRequired(
                 ssid: credentials.ssid, passphrase: nil,
                 reason: "The Wi-Fi password could not be read over Bluetooth (it may be encrypted). Use the password shown in the camera's Wi-Fi information screen.")
         }
-        setStage("Joining \"\(credentials.ssid)\"...")
+        setStage("Joining \"\(credentials.ssid)\"…")
         var result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
         if case .failed(let reason) = result {
             // The camera's access point is sometimes not ready for the first join: wait and retry once.
             appendLog("First Wi-Fi join failed (\(reason)); retrying in 15 s")
-            setStage("Waiting for the camera's Wi-Fi to come up...")
+            setStage("Waiting for the camera's Wi-Fi to come up…")
             try await Task.sleep(nanoseconds: 15_000_000_000)
-            setStage("Joining \"\(credentials.ssid)\" again...")
+            setStage("Joining \"\(credentials.ssid)\" again…")
             result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
         }
         if case .failed(let reason) = result {
@@ -253,7 +253,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
             throw RicohConnectError.manualJoinRequired(ssid: credentials.ssid, passphrase: passphrase, reason: reason)
         }
         let newClient = makeClient(baseURL: baseURL)
-        setStage("Waiting for the camera to answer...")
+        setStage("Waiting for the camera to answer…")
         try await newClient.waitUntilReachable(timeout: 20)
         return newClient
     }
@@ -270,12 +270,12 @@ final class CameraBrowserViewModel: AutoTransferHost {
         }
         let wake = DJIMediaWake()
         djiWake = wake
-        setStage("Pairing with the camera over Bluetooth...")
+        setStage("Pairing with the camera over Bluetooth…")
         let credentials: DJIWiFiCredentials
         do {
             credentials = try await wake.run(identifier: DJIIdentityStore.pairingIdentifier(), onApprovalNeeded: { [weak self] in
                 self?.djiApprovalPending = true
-                self?.setStage("Confirm the connection on the camera's screen...")
+                self?.setStage("Confirm the connection on the camera's screen…")
             })
         } catch {
             djiApprovalPending = false
@@ -284,14 +284,14 @@ final class CameraBrowserViewModel: AutoTransferHost {
             throw error
         }
         djiApprovalPending = false
-        setStage("Joining \"\(credentials.ssid)\"...")
+        setStage("Joining \"\(credentials.ssid)\"…")
         var result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password)
         if case .failed(let reason) = result {
             // The access point can take a while to appear; the second attempt usually works (osmo-sync).
             appendLog("First Wi-Fi join failed (\(reason)); retrying in 8 s")
-            setStage("Waiting for the camera's Wi-Fi to come up...")
+            setStage("Waiting for the camera's Wi-Fi to come up…")
             try await Task.sleep(nanoseconds: 8_000_000_000)
-            setStage("Joining \"\(credentials.ssid)\" again...")
+            setStage("Joining \"\(credentials.ssid)\" again…")
             result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password)
         }
         if case .failed(let reason) = result {
@@ -305,7 +305,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// Opens the UDP datalink (the phone must be on the camera's Wi-Fi) and returns a DJI client.
     private func prepareDJIDirect(baseURL: URL) async throws -> CameraClient {
         let host = baseURL.host ?? "192.168.2.1"
-        setStage("Opening the Wi-Fi session with the camera at \(host)...")
+        setStage("Opening the Wi-Fi session with the camera at \(host)…")
         let session = DJIDatalinkSession(host: host, log: { DJIBLE.logFromAnywhere("UDP: \($0)") })
         do {
             try await session.open()
@@ -322,7 +322,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     private func load(_ newClient: CameraClient) async throws {
-        setStage("Reading the camera's details...")
+        setStage("Reading the camera's details…")
         let info = try await newClient.deviceInfo()
         recordBattery(from: info)
         if camera.route == .olympusWiFi {
@@ -332,7 +332,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
             }
             CameraIdentity.setLastConnected(camera)
         }
-        setStage("Listing files...")
+        setStage("Listing files…")
         let list = try await newClient.listPhotos()
         if Task.isCancelled { return }
         client = newClient

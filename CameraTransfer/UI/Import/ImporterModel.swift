@@ -444,7 +444,10 @@ final class ImporterModel {
     }
 
     private func regroup() {
-        sections = ImportSections.group(visible, by: ImportSections.grouping(forZoomLevel: zoomLevel))
+        let reasons = importedReasons
+        sections = ImportSections.groupByState(visible, by: ImportSections.grouping(forZoomLevel: zoomLevel)) {
+            ImportSectionState(reason: reasons[$0.id])
+        }
         contentVersion += 1
     }
 

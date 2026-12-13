@@ -216,7 +216,7 @@ struct CullQuickReviewView: View {
                                 CullFavoriteMenuButton(model: model, id: id)
                                 Button("Keep") { model.setDecision(.keep, for: id) }
                                 Button("Reject") { model.setDecision(.reject, for: id) }
-                                Button("Clear") { model.setDecision(.undecided, for: id) }
+                                Button("Unmark") { model.setDecision(.undecided, for: id) }
                             }
                             .accessibilityLabel("\(model.item(id)?.name ?? ""), \(decision.rawValue)\(model.isFavorite(id) ? ", Favorite" : "")")
                             .accessibilityAddTraits(.isButton)
@@ -273,21 +273,21 @@ struct CullQuickReviewView: View {
                 Button {
                     model.acceptSuggestions(burst)
                     CullHaptics.burstDone()
-                    showToast("Suggestions accepted")
+                    showToast("Suggestions accepted for this burst")
                     goToNextBurst()
                 } label: {
-                    Label(compact ? "Accept all" : "Accept all suggestions", systemImage: "wand.and.stars")
+                    Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .disabled(!burst.isReady)
-                .accessibilityHint("Keeps the suggested picks of this burst and rejects the rest.")
+                .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
+                .accessibilityHint("Applies the suggestions to the undecided frames of this burst only.")
                 Button(role: .destructive) {
                     model.rejectWholeBurst(burst)
                     CullHaptics.decided(.reject)
-                    showToast("Rejected the whole burst")
+                    showToast("Rejected this burst")
                     goToNextBurst()
                 } label: {
-                    Label(compact ? "Reject burst" : "Reject whole burst", systemImage: "xmark.square")
+                    Label(compact ? "Reject Burst" : "Reject Whole Burst", systemImage: "xmark.square")
                         .frame(minHeight: 44)
                 }
                 .disabled(burst.count < 2 || model.isFullyRejected(burst))
@@ -303,7 +303,7 @@ struct CullQuickReviewView: View {
             .buttonStyle(.bordered)
             .font(.subheadline)
             if !burst.isReady {
-                Text("Still analysing this burst; suggestions may change.")
+                Text("Still analysing this burst. Suggestions may change.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

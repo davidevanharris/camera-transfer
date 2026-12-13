@@ -147,7 +147,7 @@ final class DJIRemoteController: DJIRemoteControlling {
     private func performConnect() async throws {
         let identity = DJIIdentityStore.remoteIdentity()
         self.identity = identity
-        phase = .connecting("Connecting over Bluetooth...")
+        phase = .connecting("Connecting over Bluetooth…")
         try await ble.open(for: .remote)
         ble.onFrame = { [weak self] frame in self?.handle(frame) }
         ble.onLinkClosed = { [weak self] reason in self?.linkClosed(reason) }
@@ -177,7 +177,7 @@ final class DJIRemoteController: DJIRemoteControlling {
         let frame = RSDKFrame(cmdType: RSDKFrame.waitResult, seq: requestSeq, cmdSet: RSDK.setGeneral, cmdID: RSDK.idConnection,
                               payload: RSDK.connectionRequest(deviceID: identity.deviceID, mac: identity.mac, verifyMode: mode, verifyData: code))
         let mark = ble.frameMark
-        phase = .connecting(mode == .pair ? "Asking the camera to accept this iPhone..." : "Reconnecting to the camera...")
+        phase = .connecting(mode == .pair ? "Asking the camera to accept this iPhone…" : "Reconnecting to the camera…")
         try await ble.send(frame, description: "connection request (verify mode \(mode.rawValue), code \(code))")
 
         // 1. The camera answers at once (response frame) - or, on some bodies, goes straight to step 3.
