@@ -42,13 +42,13 @@ jobs:
           WIDE="cameras ricoh import-scan library"
           w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           echo "::group::Device types"; xcrun simctl list devicetypes; echo "::endgroup::"
-          RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+")
+          RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")
           echo "Runtime $RUNTIME"
           make() {
             for PATTERN in "$@"; do
-              TYPE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
+              TYPE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | head -1 | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
               [ -z "$TYPE" ] && continue
-              UDID=$(xcrun simctl create "shot-$TYPE" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "$UDID $TYPE"; return; }
+              UDID=$(xcrun simctl create "shot-$TYPE" "$TYPE" "$RUNTIME") && { echo "$UDID $TYPE"; return; }
             done
           }
           mkdir -p out
