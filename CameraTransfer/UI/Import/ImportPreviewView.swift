@@ -193,6 +193,9 @@ struct ImportInspectorView: View {
                     Text("No details available.").foregroundStyle(.secondary)
                 }
             }
+            if item.kind != .video, let url = (model.currentSource as? FolderImportSource)?.fileURL(for: item) {
+                ProvenanceFileSection(url: url)
+            }
         }
         .navigationTitle("Details")
         .navigationBarTitleDisplayMode(.inline)

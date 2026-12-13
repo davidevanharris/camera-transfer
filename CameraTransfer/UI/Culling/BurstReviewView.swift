@@ -1027,6 +1027,9 @@ struct CullFrameDetailsView: View {
                         row("Camera", item.cameraName ?? item.cameraKey)
                         row("Decision", model.decision(id).rawValue)
                     }
+                    if let file = item.files.first {
+                        ProvenanceFileSection(url: file.url)
+                    }
                 }
                 if let rank {
                     Section("Suggestion") {

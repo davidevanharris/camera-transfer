@@ -1,4 +1,5 @@
 import Foundation
+import Photos
 
 // Rules that keep the app from silently dropping provenance. Pure; the UI asks before it acts.
 //
@@ -116,5 +117,34 @@ enum ProvenanceGuard {
             result.message = "\(parts.joined(separator: "; ")). For example: \(firstMessage)"
         }
         return result
+    }
+}
+
+/// Provenance facts for culled shots, read on this device, for the delete confirmations. Only what
+/// the delete rule needs is read (whether an Apple Reference Image is attached).
+enum CullProvenanceCheck {
+    static func referenceFacts(for items: [CullItem]) async -> [ProvenanceFacts] {
+        var result: [ProvenanceFacts] = []
+        for item in items {
+            if Task.isCancelled { break }
+            var presence = ReferenceImagePresence.unknown
+            if let file = item.primaryFile {
+                presence = await AppleReferenceImageDetector.presence(ofFileAt: file.url)
+            } else if !item.allAssetIdentifiers.isEmpty {
+                let assets = PHAsset.fetchAssets(withLocalIdentifiers: item.allAssetIdentifiers, options: nil)
+                var found: [PHAsset] = []
+                assets.enumerateObjects { asset, _, _ in found.append(asset) }
+                var seen: [ReferenceImagePresence] = []
+                for asset in found { seen.append(await AppleReferenceImageDetector.presence(of: asset)) }
+                if seen.contains(.present) { presence = .present } else if !seen.isEmpty && seen.allSatisfy({ $0 == .absent }) { presence = .absent }
+            }
+            result.append(ProvenanceFacts(referenceImage: presence))
+        }
+        return result
+    }
+
+    /// The extra sentence for a delete confirmation, or nil when nothing needs saying.
+    static func deleteNote(for items: [CullItem]) async -> String? {
+        ProvenanceGuard.decide(.cullDelete, batch: await referenceFacts(for: items)).message
     }
 }

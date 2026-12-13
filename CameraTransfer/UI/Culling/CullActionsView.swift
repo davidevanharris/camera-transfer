@@ -13,6 +13,9 @@ struct CullActionsView: View {
     @State private var summary: String?
     @State private var cancelRequested = false
     @State private var confirmation: Confirmation?
+    /// The provenance sentence for the delete confirmation (an Apple Reference Image would go too).
+    @State private var deleteProvenanceNote: String?
+    @State private var checkingProvenance = false
     @State private var exportURL: URL?
     @State private var rejectedOnCard = 0
     @AppStorage(SettingsKey.cullWriteXMP) private var writeXMP = false
@@ -141,11 +144,11 @@ struct CullActionsView: View {
         if model.sourceKind == .library || allowCardDelete {
             Section {
                 Button(role: .destructive) {
-                    confirmation = .deleteFiles
+                    confirmDelete(.deleteFiles)
                 } label: {
                     Label(deleteFilesTitle, systemImage: "trash")
                 }
-                .disabled(rejects.isEmpty || busy)
+                .disabled(rejects.isEmpty || busy || checkingProvenance)
             } header: {
                 Text("Rejects")
             } footer: {
@@ -297,11 +300,11 @@ struct CullActionsView: View {
         }
         Section {
             Button(role: .destructive) {
-                confirmation = .deletePhotos
+                confirmDelete(.deletePhotos)
             } label: {
                 Label("Delete \(rejects.count) Rejected Photos\u{2026}", systemImage: "trash")
             }
-            .disabled(rejects.isEmpty || busy)
+            .disabled(rejects.isEmpty || busy || checkingProvenance)
         } header: {
             Text("Delete")
         } footer: {
@@ -318,6 +321,27 @@ struct CullActionsView: View {
 
     // MARK: Confirmation
 
+    /// Checks the rejects for Apple Reference Images first, so the confirmation can say so.
+    private func confirmDelete(_ kind: Confirmation) {
+        // The rule's wording is about Photos (Recently Deleted); files on a card get no note.
+        guard kind == .deletePhotos else {
+            deleteProvenanceNote = nil
+            confirmation = kind
+            return
+        }
+        let items = rejects
+        checkingProvenance = true
+        Task {
+            deleteProvenanceNote = await CullProvenanceCheck.deleteNote(for: items)
+            checkingProvenance = false
+            confirmation = kind
+        }
+    }
+
+    private var provenanceSuffix: String {
+        deleteProvenanceNote.map { " " + $0 } ?? ""
+    }
+
     private func alert(for kind: Confirmation) -> Alert {
         switch kind {
         case .addToPhotos:
@@ -333,12 +357,12 @@ struct CullActionsView: View {
                          secondaryButton: .cancel())
         case .deleteFiles:
             return Alert(title: Text(deleteFilesTitle + "?"),
-                         message: Text("\(rejects.count) photos. This cannot be undone. Only files of shots marked reject are deleted." + rawNote(rejects)),
+                         message: Text("\(rejects.count) photos. This cannot be undone. Only files of shots marked reject are deleted." + rawNote(rejects) + provenanceSuffix),
                          primaryButton: .destructive(Text("Delete")) { run(kind) },
                          secondaryButton: .cancel())
         case .deletePhotos:
             return Alert(title: Text("Delete \(rejects.count) rejected photos from Photos?"),
-                         message: Text("\(rejects.count) photos. iOS will ask you to confirm once more. They go to Recently Deleted." + rawNote(rejects)),
+                         message: Text("\(rejects.count) photos. iOS will ask you to confirm once more. They go to Recently Deleted." + rawNote(rejects) + provenanceSuffix),
                          primaryButton: .destructive(Text("Continue")) { run(kind) },
                          secondaryButton: .cancel())
         case .moveRejects:

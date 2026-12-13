@@ -29,7 +29,10 @@ struct CaptureTime: Codable, Hashable, Sendable {
 }
 
 enum RawPairing {
-    static let rawExtensions: Set<String> = ["orf", "ori", "dng", "arw", "raf", "cr3", "nef", "rw2"]
+    /// Includes the RAW types the camera catalog lists for GoPro (GPR), Ricoh/Pentax (PEF),
+    /// Hasselblad (3FR, FFF) and Sigma (X3F).
+    static let rawExtensions: Set<String> = ["orf", "ori", "dng", "arw", "raf", "cr3", "nef", "rw2",
+                                             "gpr", "pef", "3fr", "fff", "x3f"]
     static let jpegExtensions: Set<String> = ["jpg", "jpeg", "hif", "heic"]
     /// Default capture-time tolerance between a RAW and its field JPEG.
     static let defaultTolerance: TimeInterval = 3

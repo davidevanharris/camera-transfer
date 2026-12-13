@@ -189,10 +189,10 @@ final class CameraCatalogTests: XCTestCase {
         XCTAssertEqual(byExt["hif/photo"]?.importerKind, nil)
         XCTAssertNil(byExt["lrv/sidecar"])
 
-        // Against the importer as it is today: these RAW types are not recognised (reported, not fixed here).
-        let current = Set(catalog.extensionGapsInCurrentImporter().filter { $0.catalogKind == .raw }.map(\.ext))
-        XCTAssertTrue(current.isSuperset(of: ["gpr", "pef", "3fr"]), "\(current)")
-        XCTAssertFalse(current.contains("arw"))
+        // Against the importer as it is today: the catalog's types are all recognised now.
+        let current = catalog.extensionGapsInCurrentImporter()
+        XCTAssertEqual(current.filter { $0.catalogKind != .sidecar && $0.importerKind == nil }.map(\.ext), [], "\(current)")
+        XCTAssertFalse(Set(current.map(\.ext)).contains("arw"))
     }
 
     // MARK: Grouping and pairing

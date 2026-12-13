@@ -13,9 +13,14 @@ enum CardFileKind: String, Codable, CaseIterable, Sendable {
     case sidecar
     case other
 
-    static let photoExtensions: Set<String> = ["jpg", "jpeg", "heic", "hif"]
-    static let videoExtensions: Set<String> = ["mp4", "mov"]
-    static let sidecarExtensions: Set<String> = ["lrf", "thm", "srt", "aac", "wav"]
+    /// From the camera catalog: Panasonic HLG photos (HSP) too.
+    static let photoExtensions: Set<String> = ["jpg", "jpeg", "heic", "hif", "hsp"]
+    /// From the camera catalog: Canon Cinema RAW Light (CRM), Nikon N-RAW (NEV), GoPro 360 (360) and
+    /// DJI Osmo 360 (OSV) videos too. Photos may not open all of them; the import says so per file.
+    static let videoExtensions: Set<String> = ["mp4", "mov", "crm", "nev", "360", "osv"]
+    /// From the camera catalog: GoPro low-res proxies (LRV), Sony clip metadata (XML), XMP sidecars and
+    /// DJI's SCR/XRF files too. Never imported.
+    static let sidecarExtensions: Set<String> = ["lrf", "thm", "srt", "aac", "wav", "lrv", "xml", "xmp", "scr", "xrf"]
 
     static func classify(_ filename: String) -> CardFileKind {
         let ext = (filename as NSString).pathExtension.lowercased()

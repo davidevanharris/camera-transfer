@@ -128,7 +128,7 @@ struct BackupToDriveView: View {
             .padding(.vertical, Spacing.xs)
             .accessibilityElement(children: .combine)
         }
-        Section("Manifest") {
+        Section {
             LabeledContent("Files verified", value: "\(report.verifiedCount) of \(report.results.count)")
             LabeledContent("Copied now", value: "\(report.copiedCount)")
             LabeledContent("Saved as", value: BackupManifest.fileName)
@@ -138,6 +138,8 @@ struct BackupToDriveView: View {
                     .foregroundStyle(StatusTone.warning.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        } header: {
+            Text("Manifest")
         } footer: {
             Text("The manifest lists every verified file with its checksum. Safe to Format? uses it to count copies on this drive.")
         }

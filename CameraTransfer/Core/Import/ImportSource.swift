@@ -213,6 +213,9 @@ final class FolderImportSource: ImportSource {
         if accessing { root.stopAccessingSecurityScopedResource() }
     }
 
+    /// The file's location on the card (for reading it in place, e.g. its provenance).
+    func fileURL(for item: ImportItem) -> URL? { try? url(for: item) }
+
     private func url(for item: ImportItem) throws -> URL {
         lock.lock()
         defer { lock.unlock() }

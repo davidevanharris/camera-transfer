@@ -110,4 +110,24 @@ final class CardToolsTests: XCTestCase {
             XCTAssertFalse(SupportedCameraWording.summary(brand: brand, model: model).isEmpty)
         }
     }
+
+    func testCatalogFileTypesAreRecognised() {
+        for name in ["G0010001.GPR", "IMGP0001.PEF", "B0000001.3FR", "B0000001.FFF", "SDIM0001.X3F"] {
+            XCTAssertEqual(CardFileKind.classify(name), .raw, name)
+            XCTAssertEqual(ImportMediaKind.classify(name), .raw, name)
+        }
+        for name in ["A001C001.CRM", "DSC_0001.NEV", "GS010001.360", "CAM_0001.OSV"] {
+            XCTAssertEqual(CardFileKind.classify(name), .video, name)
+        }
+        XCTAssertEqual(CardFileKind.classify("P1000001.HSP"), .photo)
+        for name in ["GL010001.LRV", "C0001M01.XML", "P1.XMP", "DJI_0001.SCR", "DJI_0001.XRF"] {
+            XCTAssertEqual(CardFileKind.classify(name), .sidecar, name)
+            XCTAssertNil(ImportMediaKind.classify(name), "\(name) is never imported")
+        }
+        XCTAssertEqual(CardFileKind.classify("MISC.TXT"), .other)
+        // A GoPro RAW pairs with its JPEG like any other RAW.
+        let jpeg = ImportItem(id: "a", filename: "G0010001.JPG", relativePath: "100GOPRO/G0010001.JPG", kind: .photo, size: 1)
+        let raw = ImportItem(id: "b", filename: "G0010001.GPR", relativePath: "100GOPRO/G0010001.GPR", kind: .raw, size: 1)
+        XCTAssertEqual(ImportPlanner.units(for: [jpeg, raw], options: ImportOptions()).map(\.items.count), [2])
+    }
 }
