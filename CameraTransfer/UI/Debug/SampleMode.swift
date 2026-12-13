@@ -31,6 +31,23 @@ enum SampleScreen: String, CaseIterable {
     case settings
     case privacy
     case diagnostics
+    // Deep-test layout sweep (also usable for screenshots).
+    case importResult = "import-result"
+    case importFailure = "import-failure"
+    case importHistory = "import-history"
+    case safeToFormat = "safe-to-format"
+    case backup
+    case renameCard = "rename-card"
+    case firmware
+    case supportedCameras = "supported-cameras"
+    case photoSafety = "photo-safety"
+    case photosAccess = "photos-access"
+    case rawPairingSettings = "raw-pairing-settings"
+    case cullSettings = "cull-settings"
+    case sonyReceiver = "sony-receiver"
+    case downloadHistory = "download-history"
+    case cullApply = "cull-apply"
+    case cullImport = "cull-import"
 }
 
 enum SampleMode {
@@ -60,6 +77,15 @@ enum SampleMode {
 
     /// `-SampleBoldText YES`: render with Bold Text.
     static var boldText: Bool { UserDefaults.standard.bool(forKey: "SampleBoldText") }
+
+    /// `-SampleAppearance dark`: render in Dark Mode (light otherwise follows the simulator).
+    static var dark: Bool { UserDefaults.standard.string(forKey: "SampleAppearance") == "dark" }
+
+    /// `-SampleLong YES`: very long names (albums, cards, cameras, files) and counts in the thousands.
+    static var long: Bool { UserDefaults.standard.bool(forKey: "SampleLong") }
+
+    static let longAlbumTitle = "Family trip to the mountains and the lake, every camera, every single day of it (2026)"
+    static let longCardName = "EOS_DIGITAL_EXTREME_PRO_256GB_SECOND_CARD_FROM_THE_BAG"
 }
 
 /// Sample data for screenshot mode.
@@ -104,6 +130,67 @@ enum SampleData {
         default: opened = nil
         }
         defaults.set(opened?.rawValue ?? "", forKey: SettingsKey.lastOpenedCamera)
+        // Album and destination lines: a long album name in the long-content variant.
+        defaults.set(PhotoAccessMode.fullLibrary.rawValue, forKey: SettingsKey.photoAccessMode)
+        defaults.set(true, forKey: SettingsKey.importAlbumEnabled)
+        defaults.set(SampleMode.long ? SampleMode.longAlbumTitle : "Spring Trip", forKey: SettingsKey.importAlbumTitle)
+    }
+
+    /// A finished import with problems (thousands of items in the long variant).
+    static func sampleSummary() -> ImportRunSummary {
+        var summary = ImportRunSummary()
+        let long = SampleMode.long
+        summary.imported = long ? 4_812 : 212
+        summary.skippedAlreadyImported = long ? 1_204 : 12
+        let name = long ? "IMG_20260314_183045_HDR_PANORAMA_FINAL_EDIT_v2.JPG + IMG_20260314_183045_HDR_PANORAMA_FINAL_EDIT_v2.DNG" : "IMG_2031.JPG"
+        summary.failed = (0..<(long ? 37 : 2)).map { index in
+            ImportFailure(unitID: "u\(index)", name: name, reason: "Photos didn't accept the item; the file may be damaged.",
+                          cause: .photosUnsupported, detail: ImportErrorDetail(domain: "PHPhotosErrorDomain", code: 3302, description: "Invalid resource"),
+                          phase: .delivering)
+        }
+        summary.timings.cardBytes = long ? 48_000_000_000 : 2_100_000_000
+        summary.timings.cardSeconds = long ? 610 : 31
+        summary.timings.cardFiles = long ? 9_624 : 424
+        summary.timings.photosItems = summary.imported
+        summary.timings.photosBlocks = summary.imported / 20
+        summary.timings.photosSeconds = long ? 820 : 40
+        summary.timings.wallSeconds = long ? 905 : 52
+        summary.mode = .pipelined
+        summary.cardFinished = true
+        return summary
+    }
+
+    static func sampleState(sourceID: String, sourceName: String) -> ImportSessionState {
+        var options = ImportOptions()
+        options.destination = .photos
+        let header = ImportSessionState.Header(sessionID: "sample-session", sourceID: sourceID, sourceName: sourceName,
+                                               options: options, units: [], unitNames: [],
+                                               startedAt: Date().addingTimeInterval(-900))
+        return ImportSessionState(header: header)
+    }
+
+    static func sampleHistory() -> [ImportHistoryEntry] {
+        let long = SampleMode.long
+        let card = long ? SampleMode.longCardName : "SD_CARD"
+        let problems = (0..<(long ? 60 : 3)).map { index in
+            ImportHistoryEntry.Problem(name: long ? "DCIM/100CANON/IMG_20260314_183045_HDR_PANORAMA_\(index).CR3" : "IMG_20\(10 + index).ARW",
+                                       reason: "The card or camera was disconnected during the import.",
+                                       cause: index % 2 == 0 ? .sourceDisconnected : .readError(file: "IMG_20\(10 + index).ARW"),
+                                       detail: ImportErrorDetail(domain: "NSPOSIXErrorDomain", code: 6, description: "Device not configured"))
+        }
+        var stopped = ImportHistoryEntry(id: "h1", sourceName: card, startedAt: Date().addingTimeInterval(-7200),
+                                         endedAt: Date().addingTimeInterval(-6000), outcome: .stopped,
+                                         destination: "Photos library, album \u{201C}\(long ? SampleMode.longAlbumTitle : "Spring Trip")\u{201D}",
+                                         imported: long ? 3_406 : 120, alreadyImported: long ? 1_999 : 4,
+                                         notImported: problems.count, remaining: long ? 2_210 : 40,
+                                         cause: .sourceDisconnected, problems: problems)
+        stopped.stopReason = .sourceDisconnected
+        stopped.timings = sampleSummary().timings
+        let finished = ImportHistoryEntry(id: "h2", sourceName: card, startedAt: Date().addingTimeInterval(-90_000),
+                                          endedAt: Date().addingTimeInterval(-88_000), outcome: .finished,
+                                          destination: "Photos library", imported: long ? 12_480 : 300, alreadyImported: 0,
+                                          notImported: 0, remaining: 0, cause: nil, problems: [])
+        return [stopped, finished]
     }
 
     /// The app model filled with sample state for `screen`.
@@ -187,6 +274,39 @@ enum SampleData {
                 session.start(FileCullSource(folder: folder))
                 app.sampleCullSession = session
             }
+        case .importResult, .importFailure, .renameCard:
+            app.selectedTab = .importer
+            let source = SampleScanSource()
+            app.importer.useExtraSource(source)
+            app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
+            app.importer.summary = sampleSummary()
+            app.importer.session = sampleState(sourceID: source.id, sourceName: source.displayName)
+            app.importer.phase = .finished
+            app.importer.history = sampleHistory()
+            if screen == .importFailure { app.importer.report = sampleHistory().first }
+        case .importHistory:
+            app.selectedTab = .importer
+            app.importer.history = sampleHistory()
+        case .safeToFormat, .backup:
+            app.selectedTab = .importer
+        case .firmware, .supportedCameras, .photoSafety, .photosAccess, .rawPairingSettings, .cullSettings,
+             .sonyReceiver, .downloadHistory:
+            app.showSettings = true
+            let routes: [SampleScreen: SettingsRoute] = [.firmware: .firmware, .supportedCameras: .supportedCameras,
+                                                         .photoSafety: .photoSafety, .photosAccess: .photosAccess,
+                                                         .rawPairingSettings: .rawPairing, .cullSettings: .culling,
+                                                         .sonyReceiver: .sonyReceiver, .downloadHistory: .downloadHistory]
+            app.settingsPath = routes[screen].map { [$0] } ?? []
+        case .cullApply:
+            app.selectedTab = .cull
+            if let folder = try? writeSampleBursts() {
+                let session = CullSessionModel()
+                session.skipCameraChooser = true
+                session.start(FileCullSource(folder: folder))
+                app.sampleCullSession = session
+            }
+        case .cullImport:
+            app.selectedTab = .cull
         case .settings:
             app.showSettings = true
         case .privacy:
@@ -390,6 +510,39 @@ struct SampleScreenHost: View {
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
             }
+        case .importHistory:
+            NavigationStack {
+                ImportHistoryView(model: app.importer)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
+            }
+        case .safeToFormat:
+            NavigationStack {
+                SafeToFormatView(source: SampleScanSource(), items: SampleScanSource.makeItems())
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
+            }
+        case .backup:
+            NavigationStack {
+                BackupToDriveView(source: BackupSourceDescription(
+                    name: SampleMode.long ? SampleMode.longCardName : "SD card",
+                    root: FileManager.default.temporaryDirectory,
+                    folderOnDrive: SampleMode.long ? SampleMode.longCardName : "SD card",
+                    knownItems: SampleScanSource.makeItems()))
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
+            }
+        case .renameCard:
+            NavigationStack {
+                CardRenameView(model: app.importer, sourceID: app.importer.currentSourceID ?? "sample-scan")
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") {} } }
+            }
+        case .cullApply:
+            RootView(app: app)
+                .sheet(isPresented: .constant(app.sampleCullSession != nil)) {
+                    if let session = app.sampleCullSession {
+                        CullActionsView(model: session)
+                    }
+                }
+        case .cullImport:
+            CullImportEntryView(initialFolder: nil, onClose: {})
         default:
             RootView(app: app)
         }
@@ -400,15 +553,18 @@ struct SampleScreenHost: View {
 /// the grid filling in with the scan still running.
 final class SampleScanSource: ImportSource {
     let id = "sample-scan"
-    let displayName = "SD_CARD"
+    let displayName = SampleMode.long ? SampleMode.longCardName : "SD_CARD"
     let kindLabel = "Card or drive"
     let supportsDelete = false
 
     static func makeItems() -> [ImportItem] {
         let base = Date(timeIntervalSince1970: 1_780_000_000)
-        return (0..<60).map { index in
+        let long = SampleMode.long
+        return (0..<(long ? 3_000 : 60)).map { index in
             let raw = index % 6 == 5
-            let name = String(format: raw ? "IMG_%04d.ARW" : "IMG_%04d.JPG", 3000 + index)
+            let name = long
+                ? String(format: raw ? "IMG_%04d_20260314_HDR_PANORAMA_FINAL.ARW" : "IMG_%04d_20260314_HDR_PANORAMA_FINAL.JPG", 3000 + index)
+                : String(format: raw ? "IMG_%04d.ARW" : "IMG_%04d.JPG", 3000 + index)
             return ImportItem(id: "DCIM/100SAMPLE/" + name, filename: name, relativePath: "DCIM/100SAMPLE/" + name,
                               kind: raw ? .raw : .photo, size: raw ? 25_000_000 : 8_000_000,
                               captureDate: base.addingTimeInterval(TimeInterval(index * 90)))
@@ -424,7 +580,7 @@ final class SampleScanSource: ImportSource {
         var start = 0
         while start < all.count {
             try await Task.sleep(nanoseconds: 300_000_000)
-            let end = min(all.count, start + 12)
+            let end = min(all.count, start + (SampleMode.long ? 500 : 12))
             found(Array(all[start..<end]))
             progress(-(end * 100 / 160))
             start = end
@@ -468,6 +624,7 @@ struct SampleTextModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         let bold = content.environment(\.legibilityWeight, SampleMode.boldText ? .bold : nil)
+            .preferredColorScheme(SampleMode.dark ? .dark : nil)
         if let size = SampleMode.textSize {
             bold.environment(\.dynamicTypeSize, size)
         } else {

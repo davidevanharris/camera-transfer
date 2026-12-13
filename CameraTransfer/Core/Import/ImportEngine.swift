@@ -637,6 +637,7 @@ final class ImportEngine {
                         box.snapshot.cardFinished = !box.stopCard && !box.stopAll
                         return box.snapshot.cardFinished
                     }
+                    if finished { ImportTestHooks.checkpoint("cardFinished") }
                     if finished && !stagedOnly {
                         self.log.append("All files of this import are off the card; adding to Photos continues")
                         onCardFinished()
@@ -879,6 +880,7 @@ final class ImportEngine {
             if shouldStopCard(context) && context.isCancelled() { throw CancellationError() }
             let record = StagedUnitRecord(files: records)
             self.record(unit.id, .staged(record), context: context)
+            ImportTestHooks.checkpoint("staged")
             box.sync { $0.disconnectsInARow = 0 }
             finishCard(unit, bytesBefore: bytesBefore, context: context)
             emitProgress(context)
@@ -1031,7 +1033,9 @@ final class ImportEngine {
                     for (unitID, asset) in identifiers {
                         self.record(unitID, .delivering(assetIdentifier: asset), context: context)
                     }
+                    ImportTestHooks.checkpoint("willCommit")
                 })
+                ImportTestHooks.checkpoint("afterCommit")
                 box.sync { $0.summary.timings.addPhotosBlock(items: ready.count, seconds: Date().timeIntervalSince(start)) }
                 for staged in ready {
                     if let receipt = receipts[staged.unit.id],
@@ -1057,7 +1061,9 @@ final class ImportEngine {
                     for (unitID, asset) in identifiers {
                         self.record(unitID, .delivering(assetIdentifier: asset), context: context)
                     }
+                    ImportTestHooks.checkpoint("willCommit")
                 })
+                ImportTestHooks.checkpoint("afterCommit")
                 box.sync { $0.summary.timings.addPhotosBlock(items: 1, seconds: Date().timeIntervalSince(start)) }
                 guard let receipt = receipts[staged.unit.id],
                       !(destination.kind == .photos && receipt.assetIdentifier == nil) else {

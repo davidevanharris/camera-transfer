@@ -1,0 +1,259 @@
+name: Deep tests
+# Aggressive tests in the iOS Simulator (no device needed), in one job:
+#   import     end-to-end imports into the simulator's real Photos library with kill/resume,
+#              card removal, low space, delete from card (tools/deep-tests/import.sh)
+#   cull       culling end to end in Photos and cull-then-import (same script)
+#   layout     every sample scene at several text sizes, light/dark, Bold Text, on a small, standard
+#              and largest iPhone and an iPad: crash, geometry and Apple's accessibility audit
+#   lifecycle  background/foreground/rotate on each tab, text size changed while running
+#   sanitizers unit tests under Thread Sanitizer and Address Sanitizer, fuzz tests with thousands
+#              of iterations
+# Choose parts with the workflow_dispatch input, or on a push with "[deep: import layout]" in the
+# commit message (default: all). Results: the job log, and report.txt plus raw results on the
+# test-results branch (<commit>/ and latest/).
+on:
+  push:
+    branches: [deep-tests]
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "parts: import cull layout lifecycle sanitizers (or all)"
+        default: all
+      layout_devices:
+        description: "layout devices: std small max pad"
+        default: "std small max pad"
+  schedule:
+    - cron: "41 9 * * 1"
+permissions:
+  contents: read
+concurrency:
+  group: deep-tests
+  cancel-in-progress: true
+jobs:
+  deep:
+    runs-on: xcode-27
+    timeout-minutes: 80
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose parts
+        env:
+          INPUT_PARTS: ${{ inputs.parts }}
+          INPUT_DEVICES: ${{ inputs.layout_devices }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          PARTS="${INPUT_PARTS:-}"
+          if [ -z "$PARTS" ]; then
+            PARTS=$(printf '%s' "$MESSAGE" | sed -n 's/.*\[deep: *\([^]]*\)\].*/\1/p' | head -1)
+          fi
+          [ -z "$PARTS" ] && PARTS=all
+          [ "$PARTS" = all ] && PARTS="import cull layout lifecycle sanitizers"
+          DEVICES="${INPUT_DEVICES:-}"
+          if [ -z "$DEVICES" ]; then
+            DEVICES=$(printf '%s' "$MESSAGE" | sed -n 's/.*\[deep-devices: *\([^]]*\)\].*/\1/p' | head -1)
+          fi
+          [ -z "$DEVICES" ] && DEVICES="std small max pad"
+          echo "PARTS=$PARTS" >> "$GITHUB_ENV"
+          echo "LAYOUT_DEVICES=$DEVICES" >> "$GITHUB_ENV"
+          echo "Parts: $PARTS; layout devices: $DEVICES"
+          sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string 2>/dev/null || true
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Build app and UI tests for testing
+        run: |
+          set -o pipefail
+          mkdir -p out
+          xcodebuild build-for-testing \
+            -project CameraTransfer.xcodeproj -scheme DeepUITests \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)|TEST BUILD (SUCCEEDED|FAILED)" || true
+          if ! grep -qE "(TEST )?BUILD SUCCEEDED" build.log || grep -q "BUILD FAILED" build.log; then
+            grep -nE "error|Command .* failed" build.log | grep -v "warning:" | head -80
+            tail -40 build.log
+            exit 1
+          fi
+          APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
+          ls dd/Build/Products
+      - name: Create simulators
+        shell: bash {0}
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")
+          make() {
+            for PATTERN in "$@"; do
+              LINE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | head -1)
+              TYPE=$(echo "$LINE" | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
+              [ -z "$TYPE" ] && continue
+              NAME=$(echo "$LINE" | sed 's/ (com.apple.*//')
+              UDID=$(xcrun simctl create "$NAME" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "$UDID|$NAME"; return; }
+            done
+          }
+          IFS='|' read STD STD_NAME <<< "$(make 'iPhone [0-9]+ \(' 'iPhone [0-9]+ Pro \(')"
+          IFS='|' read SMALL SMALL_NAME <<< "$(make 'iPhone SE' 'iPhone [0-9]+e \(' 'iPhone [0-9]+ mini')"
+          IFS='|' read MAX MAX_NAME <<< "$(make 'iPhone [0-9]+ Pro Max')"
+          IFS='|' read PAD PAD_NAME <<< "$(make 'iPad Pro 11' 'iPad Air 11' 'iPad Air' 'iPad \(')"
+          echo "Runtime $RUNTIME"
+          echo "std: $STD_NAME $STD"; echo "small: $SMALL_NAME $SMALL"; echo "max: $MAX_NAME $MAX"; echo "pad: $PAD_NAME $PAD"
+          { echo "STD=$STD"; echo "STD_NAME=$STD_NAME"; echo "SMALL=$SMALL"; echo "MAX=$MAX"; echo "PAD=$PAD"; } >> "$GITHUB_ENV"
+      - name: Import and cull end to end
+        if: contains(env.PARTS, 'import') || contains(env.PARTS, 'cull')
+        timeout-minutes: 30
+        shell: bash {0}
+        run: |
+          w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          xcrun simctl boot "$STD"; w 600 xcrun simctl bootstatus "$STD" -b > /dev/null
+          w 300 xcrun simctl install "$STD" "$APP"
+          for SERVICE in photos photos-add; do xcrun simctl privacy "$STD" grant $SERVICE "$BUNDLE"; done
+          STEPS=""
+          case " $PARTS " in *" import "*) STEPS="prepare full again kills vanish lowspace delete twocards" ;; esac
+          case " $PARTS " in *" cull "*) case "$STEPS" in *prepare*) ;; *) STEPS="prepare" ;; esac; STEPS="$STEPS cull" ;; esac
+          bash tools/deep-tests/import.sh "$STD" "$BUNDLE" out "$STEPS"
+          ls out/results
+      - name: Layout and accessibility sweep
+        if: contains(env.PARTS, 'layout')
+        timeout-minutes: 40
+        shell: bash {0}
+        run: |
+          w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          DESTS=""
+          for DEV in $LAYOUT_DEVICES; do
+            UDID=""
+            [ "$DEV" = std ] && UDID=$STD
+            [ "$DEV" = small ] && UDID=$SMALL
+            [ "$DEV" = max ] && UDID=$MAX
+            [ "$DEV" = pad ] && UDID=$PAD
+            [ -z "$UDID" ] && continue
+            xcrun simctl boot "$UDID" 2>/dev/null; w 600 xcrun simctl bootstatus "$UDID" -b > /dev/null
+            w 300 xcrun simctl install "$UDID" "$APP"
+            for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
+            DESTS="$DESTS -destination id=$UDID"
+          done
+          echo "Destinations: $DESTS"
+          set -o pipefail
+          TEST_RUNNER_DEEP_STD_DEVICE="$STD_NAME" \
+          xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests -derivedDataPath dd \
+            $DESTS -maximum-concurrent-test-simulator-destinations 4 \
+            -only-testing:CameraTransferUITests/LayoutSweepTests -resultBundlePath out/layout.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/layout-all.log | grep -E "DEEPLAYOUT\|(START|END)|Test Case .*(passed|failed)|TEST (EXECUTE )?(SUCCEEDED|FAILED)|error:" || true
+          grep -c "DEEPLAYOUT|ISSUE" out/layout-all.log || true
+      - name: Lifecycle loop
+        if: contains(env.PARTS, 'lifecycle')
+        timeout-minutes: 15
+        shell: bash {0}
+        run: |
+          w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          xcrun simctl boot "$STD" 2>/dev/null; w 600 xcrun simctl bootstatus "$STD" -b > /dev/null
+          w 300 xcrun simctl install "$STD" "$APP"
+          set -o pipefail
+          xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests -derivedDataPath dd \
+            -destination "id=$STD" -only-testing:CameraTransferUITests/LifecycleTests \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/lifecycle-ui.log | grep -E "DEEPLIFE|Test Case .*(passed|failed)|error:" || true
+          # Text size and appearance changed while the app runs, on each tab's sample screen.
+          for SCREEN in cameras cull-review library settings; do
+            xcrun simctl terminate "$STD" "$BUNDLE" > /dev/null 2>&1
+            w 60 xcrun simctl launch "$STD" "$BUNDLE" -SampleScreen "$SCREEN" > /dev/null
+            sleep 6
+            for SIZE in accessibility-extra-large extra-small extra-large large; do
+              w 30 xcrun simctl ui "$STD" content_size "$SIZE"; sleep 3
+              pgrep -f "$STD.*CameraTransfer.app/CameraTransfer" > /dev/null || echo "DEEPTEXT|ISSUE|$SCREEN|crashed after text size $SIZE"
+            done
+            for MODE in dark light; do
+              w 30 xcrun simctl ui "$STD" appearance $MODE; sleep 3
+              pgrep -f "$STD.*CameraTransfer.app/CameraTransfer" > /dev/null || echo "DEEPTEXT|ISSUE|$SCREEN|crashed after appearance $MODE"
+            done
+            echo "DEEPTEXT|OK|$SCREEN"
+          done 2>&1 | tee out/lifecycle-text.log
+      - name: Unit tests under Thread Sanitizer
+        if: contains(env.PARTS, 'sanitizers')
+        timeout-minutes: 25
+        shell: bash {0}
+        run: |
+          xcrun simctl shutdown all > /dev/null 2>&1
+          TEST_RUNNER_DEEP_FUZZ_ITERATIONS=300 \
+          xcodebuild test -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd-tsan \
+            -destination "id=$STD" -enableThreadSanitizer YES \
+            -only-testing:CameraTransferTests/ImportEngineTests -only-testing:CameraTransferTests/ImportPipelineTests \
+            -only-testing:CameraTransferTests/ImportFailureTests -only-testing:CameraTransferTests/ImporterTests \
+            -only-testing:CameraTransferTests/CullPipelineTests -only-testing:CameraTransferTests/CullStoreTests \
+            -only-testing:CameraTransferTests/FTPSessionTests -only-testing:CameraTransferTests/FeatureBackgroundWorkTests \
+            -only-testing:CameraTransferTests/FeatureBackupTests -only-testing:CameraTransferTests/RoundTwoSafetyTests \
+            -only-testing:CameraTransferTests/PhotoLinkStoreTests -only-testing:CameraTransferTests/DeepFuzzTests \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee out/unit-thread-sanitizer.log \
+            | grep -E "ThreadSanitizer|Executed|TEST (SUCCEEDED|FAILED)|error:" | head -80
+      - name: Unit tests and fuzz under Address Sanitizer
+        if: contains(env.PARTS, 'sanitizers')
+        timeout-minutes: 30
+        shell: bash {0}
+        run: |
+          TEST_RUNNER_DEEP_FUZZ_ITERATIONS=4000 \
+          xcodebuild test -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd-asan \
+            -destination "id=$STD" -enableAddressSanitizer YES \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee out/unit-address-sanitizer.log \
+            | grep -E "AddressSanitizer|DEEPFUZZ|Executed|TEST (SUCCEEDED|FAILED)|error:" | head -80
+      - name: Crash reports (app only)
+        if: always()
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/CameraTransfer*; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")" | tee -a out/crashes.txt
+            grep -oE '"(type|signal|subtype|indicator|symbol|exception)" *: *"[^"]{0,160}"' "$f" | head -40 | tee -a out/crashes.txt
+          done
+      - name: Report
+        if: always()
+        run: |
+          python3 tools/deep-tests/summarize.py out > /dev/null; echo "exit $?" > out/summary-exit.txt
+          cat out/report.txt
+      - name: Screenshots of layout findings
+        if: always() && contains(env.PARTS, 'layout')
+        shell: bash {0}
+        run: |
+          [ -d out/layout.xcresult ] || exit 0
+          mkdir -p shots-raw out/shots
+          xcrun xcresulttool export attachments --path out/layout.xcresult --output-path shots-raw > /dev/null 2>&1 || echo "attachment export failed"
+          N=0
+          for F in shots-raw/*.png shots-raw/*.jpeg shots-raw/*.jpg; do
+            [ -f "$F" ] || continue
+            N=$((N+1)); [ $N -gt 80 ] && break
+            cp "$F" out/shots/ && sips --resampleWidth 360 "out/shots/$(basename "$F")" > /dev/null
+          done
+          [ -f shots-raw/manifest.json ] && cp shots-raw/manifest.json out/shots/
+          echo "$N screenshots"
+      - name: Commit results to the test-results branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT=$(git rev-parse --short HEAD)
+          REMOTE="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git clone --quiet --depth 1 --branch test-results "$REMOTE" results 2>/dev/null; then
+            cd results
+          else
+            mkdir results && cd results && git init --quiet && git checkout --quiet -b test-results
+            git remote add origin "$REMOTE"
+          fi
+          rm -rf "$SHORT" && mkdir -p "$SHORT"
+          cp ../out/report.txt ../out/import-steps.txt ../out/harness-log.txt ../out/crashes.txt "$SHORT"/ 2>/dev/null || true
+          [ -d ../out/results ] && cp -R ../out/results "$SHORT"/
+          [ -d ../out/shots ] && cp -R ../out/shots "$SHORT"/
+          for LOG in ../out/layout-all.log ../out/lifecycle-ui.log ../out/lifecycle-text.log; do
+            [ -f "$LOG" ] && grep -hE "DEEPLAYOUT|DEEPLIFE|DEEPTEXT" "$LOG" | sed 's/^.*\(DEEP[A-Z]*|\)/\1/' | sort -u > "$SHORT/$(basename "$LOG" .log)-lines.txt"
+          done
+          for LOG in ../out/unit-*.log; do
+            [ -f "$LOG" ] && grep -E "error:|Sanitizer|DEEPFUZZ|Executed|TEST (SUCCEEDED|FAILED)|Test Case .*failed" "$LOG" | head -400 > "$SHORT/$(basename "$LOG" .log)-summary.txt"
+          done
+          echo "$PARTS" > "$SHORT/parts.txt"
+          rm -rf latest && cp -R "$SHORT" latest
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit --quiet -m "Deep test results of $SHORT ($PARTS)" || exit 0
+          for i in 1 2 3; do git push --quiet origin test-results && break; git pull --rebase --quiet origin test-results || true; done
+      - name: Verdict
+        if: always()
+        run: |
+          [ -f out/summary-exit.txt ] || exit 1
+          grep -q "exit 0" out/summary-exit.txt

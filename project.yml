@@ -54,6 +54,18 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CameraTransfer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CameraTransfer"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  CameraTransferUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: CameraTransferUITests
+    dependencies:
+      - target: CameraTransfer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidharris.CameraTransferUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: CameraTransfer
 schemes:
   CameraTransfer:
     build:
@@ -66,3 +78,12 @@ schemes:
       config: Debug
       targets:
         - CameraTransferTests
+  DeepUITests:
+    build:
+      targets:
+        CameraTransfer: all
+        CameraTransferUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - CameraTransferUITests

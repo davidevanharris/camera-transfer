@@ -2,6 +2,15 @@ import SwiftUI
 
 @main
 struct CameraTransferApp: App {
+    /// Deep tests (Debug builds, launch argument -DeepTest) replace the app's screens with a harness.
+    static var isDeepTest: Bool {
+        #if DEBUG
+        return DeepTest.isActive
+        #else
+        return false
+        #endif
+    }
+
     init() {
         // Screenshot mode only (launch argument -SampleScreen): sample settings before anything reads them.
         SampleData.prepareDefaults()
@@ -23,6 +32,10 @@ struct CameraTransferApp: App {
         WindowGroup {
             if let screen = SampleMode.screen {
                 SampleScreenHost(screen: screen)
+            } else if CameraTransferApp.isDeepTest {
+                #if DEBUG
+                DeepTestHostView()
+                #endif
             } else {
                 RootView()
             }
