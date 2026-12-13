@@ -396,7 +396,7 @@ struct CullBurstRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(timeText).font(.subheadline.weight(.semibold))
-                Text(burst.count == 1 ? "Single" : "\(burst.count) frames")
+                Text(burst.label)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if let stack = burst.stack {

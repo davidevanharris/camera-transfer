@@ -18,6 +18,7 @@ struct CullQuickReviewView: View {
     @State private var toast: Toast?
     @State private var showList = false
     @State private var loadedBurst: CullContentID?
+    @FocusState private var keyFocus: Bool
 
     struct Toast: Equatable {
         let text: String
@@ -42,10 +43,17 @@ struct CullQuickReviewView: View {
             }
         }
         .background(Color(uiColor: .systemBackground))
+        .focusable()
+        .focusEffectDisabled()
+        .focused($keyFocus)
+        .onKeyPress(phases: .down) { press in handleKey(press) }
         .navigationTitle(burst.map(title) ?? "Review")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .onAppear { pickStartBurst() }
+        .onAppear {
+            pickStartBurst()
+            keyFocus = true
+        }
         .onChange(of: model.selectedBurstID) { _, _ in resetForBurst() }
         .onChange(of: model.bursts.count) { _, _ in
             if model.selectedBurstID == nil || burst == nil { pickStartBurst() }
@@ -68,7 +76,7 @@ struct CullQuickReviewView: View {
     }
 
     private func title(_ burst: CullBurstState) -> String {
-        burst.count == 1 ? "Single" : "\(burst.count) frames"
+        burst.label
     }
 
     // MARK: Status
@@ -131,7 +139,15 @@ struct CullQuickReviewView: View {
                 ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             HStack(alignment: .top, spacing: 6) {
-                if let rank {
+                let mark = model.mark(id)
+                if mark.isUserDecision, let symbol = mark.symbol {
+                    Label(mark.label, systemImage: symbol)
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(CullStyle.tint(mark).opacity(0.85), in: Capsule())
+                        .foregroundStyle(.white)
+                } else if let rank {
                     Label(rank.suggestion.label, systemImage: CullStyle.symbol(rank.suggestion))
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 8)
@@ -177,8 +193,13 @@ struct CullQuickReviewView: View {
                         let decision = model.decision(id)
                         CullThumbnail(model: model, id: id, size: size)
                             .overlay(alignment: .topTrailing) {
-                                if let suggestion = burst.ranks[id]?.suggestion, suggestion == .best {
-                                    Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(.yellow).padding(2)
+                                let mark = CullFrameMark.of(suggestion: burst.ranks[id]?.suggestion, decision: decision)
+                                if let symbol = mark.symbol {
+                                    Image(systemName: symbol).font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(CullStyle.tint(mark))
+                                        .padding(2)
+                                        .background(.black.opacity(0.5), in: Circle())
+                                        .padding(1)
                                 }
                             }
                             .overlay(Rectangle().strokeBorder(id == current ? Color.accentColor : CullStyle.color(decision),
@@ -326,6 +347,42 @@ struct CullQuickReviewView: View {
     }
 
     // MARK: Behaviour
+
+    /// Hardware keyboard, mapped by `CullKeyMap` (same keys as the full review).
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        let key: CullKey
+        switch press.key {
+        case .leftArrow: key = .left
+        case .rightArrow: key = .right
+        case .upArrow: key = .up
+        case .downArrow: key = .down
+        case .space: key = .space
+        case .return: key = .returnKey
+        default:
+            guard let character = press.characters.first else { return .ignored }
+            key = .character(character)
+        }
+        var modifiers: CullKeyModifiers = []
+        if press.modifiers.contains(.command) { modifiers.insert(.command) }
+        if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
+        guard let action = CullKeyMap.action(for: key, modifiers: modifiers), let burst else { return .ignored }
+        switch action {
+        case .keep: decideCurrent(.keep, burst: burst)
+        case .reject: decideCurrent(.reject, burst: burst)
+        case .clear: if let current { model.setDecision(.undecided, for: current) }
+        case .previousFrame: step(-1, burst: burst)
+        case .nextFrame: step(1, burst: burst)
+        case .previousBurst: if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id }
+        case .nextBurst: if let id = model.adjacentBurst(to: burst.id, offset: 1) { model.selectedBurstID = id }
+        case .nextUndecidedBurst: goToNextBurst()
+        case .toggleZoom: if let current { toggleSubjectZoom(current) }
+        case .undo: undo()
+        case .redo: model.redo()
+        case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst); goToNextBurst() }
+        case .compare, .peaking, .headLock: return .ignored
+        }
+        return .handled
+    }
 
     private func pickStartBurst() {
         if let id = model.selectedBurstID, model.burst(id) != nil {

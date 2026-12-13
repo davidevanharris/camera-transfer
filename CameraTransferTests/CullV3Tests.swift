@@ -317,6 +317,129 @@ final class CullV3Tests: XCTestCase {
         XCTAssertEqual(tiff?[kCGImagePropertyTIFFImageDescription] as? String, "Composite of 2 frames")
     }
 
+    // MARK: Similar shots
+
+    private func frames(_ times: [Double], camera: String = "c", start: Int = 0) -> [BurstFrame] {
+        times.enumerated().map { index, time in
+            BurstFrame(id: CullContentID(rawValue: "F|S\(start + index)"), cameraKey: camera, time: time)
+        }
+    }
+
+    /// Distances from a "scene" label per frame: same scene 0.1, different scene 0.6.
+    private func sceneDistance(_ scenes: [String: String]) -> BurstGrouper.Distance {
+        { a, b in
+            guard let x = scenes[a.rawValue], let y = scenes[b.rawValue] else { return nil }
+            return x == y ? 0.1 : 0.6
+        }
+    }
+
+    func testSlowSuccessionOfTheSameSceneIsGrouped() {
+        // Five single frames of the same bird over half a minute.
+        let input = frames([0, 7, 15, 22, 30])
+        let scenes = Dictionary(uniqueKeysWithValues: input.map { ($0.id.rawValue, "bird") })
+        let groups = BurstGrouper.group(input, config: CullConfig(), distance: sceneDistance(scenes))
+        XCTAssertEqual(groups.map(\.count), [5])
+        XCTAssertEqual(groups[0].kind, .similarShots)
+    }
+
+    func testSimilarShotsSplitAtSceneChangeLongGapAndCamera() {
+        var input = frames([0, 0.1, 0.2])                                   // a true burst of the bird
+        input += frames([20, 40], start: 3)                                 // two slow shots of the bird
+        input += frames([50], start: 5)                                     // a different scene
+        input += frames([200], start: 6)                                    // the bird again, much later
+        input += frames([45], camera: "other", start: 7)                    // the bird, other camera
+        var scenes = Dictionary(uniqueKeysWithValues: input.map { ($0.id.rawValue, "bird") })
+        scenes["F|S5"] = "tree"
+        let groups = BurstGrouper.group(input, config: CullConfig(), distance: sceneDistance(scenes))
+        let byFirst = Dictionary(uniqueKeysWithValues: groups.map { ($0.id.rawValue, $0) })
+        XCTAssertEqual(byFirst["F|S0"]?.count, 5, "the burst stays intact and the slow shots join it")
+        XCTAssertEqual(byFirst["F|S0"]?.kind, .similarShots)
+        XCTAssertEqual(byFirst["F|S5"]?.count, 1, "scene change splits")
+        XCTAssertEqual(byFirst["F|S6"]?.count, 1, "a long gap splits")
+        XCTAssertEqual(byFirst["F|S7"]?.count, 1, "another camera never joins")
+    }
+
+    func testSimilarShotsDoNotChainADriftingScene() {
+        // Each frame resembles its neighbour, but the fourth no longer resembles the first.
+        let input = frames([0, 10, 20, 30])
+        let position: [String: Double] = ["F|S0": 0, "F|S1": 0.2, "F|S2": 0.4, "F|S3": 0.6]
+        let distance: BurstGrouper.Distance = { a, b in
+            guard let x = position[a.rawValue], let y = position[b.rawValue] else { return nil }
+            return abs(x - y)
+        }
+        var config = CullConfig()
+        config.similarMaxDistance = 0.3
+        let groups = BurstGrouper.group(input, config: config, distance: distance)
+        XCTAssertEqual(groups.map(\.count), [2, 2], "every joined shot must also resemble the group's first shot")
+        // Unknown distances never group, and rapid bursts are labelled bursts.
+        XCTAssertEqual(BurstGrouper.group(frames([0, 10]), config: config).map(\.count), [1, 1])
+        XCTAssertEqual(BurstGrouper.group(frames([0, 0.1]), config: config).first?.kind, .burst)
+        XCTAssertEqual(CullConfig.make(strictness: 0.5, keepersPerBurst: 0, gapSensitivity: 0.5, similarWindow: 30, similarThreshold: 0.2).similarMaxGap, 30)
+    }
+
+    // MARK: Marks and bulk actions
+
+    func testDisplayedMarkFollowsTheEffectiveDecision() {
+        for suggestion in [CullSuggestion.best, .keep, .nearDuplicate, .stackExtra, .soft, .unusable, .pending, .failed] {
+            let kept = CullFrameMark.of(suggestion: suggestion, decision: .keep)
+            XCTAssertEqual(kept, .keptByYou, "a manual keep wins over \(suggestion)")
+            XCTAssertEqual(kept.symbol, "checkmark.circle.fill")
+            XCTAssertEqual(CullFrameMark.of(suggestion: suggestion, decision: .reject), .rejectedByYou)
+        }
+        XCTAssertEqual(CullFrameMark.of(suggestion: .soft, decision: .undecided), .suggestedReject)
+        XCTAssertEqual(CullFrameMark.suggestedReject.symbol, "xmark.circle", "reject is a clear X, outlined while only suggested")
+        XCTAssertEqual(CullFrameMark.rejectedByYou.symbol, "xmark.circle.fill")
+        XCTAssertNil(CullFrameMark.of(suggestion: .pending, decision: .undecided).symbol)
+        XCTAssertEqual(CullStyle.symbol(.soft), "xmark.circle")
+        XCTAssertEqual(CullStyle.symbol(.unusable), "xmark.circle")
+    }
+
+    func testRejectTheRestKeepsManualDecisions() {
+        let ids = (0..<5).map { CullContentID(rawValue: "F|B\($0)") }
+        let suggestions: [CullContentID: CullSuggestion] = [ids[0]: .best, ids[1]: .soft, ids[2]: .soft, ids[3]: .nearDuplicate, ids[4]: .pending]
+        // The user rescued frame 1 and rejected the pick.
+        let decisions: [CullContentID: CullDecision] = [ids[1]: .keep]
+        let changes = CullBulkDecisions.rejectRest(frameIDs: ids, picks: [ids[0]], suggestions: suggestions, decisions: decisions)
+        XCTAssertNil(changes[ids[1]], "a manual keep is never overridden")
+        XCTAssertEqual(changes[ids[0]], .keep)
+        XCTAssertEqual(changes[ids[2]], .reject)
+        XCTAssertEqual(changes[ids[3]], .reject)
+        XCTAssertNil(changes[ids[4]], "not analysed yet: left alone")
+        let rejectedPick = CullBulkDecisions.rejectRest(frameIDs: ids, picks: [ids[0]], suggestions: suggestions, decisions: [ids[0]: .reject])
+        XCTAssertNil(rejectedPick[ids[0]], "a manual reject is kept too")
+        let accepted = CullBulkDecisions.acceptSuggestions(frameIDs: ids, suggestions: suggestions, decisions: decisions)
+        XCTAssertNil(accepted[ids[1]])
+        XCTAssertEqual(accepted[ids[2]], .reject)
+        XCTAssertEqual(CullBulkDecisions.manualKeeps(frameIDs: ids, picks: [ids[0]], decisions: [ids[1]: .keep, ids[2]: .keep, ids[3]: .keep, ids[0]: .keep]), 3)
+        XCTAssertEqual(CullBulkDecisions.rejectRestTitle(manualKeeps: 3), "Reject the rest (keeps your 3 manual keeps)")
+        XCTAssertEqual(CullBulkDecisions.rejectRestTitle(manualKeeps: 0), "Reject all but picks")
+    }
+
+    // MARK: Keyboard
+
+    func testArrowKeysStayInTheBurst() {
+        XCTAssertEqual(CullKeyMap.action(for: .left), .previousFrame)
+        XCTAssertEqual(CullKeyMap.action(for: .right), .nextFrame)
+        XCTAssertEqual(CullKeyMap.action(for: .up), .previousBurst)
+        XCTAssertEqual(CullKeyMap.action(for: .down), .nextBurst)
+        XCTAssertEqual(CullKeyMap.action(for: .left, modifiers: .command), .previousBurst)
+        XCTAssertEqual(CullKeyMap.action(for: .right, modifiers: .command), .nextBurst)
+        XCTAssertEqual(CullKeyMap.action(for: .character("k")), .keep)
+        XCTAssertEqual(CullKeyMap.action(for: .character("K")), .keep)
+        XCTAssertEqual(CullKeyMap.action(for: .character("x")), .reject)
+        XCTAssertEqual(CullKeyMap.action(for: .character("x"), modifiers: .shift), .rejectBurst)
+        XCTAssertEqual(CullKeyMap.action(for: .space), .toggleZoom)
+        XCTAssertEqual(CullKeyMap.action(for: .character("z"), modifiers: .command), .undo)
+        XCTAssertEqual(CullKeyMap.action(for: .character("z"), modifiers: [.command, .shift]), .redo)
+        XCTAssertNil(CullKeyMap.action(for: .character("k"), modifiers: .command), "⌘K is not taken")
+        XCTAssertNil(CullKeyMap.action(for: .escape))
+        // Stepping stops at the ends of the burst.
+        XCTAssertEqual(CullKeyMap.step(from: 0, by: 1, count: 3), 1)
+        XCTAssertNil(CullKeyMap.step(from: 2, by: 1, count: 3))
+        XCTAssertNil(CullKeyMap.step(from: 0, by: -1, count: 3))
+        XCTAssertFalse(CullKeyMap.help.isEmpty)
+    }
+
     // MARK: Whole bursts
 
     func testRejectWholeBurst() {

@@ -12,7 +12,7 @@ enum CullExplainer {
         let suggestedKeep = suggestion == .best || suggestion == .keep
         switch decision {
         case .keep where !suggestedKeep:
-            return "Picked by you."
+            return "Kept by you."
         case .reject where suggestedKeep:
             return "Rejected by you."
         default:

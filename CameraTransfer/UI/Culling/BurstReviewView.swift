@@ -31,6 +31,8 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var confirmDeleteBurst = false
+    @State private var showKeys = false
+    @FocusState private var keyFocus: Bool
 
     private var burst: CullBurstState? { model.burst(burstID) }
 
@@ -68,9 +70,20 @@ struct BurstReviewView: View {
                     }
                 }
                 .background(shortcuts(burst: burst))
-                .onAppear { resetIfNeeded(burst) }
+                .focusable()
+                .focusEffectDisabled()
+                .focused($keyFocus)
+                .onKeyPress(phases: .down) { press in handleArrow(press, burst: burst) }
+                .onAppear {
+                    resetIfNeeded(burst)
+                    keyFocus = true
+                }
+                .onChange(of: compareMode) { _, _ in keyFocus = true }
+                .onChange(of: current) { _, _ in keyFocus = true }
+                .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
                 .onChange(of: burstID) { _, _ in
                     if let burst = self.burst { resetIfNeeded(burst) }
+                    keyFocus = true
                 }
                 .onChange(of: headLock) { _, value in sync.headLock = value }
                 .navigationTitle(title(burst))
@@ -112,7 +125,7 @@ struct BurstReviewView: View {
     private func title(_ burst: CullBurstState) -> String {
         let time = model.item(burst.id)?.captureDate.map { $0.formatted(date: .omitted, time: .standard) } ?? ""
         if let stack = burst.stack { return "Focus stack · \(stack.count) frames \(time)" }
-        return burst.count == 1 ? "Single \(time)" : "\(burst.count) frames \(time)"
+        return "\(burst.label) \(time)"
     }
 
     // MARK: Image area
@@ -234,9 +247,16 @@ struct BurstReviewView: View {
             HStack(spacing: 4) {
                 if let label { Text(label).bold() }
                 Text(model.item(id)?.name ?? "")
+                let mark = model.mark(id)
+                if mark.isUserDecision, let symbol = mark.symbol {
+                    Image(systemName: symbol).foregroundStyle(CullStyle.tint(mark))
+                    Text(mark.label)
+                }
                 if let rank {
-                    Image(systemName: CullStyle.symbol(rank.suggestion)).foregroundStyle(CullStyle.tint(rank.suggestion))
-                    Text(rank.suggestion.label)
+                    if !mark.isUserDecision {
+                        Image(systemName: CullStyle.symbol(rank.suggestion)).foregroundStyle(CullStyle.tint(rank.suggestion))
+                    }
+                    Text(mark.isUserDecision ? "(suggested: \(rank.suggestion.label.lowercased()))" : rank.suggestion.label)
                     if rank.suggestion != .pending && rank.suggestion != .failed {
                         Text("· sharpness #\(rank.sharpnessRank) (\(Int((rank.relativeSharpness * 100).rounded()))%)")
                     }
@@ -393,15 +413,23 @@ struct BurstReviewView: View {
         return CullThumbnail(model: model, id: id, size: size)
             .overlay(alignment: .topTrailing) {
                 if let rank {
+                    // Your decision replaces the suggestion's mark (filled = yours, outlined = suggestion).
+                    let mark = CullFrameMark.of(suggestion: rank.suggestion, decision: decision)
                     HStack(spacing: 2) {
                         if rank.suggestion != .pending, rank.suggestion != .failed {
                             Text("#\(rank.sharpnessRank)")
                                 .font(.caption2.monospacedDigit().bold())
                                 .foregroundStyle(.white)
                         }
-                        Image(systemName: CullStyle.symbol(rank.suggestion))
-                            .font(.caption2.bold())
-                            .foregroundStyle(CullStyle.tint(rank.suggestion))
+                        if let symbol = mark.symbol {
+                            Image(systemName: symbol)
+                                .font(.caption2.bold())
+                                .foregroundStyle(CullStyle.tint(mark))
+                        } else if rank.suggestion == .pending || rank.suggestion == .failed {
+                            Image(systemName: CullStyle.symbol(rank.suggestion))
+                                .font(.caption2.bold())
+                                .foregroundStyle(.gray)
+                        }
                     }
                     .padding(.horizontal, 3)
                     .padding(.vertical, 2)
@@ -416,13 +444,6 @@ struct BurstReviewView: View {
                         .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
                         .padding(3)
                         .background(.black.opacity(0.6), in: Circle())
-                        .padding(2)
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if decision != .undecided {
-                    Image(systemName: decision == .keep ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .foregroundStyle(.white, CullStyle.color(decision))
                         .padding(2)
                 }
             }
@@ -460,9 +481,10 @@ struct BurstReviewView: View {
                     model.rejectAllButPicks(burst)
                     goToNextBurst()
                 } label: {
-                    Label("Reject all but picks", systemImage: "star.square.on.square")
+                    Label(model.rejectRestTitle(burst), systemImage: "star.square.on.square")
                         .frame(maxWidth: .infinity)
                 }
+                .accessibilityHint("Keeps the picks and every frame you kept yourself; rejects the other undecided frames.")
                 .disabled(!burst.isReady || burst.count < 2)
                 Button(role: .destructive) {
                     model.rejectWholeBurst(burst)
@@ -606,6 +628,11 @@ struct BurstReviewView: View {
                     Toggle(isOn: $showWhy) {
                         Label("Show why", systemImage: "text.bubble")
                     }
+                    Button {
+                        showKeys = true
+                    } label: {
+                        Label("Keyboard shortcuts", systemImage: "keyboard")
+                    }
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -626,34 +653,69 @@ struct BurstReviewView: View {
         }
     }
 
-    /// Hardware keyboard (iPad): P keep, X reject, U clear, ←/→ frames, ↑/↓ bursts, space 100%, Return/Tab
-    /// next burst, C compare, F peaking, H head-lock, ⌘Z undo, ⇧⌘Z redo.
+    /// Hardware keyboard (iPad), mapped by `CullKeyMap`. Letter keys, Space, Return and ⌘ combinations
+    /// are titled keyboard shortcuts (listed when ⌘ is held); the plain arrow keys go through the focused
+    /// review (`onKeyPress`) so the burst list or the tab bar never sees them: ← / → stay inside the burst.
     private func shortcuts(burst: CullBurstState) -> some View {
-        ZStack {
-            shortcutButton("p") { if let current { decide(.keep, id: current, burst: burst, advance: true) } }
-            shortcutButton("x") { if let current { decide(.reject, id: current, burst: burst, advance: true) } }
-            shortcutButton("u") { if let current { decide(.undecided, id: current, burst: burst, advance: false) } }
-            shortcutButton(.leftArrow) { step(-1, burst: burst) }
-            shortcutButton(.rightArrow) { step(1, burst: burst) }
-            shortcutButton(.upArrow) { if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id } }
-            shortcutButton(.downArrow) { if let id = model.adjacentBurst(to: burst.id, offset: 1) { model.selectedBurstID = id } }
-            shortcutButton(.space) { toggleDetail() }
-            shortcutButton(.return) { goToNextBurst() }
-            shortcutButton(.tab) { goToNextBurst() }
-            shortcutButton("c") { toggleCompare(burst: burst) }
-            shortcutButton("f") { showPeaking.toggle() }
-            shortcutButton("h") { headLock.toggle() }
-            shortcutButton("z", modifiers: .command) { model.undo() }
-            shortcutButton("z", modifiers: [.command, .shift]) { model.redo() }
+        let bindings: [(KeyEquivalent, EventModifiers, CullKey, CullKeyModifiers)] = [
+            ("k", [], .character("k"), []), ("p", [], .character("p"), []),
+            ("x", [], .character("x"), []), ("x", .shift, .character("x"), .shift),
+            ("u", [], .character("u"), []),
+            (.space, [], .space, []), (.return, [], .returnKey, []),
+            ("c", [], .character("c"), []), ("f", [], .character("f"), []), ("h", [], .character("h"), []),
+            ("z", .command, .character("z"), .command), ("z", [.command, .shift], .character("z"), [.command, .shift]),
+            (.leftArrow, .command, .left, .command), (.rightArrow, .command, .right, .command)
+        ]
+        return ZStack {
+            ForEach(Array(bindings.enumerated()), id: \.offset) { _, binding in
+                if let action = CullKeyMap.action(for: binding.2, modifiers: binding.3) {
+                    Button(action.title) { perform(action, burst: burst) }
+                        .keyboardShortcut(binding.0, modifiers: binding.1)
+                }
+            }
         }
         .frame(width: 0, height: 0)
         .opacity(0)
         .accessibilityHidden(true)
     }
 
-    private func shortcutButton(_ key: KeyEquivalent, modifiers: EventModifiers = [], action: @escaping () -> Void) -> some View {
-        Button("", action: action)
-            .keyboardShortcut(key, modifiers: modifiers)
+    /// Plain arrow keys (focus-based, so they are consumed here and never move the list selection).
+    private func handleArrow(_ press: KeyPress, burst: CullBurstState) -> KeyPress.Result {
+        let key: CullKey
+        switch press.key {
+        case .leftArrow: key = .left
+        case .rightArrow: key = .right
+        case .upArrow: key = .up
+        case .downArrow: key = .down
+        default: return .ignored
+        }
+        var modifiers: CullKeyModifiers = []
+        if press.modifiers.contains(.command) { modifiers.insert(.command) }
+        if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
+        guard let action = CullKeyMap.action(for: key, modifiers: modifiers) else { return .ignored }
+        perform(action, burst: burst)
+        return .handled
+    }
+
+    private func perform(_ action: CullKeyAction, burst: CullBurstState) {
+        switch action {
+        case .keep: if let current { decide(.keep, id: current, burst: burst, advance: true) }
+        case .reject: if let current { decide(.reject, id: current, burst: burst, advance: true) }
+        case .clear: if let current { decide(.undecided, id: current, burst: burst, advance: false) }
+        case .previousFrame: step(-1, burst: burst)
+        case .nextFrame: step(1, burst: burst)
+        case .previousBurst: if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id }
+        case .nextBurst: if let id = model.adjacentBurst(to: burst.id, offset: 1) { model.selectedBurstID = id }
+        case .nextUndecidedBurst: goToNextBurst()
+        case .toggleZoom: toggleDetail()
+        case .compare: toggleCompare(burst: burst)
+        case .peaking: showPeaking.toggle()
+        case .headLock: headLock.toggle()
+        case .undo: model.undo()
+        case .redo: model.redo()
+        case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst) }
+        }
+        keyFocus = true
     }
 
     // MARK: Behaviour
@@ -728,6 +790,7 @@ struct BurstReviewView: View {
 
     /// The user pinched or panned: that becomes the shared zoom (not re-applied to the pane it came from).
     private func userZoomed(scale: CGFloat?, centre: CGPoint, on id: CullContentID) {
+        keyFocus = true
         model.zoom.scale = scale
         model.zoom.centre = centre
         model.zoom.anchor = model.anchor(for: id)
@@ -745,9 +808,11 @@ struct BurstReviewView: View {
             self.current = burst.frameIDs.first
             return
         }
-        let target = index + offset
-        if burst.frameIDs.indices.contains(target) {
+        if let target = CullKeyMap.step(from: index, by: offset, count: burst.frameIDs.count) {
             self.current = burst.frameIDs[target]
+        } else {
+            // At the first / last frame: stay in this burst.
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         }
     }
 

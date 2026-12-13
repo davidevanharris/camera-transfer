@@ -23,6 +23,12 @@ struct CullConfig: Codable, Equatable, Sendable {
     var mergeSimilarBursts: Bool = true
     var mergeMaxGap: Double = 4
     var mergeMaxDistance: Double = 0.25
+    /// "Similar shots": slower successions of the same scene (one camera) are grouped when neighbours are
+    /// at most this many seconds apart (0 = off) ...
+    var similarMaxGap: Double = 60
+    /// ... and each joined frame is within this feature-print distance of its neighbour and of the
+    /// group's first frame. A first guess, between near-duplicate (0.08) and scene change (0.55).
+    var similarMaxDistance: Double = 0.3
 
     // MARK: Ranking
 
@@ -104,8 +110,11 @@ struct CullConfig: Codable, Equatable, Sendable {
     /// - strictness 0...1 (default 0.5): higher keeps fewer frames.
     /// - keepersPerBurst: 0 = automatic (1 / 2 / 3 by burst size), otherwise a fixed count.
     /// - gapSensitivity 0...1 (default 0.5): higher splits bursts more readily.
-    static func make(strictness: Double, keepersPerBurst: Int, gapSensitivity: Double, noSubjectPenalty: Bool = true) -> CullConfig {
+    static func make(strictness: Double, keepersPerBurst: Int, gapSensitivity: Double, noSubjectPenalty: Bool = true,
+                     similarWindow: Double = 60, similarThreshold: Double = 0.3) -> CullConfig {
         var config = CullConfig()
+        config.similarMaxGap = max(0, similarWindow)
+        config.similarMaxDistance = min(0.55, max(0.05, similarThreshold))
         config.noSubjectPenaltyEnabled = noSubjectPenalty
         let strict = min(1, max(0, strictness))
         config.keepMargin = 0.30 * (1 - strict) + 0.02
@@ -146,6 +155,9 @@ extension SettingsKey {
     static let cullNoSubjectPenalty = "cullNoSubjectPenalty"
     /// Review: re-centre zoom on each frame's eye / head (off by default).
     static let cullHeadLock = "cullHeadLock"
+    /// "Similar shots" window in seconds (0 = off) and distance threshold.
+    static let cullSimilarWindow = "cullSimilarWindow"
+    static let cullSimilarThreshold = "cullSimilarThreshold"
 }
 
 /// The user's culling preferences (UserDefaults, with defaults when unset).
@@ -166,7 +178,19 @@ enum CullPreferences {
         CullConfig.make(strictness: strictness(defaults),
                         keepersPerBurst: keepersPerBurst(defaults),
                         gapSensitivity: gapSensitivity(defaults),
-                        noSubjectPenalty: noSubjectPenalty(defaults))
+                        noSubjectPenalty: noSubjectPenalty(defaults),
+                        similarWindow: similarWindow(defaults),
+                        similarThreshold: similarThreshold(defaults))
+    }
+
+    /// Seconds between neighbours for "Similar shots" (0 = off; default 60).
+    static func similarWindow(_ defaults: UserDefaults = .standard) -> Double {
+        defaults.object(forKey: SettingsKey.cullSimilarWindow) as? Double ?? 60
+    }
+
+    /// Feature-print distance for "Similar shots" (default 0.3; lower = stricter).
+    static func similarThreshold(_ defaults: UserDefaults = .standard) -> Double {
+        defaults.object(forKey: SettingsKey.cullSimilarThreshold) as? Double ?? 0.3
     }
 
     static func noSubjectPenalty(_ defaults: UserDefaults = .standard) -> Bool {

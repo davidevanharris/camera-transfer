@@ -153,3 +153,66 @@ enum CullHaptics {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 }
+
+// MARK: - Legend and shortcuts
+
+/// What the marks on frames mean: filled = your decision, outlined = the app's suggestion.
+struct CullMarkLegend: View {
+    var body: some View {
+        ForEach(CullFrameMark.legend, id: \.label) { mark in
+            HStack(spacing: 10) {
+                if let symbol = mark.symbol {
+                    Image(systemName: symbol)
+                        .font(.title3)
+                        .foregroundStyle(CullStyle.tint(mark))
+                        .frame(width: 28)
+                }
+                Text(mark.label)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        HStack(spacing: 10) {
+            Image(systemName: "circle.dashed").font(.title3).foregroundStyle(.secondary).frame(width: 28)
+            Text("No mark: undecided and not analysed yet")
+        }
+    }
+}
+
+/// The review's keyboard shortcuts (iPad with a hardware keyboard), from `CullKeyMap`.
+struct CullShortcutsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(CullKeyMap.help, id: \.keys) { entry in
+                        HStack {
+                            Text(entry.keys).font(.body.monospaced()).frame(minWidth: 120, alignment: .leading)
+                            Text(label(entry))
+                        }
+                    }
+                } footer: {
+                    Text("← and → stay inside the current burst and stop at its first and last frame. Hold ⌘ to see the shortcuts iPadOS lists.")
+                }
+                Section("Marks") {
+                    CullMarkLegend()
+                }
+            }
+            .navigationTitle("Keyboard shortcuts")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+    }
+
+    private func label(_ entry: (keys: String, action: CullKeyAction)) -> String {
+        switch entry.action {
+        case .previousFrame: return "Previous / next frame in this burst"
+        case .nextBurst: return "Previous / next burst"
+        case .undo: return "Undo / redo"
+        default: return entry.action.title
+        }
+    }
+}

@@ -139,10 +139,7 @@ enum CullStyle {
         switch suggestion {
         case .best: return "star.fill"
         case .keep: return "checkmark.circle"
-        case .nearDuplicate: return "square.on.square"
-        case .stackExtra: return "square.stack.3d.down.right"
-        case .soft: return "drop"
-        case .unusable: return "xmark.octagon"
+        case .nearDuplicate, .stackExtra, .soft, .unusable: return "xmark.circle"
         case .pending: return "hourglass"
         case .failed: return "exclamationmark.triangle"
         }
@@ -152,9 +149,17 @@ enum CullStyle {
         switch suggestion {
         case .best: return .yellow
         case .keep: return .green
-        case .nearDuplicate, .stackExtra: return .orange
-        case .soft, .unusable: return .red
+        case .nearDuplicate, .stackExtra, .soft, .unusable: return .red
         case .pending, .failed: return .gray
+        }
+    }
+
+    static func tint(_ mark: CullFrameMark) -> Color {
+        switch mark {
+        case .keptByYou, .suggestedKeep: return .green
+        case .rejectedByYou, .suggestedReject: return .red
+        case .suggestedBest: return .yellow
+        case .none: return .gray
         }
     }
 

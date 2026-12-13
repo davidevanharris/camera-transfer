@@ -26,6 +26,14 @@ struct CullBurstState: Identifiable, Hashable {
 
     /// The single best frame (or the first frame while analysing).
     var bestID: CullContentID { picks.first ?? frameIDs[0] }
+
+    var isSimilarShots: Bool { burst.kind == .similarShots && count > 1 }
+
+    /// "Single", "Burst · 8 frames", "Similar shots · 5".
+    var label: String {
+        if count == 1 { return "Single" }
+        return isSimilarShots ? "Similar shots · \(count)" : "Burst · \(count) frames"
+    }
 }
 
 enum CullFilter: String, CaseIterable, Identifiable {
@@ -783,26 +791,30 @@ final class CullSessionModel {
         return CGPoint(x: point.x, y: point.y)
     }
 
-    /// Keep picks and keep candidates, reject the rest (suggestions only for analysed frames).
+    /// Keep picks and keep candidates, reject the rest (suggestions only for analysed frames). Frames
+    /// you already decided are left as they are.
     func acceptSuggestions(_ burst: CullBurstState) {
-        var changes: [CullContentID: CullDecision] = [:]
-        for id in burst.frameIDs {
-            guard let suggestion = burst.ranks[id]?.suggestion else { continue }
-            let decision = suggestion.suggestedDecision
-            if decision != .undecided { changes[id] = decision }
-        }
-        setDecisions(changes)
+        setDecisions(CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
+                                                         suggestions: burst.ranks.mapValues(\.suggestion),
+                                                         decisions: decisions))
     }
 
-    /// Keep the best picks, reject every other analysed frame.
+    /// Keep the undecided best picks, reject every other undecided analysed frame. Frames you kept (or
+    /// rejected) yourself stay as they are.
     func rejectAllButPicks(_ burst: CullBurstState) {
-        let picks = Set(burst.picks)
-        var changes: [CullContentID: CullDecision] = [:]
-        for id in burst.frameIDs {
-            guard let suggestion = burst.ranks[id]?.suggestion, suggestion != .pending, suggestion != .failed else { continue }
-            changes[id] = picks.contains(id) ? .keep : .reject
-        }
-        setDecisions(changes)
+        setDecisions(CullBulkDecisions.rejectRest(frameIDs: burst.frameIDs, picks: burst.picks,
+                                                  suggestions: burst.ranks.mapValues(\.suggestion),
+                                                  decisions: decisions))
+    }
+
+    /// "Reject all but picks" or "Reject the rest (keeps your 3 manual keeps)".
+    func rejectRestTitle(_ burst: CullBurstState) -> String {
+        CullBulkDecisions.rejectRestTitle(manualKeeps: CullBulkDecisions.manualKeeps(frameIDs: burst.frameIDs, picks: burst.picks, decisions: decisions))
+    }
+
+    /// What a frame shows (your decision first, then the suggestion).
+    func mark(_ id: CullContentID) -> CullFrameMark {
+        CullFrameMark.of(suggestion: burst(id)?.ranks[id]?.suggestion, decision: decision(id))
     }
 
     /// The next burst (after `current`, in list order) that still needs review; nil when none.

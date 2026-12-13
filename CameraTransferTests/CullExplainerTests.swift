@@ -60,7 +60,7 @@ final class CullExplainerTests: XCTestCase {
 
     func testUserOverrides() {
         let why = CullWhy(burstSize: 6, sharpnessRank: 4, relativeSharpness: 0.5)
-        XCTAssertEqual(CullExplainer.caption(why: why, suggestion: .soft, decision: .keep), "Picked by you.")
+        XCTAssertEqual(CullExplainer.caption(why: why, suggestion: .soft, decision: .keep), "Kept by you.")
         XCTAssertEqual(CullExplainer.caption(why: why, suggestion: .best, decision: .reject), "Rejected by you.")
         // Agreeing with the suggestion keeps the machine explanation.
         XCTAssertTrue(CullExplainer.caption(why: why, suggestion: .best, decision: .keep)?.contains("50% as sharp") ?? false)

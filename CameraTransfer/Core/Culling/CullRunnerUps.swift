@@ -193,3 +193,101 @@ enum CullWholeBurst {
         return count == 1 ? "1 burst rejected entirely" : "\(count) bursts rejected entirely"
     }
 }
+
+/// What a frame shows: the effective decision first (the user's decision always wins over the
+/// machine's suggestion), the suggestion only while the frame is undecided.
+enum CullFrameMark: Equatable, Sendable {
+    case keptByYou
+    case rejectedByYou
+    case suggestedBest
+    case suggestedKeep
+    case suggestedReject
+    case none
+
+    static func of(suggestion: CullSuggestion?, decision: CullDecision) -> CullFrameMark {
+        switch decision {
+        case .keep: return .keptByYou
+        case .reject: return .rejectedByYou
+        case .undecided: break
+        }
+        switch suggestion {
+        case .best?: return .suggestedBest
+        case .keep?: return .suggestedKeep
+        case .nearDuplicate?, .stackExtra?, .soft?, .unusable?: return .suggestedReject
+        case .pending?, .failed?, nil: return .none
+        }
+    }
+
+    /// SF Symbol: filled for your decisions, outlined for suggestions; X for reject, check for keep.
+    var symbol: String? {
+        switch self {
+        case .keptByYou: return "checkmark.circle.fill"
+        case .rejectedByYou: return "xmark.circle.fill"
+        case .suggestedBest: return "star.circle"
+        case .suggestedKeep: return "checkmark.circle"
+        case .suggestedReject: return "xmark.circle"
+        case .none: return nil
+        }
+    }
+
+    var isUserDecision: Bool { self == .keptByYou || self == .rejectedByYou }
+
+    var isKeep: Bool { self == .keptByYou || self == .suggestedBest || self == .suggestedKeep }
+
+    var label: String {
+        switch self {
+        case .keptByYou: return "Kept by you"
+        case .rejectedByYou: return "Rejected by you"
+        case .suggestedBest: return "Suggested best pick"
+        case .suggestedKeep: return "Suggested keep"
+        case .suggestedReject: return "Suggested reject"
+        case .none: return "Undecided"
+        }
+    }
+
+    /// For the legend in the tuning sheet.
+    static let legend: [CullFrameMark] = [.keptByYou, .rejectedByYou, .suggestedBest, .suggestedKeep, .suggestedReject]
+}
+
+/// Bulk actions never change a frame the user already decided.
+enum CullBulkDecisions {
+    /// "Reject the rest": undecided picks become keep, every other undecided analysed frame reject.
+    /// Frames already kept or rejected stay as they are.
+    static func rejectRest(frameIDs: [CullContentID], picks: [CullContentID],
+                           suggestions: [CullContentID: CullSuggestion],
+                           decisions: [CullContentID: CullDecision]) -> [CullContentID: CullDecision] {
+        let pickSet = Set(picks)
+        var changes: [CullContentID: CullDecision] = [:]
+        for id in frameIDs where (decisions[id] ?? .undecided) == .undecided {
+            guard let suggestion = suggestions[id], suggestion != .pending, suggestion != .failed else { continue }
+            changes[id] = pickSet.contains(id) ? .keep : .reject
+        }
+        return changes
+    }
+
+    /// "Accept suggestions" for undecided frames only.
+    static func acceptSuggestions(frameIDs: [CullContentID], suggestions: [CullContentID: CullSuggestion],
+                                  decisions: [CullContentID: CullDecision]) -> [CullContentID: CullDecision] {
+        var changes: [CullContentID: CullDecision] = [:]
+        for id in frameIDs where (decisions[id] ?? .undecided) == .undecided {
+            guard let decision = suggestions[id]?.suggestedDecision, decision != .undecided else { continue }
+            changes[id] = decision
+        }
+        return changes
+    }
+
+    /// Frames the user kept that are not picks (they survive "Reject the rest").
+    static func manualKeeps(frameIDs: [CullContentID], picks: [CullContentID], decisions: [CullContentID: CullDecision]) -> Int {
+        let pickSet = Set(picks)
+        return frameIDs.filter { decisions[$0] == .keep && !pickSet.contains($0) }.count
+    }
+
+    /// "Reject the rest (keeps your 3 manual keeps)" / "Reject all but picks".
+    static func rejectRestTitle(manualKeeps: Int) -> String {
+        switch manualKeeps {
+        case 0: return "Reject all but picks"
+        case 1: return "Reject the rest (keeps your manual keep)"
+        default: return "Reject the rest (keeps your \(manualKeeps) manual keeps)"
+        }
+    }
+}
