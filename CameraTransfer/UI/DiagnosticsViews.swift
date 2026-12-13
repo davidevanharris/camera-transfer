@@ -17,7 +17,7 @@ enum DiagnosticsInfo {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         return """
-        Multi-Camera Transfer \(short) (\(build))
+        Photo Super App(le Photos on Steroids) \(short) (\(build))
         \(UIDevice.current.systemName) \(UIDevice.current.systemVersion), \(deviceModelIdentifier)
         Shared \(ISO8601DateFormatter().string(from: Date()))
         """
