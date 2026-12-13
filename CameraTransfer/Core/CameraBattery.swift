@@ -286,7 +286,7 @@ enum CameraBatteryAvailability: Equatable, Sendable {
     case readable(String)
     /// The camera has no channel for it; the text is shown instead of a value.
     case unavailable(String)
-    /// Another part of the app may supply it later (DJI status push).
+    /// Supplied when the camera pushes it (DJI status push); nothing to poll.
     case pending(String)
 }
 
@@ -300,7 +300,9 @@ extension CameraModel {
         case .sony:
             return .unavailable("Not available over FTP")
         case .djiAction6:
-            return .pending("No battery source yet")
+            // Recorded by DJIBatteryReporter from the camera's status pushes once one carries a value;
+            // the Action 6 may not send one on every link, so until then this text and "—" are shown.
+            return .pending("Not reported by the camera yet")
         }
     }
 }

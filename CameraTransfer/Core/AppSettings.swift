@@ -6,6 +6,8 @@ enum SettingsKey {
     /// OM-3 (kept from the single-Olympus layout so existing settings carry over).
     static let olympusBaseURL = "olympusBaseURL"
     static let om5BaseURL = "om5BaseURL"
+    /// DJI Osmo Action 6 camera address on its own Wi-Fi (HTTP and the UDP datalink).
+    static let djiBaseURL = "djiBaseURL"
     /// The camera whose screen was open last (reopened on launch).
     static let lastOpenedCamera = "lastOpenedCamera"
     static let ftpPort = "ftpPort"
@@ -28,6 +30,7 @@ enum AppDefaults {
     static let ricohBaseURL = RicohClient.defaultBaseURL
     static let olympusBaseURL = OlympusClient.defaultBaseURL
     static let om5BaseURL = OlympusClient.defaultBaseURL
+    static let djiBaseURL = DJIPaths.defaultBaseURL
     static let ftpPort = 2121
     static let ftpUsername = "camera"
 
@@ -37,6 +40,7 @@ enum AppDefaults {
             SettingsKey.ricohBaseURL: ricohBaseURL,
             SettingsKey.olympusBaseURL: olympusBaseURL,
             SettingsKey.om5BaseURL: om5BaseURL,
+            SettingsKey.djiBaseURL: djiBaseURL,
             SettingsKey.ftpPort: ftpPort,
             SettingsKey.ftpUsername: ftpUsername,
             SettingsKey.exportAfterDownload: false,
@@ -70,7 +74,8 @@ enum AppDefaults {
         case .ricoh: return SettingsKey.ricohBaseURL
         case .olympus: return SettingsKey.olympusBaseURL
         case .om5: return SettingsKey.om5BaseURL
-        case .sony, .djiAction6: return nil
+        case .djiAction6: return SettingsKey.djiBaseURL
+        case .sony: return nil
         }
     }
 
@@ -79,7 +84,8 @@ enum AppDefaults {
         case .ricoh: return ricohBaseURL
         case .olympus: return olympusBaseURL
         case .om5: return om5BaseURL
-        case .sony, .djiAction6: return nil
+        case .djiAction6: return djiBaseURL
+        case .sony: return nil
         }
     }
 
@@ -91,7 +97,9 @@ enum AppDefaults {
             return CameraHTTP.parseBaseURL(defaults.string(forKey: SettingsKey.olympusBaseURL) ?? olympusBaseURL)
         case .om5:
             return CameraHTTP.parseBaseURL(defaults.string(forKey: SettingsKey.om5BaseURL) ?? om5BaseURL)
-        case .sony, .djiAction6:
+        case .djiAction6:
+            return CameraHTTP.parseBaseURL(defaults.string(forKey: SettingsKey.djiBaseURL) ?? djiBaseURL)
+        case .sony:
             return nil
         }
     }

@@ -90,6 +90,9 @@ enum CameraRoute: Equatable, Sendable {
     case ftpPush
     /// No wireless route: memory card in a card reader, or the camera as a USB drive.
     case cardOrUSB
+    /// DJI: Bluetooth (DJI's R SDK remote; DUML pairing and wake), then the camera's Wi-Fi with a UDP
+    /// datalink for the file list and HTTP for the files (experimental). Card or USB stays available.
+    case djiWiFi
 }
 
 /// The supported cameras. The raw values are stored on disk (download indexes, auto-transfer
@@ -140,12 +143,12 @@ enum CameraModel: String, CaseIterable, Identifiable, Codable, Sendable {
         case .ricoh: return .ricohWiFi
         case .olympus, .om5: return .olympusWiFi
         case .sony: return .ftpPush
-        case .djiAction6: return .cardOrUSB
+        case .djiAction6: return .djiWiFi
         }
     }
 
     var supportsWiFiBrowsing: Bool {
-        route == .ricohWiFi || route == .olympusWiFi
+        route == .ricohWiFi || route == .olympusWiFi || route == .djiWiFi
     }
 
     /// One short line for the Cameras list.
@@ -154,7 +157,7 @@ enum CameraModel: String, CaseIterable, Identifiable, Codable, Sendable {
         case .olympus: return "Camera Wi-Fi (join it in iOS Settings)"
         case .om5: return "Camera Wi-Fi, as the OM-3 (unverified)"
         case .ricoh: return "Bluetooth wake-up, then camera Wi-Fi"
-        case .djiAction6: return "Card reader or USB cable (no wireless yet)"
+        case .djiAction6: return "Card or USB; Bluetooth remote; Wi-Fi transfer (experimental)"
         case .sony: return "Camera sends files to this phone (FTP)"
         }
     }

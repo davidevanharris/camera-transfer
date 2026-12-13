@@ -5,14 +5,14 @@ An iPhone app (Swift + SwiftUI, iOS 17+) that copies photos and videos (JPEG, RA
 - **OM System OM-3**: the app connects to the camera's own Wi-Fi network over HTTP.
 - **OM System OM-5**: assumed to use the same Wi-Fi protocol as the OM-3 (unverified on an OM-5). It is a separate camera in the app with its own folder, address setting and history.
 - **Ricoh GR IV**: the app pairs with the camera over Bluetooth LE, wakes its Wi-Fi, joins that network, then downloads over HTTP.
-- **DJI Osmo Action 6**: no wireless route yet (DJI's wireless transfer works only through the DJI Mimo app). Import from its microSD card in a card reader, or from the camera connected by USB-C in USB Mode.
+- **DJI Osmo Action 6**: import from its microSD card in a card reader, or from the camera connected by USB-C in USB Mode (the dependable route). A Bluetooth **Remote** uses DJI's official remote protocol. **Wi-Fi transfer** is experimental: it uses DJI Mimo's media protocol as reverse-engineered by the community, and has not been tried with this app on a real Action 6.
 - **Sony A7CR (ILCE-7CR)**: the camera's built-in *FTP Transfer* feature sends files to a small FTP server that runs inside the app.
 
 The app has three tabs: **Cameras** (one row per camera, in the order above, with how it connects and its current status; tap a row to open that camera's screen, and the last one you opened reopens at launch), **Library** and **Settings**. Leaving a camera's screen does not stop anything: an armed auto-transfer, a running FTP server or an import keeps running.
 
 The app **never asks for read access to your photo library**. Files go into the app's own Documents folder, which you can see in **Files > On My iPhone > Camera Transfer**. You can also add files to Photos, either one by one or automatically after each download. That uses *add-only* permission, so the app can add photos but can never see the ones already there.
 
-There are no analytics, no accounts and no third-party code. The app makes no network requests except to your camera on the local network. Bluetooth is used only to switch on the Ricoh's Wi-Fi.
+There are no analytics, no accounts and no third-party libraries (a few protocol details and test captures come from MIT-licensed open-source projects; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). The app makes no network requests except to your camera on the local network. Bluetooth is used to switch on the Ricoh's Wi-Fi, and to remote-control the DJI Osmo Action 6 and ask it for its Wi-Fi details.
 
 Optional **auto-transfer modes** send the full-size JPEG of each new shot straight to Photos (add-only) while both batteries are healthy (see below).
 
@@ -78,7 +78,7 @@ The **debug log** shows every Bluetooth step: advertisement data, every service 
 **Scan camera QR code** (on the GR IV, OM-3 and OM-5 screens) reads a QR code shown by the camera with the iPhone's camera, shows the raw text and hex, adds both to the debug log and keeps the last one. The code may contain a password for your camera, so share it with care. On the OM-3 and OM-5, a code in the OM System "OIS1"/"OIS3" format (format as documented by the open-source project olympus-view-and-delete; verified there for a TG-6 and an OM-1, not yet for the OM-3/OM-5) or a standard `WIFI:` code is decoded and the app offers to join the camera's Wi-Fi (with the manual-join fallback).
 
 **Every time**
-1. Tap **Connect**. The app reconnects to the paired camera (retrying every 3 s, growing to 15 s, for up to 2 minutes; if the first link after a wake-up drops it reconnects once), wakes the camera's Wi-Fi over Bluetooth and reads its network name and password. If the first Wi-Fi join fails, it waits 15 seconds and tries once more. Then it joins the network (iOS asks you to confirm) and waits for the camera to answer. Finally it shows the model, firmware, battery and files, from both internal memory and the SD card.
+1. Tap **Connect**. The app reconnects to the paired camera (retrying every 3 s, growing to 15 s, for up to 2 minutes; if the first link after a wake-up drops it reconnects once), wakes the camera's Wi-Fi over Bluetooth and reads its network name and password. If the first Wi-Fi join fails, it waits 15 seconds and tries once more. Then it joins the network (iOS asks you to confirm) and waits for the camera to answer. Finally it shows the model, firmware and files, from both internal memory and the SD card; the battery is shown in the status bar at the top of the screen.
 2. If automatic joining is not possible (no entitlement, or the password came back unreadable/encrypted), the app shows the network name and a **Copy password** button. Join in Settings > Wi-Fi, come back and tap **Continue**.
 3. Filter, select and download as before. Files are saved to `Camera Transfer/Ricoh GR IV/<storage>/<camera folder>/`.
 4. **Disconnect** ends the camera's Wi-Fi session (`/v1/device/wlan/finish`) and asks the camera over Bluetooth to switch Wi-Fi off.
@@ -96,13 +96,37 @@ The default camera address is `http://192.168.0.1`. You can change it in Setting
 
 Both default to `http://192.168.0.10`, each with its own setting. The OM-5 steps are assumed to match the OM-3's and are unverified. Because both cameras use the same protocol and address, the app checks the model name the camera reports and refuses to store one camera's files as the other's. When the reported name is not recognisable, auto-transfer runs only for the one you last connected to by hand.
 
-### DJI Osmo Action 6 (card or USB)
+### DJI Osmo Action 6
 
-Wireless transfer from the Osmo Action 6 works only through DJI's Mimo app, so it is not supported. The camera must have been activated once in DJI Mimo (a one-time step the camera requires). Then either put its microSD card in a card reader, or connect the camera with a USB-C cable and turn on **USB Mode** on the camera (swipe down > Settings > USB Mode). Both show up as a drive in the Files picker.
+The DJI screen has three parts. The camera must have been activated once in DJI Mimo (a one-time step the camera requires), and its wireless connection must be on (swipe down > Settings > Wireless Connection).
+
+**Import from card or USB (dependable).** Put its microSD card in a card reader, or connect the camera with a USB-C cable and turn on **USB Mode** on the camera (swipe down > Settings > USB Mode). Both show up as a drive in the Files picker; see *Import from card or USB* below.
+
+**Remote (DJI's official protocol, Bluetooth).** Tap **Connect remote**. The first time, the camera shows a prompt: confirm it on the camera. Later connections are accepted without a prompt. The remote shows the camera's mode, resolution and frame rate, battery, storage left and recording state where the camera reports them, and offers **Shutter** (a press of the camera's shutter button: a photo in photo mode, start/stop otherwise), **Start recording**, **Stop**, **Mode** and **Sleep**. It is written from DJI's published R SDK protocol (Osmo-GPS-Controller-Demo), which lists the Action 6. Reports from other projects suggest an Action 6 may send only its mode name and parameter line, not the numeric status; then storage shows "not reported" and the battery "—" (unless the camera's separate battery push arrives). The actions are exposed through a small protocol (`DJIRemoteControlling`) so a future Apple Watch app can call them.
+
+**Wi-Fi transfer (experimental).** Tap **Connect**. Over Bluetooth the app pairs with the camera (the first time the camera asks you to confirm), wakes it and reads its Wi-Fi name and password, asks iOS to join that network (confirm **Join**; if that is not possible, the manual-join card shows the network and password), then opens the camera's UDP "datalink" (port 9004, after a short TCP connection to port 7001), puts the camera in playback mode, pages through the file lists of the SD card and the internal storage (45 files per page) and shows them in the usual grid. Files download over HTTP (`http://192.168.2.1/v2?storage=N&path=...`) straight to disk, resuming with HTTP Range requests if the connection drops. Photos (JPG), RAW (DNG, found next to a JPG shot in JPEG+RAW mode, which the camera does not list) and videos (MP4) are shown; the low-resolution .LRF proxies are not. Thumbnails come from the camera's own `MISC/THM` files. Filters, *All new*, the auto-transfer modes (the camera battery comes from the camera's own status pushes; see "Camera battery readings" under Status and known unknowns), *After download, also add to Photos* and RAW catch-up's camera route work as for the other cameras. Videos are added to Photos only when **Add videos to Photos** (in Import from card or USB, off by default) is on. **Disconnect** takes the camera out of playback mode; there is no documented command to switch its Wi-Fi off, and its access point goes to sleep by itself when idle. **Connect without Bluetooth** opens the Wi-Fi session when the iPhone is already on the camera's network.
+
+What is official and what is not:
+
+| Part | Source | Status |
+| --- | --- | --- |
+| Remote: connection, status, shutter, record, mode, sleep | DJI's R SDK protocol documentation (Osmo-GPS-Controller-Demo) | Official, untested with this app on a device |
+| Bluetooth pairing, wake, Wi-Fi name and password | Community reverse engineering (osmo-sync, Osmosis) | Experimental |
+| UDP datalink, playback mode, media list | Community reverse engineering (osmo-sync, Osmosis) | Experimental |
+| HTTP downloads, thumbnails, DNG files | Community reverse engineering (osmo-sync, Osmosis) | Experimental |
+
+A DJI firmware update can break any experimental part. Limits from iOS:
+
+- An iPhone cannot wake a sleeping camera: DJI's wake-up is a Bluetooth broadcast with custom manufacturer data, which iOS apps cannot send. Wake the camera with one of its buttons.
+- iOS does not give apps the phone's Bluetooth MAC address, which DJI's remote connection request carries. The app makes up a random, locally administered MAC and device id once per install (as osmo-sync does), and the camera remembers the remote by those. The media path pairs with a random 32-character identifier made once per install; **Pair with the shared identifier** (under Wi-Fi transfer) sends the identifier other third-party apps use instead, as a fallback.
+- The app cannot choose the Bluetooth packet size (MTU); iOS negotiates it and the log shows it. Frames are split to fit.
+- The remote and the Wi-Fi transfer never use the camera's Bluetooth at the same time (DJI's two protocols are not mixed on one connection); connecting one disconnects the other.
+
+The **debug log** at the bottom of the DJI screen shows every Bluetooth frame sent and received in hex (frequent status pushes are sampled), Bluetooth errors with their domain and code, the datalink's handshake, registration, playback and list steps, and HTTP status codes. The Wi-Fi password is never logged in full (only its last two characters). **Share log** sends it with the app version, iOS version and device model.
 
 ### Import from card or USB
 
-On the DJI screen, and as **Import from card or USB** on the OM-3, OM-5 and GR IV screens:
+At the top of the DJI screen, and as **Import from card or USB** on the OM-3, OM-5 and GR IV screens:
 
 - **Choose card or USB drive...** and pick the card (or its DCIM folder); it is remembered for **Scan again**. Subfolders are searched for photos (JPG, JPEG, HEIC, HIF), RAW (DNG, ORF, ORI, ARW, ...) and videos (MP4, MOV). DJI proxy and sidecar files (.LRF, .THM, .SRT, .AAC, .WAV) and hidden files are ignored.
 - The app shows counts and sizes per kind and how many are **new since the last import** (remembered across restarts, by path, size and modification time; files are never hashed).
@@ -146,7 +170,8 @@ Thresholds are strictly "above": at exactly 75% Default pauses. A phone that is 
 - **What is sent:** only the full-size JPEG of each new shot (no RAW, no video). It goes straight into Photos with add-only access, which the app asks for when you first pick an auto mode.
 - **Keep a copy in the app folder** (Settings, off by default): when off, the app's own copy is deleted once it is safely in Photos. If adding to Photos fails, the file is kept and the error is shown.
 - **Only new shots:** when you switch an auto mode on, the next listing records what is already on the card. Those files are never auto-imported.
-- **Ricoh:** when the camera is switched on (Bluetooth notification) or the app comes to the foreground, the app wakes Wi-Fi, joins, then checks for new JPEGs every 3 seconds. Camera battery comes from `/v1/props` or the Bluetooth battery service.
+- **Ricoh:** when the camera is switched on (Bluetooth notification) or the app comes to the foreground, the app wakes Wi-Fi, joins, then checks for new JPEGs every 3 seconds. Camera battery comes from the GR IV's Bluetooth Battery Level characteristic or the `battery` field of `/v1/props`.
+- **DJI Osmo Action 6 (experimental):** after it has paired once, the app runs the Bluetooth wake, joins the camera's Wi-Fi and opens the datalink when the app comes to the foreground, then re-reads the newest page of the file list every few seconds. Camera battery comes from the camera's battery push (Bluetooth or the Wi-Fi datalink); until one arrives it is unknown.
 - **OM-3:** join the camera's Wi-Fi manually. The app then polls the same way. The OM-3's battery cannot be read, so **Allow when camera battery is unknown** (Settings, on by default) decides.
 - **Sony:** with an auto mode on, each JPEG the camera sends over FTP is added to Photos. Only the phone battery is checked. When it is too low, the FTP server stops and restarts by itself when the battery allows again. On the camera, turn on **Auto FTP Transfer** and set the transfer target to **JPEG only**.
 - **Background limits:** iOS does not let this run hands-off in the background. A file in progress can finish briefly after you leave the app, but iOS drops the camera Wi-Fi about a minute after the app leaves the foreground, and the FTP server stops too. Keep the app open while transferring.
@@ -164,7 +189,7 @@ In the field, auto-transfer puts the JPEG of each shot into Photos straight away
 Open it from the top of the **Library** tab:
 
 1. **RAW pairing** (also in Settings) is **off by default**. Turning it on asks iOS for Photos access. Choose **Limit Access...**, select **no photos** and tap Done: iOS then lets the app see only the photos it added itself, and nothing else. If access is refused, the switch turns itself off and the rest of the app keeps working with add-only access exactly as before. **The app refuses to work with Full Access for this feature:** if the app has access to your whole library, RAW pairing shows as blocked with an **Open Settings** button (change Photos to *Limited Access*), nothing in the app reads the library, and adding photos behaves exactly as add-only. The status is re-checked when you come back to the app.
-2. **Choose a source**: **Choose card or folder...** opens the Files folder picker (pick the SD card in a card reader, or its DCIM folder; subfolders are searched). The folder is remembered for **Scan again**. Or use a **connected** GR IV / OM-3 (connect in its tab first); the app lists the RAWs on the camera and downloads only the ones it needs. The Sony sends files by FTP, so use a card reader for ARW files.
+2. **Choose a source**: **Choose card or folder...** opens the Files folder picker (pick the SD card in a card reader, or its DCIM folder; subfolders are searched). The folder is remembered for **Scan again**. Or use a **connected** GR IV / OM-3 / DJI Osmo Action 6 (connect in its tab first; the DJI route is experimental); the app lists the RAWs on the camera and downloads only the ones it needs. The Sony sends files by FTP, so use a card reader for ARW files.
 3. The app shows a **plan** before doing anything: how many RAWs will be paired, skipped because the JPEG was edited, added as new items, are already paired, or are ambiguous, each with an expandable list of file names.
 4. **Run**. For each RAW matched to an untouched field JPEG, one new item is created with the JPEG (the sibling JPEG from the card/camera, or else the original exported from Photos) as the main photo and the RAW as its alternate. When all are created, iOS asks **once** to delete the replaced field JPEGs. Deleted items stay in Photos' **Recently Deleted** album for about 30 days. If you decline, nothing is lost: both versions stay in Photos, and **Remove replaced JPEGs** offers the deletion again later without creating duplicates.
 
@@ -185,7 +210,7 @@ Limits: edits, album placement and shared-album state are **not** carried over. 
 
 ### Settings
 
-- Camera addresses, FTP port, user name and password.
+- Camera addresses (the DJI's defaults to `http://192.168.2.1`), FTP port, user name and password.
 - "After download, also add to Photos (add-only)".
 - Auto-transfer mode, "Allow when camera battery is unknown" and "Keep a copy in the app folder".
 - "Forget download history", so that every file shows as *new* again.
@@ -223,11 +248,11 @@ Please read this before relying on the app.
 - **The app compiles and its unit tests pass in CI** (GitHub Actions, Xcode 27, iOS Simulator), and it has been uploaded to TestFlight. The unit tests cover the pure logic (parsers, FTP command state machine, transfer policy, Bluetooth text decoding, RAW matching and planning). **Nothing has been verified with the real cameras yet.**
 - **The GR IV Bluetooth flow comes from public reverse engineering.** The UUIDs, the pairing rules (Numeric Comparison only from the "Start pairing..." screen), the serial-number read that triggers pairing, the client-name write and the "write 0x01 to start the access point" behaviour are not yet confirmed with this app. A first device test (before this pairing flow existed) showed the camera refusing protected access and dropping the link, as expected when pairing is attempted outside the "Start pairing..." screen.
 - **The OM-5 is assumed to behave like the OM-3**, and the OM System QR code format (OIS1/OIS3) is verified only by a third-party project for other bodies.
-- **DJI Osmo Action 6:** USB Mode appearing as a drive in the Files picker is DJI's documented behaviour, not yet tried with this app.
+- **DJI Osmo Action 6:** USB Mode appearing as a drive in the Files picker is DJI's documented behaviour, not yet tried with this app. The Bluetooth remote follows DJI's published protocol but has not been tried on a device. The Wi-Fi transfer is built from community documentation (osmo-sync, verified on an Osmo Action 5 Pro; Osmosis, which lists the Action 6 as verified) and is untested with this app on a real Action 6; the debug log is written to make the first device test diagnosable.
 - **The GR IV Wi-Fi passphrase may not be readable as plain text** over Bluetooth (it may come back encrypted). The app detects this and falls back to manual joining. You then need the password from the camera.
 - **The GR IV HTTP API (/v1) is reported to exist on firmware 1.11.** Some details are assumptions and are marked as such in the code: `storages[]` in `/v1/props`, `?storageId=` on file URLs (the app falls back to no parameter on 404), the battery and firmware key names, and `/v1/device/wlan/finish`.
 - **The OM-3 endpoints are assumed** from older Olympus bodies and the OM-1 and are unconfirmed on the OM-3. The OM-3 may need its Wi-Fi started from its smartphone-connection menu.
-- **Camera battery readings:** not available for the OM-3 or for the Sony over FTP. The Ricoh battery reading (from `/v1/props` or the Bluetooth battery service) is unconfirmed.
+- **Camera battery readings:** not available for the OM-3/OM-5 or for the Sony over FTP (shown as "—"). The Ricoh reading (Bluetooth Battery Level 875FC41D, preferred, or the `battery` field of `/v1/props`) is unconfirmed. The DJI Osmo Action 6 value comes only from what the camera pushes by itself: the 0x0D/0x02 battery push (over Bluetooth or the Wi-Fi datalink) or the battery byte of the R SDK status push; whether the Action 6 sends either on every link is unconfirmed, so it shows "—" until a value really arrives. Charging state is not reported for the DJI. Every reading is shown with its source and age in the pinned status bar of each camera screen (tap it for raw values) and on the Cameras list; it goes stale after 2 minutes or when the camera disconnects, and auto-transfer uses only current values.
 - **Sony FTP is the documented route**, but the app's FTP server has not been tested with the real camera.
 - **Hands-off background operation is limited by iOS:** see "Background limits" above. The Bluetooth background mode only helps notice the Ricoh being switched on, not keep transfers running.
 - **Automatic Wi-Fi joining** needs the Hotspot Configuration entitlement, which may not be available with a free Apple ID (see above).
@@ -251,7 +276,11 @@ Please read this before relying on the app.
 | GR IV: "The camera ended the connection without pairing" | The camera was not on the "Start pairing. Connect to the camera from GR WORLD." screen. Open it (Pairing > Execute Pairing, OK past the GR WORLD screens), wait for the countdown, tap Pair camera. If it was paired before, delete the phone under the camera's Paired Devices and forget it in iOS Settings > Bluetooth first. Share the debug log if it keeps failing. |
 | GR IV: "Pair camera first" | Connect needs a camera this app has paired with; follow the pairing steps above. |
 | GR IV: Wi-Fi name/password unreadable | Firmware may encrypt them. Join manually using the camera's Wi-Fi information. Send the debug log to the developer. |
-| Auto-transfer never starts | Check the reason shown under the mode picker (battery thresholds). Keep the app in the foreground. Ricoh: the camera must be paired. OM-3/OM-5: join its Wi-Fi first; for the OM-5 connect once by hand so the app knows which camera is answering. |
+| Auto-transfer never starts | Check the reason shown under the mode picker (battery thresholds). Keep the app in the foreground. Ricoh: the camera must be paired. OM-3/OM-5: join its Wi-Fi first; for the OM-5 connect once by hand so the app knows which camera is answering. DJI: connect once by hand so it is paired. |
+| DJI: "did not answer the pairing request" | The camera must be on and awake (an iPhone cannot wake it), its wireless connection on, DJI Mimo not connected to it. Try again; then try **Pair with the shared identifier**. Share the debug log. |
+| DJI: "did not answer on its Wi-Fi datalink" | Check that the iPhone is on the camera's network (Settings > Wi-Fi) and that Local Network access is on for the app. Disconnect, wait a few seconds, connect again. Share the debug log. |
+| DJI: file list empty or cut short | Wait a few seconds after connecting and tap **Refresh**: a store can take a moment to mount after playback mode starts. Share the debug log; it shows each list page and how the camera answered. |
+| DJI remote: "refused the remote connection" | Confirm the prompt on the camera's screen. If the camera forgot this iPhone, **Forget** it under Wi-Fi transfer and connect again. |
 
 ## Project layout
 
@@ -263,10 +292,13 @@ CameraTransfer/
   Info.plist
   CameraTransfer.entitlements Hotspot Configuration (automatic Wi-Fi joining)
   Core/                       Models, camera clients, parsers, Ricoh Bluetooth, Wi-Fi joining,
-                              transfer policy + auto-transfer, FTP server, storage, Photos export
+                              transfer policy + auto-transfer, camera battery store, FTP server, storage, Photos export
+  Core/DJI/                   DJI Osmo Action 6: frame codecs and CRCs, R SDK remote, BLE link,
+                              DUML pairing/wake, UDP datalink, media-list decoder, CameraClient, battery reporter
   UI/                         SwiftUI views and view models
 CameraTransferTests/          XCTest: parsers, FTP session, transfer policy, BLE decoding, file kinds, storage,
-                              RAW matching/planning/scanning, photo link store
+                              RAW matching/planning/scanning, photo link store, camera battery, DJI frames/manifests/battery
+THIRD-PARTY-NOTICES.md        Sources and licences of the DJI protocol material
 tools/mock_cameras.py         Fake Ricoh + OM System HTTP cameras
 tools/ftp_push_test.py        Fake Sony FTP client
 ```

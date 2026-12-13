@@ -155,6 +155,11 @@ struct CameraBatteryDetails: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                    if camera == .djiAction6 {
+                        Text("Sent by the camera itself: the 0x0D/0x02 battery push over Bluetooth or the Wi-Fi datalink, or the R SDK status push when it includes the battery. The Osmo Action 6 may not send it on every link; until a value arrives it shows —. Charging is not reported.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     Text("A value older than \(Int(store.staleAfter / 60)) min, or read before the camera disconnected, is shown dimmed as a last-known value and is not used by auto-transfer.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -229,6 +234,9 @@ enum CameraConnectionText {
             if model.autoTransfer.isRunning { return ("Auto-transfer session", true) }
             if camera == .ricoh && RicohBLE.shared.isConnected && RicohBLE.shared.isPaired {
                 return ("Connected over Bluetooth", true)
+            }
+            if camera == .djiAction6 && DJIBLE.shared.isConnected {
+                return (DJIRemoteController.shared.phase == .connected ? "Remote connected over Bluetooth" : "Connected over Bluetooth", true)
             }
         } else if camera.route == .ftpPush {
             let ftp = app.ftpController

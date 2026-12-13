@@ -4,6 +4,8 @@ struct CameraBrowserView: View {
     @Bindable var model: CameraBrowserViewModel
     /// Secondary action: "Import from card or USB" (nil hides it).
     var cardImport: CardImportViewModel? = nil
+    /// DJI only: the Bluetooth remote (R SDK) shown as the "Remote" section.
+    var djiRemote: DJIRemoteController? = nil
     @State private var showInstructions = true
 
     private let columns = [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 3)]
@@ -11,19 +13,29 @@ struct CameraBrowserView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                AutoTransferCard(model: model)
-                if model.camera == .ricoh {
-                    RicohPairingView(ble: RicohBLE.shared, isExpanded: $showInstructions)
+                if model.camera == .djiAction6 {
+                    DJIIntroCard(cardImport: cardImport)
+                    if let djiRemote {
+                        DJIRemoteCard(remote: djiRemote,
+                                      mediaBusy: model.isConnected || model.connection == .connecting || model.autoTransfer.isRunning)
+                    }
+                    AutoTransferCard(model: model)
+                    DJIWirelessCard(ble: DJIBLE.shared, isExpanded: $showInstructions)
                 } else {
-                    ConnectionInstructionsView(camera: model.camera, isExpanded: $showInstructions)
-                }
-                if model.camera == .ricoh {
-                    // Diagnostic only: the GR IV's pairing-screen QR code is a GR WORLD download link.
-                    CameraQRCard(camera: model.camera, log: { model.appendLog($0) })
-                } else {
-                    CameraQRCard(camera: model.camera, log: { model.appendLog($0) }, onJoin: { credentials in
-                        model.joinFromQRCode(credentials)
-                    })
+                    AutoTransferCard(model: model)
+                    if model.camera == .ricoh {
+                        RicohPairingView(ble: RicohBLE.shared, isExpanded: $showInstructions)
+                    } else {
+                        ConnectionInstructionsView(camera: model.camera, isExpanded: $showInstructions)
+                    }
+                    if model.camera == .ricoh {
+                        // Diagnostic only: the GR IV's pairing-screen QR code is a GR WORLD download link.
+                        CameraQRCard(camera: model.camera, log: { model.appendLog($0) })
+                    } else {
+                        CameraQRCard(camera: model.camera, log: { model.appendLog($0) }, onJoin: { credentials in
+                            model.joinFromQRCode(credentials)
+                        })
+                    }
                 }
                 connectionSection
                 if case .needsManualJoin(let ssid, let passphrase, let reason) = model.connection {
@@ -44,7 +56,7 @@ struct CameraBrowserView: View {
                     }
                     photoGrid
                 }
-                if let cardImport {
+                if let cardImport, model.camera != .djiAction6 {
                     NavigationLink {
                         CardImportScreen(model: cardImport)
                     } label: {
@@ -64,6 +76,7 @@ struct CameraBrowserView: View {
                     model.log = []
                     CameraBatteryStore.shared.clearLog(camera: model.camera)
                     if model.camera == .ricoh { RicohBLE.shared.clearLog() }
+                    if model.camera == .djiAction6 { DJIBLE.shared.clearLog() }
                 })
             }
             .padding(.horizontal)
@@ -104,6 +117,11 @@ struct CameraBrowserView: View {
         if model.camera == .ricoh {
             return (model.log + RicohBLE.shared.log + battery).sorted()
         }
+        if model.camera == .djiAction6 {
+            // Bluetooth, datalink and HTTP lines (millisecond stamps) merged with the connect steps
+            // and the battery lines (all start with an HH:mm:ss stamp).
+            return DebugLogMerge.merge(DebugLogMerge.merge(model.log, DJIBLE.shared.log), battery)
+        }
         return battery.isEmpty ? model.log : (model.log + battery).sorted()
     }
 
@@ -130,7 +148,7 @@ struct CameraBrowserView: View {
                 }
             }
 
-            if model.camera == .ricoh && !model.isConnected {
+            if (model.camera == .ricoh || model.camera == .djiAction6) && !model.isConnected {
                 Button("Connect without Bluetooth (already on the camera's Wi-Fi)") {
                     model.connectWithoutBluetooth()
                 }
@@ -148,6 +166,16 @@ struct CameraBrowserView: View {
                 Text("Bluetooth: \(RicohBLE.shared.stage.label)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+            if model.camera == .djiAction6, case .connecting = model.connection {
+                Text(DJIBLE.shared.stage.label)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if model.djiApprovalPending {
+                    Label("Confirm the connection on the camera's screen.", systemImage: "hand.tap")
+                        .font(.footnote.bold())
+                        .foregroundStyle(.orange)
+                }
             }
             if model.autoTransfer.isRunning {
                 Text("Auto-transfer is using the camera. Stop it to browse and download manually.")

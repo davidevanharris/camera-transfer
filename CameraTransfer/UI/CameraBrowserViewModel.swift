@@ -63,6 +63,10 @@ final class CameraBrowserViewModel: AutoTransferHost {
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
     @ObservationIgnored private var powerTask: Task<Void, Never>?
     @ObservationIgnored private var batteryTask: Task<Void, Never>?
+    /// DJI: the Bluetooth wake link, kept open (with a keepalive) until the Wi-Fi datalink is up.
+    @ObservationIgnored private var djiWake: DJIMediaWake?
+    /// DJI: the camera asks the user to confirm pairing on its screen.
+    var djiApprovalPending = false
     private let store: LibraryStore
 
     init(camera: CameraModel, store: LibraryStore = .shared) {
@@ -136,9 +140,10 @@ final class CameraBrowserViewModel: AutoTransferHost {
     // MARK: Connection
 
     /// Ricoh: Bluetooth wake -> join -> ping -> list. OM-3: ping -> list (Wi-Fi joined manually).
+    /// DJI: Bluetooth pairing/wake -> Wi-Fi credentials -> join -> datalink -> list (experimental).
     func connect() {
         guard !isBusy else { return }
-        startConnect(useBluetooth: camera == .ricoh)
+        startConnect(useBluetooth: camera == .ricoh || camera == .djiAction6)
     }
 
     /// Joins the Wi-Fi from a decoded camera QR code (OM System), then connects. Falls back to the
@@ -182,7 +187,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
         connectTask = Task {
             do {
                 let newClient: CameraClient
-                if useBluetooth {
+                if self.camera == .djiAction6 {
+                    newClient = useBluetooth
+                        ? try await self.prepareDJIOverBluetooth(baseURL: baseURL)
+                        : try await self.prepareDJIDirect(baseURL: baseURL)
+                } else if useBluetooth {
                     newClient = try await self.prepareRicohOverBluetooth(baseURL: baseURL)
                 } else {
                     newClient = try await self.prepareDirect(baseURL: baseURL)
@@ -208,7 +217,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
         switch camera.route {
         case .olympusWiFi:
             return OlympusClient(baseURL: baseURL)
-        case .ricohWiFi, .ftpPush, .cardOrUSB:
+        case .ricohWiFi, .ftpPush, .cardOrUSB, .djiWiFi:
+            // DJI clients are made by prepareDJIDirect (they need an open datalink).
             return RicohClient(baseURL: baseURL)
         }
     }
@@ -246,6 +256,69 @@ final class CameraBrowserViewModel: AutoTransferHost {
         setStage("Waiting for the camera to answer...")
         try await newClient.waitUntilReachable(timeout: 20)
         return newClient
+    }
+
+    // MARK: DJI (experimental Wi-Fi path)
+
+    /// BLE pairing and wake, Wi-Fi credentials, join (one retry), then the datalink.
+    private func prepareDJIOverBluetooth(baseURL: URL) async throws -> CameraClient {
+        djiWake?.finish(reason: "starting a new connection")
+        if DJIRemoteController.shared.phase == .connected {
+            // DJI's two Bluetooth protocols are never mixed on one connection.
+            appendLog("Disconnecting the remote: the Wi-Fi transfer needs the camera's Bluetooth link")
+            DJIRemoteController.shared.disconnectRemote()
+        }
+        let wake = DJIMediaWake()
+        djiWake = wake
+        setStage("Pairing with the camera over Bluetooth...")
+        let credentials: DJIWiFiCredentials
+        do {
+            credentials = try await wake.run(identifier: DJIIdentityStore.pairingIdentifier(), onApprovalNeeded: { [weak self] in
+                self?.djiApprovalPending = true
+                self?.setStage("Confirm the connection on the camera's screen...")
+            })
+        } catch {
+            djiApprovalPending = false
+            wake.finish(reason: "pairing or wake failed")
+            djiWake = nil
+            throw error
+        }
+        djiApprovalPending = false
+        setStage("Joining \"\(credentials.ssid)\"...")
+        var result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password)
+        if case .failed(let reason) = result {
+            // The access point can take a while to appear; the second attempt usually works (osmo-sync).
+            appendLog("First Wi-Fi join failed (\(reason)); retrying in 8 s")
+            setStage("Waiting for the camera's Wi-Fi to come up...")
+            try await Task.sleep(nanoseconds: 8_000_000_000)
+            setStage("Joining \"\(credentials.ssid)\" again...")
+            result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password)
+        }
+        if case .failed(let reason) = result {
+            appendLog("Automatic join failed: \(reason)")
+            // The Bluetooth keepalive keeps running while the user joins by hand.
+            throw RicohConnectError.manualJoinRequired(ssid: credentials.ssid, passphrase: credentials.password, reason: reason)
+        }
+        return try await prepareDJIDirect(baseURL: baseURL)
+    }
+
+    /// Opens the UDP datalink (the phone must be on the camera's Wi-Fi) and returns a DJI client.
+    private func prepareDJIDirect(baseURL: URL) async throws -> CameraClient {
+        let host = baseURL.host ?? "192.168.2.1"
+        setStage("Opening the Wi-Fi session with the camera at \(host)...")
+        let session = DJIDatalinkSession(host: host, log: { DJIBLE.logFromAnywhere("UDP: \($0)") })
+        do {
+            try await session.open()
+        } catch {
+            await session.close()
+            djiWake?.finish(reason: "the Wi-Fi session could not be opened")
+            djiWake = nil
+            throw error
+        }
+        // The datalink holds the camera from here on; the Bluetooth link is not needed any more.
+        djiWake?.finish(reason: "the Wi-Fi session is open")
+        djiWake = nil
+        return DJIClient(baseURL: baseURL, session: session, log: { DJIBLE.logFromAnywhere("HTTP: \($0)") })
     }
 
     private func load(_ newClient: CameraClient) async throws {
@@ -287,6 +360,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
         cameraInfo = nil
         connection = .idle
         stopBatteryRefresh()
+        djiApprovalPending = false
+        djiWake?.finish(reason: "disconnected")
+        djiWake = nil
         let isRicoh = camera == .ricoh
         Task {
             if let finishing { await finishing.finishSession() }
@@ -307,6 +383,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     func appBecameActive() {
         guard AutoTransferSettings.mode() != .manual, !isDownloading, connection != .connecting else { return }
         if camera == .ricoh && !RicohBLE.shared.isPaired { return }
+        if camera == .djiAction6 && !DJIIdentityStore.isMediaPaired() { return }
         autoTransfer.start(trigger: "app opened")
     }
 
@@ -333,6 +410,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
     func autoTransferPrepareClient() async throws -> CameraClient {
         guard let baseURL = AppDefaults.baseURL(for: camera) else {
             throw CameraError.invalidBaseURL("Settings")
+        }
+        if camera == .djiAction6 {
+            return DJIIdentityStore.isMediaPaired()
+                ? try await prepareDJIOverBluetooth(baseURL: baseURL)
+                : try await prepareDJIDirect(baseURL: baseURL)
         }
         let client: CameraClient
         if camera == .ricoh && RicohBLE.shared.isPaired {
@@ -364,6 +446,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     func autoTransferFinish(client finishing: CameraClient) async {
         setStage(nil)
+        djiWake?.finish(reason: "auto-transfer finished")
+        djiWake = nil
         // Keep a manually opened session alive; otherwise end the camera's Wi-Fi.
         if !isConnected {
             CameraBatteryStore.shared.setLink(.wifi, connected: false, camera: camera)
@@ -472,6 +556,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
         let camera = self.camera
         let store = self.store
         let exportAfterDownload = UserDefaults.standard.bool(forKey: SettingsKey.exportAfterDownload)
+        // DJI videos follow the card import's "Add videos to Photos" option (off by default).
+        let exportVideos = camera == .djiAction6 ? CardImportOptions.load(for: camera).addVideos : true
 
         downloadTask = Task {
             var saved: [URL] = []
@@ -509,9 +595,17 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 ? "Cancelled after \(saved.count) of \(items.count) files."
                 : "Saved \(saved.count) of \(items.count) files to \(camera.folderName) in the Files app."
 
-            if exportAfterDownload && !saved.isEmpty {
+            var toExport = saved
+            if !exportVideos {
+                let videos = saved.filter { FileKind.classify(filename: $0.lastPathComponent) == .video }
+                toExport = saved.filter { FileKind.classify(filename: $0.lastPathComponent) != .video }
+                if exportAfterDownload && !videos.isEmpty {
+                    message += " \(videos.count) video\(videos.count == 1 ? " was" : "s were") not added to Photos (\"Add videos to Photos\" is off under Import from card or USB)."
+                }
+            }
+            if exportAfterDownload && !toExport.isEmpty {
                 do {
-                    let result = try await PhotoExporter.export(saved, camera: camera)
+                    let result = try await PhotoExporter.export(toExport, camera: camera)
                     message += " Added \(result.added) to Photos."
                     self.downloadErrors.append(contentsOf: result.failures)
                 } catch {
