@@ -8,11 +8,11 @@ An iPhone app (Swift + SwiftUI, iOS 17+) that copies photos and videos (JPEG, RA
 - **DJI Osmo Action 6**: no wireless route yet (DJI's wireless transfer works only through the DJI Mimo app). Import from its microSD card in a card reader, or from the camera connected by USB-C in USB Mode.
 - **Sony A7CR (ILCE-7CR)**: the camera's built-in *FTP Transfer* feature sends files to a small FTP server that runs inside the app.
 
-The app has three tabs: **Cameras** (one row per camera, in the order above, with how it connects and its current status; tap a row to open that camera's screen, and the last one you opened reopens at launch), **Library** and **Settings**. Leaving a camera's screen does not stop anything: an armed auto-transfer, a running FTP server or an import keeps running.
+The app has four tabs: **Cameras** (one row per camera, in the order above, with how it connects and its current status; tap a row to open that camera's screen, and the last one you opened reopens at launch), **Import** (memory cards and cameras connected by USB, see below), **Library** and **Settings**. Leaving a camera's screen does not stop anything: an armed auto-transfer, a running FTP server or an import keeps running.
 
-The app **never asks for read access to your photo library**. Files go into the app's own Documents folder, which you can see in **Files > On My iPhone > Camera Transfer**. You can also add files to Photos, either one by one or automatically after each download. That uses *add-only* permission, so the app can add photos but can never see the ones already there.
+By default the app **does not read your photo library**. Files go into the app's own Documents folder, which you can see in **Files > On My iPhone > Camera Transfer**. You can also add files to Photos, either one by one or automatically after each download. That uses *add-only* permission, so the app can add photos but can never see the ones already there. You can choose **Full library (offline)** access in Settings to get import albums and "already in Photos" detection (see "Photos library access").
 
-There are no analytics, no accounts and no third-party code. The app makes no network requests except to your camera on the local network. Bluetooth is used only to switch on the Ricoh's Wi-Fi.
+There are no analytics, no accounts and no third-party code. The app makes no network requests except to your camera on the local network, and this is enforced in code and by tests (see "Offline by design"). Bluetooth is used only to switch on the Ricoh's Wi-Fi.
 
 Optional **auto-transfer modes** send the full-size JPEG of each new shot straight to Photos (add-only) while both batteries are healthy (see below).
 
@@ -98,16 +98,36 @@ Both default to `http://192.168.0.10`, each with its own setting. The OM-5 steps
 
 ### DJI Osmo Action 6 (card or USB)
 
-Wireless transfer from the Osmo Action 6 works only through DJI's Mimo app, so it is not supported. The camera must have been activated once in DJI Mimo (a one-time step the camera requires). Then either put its microSD card in a card reader, or connect the camera with a USB-C cable and turn on **USB Mode** on the camera (swipe down > Settings > USB Mode). Both show up as a drive in the Files picker.
+Wireless transfer from the Osmo Action 6 works only through DJI's Mimo app, so it is not supported. The camera must have been activated once in DJI Mimo (a one-time step the camera requires). Then either put its microSD card in a card reader, or connect the camera with a USB-C cable and turn on **USB Mode** on the camera (swipe down > Settings > USB Mode). Both appear in the Import tab (see below).
 
-### Import from card or USB
+### Import tab (memory cards and USB cameras)
 
-On the DJI screen, and as **Import from card or USB** on the OM-3, OM-5 and GR IV screens:
+The **Import** tab is the one importer for everything that comes in by cable. The camera screens' **Import from card or USB** buttons open it, and for the DJI Osmo Action 6 it is the main route.
 
-- **Choose card or USB drive...** and pick the card (or its DCIM folder); it is remembered for **Scan again**. Subfolders are searched for photos (JPG, JPEG, HEIC, HIF), RAW (DNG, ORF, ORI, ARW, ...) and videos (MP4, MOV). DJI proxy and sidecar files (.LRF, .THM, .SRT, .AAC, .WAV) and hidden files are ignored.
-- The app shows counts and sizes per kind and how many are **new since the last import** (remembered across restarts, by path, size and modification time; files are never hashed).
-- Options, remembered per camera: **Add photos to Photos** (on), **Import RAW** (on; a RAW with a JPEG of the same name becomes one RAW+JPEG item), **Add videos to Photos** (off; the total video size is shown), **Also keep a copy in the app's folder** (off), **Only files not imported before** (on).
-- Files are copied one at a time through the app (never loaded into memory) and added with the same add-only Photos path as everything else; RAW pairing does not need to be on. Before each item the app checks there is room for its own copy plus Photos' copy and skips it with a message if not. Progress, Cancel (after the current file) and a result summary are shown.
+**Sources and detection**
+- A memory card in a USB-C card reader, or a camera connected with a USB-C cable (in storage, MTP or PTP mode), is detected automatically with Apple's ImageCaptureCore framework (`ICDeviceBrowser`) and shown at the top of the tab; no folder picking. The app asks iOS for access to connected cameras' contents once (`requestContentsAuthorization`); iOS uses the camera usage description for this.
+- **Choose folder...** is the second source type for anything the device browser does not show: pick the card, its DCIM folder or any folder in the Files picker (remembered for next time). Subfolders are searched; proxies and sidecars (.LRF, .THM, .SRT, .AAC, .WAV) and hidden files are ignored.
+- Both kinds of source sit behind one `ImportSource` protocol (list, thumbnail, metadata, copy original to a file with progress, delete).
+
+**Browsing**
+- Grid grouped by capture day with section headers (**Select** in a header selects that day). Pinch to change the thumbnail size; at the smallest sizes the grid groups by month, then by year. Thumbnails load lazily with a bounded memory cache and a 300 MB disk cache.
+- Tap a photo for a full-screen preview: swipe between items, tap to hide the controls, (i) for the EXIF inspector (camera, lens, exposure, aperture, ISO, focal length, date, whether there is a location, size, dimensions, and which camera it will be filed under).
+- **Select**, then tap, or drag sideways across thumbnails to select a range; Select All / None; the selected count and size are shown. With nothing selected, Import takes everything shown.
+- On iPad (full width) the grid sits beside a large preview with the inspector; drag the divider to resize.
+- **Filter**: photos / RAW / videos, file extension, camera model, date range, and **Only not yet imported** (on by default).
+
+**Importing**
+- Before starting you see the counts and sizes per kind, the source, the destination and a space estimate (information only). Options (remembered): what to import (everything, RAW only, JPEG only, photos only, videos only); RAW+JPEG as **one Photos item** (default, ORF preferred over ORI) or as separate items; skip RAWs whose JPEG the app already put in Photos (RAW catch-up pairs those instead; on by default); destination **Photos library** (default; with Full library access into an album), **this app's folder** (`<camera or Other camera>/Imported/<date>/`), or **Share...** (the original files are offered in the share sheet; nothing is recorded or deletable); optionally also keep a copy in the app's folder.
+- Items are imported one by one in capture-time order. Originals are copied unchanged, in 4 MB chunks from file URLs (never loaded into memory), so multi-GB videos work and **Stop** reacts within a chunk; partial files are removed.
+- **Robustness**: after every item its result is appended to a journal on disk, and every verified file goes into the import ledger. A copy counts as done only after its size matches and Photos confirms the new item. If the app is killed, crashes, the cable is pulled or you stop, the import can be **resumed** and never imports a finished item again. A failing item is listed with its reason and the next one continues; **Retry these** tries the failed and skipped ones again.
+- **Free space**: there is never a blanket "not enough space" error. Before each item the app compares its size (twice for Photos, which keeps its own copy) plus 300 MB with the volume's real available capacity; an item that does not fit is skipped with the reason and the import carries on.
+- **Already imported** is recognised by original file name + capture time to the second + size (or path + size + modification time when the date is unknown), from several pluggable sources: this importer's ledger, the old card import's history, and every photo the app added before (auto-transfer, downloads, RAW catch-up), plus, with Full library access, the whole Photos library. Such items are marked and hidden by default. A shot whose field JPEG you deleted from Photos counts as unwanted.
+- **In the background**: on iOS 26 and later the import runs as a continued background task with the system's progress display (you can cancel it there). On older systems the current item finishes after you leave the app and the import resumes when you come back.
+- **Delete from card after import** (off by default, and off again for each new card unless you choose to remember it): after the import, a button shows how many files can be deleted; you confirm the count. Only files whose import was verified in that session are deleted; locked cards and cameras that refuse are reported.
+- A summary (imported, already imported, skipped for space, failed, deleted from the card) and a persistent import log (menu > Import log, Share import log).
+- Imported photos are filed under a camera when the EXIF model is one of the app's cameras (OM-3, OM-5, GR IV, A7CR, Osmo Action 6), so the Library and RAW catch-up keep working; otherwise under "Other camera".
+
+Limits: the importer is **untested on real devices and cards**. ImageCaptureCore on iOS documents no file-size or count limits, but its behaviour with each camera's USB modes is unknown (see "Status and known unknowns"). No custom Live Activity (that needs an app extension); the system's own progress display is used. Albums: see below.
 
 ### Sony A7CR (FTP)
 
@@ -163,7 +183,7 @@ In the field, auto-transfer puts the JPEG of each shot into Photos straight away
 
 Open it from the top of the **Library** tab:
 
-1. **RAW pairing** (also in Settings) is **off by default**. Turning it on asks iOS for Photos access. Choose **Limit Access...**, select **no photos** and tap Done: iOS then lets the app see only the photos it added itself, and nothing else. If access is refused, the switch turns itself off and the rest of the app keeps working with add-only access exactly as before. **The app refuses to work with Full Access for this feature:** if the app has access to your whole library, RAW pairing shows as blocked with an **Open Settings** button (change Photos to *Limited Access*), nothing in the app reads the library, and adding photos behaves exactly as add-only. The status is re-checked when you come back to the app.
+1. **RAW pairing** (also in Settings) is **off by default**. Turning it on asks iOS for Photos access. Either works: **Limit Access...** with **no photos** selected lets the app see only the photos it added itself; **Full Access** works too (and is what "Full library (offline)" uses). If access is refused, the switch turns itself off and the rest of the app keeps working with add-only access exactly as before. The status is re-checked when you come back to the app.
 2. **Choose a source**: **Choose card or folder...** opens the Files folder picker (pick the SD card in a card reader, or its DCIM folder; subfolders are searched). The folder is remembered for **Scan again**. Or use a **connected** GR IV / OM-3 (connect in its tab first); the app lists the RAWs on the camera and downloads only the ones it needs. The Sony sends files by FTP, so use a card reader for ARW files.
 3. The app shows a **plan** before doing anything: how many RAWs will be paired, skipped because the JPEG was edited, added as new items, are already paired, or are ambiguous, each with an expandable list of file names.
 4. **Run**. For each RAW matched to an untouched field JPEG, one new item is created with the JPEG (the sibling JPEG from the card/camera, or else the original exported from Photos) as the main photo and the RAW as its alternate. When all are created, iOS asks **once** to delete the replaced field JPEGs. Deleted items stay in Photos' **Recently Deleted** album for about 30 days. If you decline, nothing is lost: both versions stay in Photos, and **Remove replaced JPEGs** offers the deletion again later without creating duplicates.
@@ -176,12 +196,35 @@ Rules:
 - **Edited photos are never replaced.** If you edited a field JPEG in Photos, its RAW is copied to **Files > Multi-Camera Transfer > RAW Originals/<Camera>/** instead.
 - Only photos the app added itself (recorded in a small file in the app's Application Support folder) are ever replaced or deleted, and a field JPEG is deleted only after its replacement was created successfully.
 - With RAW pairing **off** (or Photos access removed), matched RAWs are copied to **RAW Originals** and Photos is not changed. (Without Limited access the app cannot tell whether you deleted a field JPEG, so only shots already recorded as deleted are skipped in that mode.) RAWs with no field JPEG are added as new items (add-only is enough for that) unless **Also import RAWs that have no field JPEG** is off.
-- Photos added before RAW pairing was turned on (or while the app had Full Access) were added with add-only access and may not be visible to the app. The app records how each photo was added, so it does not mistake these for deleted photos: their RAWs are stored in RAW Originals.
+- Photos added before RAW pairing was turned on were added with add-only access and may not be visible to the app. The app records how each photo was added, so it does not mistake these for deleted photos: their RAWs are stored in RAW Originals.
 - The OM-3 can write both ORF and ORI for one shot; Photos keeps one RAW per item, so the ORF is paired and the ORI is stored in RAW Originals.
 
 **Captions, keywords and ratings (iOS 27 and later).** The app reads them from the field JPEG (`PHAsset.extendedMetadata`, `PHAsset.rating`), sets them on the new item, then reads the new item back to check they arrived. Anything that did not is listed in the result ("caption not copied for 2 photos"). With **Don't replace a photo if its caption, keywords or rating can't be carried over** (Settings, on by default) such a photo is treated like an edited one: the field JPEG stays, its RAW goes to RAW Originals, and the new copy is removed in the same single iOS delete confirmation. New RAW+JPEG items get the JPEG as their original explicitly; **Use RAW as the original** (off by default) makes the RAW the original instead. The capture time zone is not copied yet: setting it needs iOS 27.3. On iOS 26 and earlier only favorite, hidden, location and date are carried over.
 
 Limits: edits, album placement and shared-album state are **not** carried over. Photos in shared albums are not detected, and anything already shared keeps pointing at the old JPEG. **None of this has been tried on a real device yet**; see "Status and known unknowns".
+
+### Photos library access
+
+Settings > **Photos library access** has two modes:
+
+| | Add only (default) | Limited Access | Full library (offline) |
+| --- | --- | --- | --- |
+| Add photos and videos | yes | yes | yes |
+| See the items this app added (RAW pairing) | no | yes | yes |
+| Albums for new items | no | no (iOS does not let apps with Limited Access create or list albums) | yes |
+| "Already in Photos" detection across the library | no | no | yes |
+
+With **Full library (offline)** the app reads album names and, for each item, its file name, dates, size, favorite and edit state; it reads image data only for photos you ask it to pair or analyse. Nothing leaves the device. New items go into an album (default **Multi-Camera Transfer Imports**, created the first time if missing; it is looked up by its stored identifier and then by exact name, so it is never duplicated), or any album you pick or create. Each item is added to the album in the same change request that creates it. The album applies to everything the app adds to Photos: imports, auto-transfer, downloads and RAW catch-up. If iOS grants only Limited Access, the app keeps working and says which features are unavailable.
+
+The "already in Photos" index is built on the device from each item's original file names, creation date and pixel size, in the background (with progress and Stop), and kept up to date incrementally with PhotoKit's persistent change tokens. A RAW+JPEG item matches either file. The first build of a very large library can take several minutes.
+
+**Allow Photos to download iCloud originals when needed** (off by default): the app never makes Photos fetch anything from iCloud on its own. When on, Apple's iCloud Photos (not this app) may download an original that a feature such as RAW pairing needs.
+
+### Offline by design
+
+All outgoing connections go through one gate (`NetworkPolicy`): only IP addresses in the loopback, link-local and private ranges (127/8, ::1, 169.254/16, fe80::/10, 10/8, 172.16/12, 192.168/16) are allowed; host names are refused without any DNS lookup, as are all public addresses. A refusal throws before anything is sent and is logged (Settings > Privacy shows the count). URL sessions come only from one factory (`LocalSession`): ephemeral, no cookies, caches or credentials, never cellular, never waiting for connectivity. The Sony FTP server listens only on non-cellular interfaces and rejects peers that are not local. App Transport Security allows only local networking. A unit test scans the app's source on every build and fails on any non-local URL literal, `URLSession.shared`, web views, CloudKit/iCloud, analytics or crash SDKs, or URL sessions and sockets created outside the gate. Camera addresses must be local IP addresses ("localhost" is turned into 127.0.0.1).
+
+To verify independently: Settings > Privacy & Security > App Privacy Report should list no domains for this app, and you can turn off Cellular Data for it.
 
 ### Settings
 
@@ -189,6 +232,7 @@ Limits: edits, album placement and shared-album state are **not** carried over. 
 - "After download, also add to Photos (add-only)".
 - Auto-transfer mode, "Allow when camera battery is unknown" and "Keep a copy in the app folder".
 - "Forget download history", so that every file shows as *new* again.
+- Photos library access (Add only / Full library), the album, the "already in Photos" index and iCloud downloads.
 - RAW pairing and "Also import RAWs that have no field JPEG".
 - A Privacy section explaining what the app can and cannot access.
 
@@ -203,7 +247,7 @@ python3 tools/mock_cameras.py                 # Ricoh on :8001, OM System on :80
 python3 tools/mock_cameras.py --big-mb 20     # big files, served slowly, to watch progress bars
 ```
 
-In the Simulator, open the app's Settings and set the Ricoh address to `http://localhost:8001` and the OM-3 address to `http://localhost:8002`. Then use **Connect without Bluetooth** on the GR IV tab (the Simulator has no Bluetooth) or **Connect** on the OM-3 tab. The Ricoh mock reports firmware 1.11, a battery level (`--battery 60` to test the policy) and two storages (`in` and `sd1`, with the same filename in both). Use `--add-every 10` to make a new JPEG appear every 10 seconds, to watch auto-transfer. To test from a real iPhone on the same Wi-Fi as your Mac, start the script with `--host 0.0.0.0` and use `http://<your-mac-ip>:8001`.
+In the Simulator, open the app's Settings and set the Ricoh address to `http://127.0.0.1:8001` and the OM-3 address to `http://127.0.0.1:8002`. Then use **Connect without Bluetooth** on the GR IV tab (the Simulator has no Bluetooth) or **Connect** on the OM-3 tab. The Ricoh mock reports firmware 1.11, a battery level (`--battery 60` to test the policy) and two storages (`in` and `sd1`, with the same filename in both). Use `--add-every 10` to make a new JPEG appear every 10 seconds, to watch auto-transfer. To test from a real iPhone on the same Wi-Fi as your Mac, start the script with `--host 0.0.0.0` and use `http://<your-mac-ip>:8001`.
 
 `tools/ftp_push_test.py` imitates the Sony camera pushing files. Start the FTP server in the app first, then run:
 
@@ -231,6 +275,8 @@ Please read this before relying on the app.
 - **Sony FTP is the documented route**, but the app's FTP server has not been tested with the real camera.
 - **Hands-off background operation is limited by iOS:** see "Background limits" above. The Bluetooth background mode only helps notice the Ricoh being switched on, not keep transfers running.
 - **Automatic Wi-Fi joining** needs the Hotspot Configuration entitlement, which may not be available with a free Apple ID (see above).
+- **The Import tab is untested on a device.** Assumptions only a device can confirm, most uncertain first: that ImageCaptureCore on iOS 26/27 grants contents access and lists files for these cameras over USB (developers have reported the authorization staying undetermined and PTP cameras listing no files); that card readers appear as mass-storage camera devices; that the EXIF date ImageCaptureCore reports is local time; that downloads can be cancelled mid-file; that deleting works on cards and PTP cameras; that the continued background task starts reliably for a copy job; and that large thumbnails are available for RAW files.
+- **Full library mode is untested on a device**: the speed of the first index build on a 100,000-item library, and that persistent change tokens stay valid between launches.
 - **RAW catch-up is untested on a device.** Assumptions that only a device can confirm: that "Limit Access" with no photos selected is accepted and leaves the app's own additions visible to it; that photos the app adds while it has Limited access stay in its selection (so a photo it added with Limited access that it cannot find is treated as deleted by you, and its RAW is skipped); that photos added earlier with add-only access are invisible to it; that `hasAdjustments` reliably flags edited photos; that the delete confirmation appears once for the whole batch and that declining it is reported as an error; and that the GR IV / OM-3 serve RAW files over Wi-Fi like JPEGs.
 - RAW support in Photos depends on iOS. A very new body's ARW/ORF may not preview in Photos until Apple adds support. The files are still saved in Files.
 

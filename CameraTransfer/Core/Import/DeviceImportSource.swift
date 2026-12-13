@@ -91,9 +91,7 @@ final class DeviceBrowserService: NSObject, ICDeviceBrowserDelegate {
     }
 
     func deviceBrowser(_ browser: ICDeviceBrowser, deviceDidChangeName device: ICDevice) { notify() }
-    func deviceBrowser(_ browser: ICDeviceBrowser, deviceDidChangeSharingState device: ICDevice) {}
     func deviceBrowser(_ browser: ICDeviceBrowser, requestsSelect device: ICDevice) {}
-    func deviceBrowserDidEnumerateLocalDevices(_ browser: ICDeviceBrowser) { notify() }
 }
 
 /// A camera or card found by ImageCaptureCore.
@@ -108,7 +106,8 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
 
     init(device: ICCameraDevice) {
         self.device = device
-        let stable = device.serialNumberString ?? device.persistentIDString ?? device.uuidString ?? device.name ?? "device"
+        // serialNumberString and persistentIDString are unavailable on iOS.
+        let stable = device.uuidString ?? device.name ?? "device"
         id = "device:" + stable
         displayName = device.name ?? "Camera"
         if device.transportType == ICDeviceTransport.transportTypeMassStorage.rawValue {
@@ -277,8 +276,8 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                     }
                 }
             } onCancel: {
+                // ICCameraDevice.cancelDownload() is unavailable on iOS: cancel the download's Progress.
                 box.cancel()
-                self.device.cancelDownload()
             }
             let actual = (try fileManager.attributesOfItem(atPath: partURL.path)[.size] as? NSNumber)?.int64Value ?? -1
             if size > 0 && actual != size {
@@ -352,8 +351,6 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
 
     func device(_ device: ICDevice, didOpenSessionWithError error: Error?) {}
     func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {}
-    func deviceDidChangeName(_ device: ICDevice) {}
-    func deviceDidChangeSharingState(_ device: ICDevice) {}
     func deviceDidBecomeReady(_ device: ICDevice) {}
     func device(_ device: ICDevice, didReceiveStatusInformation status: [ICDeviceStatus: Any]) {}
     func device(_ device: ICDevice, didEncounterError error: Error?) {
