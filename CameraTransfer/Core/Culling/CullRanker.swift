@@ -46,6 +46,8 @@ struct CullWhy: Hashable, Sendable {
     var penalties: [CullPenalty] = []
     /// Why the frame is unusable whatever its siblings look like.
     var unusable: String?
+    /// The frame belongs to a focus stack (ranked differently).
+    var stack: CullStackWhy?
 }
 
 /// A frame's standing within its burst.

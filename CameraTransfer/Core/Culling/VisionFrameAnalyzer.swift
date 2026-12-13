@@ -97,6 +97,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         if let frame = LumaRenderer.render(image, region: full, maxLongEdge: config.frameMeasureSize) {
             let whole = FocusMeasure.measure(frame)
             analysis.frameSharpness = whole.sharpness
+            analysis.focusGrid = FocusMeasure.grid(frame)
             analysis.meanLuma = whole.mean
             if analysis.subjectMethod != .centre {
                 let inside = FocusMeasure.measure(frame, weights: subjectMask.weights(width: frame.width, height: frame.height))

@@ -223,7 +223,7 @@ struct CullBurstListView: View {
             Section {
                 CullProgressHeader(model: model)
                 Picker("Show", selection: $model.filter) {
-                    ForEach(CullFilter.allCases) { filter in
+                    ForEach(model.availableFilters) { filter in
                         Text(filter.rawValue).tag(filter)
                     }
                 }
@@ -234,7 +234,7 @@ struct CullBurstListView: View {
                     CullBurstRow(model: model, burst: burst)
                 }
             } header: {
-                Text("\(model.filteredBursts.count) of \(model.bursts.count) bursts")
+                Text("\(model.filteredBursts.count) of \(model.visibleBursts.count) bursts" + (model.showSingles ? "" : " (single photos hidden)"))
             }
             Section {
                 DebugLogView(lines: model.log, title: "Culling log", onClear: { model.clearLog() })
@@ -294,8 +294,8 @@ struct CullProgressHeader: View {
                 }
                 .font(.footnote)
             case .finished, .idle:
-                let totals = model.totals
-                Text("\(model.items.count) shots: \(totals.keep) kept, \(totals.reject) rejected, \(totals.undecided) undecided")
+                let totals = model.visibleTotals
+                Text("\(totals.frames) photos in \(model.visibleBursts.count) bursts: \(totals.keep) kept, \(totals.reject) rejected, \(totals.undecided) undecided")
                     .font(.footnote)
                 if !model.failures.isEmpty {
                     Text("\(model.failures.count) could not be analysed (see the log).")
@@ -328,6 +328,12 @@ struct CullBurstRow: View {
                 Text(burst.count == 1 ? "Single" : "\(burst.count) frames")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let stack = burst.stack {
+                    Label(stack.evidence == .heuristic ? "Looks like a focus stack · \(stack.count)" : "Focus stack · \(stack.count)",
+                          systemImage: "square.stack.3d.down.right")
+                        .font(.caption)
+                        .foregroundStyle(.purple)
+                }
                 statusLine(counts: counts)
                 if burst.isReady, let caption = model.caption(for: burst.bestID) {
                     Text(caption)

@@ -22,13 +22,15 @@ struct CullPipeline: Sendable {
     /// Results are delivered at most this often (seconds) or every `batchSize` results.
     var batchInterval: TimeInterval = 0.4
     var batchSize: Int = 24
+    /// Analyse in the order given (most useful first) instead of capture order.
+    var keepOrder = false
 
     static var defaultConcurrency: Int {
         min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
     }
 
     /// Items with a cached analysis, and the rest in capture order.
-    static func partition(_ items: [CullItem], cache: CullAnalysisCache) -> (cached: [(CullContentID, FrameAnalysis)], remaining: [CullItem]) {
+    static func partition(_ items: [CullItem], cache: CullAnalysisCache, keepOrder: Bool = false) -> (cached: [(CullContentID, FrameAnalysis)], remaining: [CullItem]) {
         let found = cache.analyses(forKeys: items.map(\.analysisKey))
         var cached: [(CullContentID, FrameAnalysis)] = []
         var remaining: [CullItem] = []
@@ -39,6 +41,7 @@ struct CullPipeline: Sendable {
                 remaining.append(item)
             }
         }
+        if keepOrder { return (cached, remaining) }
         remaining.sort { lhs, rhs in
             switch (lhs.captureDate, rhs.captureDate) {
             case let (l?, r?) where l != r: return l < r
@@ -52,7 +55,7 @@ struct CullPipeline: Sendable {
 
     func run(items: [CullItem], deliver: @escaping @Sendable (CullAnalysisBatch) async -> Void) async {
         let total = items.count
-        let (cached, remaining) = CullPipeline.partition(items, cache: cache)
+        let (cached, remaining) = CullPipeline.partition(items, cache: cache, keepOrder: keepOrder)
         var done = cached.count
         if !cached.isEmpty || remaining.isEmpty {
             await deliver(CullAnalysisBatch(analyses: cached, failures: [], done: done, total: total, fromCache: true))

@@ -8,6 +8,8 @@ struct CullBurstState: Identifiable, Hashable {
     var ranks: [CullContentID: FrameRank]
     /// Every frame analysed (or failed): suggestions are final.
     var isReady: Bool
+    /// A focus stack (not ranked like a burst).
+    var stack: FocusStackSet? = nil
 
     var id: CullContentID { burst.id }
     var frameIDs: [CullContentID] { burst.frameIDs }
@@ -15,8 +17,11 @@ struct CullBurstState: Identifiable, Hashable {
 
     /// Suggested best picks, best first.
     var picks: [CullContentID] {
-        frameIDs.filter { ranks[$0]?.suggestion == .best }
+        let sorted = frameIDs.filter { ranks[$0]?.suggestion == .best }
             .sorted { (ranks[$0]?.score ?? 0) > (ranks[$1]?.score ?? 0) }
+        // A focus stack's stacked result comes first.
+        guard let result = stack?.result, sorted.contains(result) else { return sorted }
+        return [result] + sorted.filter { $0 != result }
     }
 
     /// The single best frame (or the first frame while analysing).
@@ -64,6 +69,11 @@ final class CullSessionModel {
     /// The review's shared zoom: kept while stepping through the frames of a burst and across compare
     /// panes; reset when another burst is opened.
     var zoom = CullZoomState()
+    /// Show bursts of a single photo (off by default; then singles are not analysed unless they could
+    /// join a burst).
+    var showSingles = CullPreferences.showSingles()
+    /// Short status line in the review (e.g. after "Put in album").
+    var reviewNotice: String?
     /// Manual merges and splits on top of automatic grouping.
     var burstEdits = BurstEdits()
     private(set) var history = CullUndoStack<CullEdit>()
@@ -113,13 +123,42 @@ final class CullSessionModel {
         return result
     }
 
+    /// Bursts shown: groups of two or more frames, plus single photos only when the user asked for them.
+    var visibleBursts: [CullBurstState] {
+        showSingles ? bursts : bursts.filter { $0.count > 1 }
+    }
+
     var filteredBursts: [CullBurstState] {
+        let visible = visibleBursts
         switch filter {
-        case .all: return bursts
-        case .needsReview: return bursts.filter { needsReview($0) }
-        case .bursts: return bursts.filter { $0.count > 1 }
-        case .singles: return bursts.filter { $0.count == 1 }
+        case .all: return visible
+        case .needsReview: return visible.filter { needsReview($0) }
+        case .bursts: return visible.filter { $0.count > 1 }
+        case .singles: return showSingles ? visible.filter { $0.count == 1 } : visible
         }
+    }
+
+    /// Filters offered: "Singles" only when single photos are shown.
+    var availableFilters: [CullFilter] {
+        showSingles ? CullFilter.allCases : CullFilter.allCases.filter { $0 != .singles }
+    }
+
+    /// Keep / reject / undecided over the frames shown.
+    var visibleTotals: (frames: Int, keep: Int, reject: Int, undecided: Int) {
+        var frames = 0
+        var keep = 0
+        var reject = 0
+        for burst in visibleBursts {
+            for id in burst.frameIDs {
+                frames += 1
+                switch decision(id) {
+                case .keep: keep += 1
+                case .reject: reject += 1
+                case .undecided: break
+                }
+            }
+        }
+        return (frames, keep, reject, frames - keep - reject)
     }
 
     func needsReview(_ burst: CullBurstState) -> Bool {
@@ -164,6 +203,7 @@ final class CullSessionModel {
         loadedCount = 0
         config = CullPreferences.config()
         burstEdits = burstEditStore.edits
+        showSingles = CullPreferences.showSingles()
         history.clear()
         zoom = .fit
         appendLog("Opened \(newSource.title) (\(newSource.kind.rawValue))")
@@ -235,12 +275,31 @@ final class CullSessionModel {
             message = "No photos (JPEG, HEIF or RAW) were found in \(source.title)."
         }
         regroup()
+        let order = analysisOrder(for: loaded)
+        if order.count < loaded.count {
+            appendLog("\(loaded.count - order.count) single photos are not analysed (single photos are hidden)")
+        }
+        await analyse(order, from: source)
+    }
+
+    /// Frames of multi-frame bursts first, then singles that could still join a burst, then (when shown)
+    /// the other singles.
+    private func analysisOrder(for list: [CullItem]) -> [CullItem] {
+        let ids = BurstGrouper.analysisOrder(list.map(BurstFrame.init(item:)), config: config, includeSingles: showSingles)
+        return ids.compactMap { item($0) }
+    }
+
+    private func analyse(_ list: [CullItem], from source: CullSource) async {
         phase = .analysing
         runStarted = Date()
         analysedThisRun = 0
+        progressTotal = list.count
+        progressDone = 0
+        keepAwake(true)
 
-        let pipeline = CullPipeline(source: source, analyzer: analyzer, cache: cache, config: config)
-        await pipeline.run(items: loaded) { [weak self] batch in
+        var pipeline = CullPipeline(source: source, analyzer: analyzer, cache: cache, config: config)
+        pipeline.keepOrder = true
+        await pipeline.run(items: list) { [weak self] batch in
             await self?.receive(batch, from: source)
         }
         guard self.source === source else { return }
@@ -252,6 +311,18 @@ final class CullSessionModel {
         }
         regroup()
         keepAwake(false)
+        if !Task.isCancelled { ensureAnalysed() }
+    }
+
+    /// After "Show single photos" is turned on: analyse the frames that were skipped.
+    func ensureAnalysed() {
+        guard let source, !isRunning else { return }
+        let missing = analysisOrder(for: items).filter { analyses[$0.id] == nil && failures[$0.id] == nil }
+        guard !missing.isEmpty else { return }
+        appendLog("Analysing \(missing.count) more frames")
+        task = Task { [weak self] in
+            await self?.analyse(missing, from: source)
+        }
     }
 
     private func receive(_ batch: CullAnalysisBatch, from source: CullSource) {
@@ -299,18 +370,57 @@ final class CullSessionModel {
         let failed = Set(failures.keys)
         bursts = grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
-            let ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed, config: config)
-            return CullBurstState(burst: burst, ranks: ranks, isReady: ready)
+            var ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed, config: config)
+            var stack: FocusStackSet?
+            if burst.count >= 2, !burstEdits.forceNormal.contains(burst.id) {
+                let frames = burst.frameIDs.map { self.stackFrame($0) }
+                stack = burstEdits.forceStack.contains(burst.id) ? FocusStackDetector.manual(frames) : FocusStackDetector.detect(frames)
+            }
+            if let stack {
+                let option = burstEdits.stackOptions[burst.id] ?? CullPreferences.stackOption()
+                ranks = FocusStackRanking.apply(stack, option: option, ranks: ranks, analyses: analyses, failed: failed, config: config)
+            }
+            return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack)
         }
         if let selected = selectedBurstID, !bursts.contains(where: { $0.id == selected }) {
             selectedBurstID = burst(selected)?.id
         }
     }
 
+    private func stackFrame(_ id: CullContentID) -> FocusStackFrame {
+        let analysis = analyses[id]
+        return FocusStackFrame(id: id,
+                               time: item(id)?.captureDate?.timeIntervalSince1970,
+                               shot: item(id)?.shot,
+                               focusGrid: analysis?.focusGrid,
+                               subjectCentre: analysis.map { NormPoint(x: $0.subjectBox.midX, y: $0.subjectBox.midY) },
+                               featurePrint: analysis?.featurePrint)
+    }
+
+    /// "Treat as focus stack" (true), "Treat as normal burst" (false) or automatic (nil). Undoable.
+    func setStack(_ value: Bool?, for burst: CullBurstState) {
+        var edits = burstEdits
+        edits.setStack(value, for: burst.id)
+        changeBurstEdits(edits)
+    }
+
+    func setStackOption(_ option: FocusStackOption, for burst: CullBurstState) {
+        var edits = burstEdits
+        edits.stackOptions[burst.id] = option
+        changeBurstEdits(edits)
+    }
+
+    func stackOption(for burst: CullBurstState) -> FocusStackOption {
+        burstEdits.stackOptions[burst.id] ?? CullPreferences.stackOption()
+    }
+
     /// Re-reads the tuning settings and re-ranks from the cached analysis.
     func applyTuning() {
         config = CullPreferences.config()
+        showSingles = CullPreferences.showSingles()
+        if filter == .singles && !showSingles { filter = .all }
         regroup()
+        ensureAnalysed()
         appendLog(String(format: "Tuning: keep margin %.2f, keepers %d/%d/%d, burst gap %.2fs × %.1f",
                          config.keepMargin, config.keepersSmall, config.keepersMedium, config.keepersLarge,
                          config.minBurstGap, config.cadenceMultiplier))
@@ -407,6 +517,47 @@ final class CullSessionModel {
         if let selectedFrame { selectedBurstID = burst(selectedFrame)?.id ?? bursts.first?.id }
     }
 
+    /// Ratings for applying picks in Photos, per asset (both assets of a separately added RAW + JPEG).
+    func photoMarks() -> [String: CullPhotoMark] {
+        var scores: [CullContentID: Double] = [:]
+        for burst in bursts {
+            for (id, rank) in burst.ranks { scores[id] = rank.score }
+        }
+        let marks = CullRatingPlanner.marks(bursts: bursts.map(\.frameIDs), scores: scores, decisions: decisions)
+        var result: [String: CullPhotoMark] = [:]
+        for (id, mark) in marks {
+            for asset in item(id)?.allAssetIdentifiers ?? [] { result[asset] = mark }
+        }
+        return result
+    }
+
+    // MARK: Finding a frame in Apple Photos
+    // There is no public API to open the Photos app at a given asset, so the app offers what it can do
+    // honestly: put the photo in a small album, or copy its capture date for the Photos search.
+
+    /// Adds the frame (every asset of it) to "Cull – Look at this". Needs Full library access.
+    func putInLookAlbum(_ id: CullContentID) async -> String {
+        guard let item = item(id), !item.allAssetIdentifiers.isEmpty else { return "Only photos from Apple Photos can be put in an album." }
+        guard CullPhotosAccess.canUseAlbums else {
+            return "Albums need Full Access and \"Full library\" in Settings > Privacy."
+        }
+        do {
+            try await CullPhotosActions.addToAlbum(titled: CullPhotosActions.lookAtThisAlbumTitle, identifiers: item.allAssetIdentifiers)
+            appendLog("Put \(item.name) in \"\(CullPhotosActions.lookAtThisAlbumTitle)\"")
+            return "\(item.name) is in the album \"\(CullPhotosActions.lookAtThisAlbumTitle)\" (Photos > Albums)."
+        } catch {
+            return "Could not add it to the album: \(error.localizedDescription)"
+        }
+    }
+
+    /// Copies the capture date (searchable in Photos) and says which photo to look for.
+    func copyFindDetails(_ id: CullContentID) -> String {
+        guard let item = item(id), let date = item.captureDate else { return "This photo has no capture date." }
+        let day = date.formatted(date: .long, time: .omitted)
+        UIPasteboard.general.string = day
+        return "Copied \"\(day)\": paste it into the Photos search, then look for \(item.name) at \(date.formatted(date: .omitted, time: .standard))."
+    }
+
     // MARK: Explanations and anchors
 
     /// One or two sentences for keepers, a short reason for the others (see `CullExplainer`).
@@ -450,7 +601,7 @@ final class CullSessionModel {
 
     /// The next burst (after `current`, in list order) that still needs review; nil when none.
     func nextBurstNeedingReview(after current: CullContentID?) -> CullContentID? {
-        let list = bursts
+        let list = visibleBursts
         let start = current.flatMap { id in list.firstIndex { $0.id == id } }.map { $0 + 1 } ?? 0
         let ordered = Array(list[min(start, list.count)...]) + Array(list[..<min(start, list.count)])
         return ordered.first { needsReview($0) && $0.id != current }?.id

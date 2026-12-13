@@ -49,7 +49,17 @@ struct BurstReviewView: View {
                     let wide = geometry.size.width >= 700
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
+                        if let stack = burst.stack {
+                            stackBar(burst: burst, stack: stack)
+                        }
                         controlBar(burst: burst)
+                        if let notice = model.reviewNotice {
+                            Text(notice)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal)
+                        }
                         filmstrip(burst: burst, thumbSize: wide ? 84 : 60)
                         decisionBar(burst: burst, wide: wide)
                     }
@@ -69,10 +79,12 @@ struct BurstReviewView: View {
             }
         }
         .task(id: loadKey) { await loadPanes() }
+        .onChange(of: current) { _, _ in model.reviewNotice = nil }
     }
 
     private func title(_ burst: CullBurstState) -> String {
         let time = model.item(burst.id)?.captureDate.map { $0.formatted(date: .omitted, time: .standard) } ?? ""
+        if let stack = burst.stack { return "Focus stack · \(stack.count) frames \(time)" }
         return burst.count == 1 ? "Single \(time)" : "\(burst.count) frames \(time)"
     }
 
@@ -162,6 +174,25 @@ struct BurstReviewView: View {
             Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
             Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
             Button("Clear") { decide(.undecided, id: id, burst: burst, advance: false) }
+            findInPhotosButtons(id)
+        }
+    }
+
+    /// "Show in Apple Photos", honestly: iOS has no public way to open Photos at one photo.
+    @ViewBuilder
+    private func findInPhotosButtons(_ id: CullContentID) -> some View {
+        if model.sourceKind == .photos {
+            Button {
+                Task { model.reviewNotice = await model.putInLookAlbum(id) }
+            } label: {
+                Label("Put in album \"\(CullPhotosActions.lookAtThisAlbumTitle)\" (to find it in Photos)", systemImage: "rectangle.stack.badge.plus")
+            }
+            .disabled(!CullPhotosAccess.canUseAlbums)
+            Button {
+                model.reviewNotice = model.copyFindDetails(id)
+            } label: {
+                Label("Copy capture date (for the Photos search)", systemImage: "doc.on.doc")
+            }
         }
     }
 
@@ -178,6 +209,13 @@ struct BurstReviewView: View {
                         Text("· sharpness #\(rank.sharpnessRank) (\(Int((rank.relativeSharpness * 100).rounded()))%)")
                     }
                 }
+            }
+            if let stack = burst.stack, stack.result == id {
+                Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
+                    .foregroundStyle(.purple)
+            }
+            if model.item(id)?.isRAWPlusJPEG == true {
+                Text("RAW + JPEG")
             }
             if let eye = rank?.eye {
                 Label(eye.label, systemImage: CullStyle.symbol(eye))
@@ -198,6 +236,37 @@ struct BurstReviewView: View {
     }
 
     // MARK: Controls
+
+    /// Focus stacks: what was detected, the choice for this stack, and a one-tap override.
+    private func stackBar(burst: CullBurstState, stack: FocusStackSet) -> some View {
+        HStack(spacing: 10) {
+            Label(stack.evidence == .heuristic ? "Looks like a focus stack (\(stack.count) frames)" : "Focus stack (\(stack.count) frames)",
+                  systemImage: "square.stack.3d.down.right")
+                .foregroundStyle(.purple)
+            Spacer()
+            Menu {
+                ForEach(FocusStackOption.allCases) { option in
+                    Button {
+                        model.setStackOption(option, for: burst)
+                    } label: {
+                        if model.stackOption(for: burst) == option {
+                            Label(option.label, systemImage: "checkmark")
+                        } else {
+                            Text(option.label)
+                        }
+                    }
+                }
+            } label: {
+                Text(model.stackOption(for: burst).label)
+            }
+            Button("Treat as normal burst") { model.setStack(false, for: burst) }
+                .buttonStyle(.bordered)
+        }
+        .font(.caption)
+        .padding(.horizontal)
+        .padding(.vertical, 4)
+        .background(Color.purple.opacity(0.08))
+    }
 
     private func controlBar(burst: CullBurstState) -> some View {
         HStack(spacing: 14) {
@@ -435,6 +504,34 @@ struct BurstReviewView: View {
                         model.resetBurstEdits(burst)
                     } label: {
                         Label("Automatic grouping for this burst", systemImage: "arrow.counterclockwise")
+                    }
+                }
+                Section("Focus stack") {
+                    if burst.stack == nil {
+                        Button {
+                            model.setStack(true, for: burst)
+                        } label: {
+                            Label("Treat as focus stack", systemImage: "square.stack.3d.down.right")
+                        }
+                        .disabled(burst.count < 2)
+                    } else {
+                        Button {
+                            model.setStack(false, for: burst)
+                        } label: {
+                            Label("Treat as normal burst", systemImage: "photo.stack")
+                        }
+                    }
+                    if model.burstEdits.forceStack.contains(burst.id) || model.burstEdits.forceNormal.contains(burst.id) {
+                        Button {
+                            model.setStack(nil, for: burst)
+                        } label: {
+                            Label("Detect automatically", systemImage: "wand.and.stars")
+                        }
+                    }
+                }
+                if model.sourceKind == .photos, let current {
+                    Section("Apple Photos") {
+                        findInPhotosButtons(current)
                     }
                 }
                 Section("View") {

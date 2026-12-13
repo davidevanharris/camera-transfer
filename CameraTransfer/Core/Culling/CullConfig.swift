@@ -124,6 +124,12 @@ extension SettingsKey {
     static let cullAllowICloudDownload = "cullAllowICloudDownload"
     /// Photos, iOS 27+: write the decision as a star rating (keepers 1 star when unrated).
     static let cullWriteRating = "cullWriteRating"
+    /// Applying picks: best of each burst 5 stars + Favorite, other keepers 4 stars (on by default).
+    static let cullRatePicks = "cullRatePicks"
+    /// Burst list: show bursts of a single photo (off by default).
+    static let cullShowSingles = "cullShowSingles"
+    /// Focus stacks: default choice (keep all, or stacked result + best source).
+    static let cullStackOption = "cullStackOption"
     /// Penalise frames where no subject was found (on by default).
     static let cullNoSubjectPenalty = "cullNoSubjectPenalty"
     /// Review: re-centre zoom on each frame's eye / head (off by default).
@@ -153,6 +159,18 @@ enum CullPreferences {
 
     static func noSubjectPenalty(_ defaults: UserDefaults = .standard) -> Bool {
         defaults.object(forKey: SettingsKey.cullNoSubjectPenalty) as? Bool ?? true
+    }
+
+    static func ratePicks(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: SettingsKey.cullRatePicks) as? Bool ?? true
+    }
+
+    static func showSingles(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: SettingsKey.cullShowSingles)
+    }
+
+    static func stackOption(_ defaults: UserDefaults = .standard) -> FocusStackOption {
+        FocusStackOption(rawValue: defaults.string(forKey: SettingsKey.cullStackOption) ?? "") ?? .keepAll
     }
 
     static func allowICloudDownload(_ defaults: UserDefaults = .standard) -> Bool {
