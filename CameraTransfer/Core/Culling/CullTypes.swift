@@ -260,8 +260,9 @@ enum SubjectMethod: String, Codable, Sendable {
 
 /// What the analyser measured for one frame. Cached on disk.
 struct FrameAnalysis: Codable, Hashable, Sendable {
-    /// 2: texture-normalised subject sharpness, eye observation, animal-pose subject.
-    static let currentVersion = 2
+    /// 2: texture-normalised subject sharpness, eye observation, animal-pose subject; 3: head / rest /
+    /// background regions (deliberate blur).
+    static let currentVersion = 3
 
     var version: Int = FrameAnalysis.currentVersion
     var subjectBox: NormRect = .centre
@@ -281,6 +282,8 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// Detail (gradient energy) in a 3×3 grid over the frame, row-major: where the frame is sharp
     /// (focus-stack detection).
     var focusGrid: [Double]?
+    /// Head / eye region vs the rest of the subject vs the background (nil when not measured).
+    var regions: CullRegionSharpness?
     /// People: every face found (empty / nil for wildlife).
     var faces: [CullFace]?
     /// Same measure over the whole frame (at a lower resolution).

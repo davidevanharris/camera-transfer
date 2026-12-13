@@ -56,7 +56,9 @@ enum CullExplainer {
         first += "."
 
         var second: String?
-        if let people = why.people, let sentence = CullPeopleScoring.sentence(people) {
+        if let blur = why.blur, blur.kind != .headSoft, let sentence = blur.sentence {
+            second = sentence
+        } else if let people = why.people, let sentence = CullPeopleScoring.sentence(people) {
             second = sentence
         } else if why.similarSofter > 0 {
             second = why.similarSofter == 1 ? "One similar frame was slightly softer."
@@ -127,6 +129,10 @@ enum CullExplainer {
         }
         if why.penalties.contains(.noSubject) {
             return "No subject found."
+        }
+        if let blur = why.blur, blur.kind == .headSoft, let relative = why.relativeToPick, relative < 0.95 {
+            let part = blur.headSource == .sharpestPatch ? "Sharpest part of the subject" : "Head / eye region"
+            return "\(part) softer than the pick (\(Int((relative * 100).rounded()))% of its sharpness)."
         }
         if why.penalties.contains(.motionBlur) {
             return "Possible motion blur."

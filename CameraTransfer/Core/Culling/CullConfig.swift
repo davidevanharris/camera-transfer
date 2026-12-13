@@ -101,6 +101,10 @@ struct CullConfig: Codable, Equatable, Sendable {
     var eyeMatchDistance: Double = 0.08
     var eyeReferenceContrast: Double = 0.2
 
+    // MARK: Deliberate blur (see CullBlurJudge.swift)
+
+    var blur = CullBlurConfig()
+
     // MARK: Analysis
 
     var workingSize: Int = 2048
@@ -155,6 +159,10 @@ extension SettingsKey {
     static let cullNoSubjectPenalty = "cullNoSubjectPenalty"
     /// Review: re-centre zoom on each frame's eye / head (off by default).
     static let cullHeadLock = "cullHeadLock"
+    /// Judge everything on the whole subject and penalise all motion blur (off by default).
+    static let cullStrictSharpness = "cullStrictSharpness"
+    /// Sharp head + blurred wings / limbs is intentional (on by default).
+    static let cullWingBlurIntentional = "cullWingBlurIntentional"
     /// "Similar shots" window in seconds (0 = off) and distance threshold.
     static let cullSimilarWindow = "cullSimilarWindow"
     static let cullSimilarThreshold = "cullSimilarThreshold"
@@ -175,12 +183,15 @@ enum CullPreferences {
     }
 
     static func config(_ defaults: UserDefaults = .standard) -> CullConfig {
-        CullConfig.make(strictness: strictness(defaults),
+        var config = CullConfig.make(strictness: strictness(defaults),
                         keepersPerBurst: keepersPerBurst(defaults),
                         gapSensitivity: gapSensitivity(defaults),
                         noSubjectPenalty: noSubjectPenalty(defaults),
                         similarWindow: similarWindow(defaults),
                         similarThreshold: similarThreshold(defaults))
+        config.blur.strictSharpness = defaults.bool(forKey: SettingsKey.cullStrictSharpness)
+        config.blur.wingBlurIntentional = defaults.object(forKey: SettingsKey.cullWingBlurIntentional) as? Bool ?? true
+        return config
     }
 
     /// Seconds between neighbours for "Similar shots" (0 = off; default 60).

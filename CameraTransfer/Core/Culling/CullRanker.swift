@@ -46,6 +46,8 @@ struct CullWhy: Hashable, Sendable {
     var penalties: [CullPenalty] = []
     /// Why the frame is unusable whatever its siblings look like.
     var unusable: String?
+    /// Deliberate-blur judgement (nil when not judged).
+    var blur: CullBlurVerdict?
     /// The frame belongs to a focus stack (ranked differently).
     var stack: CullStackWhy?
     /// People in the frame (only when faces were found).
@@ -97,12 +99,16 @@ enum CullRanker {
         var penalties: [CullPenalty]
         let unusable: String?
         let eye: EyeState?
+        let sharpness: Double
+        let blur: CullBlurVerdict
     }
 
     /// Ranks `frameIDs`. Frames without analysis are `.pending` (or `.failed` when listed in `failed`).
     static func rank(frameIDs: [CullContentID],
                      analyses: [CullContentID: FrameAnalysis],
                      failed: Set<CullContentID> = [],
+                     shots: [CullContentID: CullShotInfo] = [:],
+                     intentionalBlur: Set<CullContentID> = [],
                      config: CullConfig) -> [CullContentID: FrameRank] {
         var result: [CullContentID: FrameRank] = [:]
         let analysed = frameIDs.compactMap { id in analyses[id].map { (id, $0) } }
@@ -113,7 +119,11 @@ enum CullRanker {
         }
         guard !analysed.isEmpty else { return result }
 
-        let maxSharpness = analysed.map { $0.1.subjectSharpness }.max() ?? 0
+        // Ranked on the head / eye region when one was measured (the whole subject in strict mode).
+        let rankSharpness = CullBlurJudge.rankingSharpness(Dictionary(analysed, uniquingKeysWith: { first, _ in first }),
+                                                           config: config.blur)
+        let maxSharpness = rankSharpness.values.max() ?? 0
+        let bestHead = analysed.compactMap { $0.1.regions?.head }.max()
         let maxArea = analysed.map { $0.1.subjectArea }.max() ?? 0
         let medianAnisotropy = BurstGrouper.median(analysed.map { $0.1.motionAnisotropy }) ?? 0
         let hasAesthetics = analysed.allSatisfy { $0.1.aesthetics != nil }
@@ -128,7 +138,17 @@ enum CullRanker {
         var scored: [Scored] = []
         for (id, analysis) in analysed {
             var penalties: [CullPenalty] = []
-            let relative = maxSharpness > 0 ? analysis.subjectSharpness / maxSharpness : 0
+            let sharpness = rankSharpness[id] ?? analysis.subjectSharpness
+            let relative = maxSharpness > 0 ? sharpness / maxSharpness : 0
+            let blur = CullBlurJudge.classify(CullBlurInputs(regions: analysis.regions,
+                                                             subjectSharpness: analysis.subjectSharpness,
+                                                             subjectAtFrameScale: analysis.subjectAtFrameScale,
+                                                             backgroundSharpness: analysis.backgroundSharpness,
+                                                             exposureTime: shots[id]?.exposureTime,
+                                                             focalLength: shots[id]?.focalLength,
+                                                             burstBestHead: bestHead,
+                                                             markedIntentional: intentionalBlur.contains(id)),
+                                              config: config.blur)
             // Halving the sharpness costs 0.5.
             var score = 1 + 0.5 * log2(max(relative, 1.0 / 64))
 
@@ -144,7 +164,7 @@ enum CullRanker {
                 break
             }
             let motionExcess = analysis.motionAnisotropy - medianAnisotropy - config.motionTolerance
-            if analysed.count > 1, motionExcess > 0 {
+            if analysed.count > 1, motionExcess > 0, !CullBlurJudge.waivesMotionPenalty(blur, config: config.blur) {
                 score -= min(0.3, motionExcess * 1.5)
                 penalties.append(.motionBlur)
             }
@@ -176,15 +196,20 @@ enum CullRanker {
             if analysis.lowConfidence {
                 penalties.append(.smallPreview)
             }
+            var unusable = unusableReason(analysis, config: config)
+            if unusable == "No detail on the subject", !config.blur.strictSharpness, sharpness >= config.unusableSharpness {
+                unusable = nil  // the head / eye region has detail
+            }
+            if unusable == "No detail on the subject", CullBlurJudge.protectsFromSoftSuggestion(blur, config: config.blur) {
+                unusable = nil
+            }
             scored.append(Scored(id: id, analysis: analysis, score: score, relative: relative, penalties: penalties,
-                                 unusable: unusableReason(analysis, config: config), eye: eye))
+                                 unusable: unusable, eye: eye, sharpness: sharpness, blur: blur))
         }
 
         // Sharpness rank (1 = sharpest).
         let bySharpness = scored.sorted { lhs, rhs in
-            lhs.analysis.subjectSharpness != rhs.analysis.subjectSharpness
-                ? lhs.analysis.subjectSharpness > rhs.analysis.subjectSharpness
-                : lhs.id < rhs.id
+            lhs.sharpness != rhs.sharpness ? lhs.sharpness > rhs.sharpness : lhs.id < rhs.id
         }
         var sharpnessRank: [CullContentID: Int] = [:]
         for (index, entry) in bySharpness.enumerated() {
@@ -226,13 +251,18 @@ enum CullRanker {
             } else {
                 suggestion = .unusable
             }
+            // Deliberate blur (panning, long exposure, wings with a sharp head, or marked by you) is never
+            // suggested as soft only for its blur.
+            if suggestion == .soft && CullBlurJudge.protectsFromSoftSuggestion(entry.blur, config: config.blur) {
+                suggestion = .keep
+            }
             if suggestion == .best {
                 picks.append(entry)
             }
             suggestions[entry.id] = suggestion
         }
 
-        let bestPickSharpness = picks.first?.analysis.subjectSharpness
+        let bestPickSharpness = picks.first?.sharpness
         for entry in scored {
             let suggestion = suggestions[entry.id] ?? .soft
             let rankNumber = sharpnessRank[entry.id] ?? frameIDs.count
@@ -245,17 +275,18 @@ enum CullRanker {
                               penalties: entry.penalties,
                               unusable: entry.unusable)
             if suggestion != .best, let bestPickSharpness, bestPickSharpness > 0 {
-                why.relativeToPick = entry.analysis.subjectSharpness / bestPickSharpness
+                why.relativeToPick = entry.sharpness / bestPickSharpness
             }
             if entry.eye == .open {
                 why.sharperWithClosedEye = scored.filter {
-                    $0.analysis.subjectSharpness > entry.analysis.subjectSharpness && $0.eye == .closed
+                    $0.sharpness > entry.sharpness && $0.eye == .closed
                 }.count
             }
             if suggestion == .best {
                 why.similarSofter = duplicateOf.values.filter { $0 == entry.id }.count
             }
             why.people = people[entry.id]?.why
+            why.blur = entry.blur.kind == .none ? nil : entry.blur
             result[entry.id] = FrameRank(score: entry.score,
                                          relativeSharpness: entry.relative,
                                          sharpnessRank: rankNumber,

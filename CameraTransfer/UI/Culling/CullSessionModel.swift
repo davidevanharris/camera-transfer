@@ -519,9 +519,13 @@ final class CullSessionModel {
         }
         let grouped = BurstEditor.apply(BurstGrouper.group(frames, config: config, distance: distance), edits: burstEdits)
         let failed = Set(failures.keys)
+        var shots: [CullContentID: CullShotInfo] = [:]
+        for item in scopedItems { if let shot = item.shot { shots[item.id] = shot } }
+        let intentional = burstEdits.intentionalBlur
         bursts = grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
-            var ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed, config: config)
+            var ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed,
+                                        shots: shots, intentionalBlur: intentional, config: config)
             var stack: FocusStackSet?
             if burst.count >= 2, !burstEdits.forceNormal.contains(burst.id) {
                 let frames = burst.frameIDs.map { self.stackFrame($0) }
@@ -805,6 +809,18 @@ final class CullSessionModel {
         setDecisions(CullBulkDecisions.rejectRest(frameIDs: burst.frameIDs, picks: burst.picks,
                                                   suggestions: burst.ranks.mapValues(\.suggestion),
                                                   decisions: decisions))
+    }
+
+    /// "Blur is intentional": keeps the frame and exempts it from blur-based rejection (undoable).
+    func setBlurIntentional(_ value: Bool, for id: CullContentID) {
+        var edits = burstEdits
+        if value { edits.intentionalBlur.insert(id) } else { edits.intentionalBlur.remove(id) }
+        changeBurstEdits(edits)
+        if value { setDecision(.keep, for: id) }
+    }
+
+    func isBlurIntentional(_ id: CullContentID) -> Bool {
+        burstEdits.intentionalBlur.contains(id)
     }
 
     /// "Reject all but picks" or "Reject the rest (keeps your 3 manual keeps)".

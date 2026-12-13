@@ -219,7 +219,26 @@ struct BurstReviewView: View {
             Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
             Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
             Button("Clear") { decide(.undecided, id: id, burst: burst, advance: false) }
+            blurButton(id)
             findInPhotosButtons(id)
+        }
+    }
+
+    /// "Blur is intentional": keeps the frame; blur no longer counts against it.
+    @ViewBuilder
+    private func blurButton(_ id: CullContentID) -> some View {
+        if model.isBlurIntentional(id) {
+            Button {
+                model.setBlurIntentional(false, for: id)
+            } label: {
+                Label("Blur is not intentional", systemImage: "wind")
+            }
+        } else {
+            Button {
+                model.setBlurIntentional(true, for: id)
+            } label: {
+                Label("Blur is intentional (keep)", systemImage: "wind")
+            }
         }
     }
 
@@ -268,6 +287,10 @@ struct BurstReviewView: View {
             }
             if let format = model.item(id)?.format {
                 Text(format.detail)
+            }
+            if let blur = rank?.why.blur, let label = blur.label {
+                Label(label, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
+                    .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
             }
             if let eye = rank?.eye {
                 Label(eye.label, systemImage: CullStyle.symbol(eye))
@@ -611,6 +634,11 @@ struct BurstReviewView: View {
                             Label("Group composite (everyone smiling)...", systemImage: "person.3")
                         }
                         .disabled(!burst.isReady)
+                    }
+                }
+                if let current {
+                    Section("This frame") {
+                        blurButton(current)
                     }
                 }
                 if model.sourceKind == .photos, let current {

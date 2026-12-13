@@ -377,6 +377,108 @@ final class CullV3Tests: XCTestCase {
         XCTAssertEqual(CullConfig.make(strictness: 0.5, keepersPerBurst: 0, gapSensitivity: 0.5, similarWindow: 30, similarThreshold: 0.2).similarMaxGap, 30)
     }
 
+    // MARK: Deliberate blur
+
+    private func regions(head: Double, rest: Double?, source: CullHeadSource = .animalPose,
+                         headAniso: Double = 0.1, restAniso: Double? = nil, background: Double? = 0.1) -> CullRegionSharpness {
+        CullRegionSharpness(headBox: NormRect(x: 0.4, y: 0.2, width: 0.1, height: 0.1), headSource: source, head: head,
+                            rest: rest, headAnisotropy: headAniso, restAnisotropy: restAniso, backgroundAnisotropy: background)
+    }
+
+    func testSharpHeadWithBlurredWingsIsKeptWithoutPenalty() {
+        let config = CullBlurConfig()
+        let input = CullBlurInputs(regions: regions(head: 0.30, rest: 0.08, restAniso: 0.6), subjectSharpness: 0.12, burstBestHead: 0.31)
+        let verdict = CullBlurJudge.classify(input, config: config)
+        XCTAssertEqual(verdict.kind, .partMotion)
+        XCTAssertTrue(verdict.certain)
+        XCTAssertTrue(CullBlurJudge.waivesMotionPenalty(verdict, config: config))
+        XCTAssertEqual(verdict.sentence, "Head and eye are sharp; the rest of the subject (wings, tail or limbs) shows motion blur, which looks intentional.")
+        var noWings = config
+        noWings.wingBlurIntentional = false
+        XCTAssertFalse(CullBlurJudge.waivesMotionPenalty(verdict, config: noWings), "the tuning option turns the exemption off")
+    }
+
+    func testSoftHeadIsSoft() {
+        let verdict = CullBlurJudge.classify(CullBlurInputs(regions: regions(head: 0.1, rest: 0.09), subjectSharpness: 0.1, burstBestHead: 0.3),
+                                             config: CullBlurConfig())
+        XCTAssertEqual(verdict.kind, .headSoft)
+        XCTAssertFalse(CullBlurJudge.waivesMotionPenalty(verdict, config: CullBlurConfig()))
+        XCTAssertFalse(CullBlurJudge.protectsFromSoftSuggestion(verdict, config: CullBlurConfig()))
+    }
+
+    func testPanningAndLongExposureAreLabelledNotRejected() {
+        let config = CullBlurConfig()
+        let panning = CullBlurJudge.classify(CullBlurInputs(regions: regions(head: 0.3, rest: 0.25, background: 0.7),
+                                                            subjectSharpness: 0.3, subjectAtFrameScale: 0.4, backgroundSharpness: 0.1),
+                                             config: config)
+        XCTAssertEqual(panning.kind, .panning)
+        XCTAssertEqual(panning.label, "Panning shot")
+        XCTAssertTrue(CullBlurJudge.protectsFromSoftSuggestion(panning, config: config))
+        let weak = CullBlurJudge.classify(CullBlurInputs(regions: regions(head: 0.3, rest: 0.25, background: 0.4),
+                                                         subjectSharpness: 0.3, subjectAtFrameScale: 0.15, backgroundSharpness: 0.1),
+                                          config: config)
+        XCTAssertEqual(weak.kind, .panning)
+        XCTAssertFalse(weak.certain)
+        XCTAssertEqual(weak.label, "Possibly a panning shot", "uncertain wording when confidence is low")
+        let long = CullBlurJudge.classify(CullBlurInputs(subjectSharpness: 0.01, exposureTime: 0.5), config: config)
+        XCTAssertEqual(long.kind, .longExposure)
+        XCTAssertEqual(long.sentence, "Long exposure (0.5 s): motion blur kept as intentional.")
+        let reciprocal = CullBlurJudge.classify(CullBlurInputs(subjectSharpness: 0.1, exposureTime: 1.0 / 30, focalLength: 200), config: config)
+        XCTAssertEqual(reciprocal.kind, .longExposure)
+        XCTAssertFalse(reciprocal.certain)
+        XCTAssertEqual(CullBlurJudge.classify(CullBlurInputs(subjectSharpness: 0.1, exposureTime: 1.0 / 2000, focalLength: 200), config: config).kind, .none)
+        XCTAssertEqual(CullBlurJudge.exposureText(1.0 / 250), "1/250 s")
+    }
+
+    func testStrictModeKeepsTheOldBehaviour() {
+        var strict = CullBlurConfig()
+        strict.strictSharpness = true
+        let input = CullBlurInputs(regions: regions(head: 0.30, rest: 0.08), subjectSharpness: 0.12, exposureTime: 1,
+                                   burstBestHead: 0.3, markedIntentional: true)
+        XCTAssertEqual(CullBlurJudge.classify(input, config: strict).kind, .none)
+        var analysis = FrameAnalysis()
+        analysis.subjectSharpness = 0.12
+        analysis.regions = regions(head: 0.30, rest: 0.08)
+        XCTAssertEqual(CullBlurJudge.rankingSharpness(analysis, config: strict), 0.12)
+        XCTAssertEqual(CullBlurJudge.rankingSharpness(analysis, config: CullBlurConfig()), 0.30)
+        analysis.regions?.headSource = .sharpestPatch
+        XCTAssertEqual(CullBlurJudge.rankingSharpness(analysis, config: CullBlurConfig()), 0.12, "a stand-in patch never ranks")
+    }
+
+    func testRankingPrefersTheSharpestHeadNotFrozenWings() {
+        func frame(head: Double, rest: Double, aniso: Double) -> FrameAnalysis {
+            var a = FrameAnalysis()
+            a.subjectSharpness = rest * 0.5 + head * 0.5
+            a.motionAnisotropy = aniso
+            a.subjectMethod = .foregroundMask
+            a.subjectArea = 0.1
+            a.regions = regions(head: head, rest: rest, restAniso: aniso)
+            return a
+        }
+        let frozen = CullContentID(rawValue: "F|FROZEN")
+        let blurred = CullContentID(rawValue: "F|BLURRED")
+        let softHead = CullContentID(rawValue: "F|SOFTHEAD")
+        let analyses = [frozen: frame(head: 0.30, rest: 0.30, aniso: 0.1),
+                        blurred: frame(head: 0.30, rest: 0.05, aniso: 0.7),
+                        softHead: frame(head: 0.08, rest: 0.30, aniso: 0.1)]
+        let ranks = CullRanker.rank(frameIDs: [frozen, blurred, softHead], analyses: analyses, config: CullConfig())
+        XCTAssertFalse(ranks[blurred]?.why.penalties.contains(.motionBlur) ?? true, "wing blur with a sharp head costs nothing")
+        XCTAssertEqual(ranks[blurred]?.why.blur?.kind, .partMotion)
+        XCTAssertEqual(ranks[frozen]?.score ?? 0, ranks[blurred]?.score ?? 1, accuracy: 1e-9, "frozen and blurred wings score the same")
+        XCTAssertEqual(ranks[softHead]?.suggestion, .soft, "a soft head is soft even with a sharp body")
+        XCTAssertEqual(ranks[softHead]?.why.blur?.kind, .headSoft)
+        // Strict mode: the old whole-subject judgement with the motion penalty.
+        var strict = CullConfig()
+        strict.blur.strictSharpness = true
+        let old = CullRanker.rank(frameIDs: [frozen, blurred, softHead], analyses: analyses, config: strict)
+        XCTAssertTrue(old[blurred]?.why.penalties.contains(.motionBlur) ?? false)
+        XCTAssertNil(old[blurred]?.why.blur)
+        // Marked intentional by the user: never suggested soft for blur.
+        let marked = CullRanker.rank(frameIDs: [frozen, blurred, softHead], analyses: analyses, intentionalBlur: [softHead], config: CullConfig())
+        XCTAssertEqual(marked[softHead]?.why.blur?.kind, .markedByYou)
+        XCTAssertNotEqual(marked[softHead]?.suggestion, .soft)
+    }
+
     // MARK: Marks and bulk actions
 
     func testDisplayedMarkFollowsTheEffectiveDecision() {

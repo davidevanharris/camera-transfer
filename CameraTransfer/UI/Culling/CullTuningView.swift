@@ -14,6 +14,8 @@ struct CullTuningView: View {
     @AppStorage(SettingsKey.cullShowSingles) private var showSingles = false
     @AppStorage(SettingsKey.cullStackOption) private var stackOption = FocusStackOption.keepAll.rawValue
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
+    @AppStorage(SettingsKey.cullWingBlurIntentional) private var wingBlurIntentional = true
+    @AppStorage(SettingsKey.cullStrictSharpness) private var strictSharpness = false
     @AppStorage(SettingsKey.cullSimilarWindow) private var similarWindow = 60.0
     @AppStorage(SettingsKey.cullSimilarThreshold) private var similarThreshold = 0.3
 
@@ -92,6 +94,15 @@ struct CullTuningView: View {
                     Text("Off: stepping through frames keeps the same zoom and the same part of the image. On: each frame is re-centred on its detected eye or head; frames where that is uncertain keep the same position. An open eye only breaks ties between similar frames; an uncertain eye never changes the ranking.")
                 }
                 Section {
+                    Toggle("Treat wing / limb motion blur as intentional", isOn: $wingBlurIntentional)
+                        .disabled(strictSharpness)
+                    Toggle("Strict sharpness (everything frozen)", isOn: $strictSharpness)
+                } header: {
+                    Text("Motion blur")
+                } footer: {
+                    Text("Frames are judged on the head and eye when the app finds one (a face, a cat or dog head, or a clear dark eye spot on a bird). Motion blur in wings, tail, limbs or a streaked background (panning), or from a long exposure, is not counted against a frame whose head is sharp. Strict sharpness judges the whole subject and counts every motion blur, as before. You can also mark a single frame's blur as intentional from its menu.")
+                }
+                Section {
                     CullMarkLegend()
                 } header: {
                     Text("Marks on frames")
@@ -131,6 +142,8 @@ struct CullTuningView: View {
                         experimentalComposite = false
                         similarWindow = 60
                         similarThreshold = 0.3
+                        wingBlurIntentional = true
+                        strictSharpness = false
                     }
                 }
             }
@@ -148,6 +161,8 @@ struct CullTuningView: View {
             .onChange(of: showSingles) { _, _ in model.applyTuning() }
             .onChange(of: stackOption) { _, _ in model.applyTuning() }
             .onChange(of: similarWindow) { _, _ in model.applyTuning() }
+            .onChange(of: wingBlurIntentional) { _, _ in model.applyTuning() }
+            .onChange(of: strictSharpness) { _, _ in model.applyTuning() }
             .onChange(of: similarThreshold) { _, _ in model.applyTuning() }
         }
     }

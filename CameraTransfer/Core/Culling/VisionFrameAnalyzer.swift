@@ -80,7 +80,9 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
         // Focus inside the subject at working resolution. Ranking uses the texture-normalised measure.
         let region = analysis.subjectBox.padded(by: 0.08)
+        var subjectCrop: LumaImage?
         if let crop = LumaRenderer.render(image, region: region, maxLongEdge: config.workingSize) {
+            subjectCrop = crop
             let weights = subjectMask.weights(width: crop.width, height: crop.height, region: region)
             let measures = FocusMeasure.measure(crop, weights: weights)
             analysis.subjectSharpness = measures.detail
@@ -137,6 +139,33 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             analysis.eye = VisionFrameAnalyzer.blobEye(image: image, subjectBox: analysis.subjectBox, mask: subjectMask)
         }
 
+        // Head / eye region vs the rest of the subject vs the background (deliberate blur).
+        var backgroundAnisotropy: Double?
+        if analysis.subjectMethod != .centre,
+           let frame = LumaRenderer.render(image, region: NormRect(x: 0, y: 0, width: 1, height: 1), maxLongEdge: config.frameMeasureSize) {
+            let outside = FocusMeasure.measure(frame, weights: subjectMask.weights(width: frame.width, height: frame.height, inverted: true))
+            backgroundAnisotropy = outside.anisotropy
+        }
+        if analysis.subjectMethod != .centre || analysis.faceCount > 0,
+           let head = VisionFrameAnalyzer.headRegion(eye: analysis.eye, subjectBox: analysis.subjectBox, subjectCrop: subjectCrop, cropRegion: region) {
+            let headRegion = head.box.padded(by: 0.1)
+            if let headCrop = LumaRenderer.render(image, region: headRegion, maxLongEdge: config.workingSize) {
+                let headMeasure = FocusMeasure.measure(headCrop)
+                var regions = CullRegionSharpness(headBox: head.box, headSource: head.source, head: headMeasure.detail,
+                                                  headAnisotropy: headMeasure.anisotropy, backgroundAnisotropy: backgroundAnisotropy)
+                if let crop = subjectCrop {
+                    var weights = subjectMask.weights(width: crop.width, height: crop.height, region: region)
+                    VisionFrameAnalyzer.clear(head.box, in: &weights, width: crop.width, height: crop.height, region: region)
+                    if weights.reduce(0, +) > Float(crop.width * crop.height) * 0.02 {
+                        let rest = FocusMeasure.measure(crop, weights: weights)
+                        regions.rest = rest.detail
+                        regions.restAnisotropy = rest.anisotropy
+                    }
+                }
+                analysis.regions = regions
+            }
+        }
+
         // Overall aesthetics (iOS 18+).
         if #available(iOS 18.0, *) {
             let aesthetics = VNCalculateImageAestheticsScoresRequest()
@@ -146,6 +175,45 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
         }
         return analysis
+    }
+
+    // MARK: Head region
+
+    /// The head / eye region: a face or pose head box; a box around the eye spot (sized from the subject);
+    /// else the sharpest of 3×3 cells of the subject crop (not a head, a compact stand-in).
+    static func headRegion(eye: EyeObservation?, subjectBox: NormRect, subjectCrop: LumaImage?, cropRegion: NormRect) -> (box: NormRect, source: CullHeadSource)? {
+        if let eye, let box = eye.headBox, box.area > 0 {
+            return (box, eye.source == .face ? .face : .animalPose)
+        }
+        // A blob only counts as an eye when it is a clear, round dark spot; otherwise it may be anything.
+        let usableBlob = eye?.source != .blob || (eye?.blobs.first.map { $0.contrast >= 0.2 && $0.roundness >= 0.5 } ?? false)
+        if let eye, let location = eye.location, usableBlob {
+            let side = max(0.02, 0.3 * min(subjectBox.width, subjectBox.height))
+            let box = NormRect(x: max(0, location.x - side / 2), y: max(0, location.y - side / 2),
+                               width: min(side, 1 - max(0, location.x - side / 2)), height: min(side, 1 - max(0, location.y - side / 2)))
+            return (box, eye.source == .blob ? .eyeSpot : (eye.source == .face ? .face : .animalPose))
+        }
+        guard let crop = subjectCrop else { return nil }
+        let grid = FocusMeasure.grid(crop, cells: 3)
+        guard grid.count == 9, let best = grid.indices.max(by: { grid[$0] < grid[$1] }), grid[best] > 0 else { return nil }
+        let row = Double(best / 3)
+        let column = Double(best % 3)
+        let box = NormRect(x: cropRegion.x + column / 3 * cropRegion.width, y: cropRegion.y + row / 3 * cropRegion.height,
+                           width: cropRegion.width / 3, height: cropRegion.height / 3)
+        return (box, .sharpestPatch)
+    }
+
+    /// Zeroes the weights inside `box` (frame coordinates) for a crop covering `region`.
+    static func clear(_ box: NormRect, in weights: inout [Float], width: Int, height: Int, region: NormRect) {
+        guard region.width > 0, region.height > 0 else { return }
+        let x0 = max(0, Int(((box.x - region.x) / region.width * Double(width)).rounded(.down)))
+        let x1 = min(width, Int(((box.x + box.width - region.x) / region.width * Double(width)).rounded(.up)))
+        let y0 = max(0, Int(((box.y - region.y) / region.height * Double(height)).rounded(.down)))
+        let y1 = min(height, Int(((box.y + box.height - region.y) / region.height * Double(height)).rounded(.up)))
+        guard x0 < x1, y0 < y1 else { return }
+        for y in y0..<y1 {
+            for x in x0..<x1 { weights[y * width + x] = 0 }
+        }
     }
 
     // MARK: Eyes
