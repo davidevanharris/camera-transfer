@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "generated": null,
+  "generator": "tools/firmware/firmware_check.py",
+  "note": "Written by the firmware-check workflow from official manufacturer pages. Do not edit by hand; edit tools/firmware/tracked.json.",
+  "products": [
+    {
+      "id": "ricoh-gr-iv",
+      "kind": "camera",
+      "brand": "Ricoh",
+      "name": "GR IV",
+      "catalogModelId": "ricoh-gr-iv",
+      "pageURL": "https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html",
+      "status": "not-checked"
+    },
+    {
+      "id": "sony-ilce-7cr",
+      "kind": "camera",
+      "brand": "Sony",
+      "name": "Alpha 7CR (ILCE-7CR)",
+      "catalogModelId": "sony-ilce-7cr",
+      "userURL": "https://www.sony.co.uk/electronics/support/e-mount-body-ilce-7-series/ilce-7cr/downloads",
+      "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=ILCE-7CR",
+      "status": "not-checked"
+    },
+    {
+      "id": "omsystem-om-3",
+      "kind": "camera",
+      "brand": "OM System",
+      "name": "OM-3",
+      "catalogModelId": "omsystem-om-3",
+      "pageURL": "https://explore.omsystem.com/c/en/firmware",
+      "status": "not-checked"
+    },
+    {
+      "id": "omsystem-om-5",
+      "kind": "camera",
+      "brand": "OM System",
+      "name": "OM-5",
+      "catalogModelId": "omsystem-om-5",
+      "pageURL": "https://explore.omsystem.com/c/en/firmware",
+      "status": "not-checked"
+    },
+    {
+      "id": "dji-osmo-action-6",
+      "kind": "camera",
+      "brand": "DJI",
+      "name": "Osmo Action 6",
+      "catalogModelId": "dji-osmo-action-6",
+      "pageURL": "https://www.dji.com/downloads/products/osmo-action-6",
+      "status": "not-checked"
+    },
+    {
+      "id": "mzuiko-ed-12-50-ez",
+      "kind": "lens",
+      "brand": "OM System",
+      "name": "M.Zuiko Digital ED 12-50mm F3.5-6.3 EZ",
+      "exifLensModels": [
+        "OLYMPUS M.12-50mm F3.5-6.3"
+      ],
+      "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/firm/lenses/ed12_50.html",
+      "status": "not-checked"
+    }
+  ]
+}

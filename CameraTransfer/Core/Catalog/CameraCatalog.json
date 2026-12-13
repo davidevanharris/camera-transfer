@@ -1,0 +1,2684 @@
+{
+  "schemaVersion": 1,
+  "checked": "2026-12-13",
+  "note": "Edit by hand; see docs/ADDING-A-CAMERA.md. Statuses: supported-in-app (the app implements it today), protocol-documented (official public docs; source = their URL), community-reverse-engineered (source = the project), unknown.",
+  "brands": [
+    {
+      "id": "sony",
+      "name": "Sony",
+      "exifMakes": [
+        "SONY"
+      ],
+      "sources": [
+        {
+          "what": "model list (Camera Remote SDK supported devices) and SDK facts",
+          "url": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "FTP-capable bodies (Transfer & Tagging: wireless import via FTP transfer)",
+          "url": "https://support.d-imaging.sony.co.jp/app/transfer/en/devices/cameras.php",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "decimal",
+      "files": {
+        "raw": [
+          "arw"
+        ],
+        "photo": [
+          "jpg",
+          "hif"
+        ],
+        "video": [
+          "mp4"
+        ],
+        "sidecars": [
+          "xml"
+        ],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}MSDCF$"
+        ],
+        "fileNamePatterns": [
+          "^DSC[0-9]{5}$",
+          "^_DSC[0-9]{4}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "ARW + JPG or ARW + HIF share the stem"
+          ],
+          "notes": "Movies live under PRIVATE/M4ROOT/CLIP with an .XML metadata sidecar per clip."
+        },
+        "bursts": "No file-name marker; bursts are recognised from capture times (EXIF SubSecTime).",
+        "verified": false,
+        "verificationNote": "Folder (100MSDCF) is what the app's own card detection uses (CardNaming.swift); file names and the M4ROOT layout are unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP Transfer to the app's FTP server",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/FTPServer.swift",
+          "models": [
+            "sony-ilce-7cr"
+          ]
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP Transfer",
+          "status": "protocol-documented",
+          "source": "https://support.d-imaging.sony.co.jp/app/transfer/en/devices/cameras.php",
+          "models": [
+            "sony-ilce-1m2",
+            "sony-ilce-1",
+            "sony-ilce-9m3",
+            "sony-ilce-7rm6",
+            "sony-ilce-7rm5",
+            "sony-ilce-7m5",
+            "sony-ilce-7m4",
+            "sony-ilce-7sm3",
+            "sony-ilce-7cm2",
+            "sony-ilce-7c"
+          ],
+          "notes": "Sony lists these bodies as able to send over FTP. The app's FTP server is generic but has only been used with the A7CR."
+        },
+        {
+          "route": "wifi-api",
+          "family": "Sony Camera Remote SDK / Camera Remote Command (PTP extension)",
+          "status": "protocol-documented",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "models": [
+            "sony-ilce-1m2",
+            "sony-ilce-1",
+            "sony-ilce-9m3",
+            "sony-ilce-7rm6",
+            "sony-ilce-7rm5",
+            "sony-ilce-7m5",
+            "sony-ilce-7m4",
+            "sony-ilce-7sm3",
+            "sony-ilce-7cr",
+            "sony-ilce-7cm2",
+            "sony-ilce-7c",
+            "sony-ilce-6700",
+            "sony-zv-e1",
+            "sony-zv-e10m2",
+            "sony-dsc-rx1rm3"
+          ],
+          "notes": "Official SDK for Windows, macOS and Linux; no iOS build. Content transfer is supported by the SDK."
+        }
+      ],
+      "models": [
+        {
+          "id": "sony-ilce-1m2",
+          "name": "Alpha 1 II",
+          "exifModels": [
+            "ILCE-1M2"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "CFexpress Type A",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-1",
+          "name": "Alpha 1",
+          "exifModels": [
+            "ILCE-1"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "CFexpress Type A",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-9m3",
+          "name": "Alpha 9 III",
+          "exifModels": [
+            "ILCE-9M3"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "CFexpress Type A",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-7rm6",
+          "name": "Alpha 7R VI",
+          "exifModels": [
+            "ILCE-7RM6"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-7rm5",
+          "name": "Alpha 7R V",
+          "exifModels": [
+            "ILCE-7RM5"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "CFexpress Type A",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-7m5",
+          "name": "Alpha 7 V",
+          "exifModels": [
+            "ILCE-7M5"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-7m4",
+          "name": "Alpha 7 IV",
+          "exifModels": [
+            "ILCE-7M4"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "CFexpress Type A",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-7sm3",
+          "name": "Alpha 7S III",
+          "exifModels": [
+            "ILCE-7SM3"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "CFexpress Type A",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-7cr",
+          "name": "Alpha 7CR",
+          "exifModels": [
+            "ILCE-7CR"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "appCamera": "sony",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-7cm2",
+          "name": "Alpha 7C II",
+          "exifModels": [
+            "ILCE-7CM2"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-7c",
+          "name": "Alpha 7C",
+          "exifModels": [
+            "ILCE-7C"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-ilce-6700",
+          "name": "Alpha 6700",
+          "exifModels": [
+            "ILCE-6700"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-zv-e1",
+          "name": "ZV-E1",
+          "exifModels": [
+            "ZV-E1"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-zv-e10m2",
+          "name": "ZV-E10 II",
+          "exifModels": [
+            "ZV-E10M2"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes",
+            "displayName"
+          ]
+        },
+        {
+          "id": "sony-dsc-rx1rm3",
+          "name": "RX1R III",
+          "exifModels": [
+            "DSC-RX1RM3"
+          ],
+          "verification": "official",
+          "source": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "canon",
+      "name": "Canon",
+      "exifMakes": [
+        "Canon"
+      ],
+      "sources": [
+        {
+          "what": "model list (EOS Utility compatible cameras)",
+          "url": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "FTP-capable bodies (Mobile File Transfer)",
+          "url": "https://cam.start.canon/en/S001/manual/html/UG-00_Before_0020.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "Camera Control API (CCAPI) overview",
+          "url": "https://asia.canon/en/campaign/developerresources/camera/cap",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "components",
+      "files": {
+        "raw": [
+          "cr3"
+        ],
+        "photo": [
+          "jpg",
+          "hif"
+        ],
+        "video": [
+          "mp4",
+          "mov",
+          "crm"
+        ],
+        "sidecars": [
+          "xmp"
+        ],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}CANON$",
+          "^[0-9]{3}EOS"
+        ],
+        "fileNamePatterns": [
+          "^IMG_[0-9]{4}$",
+          "^_MG_[0-9]{4}$",
+          "^MVI_[0-9]{4}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "CR3 + JPG or CR3 + HIF share the stem"
+          ],
+          "notes": "Cinema EOS bodies (R5 C) can record Cinema RAW Light (.CRM) video."
+        },
+        "bursts": "RAW burst mode on some bodies writes a single .CR3 roll holding many frames (not split files); unverified per model.",
+        "verified": false,
+        "verificationNote": "Folder and file-name patterns are general knowledge, not checked against a Canon manual."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP transfer",
+          "status": "protocol-documented",
+          "source": "https://cam.start.canon/en/S001/manual/html/UG-00_Before_0020.html",
+          "models": [
+            "canon-eos-r3",
+            "canon-eos-r5",
+            "canon-eos-r5c",
+            "canon-eos-r6",
+            "canon-eos-r6m2"
+          ],
+          "notes": "Canon lists these bodies for FTP transfer through Mobile File Transfer. Other bodies (R1, R5 Mark II) may have FTP too: unverified."
+        },
+        {
+          "route": "wifi-api",
+          "family": "Canon Camera Control API (CCAPI, HTTP over Wi-Fi)",
+          "status": "protocol-documented",
+          "source": "https://asia.canon/en/campaign/developerresources/camera/cap",
+          "notes": "Official; the reference is available after free registration in Canon's developer programme and CCAPI must be activated per camera. Per-model support is not recorded here; community notes: https://github.com/camerahacks/canon-api"
+        }
+      ],
+      "models": [
+        {
+          "id": "canon-eos-r1",
+          "name": "EOS R1",
+          "exifModels": [
+            "Canon EOS R1"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r3",
+          "name": "EOS R3",
+          "exifModels": [
+            "Canon EOS R3"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r5m2",
+          "name": "EOS R5 Mark II",
+          "exifModels": [
+            "Canon EOS R5m2"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r5",
+          "name": "EOS R5",
+          "exifModels": [
+            "Canon EOS R5"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r5c",
+          "name": "EOS R5 C",
+          "exifModels": [
+            "Canon EOS R5 C"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r6m3",
+          "name": "EOS R6 Mark III",
+          "exifModels": [
+            "Canon EOS R6 Mark III"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r6m2",
+          "name": "EOS R6 Mark II",
+          "exifModels": [
+            "Canon EOS R6m2"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r6",
+          "name": "EOS R6",
+          "exifModels": [
+            "Canon EOS R6"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r6v",
+          "name": "EOS R6 V",
+          "exifModels": [
+            "Canon EOS R6 V"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r7",
+          "name": "EOS R7",
+          "exifModels": [
+            "Canon EOS R7"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r8m2",
+          "name": "EOS R8 Mark II",
+          "exifModels": [
+            "Canon EOS R8 Mark II"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r8",
+          "name": "EOS R8",
+          "exifModels": [
+            "Canon EOS R8"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r10",
+          "name": "EOS R10",
+          "exifModels": [
+            "Canon EOS R10"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r50",
+          "name": "EOS R50",
+          "exifModels": [
+            "Canon EOS R50"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r50v",
+          "name": "EOS R50 V",
+          "exifModels": [
+            "Canon EOS R50 V"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-r100",
+          "name": "EOS R100",
+          "exifModels": [
+            "Canon EOS R100"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "canon-eos-rp",
+          "name": "EOS RP",
+          "exifModels": [
+            "Canon EOS RP"
+          ],
+          "verification": "official",
+          "source": "https://cam.start.canon/en/S003/manual/html/UG-00_Before_0050.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nikon",
+      "name": "Nikon",
+      "exifMakes": [
+        "NIKON CORPORATION",
+        "NIKON"
+      ],
+      "sources": [
+        {
+          "what": "model list (Z series lineup)",
+          "url": "https://imaging.nikon.com/lineup/mirrorless/",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "FTP in the camera's online manual",
+          "url": "https://onlinemanual.nikonimglib.com/z9/en/ftp_servers_connecting_via_ethernet_or_wlan_67.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "FTP in the camera's online manual",
+          "url": "https://onlinemanual.nikonimglib.com/z8/en/nwm_connect_to_ftp_server_360.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "FTP in the camera's online manual",
+          "url": "https://onlinemanual.nikonimglib.com/z6III/en/nwm_connect_to_ftp_server_374.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "FTP in the camera's online manual",
+          "url": "https://onlinemanual.nikonimglib.com/z5II/en/nwm_connect_to_ftp_server_357.html",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "decimal",
+      "files": {
+        "raw": [
+          "nef"
+        ],
+        "photo": [
+          "jpg",
+          "hif"
+        ],
+        "video": [
+          "mov",
+          "mp4",
+          "nev"
+        ],
+        "sidecars": [
+          "xmp"
+        ],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}NZ",
+          "^[0-9]{3}NIKON$",
+          "^[0-9]{3}NCZ"
+        ],
+        "fileNamePatterns": [
+          "^DSC_[0-9]{4}$",
+          "^_DSC[0-9]{4}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "NEF + JPG or NEF + HIF share the stem"
+          ],
+          "notes": "N-RAW video (.NEV) on Z8/Z9/Z6III-class bodies."
+        },
+        "bursts": "Pre-release capture / bursts have no file-name marker; use capture times.",
+        "verified": false,
+        "verificationNote": "Folder and file-name patterns are general knowledge, unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP upload (built-in network menu)",
+          "status": "protocol-documented",
+          "source": "https://onlinemanual.nikonimglib.com/z9/en/ftp_servers_connecting_via_ethernet_or_wlan_67.html",
+          "models": [
+            "nikon-z9"
+          ]
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP upload (built-in network menu)",
+          "status": "protocol-documented",
+          "source": "https://onlinemanual.nikonimglib.com/z8/en/nwm_connect_to_ftp_server_360.html",
+          "models": [
+            "nikon-z8"
+          ]
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP upload (built-in network menu)",
+          "status": "protocol-documented",
+          "source": "https://onlinemanual.nikonimglib.com/z6III/en/nwm_connect_to_ftp_server_374.html",
+          "models": [
+            "nikon-z6-3"
+          ]
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP upload (built-in network menu)",
+          "status": "protocol-documented",
+          "source": "https://onlinemanual.nikonimglib.com/z5II/en/nwm_connect_to_ftp_server_357.html",
+          "models": [
+            "nikon-z5-2"
+          ]
+        },
+        {
+          "route": "wifi-api",
+          "family": "SnapBridge / Wi-Fi PTP-IP",
+          "status": "unknown",
+          "notes": "No public Nikon Wi-Fi API found. libgphoto2 implements PTP/IP in general (https://github.com/gphoto/libgphoto2); per-model Wi-Fi support unverified."
+        }
+      ],
+      "models": [
+        {
+          "id": "nikon-z9",
+          "name": "Z9",
+          "exifModels": [
+            "NIKON Z 9"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "CFexpress Type B"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-z8",
+          "name": "Z8",
+          "exifModels": [
+            "NIKON Z 8"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "CFexpress Type B",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-z7-2",
+          "name": "Z7II",
+          "exifModels": [
+            "NIKON Z 7_2"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "CFexpress Type B",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-z6-3",
+          "name": "Z6III",
+          "exifModels": [
+            "NIKON Z6_3"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "CFexpress Type B",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-z6-2",
+          "name": "Z6II",
+          "exifModels": [
+            "NIKON Z 6_2"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "CFexpress Type B",
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-z5-2",
+          "name": "Z5II",
+          "exifModels": [
+            "NIKON Z5_2"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-z5-2c",
+          "name": "Z5IIC",
+          "exifModels": [
+            "NIKON Z5_2C"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "nikon-zf",
+          "name": "Zf",
+          "exifModels": [
+            "NIKON Z f"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-z70",
+          "name": "Z70",
+          "exifModels": [
+            "NIKON Z70"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "nikon-z50-2",
+          "name": "Z50II",
+          "exifModels": [
+            "NIKON Z50_2"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-z30",
+          "name": "Z30",
+          "exifModels": [
+            "NIKON Z 30"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "nikon-zfc",
+          "name": "Zfc",
+          "exifModels": [
+            "NIKON Z fc"
+          ],
+          "verification": "official",
+          "source": "https://imaging.nikon.com/lineup/mirrorless/",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fujifilm",
+      "name": "Fujifilm",
+      "exifMakes": [
+        "FUJIFILM"
+      ],
+      "sources": [
+        {
+          "what": "model list (Camera Control SDK supported cameras)",
+          "url": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "decimal",
+      "files": {
+        "raw": [
+          "raf"
+        ],
+        "photo": [
+          "jpg",
+          "hif"
+        ],
+        "video": [
+          "mov",
+          "mp4"
+        ],
+        "sidecars": [],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}_FUJI$"
+        ],
+        "fileNamePatterns": [
+          "^DSCF[0-9]{4}$",
+          "^_DSF[0-9]{4}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "RAF + JPG or RAF + HIF share the stem"
+          ]
+        },
+        "bursts": "No file-name marker; use capture times.",
+        "verified": false,
+        "verificationNote": "Folder and file-name patterns are general knowledge, unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "wifi-api",
+          "family": "FUJIFILM Camera Control SDK (USB or TCP/IP via an access point)",
+          "status": "protocol-documented",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "models": [
+            "fujifilm-x-h2s",
+            "fujifilm-x-h2",
+            "fujifilm-x-t5",
+            "fujifilm-x-s20",
+            "fujifilm-x-m5",
+            "fujifilm-gfx100-2",
+            "fujifilm-gfx100s-2",
+            "fujifilm-gfx100rf",
+            "fujifilm-gfx50s-2"
+          ],
+          "notes": "Official SDK for Windows, macOS, Linux and Android (USB only); no iOS build. Image transfer is supported."
+        },
+        {
+          "route": "wifi-api",
+          "family": "Fujifilm app Wi-Fi protocol (PTP/IP)",
+          "status": "community-reverse-engineered",
+          "source": "https://github.com/petabyt/fudge",
+          "notes": "Fudge / libfuji (Android). Per-model coverage not recorded here."
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP transfer",
+          "status": "unknown",
+          "notes": "Some bodies have FTP (built in or via the FT-XH grip); not verified per model."
+        }
+      ],
+      "models": [
+        {
+          "id": "fujifilm-x-h2s",
+          "name": "X-H2S",
+          "exifModels": [
+            "X-H2S"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "fujifilm-x-h2",
+          "name": "X-H2",
+          "exifModels": [
+            "X-H2"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "fujifilm-x-t5",
+          "name": "X-T5",
+          "exifModels": [
+            "X-T5"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "fujifilm-x-s20",
+          "name": "X-S20",
+          "exifModels": [
+            "X-S20"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "fujifilm-x-m5",
+          "name": "X-M5",
+          "exifModels": [
+            "X-M5"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "fujifilm-gfx100-2",
+          "name": "GFX100 II",
+          "exifModels": [
+            "GFX100 II"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "fujifilm-gfx100s-2",
+          "name": "GFX100S II",
+          "exifModels": [
+            "GFX100S II"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "fujifilm-gfx100rf",
+          "name": "GFX100RF",
+          "exifModels": [
+            "GFX100RF"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "fujifilm-gfx50s-2",
+          "name": "GFX50S II",
+          "exifModels": [
+            "GFX50S II"
+          ],
+          "verification": "official",
+          "source": "https://www.fujifilm-x.com/special/camera-control-sdk",
+          "cardTypes": [],
+          "unverifiedFields": []
+        }
+      ]
+    },
+    {
+      "id": "panasonic",
+      "name": "Panasonic LUMIX",
+      "exifMakes": [
+        "Panasonic"
+      ],
+      "sources": [
+        {
+          "what": "model list (LUMIX SDK supported cameras)",
+          "url": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "decimal",
+      "files": {
+        "raw": [
+          "rw2"
+        ],
+        "photo": [
+          "jpg",
+          "hsp",
+          "hif"
+        ],
+        "video": [
+          "mov",
+          "mp4"
+        ],
+        "sidecars": [],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}_PANA$"
+        ],
+        "fileNamePatterns": [
+          "^P[0-9]{7}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "RW2 + JPG share the stem"
+          ]
+        },
+        "bursts": "6K/4K PHOTO bursts are stored as a video file; unverified per model.",
+        "verified": false,
+        "verificationNote": "Folder and file-name patterns are general knowledge, unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "wifi-api",
+          "family": "LUMIX Wi-Fi HTTP (cam.cgi)",
+          "status": "community-reverse-engineered",
+          "source": "https://github.com/gphoto/libgphoto2/tree/master/camlibs/lumix",
+          "notes": "libgphoto2's lumix camlib speaks cam.cgi?mode=...; per-model coverage not recorded here."
+        },
+        {
+          "route": "usb-tether",
+          "family": "LUMIX SDK (USB tether, Windows)",
+          "status": "protocol-documented",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "models": [
+            "panasonic-dc-s5m2",
+            "panasonic-dc-s5m2x",
+            "panasonic-dc-s9",
+            "panasonic-dc-s1h",
+            "panasonic-dc-s5",
+            "panasonic-dc-g9m2",
+            "panasonic-dc-gh7",
+            "panasonic-dc-gh6",
+            "panasonic-dc-gh5m2"
+          ],
+          "notes": "Official, Windows 10 only; USB (Ethernet on BGH1/BS1H)."
+        },
+        {
+          "route": "ftp-push",
+          "family": "Camera FTP transfer",
+          "status": "unknown"
+        }
+      ],
+      "models": [
+        {
+          "id": "panasonic-dc-s5m2",
+          "name": "LUMIX S5II",
+          "exifModels": [
+            "DC-S5M2"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "panasonic-dc-s5m2x",
+          "name": "LUMIX S5IIX",
+          "exifModels": [
+            "DC-S5M2X"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "panasonic-dc-s9",
+          "name": "LUMIX S9",
+          "exifModels": [
+            "DC-S9"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "panasonic-dc-s1h",
+          "name": "LUMIX S1H",
+          "exifModels": [
+            "DC-S1H"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "panasonic-dc-s5",
+          "name": "LUMIX S5",
+          "exifModels": [
+            "DC-S5"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "panasonic-dc-g9m2",
+          "name": "LUMIX G9II",
+          "exifModels": [
+            "DC-G9M2"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "panasonic-dc-gh7",
+          "name": "LUMIX GH7",
+          "exifModels": [
+            "DC-GH7"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "panasonic-dc-gh6",
+          "name": "LUMIX GH6",
+          "exifModels": [
+            "DC-GH6"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        },
+        {
+          "id": "panasonic-dc-gh5m2",
+          "name": "LUMIX GH5II",
+          "exifModels": [
+            "DC-GH5M2"
+          ],
+          "verification": "official",
+          "source": "https://av.jpn.support.panasonic.com/support/global/cs/soft/tool/sdk.html",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "displayName"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "omsystem",
+      "name": "OM System / Olympus",
+      "exifMakes": [
+        "OM Digital Solutions",
+        "OLYMPUS CORPORATION",
+        "OLYMPUS IMAGING CORP."
+      ],
+      "sources": [
+        {
+          "what": "EXIF Make/Model strings and model existence (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "current bodies and their official firmware pages (third-party list linking OM Digital Solutions pages)",
+          "url": "https://havecamerawilltravel.com/om-firmware-versions/",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "decimal",
+      "files": {
+        "raw": [
+          "orf",
+          "ori"
+        ],
+        "photo": [
+          "jpg"
+        ],
+        "video": [
+          "mov",
+          "mp4"
+        ],
+        "sidecars": [],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}OMSYS$",
+          "^[0-9]{3}OLYMP$"
+        ],
+        "fileNamePatterns": [
+          "^P[0-9A-C][0-9]{6}$",
+          "^_[0-9A-C][0-9]{6}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "ORF + JPG share the stem",
+            "High Res Shot (and some computational modes) also write an .ORI next to the .ORF; prefer the .ORF (RawPairing.rawPriority)"
+          ]
+        },
+        "bursts": "Focus stacking / bracketing frames have no file-name marker; the app groups them from EXIF (BracketDetection.swift).",
+        "verified": false,
+        "verificationNote": "Folder names match the app's card detection (CardNaming.swift); the ORF/ORI rule matches RawPairing.swift. File-name pattern (P + month 1-9/A-C + day + number) is unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "wifi-api",
+          "family": "OI.Share / OPC HTTP protocol (get_imglist.cgi, get_caminfo.cgi)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/OlympusClient.swift",
+          "models": [
+            "omsystem-om-3",
+            "omsystem-om-5"
+          ],
+          "notes": "OM-5 uses the same client and is unverified on hardware (README)."
+        },
+        {
+          "route": "wifi-api",
+          "family": "OI.Share / OPC HTTP protocol",
+          "status": "community-reverse-engineered",
+          "source": "https://github.com/joergmlpts/olympus-wifi",
+          "notes": "Same protocol family as the app's client; per-model coverage not recorded here."
+        }
+      ],
+      "models": [
+        {
+          "id": "omsystem-om-3",
+          "name": "OM-3",
+          "exifModels": [
+            "OM-3"
+          ],
+          "verification": "app",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "appCamera": "olympus",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "omsystem-om-5",
+          "name": "OM-5",
+          "exifModels": [
+            "OM-5"
+          ],
+          "verification": "app",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "appCamera": "om5",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "omsystem-om-5-2",
+          "name": "OM-5 Mark II",
+          "exifModels": [
+            "OM-5MarkII"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "omsystem-om-1-2",
+          "name": "OM-1 Mark II",
+          "exifModels": [
+            "OM-1MarkII"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "omsystem-om-1",
+          "name": "OM-1",
+          "exifModels": [
+            "OM-1"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "omsystem-tg-7",
+          "name": "TG-7",
+          "exifModels": [
+            "TG-7"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "olympus-e-m1-3",
+          "name": "E-M1 Mark III",
+          "exifModels": [
+            "E-M1MarkIII"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "olympus-e-m5-3",
+          "name": "E-M5 Mark III",
+          "exifModels": [
+            "E-M5MarkIII"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "olympus-e-m10-4",
+          "name": "E-M10 Mark IV",
+          "exifModels": [
+            "E-M10MarkIV"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ricoh",
+      "name": "Ricoh / Pentax",
+      "exifMakes": [
+        "RICOH IMAGING COMPANY, LTD.",
+        "PENTAX",
+        "PENTAX Corporation"
+      ],
+      "sources": [
+        {
+          "what": "GR IV and GR IV HDF (applicable models of the GR IV firmware)",
+          "url": "https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "GR IV Monochrome support page",
+          "url": "https://www.ricoh-imaging.co.jp/english/support/digital/gr-4-mono_s.html",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "decimal",
+      "files": {
+        "raw": [
+          "dng",
+          "pef"
+        ],
+        "photo": [
+          "jpg"
+        ],
+        "video": [
+          "mov",
+          "mp4"
+        ],
+        "sidecars": [],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}RICOH$",
+          "^[0-9]{3}_PENTX$"
+        ],
+        "fileNamePatterns": [
+          "^R[0-9]{7}$",
+          "^IMGP[0-9]{4}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "GR: DNG + JPG share the stem",
+            "Pentax: PEF or DNG (selectable) + JPG share the stem"
+          ]
+        },
+        "bursts": "No file-name marker; use capture times.",
+        "verified": false,
+        "verificationNote": "100RICOH and R0000001 naming match the app's tests (RicohParserTests); Pentax folder/file names are unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "wifi-api",
+          "family": "Ricoh GR HTTP API (/v1/props, /v1/photos)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/RicohClient.swift",
+          "models": [
+            "ricoh-gr-iv"
+          ]
+        },
+        {
+          "route": "bluetooth",
+          "family": "GR Bluetooth LE wake (Wi-Fi on, battery)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/RicohBLE.swift",
+          "models": [
+            "ricoh-gr-iv"
+          ]
+        },
+        {
+          "route": "wifi-api",
+          "family": "Ricoh GR HTTP API (/v1)",
+          "status": "community-reverse-engineered",
+          "source": "https://github.com/clyang/GRsync",
+          "models": [
+            "ricoh-gr-3",
+            "ricoh-gr-3x"
+          ],
+          "notes": "GRsync downloads over this API from the GR II, GR III and GR IIIx."
+        },
+        {
+          "route": "wifi-api",
+          "family": "Ricoh GR HTTP API (/v1)",
+          "status": "unknown",
+          "models": [
+            "ricoh-gr-4-hdf",
+            "ricoh-gr-4-mono"
+          ],
+          "notes": "Likely the same as the GR IV, but untested."
+        }
+      ],
+      "models": [
+        {
+          "id": "ricoh-gr-iv",
+          "name": "GR IV",
+          "exifModels": [
+            "RICOH GR IV"
+          ],
+          "verification": "app",
+          "source": "https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html",
+          "appCamera": "ricoh",
+          "cardTypes": [
+            "microSD",
+            "internal memory"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ],
+          "testedFirmware": {
+            "version": "1.11",
+            "note": "RicohClient.swift: the /v1 API was reported on GR IV firmware 1.11."
+          }
+        },
+        {
+          "id": "ricoh-gr-4-hdf",
+          "name": "GR IV HDF",
+          "exifModels": [
+            "RICOH GR IV HDF"
+          ],
+          "verification": "official",
+          "source": "https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html",
+          "cardTypes": [
+            "microSD",
+            "internal memory"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "ricoh-gr-4-mono",
+          "name": "GR IV Monochrome",
+          "exifModels": [
+            "RICOH GR IV Monochrome"
+          ],
+          "verification": "official",
+          "source": "https://www.ricoh-imaging.co.jp/english/support/digital/gr-4-mono_s.html",
+          "cardTypes": [
+            "microSD",
+            "internal memory"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "ricoh-gr-3",
+          "name": "GR III",
+          "exifModels": [
+            "RICOH GR III",
+            "RICOH GR III HDF"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD",
+            "internal memory"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "ricoh-gr-3x",
+          "name": "GR IIIx",
+          "exifModels": [
+            "RICOH GR IIIx",
+            "RICOH GR IIIx HDF"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [
+            "SD",
+            "internal memory"
+          ],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "pentax-k-3-3",
+          "name": "PENTAX K-3 Mark III",
+          "exifModels": [
+            "PENTAX K-3 Mark III"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "pentax-k-3-3-mono",
+          "name": "PENTAX K-3 Mark III Monochrome",
+          "exifModels": [
+            "PENTAX K-3 Mark III Monochrome"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "pentax-k-1-2",
+          "name": "PENTAX K-1 Mark II",
+          "exifModels": [
+            "PENTAX K-1 Mark II"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "pentax-kf",
+          "name": "PENTAX KF",
+          "exifModels": [
+            "PENTAX KF"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": []
+        }
+      ]
+    },
+    {
+      "id": "dji",
+      "name": "DJI",
+      "exifMakes": [
+        "DJI"
+      ],
+      "sources": [
+        {
+          "what": "Osmo Action 6 / 5 Pro / 4 and Osmo 360 (official R SDK demo README)",
+          "url": "https://github.com/dji-sdk/Osmo-GPS-Controller-Demo",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "card layout DCIM/DJI_001 and .LRF proxies (community MEDIA_PROTOCOL.md)",
+          "url": "https://github.com/KonradIT/osmosis",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "components",
+      "files": {
+        "raw": [
+          "dng"
+        ],
+        "photo": [
+          "jpg"
+        ],
+        "video": [
+          "mp4",
+          "mov",
+          "osv"
+        ],
+        "sidecars": [
+          "lrf",
+          "srt",
+          "thm",
+          "scr",
+          "xrf"
+        ],
+        "dcimFolderPatterns": [
+          "^DJI_[0-9]{3}",
+          "^[0-9]{3}MEDIA$"
+        ],
+        "fileNamePatterns": [
+          "^DJI_[0-9]{14}_[0-9]{4}_D"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "DNG + JPG share the stem",
+            "Each video has a low-resolution .LRF proxy with the same stem (ignored)"
+          ]
+        },
+        "bursts": "Burst / time-lapse photos share a capture-time prefix in the name; unverified.",
+        "verified": true,
+        "verificationNote": "DCIM/DJI_001 and .LRF from osmosis MEDIA_PROTOCOL.md; 100MEDIA (older bodies) from the app's card detection. The .OSV (Osmo 360) extension is unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "bluetooth",
+          "family": "DJI R SDK remote (Bluetooth LE)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/DJI/DJIRemote.swift",
+          "models": [
+            "dji-osmo-action-6"
+          ]
+        },
+        {
+          "route": "bluetooth",
+          "family": "DJI R SDK remote (Bluetooth LE)",
+          "status": "protocol-documented",
+          "source": "https://github.com/dji-sdk/Osmo-GPS-Controller-Demo",
+          "models": [
+            "dji-osmo-action-5-pro",
+            "dji-osmo-action-4",
+            "dji-osmo-360"
+          ]
+        },
+        {
+          "route": "wifi-api",
+          "family": "DJI Mimo media protocol (BLE wake, UDP datalink, HTTP files)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/DJI/DJIClient.swift",
+          "models": [
+            "dji-osmo-action-6"
+          ],
+          "notes": "Experimental; not yet tried on a real Action 6 (README)."
+        },
+        {
+          "route": "wifi-api",
+          "family": "DJI Mimo media protocol",
+          "status": "community-reverse-engineered",
+          "source": "https://github.com/KonradIT/osmosis",
+          "models": [
+            "dji-osmo-action-5-pro",
+            "dji-osmo-action-4",
+            "dji-osmo-pocket-3"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "id": "dji-osmo-action-6",
+          "name": "Osmo Action 6",
+          "exifModels": [],
+          "verification": "app",
+          "source": "https://github.com/dji-sdk/Osmo-GPS-Controller-Demo",
+          "appCamera": "djiAction6",
+          "cardTypes": [
+            "microSD",
+            "internal memory"
+          ],
+          "unverifiedFields": [
+            "exifModels"
+          ]
+        },
+        {
+          "id": "dji-osmo-action-5-pro",
+          "name": "Osmo Action 5 Pro",
+          "exifModels": [],
+          "verification": "official",
+          "source": "https://github.com/dji-sdk/Osmo-GPS-Controller-Demo",
+          "cardTypes": [
+            "microSD",
+            "internal memory"
+          ],
+          "unverifiedFields": [
+            "exifModels"
+          ]
+        },
+        {
+          "id": "dji-osmo-action-4",
+          "name": "Osmo Action 4",
+          "exifModels": [],
+          "verification": "official",
+          "source": "https://github.com/dji-sdk/Osmo-GPS-Controller-Demo",
+          "cardTypes": [
+            "microSD"
+          ],
+          "unverifiedFields": [
+            "exifModels"
+          ]
+        },
+        {
+          "id": "dji-osmo-360",
+          "name": "Osmo 360",
+          "exifModels": [],
+          "verification": "official",
+          "source": "https://github.com/dji-sdk/Osmo-GPS-Controller-Demo",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "dji-osmo-pocket-3",
+          "name": "Osmo Pocket 3",
+          "exifModels": [],
+          "verification": "community",
+          "source": "https://github.com/KonradIT/osmosis",
+          "cardTypes": [
+            "microSD"
+          ],
+          "unverifiedFields": [
+            "exifModels"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gopro",
+      "name": "GoPro",
+      "exifMakes": [
+        "GoPro"
+      ],
+      "sources": [
+        {
+          "what": "model list and minimum firmware (Open GoPro compatibility table)",
+          "url": "https://gopro.github.io/OpenGoPro/",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "components",
+      "files": {
+        "raw": [
+          "gpr"
+        ],
+        "photo": [
+          "jpg"
+        ],
+        "video": [
+          "mp4",
+          "360"
+        ],
+        "sidecars": [
+          "thm",
+          "lrv"
+        ],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}GOPRO$"
+        ],
+        "fileNamePatterns": [
+          "^GOPR[0-9]{4}$",
+          "^G[XHL][0-9]{6}$",
+          "^G[0-9]{7}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "GPR (RAW photo) + JPG share the stem",
+            "Each video has a .THM thumbnail and a .LRV low-resolution proxy (ignored)"
+          ]
+        },
+        "bursts": "Burst and time-lapse photos are named G + 3-digit group + 4-digit frame (G0010001.JPG); unverified (community descriptions only).",
+        "verified": false,
+        "verificationNote": "Folder and file names are from community descriptions, not a GoPro document."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "wifi-api",
+          "family": "Open GoPro HTTP (Wi-Fi 10.5.5.9:8080 or USB NCM) + BLE",
+          "status": "protocol-documented",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "models": [
+            "gopro-hero13-black",
+            "gopro-hero12-black",
+            "gopro-hero11-black",
+            "gopro-hero11-black-mini",
+            "gopro-hero10-black",
+            "gopro-hero9-black",
+            "gopro-max-2",
+            "gopro-lit-hero",
+            "gopro-mission-1",
+            "gopro-mission-1-pro"
+          ],
+          "notes": "Official and MIT-licensed; includes media list and download. The best first contribution."
+        }
+      ],
+      "models": [
+        {
+          "id": "gopro-hero13-black",
+          "name": "HERO13 Black",
+          "exifModels": [
+            "HERO13 Black"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-hero12-black",
+          "name": "HERO12 Black",
+          "exifModels": [
+            "HERO12 Black"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-hero11-black",
+          "name": "HERO11 Black",
+          "exifModels": [
+            "HERO11 Black"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-hero11-black-mini",
+          "name": "HERO11 Black Mini",
+          "exifModels": [
+            "HERO11 Black Mini"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-hero10-black",
+          "name": "HERO10 Black",
+          "exifModels": [
+            "HERO10 Black"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-hero9-black",
+          "name": "HERO9 Black",
+          "exifModels": [
+            "HERO9 Black"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-max-2",
+          "name": "MAX 2",
+          "exifModels": [
+            "MAX 2"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-lit-hero",
+          "name": "LIT HERO",
+          "exifModels": [
+            "LIT HERO"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-mission-1",
+          "name": "MISSION 1",
+          "exifModels": [
+            "MISSION 1"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "gopro-mission-1-pro",
+          "name": "MISSION 1 Pro",
+          "exifModels": [
+            "MISSION 1 Pro"
+          ],
+          "verification": "official",
+          "source": "https://gopro.github.io/OpenGoPro/",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "exifModels",
+            "cardTypes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leica",
+      "name": "Leica",
+      "exifMakes": [
+        "LEICA CAMERA AG",
+        "Leica Camera AG"
+      ],
+      "sources": [
+        {
+          "what": "Q3 / SL3 family names (Leica website)",
+          "url": "https://leica-camera.com/en-BE/press/comprehensive-firmware-updates-leica-sl-system-and-leica-q3-family",
+          "checked": "2026-12-13"
+        },
+        {
+          "what": "EXIF Make/Model strings and other models (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "components",
+      "files": {
+        "raw": [
+          "dng"
+        ],
+        "photo": [
+          "jpg"
+        ],
+        "video": [
+          "mov",
+          "mp4"
+        ],
+        "sidecars": [],
+        "dcimFolderPatterns": [
+          "^[0-9]{3}LEICA$"
+        ],
+        "fileNamePatterns": [
+          "^L[0-9]{7}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "DNG + JPG share the stem"
+          ]
+        },
+        "bursts": "No file-name marker; use capture times.",
+        "verified": false,
+        "verificationNote": "Folder and file-name patterns are unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "wifi-api",
+          "family": "Leica FOTOS",
+          "status": "unknown",
+          "notes": "No public protocol found."
+        }
+      ],
+      "models": [
+        {
+          "id": "leica-q3",
+          "name": "Q3",
+          "exifModels": [
+            "LEICA Q3"
+          ],
+          "verification": "official",
+          "source": "https://leica-camera.com/en-BE/press/comprehensive-firmware-updates-leica-sl-system-and-leica-q3-family",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-q3-43",
+          "name": "Q3 43",
+          "exifModels": [
+            "LEICA Q3 43"
+          ],
+          "verification": "official",
+          "source": "https://leica-camera.com/en-BE/press/comprehensive-firmware-updates-leica-sl-system-and-leica-q3-family",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-q3-mono",
+          "name": "Q3 Monochrom",
+          "exifModels": [
+            "LEICA Q3 MONO"
+          ],
+          "verification": "official",
+          "source": "https://leica-camera.com/en-BE/press/comprehensive-firmware-updates-leica-sl-system-and-leica-q3-family",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-sl3",
+          "name": "SL3",
+          "exifModels": [
+            "LEICA SL3"
+          ],
+          "verification": "official",
+          "source": "https://leica-camera.com/en-BE/press/comprehensive-firmware-updates-leica-sl-system-and-leica-q3-family",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-sl3-s",
+          "name": "SL3-S",
+          "exifModels": [
+            "LEICA SL3-S"
+          ],
+          "verification": "official",
+          "source": "https://leica-camera.com/en-BE/press/comprehensive-firmware-updates-leica-sl-system-and-leica-q3-family",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-m11",
+          "name": "M11",
+          "exifModels": [
+            "LEICA M11"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-m11-p",
+          "name": "M11-P",
+          "exifModels": [
+            "LEICA M11-P"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-m11-mono",
+          "name": "M11 Monochrom",
+          "exifModels": [
+            "LEICA M11 Monochrom"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-m-ev1",
+          "name": "M EV1",
+          "exifModels": [
+            "LEICA M EV1"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "leica-d-lux-8",
+          "name": "D-Lux 8",
+          "exifModels": [
+            "LEICA D-Lux 8"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hasselblad",
+      "name": "Hasselblad",
+      "exifMakes": [
+        "Hasselblad"
+      ],
+      "sources": [
+        {
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "components",
+      "files": {
+        "raw": [
+          "3fr",
+          "fff"
+        ],
+        "photo": [
+          "jpg",
+          "hif"
+        ],
+        "video": [
+          "mov"
+        ],
+        "sidecars": [],
+        "dcimFolderPatterns": [],
+        "fileNamePatterns": [
+          "^B[0-9]{7}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "3FR + JPG share the stem"
+          ]
+        },
+        "bursts": "Unknown.",
+        "verified": false,
+        "verificationNote": "File types beyond .3FR are unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        },
+        {
+          "route": "wifi-api",
+          "family": "Phocus Mobile",
+          "status": "unknown"
+        }
+      ],
+      "models": [
+        {
+          "id": "hasselblad-x2d-2-100c",
+          "name": "X2D II 100C",
+          "exifModels": [
+            "X2D II 100C",
+            "Hasselblad X2D II 100C"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        },
+        {
+          "id": "hasselblad-x2d-100c",
+          "name": "X2D 100C",
+          "exifModels": [
+            "X2D 100C",
+            "Hasselblad X2D 100C"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": [
+            "cardTypes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sigma",
+      "name": "Sigma",
+      "exifMakes": [
+        "SIGMA"
+      ],
+      "sources": [
+        {
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "checked": "2026-12-13"
+        }
+      ],
+      "versionScheme": "components",
+      "files": {
+        "raw": [
+          "dng",
+          "x3f"
+        ],
+        "photo": [
+          "jpg"
+        ],
+        "video": [
+          "mov"
+        ],
+        "sidecars": [],
+        "dcimFolderPatterns": [],
+        "fileNamePatterns": [
+          "^SDIM[0-9]{4}$"
+        ],
+        "pairing": {
+          "rule": "same-stem",
+          "extras": [
+            "DNG + JPG share the stem"
+          ]
+        },
+        "bursts": "Unknown.",
+        "verified": false,
+        "verificationNote": "Folder and file-name patterns unverified."
+      },
+      "routes": [
+        {
+          "route": "card-reader",
+          "family": "Files (memory card in a card reader or the Files app)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/CardImport.swift",
+          "notes": "Reads the card's files; works for any camera whose file types the importer recognises."
+        },
+        {
+          "route": "usb",
+          "family": "ImageCaptureCore (PTP or USB mass storage)",
+          "status": "supported-in-app",
+          "source": "CameraTransfer/Core/Import/DeviceImportSource.swift",
+          "notes": "Generic: any camera iOS lists as an ImageCaptureCore device. Not tested with this model unless the model's own notes say so."
+        }
+      ],
+      "models": [
+        {
+          "id": "sigma-fp",
+          "name": "fp",
+          "exifModels": [
+            "SIGMA fp"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": []
+        },
+        {
+          "id": "sigma-fp-l",
+          "name": "fp L",
+          "exifModels": [
+            "SIGMA fp L"
+          ],
+          "verification": "community",
+          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "cardTypes": [],
+          "unverifiedFields": []
+        }
+      ]
+    }
+  ]
+}
