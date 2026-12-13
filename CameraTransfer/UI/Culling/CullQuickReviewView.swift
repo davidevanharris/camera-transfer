@@ -49,7 +49,7 @@ struct CullQuickReviewView: View {
                 }
             }
         }
-        .background(Color(uiColor: .systemBackground))
+        .cullWorkspace()
         .focusable()
         .focusEffectDisabled()
         .focused($keyFocus)
@@ -94,30 +94,47 @@ struct CullQuickReviewView: View {
         let index = burstID.flatMap { id in list.firstIndex { $0.id == id } }
         let totals = model.visibleTotals
         let frameIndex = current.flatMap { id in burst?.frameIDs.firstIndex(of: id) }
-        return HStack(spacing: 8) {
-            Text(index.map { "Burst \($0 + 1) of \(list.count)" } ?? "\(list.count) bursts")
-                .fontWeight(.semibold)
-            Text("·")
-            Text("\(totals.keep) kept")
-                .foregroundStyle(.secondary)
-            if !compact {
-                Text("·")
+        let position = index.map { "\($0 + 1) / \(list.count)" } ?? "\(list.count)"
+        let frame = frameIndex.map { "\($0 + 1) / \(burst?.count ?? 0)" }
+        // The full line when it fits; a short, timecode-like line ("12 / 80 · 34 kept") when it doesn't.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                Text(index.map { "Burst \($0 + 1) of \(list.count)" } ?? "\(list.count) bursts").fontWeight(.semibold)
+                Text("\u{00B7}")
+                Text("\(totals.keep) kept").foregroundStyle(.secondary)
+                Text("\u{00B7}")
                 Text("\(totals.reject) rejected").foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                if let frame { Text("Frame \(frame)").foregroundStyle(.secondary) }
+                analysingIndicator
             }
-            Spacer(minLength: 4)
-            if let frameIndex, let burst {
-                Text("\(frameIndex + 1) of \(burst.count)").monospacedDigit().foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Text("Burst \(position)").fontWeight(.semibold)
+                Text("\(totals.keep) kept").foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                if let frame { Text(frame).foregroundStyle(.secondary) }
+                analysingIndicator
             }
-            if model.phase == .analysing {
-                ProgressView().controlSize(.small)
-                    .accessibilityLabel("Analysing \(model.progressDone) of \(model.progressTotal)")
+            HStack(spacing: 8) {
+                Text(position).fontWeight(.semibold)
+                Spacer(minLength: 4)
+                analysingIndicator
             }
         }
         .font(.footnote)
+        .monospacedDigit()
         .lineLimit(1)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var analysingIndicator: some View {
+        if model.phase == .analysing {
+            ProgressView().controlSize(.small)
+                .accessibilityLabel("Analysing \(model.progressDone) of \(model.progressTotal)")
+        }
     }
 
     // MARK: Image
@@ -240,7 +257,8 @@ struct CullQuickReviewView: View {
                 if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
             }
         }
-        .background(Color(uiColor: .secondarySystemBackground))
+        .background(CullWorkspace.panel)
+        .overlay(alignment: .top) { CullWorkspace.hairline.frame(height: 0.5) }
     }
 
     /// The reason for this frame, under the photo (never over it): one line, tap to read all of it.

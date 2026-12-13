@@ -14,8 +14,8 @@ on:
         description: "quick or full"
         default: quick
       devices:
-        description: "quick set: devices (std max small)"
-        default: "std max"
+        description: "quick set: devices (std max small pad)"
+        default: "std max pad"
       sizes:
         description: "quick set: text sizes (xSmall Large xLarge xxLarge xxxLarge AX1 AX3)"
         default: "Large xLarge xxLarge AX1"
@@ -173,7 +173,7 @@ jobs:
     runs-on: xcode-27
     env:
       SET: ${{ inputs.set || 'quick' }}
-      DEVICES: ${{ inputs.devices || 'std max' }}
+      DEVICES: ${{ inputs.devices || 'std max pad' }}
       SIZES: ${{ inputs.sizes || 'Large xLarge xxLarge AX1' }}
       SCREENS_IN: ${{ inputs.screens || 'cull-inspect cull-review cull-bursts cameras import-scan' }}
     timeout-minutes: 120
@@ -244,6 +244,7 @@ jobs:
               std) UDID=$(make "iPhone [0-9]+ \(" "iPhone [0-9]+ Pro \(") ;;
               max) UDID=$(make "iPhone [0-9]+ Pro Max") ;;
               small) UDID=$(make "iPhone SE" "iPhone [0-9]+e \(" "iPhone [0-9]+ mini") ;;
+              pad) UDID=$(make "iPad Pro 11" "iPad Air 11" "iPad Air" "iPad \(") ;;
               *) UDID="" ;;
             esac
             [ -z "$UDID" ] && continue
@@ -251,6 +252,8 @@ jobs:
             if [ "$SET" = full ]; then
               shoot $DEV $UDID "xSmall Large xLarge xxLarge xxxLarge AX1 AX3"
               [ "$DEV" = std ] && shoot std $UDID "xLarge" "-SampleBoldText YES" "-bold"
+            elif [ "$DEV" = pad ]; then
+              shoot pad $UDID "Large"
             else
               shoot $DEV $UDID "$SIZES"
             fi

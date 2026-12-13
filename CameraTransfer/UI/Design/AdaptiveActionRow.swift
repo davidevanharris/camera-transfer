@@ -55,8 +55,7 @@ struct AdaptiveActionRow: View {
                     button(item, iconOnly: false)
                 }
             }
-        case .twoRows:
-            let half = (actions.count + 1) / 2
+        case .twoRows(let half):
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     ForEach(actions.prefix(half)) { item in button(item, iconOnly: false) }

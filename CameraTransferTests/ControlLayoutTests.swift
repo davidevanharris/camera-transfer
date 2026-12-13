@@ -33,9 +33,21 @@ final class ControlLayoutTests: XCTestCase {
         for name in ["xSmall", "Large", "xLarge"] {
             let arrangement = ControlLayout.arrangement(titles: burstActions, available: 370, sizeIndex: index(name),
                                                         allowsIconsOnly: false)
-            XCTAssertTrue([.labelled, .twoRows].contains(arrangement), "\(name): \(arrangement)")
+            switch arrangement {
+            case .labelled, .twoRows: break
+            default: XCTFail("\(name): \(arrangement)")
+            }
         }
         XCTAssertEqual(ControlLayout.arrangement(titles: ["Reject", "Keep"], available: 246, sizeIndex: index("xLarge")), .labelled)
+    }
+
+    func testTwoRowsWrapLikeText() {
+        // Three actions that don't fit on one line at xLarge on the standard phone wrap 2 + 1.
+        let three = ["Accept Suggestions", "Reject Burst", "Next Burst"]
+        XCTAssertEqual(ControlLayout.arrangement(titles: three, available: 378, sizeIndex: index("xLarge"), allowsIconsOnly: false),
+                       .twoRows(firstRow: 1))
+        XCTAssertEqual(ControlLayout.arrangement(titles: burstActions, available: 370, sizeIndex: index("xLarge"), allowsIconsOnly: false),
+                       .twoRows(firstRow: 2))
     }
 
     func testAccessibilitySizesCollapseIntoAMenu() {

@@ -83,6 +83,7 @@ struct CullRootView: View {
                 }
         } else {
             BurstReviewView(model: model, burstID: id)
+                .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
                 .toolbar {
                     if sizeClass == .compact {
                         ToolbarItem(placement: .secondaryAction) {

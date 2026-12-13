@@ -11,8 +11,8 @@ enum ControlLayout {
     enum Arrangement: Equatable, Sendable {
         /// One row, every label on one line.
         case labelled
-        /// Two rows of labelled buttons (first half, second half).
-        case twoRows
+        /// Two rows of labelled buttons; the first row holds `firstRow` buttons.
+        case twoRows(firstRow: Int)
         case iconsOnly
         case menu
     }
@@ -51,9 +51,11 @@ enum ControlLayout {
             part.reduce(0, +) + spacing * Double(max(0, part.count - 1)) <= available
         }
         if fits(widths[...]) { return .labelled }
-        if titles.count >= 3 {
-            let half = (titles.count + 1) / 2
-            if fits(widths[..<half]) && fits(widths[half...]) { return .twoRows }
+        if titles.count >= 2 {
+            // Fill the first row as far as it goes, the rest on the second (as text wraps).
+            var first = 0
+            while first < titles.count && fits(widths[..<(first + 1)]) { first += 1 }
+            if first > 0 && first < titles.count && fits(widths[first...]) { return .twoRows(firstRow: first) }
         }
         let icons = iconWidth(scale: scale) * Double(titles.count) + spacing * Double(titles.count - 1)
         if allowsIconsOnly && icons <= available && (!isAccessibilitySize(sizeIndex) || titles.count <= 2) {

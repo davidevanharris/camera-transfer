@@ -37,6 +37,10 @@ struct BurstReviewView: View {
     @State private var toast: DecisionToast?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// Key letters on buttons only on a wide layout with a hardware keyboard (iPad), never on a phone.
+    private var showsKeyHints: Bool { HardwareKeyboard.shared.isConnected && sizeClass == .regular }
 
     struct DecisionToast: Equatable {
         let text: String
@@ -118,6 +122,7 @@ struct BurstReviewView: View {
         }
         .task(id: loadKey) { await loadPanes() }
         .onChange(of: current) { _, _ in model.reviewNotice = nil }
+        .cullWorkspace()
     }
 
     private func deleteBurstTitle(_ burst: CullBurstState) -> String {
@@ -465,7 +470,8 @@ struct BurstReviewView: View {
                 if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
             }
         }
-        .background(Color(uiColor: .secondarySystemBackground))
+        .background(CullWorkspace.panel)
+        .overlay(alignment: .top) { CullWorkspace.hairline.frame(height: 0.5) }
     }
 
     private func filmstripCell(id: CullContentID, burst: CullBurstState, size: CGFloat) -> some View {
@@ -537,7 +543,7 @@ struct BurstReviewView: View {
                             }
                         })
             AdaptiveActionRow(actions: [
-                RowAction(id: "unmark", title: HardwareKeyboard.title("Unmark", shortcut: "U", keyboard: HardwareKeyboard.shared.isConnected),
+                RowAction(id: "unmark", title: HardwareKeyboard.title("Unmark", shortcut: "U", keyboard: showsKeyHints),
                           symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
                           accessibilityLabel: "Unmark this photo") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
@@ -572,7 +578,7 @@ struct BurstReviewView: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.title2.bold())
-                Text(HardwareKeyboard.title(title, shortcut: shortcut, keyboard: HardwareKeyboard.shared.isConnected)).font(.caption)
+                Text(HardwareKeyboard.title(title, shortcut: shortcut, keyboard: showsKeyHints)).font(.caption)
             }
             .frame(maxWidth: .infinity, minHeight: 54)
         }
@@ -583,20 +589,22 @@ struct BurstReviewView: View {
     @ToolbarContentBuilder
     private func toolbar(burst: CullBurstState) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button {
-                model.undo()
-            } label: {
-                Image(systemName: "arrow.uturn.backward")
+            if sizeClass == .regular {
+                Button {
+                    model.undo()
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                }
+                .disabled(!model.canUndo)
+                .accessibilityLabel("Undo")
+                Button {
+                    model.redo()
+                } label: {
+                    Image(systemName: "arrow.uturn.forward")
+                }
+                .disabled(!model.canRedo)
+                .accessibilityLabel("Redo")
             }
-            .disabled(!model.canUndo)
-            .accessibilityLabel("Undo")
-            Button {
-                model.redo()
-            } label: {
-                Image(systemName: "arrow.uturn.forward")
-            }
-            .disabled(!model.canRedo)
-            .accessibilityLabel("Redo")
             Menu {
                 Section("Burst") {
                     Button {

@@ -74,3 +74,31 @@ extension View {
         modifier(MotionAwareTransition(edge: edge))
     }
 }
+
+// MARK: - Cull workspace
+
+/// The Cull review workspace is always dark and neutral (a near-black surface, dark grey panels), so a
+/// photo is judged against the same neutral dark whatever the system appearance, as in pro video and
+/// photo tools. The rest of the app follows the system setting. System colours keep working: they
+/// resolve to their dark variants here, including the Increase Contrast variants, and Reduce
+/// Transparency is still honoured by the components that use materials.
+enum CullWorkspace {
+    /// Near-black viewer surface.
+    static let surface = Color(white: 0.06)
+    /// Dark grey panels (filmstrip, control area).
+    static let panel = Color(white: 0.11)
+    /// Hairline separators between panels.
+    static let hairline = Color.white.opacity(0.12)
+}
+
+extension View {
+    /// Dark, neutral working surface for the Cull review screens.
+    func cullWorkspace() -> some View {
+        self
+            .environment(\.colorScheme, .dark)
+            .background(CullWorkspace.surface.ignoresSafeArea())
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarBackground(CullWorkspace.surface, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+    }
+}
