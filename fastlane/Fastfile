@@ -36,6 +36,17 @@ platform :ios do
       Spaceship::ConnectAPI::BundleId.create(name: APP_NAME, platform: "IOS", identifier: BUNDLE_ID)
       UI.success("Registered bundle ID #{BUNDLE_ID}")
     end
+    begin
+      bundle = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
+      existing_caps = (bundle.get_capabilities rescue []).map { |c| c.capability_type }
+      UI.message("CAPS before: #{existing_caps.inspect}")
+      unless existing_caps.include?("HOT_SPOT")
+        bundle.create_capability("HOT_SPOT")
+        UI.success("CAPS enabled Hotspot Configuration on #{BUNDLE_ID}")
+      end
+    rescue => e
+      UI.important("CAPS could not enable Hotspot Configuration: #{e.class} #{e.message.to_s[0, 300]}")
+    end
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
     if app
       UI.success("App record exists in App Store Connect: #{app.name}")
@@ -112,7 +123,12 @@ platform :ios do
   end
 
   desc "Sign, build and upload to TestFlight"
-  lane :beta do
+  desc "Like beta, but regenerates the provisioning profile first (use after changing capabilities)"
+  lane :beta_refresh_profile do
+    beta(force_profile: true)
+  end
+
+  lane :beta do |options|
     setup_ci
     api_key = asc_key
     repo = ENV.fetch("GITHUB_REPOSITORY")
@@ -121,6 +137,7 @@ platform :ios do
       app_identifier: BUNDLE_ID,
       api_key: api_key,
       readonly: false,
+      force: options[:force_profile] == true,
       storage_mode: "git",
       git_url: "https://github.com/#{repo}.git",
       git_branch: "certificates",
