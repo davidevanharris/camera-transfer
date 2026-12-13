@@ -217,10 +217,14 @@ jobs:
           }
           # simctl size name | label used in file names
           size_name() {
-            case "$1" in
-              xSmall) echo extra-small ;; Large) echo large ;; xLarge) echo extra-large ;; xxLarge) echo extra-extra-large ;;
-              xxxLarge) echo extra-extra-extra-large ;; AX1) echo accessibility-medium ;; AX3) echo accessibility-extra-large ;;
-            esac
+            [ "$1" = xSmall ] && echo extra-small
+            [ "$1" = Large ] && echo large
+            [ "$1" = xLarge ] && echo extra-large
+            [ "$1" = xxLarge ] && echo extra-extra-large
+            [ "$1" = xxxLarge ] && echo extra-extra-extra-large
+            [ "$1" = AX1 ] && echo accessibility-medium
+            [ "$1" = AX3 ] && echo accessibility-extra-large
+            return 0
           }
           SCREENS="$SCREENS_IN"
           mkdir -p out
@@ -233,20 +237,22 @@ jobs:
                 F="out/$DEV-$SIZE$SUFFIX-$S.png"
                 xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
                 w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" -SampleTextSize "$SIZE" $EXTRA > /dev/null || { echo "launch $DEV $SIZE $S failed"; continue; }
-                case "$S" in cull-*) sleep 20 ;; *) sleep 7 ;; esac
+                if [ "${S#cull-}" != "$S" ]; then sleep 20; else sleep 7; fi
                 w 60 xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 && sips --resampleWidth 500 "$F" > /dev/null
                 echo "$(date +%T) $DEV $SIZE$SUFFIX $S"
               done
             done
           }
+          # (No case statement around command substitutions: macOS bash 3.2 misparses them.)
+          P_STD='iPhone [0-9]+ \('; P_STD2='iPhone [0-9]+ Pro \('; P_MAX='iPhone [0-9]+ Pro Max'
+          P_SMALL='iPhone SE'; P_SMALL2='iPhone [0-9]+e \('; P_PAD='iPad Pro 11'; P_PAD2='iPad Air'
           for DEV in $DEVICES; do
-            case "$DEV" in
-              std) UDID=$(make "iPhone [0-9]+ \(" "iPhone [0-9]+ Pro \(") ;;
-              max) UDID=$(make "iPhone [0-9]+ Pro Max") ;;
-              small) UDID=$(make "iPhone SE" "iPhone [0-9]+e \(" "iPhone [0-9]+ mini") ;;
-              pad) UDID=$(make "iPad Pro 11" "iPad Air 11" "iPad Air" "iPad \(") ;;
-              *) UDID="" ;;
-            esac
+            UDID=""
+            if [ "$DEV" = std ]; then UDID=$(make "$P_STD" "$P_STD2"); fi
+            if [ "$DEV" = max ]; then UDID=$(make "$P_MAX"); fi
+            if [ "$DEV" = small ]; then UDID=$(make "$P_SMALL" "$P_SMALL2"); fi
+            if [ "$DEV" = pad ]; then UDID=$(make "$P_PAD" "$P_PAD2"); fi
+            echo "Device $DEV: $UDID"
             [ -z "$UDID" ] && continue
             prepare $UDID
             if [ "$SET" = full ]; then
