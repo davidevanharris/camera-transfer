@@ -753,7 +753,7 @@ final class DJIBLE {
         let frames = stream.append(bytes)
         if frames.isEmpty && stream.skippedBytes > skippedBefore && rawLogged < 40 {
             rawLogged += 1
-            bleLog("RX[\(characteristic.uuidString)] bytes that are not a frame start: \(DJIBytes.hex(bytes, limit: 48))")
+            bleLog("RX[\(characteristic.uuid.uuidString)] bytes that are not a frame start: \(DJIBytes.hex(bytes, limit: 48))")
         }
         streams[characteristic.uuid] = stream
         for frame in frames {
