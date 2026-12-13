@@ -102,11 +102,14 @@ enum SampleData {
         ftp.receivedCount = 12
         ftp.receivedBytes = 12 * 9_800_000
         let now = Date()
-        ftp.log = (0..<5).map { index in
-            FTPLogEntry(date: now.addingTimeInterval(Double(-index * 40)),
-                        text: index == 4 ? "Camera connected." : "Received DSC0\(4210 - index).JPG (9.8 MB)",
-                        isFile: index != 4)
+        var entries: [FTPLogEntry] = []
+        for index in 0..<5 {
+            let date = now.addingTimeInterval(TimeInterval(-40 * index))
+            let number = 4210 - index
+            let text = index == 4 ? "Camera connected." : "Received DSC0\(number).JPG (9.8 MB)"
+            entries.append(FTPLogEntry(date: date, text: text, isFile: index != 4))
         }
+        ftp.log = entries
         switch screen {
         case .cameras, .ricoh, .om3, .dji, .sony, .manualJoin, .autoTransfer:
             app.selectedTab = .cameras
@@ -144,7 +147,7 @@ enum SampleData {
             let ext = index % 5 == 1 ? "DNG" : "JPG"
             photos.append(RemotePhoto(folder: "100RICOH", filename: "R000\(number).\(ext)",
                                       size: ext == "DNG" ? 31_000_000 : 9_000_000,
-                                      date: start.addingTimeInterval(Double((count - index) * 120))))
+                                      date: start.addingTimeInterval(TimeInterval(120 * (count - index)))))
         }
         return photos
     }
@@ -159,7 +162,9 @@ enum SampleData {
         for index in 0..<36 {
             let url = folder.appendingPathComponent(String(format: "IMG_%04d.JPG", 2000 + index))
             if FileManager.default.fileExists(atPath: url.path) { continue }
-            let date = base.addingTimeInterval(Double(index) * (index < 18 ? 300 : 900) + (index < 18 ? 0 : 20 * 3600))
+            let step: TimeInterval = index < 18 ? 300 : 900
+            let dayOffset: TimeInterval = index < 18 ? 0 : 20 * 3600
+            let date = base.addingTimeInterval(TimeInterval(index) * step + dayOffset)
             try SampleImages.jpegData(index: index, size: CGSize(width: 900, height: 600), date: date).write(to: url)
         }
         return card
@@ -210,8 +215,9 @@ enum SampleImages {
                 let steps = 6
                 for step in 0...steps {
                     let x = size.width * CGFloat(step) / CGFloat(steps)
-                    let wobble = sin(Double(step * (layer + 2) + index)) * Double(size.height) * 0.06
-                    cg.addLine(to: CGPoint(x: x, y: baseY + CGFloat(wobble)))
+                    let phase = Double(step * (layer + 2) + index)
+                    let wobble = CGFloat(sin(phase)) * size.height * 0.06
+                    cg.addLine(to: CGPoint(x: x, y: baseY + wobble))
                 }
                 cg.addLine(to: CGPoint(x: size.width, y: size.height))
                 cg.closePath()
