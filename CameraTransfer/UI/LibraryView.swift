@@ -94,7 +94,7 @@ struct LibraryView: View {
     @State private var pendingDelete: [LocalFile] = []
     @State private var showDeleteConfirmation = false
 
-    private let columns = [GridItem(.adaptive(minimum: 96, maximum: 160), spacing: 2)]
+    @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
     var body: some View {
         ScrollView {
@@ -110,7 +110,7 @@ struct LibraryView: View {
                                    title: model.isLoading ? "Loading…" : "No photos from the \(model.camera.shortName) yet",
                                    message: model.isLoading ? nil : "Photos you download from this camera, or import into the app's folder, appear here.")
                 } else {
-                    LazyVGrid(columns: columns, spacing: 2) {
+                    LazyVGrid(columns: PhotoGridDensity.columns(level: density), spacing: PhotoGridDensity.spacing) {
                         ForEach(model.files) { file in
                             LocalThumbnailCell(file: file,
                                                isSelecting: model.isSelecting,
@@ -144,8 +144,9 @@ struct LibraryView: View {
                                 }
                         }
                     }
-                    // Edge to edge, as in Photos.
+                    // Edge to edge, as in Photos; pinch to change the thumbnail size.
                     .padding(.horizontal, -Spacing.screen)
+                    .photoGridPinch(level: $density)
                 }
                 rawCatchUpRow
                     .padding(.top, Spacing.l)

@@ -278,6 +278,8 @@ final class InMemoryImportSource: ImportSource {
     /// Called before each copy; lets a test cancel mid-import.
     var beforeCopy: ((ImportItem) -> Void)?
     var undeletableIDs: Set<String> = []
+    /// File ids whose copy throws this specific error (read errors, full storage, ...).
+    var errorsByID: [String: Error] = [:]
     private(set) var copyCount: [String: Int] = [:]
 
     init(id: String = "memory", displayName: String = "Memory card", items: [ImportItem], files: [String: Data]) {
@@ -303,6 +305,7 @@ final class InMemoryImportSource: ImportSource {
         try Task.checkCancellation()
         copyCount[item.id, default: 0] += 1
         if failingIDs.contains(item.id) { throw ImportSourceError.notAvailable(displayName) }
+        if let error = errorsByID[item.id] { throw error }
         guard let data = files[item.id] else { throw ImportSourceError.unknownItem(item.filename) }
         try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: destination)

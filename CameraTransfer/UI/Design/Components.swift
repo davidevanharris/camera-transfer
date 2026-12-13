@@ -583,3 +583,47 @@ struct Footnote: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 }
+
+// MARK: - Photo grid density
+
+/// Thumbnail size of the photo grids, shared and remembered. Columns follow the available width:
+/// each level is a target thumbnail size, so a Pro Max shows more columns than a small iPhone, an
+/// unfolded or iPad window more still, and nothing is ever cramped.
+enum PhotoGridDensity {
+    static let key = "photoGridDensity"
+    /// Target thumbnail widths in points, largest first.
+    static let targets: [CGFloat] = [180, 128, 100, 78, 60]
+    static let defaultLevel = 2
+    static let spacing: CGFloat = 2
+
+    static func columns(level: Int) -> [GridItem] {
+        let target = targets[max(0, min(targets.count - 1, level))]
+        return [GridItem(.adaptive(minimum: target * 0.85, maximum: target * 1.3), spacing: spacing)]
+    }
+
+    /// Pinching out (bigger) lowers the level, pinching in raises it.
+    static func level(after level: Int, magnification: CGFloat) -> Int {
+        if magnification > 1.15 { return max(0, level - 1) }
+        if magnification < 0.87 { return min(targets.count - 1, level + 1) }
+        return level
+    }
+}
+
+extension View {
+    /// Pinch to change the thumbnail size (with buttons for VoiceOver users).
+    func photoGridPinch(level: Binding<Int>) -> some View {
+        simultaneousGesture(
+            MagnifyGesture().onEnded { value in
+                withAnimation(.snappy(duration: 0.25)) {
+                    level.wrappedValue = PhotoGridDensity.level(after: level.wrappedValue, magnification: value.magnification)
+                }
+            }
+        )
+        .accessibilityAction(named: "Larger thumbnails") {
+            level.wrappedValue = max(0, level.wrappedValue - 1)
+        }
+        .accessibilityAction(named: "Smaller thumbnails") {
+            level.wrappedValue = min(PhotoGridDensity.targets.count - 1, level.wrappedValue + 1)
+        }
+    }
+}

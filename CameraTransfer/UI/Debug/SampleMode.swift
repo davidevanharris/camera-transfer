@@ -39,6 +39,9 @@ enum SampleMode {
     }()
 
     static var isActive: Bool { screen != nil }
+
+    /// `-SampleLandscape YES`: turn the window to landscape.
+    static var landscape: Bool { UserDefaults.standard.bool(forKey: "SampleLandscape") }
 }
 
 /// Sample data for screenshot mode.
@@ -280,6 +283,18 @@ struct SampleScreenHost: View {
     }
 
     var body: some View {
+        content
+            .task {
+                guard SampleMode.landscape else { return }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                for scene in UIApplication.shared.connectedScenes {
+                    (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch screen {
         case .rawPairing:
             NavigationStack {

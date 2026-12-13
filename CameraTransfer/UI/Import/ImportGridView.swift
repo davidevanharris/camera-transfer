@@ -379,10 +379,10 @@ final class ImportGridCell: UICollectionViewCell {
         check.tintColor = selected ? .tintColor : .white
         contentView.layer.borderWidth = focused ? 3 : 0
         contentView.layer.borderColor = UIColor.tintColor.cgColor
-        var label = item.filename + ", " + (imported?.label ?? status.label)
-        if fieldJPEG && imported == nil { label += ", its JPEG is already in Photos" }
-        if selected { label += ", selected" }
-        accessibilityLabel = label
+        var spoken = item.filename + ", " + (imported?.label ?? status.label)
+        if fieldJPEG && imported == nil { spoken += ", its JPEG is already in Photos" }
+        if selected { spoken += ", selected" }
+        accessibilityLabel = spoken
         isAccessibilityElement = true
         setNeedsLayout()
     }

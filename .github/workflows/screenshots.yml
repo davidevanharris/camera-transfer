@@ -13,7 +13,7 @@ concurrency:
 jobs:
   capture:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode
@@ -37,40 +37,62 @@ jobs:
         run: |
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
-          SCREENS="cameras ricoh om3 dji sony manual-join auto-transfer import import-scan import-options import-empty library raw-pairing cull settings privacy diagnostics"
-          pick() { xcrun simctl list devices available | grep -E "$1" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}"; }
-          PHONE=$(pick "iPhone [0-9]+ Pro \(")
-          [ -z "$PHONE" ] && PHONE=$(pick "iPhone")
-          PAD=$(pick "iPad Pro 11|iPad Air 11")
-          [ -z "$PAD" ] && PAD=$(pick "iPad")
-          echo "iPhone $PHONE, iPad $PAD"
+          ALL="cameras ricoh om3 dji sony manual-join auto-transfer import import-scan import-options import-empty library raw-pairing cull settings privacy diagnostics"
+          KEY="cameras ricoh om3 sony import-scan import-options library settings"
+          WIDE="cameras ricoh import-scan library"
+          w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          echo "::group::Device types"; xcrun simctl list devicetypes; echo "::endgroup::"
+          RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+")
+          echo "Runtime $RUNTIME"
+          make() {
+            for PATTERN in "$@"; do
+              TYPE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
+              [ -z "$TYPE" ] && continue
+              UDID=$(xcrun simctl create "shot-$TYPE" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "$UDID $TYPE"; return; }
+            done
+          }
           mkdir -p out
-          for DEV in phone pad; do
-            if [ $DEV = phone ]; then UDID=$PHONE; WIDTH=600; else UDID=$PAD; WIDTH=800; fi
-            [ -z "$UDID" ] && continue
+          shoot() {  # device label, udid, width, mode, screens, extra args
+            local DEV=$1 UDID=$2 WIDTH=$3 MODE=$4 SCREENS=$5 EXTRA=$6
+            w 60 xcrun simctl ui "$UDID" appearance $([ "$MODE" = dark ] && echo dark || echo light)
+            for S in $SCREENS; do
+              F="out/$DEV-$MODE-$S.png"
+              xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
+              w 60 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" $EXTRA > /dev/null || echo "launch $DEV $S failed"
+              sleep 7
+              w 60 xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 || echo "screenshot $DEV $S failed"
+              [ -f "$F" ] && sips --resampleWidth $WIDTH "$F" > /dev/null
+              echo "$(date +%T) $DEV $MODE $S"
+            done
+          }
+          prepare() {
+            local UDID=$1
             xcrun simctl boot "$UDID" 2>/dev/null
-            xcrun simctl bootstatus "$UDID" -b > /dev/null || echo "bootstatus failed"
-            xcrun simctl install "$UDID" "$APP" || echo "install failed"
+            w 600 xcrun simctl bootstatus "$UDID" -b > /dev/null || echo "bootstatus failed"
+            w 120 xcrun simctl install "$UDID" "$APP" || echo "install failed"
             for SERVICE in photos photos-add camera; do
-              xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" || echo "privacy $SERVICE failed"
+              w 30 xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" > /dev/null 2>&1
             done
-            xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
-              --wifiBars 3 --cellularBars 4 || echo "status_bar failed"
-            for MODE in light dark; do
-              xcrun simctl ui "$UDID" appearance $MODE || echo "appearance failed"
-              for S in $SCREENS; do
-                F="out/$DEV-$MODE-$S.png"
-                xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
-                xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" > /dev/null || echo "launch $S failed ($?)"
-                sleep 7
-                xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 || echo "screenshot $S failed ($?)"
-                [ -f "$F" ] && sips --resampleWidth $WIDTH "$F" > /dev/null
-                echo "$(date +%T) $DEV $MODE $S"
-              done
-            done
-            xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
-            xcrun simctl shutdown "$UDID"
-          done
+            w 30 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
+              --wifiBars 3 --cellularBars 4 > /dev/null 2>&1
+          }
+          finish() { xcrun simctl terminate "$1" "$BUNDLE" > /dev/null 2>&1; w 120 xcrun simctl shutdown "$1"; }
+
+          # name | patterns (first that exists wins) | width | what to capture
+          read STD STD_T <<< "$(make "iPhone [0-9]+ \(" "iPhone [0-9]+ Pro \(")"
+          read MAX MAX_T <<< "$(make "iPhone [0-9]+ Pro Max")"
+          read SMALL SMALL_T <<< "$(make "iPhone SE" "iPhone [0-9]+e \(" "iPhone [0-9]+ mini")"
+          read FOLD FOLD_T <<< "$(make "iPhone Duo" "iPhone.*Fold" "iPhone.*Flip")"
+          read PAD PAD_T <<< "$(make "iPad Pro 11" "iPad Air 11" "iPad Air" "iPad \(")"
+          echo "Standard: $STD_T"; echo "Pro Max: $MAX_T"; echo "Small: $SMALL_T"; echo "Foldable: $FOLD_T"; echo "iPad: $PAD_T"
+          if [ -n "$STD" ]; then prepare $STD; shoot phone $STD 600 light "$ALL"; shoot phone $STD 600 dark "$ALL"; finish $STD; fi
+          if [ -n "$MAX" ]; then prepare $MAX; shoot max $MAX 600 light "$KEY"; shoot max $MAX 600 dark "$KEY"
+            shoot max $MAX 900 land "$WIDE" "-SampleLandscape YES"; finish $MAX; fi
+          if [ -n "$SMALL" ]; then prepare $SMALL; shoot small $SMALL 600 light "$KEY"; finish $SMALL; fi
+          if [ -n "$FOLD" ]; then prepare $FOLD; shoot fold $FOLD 700 light "$KEY"; shoot fold $FOLD 700 dark "$WIDE"
+            shoot fold $FOLD 900 land "$WIDE" "-SampleLandscape YES"; finish $FOLD; fi
+          if [ -n "$PAD" ]; then prepare $PAD; shoot pad $PAD 800 light "$ALL"; shoot pad $PAD 800 dark "$WIDE settings"
+            shoot pad $PAD 1000 land "$WIDE" "-SampleLandscape YES"; finish $PAD; fi
           ls out | wc -l
       - name: Commit to the screenshots branch
         if: always()

@@ -13,7 +13,7 @@ struct CameraBrowserView: View {
     @State private var showDiagnostics = false
     @State private var showScanner = false
 
-    private let columns = [GridItem(.adaptive(minimum: 96, maximum: 160), spacing: 2)]
+    @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
     var body: some View {
         ScrollView {
@@ -131,14 +131,8 @@ struct CameraBrowserView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             switch model.connection {
             case .idle, .needsManualJoin:
-                Button {
-                    model.connect()
-                } label: {
-                    Label("Connect", systemImage: "bolt.horizontal.fill")
-                }
-                .buttonStyle(.dsPrimary)
-                .disabled(model.isBusy)
-                Footnote(connectHint)
+                CardHeader(title: "Not connected", symbol: "wifi.slash", tint: .secondary)
+                Footnote(connectHint + " Tap Connect below.")
                 directConnectButton
                 if model.camera != .ricoh && model.camera != .djiAction6 {
                     Button {
@@ -158,13 +152,6 @@ struct CameraBrowserView: View {
                 directConnectButton
             case .failed(let message):
                 Banner(kind: .error, title: "Couldn't connect", message: message)
-                Button {
-                    model.connect()
-                } label: {
-                    Label("Try again", systemImage: "arrow.clockwise")
-                }
-                .buttonStyle(.dsPrimary)
-                .disabled(model.isBusy)
                 directConnectButton
             case .connected(let description):
                 HStack(spacing: Spacing.m) {
@@ -317,7 +304,7 @@ struct CameraBrowserView: View {
                            title: model.photos.isEmpty ? "The memory card is empty" : "Nothing here",
                            message: model.photos.isEmpty ? nil : "No files match this filter.")
         } else {
-            LazyVGrid(columns: columns, spacing: 2) {
+            LazyVGrid(columns: PhotoGridDensity.columns(level: density), spacing: PhotoGridDensity.spacing) {
                 ForEach(visible) { photo in
                     RemoteThumbnailCell(photo: photo,
                                         loader: model.thumbnails,
@@ -332,17 +319,37 @@ struct CameraBrowserView: View {
                         }
                 }
             }
-            // Edge to edge, as in Photos.
+            // Edge to edge, as in Photos; pinch to change the thumbnail size.
             .padding(.horizontal, -Spacing.screen)
+            .photoGridPinch(level: $density)
         }
     }
 
     // MARK: Bottom bar
 
+    private var isFailed: Bool {
+        if case .failed = model.connection { return true }
+        return false
+    }
+
     @ViewBuilder
     private var bottomBar: some View {
         if model.isDownloading {
             DownloadProgressPanel(model: model)
+        } else if !model.isConnected && model.connection != .connecting && !model.autoTransfer.isRunning {
+            // The main action sits in the thumb zone.
+            Button {
+                model.connect()
+            } label: {
+                Label(isFailed ? "Try again" : "Connect", systemImage: isFailed ? "arrow.clockwise" : "bolt.horizontal.fill")
+            }
+            .buttonStyle(.dsPrimary)
+            .disabled(model.isBusy)
+            .padding(Spacing.s)
+            .dsFloatingBar(cornerRadius: 33)
+            .padding(.horizontal, Spacing.m)
+            .padding(.bottom, Spacing.s)
+            .dsReadableWidth()
         } else if model.isConnected && !model.photos.isEmpty {
             HStack(spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: 1) {

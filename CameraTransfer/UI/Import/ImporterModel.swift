@@ -94,6 +94,10 @@ final class ImporterModel {
     var pendingResume: ImportSessionState?
     var message: String?
     var deleteReport: ImportDeleteReport?
+    /// Past imports, newest first (persisted).
+    var history: [ImportHistoryEntry] = []
+    /// The report sheet to show (an import stopped or had problems).
+    var report: ImportHistoryEntry?
 
     // Whole-library index
     var libraryIndexStatus = ""
@@ -154,6 +158,11 @@ final class ImporterModel {
         guard !started else { return }
         started = true
         pendingResume = ImportJournal.shared.load().flatMap { $0.isComplete ? nil : $0 }
+        history = ImportHistoryStore.shared.entries()
+        if let pending = pendingResume, !history.contains(where: { $0.id == pending.header.sessionID }) {
+            // The app ended before this import did: record it so it shows at the top of the tab.
+            recordInterrupted(pending)
+        }
         rememberedFolderName = rememberedFolder()?.lastPathComponent
         #if canImport(ImageCaptureCore)
         let service = DeviceBrowserService.shared
@@ -572,6 +581,7 @@ final class ImporterModel {
                 beforeUnit: { unit in Task { @MainActor in background.beginItem(unit.name) } },
                 afterUnit: { _ in Task { @MainActor in background.endItem() } })
             guard let self else { return }
+            self.recordOutcome(state: finalState, summary: summary)
             background.finish(success: !summary.cancelled && summary.failed.isEmpty)
             self.thumbnails.isPaused = false
             self.session = finalState
@@ -584,6 +594,50 @@ final class ImporterModel {
                 self.shareURLs = summary.sharedFiles
             }
         }
+    }
+
+    /// Writes the run's outcome to the history and the log, and opens the report when something
+    /// went wrong (not when you stopped it, and not when iOS paused it: that resumes by itself).
+    private func recordOutcome(state: ImportSessionState, summary: ImportRunSummary) {
+        let destination = ImportDestinationSummary.current(state.header.options)
+        let entry = ImportHistoryEntry(state: state, summary: summary, destination: destination,
+                                       suspendedBySystem: interruptedByBackground)
+        ImportHistoryStore.shared.record(entry)
+        history = ImportHistoryStore.shared.entries()
+        var line = "Outcome \(entry.outcome.rawValue): \(entry.imported) imported to \(destination), \(entry.notImported) not imported, \(entry.remaining) still to do"
+        if let cause = entry.cause { line += "; cause: \(cause.title)" }
+        if let free = ImportSpace.availableBytes() { line += "; free space \(ImportFormat.bytes(free))" }
+        ImportLog.shared.append(line)
+        let userStopped = entry.cause == .cancelled || (summary.cancelled && summary.stopCause == nil && entry.notImported == 0)
+        if !userStopped && !interruptedByBackground && entry.outcome != .finished {
+            report = entry
+        }
+    }
+
+    private func recordInterrupted(_ state: ImportSessionState) {
+        let done = state.statuses.values.filter { (status: ImportUnitStatus) -> Bool in
+            if case .done = status { return true }
+            return false
+        }.count
+        let entry = ImportHistoryEntry(id: state.header.sessionID, sourceName: state.header.sourceName,
+                                       startedAt: state.header.startedAt, endedAt: Date(), outcome: .interrupted,
+                                       destination: ImportDestinationSummary.current(state.header.options),
+                                       imported: done, alreadyImported: 0, notImported: 0,
+                                       remaining: state.remaining(includingFailed: false).count,
+                                       cause: .suspended, problems: [])
+        ImportHistoryStore.shared.record(entry)
+        history = ImportHistoryStore.shared.entries()
+        ImportLog.shared.append("Found an interrupted import from \(state.header.sourceName): \(entry.remaining) items still to do")
+    }
+
+    /// Resumes the import of a history entry (the interrupted session in the journal).
+    func resumeFromHistory(_ entry: ImportHistoryEntry) {
+        report = nil
+        guard let state = ImportJournal.shared.load(), state.header.sessionID == entry.id else {
+            message = "That import can't be resumed any more. Start a new import; items already imported are skipped."
+            return
+        }
+        resume(state)
     }
 
     private func source(isDevice source: ImportSource) -> Bool {

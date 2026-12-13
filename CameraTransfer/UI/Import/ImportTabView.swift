@@ -11,6 +11,7 @@ struct ImportTabView: View {
     @State private var showConfirm = false
     @State private var showFilter = false
     @State private var showLog = false
+    @State private var showHistory = false
     @State private var previewID: String?
     @State private var splitFraction: CGFloat = 0.6
 
@@ -19,6 +20,13 @@ struct ImportTabView: View {
             VStack(spacing: 0) {
                 if !model.sources.isEmpty {
                     sourceBar
+                }
+                if let resume = model.pendingResume, !model.isImporting, resume.header.sourceID != model.currentSourceID {
+                    Banner(kind: .warning, title: "Import interrupted",
+                           message: "The import from \(resume.header.sourceName) stopped with \(resume.remaining(includingFailed: false).count) items to go. Connect it and tap Resume; items already imported are skipped.",
+                           actionTitle: "Resume", action: { model.resume() })
+                        .padding(.horizontal, Spacing.screen)
+                        .padding(.bottom, Spacing.s)
                 }
                 if let message = model.message {
                     Banner(kind: .info, message: message, onDismiss: { model.message = nil })
@@ -41,6 +49,22 @@ struct ImportTabView: View {
             }
             .sheet(isPresented: $showConfirm) {
                 ImportConfirmSheet(model: model) { model.startImport() }
+            }
+            .sheet(item: $model.report) { entry in
+                NavigationStack {
+                    ImportReportView(entry: entry, onResume: { model.resumeFromHistory(entry) })
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { model.report = nil } }
+                        }
+                }
+            }
+            .sheet(isPresented: $showHistory) {
+                NavigationStack {
+                    ImportHistoryView(model: model)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showHistory = false } }
+                        }
+                }
             }
             .sheet(isPresented: $showFilter) {
                 ImportFilterSheet(model: model)
@@ -177,27 +201,32 @@ struct ImportTabView: View {
                     }
                 }
                 .frame(maxHeight: .infinity)
-            } else if sizeClass == .regular {
+            } else {
+                // One grid instance in both layouts, so its scroll position, selection and zoom
+                // survive a change of width (rotation, multitasking, a foldable opening).
                 GeometryReader { geometry in
+                    let wide = sizeClass == .regular && geometry.size.width >= 700
                     HStack(spacing: 0) {
-                        ImportGridView(model: model) { id in model.focusedID = id }
-                            .frame(width: geometry.size.width * splitFraction)
-                        Rectangle()
-                            .fill(Color.dsSeparator)
-                            .frame(width: 1)
-                            .overlay(Capsule().fill(Color.secondary).frame(width: 4, height: 36))
-                            .contentShape(Rectangle().inset(by: -12))
-                            .gesture(DragGesture().onChanged { value in
-                                let fraction = (geometry.size.width * splitFraction + value.translation.width) / geometry.size.width
-                                splitFraction = min(0.8, max(0.3, fraction))
-                            })
-                            .accessibilityLabel("Resize")
-                        previewPane
-                            .frame(maxWidth: .infinity)
+                        ImportGridView(model: model) { id in
+                            if wide { model.focusedID = id } else { previewID = id }
+                        }
+                        .frame(width: wide ? geometry.size.width * splitFraction : geometry.size.width)
+                        if wide {
+                            Rectangle()
+                                .fill(Color.dsSeparator)
+                                .frame(width: 1)
+                                .overlay(Capsule().fill(Color.secondary).frame(width: 4, height: 36))
+                                .contentShape(Rectangle().inset(by: -12))
+                                .gesture(DragGesture().onChanged { value in
+                                    let fraction = (geometry.size.width * splitFraction + value.translation.width) / geometry.size.width
+                                    splitFraction = min(0.8, max(0.3, fraction))
+                                })
+                                .accessibilityLabel("Resize")
+                            previewPane
+                                .frame(maxWidth: .infinity)
+                        }
                     }
                 }
-            } else {
-                ImportGridView(model: model) { id in previewID = id }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -322,6 +351,7 @@ struct ImportTabView: View {
                     .disabled(model.isImporting)
                 Button { model.relist() } label: { Label("Read again", systemImage: "arrow.clockwise") }
                     .disabled(model.isImporting || model.currentSource == nil)
+                Button { showHistory = true } label: { Label("Import history", systemImage: "clock.arrow.circlepath") }
                 Section("Troubleshooting") {
                     Button { showLog = true } label: { Label("Import log", systemImage: "doc.text") }
                 }

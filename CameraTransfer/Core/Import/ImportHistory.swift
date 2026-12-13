@@ -1,0 +1,161 @@
+import Foundation
+
+/// One finished, stopped or interrupted import, kept so its outcome is visible later (also when it
+/// ended while the app was in the background).
+struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
+    enum Outcome: String, Codable, Sendable {
+        case finished
+        case finishedWithProblems
+        case stopped
+        /// The app ended before the import did (found on the next launch).
+        case interrupted
+    }
+
+    struct Problem: Codable, Equatable, Sendable {
+        var name: String
+        var reason: String
+        var cause: ImportFailureCause?
+        var detail: ImportErrorDetail?
+    }
+
+    var id: String
+    var sourceName: String
+    var startedAt: Date
+    var endedAt: Date
+    var outcome: Outcome
+    /// "Photos library, album “X”" and the like.
+    var destination: String
+    var imported: Int
+    var alreadyImported: Int
+    var notImported: Int
+    var remaining: Int
+    var cause: ImportFailureCause?
+    var problems: [Problem]
+
+    static let maxProblems = 300
+
+    init(id: String, sourceName: String, startedAt: Date, endedAt: Date, outcome: Outcome, destination: String,
+         imported: Int, alreadyImported: Int, notImported: Int, remaining: Int, cause: ImportFailureCause?, problems: [Problem]) {
+        self.id = id
+        self.sourceName = sourceName
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.outcome = outcome
+        self.destination = destination
+        self.imported = imported
+        self.alreadyImported = alreadyImported
+        self.notImported = notImported
+        self.remaining = remaining
+        self.cause = cause
+        self.problems = Array(problems.prefix(ImportHistoryEntry.maxProblems))
+    }
+
+    /// Builds the entry for a run's summary.
+    init(state: ImportSessionState, summary: ImportRunSummary, destination: String, endedAt: Date = Date(),
+         suspendedBySystem: Bool = false) {
+        let cause: ImportFailureCause? = suspendedBySystem ? .suspended : summary.mainCause
+        let outcome: Outcome
+        if summary.cancelled || summary.stopCause != nil || suspendedBySystem {
+            outcome = .stopped
+        } else if summary.notImportedCount > 0 {
+            outcome = .finishedWithProblems
+        } else {
+            outcome = .finished
+        }
+        let problems = (summary.skippedForSpace + summary.failed).map {
+            Problem(name: $0.name, reason: $0.reason, cause: $0.cause, detail: $0.detail)
+        }
+        self.init(id: state.header.sessionID, sourceName: state.header.sourceName, startedAt: state.header.startedAt,
+                  endedAt: endedAt, outcome: outcome, destination: destination,
+                  imported: summary.imported, alreadyImported: summary.skippedAlreadyImported,
+                  notImported: summary.notImportedCount, remaining: state.remaining(includingFailed: false).count,
+                  cause: cause, problems: problems)
+    }
+
+    var isResumable: Bool { remaining > 0 && outcome != .finished }
+
+    var headline: String {
+        switch outcome {
+        case .finished: return "Imported \(imported)"
+        case .finishedWithProblems: return "Imported \(imported), \(notImported) didn't import"
+        case .stopped: return "Stopped after \(imported)"
+        case .interrupted: return "Interrupted"
+        }
+    }
+
+    /// A plain-text report to share (no personal paths: card-relative names only).
+    func reportText() -> String {
+        var lines: [String] = []
+        let formatter = ISO8601DateFormatter()
+        lines.append("Import from \(sourceName)")
+        lines.append("Started \(formatter.string(from: startedAt)), ended \(formatter.string(from: endedAt))")
+        lines.append("Outcome: \(outcome.rawValue)")
+        lines.append("Went to: \(destination)")
+        lines.append("Imported: \(imported); already imported: \(alreadyImported); not imported: \(notImported); still to do: \(remaining)")
+        if let cause {
+            lines.append("Cause: \(cause.summary)")
+            lines.append("Next step: \(cause.nextStep)")
+        }
+        for problem in problems {
+            var line = "- \(problem.name): \(problem.reason)"
+            if let cause = problem.cause { line += " [\(cause.title)]" }
+            if let detail = problem.detail { line += " (\(detail.domain) \(detail.code))" }
+            lines.append(line)
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// The last imports, newest first, stored as JSON next to the import journal.
+final class ImportHistoryStore: @unchecked Sendable {
+    static let shared = ImportHistoryStore(fileURL: ImportPaths.root.appendingPathComponent("import-history.json"))
+    static let limit = 20
+
+    let fileURL: URL
+    private let lock = NSLock()
+
+    init(fileURL: URL) {
+        self.fileURL = fileURL
+    }
+
+    func entries() -> [ImportHistoryEntry] {
+        lock.lock()
+        defer { lock.unlock() }
+        return load()
+    }
+
+    /// Adds or replaces (same id) an entry and keeps the newest `limit`.
+    func record(_ entry: ImportHistoryEntry) {
+        lock.lock()
+        defer { lock.unlock() }
+        var all = load().filter { $0.id != entry.id }
+        all.insert(entry, at: 0)
+        all.sort { $0.endedAt > $1.endedAt }
+        save(Array(all.prefix(ImportHistoryStore.limit)))
+    }
+
+    func contains(_ id: String) -> Bool {
+        entries().contains { $0.id == id }
+    }
+
+    func clear() {
+        lock.lock()
+        defer { lock.unlock() }
+        try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    private func load() -> [ImportHistoryEntry] {
+        guard let data = try? Data(contentsOf: fileURL) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode([ImportHistoryEntry].self, from: data)) ?? []
+    }
+
+    private func save(_ entries: [ImportHistoryEntry]) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(entries) else { return }
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: fileURL, options: .atomic)
+    }
+}

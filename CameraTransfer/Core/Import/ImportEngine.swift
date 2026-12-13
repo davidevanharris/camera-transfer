@@ -105,6 +105,11 @@ struct ImportFailure: Identifiable, Equatable, Sendable {
     var unitID: String
     var name: String
     var reason: String
+    /// Plain-language cause (nil for older records).
+    var cause: ImportFailureCause? = nil
+    /// The underlying system error, when there was one.
+    var detail: ImportErrorDetail? = nil
+    var phase: ImportPhase? = nil
     var id: String { unitID }
 }
 
@@ -114,6 +119,9 @@ struct ImportRunSummary: Equatable, Sendable {
     var skippedForSpace: [ImportFailure] = []
     var failed: [ImportFailure] = []
     var cancelled = false
+    /// Why the run stopped before the end (source gone, storage full, ...); nil when it ran through
+    /// or was stopped by the user.
+    var stopCause: ImportFailureCause?
     var deletedFromSource = 0
     var deleteFailures: [String] = []
     var sharedFiles: [URL] = []
@@ -125,7 +133,24 @@ struct ImportRunSummary: Equatable, Sendable {
         if !failed.isEmpty { parts.append("\(failed.count) failed") }
         if deletedFromSource > 0 { parts.append("\(deletedFromSource) deleted from the card") }
         if !deleteFailures.isEmpty { parts.append("\(deleteFailures.count) could not be deleted") }
-        return parts.joined(separator: ", ") + (cancelled ? " (stopped)" : "") + "."
+        return parts.joined(separator: ", ") + (cancelled || stopCause != nil ? " (stopped)" : "") + "."
+    }
+
+    /// Items that did not go through (failed or skipped for space).
+    var notImportedCount: Int { failed.count + skippedForSpace.count }
+
+    /// The main cause to report: why it stopped, else the most common per-item cause.
+    var mainCause: ImportFailureCause? {
+        if let stopCause { return stopCause }
+        if !skippedForSpace.isEmpty { return skippedForSpace[0].cause ?? .storageFull(needed: nil, free: nil) }
+        let causes = failed.compactMap(\.cause)
+        guard !causes.isEmpty else { return cancelled ? .cancelled : nil }
+        var counts: [String: (Int, ImportFailureCause)] = [:]
+        for cause in causes {
+            let key = cause.title
+            counts[key] = ((counts[key]?.0 ?? 0) + 1, cause)
+        }
+        return counts.values.max { $0.0 < $1.0 }?.1
     }
 }
 
@@ -212,6 +237,9 @@ final class ImportEngine {
             }
         }
 
+        /// Failures in a row that look like the source going away; three mean it is gone.
+        var disconnectsInARow = 0
+
         onProgress(snapshot, state)
         for (index, unit) in todo.enumerated() {
             if isCancelled() {
@@ -239,7 +267,9 @@ final class ImportEngine {
             if case .doesNotFit(let needed, let available) = decision {
                 let reason = "needs \(ImportFormat.bytes(needed)) free, \(ImportFormat.bytes(available)) available"
                 record(unit, .skippedForSpace(reason))
-                summary.skippedForSpace.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason))
+                summary.skippedForSpace.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                             cause: .storageFull(needed: needed, free: available),
+                                                             phase: .checking))
                 log.append("Skipped \(unit.name): \(reason)")
                 snapshot.unitsDone = index + 1
                 snapshot.bytesDone = bytesBefore + unit.totalSize
@@ -249,10 +279,13 @@ final class ImportEngine {
 
             beforeUnit(unit)
             let unitDirectory = staging.appendingPathComponent("\(index)", isDirectory: true)
+            var phase = ImportPhase.copying
+            var currentFile = unit.primary.relativePath
             do {
                 var staged: [URL] = []
                 var copiedBefore: Int64 = 0
                 for item in unit.items {
+                    currentFile = item.relativePath
                     let target = unitDirectory.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
                     let base = bytesBefore + copiedBefore
                     try await source.copyOriginal(item, to: target) { bytes in
@@ -268,6 +301,7 @@ final class ImportEngine {
                 }
                 if isCancelled() { throw CancellationError() }
                 let camera = ImportEngine.camera(for: unit)
+                phase = .keepingCopy
                 if options.alsoKeepCopy, options.destination == .photos, let keepCopyRoot {
                     let folder = FolderImportDestination.folder(root: keepCopyRoot, camera: camera, date: unit.sortDate)
                     for (file, item) in zip(staged, unit.items) {
@@ -278,16 +312,29 @@ final class ImportEngine {
                         }
                     }
                 }
+                phase = .delivering
                 let receipt = try await destination.deliver(unit, stagedFiles: staged, camera: camera)
                 if destination.kind == .photos && receipt.assetIdentifier == nil {
                     throw ImportDeliveryError.noAsset
                 }
                 let now = Date()
-                try ledger.append(unit.items.map {
-                    ImportLedger.Entry(identity: $0.identity, importedAt: now,
-                                       destination: options.destination, assetIdentifier: receipt.assetIdentifier)
-                })
+                phase = .recording
+                do {
+                    try ledger.append(unit.items.map {
+                        ImportLedger.Entry(identity: $0.identity, importedAt: now,
+                                           destination: options.destination, assetIdentifier: receipt.assetIdentifier)
+                    })
+                } catch {
+                    // The item is imported; only the "already imported" record failed. The journal still
+                    // marks it done so a resume never imports it again.
+                    let detail = ImportErrorDetail(error)
+                    summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name,
+                                                        reason: "Imported, but not recorded as imported: \(detail.description)",
+                                                        cause: .duplicateCheckFailed, detail: detail, phase: .recording))
+                    log.append("Imported \(unit.name) but could not record it in the ledger: \(detail.line)")
+                }
                 record(unit, .done(assetIdentifier: receipt.assetIdentifier))
+                disconnectsInARow = 0
                 summary.imported += 1
                 summary.sharedFiles.append(contentsOf: destination.kind == .share ? receipt.files : [])
                 log.append("Imported \(unit.name)\(camera.map { " (\($0.shortName))" } ?? "")")
@@ -299,10 +346,35 @@ final class ImportEngine {
                     afterUnit(unit)
                     break
                 }
-                let reason = CameraError.userMessage(for: error, baseURL: nil)
-                record(unit, .failed(reason))
-                summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason))
-                log.append("Failed \(unit.name): \(reason)")
+                let free = freeSpace()
+                let cause = ImportFailureClassifier.classify(error, phase: phase, file: currentFile,
+                                                             needed: unit.totalSize, free: free)
+                let detail = ImportErrorDetail(error)
+                let reason = detail.description
+                summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                    cause: cause, detail: detail, phase: phase))
+                log.append("Failed \(unit.name) while \(phase.rawValue): \(cause.title). File \(currentFile), "
+                           + "\(ImportFormat.bytes(unit.totalSize)); \(detail.line); free space "
+                           + (free.map(ImportFormat.bytes) ?? "unknown"))
+                if cause == .sourceDisconnected {
+                    // Left to do (not marked failed), so Resume picks it up when the source is back.
+                    disconnectsInARow += 1
+                    if disconnectsInARow >= 3 {
+                        summary.stopCause = .sourceDisconnected
+                        log.append("Stopping: the source seems to be gone")
+                        afterUnit(unit)
+                        break
+                    }
+                } else if cause.stopsImport {
+                    // Storage full, folder access or Photos access lost: the rest would fail the same way.
+                    summary.stopCause = cause
+                    log.append("Stopping: \(cause.title)")
+                    afterUnit(unit)
+                    break
+                } else {
+                    disconnectsInARow = 0
+                    record(unit, .failed(reason))
+                }
             }
             try? fileManager.removeItem(at: unitDirectory)
             afterUnit(unit)

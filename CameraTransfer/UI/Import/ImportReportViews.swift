@@ -1,0 +1,160 @@
+import SwiftUI
+
+/// What happened in one import: imported (and where), not imported, the cause in one sentence,
+/// the next step, Resume, per-file details and a shareable report.
+struct ImportReportView: View {
+    let entry: ImportHistoryEntry
+    /// Nil hides Resume (the session is not the one in the journal any more).
+    var onResume: (() -> Void)?
+
+    var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    Label {
+                        Text(entry.headline).font(.title3.weight(.semibold))
+                    } icon: {
+                        Image(systemName: symbol).foregroundStyle(tone.color)
+                    }
+                    if let cause = entry.cause {
+                        Text(cause.summary).font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Label {
+                            Text(cause.nextStep).font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "lightbulb").foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    if let onResume, entry.isResumable {
+                        Button(action: onResume) {
+                            Label("Resume (\(entry.remaining) to go)", systemImage: "arrow.clockwise")
+                        }
+                        .buttonStyle(.dsPrimary)
+                        Footnote("Items already imported are never imported again.")
+                    }
+                }
+                .padding(.vertical, Spacing.xs)
+            }
+            Section {
+                LabeledContent("Imported", value: "\(entry.imported)")
+                DestinationLine(prefix: "Went to", text: entry.destination)
+                if entry.alreadyImported > 0 {
+                    LabeledContent("Already imported before", value: "\(entry.alreadyImported)")
+                }
+                LabeledContent("Didn't import", value: "\(entry.notImported)")
+                if entry.remaining > 0 {
+                    LabeledContent("Still to do", value: "\(entry.remaining)")
+                }
+                LabeledContent("From", value: entry.sourceName)
+                LabeledContent("When", value: entry.endedAt.formatted(date: .abbreviated, time: .shortened))
+            }
+            if !entry.problems.isEmpty {
+                Section {
+                    NavigationLink {
+                        ImportProblemsList(problems: entry.problems)
+                    } label: {
+                        LabeledContent("Show details", value: "\(entry.problems.count) files")
+                    }
+                }
+            }
+            Section {
+                ShareLink(item: shareText) {
+                    Label("Share report", systemImage: "square.and.arrow.up")
+                }
+            } footer: {
+                Text("The report lists file names on the card, counts, error codes and the recent import log. No photos and no personal folders.")
+            }
+        }
+        .navigationTitle("Import report")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var tone: StatusTone {
+        switch entry.outcome {
+        case .finished: return .success
+        case .finishedWithProblems, .stopped, .interrupted: return .warning
+        }
+    }
+
+    private var symbol: String {
+        switch entry.outcome {
+        case .finished: return "checkmark.circle.fill"
+        case .finishedWithProblems: return "exclamationmark.triangle.fill"
+        case .stopped, .interrupted: return "pause.circle.fill"
+        }
+    }
+
+    @MainActor
+    private var shareText: String {
+        DiagnosticsInfo.header + "\n\n" + entry.reportText()
+            + "\n\nRecent import log:\n" + ImportLog.shared.lines().suffix(150).joined(separator: "\n")
+    }
+}
+
+/// Per-file results of an import.
+struct ImportProblemsList: View {
+    let problems: [ImportHistoryEntry.Problem]
+
+    var body: some View {
+        List(Array(problems.enumerated()), id: \.offset) { _, problem in
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(problem.name).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    Spacer()
+                    if let cause = problem.cause {
+                        Text(cause.title).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Text(problem.reason).font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail = problem.detail {
+                    Text("\(detail.domain) \(detail.code)").font(.caption.monospaced()).foregroundStyle(.tertiary)
+                }
+            }
+            .padding(.vertical, Spacing.xxs)
+            .accessibilityElement(children: .combine)
+        }
+        .navigationTitle("Details")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The last imports, newest first.
+struct ImportHistoryView: View {
+    @Bindable var model: ImporterModel
+
+    var body: some View {
+        List {
+            if model.history.isEmpty {
+                Text("No imports yet.").foregroundStyle(.secondary)
+            }
+            ForEach(model.history) { entry in
+                NavigationLink {
+                    ImportReportView(entry: entry,
+                                     onResume: isCurrentSession(entry) ? { model.resumeFromHistory(entry) } : nil)
+                } label: {
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        HStack {
+                            Text(entry.headline).font(.subheadline.weight(.semibold))
+                            Spacer()
+                            if entry.outcome != .finished {
+                                StatusPill(text: entry.outcome == .interrupted ? "Interrupted" : (entry.cause?.title ?? "Problems"),
+                                           tone: .warning)
+                            }
+                        }
+                        Text("\(entry.sourceName) · \(entry.endedAt.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, Spacing.xxs)
+                }
+            }
+        }
+        .navigationTitle("Import history")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func isCurrentSession(_ entry: ImportHistoryEntry) -> Bool {
+        entry.isResumable && model.pendingResume?.header.sessionID == entry.id
+    }
+}
