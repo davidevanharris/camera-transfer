@@ -282,9 +282,15 @@ final class CullDecisionStore: @unchecked Sendable {
     private func loadLocked() -> [String: CullDecision] {
         if let entries { return entries }
         var loaded: [String: CullDecision] = [:]
-        if let data = try? Data(contentsOf: fileURL),
-           let decoded = try? JSONDecoder().decode([String: CullDecision].self, from: data) {
-            loaded = decoded
+        if let data = try? Data(contentsOf: fileURL) {
+            if let decoded = try? JSONDecoder().decode([String: CullDecision].self, from: data) {
+                loaded = decoded
+            } else {
+                // Unreadable: kept for inspection, never silently replaced by an empty list (finding 20).
+                let aside = fileURL.deletingLastPathComponent()
+                    .appendingPathComponent("decisions.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: fileURL, to: aside)
+            }
         }
         entries = loaded
         return loaded

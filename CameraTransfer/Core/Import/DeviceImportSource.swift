@@ -337,8 +337,8 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             itemByFile[ObjectIdentifier(file)] = item
         }
         guard !files.isEmpty else { return report }
-        let outcome: ([String], [(String, String)]) = await withCheckedContinuation { continuation in
-            let state = DeleteState()
+        let state = DeleteState()
+        let failure: Error? = await withCheckedContinuation { continuation in
             _ = device.requestDeleteFiles(files, deleteFailed: { failures in
                 for (reason, cameraItem) in failures {
                     if let item = itemByFile[ObjectIdentifier(cameraItem)] {
@@ -346,22 +346,23 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                     }
                 }
             }, completion: { _, error in
-                let failedIDs = state.failedIDs
-                var deleted: [String] = []
-                var failed = state.failures
-                for file in files {
-                    guard let item = itemByFile[ObjectIdentifier(file)], !failedIDs.contains(item.id) else { continue }
-                    if let error {
-                        failed.append((item.filename, error.localizedDescription))
-                    } else {
-                        deleted.append(item.id)
-                    }
-                }
-                continuation.resume(returning: (deleted, failed))
+                continuation.resume(returning: error)
             })
         }
-        report.deleted.append(contentsOf: outcome.0)
-        report.failed.append(contentsOf: outcome.1)
+        let failedIDs = state.failedIDs
+        report.failed.append(contentsOf: state.failures)
+        // After an error the camera's own list says what is really gone (finding 19): files that are
+        // no longer listed were deleted; the others are reported as not confirmed.
+        let remaining = Set((device.mediaFiles ?? []).map { ObjectIdentifier($0) })
+        for file in files {
+            guard let item = itemByFile[ObjectIdentifier(file)], !failedIDs.contains(item.id) else { continue }
+            switch DeviceDeleteOutcome.classify(error: failure != nil, stillListed: remaining.contains(ObjectIdentifier(file))) {
+            case .deleted:
+                report.deleted.append(item.id)
+            case .notConfirmed:
+                report.failed.append((item.filename, "Not confirmed: the camera reported a problem (\(failure?.localizedDescription ?? "unknown")). Read the card again to see whether it is still there."))
+            }
+        }
         return report
     }
 

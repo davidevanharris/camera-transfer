@@ -593,6 +593,7 @@ final class ImportEngine {
              mode: ImportPipelineMode = .oneAtATime,
              reserve: Int64 = 0,
              stagedOnly: Bool = false,
+             retryUncertain: Bool = false,
              isCancelled: @escaping () -> Bool,
              stopRequest: @escaping () -> ImportStopRequest? = { nil },
              onProgress: @escaping (ImportProgressSnapshot, ImportSessionState) -> Void,
@@ -615,7 +616,7 @@ final class ImportEngine {
         // Each unit's staging folder is named after its place in the session (stable across runs, so a
         // resumed run never clears another unit's staged files).
         let folderIndex = Dictionary(initial.unitIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        let context = RunContext(sessionID: initial.header.sessionID, box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
+        let context = RunContext(sessionID: initial.header.sessionID, retryUncertain: retryUncertain, box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
                                  folderIndex: folderIndex,
                                  isCancelled: isCancelled, onProgress: onProgress, beforeUnit: beforeUnit, afterUnit: afterUnit)
         try? FileManager.default.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
@@ -731,6 +732,7 @@ final class ImportEngine {
 
     private struct RunContext {
         let sessionID: String
+        let retryUncertain: Bool
         let box: ImportRunBox
         let options: ImportOptions
         let staging: URL
@@ -764,7 +766,14 @@ final class ImportEngine {
         do {
             try journal.record(event, sessionID: context.sessionID)
         } catch {
-            log.append("Could not write the import journal: \(error.localizedDescription)")
+            // Without its record a resume could add the item again: stop here (finding 12).
+            let detail = ImportErrorDetail(error)
+            context.box.sync { box in
+                box.stopAll = true
+                box.stopCard = true
+                if box.summary.stopCause == nil { box.summary.stopCause = .unknown(detail) }
+            }
+            log.append("Could not write the import journal: \(error.localizedDescription); stopping so nothing is added twice")
         }
     }
 
@@ -830,6 +839,18 @@ final class ImportEngine {
         }
 
         let status = box.sync { $0.state.status(of: unit.id) }
+        // An earlier run could not tell whether this went in (the app ended inside the Photos change,
+        // and this app cannot read Photos): Try Again never adds it a second time on its own.
+        if case .failed = status, !context.retryUncertain,
+           box.sync({ $0.state.mayAlreadyBeInDestination.contains(unit.id) }) {
+            let reason = ImportDuplicateGuard.notRetriedReason
+            box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                              cause: .photosBusy, phase: .delivering)) }
+            log.append("\(unit.name): not added again, it may already be in Photos")
+            finishCard(unit, bytesBefore: bytesBefore, context: context)
+            finishProgress(unit, delivered: false, context: context)
+            return nil
+        }
         // Added in a Photos change that may have been committed before the app ended: never add twice.
         if case .delivering(let asset?) = status {
             switch destination.assetExists(asset) {
@@ -1160,6 +1181,8 @@ final class ImportEngine {
             record(unit.id, .staged(staged.record), context: context)
             return
         }
+        // The change threw, so nothing of it was committed: not "may already be in Photos".
+        record(unit.id, .staged(staged.record), context: context)
         record(unit.id, .failed(reason), context: context)
         box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
                                                           cause: cause, detail: detail, phase: phase)) }

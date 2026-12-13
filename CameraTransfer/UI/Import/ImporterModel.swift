@@ -680,25 +680,35 @@ final class ImporterModel {
         run(engine: engine, state: state, units: units, includeFailed: false)
     }
 
-    func retryFailed() {
+    func retryFailed(addUncertain: Bool = false) {
         guard !isImporting, let state = session ?? pendingResume ?? unfinishedSessions.first else { return }
         if let source = currentSource, state.header.sourceID == source.id {
             let engine = makeEngine(source: source, options: state.header.options)
-            run(engine: engine, state: state, units: units(for: state), includeFailed: true)
+            run(engine: engine, state: state, units: units(for: state), includeFailed: true, retryUncertain: addUncertain)
         } else if !state.stagedRecords.isEmpty {
             // Failed items whose copies are still here can be retried without the card.
-            continueStaged(state, includeFailed: true)
+            continueStaged(state, includeFailed: true, retryUncertain: addUncertain)
         }
+    }
+
+    /// Failed items that may already be in Photos (Try Again leaves them alone; finding 12).
+    var uncertainFailedCount: Int {
+        guard let session else { return 0 }
+        return session.mayAlreadyBeInDestination.filter { id in
+            if case .failed = session.status(of: id) { return true }
+            return false
+        }.count
     }
 
     /// Adds the files already copied off the card to Photos (no card needed): after a relaunch, a
     /// pause by iOS, or when the card was removed once everything was copied.
-    func continueStaged(_ state: ImportSessionState, includeFailed: Bool = false) {
+    func continueStaged(_ state: ImportSessionState, includeFailed: Bool = false, retryUncertain: Bool = false) {
         guard !isImporting else { return }
         let source = StagedOnlyImportSource(id: state.header.sourceID, displayName: state.header.sourceName)
         let engine = makeEngine(source: source, options: state.header.options)
         ImportLog.shared.append("Adding \(state.stagedPendingIDs.count) copied items from \(state.header.sourceName) without the card")
-        run(engine: engine, state: state, units: units(for: state), includeFailed: includeFailed, stagedOnly: true)
+        run(engine: engine, state: state, units: units(for: state), includeFailed: includeFailed, stagedOnly: true,
+            retryUncertain: retryUncertain)
     }
 
     /// The session's units: from the current listing, and from the staged records for units whose
@@ -713,7 +723,7 @@ final class ImporterModel {
     }
 
     private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool,
-                     stagedOnly: Bool = false) {
+                     stagedOnly: Bool = false, retryUncertain: Bool = false) {
         importRunning = true
         phase = .importing
         session = state
@@ -764,7 +774,7 @@ final class ImporterModel {
         runTask = Task { [weak self] in
             let (summary, finalState) = await engine.run(
                 state: state, units: units, includeFailed: includeFailed,
-                mode: plan.mode, reserve: plan.reserve, stagedOnly: stagedOnly,
+                mode: plan.mode, reserve: plan.reserve, stagedOnly: stagedOnly, retryUncertain: retryUncertain,
                 isCancelled: { flag.isSet },
                 stopRequest: { flag.stopRequest },
                 onProgress: { snapshot, _ in

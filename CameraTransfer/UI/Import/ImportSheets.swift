@@ -347,6 +347,11 @@ struct ImportStatusPanel: View {
                     .font(.footnote)
                     Button("Try Again") { model.retryFailed() }
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    if model.uncertainFailedCount > 0 {
+                        Footnote("\(model.uncertainFailedCount) may already be in Photos (the app ended while adding them). Try Again leaves them alone; check Photos first.")
+                        Button("Add \(model.uncertainFailedCount) Anyway") { model.retryFailed(addUncertain: true) }
+                            .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    }
                     if let kept = model.session?.stagedFailedIDs.count, kept > 0 {
                         Footnote("\(kept) of them are kept in this app (not in Photos). Keep the card until they are in Photos or saved to Files.")
                         Button("Save \(kept) to Files") { model.keepFailedInAppFolder() }

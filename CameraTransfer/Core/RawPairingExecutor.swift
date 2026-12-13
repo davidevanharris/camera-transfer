@@ -453,6 +453,22 @@ final class RawPairingExecutor {
         }
     }
 
+    /// Adds each new item to the user albums its old item is in (albums the app may change; shared
+    /// albums cannot be changed by apps).
+    nonisolated static func copyAlbumMembership(_ pairs: [(String, String)]) async throws {
+        try await PHPhotoLibrary.shared().performChanges {
+            for (old, new) in pairs {
+                guard let oldAsset = PHAsset.fetchAssets(withLocalIdentifiers: [old], options: nil).firstObject,
+                      let newAsset = PHAsset.fetchAssets(withLocalIdentifiers: [new], options: nil).firstObject else { continue }
+                let albums = PHAssetCollection.fetchAssetCollectionsContaining(oldAsset, with: .album, options: nil)
+                albums.enumerateObjects { album, _, _ in
+                    guard album.canPerform(.addContent), let request = PHAssetCollectionChangeRequest(for: album) else { return }
+                    request.addAssets([newAsset] as NSArray)
+                }
+            }
+        }
+    }
+
     /// One delete request for all `identifiers` (iOS shows one confirmation).
     nonisolated static func deleteAssets(_ identifiers: [String]) async throws {
         try await PHPhotoLibrary.shared().performChanges {
@@ -477,9 +493,11 @@ final class RawPairingExecutor {
             existingReplacements.insert(replacements.object(at: index).localIdentifier)
         }
         var owner: [String: String] = [:]  // asset id to delete -> link id
+        var replacementFor: [String: String] = [:]  // replaced JPEG -> the RAW+JPEG item that replaces it
         for link in links where link.state == .paired && existingReplacements.contains(link.localIdentifier) {
             for old in link.replacedIdentifiers {
                 owner[old] = link.id
+                replacementFor[old] = link.localIdentifier
             }
         }
         // Unwanted RAW+JPEG copies (the field JPEG was kept): created by the app, safe to remove.
@@ -493,16 +511,43 @@ final class RawPairingExecutor {
         }
 
         let oldAssets = PHAsset.fetchAssets(withLocalIdentifiers: Array(owner.keys), options: nil)
+        var favoriteReplacements: Set<String> = []
+        for index in 0..<replacements.count where replacements.object(at: index).isFavorite {
+            favoriteReplacements.insert(replacements.object(at: index).localIdentifier)
+        }
         var present: Set<String> = []
+        var changedSince: Set<String> = []
         for index in 0..<oldAssets.count {
-            present.insert(oldAssets.object(at: index).localIdentifier)
+            let asset = oldAssets.object(at: index)
+            // Re-checked now, also for JPEGs replaced in an earlier run (finding 15): one edited or
+            // favourited since is never deleted; it stays beside its RAW+JPEG item.
+            if let replacement = replacementFor[asset.localIdentifier],
+               !RawReplacedCheck.mayDelete(edited: asset.hasAdjustments, favorite: asset.isFavorite,
+                                           replacementFavorite: favoriteReplacements.contains(replacement)) {
+                changedSince.insert(asset.localIdentifier)
+                continue
+            }
+            present.insert(asset.localIdentifier)
+        }
+        for old in changedSince {
+            if let linkID = owner[old] { forget(old, in: linkID) }
         }
         // Already gone (deleted by the user): just forget them.
         for (old, linkID) in owner where !present.contains(old) {
             forget(old, in: linkID)
         }
         linkStore.flush()
-        guard oldAssets.count > 0 else { return .deleted(count: 0) }
+        guard !present.isEmpty else { return .deleted(count: 0) }
+
+        // The RAW+JPEG item joins every album the old JPEG is in before it goes (finding 15).
+        let albumPairs = present.compactMap { old in replacementFor[old].map { (old, $0) } }
+        if !albumPairs.isEmpty {
+            do {
+                try await RawPairingExecutor.copyAlbumMembership(albumPairs)
+            } catch {
+                return .notDeleted(count: present.count, reason: "Their albums could not be copied to the RAW+JPEG items, so nothing was deleted: \(error.localizedDescription)")
+            }
+        }
 
         do {
             try await RawPairingExecutor.deleteAssets(Array(present))

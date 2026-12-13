@@ -445,6 +445,8 @@ struct ImportTabView: View {
                                 .disabled(model.isImporting)
                         }
                         Button { showRename = true } label: { Label("Rename Card\u{2026}", systemImage: "pencil") }
+                            // Renaming remounts the card: never while it is being read (finding 18).
+                            .disabled(!model.canUseCardTools)
                     }
                 }
                 Section {

@@ -359,6 +359,9 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     /// What the card listing said about each file of a done unit when it was copied (size, dates,
     /// checksum), by file id. Delete-from-card compares the card's current file with it (finding 4).
     var doneFileRecords: [String: StagedFileRecord] = [:]
+    /// Units handed to Photos in a change that may have been committed (the app ended inside it) and
+    /// never confirmed either way. Try Again does not add them again (finding 12).
+    var mayAlreadyBeInDestination: Set<String> = []
 
     var unitIDs: [String] { header.units.map { $0.joined(separator: "+") } }
 
@@ -374,7 +377,12 @@ struct ImportSessionState: Codable, Equatable, Sendable {
             }
             stagedRecords[event.unitID] = nil
         case .alreadyImported: stagedRecords[event.unitID] = nil
-        case .pending, .skippedForSpace, .failed, .delivering: break
+        case .pending, .skippedForSpace, .failed: break
+        case .delivering: mayAlreadyBeInDestination.insert(event.unitID)
+        }
+        switch event.status {
+        case .staged, .done, .alreadyImported, .pending: mayAlreadyBeInDestination.remove(event.unitID)
+        case .delivering, .failed, .skippedForSpace: break
         }
         statuses[event.unitID] = event.status
     }

@@ -228,3 +228,22 @@ enum CardVolumeIdentity {
         return identity.kind.rawValue + ":" + identity.key
     }
 }
+
+// MARK: - Device delete outcome (finding 19)
+
+/// What one file's deletion came to, from the camera's answer and its file list afterwards.
+enum DeviceDeleteOutcome: Equatable {
+    case deleted
+    case notConfirmed
+
+    static func classify(error: Bool, stillListed: Bool) -> DeviceDeleteOutcome {
+        if !error { return .deleted }
+        return stillListed ? .notConfirmed : .deleted
+    }
+}
+
+// MARK: - Duplicates (finding 12)
+
+enum ImportDuplicateGuard {
+    static let notRetriedReason = "Not added again: it may already be in Photos (the app ended while adding it, and this app can\u{2019}t read Photos to check). Look in Photos; if it is missing, use Add Anyway."
+}

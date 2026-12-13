@@ -248,7 +248,13 @@ final class PhotoLinkStore: @unchecked Sendable {
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            links = ((try? container.decodeIfPresent(LossyList.self, forKey: .links)) ?? nil)?.links ?? []
+            // A `links` value that cannot be read makes the whole file unreadable (it is moved aside,
+            // never overwritten with an empty list; finding 20).
+            if container.contains(.links) {
+                links = try container.decode(LossyList.self, forKey: .links).links
+            } else {
+                links = []
+            }
         }
     }
 
