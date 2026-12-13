@@ -31,6 +31,10 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     var remaining: Int
     var cause: ImportFailureCause?
     var problems: [Problem]
+    /// Why it stopped, in words (nil when it ran through; absent in older records).
+    var stopReason: ImportStopReason?
+    /// Where the time went (absent in older records).
+    var timings: ImportTimings?
 
     static let maxProblems = 300
 
@@ -55,7 +59,7 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
          suspendedBySystem: Bool = false) {
         let cause: ImportFailureCause? = suspendedBySystem ? .suspended : summary.mainCause
         let outcome: Outcome
-        if summary.cancelled || summary.stopCause != nil || suspendedBySystem {
+        if summary.cancelled || summary.stopCause != nil || suspendedBySystem || summary.stopReason != nil {
             outcome = .stopped
         } else if summary.notImportedCount > 0 {
             outcome = .finishedWithProblems
@@ -70,6 +74,8 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
                   imported: summary.imported, alreadyImported: summary.skippedAlreadyImported,
                   notImported: summary.notImportedCount, remaining: state.remaining(includingFailed: false).count,
                   cause: cause, problems: problems)
+        stopReason = suspendedBySystem ? .systemPaused : summary.stopReason
+        timings = summary.timings.isEmpty ? nil : summary.timings
     }
 
     var isResumable: Bool { remaining > 0 && outcome != .finished }
@@ -78,7 +84,7 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         switch outcome {
         case .finished: return "Imported \(imported)"
         case .finishedWithProblems: return "Imported \(imported), \(notImported) didn't import"
-        case .stopped: return "Stopped after \(imported)"
+        case .stopped: return stopReason == .systemPaused ? "Paused after \(imported)" : "Stopped after \(imported)"
         case .interrupted: return "Interrupted"
         }
     }
@@ -92,6 +98,11 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         lines.append("Outcome: \(outcome.rawValue)")
         lines.append("Went to: \(destination)")
         lines.append("Imported: \(imported); already imported: \(alreadyImported); not imported: \(notImported); still to do: \(remaining)")
+        if let stopReason { lines.append(stopReason.sentence) }
+        if let timings {
+            if !timings.line.isEmpty { lines.append("Speed: \(timings.line)") }
+            lines.append(timings.logLine)
+        }
         if let cause {
             lines.append("Cause: \(cause.summary)")
             lines.append("Next step: \(cause.nextStep)")

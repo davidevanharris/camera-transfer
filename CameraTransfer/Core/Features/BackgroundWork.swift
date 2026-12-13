@@ -374,7 +374,10 @@ final class BackgroundWork {
     /// `scheduler` nil = no continued task (before iOS 26, or in tests that only check the machine).
     init(kind: BackgroundWorkKind,
          scheduler: ContinuedTaskScheduling?,
-         isAppActive: @escaping @MainActor () -> Bool = { UIApplication.shared.applicationState == .active },
+         // Only "in the background" pauses work: a pulled-down Control Center, a system alert or the
+         // app switcher make the app inactive while it is still on screen, and pausing then stopped
+         // imports with no visible reason.
+         isAppActive: @escaping @MainActor () -> Bool = { UIApplication.shared.applicationState != .background },
          now: @escaping () -> Date = { Date() },
          heartbeatInterval: TimeInterval = 5,
          bundleID: String = Bundle.main.bundleIdentifier ?? "app") {

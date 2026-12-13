@@ -285,6 +285,14 @@ enum ImportSpace {
         return (needed + (units.isEmpty ? 0 : margin), available)
     }
 
+    /// The device's total capacity (for the 10 % staging reserve).
+    static func totalCapacity() -> Int64? {
+        let home = URL(fileURLWithPath: NSHomeDirectory())
+        guard let values = try? home.resourceValues(forKeys: [.volumeTotalCapacityKey]),
+              let capacity = values.volumeTotalCapacity else { return nil }
+        return Int64(capacity)
+    }
+
     static func availableBytes() -> Int64? {
         let home = URL(fileURLWithPath: NSHomeDirectory())
         guard let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),

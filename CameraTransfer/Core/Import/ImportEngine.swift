@@ -1,4 +1,6 @@
 import Foundation
+import Photos
+import CryptoKit
 
 /// What a destination returns for a delivered unit. Delivery counts as verified only with a receipt.
 struct ImportReceipt: Equatable, Sendable {
@@ -8,12 +10,43 @@ struct ImportReceipt: Equatable, Sendable {
     var files: [URL] = []
 }
 
+/// One unit handed to a destination with its staged files.
+struct ImportDeliveryRequest {
+    var unit: ImportUnit
+    var stagedFiles: [URL]
+    var camera: CameraModel?
+}
+
 /// Where imported files go. Implementations take staged files (complete, size-verified copies).
 protocol ImportDestination: AnyObject {
     var kind: ImportDestinationKind { get }
     func deliver(_ unit: ImportUnit, stagedFiles: [URL], camera: CameraModel?) async throws -> ImportReceipt
     /// Whether the destination consumes the staged files (moves them), so the engine must not delete them.
     var keepsStagedFiles: Bool { get }
+    /// Whether `deliverBatch` creates several units in one atomic change (Photos).
+    var supportsBatch: Bool { get }
+    /// Adds every unit in one atomic change: either all of them are created or none (it throws).
+    /// `willCommit` gets each unit's new identifier (unit id -> asset id) before the change is
+    /// committed, so a crash in between can be checked on resume. Returns a receipt per unit id.
+    func deliverBatch(_ batch: [ImportDeliveryRequest],
+                      willCommit: @escaping ([String: String]) -> Void) async throws -> [String: ImportReceipt]
+    /// Whether an item with this identifier exists (nil: this app cannot tell, e.g. add-only access).
+    func assetExists(_ identifier: String) -> Bool?
+}
+
+extension ImportDestination {
+    var supportsBatch: Bool { false }
+
+    func deliverBatch(_ batch: [ImportDeliveryRequest],
+                      willCommit: @escaping ([String: String]) -> Void) async throws -> [String: ImportReceipt] {
+        var receipts: [String: ImportReceipt] = [:]
+        for request in batch {
+            receipts[request.unit.id] = try await deliver(request.unit, stagedFiles: request.stagedFiles, camera: request.camera)
+        }
+        return receipts
+    }
+
+    func assetExists(_ identifier: String) -> Bool? { nil }
 }
 
 enum ImportDeliveryError: LocalizedError {
@@ -25,21 +58,59 @@ enum ImportDeliveryError: LocalizedError {
     }
 }
 
-/// Photos library (add-only by default; into the chosen album with Full library access).
+/// Photos library (add-only by default; into the chosen album with Full library access). The access
+/// check and the album are resolved once per destination (they were looked up for every item), and
+/// several items go into one Photos change block.
 final class PhotosImportDestination: ImportDestination {
     let kind = ImportDestinationKind.photos
     let keepsStagedFiles = false
+    let supportsBatch = true
+    private var accessChecked = false
+    private var albumResolved = false
+    private var album: PHAssetCollection?
+
+    private func prepare() async throws -> PHAssetCollection? {
+        if !accessChecked {
+            if !PhotoAccess.canReadOwnAssets {
+                guard await PhotoExporter.requestAddOnlyAccess() else { throw PhotoExportError.accessDenied }
+            }
+            accessChecked = true
+        }
+        if !albumResolved {
+            album = try? await PhotoAlbums.resolveTarget()
+            albumResolved = true
+        }
+        return album
+    }
 
     func deliver(_ unit: ImportUnit, stagedFiles: [URL], camera: CameraModel?) async throws -> ImportReceipt {
-        let primary = stagedFiles[0]
-        let raw = stagedFiles.count > 1 ? stagedFiles[1] : nil
-        let identifier = try await PhotoExporter.addItem(primary: primary,
-                                                         alternateRAW: raw,
-                                                         isVideo: unit.isVideo,
-                                                         camera: camera,
-                                                         captureDate: unit.primary.captureDate)
-        guard let identifier else { throw ImportDeliveryError.noAsset }
-        return ImportReceipt(assetIdentifier: identifier, files: [])
+        let receipts = try await deliverBatch([ImportDeliveryRequest(unit: unit, stagedFiles: stagedFiles, camera: camera)],
+                                              willCommit: { _ in })
+        guard let receipt = receipts[unit.id] else { throw ImportDeliveryError.noAsset }
+        return receipt
+    }
+
+    func deliverBatch(_ batch: [ImportDeliveryRequest],
+                      willCommit: @escaping ([String: String]) -> Void) async throws -> [String: ImportReceipt] {
+        let album = try await prepare()
+        let entries = batch.map { request in
+            PhotoExporter.BatchEntry(id: request.unit.id,
+                                     primary: request.stagedFiles[0],
+                                     alternateRAW: request.stagedFiles.count > 1 ? request.stagedFiles[1] : nil,
+                                     isVideo: request.unit.isVideo,
+                                     camera: request.camera,
+                                     captureDate: request.unit.primary.captureDate)
+        }
+        let identifiers = try await PhotoExporter.addBatch(entries, album: album, willCommit: willCommit)
+        var receipts: [String: ImportReceipt] = [:]
+        for (unitID, identifier) in identifiers {
+            receipts[unitID] = ImportReceipt(assetIdentifier: identifier, files: [])
+        }
+        return receipts
+    }
+
+    func assetExists(_ identifier: String) -> Bool? {
+        PhotoExporter.assetExists(identifier)
     }
 }
 
@@ -122,18 +193,34 @@ struct ImportRunSummary: Equatable, Sendable {
     /// Why the run stopped before the end (source gone, storage full, ...); nil when it ran through
     /// or was stopped by the user.
     var stopCause: ImportFailureCause?
+    /// Why it stopped, in the words the summary shows (never a silent "stopped").
+    var stopReason: ImportStopReason?
     var deletedFromSource = 0
     var deleteFailures: [String] = []
     var sharedFiles: [URL] = []
+    /// Where the time went.
+    var timings = ImportTimings()
+    var mode: ImportPipelineMode = .oneAtATime
+    /// Every file of the run was read off the card (it can be removed; adding to Photos may go on).
+    var cardFinished = false
+    /// Units left on the card because this run only added files already copied (no card connected).
+    var leftOnCard = 0
 
     var line: String {
         var parts = ["\(imported) imported"]
         if skippedAlreadyImported > 0 { parts.append("\(skippedAlreadyImported) already imported") }
         if !skippedForSpace.isEmpty { parts.append("\(skippedForSpace.count) skipped (not enough space)") }
         if !failed.isEmpty { parts.append("\(failed.count) failed") }
+        if leftOnCard > 0 { parts.append("\(leftOnCard) still on the card") }
         if deletedFromSource > 0 { parts.append("\(deletedFromSource) deleted from the card") }
         if !deleteFailures.isEmpty { parts.append("\(deleteFailures.count) could not be deleted") }
-        return parts.joined(separator: ", ") + (cancelled || stopCause != nil ? " (stopped)" : "") + "."
+        var text = parts.joined(separator: ", ") + "."
+        if let stopReason {
+            text += " " + stopReason.sentence
+        } else if cancelled || stopCause != nil {
+            text += " " + ImportStopReason.interrupted.sentence
+        }
+        return text
     }
 
     /// Items that did not go through (failed or skipped for space).
@@ -155,16 +242,254 @@ struct ImportRunSummary: Equatable, Sendable {
 }
 
 struct ImportProgressSnapshot: Equatable, Sendable {
+    /// Units finished (in Photos, already imported, skipped or failed).
     var unitsDone = 0
     var unitsTotal = 0
+    /// Bytes of finished units (the overall progress).
     var bytesDone: Int64 = 0
     var bytesTotal: Int64 = 0
     var currentName = ""
+    /// Reading the card: units and bytes handled so far (copied, skipped or failed).
+    var cardUnitsDone = 0
+    var cardBytesDone: Int64 = 0
+    var cardFinished = false
+    /// Units added to Photos (the destination) in this run, and their bytes.
+    var deliveredUnits = 0
+    var deliveredBytes: Int64 = 0
+    var mode: ImportPipelineMode = .oneAtATime
 }
 
-/// Runs an import item by item: checks space, copies (cancellable, size-verified), delivers,
-/// records in the ledger and the session journal after every unit, then moves on. A failure is
-/// recorded and the next unit continues. Finished units are never imported again on resume.
+enum ImportVerificationError: LocalizedError {
+    case checksumMismatch(String)
+    var errorDescription: String? {
+        switch self {
+        case .checksumMismatch(let name):
+            return "\(name) read differently twice from the card, so the copy was not trusted."
+        }
+    }
+}
+
+/// Streaming SHA-256 of a local file.
+enum ImportChecksum {
+    static func sha256(of url: URL, chunkSize: Int = 8 * 1024 * 1024) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while true {
+            let chunk = try autoreleasepool { try handle.read(upToCount: chunkSize) }
+            guard let chunk, !chunk.isEmpty else { break }
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// A unit whose files are complete in the staging folder.
+struct StagedImportUnit {
+    var unit: ImportUnit
+    var files: [URL]
+    var record: StagedUnitRecord
+    var directory: URL
+}
+
+/// Hands staged units from card reading to the Photos stage. One producer, one consumer. The lock
+/// is only taken in synchronous helpers (never across a suspension point).
+final class StagedUnitQueue: @unchecked Sendable {
+    private let lock = NSLock()
+    private var buffer: [StagedImportUnit] = []
+    private var finished = false
+    private var takeWaiter: CheckedContinuation<Void, Never>?
+    private var drainWaiter: CheckedContinuation<Void, Never>?
+
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
+    var count: Int { locked { buffer.count } }
+
+    func push(_ unit: StagedImportUnit) {
+        let waiter: CheckedContinuation<Void, Never>? = locked {
+            buffer.append(unit)
+            let waiter = takeWaiter
+            takeWaiter = nil
+            return waiter
+        }
+        waiter?.resume()
+    }
+
+    /// No more units will come.
+    func finish() {
+        let waiters: [CheckedContinuation<Void, Never>] = locked {
+            finished = true
+            let result = [takeWaiter, drainWaiter].compactMap { $0 }
+            takeWaiter = nil
+            drainWaiter = nil
+            return result
+        }
+        for waiter in waiters { waiter.resume() }
+    }
+
+    private enum TakeResult {
+        case units([StagedImportUnit])
+        case done
+        case wait
+    }
+
+    private func tryTake(maxUnits: Int, maxBytes: Int64) -> (TakeResult, CheckedContinuation<Void, Never>?) {
+        locked {
+            if !buffer.isEmpty {
+                var taken: [StagedImportUnit] = []
+                var bytes: Int64 = 0
+                while let next = buffer.first, taken.count < maxUnits,
+                      taken.isEmpty || bytes + next.unit.totalSize <= maxBytes {
+                    taken.append(buffer.removeFirst())
+                    bytes += next.unit.totalSize
+                }
+                let drain = drainWaiter
+                drainWaiter = nil
+                return (.units(taken), drain)
+            }
+            return (finished ? .done : .wait, nil)
+        }
+    }
+
+    /// Registers the consumer's wait; false when something arrived (or it finished) meanwhile.
+    private func registerTake(_ continuation: CheckedContinuation<Void, Never>) -> Bool {
+        locked {
+            if !buffer.isEmpty || finished { return false }
+            takeWaiter = continuation
+            return true
+        }
+    }
+
+    /// Waits for at least one unit, then takes as many as are ready up to the limits (at least one).
+    /// Empty when finished and drained.
+    func take(maxUnits: Int, maxBytes: Int64) async -> [StagedImportUnit] {
+        while true {
+            let (result, drain) = tryTake(maxUnits: maxUnits, maxBytes: maxBytes)
+            drain?.resume()
+            switch result {
+            case .units(let units): return units
+            case .done: return []
+            case .wait:
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    if !registerTake(continuation) { continuation.resume() }
+                }
+            }
+        }
+    }
+
+    private func registerDrain(_ continuation: CheckedContinuation<Void, Never>) -> (Bool, CheckedContinuation<Void, Never>?) {
+        locked {
+            if finished || buffer.isEmpty { return (false, nil) }
+            let previous = drainWaiter
+            drainWaiter = continuation
+            return (true, previous)
+        }
+    }
+
+    private func takeDrainWaiter() -> CheckedContinuation<Void, Never>? {
+        locked {
+            let drain = drainWaiter
+            drainWaiter = nil
+            return drain
+        }
+    }
+
+    /// Waits until the consumer takes something (or the queue finishes), or `timeout` passes.
+    func waitForDrain(timeout: TimeInterval) async {
+        let timer = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+            self?.takeDrainWaiter()?.resume()
+        }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let (registered, previous) = registerDrain(continuation)
+            previous?.resume()
+            if !registered { continuation.resume() }
+        }
+        timer.cancel()
+    }
+}
+
+/// Free space, measured at most every few seconds (the system call can be slow) and estimated in
+/// between from the bytes staged and released.
+final class ImportSpaceGauge: @unchecked Sendable {
+    private let lock = NSLock()
+    private let measure: () -> Int64?
+    private let interval: TimeInterval
+    private var lastValue: Int64?
+    private var lastTime: Date?
+    private var delta: Int64 = 0
+
+    init(measure: @escaping () -> Int64?, interval: TimeInterval = 5) {
+        self.measure = measure
+        self.interval = interval
+    }
+
+    var available: Int64? {
+        lock.lock()
+        defer { lock.unlock() }
+        let now = Date()
+        if lastTime == nil || now.timeIntervalSince(lastTime ?? now) >= interval {
+            lastValue = measure()
+            lastTime = now
+            delta = 0
+        }
+        return lastValue.map { $0 - delta }
+    }
+
+    func used(_ bytes: Int64) {
+        lock.lock()
+        delta += bytes
+        lock.unlock()
+    }
+
+    func released(_ bytes: Int64) {
+        lock.lock()
+        delta -= bytes
+        lock.unlock()
+    }
+}
+
+/// The run's mutable state, shared by the card stage and the Photos stage (lock-protected).
+private final class ImportRunBox: @unchecked Sendable {
+    let lock = NSLock()
+    var state: ImportSessionState
+    var summary = ImportRunSummary()
+    var snapshot = ImportProgressSnapshot()
+    var disconnectsInARow = 0
+    /// Set when a stage decided the whole run must stop (the other stage stops too).
+    var stopAll = false
+    /// Set when card reading must stop (the Photos stage may still finish what is staged).
+    var stopCard = false
+    var lastProgress = Date.distantPast
+
+    init(state: ImportSessionState) {
+        self.state = state
+    }
+
+    func sync<T>(_ body: (ImportRunBox) -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(self)
+    }
+}
+
+/// Runs an import. Two methods share the same steps:
+///
+/// - `.oneAtATime`: each unit is copied off the card into staging, verified, added to Photos,
+///   recorded, and its staged copy deleted before the next one (least space).
+/// - `.pipelined` (default for cards): stage A reads the card continuously into the app's staging
+///   folder; stage B adds staged units to Photos alongside, several per Photos change block (one
+///   block at a time). Card reading only waits for Photos when free space would fall below the
+///   reserve. Staged files and the journal survive the app being closed, so stage B can finish
+///   later without the card; nothing is removed from staging before Photos confirmed the asset.
+///
+/// A failure is recorded and the next unit continues. Finished units are never imported again on
+/// resume: the ledger, the journal and (for a change that may have been committed when the app
+/// ended) an existence check of the Photos asset guard against it.
 final class ImportEngine {
     let source: ImportSource
     let destination: ImportDestination
@@ -175,6 +500,11 @@ final class ImportEngine {
     let freeSpace: () -> Int64?
     /// Where "also keep a copy" puts files (nil: not wanted).
     let keepCopyRoot: URL?
+    /// Photos change blocks hold at most this many units and about this many bytes.
+    var batchUnits = 20
+    var batchBytes: Int64 = 500_000_000
+    /// How often progress is handed out (the UI updates on the main actor for each call).
+    var progressInterval: TimeInterval = 0.2
 
     init(source: ImportSource, destination: ImportDestination, journal: ImportJournal = .shared,
          ledger: ImportLedger = .shared, log: ImportLog = .shared, stagingRoot: URL = ImportPaths.staging,
@@ -193,7 +523,7 @@ final class ImportEngine {
         unit.items.lazy.compactMap { CameraModel.fromEXIF(make: nil, model: $0.cameraModelName) }.first
     }
 
-    /// Starts a new session (journal header) for `units`.
+    /// Starts a new session (journal header) for `units`. Staged files of older sessions are removed.
     func begin(units: [ImportUnit], options: ImportOptions) throws -> ImportSessionState {
         let header = ImportSessionState.Header(sessionID: UUID().uuidString,
                                                sourceID: source.id,
@@ -203,189 +533,588 @@ final class ImportEngine {
                                                unitNames: units.map(\.name),
                                                startedAt: Date())
         try journal.begin(header)
+        removeStaging(except: header.sessionID)
         log.append("Import started from \(source.displayName): \(units.count) items to \(options.destination.label)")
         return ImportSessionState(header: header)
     }
 
+    /// The staging folder of a session.
+    func stagingDirectory(for sessionID: String) -> URL {
+        stagingRoot.appendingPathComponent(sessionID, isDirectory: true)
+    }
+
+    /// Removes staged files of every session but `sessionID` (nil: all of them).
+    func removeStaging(except sessionID: String?) {
+        let fileManager = FileManager.default
+        let entries = (try? fileManager.contentsOfDirectory(at: stagingRoot, includingPropertiesForKeys: nil)) ?? []
+        for entry in entries where entry.lastPathComponent != sessionID {
+            try? fileManager.removeItem(at: entry)
+        }
+        if stagingRoot != ImportPaths.legacyStaging {
+            try? fileManager.removeItem(at: ImportPaths.legacyStaging)
+        }
+    }
+
     /// Runs (or resumes) `state`. `units` must contain the session's units (looked up by id).
+    ///
+    /// - Parameters:
+    ///   - mode: `.pipelined` reads the card and adds to Photos side by side.
+    ///   - reserve: free space card reading leaves untouched while Photos catches up (pipeline).
+    ///   - stagedOnly: only add units already staged (the card is not connected); the rest stay to do.
+    ///   - stopRequest: who asked to stop, when `isCancelled` turns true (for the stop reason).
+    ///   - onCardFinished: every unit of the run is off the card (called once, from any thread).
     func run(state initial: ImportSessionState,
              units: [ImportUnit],
              includeFailed: Bool = false,
+             mode: ImportPipelineMode = .oneAtATime,
+             reserve: Int64 = 0,
+             stagedOnly: Bool = false,
              isCancelled: @escaping () -> Bool,
+             stopRequest: @escaping () -> ImportStopRequest? = { nil },
              onProgress: @escaping (ImportProgressSnapshot, ImportSessionState) -> Void,
              beforeUnit: @escaping (ImportUnit) -> Void = { _ in },
-             afterUnit: @escaping (ImportUnit) -> Void = { _ in }) async -> (ImportRunSummary, ImportSessionState) {
-        var state = initial
-        var summary = ImportRunSummary()
-        let options = state.header.options
+             afterUnit: @escaping (ImportUnit) -> Void = { _ in },
+             onCardFinished: @escaping () -> Void = {}) async -> (ImportRunSummary, ImportSessionState) {
+        let started = Date()
+        let box = ImportRunBox(state: initial)
+        let options = initial.header.options
         let unitByID = Dictionary(units.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let todo = state.remaining(includingFailed: includeFailed).compactMap { unitByID[$0] }
-        var snapshot = ImportProgressSnapshot(unitsDone: 0, unitsTotal: todo.count,
-                                              bytesDone: 0, bytesTotal: ImportPlanner.totalSize(todo))
-        let ledgerIndex = LedgerProvider(identities: ledger.identities())
-        let fileManager = FileManager.default
-        let staging = stagingRoot.appendingPathComponent(state.header.sessionID, isDirectory: true)
-        defer { try? fileManager.removeItem(at: staging) }
+        let todo = initial.remaining(includingFailed: includeFailed).compactMap { unitByID[$0] }
+        box.summary.mode = mode
+        box.snapshot = ImportProgressSnapshot(unitsDone: 0, unitsTotal: todo.count,
+                                              bytesDone: 0, bytesTotal: ImportPlanner.totalSize(todo), mode: mode)
+        let ledgerStart = Date()
+        let ledgerIndex = ledger.provider()
+        box.summary.timings.duplicateCheckSeconds += Date().timeIntervalSince(ledgerStart)
+        let staging = stagingDirectory(for: initial.header.sessionID)
+        let gauge = ImportSpaceGauge(measure: freeSpace)
+        // Each unit's staging folder is named after its place in the session (stable across runs, so a
+        // resumed run never clears another unit's staged files).
+        let folderIndex = Dictionary(initial.unitIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let context = RunContext(box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
+                                 folderIndex: folderIndex,
+                                 isCancelled: isCancelled, onProgress: onProgress, beforeUnit: beforeUnit, afterUnit: afterUnit)
+        try? FileManager.default.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
+        var backupValues = URLResourceValues()
+        backupValues.isExcludedFromBackup = true
+        var stagingFolder = stagingRoot
+        try? stagingFolder.setResourceValues(backupValues)
 
-        func record(_ unit: ImportUnit, _ status: ImportUnitStatus) {
-            let event = ImportSessionState.Event(unitID: unit.id, status: status)
-            state.apply(event)
-            do {
-                try journal.record(event)
-            } catch {
-                log.append("Could not write the import journal: \(error.localizedDescription)")
+        emitProgress(context, force: true)
+        switch mode {
+        case .oneAtATime:
+            for (index, unit) in todo.enumerated() {
+                if shouldStopCard(context) { break }
+                guard let staged = await stage(unit, index: index, context: context, stagedOnly: stagedOnly) else { continue }
+                await deliver([staged], context: context)
+                afterUnit(unit)
+                if box.sync({ $0.stopAll }) { break }
             }
-        }
-
-        /// Failures in a row that look like the source going away; three mean it is gone.
-        var disconnectsInARow = 0
-
-        onProgress(snapshot, state)
-        for (index, unit) in todo.enumerated() {
-            if isCancelled() {
-                summary.cancelled = true
-                break
-            }
-            snapshot.currentName = unit.name
-            onProgress(snapshot, state)
-            let bytesBefore = snapshot.bytesDone
-
-            // Already recorded by this importer (for example by a run that was killed after writing the
-            // ledger but before the journal line).
-            if unit.items.allSatisfy({ ledgerIndex.importedReason(for: $0) != nil }) {
-                record(unit, .alreadyImported)
-                summary.skippedAlreadyImported += 1
-                snapshot.unitsDone = index + 1
-                snapshot.bytesDone = bytesBefore + unit.totalSize
-                onProgress(snapshot, state)
-                continue
-            }
-
-            let decision = ImportSpace.decide(size: unit.totalSize, available: freeSpace(),
-                                              destination: options.destination,
-                                              keepCopy: options.alsoKeepCopy && keepCopyRoot != nil)
-            if case .doesNotFit(let needed, let available) = decision {
-                let reason = "needs \(ImportFormat.bytes(needed)) free, \(ImportFormat.bytes(available)) available"
-                record(unit, .skippedForSpace(reason))
-                summary.skippedForSpace.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
-                                                             cause: .storageFull(needed: needed, free: available),
-                                                             phase: .checking))
-                log.append("Skipped \(unit.name): \(reason)")
-                snapshot.unitsDone = index + 1
-                snapshot.bytesDone = bytesBefore + unit.totalSize
-                onProgress(snapshot, state)
-                continue
-            }
-
-            beforeUnit(unit)
-            let unitDirectory = staging.appendingPathComponent("\(index)", isDirectory: true)
-            var phase = ImportPhase.copying
-            var currentFile = unit.primary.relativePath
-            do {
-                var staged: [URL] = []
-                var copiedBefore: Int64 = 0
-                for item in unit.items {
-                    currentFile = item.relativePath
-                    let target = unitDirectory.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
-                    let base = bytesBefore + copiedBefore
-                    try await source.copyOriginal(item, to: target) { bytes in
-                        snapshot.bytesDone = base + bytes
-                        onProgress(snapshot, state)
-                    }
-                    let actual = (try fileManager.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.int64Value ?? -1
-                    if item.size > 0 && actual != item.size {
-                        throw ImportSourceError.sizeMismatch(expected: item.size, actual: actual)
-                    }
-                    copiedBefore += item.size
-                    staged.append(target)
-                }
-                if isCancelled() { throw CancellationError() }
-                let camera = ImportEngine.camera(for: unit)
-                phase = .keepingCopy
-                if options.alsoKeepCopy, options.destination == .photos, let keepCopyRoot {
-                    let folder = FolderImportDestination.folder(root: keepCopyRoot, camera: camera, date: unit.sortDate)
-                    for (file, item) in zip(staged, unit.items) {
-                        let target = folder.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
-                        if !fileManager.fileExists(atPath: target.path) {
-                            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-                            try fileManager.copyItem(at: file, to: target)
+            box.sync { $0.snapshot.cardFinished = !$0.stopCard && !$0.stopAll }
+        case .pipelined:
+            let queue = StagedUnitQueue()
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    for (index, unit) in todo.enumerated() {
+                        if self.shouldStopCard(context) { break }
+                        // Card reading waits only when staging would eat into the reserve.
+                        var waitStart: Date?
+                        while ImportPipelinePlan.shouldWait(size: unit.totalSize, free: gauge.available,
+                                                            reserve: reserve, queuedUnits: queue.count),
+                              !self.shouldStopCard(context) {
+                            if waitStart == nil { waitStart = Date() }
+                            await queue.waitForDrain(timeout: 5)
+                        }
+                        if let waitStart {
+                            box.sync { $0.summary.timings.cardWaitingSeconds += Date().timeIntervalSince(waitStart) }
+                        }
+                        if self.shouldStopCard(context) { break }
+                        if let staged = await self.stage(unit, index: index, context: context, stagedOnly: stagedOnly) {
+                            queue.push(staged)
                         }
                     }
-                }
-                phase = .delivering
-                let receipt = try await destination.deliver(unit, stagedFiles: staged, camera: camera)
-                if destination.kind == .photos && receipt.assetIdentifier == nil {
-                    throw ImportDeliveryError.noAsset
-                }
-                let now = Date()
-                phase = .recording
-                do {
-                    try ledger.append(unit.items.map {
-                        ImportLedger.Entry(identity: $0.identity, importedAt: now,
-                                           destination: options.destination, assetIdentifier: receipt.assetIdentifier)
-                    })
-                } catch {
-                    // The item is imported; only the "already imported" record failed. The journal still
-                    // marks it done so a resume never imports it again.
-                    let detail = ImportErrorDetail(error)
-                    summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name,
-                                                        reason: "Imported, but not recorded as imported: \(detail.description)",
-                                                        cause: .duplicateCheckFailed, detail: detail, phase: .recording))
-                    log.append("Imported \(unit.name) but could not record it in the ledger: \(detail.line)")
-                }
-                record(unit, .done(assetIdentifier: receipt.assetIdentifier))
-                disconnectsInARow = 0
-                summary.imported += 1
-                summary.sharedFiles.append(contentsOf: destination.kind == .share ? receipt.files : [])
-                log.append("Imported \(unit.name)\(camera.map { " (\($0.shortName))" } ?? "")")
-            } catch {
-                try? fileManager.removeItem(at: unitDirectory)
-                if error is CancellationError || isCancelled() {
-                    summary.cancelled = true
-                    log.append("Stopped during \(unit.name); it stays to do")
-                    afterUnit(unit)
-                    break
-                }
-                let free = freeSpace()
-                let cause = ImportFailureClassifier.classify(error, phase: phase, file: currentFile,
-                                                             needed: unit.totalSize, free: free)
-                let detail = ImportErrorDetail(error)
-                let reason = detail.description
-                summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
-                                                    cause: cause, detail: detail, phase: phase))
-                log.append("Failed \(unit.name) while \(phase.rawValue): \(cause.title). File \(currentFile), "
-                           + "\(ImportFormat.bytes(unit.totalSize)); \(detail.line); free space "
-                           + (free.map(ImportFormat.bytes) ?? "unknown"))
-                if cause == .sourceDisconnected {
-                    // Left to do (not marked failed), so Resume picks it up when the source is back.
-                    disconnectsInARow += 1
-                    if disconnectsInARow >= 3 {
-                        summary.stopCause = .sourceDisconnected
-                        log.append("Stopping: the source seems to be gone")
-                        afterUnit(unit)
-                        break
+                    let finished = box.sync { box -> Bool in
+                        box.snapshot.cardFinished = !box.stopCard && !box.stopAll
+                        return box.snapshot.cardFinished
                     }
-                } else if cause.stopsImport {
-                    // Storage full, folder access or Photos access lost: the rest would fail the same way.
-                    summary.stopCause = cause
-                    log.append("Stopping: \(cause.title)")
-                    afterUnit(unit)
-                    break
-                } else {
-                    disconnectsInARow = 0
-                    record(unit, .failed(reason))
+                    if finished && !stagedOnly {
+                        self.log.append("All files of this import are off the card; adding to Photos continues")
+                        onCardFinished()
+                    }
+                    self.emitProgress(context, force: true)
+                    queue.finish()
+                }
+                group.addTask {
+                    while true {
+                        if box.sync({ $0.stopAll }) || isCancelled() { break }
+                        let waitStart = Date()
+                        let batch = await queue.take(maxUnits: self.batchUnits, maxBytes: self.batchBytes)
+                        let waited = Date().timeIntervalSince(waitStart)
+                        box.sync { $0.summary.timings.photosWaitingSeconds += waited }
+                        if batch.isEmpty { break }
+                        if box.sync({ $0.stopAll }) || isCancelled() {
+                            // Stays staged; Resume adds it.
+                            break
+                        }
+                        await self.deliver(batch, context: context)
+                        for staged in batch { afterUnit(staged.unit) }
+                    }
+                    // Wake the card stage if it waits for space.
+                    queue.finish()
                 }
             }
-            try? fileManager.removeItem(at: unitDirectory)
-            afterUnit(unit)
-            snapshot.unitsDone = index + 1
-            snapshot.bytesDone = bytesBefore + unit.totalSize
-            onProgress(snapshot, state)
         }
-        snapshot.currentName = ""
-        onProgress(snapshot, state)
-        log.append("Import \(summary.cancelled ? "stopped" : "finished"): \(summary.line)")
+
+        // Clean up: the session's staging folder goes once nothing staged is left in it.
+        let leftStaged = box.sync { !$0.state.stagedRecords.isEmpty }
+        if !leftStaged { try? FileManager.default.removeItem(at: staging) }
+
+        let request = stopRequest()
+        box.sync { box in
+            // Stopped with work left (a Stop after the last item is not a stop).
+            if isCancelled() && !box.state.remaining(includingFailed: false).isEmpty { box.summary.cancelled = true }
+            box.summary.stopReason = ImportStopReason.resolve(cancelled: box.summary.cancelled,
+                                                              request: box.summary.cancelled ? (request ?? .user) : nil,
+                                                              stopCause: box.summary.stopCause)
+            box.summary.cardFinished = box.snapshot.cardFinished
+            box.summary.timings.wallSeconds += Date().timeIntervalSince(started)
+            box.snapshot.currentName = ""
+        }
+        emitProgress(context, force: true)
+        let (summary, state) = box.sync { ($0.summary, $0.state) }
+        log.append("Import \(summary.stopReason == nil ? "finished" : "stopped") (\(mode.rawValue)): \(summary.line)")
+        log.append(summary.timings.logLine)
         return (summary, state)
+    }
+
+    // MARK: Run internals
+
+    private struct RunContext {
+        let box: ImportRunBox
+        let options: ImportOptions
+        let staging: URL
+        let gauge: ImportSpaceGauge
+        let ledgerIndex: LedgerProvider
+        let folderIndex: [String: Int]
+        let isCancelled: () -> Bool
+        let onProgress: (ImportProgressSnapshot, ImportSessionState) -> Void
+        let beforeUnit: (ImportUnit) -> Void
+        let afterUnit: (ImportUnit) -> Void
+    }
+
+    private func shouldStopCard(_ context: RunContext) -> Bool {
+        if context.isCancelled() { return true }
+        return context.box.sync { $0.stopCard || $0.stopAll }
+    }
+
+    private func emitProgress(_ context: RunContext, force: Bool = false) {
+        let now = Date()
+        let payload: (ImportProgressSnapshot, ImportSessionState)? = context.box.sync { box in
+            guard force || now.timeIntervalSince(box.lastProgress) >= progressInterval else { return nil }
+            box.lastProgress = now
+            return (box.snapshot, box.state)
+        }
+        if let payload { context.onProgress(payload.0, payload.1) }
+    }
+
+    private func record(_ unitID: String, _ status: ImportUnitStatus, context: RunContext) {
+        let event = ImportSessionState.Event(unitID: unitID, status: status)
+        context.box.sync { $0.state.apply(event) }
+        do {
+            try journal.record(event)
+        } catch {
+            log.append("Could not write the import journal: \(error.localizedDescription)")
+        }
+    }
+
+    /// Marks a unit finished for progress (done, skipped or failed).
+    private func finishProgress(_ unit: ImportUnit, delivered: Bool, context: RunContext) {
+        context.box.sync { box in
+            box.snapshot.unitsDone += 1
+            box.snapshot.bytesDone += unit.totalSize
+            if delivered {
+                box.snapshot.deliveredUnits += 1
+                box.snapshot.deliveredBytes += unit.totalSize
+            }
+        }
+        emitProgress(context, force: true)
+    }
+
+    /// The card stage finished a unit (copied, skipped or failed).
+    private func finishCard(_ unit: ImportUnit, bytesBefore: Int64, context: RunContext) {
+        context.box.sync { box in
+            box.snapshot.cardUnitsDone += 1
+            box.snapshot.cardBytesDone = bytesBefore + unit.totalSize
+        }
+    }
+
+    /// Staged files of `record` if they are all still there with the right sizes.
+    private func existingStaged(_ record: StagedUnitRecord, unit: ImportUnit, staging: URL) -> StagedImportUnit? {
+        let fileManager = FileManager.default
+        var files: [URL] = []
+        for file in record.files {
+            let url = staging.appendingPathComponent(file.stagedPath)
+            let size = (try? fileManager.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+            guard size == file.size || (file.size <= 0 && size != nil) else { return nil }
+            files.append(url)
+        }
+        let directory = files.first?.deletingLastPathComponent() ?? staging
+        return StagedImportUnit(unit: unit, files: files, record: record, directory: directory)
+    }
+
+    /// Stage A for one unit: skips what is already imported or does not fit, else copies every file
+    /// off the card into staging (size-verified; checksum-verified against a second read when the
+    /// session deletes from the card) and records it as staged. Returns nil when there is nothing to
+    /// hand to the Photos stage.
+    private func stage(_ unit: ImportUnit, index: Int, context: RunContext, stagedOnly: Bool) async -> StagedImportUnit? {
+        let box = context.box
+        let fileManager = FileManager.default
+        let bytesBefore = box.sync { box -> Int64 in
+            box.snapshot.currentName = unit.name
+            return box.snapshot.cardBytesDone
+        }
+        emitProgress(context)
+
+        // Already recorded by this importer (for example by a run that was killed after writing the
+        // ledger but before the journal line).
+        let checkStart = Date()
+        let alreadyImported = unit.items.allSatisfy { context.ledgerIndex.importedReason(for: $0) != nil }
+        box.sync { $0.summary.timings.duplicateCheckSeconds += Date().timeIntervalSince(checkStart) }
+        if alreadyImported {
+            record(unit.id, .alreadyImported, context: context)
+            box.sync { $0.summary.skippedAlreadyImported += 1 }
+            finishCard(unit, bytesBefore: bytesBefore, context: context)
+            finishProgress(unit, delivered: false, context: context)
+            return nil
+        }
+
+        let status = box.sync { $0.state.status(of: unit.id) }
+        // Added in a Photos change that may have been committed before the app ended: never add twice.
+        if case .delivering(let asset?) = status {
+            switch destination.assetExists(asset) {
+            case true?:
+                log.append("\(unit.name) was already added before the app ended; not adding it again")
+                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: nil, context: context)
+                finishCard(unit, bytesBefore: bytesBefore, context: context)
+                return nil
+            case nil:
+                let reason = "It may already be in Photos: the app ended while adding it. Check Photos before trying it again."
+                record(unit.id, .failed(reason), context: context)
+                box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                                  cause: .photosBusy, phase: .delivering)) }
+                log.append("\(unit.name): \(reason)")
+                finishCard(unit, bytesBefore: bytesBefore, context: context)
+                finishProgress(unit, delivered: false, context: context)
+                return nil
+            case false?:
+                break
+            }
+        }
+
+        // Copied in an earlier run: reuse the staged files (no card needed).
+        if let staged = box.sync({ $0.state.stagedRecords[unit.id] }),
+           !context.options.deleteAfterImport || staged.isVerified,
+           let existing = existingStaged(staged, unit: unit, staging: context.staging) {
+            finishCard(unit, bytesBefore: bytesBefore, context: context)
+            return existing
+        }
+        if stagedOnly {
+            box.sync { $0.summary.leftOnCard += 1 }
+            return nil
+        }
+
+        let decision = ImportSpace.decide(size: unit.totalSize, available: context.gauge.available,
+                                          destination: context.options.destination,
+                                          keepCopy: context.options.alsoKeepCopy && keepCopyRoot != nil)
+        if case .doesNotFit(let needed, let available) = decision {
+            let reason = "needs \(ImportFormat.bytes(needed)) free, \(ImportFormat.bytes(available)) available"
+            record(unit.id, .skippedForSpace(reason), context: context)
+            box.sync { $0.summary.skippedForSpace.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                                         cause: .storageFull(needed: needed, free: available),
+                                                                         phase: .checking)) }
+            log.append("Skipped \(unit.name): \(reason)")
+            finishCard(unit, bytesBefore: bytesBefore, context: context)
+            finishProgress(unit, delivered: false, context: context)
+            return nil
+        }
+
+        context.beforeUnit(unit)
+        let folder = context.folderIndex[unit.id] ?? index
+        let unitDirectory = context.staging.appendingPathComponent("\(folder)", isDirectory: true)
+        try? fileManager.removeItem(at: unitDirectory)
+        var currentFile = unit.primary.relativePath
+        var phase = ImportPhase.copying
+        do {
+            var files: [URL] = []
+            var records: [StagedFileRecord] = []
+            var copiedBefore: Int64 = 0
+            for item in unit.items {
+                currentFile = item.relativePath
+                phase = .copying
+                let name = LibraryStore.sanitize(item.filename, fallback: "file")
+                let target = unitDirectory.appendingPathComponent(name)
+                let base = bytesBefore + copiedBefore
+                let readStart = Date()
+                try await source.copyOriginal(item, to: target) { bytes in
+                    box.sync { $0.snapshot.cardBytesDone = base + bytes }
+                    self.emitProgress(context)
+                }
+                let actual = (try fileManager.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.int64Value ?? -1
+                if item.size > 0 && actual != item.size {
+                    throw ImportSourceError.sizeMismatch(expected: item.size, actual: actual)
+                }
+                box.sync { $0.summary.timings.addCardRead(bytes: max(actual, 0), seconds: Date().timeIntervalSince(readStart)) }
+                context.gauge.used(max(actual, 0))
+                var checksum: String?
+                if context.options.deleteAfterImport && context.options.allowsDelete {
+                    // Kept: the copy may later be the only one once the card is erased, so it must
+                    // match a second, independent read of the card byte for byte (SHA-256).
+                    phase = .checking
+                    checksum = try await verifyAgainstSecondRead(item, staged: target, context: context)
+                }
+                copiedBefore += item.size
+                files.append(target)
+                records.append(StagedFileRecord(item: item, stagedPath: "\(folder)/\(name)", sha256: checksum))
+            }
+            if shouldStopCard(context) && context.isCancelled() { throw CancellationError() }
+            let record = StagedUnitRecord(files: records)
+            self.record(unit.id, .staged(record), context: context)
+            box.sync { $0.disconnectsInARow = 0 }
+            finishCard(unit, bytesBefore: bytesBefore, context: context)
+            emitProgress(context)
+            return StagedImportUnit(unit: unit, files: files, record: record, directory: unitDirectory)
+        } catch {
+            try? fileManager.removeItem(at: unitDirectory)
+            handleStageFailure(unit, error: error, phase: phase, file: currentFile, bytesBefore: bytesBefore, context: context)
+            return nil
+        }
+    }
+
+    /// Reads the card file a second time into a scratch file and compares SHA-256 with the staged copy.
+    private func verifyAgainstSecondRead(_ item: ImportItem, staged: URL, context: RunContext) async throws -> String {
+        let start = Date()
+        let scratch = staged.deletingLastPathComponent().appendingPathComponent(".verify-" + staged.lastPathComponent)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        try await source.copyOriginal(item, to: scratch) { _ in }
+        let stagedHash = try ImportChecksum.sha256(of: staged)
+        let secondHash = try ImportChecksum.sha256(of: scratch)
+        context.box.sync { $0.summary.timings.addVerify(bytes: item.size, seconds: Date().timeIntervalSince(start)) }
+        guard stagedHash == secondHash else { throw ImportVerificationError.checksumMismatch(item.filename) }
+        return stagedHash
+    }
+
+    private func handleStageFailure(_ unit: ImportUnit, error: Error, phase: ImportPhase, file: String,
+                                    bytesBefore: Int64, context: RunContext) {
+        let box = context.box
+        defer {
+            context.afterUnit(unit)
+            finishCard(unit, bytesBefore: bytesBefore, context: context)
+        }
+        if context.isCancelled() {
+            // Stopped (by you or by iOS): the unit stays to do.
+            box.sync { $0.summary.cancelled = true }
+            log.append("Stopped while copying \(unit.name); it stays to do")
+            return
+        }
+        let free = context.gauge.available
+        var cause: ImportFailureCause
+        if error is CancellationError {
+            // A cancellation nobody asked for (the system cancelled the read): the card or its
+            // connection went away. Never reported as "you stopped it".
+            cause = .sourceDisconnected
+        } else if error is ImportVerificationError {
+            cause = .readError(file: file)
+        } else {
+            cause = ImportFailureClassifier.classify(error, phase: phase, file: file, needed: unit.totalSize, free: free)
+        }
+        if cause == .cancelled { cause = .sourceDisconnected }
+        let detail = ImportErrorDetail(error)
+        let reason = detail.description
+        log.append("Failed \(unit.name) while \(phase.rawValue): \(cause.title). File \(file), "
+                   + "\(ImportFormat.bytes(unit.totalSize)); \(detail.line); free space "
+                   + (free.map(ImportFormat.bytes) ?? "unknown"))
+        if cause == .sourceDisconnected {
+            // Left to do (not marked failed), so Resume picks it up when the source is back.
+            let stop = box.sync { box -> Bool in
+                box.disconnectsInARow += 1
+                box.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                        cause: cause, detail: detail, phase: phase))
+                if box.disconnectsInARow >= 3 {
+                    box.summary.stopCause = .sourceDisconnected
+                    box.stopCard = true
+                    return true
+                }
+                return false
+            }
+            if stop { log.append("Stopping card reading: the source seems to be gone; what is already copied still goes to Photos") }
+        } else if cause.stopsImport {
+            // Storage full or folder access lost: the rest would fail the same way. Card reading
+            // stops; what is already staged still goes to Photos.
+            box.sync { box in
+                box.summary.stopCause = cause
+                box.stopCard = true
+                box.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                        cause: cause, detail: detail, phase: phase))
+            }
+            log.append("Stopping card reading: \(cause.title)")
+        } else {
+            box.sync { box in
+                box.disconnectsInARow = 0
+                box.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                        cause: cause, detail: detail, phase: phase))
+            }
+            record(unit.id, .failed(reason), context: context)
+            finishProgress(unit, delivered: false, context: context)
+        }
+    }
+
+    /// Records a confirmed delivery: ledger, journal, staged files removed.
+    private func complete(_ unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?, context: RunContext) {
+        let box = context.box
+        let now = Date()
+        do {
+            try ledger.append(unit.items.map {
+                ImportLedger.Entry(identity: $0.identity, importedAt: now,
+                                   destination: context.options.destination, assetIdentifier: receipt.assetIdentifier)
+            })
+        } catch {
+            // The item is imported; only the "already imported" record failed. The journal still
+            // marks it done so a resume never imports it again.
+            let detail = ImportErrorDetail(error)
+            box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name,
+                                                              reason: "Imported, but not recorded as imported: \(detail.description)",
+                                                              cause: .duplicateCheckFailed, detail: detail, phase: .recording)) }
+            log.append("Imported \(unit.name) but could not record it in the ledger: \(detail.line)")
+        }
+        record(unit.id, .done(assetIdentifier: receipt.assetIdentifier), context: context)
+        box.sync { box in
+            box.summary.imported += 1
+            if destination.kind == .share { box.summary.sharedFiles.append(contentsOf: receipt.files) }
+        }
+        if let staged {
+            // Only now, with the destination's confirmation, do staged copies go. (Free space does not
+            // grow: Photos now holds its own copy.)
+            try? FileManager.default.removeItem(at: staged.directory)
+        }
+        finishProgress(unit, delivered: true, context: context)
+        let camera = ImportEngine.camera(for: unit)
+        log.append("Imported \(unit.name)\(camera.map { " (\($0.shortName))" } ?? "")")
+    }
+
+    /// Stage B: adds staged units to the destination, several per change block when it can, falling
+    /// back to one at a time when a block fails so each failure is attributed to its own item.
+    private func deliver(_ batch: [StagedImportUnit], context: RunContext) async {
+        guard !batch.isEmpty else { return }
+        let box = context.box
+        box.sync { $0.snapshot.currentName = batch.count == 1 ? batch[0].unit.name : "\(batch.count) items" }
+        emitProgress(context)
+
+        // Also keep a copy in the app folder (Photos destination).
+        var ready: [StagedImportUnit] = []
+        for staged in batch {
+            if context.options.alsoKeepCopy, context.options.destination == .photos, let keepCopyRoot {
+                do {
+                    try keepCopy(staged, root: keepCopyRoot)
+                } catch {
+                    failDelivery(staged, error: error, phase: .keepingCopy, context: context)
+                    continue
+                }
+            }
+            ready.append(staged)
+        }
+        guard !ready.isEmpty else { return }
+
+        if destination.supportsBatch && ready.count > 1 {
+            let start = Date()
+            do {
+                let receipts = try await destination.deliverBatch(requests(ready), willCommit: { identifiers in
+                    for (unitID, asset) in identifiers {
+                        self.record(unitID, .delivering(assetIdentifier: asset), context: context)
+                    }
+                })
+                box.sync { $0.summary.timings.addPhotosBlock(items: ready.count, seconds: Date().timeIntervalSince(start)) }
+                for staged in ready {
+                    if let receipt = receipts[staged.unit.id],
+                       !(destination.kind == .photos && receipt.assetIdentifier == nil) {
+                        complete(staged.unit, receipt: receipt, staged: staged, context: context)
+                    } else {
+                        failDelivery(staged, error: ImportDeliveryError.noAsset, phase: .delivering, context: context)
+                    }
+                }
+                return
+            } catch {
+                box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
+                // The change threw, so nothing of it was committed: back to staged.
+                for staged in ready { record(staged.unit.id, .staged(staged.record), context: context) }
+                log.append("A Photos block of \(ready.count) items failed (\(ImportErrorDetail(error).line)); adding them one at a time")
+            }
+        }
+        for staged in ready {
+            if box.sync({ $0.stopAll }) { break }
+            let start = Date()
+            do {
+                let receipts = try await destination.deliverBatch(requests([staged]), willCommit: { identifiers in
+                    for (unitID, asset) in identifiers {
+                        self.record(unitID, .delivering(assetIdentifier: asset), context: context)
+                    }
+                })
+                box.sync { $0.summary.timings.addPhotosBlock(items: 1, seconds: Date().timeIntervalSince(start)) }
+                guard let receipt = receipts[staged.unit.id],
+                      !(destination.kind == .photos && receipt.assetIdentifier == nil) else {
+                    throw ImportDeliveryError.noAsset
+                }
+                complete(staged.unit, receipt: receipt, staged: staged, context: context)
+            } catch {
+                box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
+                failDelivery(staged, error: error, phase: .delivering, context: context)
+            }
+        }
+    }
+
+    private func requests(_ staged: [StagedImportUnit]) -> [ImportDeliveryRequest] {
+        staged.map { ImportDeliveryRequest(unit: $0.unit, stagedFiles: $0.files, camera: ImportEngine.camera(for: $0.unit)) }
+    }
+
+    private func keepCopy(_ staged: StagedImportUnit, root: URL) throws {
+        let fileManager = FileManager.default
+        let folder = FolderImportDestination.folder(root: root, camera: ImportEngine.camera(for: staged.unit), date: staged.unit.sortDate)
+        for (file, item) in zip(staged.files, staged.unit.items) {
+            let target = folder.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
+            if !fileManager.fileExists(atPath: target.path) {
+                try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+                try fileManager.copyItem(at: file, to: target)
+            }
+        }
+    }
+
+    /// A failed delivery: the staged files stay (Try Again does not need the card), and it is
+    /// reported. Causes that stop the import (Photos access lost, storage full) stop both stages.
+    private func failDelivery(_ staged: StagedImportUnit, error: Error, phase: ImportPhase, context: RunContext) {
+        let box = context.box
+        let unit = staged.unit
+        let free = context.gauge.available
+        var cause = ImportFailureClassifier.classify(error, phase: phase, file: unit.primary.relativePath,
+                                                     needed: unit.totalSize, free: free)
+        if cause == .cancelled || cause == .sourceDisconnected { cause = .photosBusy }
+        let detail = ImportErrorDetail(error)
+        let reason = detail.description
+        log.append("Failed \(unit.name) while \(phase.rawValue): \(cause.title); \(detail.line); the copied file is kept")
+        if cause.stopsImport {
+            box.sync { box in
+                box.summary.stopCause = cause
+                box.stopAll = true
+                box.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                        cause: cause, detail: detail, phase: phase))
+            }
+            log.append("Stopping: \(cause.title)")
+            // Stays staged and to do (the change was not committed): Resume adds it once the cause is fixed.
+            record(unit.id, .staged(staged.record), context: context)
+            return
+        }
+        record(unit.id, .failed(reason), context: context)
+        box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                          cause: cause, detail: detail, phase: phase)) }
+        finishProgress(unit, delivered: false, context: context)
     }
 
     /// Deletes verified files from the source. Never touches anything not verified in `state`.

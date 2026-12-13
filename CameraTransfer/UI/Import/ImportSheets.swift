@@ -294,8 +294,13 @@ extension ImportStatusPanel {
 
     var discardMessage: String {
         let remaining = model.pendingResume?.remaining(includingFailed: false).count ?? 0
+        let staged = model.pendingResume?.stagedPendingIDs.count ?? 0
         let name = model.pendingResume?.header.sourceName ?? "the card"
-        return "Resume won't be offered for these \(remaining) items any more. They stay on \(name) and are not imported; you can import them again later. Photos already imported stay in Photos."
+        var text = "Resume won't be offered for these \(remaining) items any more. They stay on \(name) and are not imported; you can import them again later. Photos already imported stay in Photos."
+        if staged > 0 {
+            text += " The copies of \(staged) items already taken off the card are removed from this device."
+        }
+        return text
     }
 }
 
@@ -313,14 +318,14 @@ struct ImportStatusPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             if model.isImporting {
-                let p = model.progress
-                ProgressRow(title: "Importing \(min(p.unitsDone + 1, max(p.unitsTotal, 1))) of \(p.unitsTotal)",
-                            detail: "\(ImportFormat.bytes(p.bytesDone)) of \(ImportFormat.bytes(p.bytesTotal))\(p.currentName.isEmpty ? "" : " · \(p.currentName)")",
-                            value: Double(p.bytesDone) / Double(max(p.bytesTotal, 1)),
-                            cancelTitle: "Stop",
-                            onCancel: { model.cancel() })
+                ImportProgressCard(model: model)
                 DestinationLine(text: destinationText)
-                Footnote("You can leave the app: the import continues in the background where iOS allows, and picks up here otherwise. Keep the card or cable connected.")
+                if let note = model.pipelineNote {
+                    Footnote(note)
+                }
+                Footnote(model.cardFinished
+                         ? "You can leave the app: adding to Photos continues in the background where iOS allows, and carries on here otherwise."
+                         : "You can leave the app: the import continues in the background where iOS allows, and carries on here otherwise. Keep the card or cable connected until the files are copied.")
             } else if let summary = model.summary {
                 HStack(alignment: .firstTextBaseline) {
                     Label(summary.line, systemImage: summary.failed.isEmpty && summary.skippedForSpace.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
@@ -344,9 +349,15 @@ struct ImportStatusPanel: View {
                     Button("Try Again") { model.retryFailed() }
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
-                if summary.cancelled, model.pendingResume != nil {
+                if summary.stopReason != nil, model.pendingResume != nil {
                     Button("Resume") { model.resume() }
                         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+                }
+                if let timings = model.history.first(where: { $0.id == model.session?.header.sessionID })?.timings, !timings.line.isEmpty {
+                    Label(timings.line, systemImage: "speedometer")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let session = model.session, session.header.options.deleteAfterImport, session.header.options.allowsDelete,
                    model.deleteReport == nil, !model.deletableItems.isEmpty {
@@ -378,18 +389,93 @@ struct ImportStatusPanel: View {
         .dsCard()
         .confirmationDialog(discardTitle, isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard Unfinished Import", role: .destructive) {
-                ImportJournal.shared.clear()
-                model.pendingResume = nil
+                model.discardUnfinished()
             }
             Button("Keep It", role: .cancel) {}
         } message: {
             Text(discardMessage)
         }
-        .alert("Delete from the card?", isPresented: $confirmDelete) {
-            Button("Delete \(model.deletableItems.count) files", role: .destructive) { model.deleteFromSource() }
+        .alert("Delete \(model.deletableItems.count) files from the card?", isPresented: $confirmDelete) {
+            Button("Delete \(model.deletableItems.count) Files", role: .destructive) { model.deleteFromSource() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("\(model.deletableItems.count) files whose import was verified will be deleted from \(model.currentSource?.displayName ?? "the card"). Nothing else is touched. This cannot be undone.")
+            Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card"))
         }
+    }
+}
+
+/// The running import: how far, how fast, how long, and the card's state.
+struct ImportProgressCard: View {
+    @Bindable var model: ImporterModel
+
+    var body: some View {
+        let p = model.progress
+        let done = min(p.unitsDone, p.unitsTotal)
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            ProgressRow(title: model.cardFinished ? "Adding to Photos: \(done) of \(p.unitsTotal)" : "Importing \(done) of \(p.unitsTotal)",
+                        detail: detail(p),
+                        value: Double(p.bytesDone) / Double(max(p.bytesTotal, 1)),
+                        cancelTitle: "Stop",
+                        onCancel: { model.cancel() })
+            if model.cardFinished && !model.addingStagedOnly {
+                Label {
+                    Text(model.cardFinishedText)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                }
+                .font(.subheadline)
+            } else if model.addingStagedOnly {
+                Label {
+                    Text("Adding files already copied off the card. The card doesn\u{2019}t need to be connected.")
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "photo.on.rectangle").foregroundStyle(.secondary)
+                }
+                .font(.subheadline)
+            } else if p.mode == .pipelined {
+                Text("Off the card: \(min(p.cardUnitsDone, p.unitsTotal)) of \(p.unitsTotal)" + (model.eta?.speed.map { " \u{00B7} \($0)" } ?? ""))
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let eta = model.eta {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    if let card = eta.cardLine, !model.cardFinished {
+                        Text(card)
+                    }
+                    if let photos = eta.photosLine {
+                        Text(photos)
+                    }
+                    if p.mode == .oneAtATime, eta.cardLine == nil, eta.photosLine == nil, let speed = eta.speed {
+                        Text(speed)
+                    }
+                }
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func detail(_ p: ImportProgressSnapshot) -> String {
+        "\(ImportFormat.bytes(p.bytesDone)) of \(ImportFormat.bytes(p.bytesTotal))" + (p.currentName.isEmpty ? "" : " \u{00B7} \(p.currentName)")
+    }
+}
+
+/// The confirmation text for deleting imported files from the card: counts, and that RAW and JPEG
+/// of each pair are both deleted.
+enum ImportDeleteWording {
+    static func message(_ items: [ImportItem], cardName: String) -> String {
+        let raw = items.filter { $0.kind == .raw }.count
+        let jpeg = items.filter { $0.isJPEG }.count
+        let other = items.count - raw - jpeg
+        var parts: [String] = []
+        if raw > 0 { parts.append("\(raw) RAW") }
+        if jpeg > 0 { parts.append("\(jpeg) JPEG") }
+        if other > 0 { parts.append("\(other) other (videos and other photos)") }
+        let breakdown = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
+        return "\(items.count) files\(breakdown) are deleted from \(cardName). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. Only files whose import was confirmed and checked against the card are included; nothing else is touched. This cannot be undone."
     }
 }

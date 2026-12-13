@@ -47,10 +47,15 @@ struct ImportedChecker {
 
 /// Items this importer recorded.
 struct LedgerProvider: ImportedItemProvider {
-    let index: [String: [ContentIdentity]]
+    private(set) var index: [String: [ContentIdentity]]
 
     init(identities: [ContentIdentity]) {
         index = Dictionary(grouping: identities, by: \.bucket)
+    }
+
+    /// Adds identities recorded after the index was built.
+    mutating func add(_ identities: [ContentIdentity]) {
+        for identity in identities { index[identity.bucket, default: []].append(identity) }
     }
 
     func importedReason(for item: ImportItem) -> ImportedReason? {
@@ -141,6 +146,9 @@ final class ImportLedger: @unchecked Sendable {
     let fileURL: URL
     private let lock = NSLock()
     private var cache: [Entry]?
+    /// The duplicate-check index, built once and kept up to date on append (building it from the
+    /// whole ledger for every engine run was a cost per unit for culling imports).
+    private var providerCache: LedgerProvider?
 
     static let shared = ImportLedger(fileURL: ImportPaths.root.appendingPathComponent("ledger.jsonl"))
 
@@ -155,6 +163,16 @@ final class ImportLedger: @unchecked Sendable {
     }
 
     func identities() -> [ContentIdentity] { entries().map(\.identity) }
+
+    /// "Imported by this importer" index over the whole ledger (cached).
+    func provider() -> LedgerProvider {
+        lock.lock()
+        defer { lock.unlock() }
+        if let providerCache { return providerCache }
+        let built = LedgerProvider(identities: loadLocked().map(\.identity))
+        providerCache = built
+        return built
+    }
 
     func append(_ newEntries: [Entry]) throws {
         guard !newEntries.isEmpty else { return }
@@ -171,12 +189,14 @@ final class ImportLedger: @unchecked Sendable {
         try JSONLines.append(data, to: fileURL)
         all.append(contentsOf: newEntries)
         cache = all
+        providerCache?.add(newEntries.map(\.identity))
     }
 
     func reset() {
         lock.lock()
         defer { lock.unlock() }
         cache = []
+        providerCache = nil
         try? FileManager.default.removeItem(at: fileURL)
     }
 
@@ -197,7 +217,15 @@ enum ImportPaths {
         return support.appendingPathComponent("Importer", isDirectory: true)
     }
 
+    /// Files copied off the card wait here until Photos confirms them. Application Support (not the
+    /// temporary folder, which iOS may empty) so they survive the app being closed; excluded from
+    /// backups.
     static var staging: URL {
+        root.appendingPathComponent("Staging", isDirectory: true)
+    }
+
+    /// The old temporary staging folder (removed when a new import starts).
+    static var legacyStaging: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("ImportStaging", isDirectory: true)
     }
 
@@ -208,7 +236,8 @@ enum ImportPaths {
 
 /// Append-only JSON-lines helpers. A torn last line (crash mid-write) is ignored when reading.
 enum JSONLines {
-    static func append(_ data: Data, to url: URL) throws {
+    /// `sync`: flush to storage before returning (the journal and ledger; not the diagnostic log).
+    static func append(_ data: Data, to url: URL, sync: Bool = true) throws {
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if !fileManager.fileExists(atPath: url.path) {
@@ -218,7 +247,7 @@ enum JSONLines {
         defer { try? handle.close() }
         try handle.seekToEnd()
         try handle.write(contentsOf: data)
-        try handle.synchronize()
+        if sync { try handle.synchronize() }
     }
 
     static func read(_ url: URL) -> [Data] {
@@ -235,13 +264,61 @@ enum ImportUnitStatus: Codable, Equatable, Sendable {
     case alreadyImported
     case skippedForSpace(String)
     case failed(String)
+    /// Copied off the card into the app's staging folder (complete and verified); not in Photos yet.
+    case staged(StagedUnitRecord)
+    /// Handed to Photos in a change that may or may not have been committed (the app ended in
+    /// between). Resume checks whether the asset exists before adding it again.
+    case delivering(assetIdentifier: String?)
 
     var isFinished: Bool {
         switch self {
         case .done, .alreadyImported: return true
-        case .pending, .skippedForSpace, .failed: return false
+        case .pending, .skippedForSpace, .failed, .staged, .delivering: return false
         }
     }
+}
+
+/// One staged file: what the card listing said about it, where its copy is, and its checksum when
+/// it was verified (needed before it may ever be deleted from the card).
+struct StagedFileRecord: Codable, Equatable, Sendable {
+    var id: String
+    var filename: String
+    var relativePath: String
+    var kind: ImportMediaKind
+    var size: Int64
+    var captureDate: Date?
+    var modified: Date?
+    var cameraModelName: String?
+    /// Path below the session's staging folder.
+    var stagedPath: String
+    /// SHA-256 of the copy, which matched a second read of the card (only with delete-from-card).
+    var sha256: String?
+
+    init(item: ImportItem, stagedPath: String, sha256: String?) {
+        id = item.id
+        filename = item.filename
+        relativePath = item.relativePath
+        kind = item.kind
+        size = item.size
+        captureDate = item.captureDate
+        modified = item.modified
+        cameraModelName = item.cameraModelName
+        self.stagedPath = stagedPath
+        self.sha256 = sha256
+    }
+
+    var item: ImportItem {
+        ImportItem(id: id, filename: filename, relativePath: relativePath, kind: kind, size: size,
+                   captureDate: captureDate, modified: modified, cameraModelName: cameraModelName)
+    }
+}
+
+/// The staged files of one unit (primary first), enough to add it to Photos without the card.
+struct StagedUnitRecord: Codable, Equatable, Sendable {
+    var files: [StagedFileRecord]
+
+    var unit: ImportUnit { ImportUnit(items: files.map(\.item)) }
+    var isVerified: Bool { !files.isEmpty && files.allSatisfy { $0.sha256 != nil } }
 }
 
 /// What the journal knows about one import session. Pure state; `apply` is the state machine.
@@ -265,13 +342,31 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     var header: Header
     var statuses: [String: ImportUnitStatus] = [:]
     var cancelled = false
+    /// Units whose files are in the staging folder (kept after a failed Photos attempt, so Try
+    /// Again does not need the card; removed once the unit is done).
+    var stagedRecords: [String: StagedUnitRecord] = [:]
+    /// Done units whose copy matched a second read of the card by SHA-256 before it went to Photos.
+    var checksumVerifiedUnitIDs: Set<String> = []
 
     var unitIDs: [String] { header.units.map { $0.joined(separator: "+") } }
 
     mutating func apply(_ event: Event) {
         // A finished unit never goes back to pending or failed.
         if let current = statuses[event.unitID], current.isFinished, !event.status.isFinished { return }
+        switch event.status {
+        case .staged(let record): stagedRecords[event.unitID] = record
+        case .done:
+            if stagedRecords[event.unitID]?.isVerified == true { checksumVerifiedUnitIDs.insert(event.unitID) }
+            stagedRecords[event.unitID] = nil
+        case .alreadyImported: stagedRecords[event.unitID] = nil
+        case .pending, .skippedForSpace, .failed, .delivering: break
+        }
         statuses[event.unitID] = event.status
+    }
+
+    /// Staged units not finished yet (they can go to Photos without the card).
+    var stagedPendingIDs: [String] {
+        unitIDs.filter { stagedRecords[$0] != nil && !status(of: $0).isFinished }
     }
 
     func status(of unitID: String) -> ImportUnitStatus { statuses[unitID] ?? .pending }
@@ -281,7 +376,7 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     func remaining(includingFailed: Bool) -> [String] {
         unitIDs.filter { id in
             switch status(of: id) {
-            case .pending: return true
+            case .pending, .staged, .delivering: return true
             case .failed, .skippedForSpace: return includingFailed
             case .done, .alreadyImported: return false
             }
@@ -290,11 +385,17 @@ struct ImportSessionState: Codable, Equatable, Sendable {
 
     var isComplete: Bool { remaining(includingFailed: false).isEmpty }
 
-    /// File ids whose import was verified in this session (eligible for deletion from the card).
+    /// File ids whose import was verified in this session (eligible for deletion from the card):
+    /// confirmed by the destination (a Photos asset identifier for Photos) and, when the session was
+    /// started with "Delete from the card", checksum-verified against a second read of the card.
     var verifiedFileIDs: Set<String> {
         var result: Set<String> = []
         for files in header.units {
-            if case .done = status(of: files.joined(separator: "+")) { result.formUnion(files) }
+            let id = files.joined(separator: "+")
+            guard case .done(let asset) = status(of: id) else { continue }
+            if header.options.destination == .photos && asset == nil { continue }
+            if header.options.deleteAfterImport && !checksumVerifiedUnitIDs.contains(id) { continue }
+            result.formUnion(files)
         }
         return result
     }
@@ -388,7 +489,7 @@ final class ImportLog: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let text = ImportLog.formatter.string(from: Date()) + "  " + line + "\n"
-        try? JSONLines.append(Data(text.utf8), to: fileURL)
+        try? JSONLines.append(Data(text.utf8), to: fileURL, sync: false)
         if let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.size] as? NSNumber,
            size.int64Value > 2_000_000,
            let data = try? Data(contentsOf: fileURL) {

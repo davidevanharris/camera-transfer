@@ -35,8 +35,8 @@ final class ImportBackgroundActivity {
         work.begin(title: title, subtitle: subtitle)
     }
 
-    func update(bytesDone: Int64, subtitle: String) {
-        work.report(fraction: Double(max(0, bytesDone)) / Double(totalBytes), subtitle: subtitle)
+    func update(bytesDone: Int64, title: String? = nil, subtitle: String) {
+        work.report(fraction: Double(max(0, bytesDone)) / Double(totalBytes), title: title, subtitle: subtitle)
     }
 
     func beginItem(_ name: String) {

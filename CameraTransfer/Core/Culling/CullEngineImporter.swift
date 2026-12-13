@@ -86,7 +86,9 @@ final class CullEngineImporter: CullUnitImporting {
 
     /// Photos import of culled files with the importer's album choice.
     convenience init(source: CullFilesImportSource) {
-        self.init(engine: ImportEngine(source: source, destination: PhotosImportDestination(), journal: CullEngineImporter.journal))
+        // Its own staging folder: a new culling session must never clear the Import screen's staged files.
+        self.init(engine: ImportEngine(source: source, destination: PhotosImportDestination(), journal: CullEngineImporter.journal,
+                                       stagingRoot: CullStorage.directory.appendingPathComponent("ImportStaging", isDirectory: true)))
     }
 
     /// Options for culling imports: into Photos, RAW + JPEG as one item, nothing deleted from the card.

@@ -22,6 +22,11 @@ final class CreatedAssetBox: @unchecked Sendable {
     var localIdentifier: String?
 }
 
+/// Carries the placeholder identifiers of a batch out of a `performChanges` block.
+final class BatchIdentifierBox: @unchecked Sendable {
+    var identifiers: [String: String] = [:]
+}
+
 /// Adds files to the Photos library using *add-only* access (or the read-write access the user granted,
 /// so that the new items stay visible to the app; with Full library access into the chosen album). No library contents are read here.
 /// Every photo added is recorded in `PhotoLinkStore` so RAWs can be paired with it later.
@@ -153,6 +158,82 @@ enum PhotoExporter {
                                     rawFilename: primaryIsRAW ? primary.lastPathComponent : alternateRAW?.lastPathComponent))
         }
         return identifier
+    }
+
+    /// One item of `addBatch`.
+    struct BatchEntry: Sendable {
+        /// The caller's id for the item (the import unit id).
+        let id: String
+        let primary: URL
+        let alternateRAW: URL?
+        let isVideo: Bool
+        let camera: CameraModel?
+        let captureDate: Date?
+    }
+
+    /// Adds several items in ONE Photos change (atomic: all or none) and records them in
+    /// `PhotoLinkStore` with a single write. Each item gets its own creation request and placeholder,
+    /// so the result says which asset belongs to which entry. `willCommit` receives entry id -> asset
+    /// identifier inside the change block, before Photos commits it. Returns the same mapping.
+    static func addBatch(_ entries: [BatchEntry], album: PHAssetCollection?,
+                         willCommit: @escaping ([String: String]) -> Void,
+                         linkStore: PhotoLinkStore = .shared) async throws -> [String: String] {
+        guard !entries.isEmpty else { return [:] }
+        let box = BatchIdentifierBox()
+        try await PHPhotoLibrary.shared().performChanges {
+            var placeholders: [PHObjectPlaceholder] = []
+            var identifiers: [String: String] = [:]
+            for entry in entries {
+                let request = PHAssetCreationRequest.forAsset()
+                let options = PHAssetResourceCreationOptions()
+                options.shouldMoveFile = false
+                options.originalFilename = entry.primary.lastPathComponent
+                if entry.isVideo {
+                    request.addResource(with: .video, fileURL: entry.primary, options: options)
+                } else {
+                    request.addResource(with: .photo, fileURL: entry.primary, options: options)
+                    if let raw = entry.alternateRAW {
+                        let rawOptions = PHAssetResourceCreationOptions()
+                        rawOptions.shouldMoveFile = false
+                        rawOptions.originalFilename = raw.lastPathComponent
+                        request.addResource(with: .alternatePhoto, fileURL: raw, options: rawOptions)
+                    }
+                }
+                if let placeholder = request.placeholderForCreatedAsset {
+                    placeholders.append(placeholder)
+                    identifiers[entry.id] = placeholder.localIdentifier
+                }
+            }
+            if let album, !placeholders.isEmpty, let albumRequest = PHAssetCollectionChangeRequest(for: album) {
+                albumRequest.addAssets(placeholders as NSArray)
+            }
+            box.identifiers = identifiers
+            willCommit(identifiers)
+        }
+        let identifiers = box.identifiers
+        let readWrite = PhotoAccess.canReadOwnAssets
+        for entry in entries where !entry.isVideo {
+            guard let identifier = identifiers[entry.id] else { continue }
+            let primaryIsRAW = FileKind.classify(filename: entry.primary.lastPathComponent) == .raw
+            let captureTime = entry.captureDate.map { CaptureTime(date: $0, isApproximate: false) } ?? CaptureTimeReader.read(entry.primary)
+            linkStore.add(PhotoLink(localIdentifier: identifier,
+                                    camera: entry.camera,
+                                    originalFilename: entry.primary.lastPathComponent,
+                                    captureTime: captureTime,
+                                    state: (primaryIsRAW || entry.alternateRAW != nil) ? .paired : .jpegOnly,
+                                    createdWithReadWrite: readWrite,
+                                    rawFilename: primaryIsRAW ? entry.primary.lastPathComponent : entry.alternateRAW?.lastPathComponent),
+                          save: false)
+        }
+        // One write for the whole block (saving the whole link file per item grew with the library).
+        linkStore.flush()
+        return identifiers
+    }
+
+    /// Whether an asset exists; nil when this app cannot read its own assets (add-only access).
+    static func assetExists(_ identifier: String) -> Bool? {
+        guard PhotoAccess.canReadOwnAssets else { return nil }
+        return PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).count > 0
     }
 
     /// Returns the new asset's local identifier (from the creation placeholder). With an album, the

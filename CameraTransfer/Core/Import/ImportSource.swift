@@ -65,13 +65,71 @@ extension ImportSource {
     }
 }
 
+// MARK: - Card busy (other card reads yield to an import)
+
+/// Set while an import reads the card. Background reads of the same card (reading dates for the
+/// duplicate check, thumbnails) wait while it is set, so they never compete with the copy.
+final class ImportCardActivity: @unchecked Sendable {
+    static let shared = ImportCardActivity()
+    private let lock = NSLock()
+    private var busy = false
+
+    var isBusy: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return busy
+    }
+
+    func setBusy(_ value: Bool) {
+        lock.lock()
+        busy = value
+        lock.unlock()
+    }
+
+    /// Waits (cancellably) until no import reads the card.
+    func waitUntilIdle() async {
+        while isBusy && !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+    }
+}
+
+// MARK: - Staged files only
+
+/// Stands in for a card that is not connected, so files already copied off it can still be added
+/// to Photos (after a relaunch or a pause). Any read from the card fails as "not connected".
+final class StagedOnlyImportSource: ImportSource {
+    let id: String
+    let displayName: String
+    let kindLabel = "Card (not connected)"
+    let supportsDelete = false
+
+    init(id: String, displayName: String) {
+        self.id = id
+        self.displayName = displayName
+    }
+
+    func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] { [] }
+    func enrich(_ items: [ImportItem], update: @escaping ([ImportItem]) -> Void) async {}
+    func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? { nil }
+    func metadata(for item: ImportItem) async -> ImportMetadata? { nil }
+
+    func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        throw ImportSourceError.notAvailable(displayName)
+    }
+
+    func delete(_ items: [ImportItem]) async -> ImportDeleteReport {
+        ImportDeleteReport(deleted: [], failed: items.map { ($0.filename, ImportSourceError.deleteNotSupported.localizedDescription) })
+    }
+}
+
 // MARK: - Chunked copy
 
 enum ChunkedFileCopier {
-    /// Copies in 4 MB chunks to a hidden ".part" file, checks cancellation between chunks, verifies the
+    /// Copies in 8 MB chunks (fewer system calls on fast UHS-II readers) to a hidden ".part" file, checks cancellation between chunks, verifies the
     /// size and renames into place. The partial file is removed on any failure or cancellation.
     static func copy(from source: URL, to destination: URL, expectedSize: Int64?,
-                     chunkSize: Int = 4 * 1024 * 1024,
+                     chunkSize: Int = 8 * 1024 * 1024,
                      isCancelled: () -> Bool = { Task.isCancelled },
                      progress: (Int64) -> Void = { _ in }) throws {
         let fileManager = FileManager.default
@@ -185,6 +243,8 @@ final class FolderImportSource: ImportSource {
         var batch: [ImportItem] = []
         for item in items where item.kind != .video {
             if Task.isCancelled { return }
+            // Reading dates from the card waits while an import copies from it.
+            await ImportCardActivity.shared.waitUntilIdle()
             guard let url = try? self.url(for: item) else { continue }
             let properties: [String: Any]? = await Task.detached(priority: .utility) {
                 ImportMetadataReader.properties(of: url)
@@ -280,6 +340,10 @@ final class InMemoryImportSource: ImportSource {
     var undeletableIDs: Set<String> = []
     /// File ids whose copy throws this specific error (read errors, full storage, ...).
     var errorsByID: [String: Error] = [:]
+    /// File ids whose bytes come out different on every read after the first (a flaky card).
+    var unstableIDs: Set<String> = []
+    /// File ids whose copy throws a cancellation nobody asked for (the system cancelling a read).
+    var cancelledIDs: Set<String> = []
     private(set) var copyCount: [String: Int] = [:]
 
     init(id: String = "memory", displayName: String = "Memory card", items: [ImportItem], files: [String: Data]) {
@@ -306,7 +370,11 @@ final class InMemoryImportSource: ImportSource {
         copyCount[item.id, default: 0] += 1
         if failingIDs.contains(item.id) { throw ImportSourceError.notAvailable(displayName) }
         if let error = errorsByID[item.id] { throw error }
-        guard let data = files[item.id] else { throw ImportSourceError.unknownItem(item.filename) }
+        if cancelledIDs.contains(item.id) { throw CancellationError() }
+        guard var data = files[item.id] else { throw ImportSourceError.unknownItem(item.filename) }
+        if unstableIDs.contains(item.id), let count = copyCount[item.id], count > 1, !data.isEmpty {
+            data[0] = data[0] &+ UInt8(truncatingIfNeeded: count)
+        }
         try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: destination)
         progress(Int64(data.count))
