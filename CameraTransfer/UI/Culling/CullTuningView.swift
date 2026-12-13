@@ -131,6 +131,15 @@ struct CullTuningView: View {
                     Text("Adds \"Group composite\" to a burst's menu: faces from other frames of the burst are blended onto the best frame and saved as a new photo named \"Composite of N frames\". Originals are never changed. It refuses when the frames cannot be aligned or the faces matched confidently. Not tested on many real bursts yet.")
                 }
                 Section {
+                    NavigationLink {
+                        BestOfDaySettingsForm(settings: BestOfDaySettings.load()) { $0.save() }
+                    } label: {
+                        Label("Best of the day: ranking weights", systemImage: "sparkles")
+                    }
+                } footer: {
+                    Text("The few named weights that rank the day's best photos (aesthetics, sharpness, eyes, people, subject, exposure), how many to list and how many per scene.")
+                }
+                Section {
                     Button("Reset to defaults") {
                         strictness = 0.5
                         keepers = 0

@@ -5,18 +5,21 @@ import Photos
 
 /// Ratings for XMP sidecars next to the files on a card or folder, written with the app's existing
 /// writer (`XMPSidecar`, Core/Features/RatingsExport.swift): the best kept frame of each burst 5 stars,
-/// other keepers 4 stars, rejects the writer's reject value (-1, Lightroom's convention). Undecided shots
+/// other keepers 4 stars (a shot you hearted: 5 stars), rejects the writer's reject value (-1, Lightroom's convention). Undecided shots
 /// get no sidecar. A RAW + JPEG pair shares one sidecar ("P1010001.xmp"); the writer uses the RAW's record.
 enum CullSidecarPlanner {
     static func records(items: [CullItem],
                         bursts: [[CullContentID]],
                         scores: [CullContentID: Double],
-                        decisions: [CullContentID: CullDecision]) -> [RatingRecord] {
+                        decisions: [CullContentID: CullDecision],
+                        favorites: Set<CullContentID> = []) -> [RatingRecord] {
         let marks = CullRatingPlanner.marks(bursts: bursts, scores: scores, decisions: decisions)
         var records: [RatingRecord] = []
         for item in items {
             let rating: Int
             switch decisions[item.id] {
+            // A heart is 5 stars whatever the burst ranking says.
+            case .keep? where favorites.contains(item.id): rating = CullRatingPlanner.bestStars
             case .keep?: rating = marks[item.id]?.stars ?? CullRatingPlanner.otherStars
             case .reject?: rating = -1
             default: continue

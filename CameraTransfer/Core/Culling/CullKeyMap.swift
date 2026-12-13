@@ -23,6 +23,7 @@ enum CullKeyAction: String, CaseIterable, Sendable {
     case toggleZoom, compare, peaking, headLock
     case undo, redo
     case rejectBurst
+    case favorite
 
     var title: String {
         switch self {
@@ -41,6 +42,7 @@ enum CullKeyAction: String, CaseIterable, Sendable {
         case .undo: return "Undo"
         case .redo: return "Redo"
         case .rejectBurst: return "Reject whole burst"
+        case .favorite: return "Favorite (heart; also keeps)"
         }
     }
 }
@@ -67,6 +69,8 @@ enum CullKeyMap {
             case "c": return .compare
             case "f": return .peaking
             case "h": return .headLock
+            // "." as in Apple Photos (F is focus peaking here).
+            case ".": return .favorite
             default: return nil
             }
         }
@@ -75,6 +79,7 @@ enum CullKeyMap {
     /// The list shown in the shortcuts sheet and in the ⌘ overlay.
     static let help: [(keys: String, action: CullKeyAction)] = [
         ("K or P", .keep),
+        (".", .favorite),
         ("X", .reject),
         ("U", .clear),
         ("Shift-X", .rejectBurst),

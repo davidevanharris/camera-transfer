@@ -207,7 +207,13 @@ struct CullQuickReviewView: View {
                             .opacity(decision == .reject ? 0.5 : 1)
                             .id(id)
                             .onTapGesture { current = id }
-                            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(decision.rawValue)")
+                            .contextMenu {
+                                CullFavoriteMenuButton(model: model, id: id)
+                                Button("Keep") { model.setDecision(.keep, for: id) }
+                                Button("Reject") { model.setDecision(.reject, for: id) }
+                                Button("Clear") { model.setDecision(.undecided, for: id) }
+                            }
+                            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(decision.rawValue)\(model.isFavorite(id) ? ", Favorite" : "")")
                             .accessibilityAddTraits(.isButton)
                     }
                 }
@@ -238,6 +244,23 @@ struct CullQuickReviewView: View {
                 .clipShape(Circle())
                 .disabled(!model.canUndo)
                 .accessibilityLabel("Undo")
+                if let id = current ?? burst.frameIDs.first {
+                    let on = model.isFavorite(id)
+                    Button {
+                        model.toggleFavorite(id)
+                        CullHeartFeedback.tapped(on: !on)
+                        showToast(on ? "Removed Favorite" : "Favorite: \(model.item(id)?.name ?? "")")
+                    } label: {
+                        Image(systemName: on ? "heart.fill" : "heart")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.pink)
+                            .frame(width: height, height: height)
+                    }
+                    .buttonStyle(.bordered)
+                    .clipShape(Circle())
+                    .accessibilityLabel(on ? "Remove Favorite" : "Favorite")
+                    .accessibilityHint("Favoriting also keeps the photo.")
+                }
                 decisionButton("Reject", symbol: "xmark", color: .red, height: height) { decideCurrent(.reject, burst: burst) }
                 decisionButton("Keep", symbol: "checkmark", color: .green, height: height) { decideCurrent(.keep, burst: burst) }
             }
@@ -379,6 +402,13 @@ struct CullQuickReviewView: View {
         case .undo: undo()
         case .redo: model.redo()
         case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst); goToNextBurst() }
+        case .favorite:
+            if let id = current ?? burst.frameIDs.first {
+                let on = !model.isFavorite(id)
+                model.toggleFavorite(id)
+                CullHeartFeedback.tapped(on: on)
+                showToast(on ? "Favorite: \(model.item(id)?.name ?? "")" : "Removed Favorite")
+            }
         case .compare, .peaking, .headLock: return .ignored
         }
         return .handled

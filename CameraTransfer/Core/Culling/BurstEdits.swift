@@ -148,6 +148,8 @@ enum CullEdit: Equatable, Sendable {
     /// Decisions before and after (`.undecided` for none).
     case decisions(before: [CullContentID: CullDecision], after: [CullContentID: CullDecision])
     case bursts(before: BurstEdits, after: BurstEdits)
+    /// Hearts (and the keeps they implied), undone together.
+    case favorites(CullFavoritePlanner.Change)
 
     var label: String {
         switch self {
@@ -155,6 +157,11 @@ enum CullEdit: Equatable, Sendable {
             return after.count == 1 ? "Decision" : "\(after.count) decisions"
         case .bursts:
             return "Burst change"
+        case .favorites(let change):
+            let count = change.favoritesAfter.count
+            if count == 0 { return "Keep" }
+            let on = change.favoritesAfter.values.allSatisfy { $0 }
+            return (on ? "Favorite" : "Remove favorite") + (count == 1 ? "" : " (\(count))")
         }
     }
 }
