@@ -152,8 +152,8 @@ final class RoundTwoSafetyTests: XCTestCase {
     }
 
     func testDefaultAlbumKeepsTheOldAlbumOnlyWhenItExists() {
-        XCTAssertEqual(PhotoAlbums.defaultTitle(legacyAlbumExists: true, displayName: "Sample App"), "Multi-Camera Transfer Imports")
-        XCTAssertEqual(PhotoAlbums.defaultTitle(legacyAlbumExists: false, displayName: "Sample App"), "Sample App Imports")
+        XCTAssertEqual(PhotoAlbums.defaultAlbumTitle(legacyAlbumExists: true, displayName: "Sample App"), "Multi-Camera Transfer Imports")
+        XCTAssertEqual(PhotoAlbums.defaultAlbumTitle(legacyAlbumExists: false, displayName: "Sample App"), "Sample App Imports")
     }
 
     // MARK: Forget all decisions can be undone

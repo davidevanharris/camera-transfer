@@ -31,13 +31,21 @@ struct FloatingBarBackground: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if reduceTransparency || contrast == .increased {
             content
                 .background(Color(uiColor: .secondarySystemBackground), in: shape)
                 .overlay(shape.strokeBorder(Color(uiColor: .separator), lineWidth: 1))
-        } else if #available(iOS 26.0, *) {
+        } else {
+            translucent(content, shape: shape)
+        }
+    }
+
+    @ViewBuilder
+    private func translucent(_ content: Content, shape: RoundedRectangle) -> some View {
+        if #available(iOS 26.0, *) {
             // A light backdrop under the glass keeps text legible over bright, colourful photos.
             content
                 .background(Color(uiColor: .systemBackground).opacity(0.55), in: shape)

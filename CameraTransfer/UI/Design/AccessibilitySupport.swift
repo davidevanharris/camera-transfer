@@ -43,6 +43,7 @@ struct OverPhotoBackground<S: Shape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         if reduceTransparency || contrast == .increased {
             content.background(Color.black.opacity(0.85), in: shape)

@@ -216,9 +216,9 @@ struct CullSettingsSection: View {
                     confirmForget = true
                 }
             }
-            if let message {
+            if let note = message {
                 HStack {
-                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
                     if forgotten != nil {
                         Spacer()
                         Button("Undo") {

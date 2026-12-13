@@ -161,14 +161,14 @@ enum PhotoAlbums {
     static let legacyDefaultTitle = "Multi-Camera Transfer Imports"
 
     /// Pure, for tests: the default album title.
-    static func defaultTitle(legacyAlbumExists: Bool, displayName: String) -> String {
+    static func defaultAlbumTitle(legacyAlbumExists: Bool, displayName: String) -> String {
         legacyAlbumExists ? legacyDefaultTitle : "\(displayName) Imports"
     }
 
     /// The default album title on this device (looks for the earlier album only with Full library access;
     /// without it no album is used at all).
     static var defaultTitle: String {
-        defaultTitle(legacyAlbumExists: legacyAlbumExists(), displayName: AppIdentity.displayName)
+        defaultAlbumTitle(legacyAlbumExists: legacyAlbumExists(), displayName: AppIdentity.displayName)
     }
 
     /// Whether a user album with the earlier default title exists (needs Full library access).
