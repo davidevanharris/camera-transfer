@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @AppStorage(SettingsKey.ricohBaseURL) private var ricohBaseURL = AppDefaults.ricohBaseURL
-    @AppStorage(SettingsKey.olympusBaseURL) private var olympusBaseURL = AppDefaults.olympusBaseURL
     @AppStorage(SettingsKey.ftpPort) private var ftpPort = AppDefaults.ftpPort
     @AppStorage(SettingsKey.ftpUsername) private var ftpUsername = AppDefaults.ftpUsername
     @AppStorage(SettingsKey.ftpPassword) private var ftpPassword = ""
@@ -35,29 +33,11 @@ struct SettingsView: View {
             } header: {
                 Text("Auto-transfer")
             } footer: {
-                Text("Default: both phone and camera above 75%. Battery saver: above 90%. Gonna charge soon: above 25%. A charging phone always passes the phone check. Auto-transfer sends only the full-size JPEG of each new shot (no RAW, no video) and adds it to Photos with add-only access; shots already on the card when you switch auto mode on are never imported. \"Allow when camera battery is unknown\" matters for the OM-3 (and for a Ricoh whose battery cannot be read). With \"Keep a copy\" off, the app's own copy is deleted after it is safely in Photos; if adding to Photos fails, the file is kept. Auto-transfer runs only while the app is open: iOS drops the camera Wi-Fi about a minute after the app leaves the foreground.")
+                Text("Default: both phone and camera above 75%. Battery saver: above 90%. Gonna charge soon: above 25%. A charging phone always passes the phone check. Auto-transfer sends only the full-size JPEG of each new shot (no RAW, no video) and adds it to Photos with add-only access; shots already on the card when you switch auto mode on are never imported. \"Allow when camera battery is unknown\" matters for the OM-3 and OM-5 (and for a Ricoh whose battery cannot be read). With \"Keep a copy\" off, the app's own copy is deleted after it is safely in Photos; if adding to Photos fails, the file is kept. Auto-transfer runs only while the app is open: iOS drops the camera Wi-Fi about a minute after the app leaves the foreground.")
             }
 
-            Section {
-                urlField("Base URL", text: $ricohBaseURL)
-                if ricohBaseURL != AppDefaults.ricohBaseURL {
-                    Button("Reset to \(AppDefaults.ricohBaseURL)") { ricohBaseURL = AppDefaults.ricohBaseURL }
-                }
-                validity(for: ricohBaseURL)
-            } header: {
-                Text("Ricoh GR IV")
-            }
-
-            Section {
-                urlField("Base URL", text: $olympusBaseURL)
-                if olympusBaseURL != AppDefaults.olympusBaseURL {
-                    Button("Reset to \(AppDefaults.olympusBaseURL)") { olympusBaseURL = AppDefaults.olympusBaseURL }
-                }
-                validity(for: olympusBaseURL)
-            } header: {
-                Text("OM System OM-3")
-            } footer: {
-                Text("For testing in the Simulator with tools/mock_cameras.py use http://localhost:8001 (Ricoh) and http://localhost:8002 (OM System).")
+            ForEach(CameraModel.wifiCameras) { camera in
+                BaseURLSection(camera: camera)
             }
 
             Section {
@@ -110,7 +90,7 @@ struct SettingsView: View {
             RawPairingSettingsSection()
 
             Section {
-                ForEach([CameraModel.ricoh, CameraModel.olympus]) { camera in
+                ForEach(CameraModel.wifiCameras) { camera in
                     Button("Forget download history for \(camera.displayName)") {
                         LibraryStore.shared.resetIndex(for: camera)
                         historyMessage = "All files on the \(camera.displayName) will show as new on the next Connect."
@@ -186,5 +166,48 @@ struct SettingsView: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// Camera address setting of one Wi-Fi camera.
+struct BaseURLSection: View {
+    let camera: CameraModel
+    @AppStorage private var value: String
+    private let defaultValue: String
+
+    init(camera: CameraModel) {
+        self.camera = camera
+        let fallback = AppDefaults.defaultBaseURL(for: camera) ?? ""
+        self.defaultValue = fallback
+        self._value = AppStorage(wrappedValue: fallback, AppDefaults.baseURLKey(for: camera) ?? "unusedBaseURL")
+    }
+
+    var body: some View {
+        Section {
+            TextField("Base URL", text: $value)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.body.monospaced())
+            if value != defaultValue {
+                Button("Reset to \(defaultValue)") { value = defaultValue }
+            }
+            if CameraHTTP.parseBaseURL(value) == nil {
+                Text("Not a valid address.")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+        } header: {
+            Text(camera.displayName)
+        } footer: {
+            switch camera {
+            case .olympus:
+                Text("For testing in the Simulator with tools/mock_cameras.py use http://localhost:8001 (Ricoh) and http://localhost:8002 (OM System).")
+            case .om5:
+                Text("Assumed to be the same as the OM-3's (unverified on an OM-5).")
+            default:
+                EmptyView()
+            }
+        }
     }
 }

@@ -220,8 +220,8 @@ final class FTPServerController {
 
     private func append(_ text: String, isFile: Bool) {
         log.insert(FTPLogEntry(date: Date(), text: text, isFile: isFile), at: 0)
-        if log.count > 300 {
-            log.removeLast(log.count - 300)
+        if log.count > 3000 {
+            log.removeLast(log.count - 3000)
         }
     }
 }
@@ -326,6 +326,11 @@ struct SonyFTPView: View {
                     Text("Activity")
                     Spacer()
                     if !controller.log.isEmpty {
+                        ShareLink(item: DiagnosticsInfo.shareText(title: "Sony FTP activity",
+                                                                  lines: controller.log.reversed().map { "\($0.date.formatted(date: .omitted, time: .standard)) \($0.text)" })) {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                        .font(.caption)
                         Button("Clear") { controller.clearLog() }
                             .font(.caption)
                     }

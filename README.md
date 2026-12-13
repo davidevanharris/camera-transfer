@@ -1,10 +1,14 @@
 # Camera Transfer
 
-An iPhone app (Swift + SwiftUI, iOS 17+) that copies photos and videos (JPEG, RAW, video) over Wi-Fi from:
+An iPhone app (Swift + SwiftUI, iOS 17+) that copies photos and videos (JPEG, RAW, video) from:
 
-- **Ricoh GR IV**: the app wakes the camera's Wi-Fi over Bluetooth LE, joins that network, then downloads over HTTP.
-- **Sony A7CR (ILCE-7CR)**: the camera's built-in *FTP Transfer* feature sends files to a small FTP server that runs inside the app.
 - **OM System OM-3**: the app connects to the camera's own Wi-Fi network over HTTP.
+- **OM System OM-5**: assumed to use the same Wi-Fi protocol as the OM-3 (unverified on an OM-5). It is a separate camera in the app with its own folder, address setting and history.
+- **Ricoh GR IV**: the app pairs with the camera over Bluetooth LE, wakes its Wi-Fi, joins that network, then downloads over HTTP.
+- **DJI Osmo Action 6**: no wireless route yet (DJI's wireless transfer works only through the DJI Mimo app). Import from its microSD card in a card reader, or from the camera connected by USB-C in USB Mode.
+- **Sony A7CR (ILCE-7CR)**: the camera's built-in *FTP Transfer* feature sends files to a small FTP server that runs inside the app.
+
+The app has three tabs: **Cameras** (one row per camera, in the order above, with how it connects and its current status; tap a row to open that camera's screen, and the last one you opened reopens at launch), **Library** and **Settings**. Leaving a camera's screen does not stop anything: an armed auto-transfer, a running FTP server or an import keeps running.
 
 The app **never asks for read access to your photo library**. Files go into the app's own Documents folder, which you can see in **Files > On My iPhone > Camera Transfer**. You can also add files to Photos, either one by one or automatically after each download. That uses *add-only* permission, so the app can add photos but can never see the ones already there.
 
@@ -60,13 +64,21 @@ When the app first touches the network, iOS asks whether it may "find and connec
 
 On stock firmware the GR IV's Wi-Fi cannot be started from the camera menu. A paired phone has to ask for it over Bluetooth LE, and this app does that.
 
-**One-time pairing**
-1. On the camera: MENU > **Wireless Communication** > **Action Mode** > On, then **Pairing** > **Execute**.
-2. In the app's **GR IV** tab, open *Bluetooth pairing*, tap **Find camera** and pick your GR IV. It is remembered.
-3. Tap **Connect**. iOS shows a Bluetooth pairing request with a 6-digit code. Check that it matches the camera, then accept on both. The first connection can take about 15 seconds of retries.
+**One-time pairing.** According to public reverse engineering (not yet confirmed with this app on a real camera), the GR IV uses standard Bluetooth LE Secure Connections with Numeric Comparison. It accepts a pairing request **only** while its screen shows "Start pairing. Connect to the camera from GR WORLD."; at any other time it refuses, disconnects, and repeated attempts can lock it out for a while. The QR code on the camera's pairing screens is only a download link for Ricoh's GR WORLD app.
+1. On the camera: MENU > **Wireless Communication** > **Action Mode** > On.
+2. If this iPhone was paired before: delete it under the camera's **Paired Devices**, and forget **GR_xxxxxx** in iOS Settings > Bluetooth.
+3. On the camera: **Pairing** > **Execute Pairing**, then press OK past the "Install and start GR WORLD" screen(s) until it shows **"Start pairing. Connect to the camera from GR WORLD."**
+4. In the app (Cameras > Ricoh GR IV > *Bluetooth pairing*), tap **Pair camera**.
+5. iOS shows a **Bluetooth Pairing Request** with a 6-digit code. Check that it matches the camera, tap **Pair**, then press OK on the camera.
+
+The app makes exactly one protected request per tap (it reads the camera's serial number, which is what makes iOS ask for pairing) and waits up to 90 seconds with the link open. It never retries by itself and enforces 15 seconds between attempts. After pairing it registers the phone's name with the camera. If the camera or iOS later drops the pairing, the app says so and offers **Clear pairing**; forget the camera in iOS Settings > Bluetooth and pair again.
+
+The **debug log** shows every Bluetooth step: advertisement data, every service (labelled Camera Information, Camera, Shooting, GPS, Bluetooth control, WLAN control) and characteristic with its properties, Device Information values, and the exact error domain and code of each failure. **Share log** (or Copy) sends the full log with the app version, iOS version and device model at the top.
+
+**Scan camera QR code** (on the GR IV, OM-3 and OM-5 screens) reads a QR code shown by the camera with the iPhone's camera, shows the raw text and hex, adds both to the debug log and keeps the last one. The code may contain a password for your camera, so share it with care. On the OM-3 and OM-5, a code in the OM System "OIS1"/"OIS3" format (format as documented by the open-source project olympus-view-and-delete; verified there for a TG-6 and an OM-1, not yet for the OM-3/OM-5) or a standard `WIFI:` code is decoded and the app offers to join the camera's Wi-Fi (with the manual-join fallback).
 
 **Every time**
-1. Tap **Connect**. The app wakes the camera's Wi-Fi over Bluetooth and reads its network name and password. Then it joins the network (iOS asks you to confirm) and waits for the camera to answer. Finally it shows the model, firmware, battery and files, from both internal memory and the SD card.
+1. Tap **Connect**. The app reconnects to the paired camera (retrying every 3 s, growing to 15 s, for up to 2 minutes; if the first link after a wake-up drops it reconnects once), wakes the camera's Wi-Fi over Bluetooth and reads its network name and password. If the first Wi-Fi join fails, it waits 15 seconds and tries once more. Then it joins the network (iOS asks you to confirm) and waits for the camera to answer. Finally it shows the model, firmware, battery and files, from both internal memory and the SD card.
 2. If automatic joining is not possible (no entitlement, or the password came back unreadable/encrypted), the app shows the network name and a **Copy password** button. Join in Settings > Wi-Fi, come back and tap **Continue**.
 3. Filter, select and download as before. Files are saved to `Camera Transfer/Ricoh GR IV/<storage>/<camera folder>/`.
 4. **Disconnect** ends the camera's Wi-Fi session (`/v1/device/wlan/finish`) and asks the camera over Bluetooth to switch Wi-Fi off.
@@ -75,14 +87,27 @@ On stock firmware the GR IV's Wi-Fi cannot be started from the camera menu. A pa
 
 The default camera address is `http://192.168.0.1`. You can change it in Settings.
 
-### OM System OM-3
+### OM System OM-3 and OM-5
 
-1. On the camera, start the smartphone Wi-Fi connection (MENU > Setup > Wi-Fi/Bluetooth settings). The camera shows its SSID and password. Choose the private / Wi-Fi option if it asks.
-2. Join that network in **Settings > Wi-Fi** on the iPhone.
-3. Open the app's **OM-3** tab, tap **Connect**, then select and download files as for the Ricoh.
-4. Files are saved to `Camera Transfer/OM System OM-3/<camera folder>/`.
+1. On the camera, start the smartphone Wi-Fi connection (MENU > Setup > Wi-Fi/Bluetooth settings). The camera shows its SSID and password (and a QR code). Choose the private / Wi-Fi option if it asks.
+2. Join that network in **Settings > Wi-Fi** on the iPhone, or use **Scan camera QR code**.
+3. Open **Cameras > OM System OM-3** (or OM-5), tap **Connect**, then select and download files as for the Ricoh.
+4. Files are saved to `Camera Transfer/OM System OM-3/<camera folder>/` (or `OM System OM-5/`).
 
-The default camera address is `http://192.168.0.10`. You can change it in Settings.
+Both default to `http://192.168.0.10`, each with its own setting. The OM-5 steps are assumed to match the OM-3's and are unverified. Because both cameras use the same protocol and address, the app checks the model name the camera reports and refuses to store one camera's files as the other's. When the reported name is not recognisable, auto-transfer runs only for the one you last connected to by hand.
+
+### DJI Osmo Action 6 (card or USB)
+
+Wireless transfer from the Osmo Action 6 works only through DJI's Mimo app, so it is not supported. The camera must have been activated once in DJI Mimo (a one-time step the camera requires). Then either put its microSD card in a card reader, or connect the camera with a USB-C cable and turn on **USB Mode** on the camera (swipe down > Settings > USB Mode). Both show up as a drive in the Files picker.
+
+### Import from card or USB
+
+On the DJI screen, and as **Import from card or USB** on the OM-3, OM-5 and GR IV screens:
+
+- **Choose card or USB drive...** and pick the card (or its DCIM folder); it is remembered for **Scan again**. Subfolders are searched for photos (JPG, JPEG, HEIC, HIF), RAW (DNG, ORF, ORI, ARW, ...) and videos (MP4, MOV). DJI proxy and sidecar files (.LRF, .THM, .SRT, .AAC, .WAV) and hidden files are ignored.
+- The app shows counts and sizes per kind and how many are **new since the last import** (remembered across restarts, by path, size and modification time; files are never hashed).
+- Options, remembered per camera: **Add photos to Photos** (on), **Import RAW** (on; a RAW with a JPEG of the same name becomes one RAW+JPEG item), **Add videos to Photos** (off; the total video size is shown), **Also keep a copy in the app's folder** (off), **Only files not imported before** (on).
+- Files are copied one at a time through the app (never loaded into memory) and added with the same add-only Photos path as everything else; RAW pairing does not need to be on. Before each item the app checks there is room for its own copy plus Photos' copy and skips it with a message if not. Progress, Cancel (after the current file) and a result summary are shown.
 
 ### Sony A7CR (FTP)
 
@@ -195,8 +220,10 @@ In the Simulator, use `--host 127.0.0.1`. The script uploads a test file and che
 
 Please read this before relying on the app.
 
-- **The app compiles and its unit tests pass in CI** (GitHub Actions, Xcode 26.3, iOS Simulator), and it has been uploaded to TestFlight. The unit tests cover the pure logic (parsers, FTP command state machine, transfer policy, Bluetooth text decoding, RAW matching and planning). **Nothing has been verified with the real cameras yet.**
-- **The GR IV Bluetooth wake-up flow comes from third-party reverse engineering on firmware 1.11.** That covers the service and characteristic UUIDs and the "write 0x01 to start the access point" behaviour. Firmware 1.20 changed wireless behaviour and is **untested**. Pairing behaviour (when iOS shows the code, how many retries it takes) is also unconfirmed.
+- **The app compiles and its unit tests pass in CI** (GitHub Actions, Xcode 27, iOS Simulator), and it has been uploaded to TestFlight. The unit tests cover the pure logic (parsers, FTP command state machine, transfer policy, Bluetooth text decoding, RAW matching and planning). **Nothing has been verified with the real cameras yet.**
+- **The GR IV Bluetooth flow comes from public reverse engineering.** The UUIDs, the pairing rules (Numeric Comparison only from the "Start pairing..." screen), the serial-number read that triggers pairing, the client-name write and the "write 0x01 to start the access point" behaviour are not yet confirmed with this app. A first device test (before this pairing flow existed) showed the camera refusing protected access and dropping the link, as expected when pairing is attempted outside the "Start pairing..." screen.
+- **The OM-5 is assumed to behave like the OM-3**, and the OM System QR code format (OIS1/OIS3) is verified only by a third-party project for other bodies.
+- **DJI Osmo Action 6:** USB Mode appearing as a drive in the Files picker is DJI's documented behaviour, not yet tried with this app.
 - **The GR IV Wi-Fi passphrase may not be readable as plain text** over Bluetooth (it may come back encrypted). The app detects this and falls back to manual joining. You then need the password from the camera.
 - **The GR IV HTTP API (/v1) is reported to exist on firmware 1.11.** Some details are assumptions and are marked as such in the code: `storages[]` in `/v1/props`, `?storageId=` on file URLs (the app falls back to no parameter on 404), the battery and firmware key names, and `/v1/device/wlan/finish`.
 - **The OM-3 endpoints are assumed** from older Olympus bodies and the OM-1 and are unconfirmed on the OM-3. The OM-3 may need its Wi-Fi started from its smartphone-connection menu.
@@ -220,10 +247,11 @@ Please read this before relying on the app.
 | App stopped launching after a week | It was signed with a free Apple ID. Rebuild from Xcode. |
 | Xcode will not open the project | Use the XcodeGen fallback above. |
 | Signing error about HotspotConfiguration | Remove the entitlement (see "Hotspot Configuration entitlement" above); join the camera Wi-Fi manually. |
-| GR IV: "No Ricoh camera was found" | Make sure Action Mode is On, pairing was executed on the camera, Bluetooth is on and allowed for the app (Settings > Privacy & Security > Bluetooth). Tap Find camera and pick it from the list. |
-| GR IV: stuck at "Waiting for pairing" | Accept the iOS pairing prompt and confirm on the camera. If it was paired before, remove the camera in iOS Settings > Bluetooth, tap Forget in the app, and pair again. |
+| GR IV: "No Ricoh camera was found" | Make sure Action Mode is On, Bluetooth is on and allowed for the app (Settings > Privacy & Security > Bluetooth). Tap Find camera and pick it from the list. |
+| GR IV: "The camera ended the connection without pairing" | The camera was not on the "Start pairing. Connect to the camera from GR WORLD." screen. Open it (Pairing > Execute Pairing, OK past the GR WORLD screens), wait for the countdown, tap Pair camera. If it was paired before, delete the phone under the camera's Paired Devices and forget it in iOS Settings > Bluetooth first. Share the debug log if it keeps failing. |
+| GR IV: "Pair camera first" | Connect needs a camera this app has paired with; follow the pairing steps above. |
 | GR IV: Wi-Fi name/password unreadable | Firmware may encrypt them. Join manually using the camera's Wi-Fi information. Send the debug log to the developer. |
-| Auto-transfer never starts | Check the reason shown under the mode picker (battery thresholds). Keep the app in the foreground. Ricoh: a camera must be selected in Bluetooth pairing. OM-3: join its Wi-Fi first. |
+| Auto-transfer never starts | Check the reason shown under the mode picker (battery thresholds). Keep the app in the foreground. Ricoh: the camera must be paired. OM-3/OM-5: join its Wi-Fi first; for the OM-5 connect once by hand so the app knows which camera is answering. |
 
 ## Project layout
 

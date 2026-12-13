@@ -80,19 +80,45 @@ struct RemotePhoto: Identifiable, Hashable, Codable, Sendable {
     }
 }
 
-/// The three supported cameras.
+/// How the app reaches a camera.
+enum CameraRoute: Equatable, Sendable {
+    /// Bluetooth wake, then the camera's Wi-Fi + HTTP API (RicohClient).
+    case ricohWiFi
+    /// Camera Wi-Fi + OI.Share-style HTTP API (OlympusClient).
+    case olympusWiFi
+    /// The camera pushes files to the app's FTP server.
+    case ftpPush
+    /// No wireless route: memory card in a card reader, or the camera as a USB drive.
+    case cardOrUSB
+}
+
+/// The supported cameras. The raw values are stored on disk (download indexes, auto-transfer
+/// baselines, the photo link store) and must never change: `.olympus` is the OM-3 and keeps its
+/// pre-OM-5 identity so existing data stays valid.
 enum CameraModel: String, CaseIterable, Identifiable, Codable, Sendable {
     case ricoh
     case sony
     case olympus
+    case om5
+    case djiAction6
 
     var id: String { rawValue }
+
+    /// Order of the rows in the Cameras tab.
+    static let displayOrder: [CameraModel] = [.olympus, .om5, .ricoh, .djiAction6, .sony]
+
+    /// Cameras whose files can be browsed and downloaded over Wi-Fi (CameraBrowserViewModel).
+    static var wifiCameras: [CameraModel] {
+        displayOrder.filter(\.supportsWiFiBrowsing)
+    }
 
     var displayName: String {
         switch self {
         case .ricoh: return "Ricoh GR IV"
         case .sony: return "Sony A7CR"
         case .olympus: return "OM System OM-3"
+        case .om5: return "OM System OM-5"
+        case .djiAction6: return "DJI Osmo Action 6"
         }
     }
 
@@ -101,9 +127,44 @@ enum CameraModel: String, CaseIterable, Identifiable, Codable, Sendable {
         case .ricoh: return "GR IV"
         case .sony: return "A7CR"
         case .olympus: return "OM-3"
+        case .om5: return "OM-5"
+        case .djiAction6: return "Action 6"
         }
     }
 
     /// Folder name inside the app's Documents directory.
     var folderName: String { displayName }
+
+    var route: CameraRoute {
+        switch self {
+        case .ricoh: return .ricohWiFi
+        case .olympus, .om5: return .olympusWiFi
+        case .sony: return .ftpPush
+        case .djiAction6: return .cardOrUSB
+        }
+    }
+
+    var supportsWiFiBrowsing: Bool {
+        route == .ricohWiFi || route == .olympusWiFi
+    }
+
+    /// One short line for the Cameras list.
+    var connectionSummary: String {
+        switch self {
+        case .olympus: return "Camera Wi-Fi (join it in iOS Settings)"
+        case .om5: return "Camera Wi-Fi, as the OM-3 (unverified)"
+        case .ricoh: return "Bluetooth wake-up, then camera Wi-Fi"
+        case .djiAction6: return "Card reader or USB cable (no wireless yet)"
+        case .sony: return "Camera sends files to this phone (FTP)"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .olympus, .om5: return "camera.aperture"
+        case .ricoh: return "camera"
+        case .djiAction6: return "sdcard"
+        case .sony: return "antenna.radiowaves.left.and.right"
+        }
+    }
 }

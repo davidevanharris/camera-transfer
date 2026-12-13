@@ -81,7 +81,7 @@ enum PhotoExporter {
     static func makeItems(from urls: [URL]) -> [ExportItem] {
         var items: [ExportItem] = []
         var consumed: Set<URL> = []
-        let photoLikeOther: Set<String> = ["heic", "heif", "png", "tif", "tiff"]
+        let photoLikeOther: Set<String> = ["heic", "heif", "hif", "png", "tif", "tiff"]
 
         func key(_ url: URL) -> String {
             url.deletingPathExtension().path.lowercased()

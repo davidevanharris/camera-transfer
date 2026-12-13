@@ -119,7 +119,7 @@ struct LibraryView: View {
                 .buttonStyle(.plain)
 
                 Picker("Camera", selection: $model.camera) {
-                    ForEach(CameraModel.allCases) { camera in
+                    ForEach(CameraModel.displayOrder) { camera in
                         Text(camera.shortName).tag(camera)
                     }
                 }

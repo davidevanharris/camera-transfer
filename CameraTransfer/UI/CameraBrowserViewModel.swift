@@ -121,8 +121,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss"
         log.append("\(formatter.string(from: Date())) \(text)")
-        if log.count > 300 {
-            log.removeFirst(log.count - 300)
+        if log.count > 3000 {
+            log.removeFirst(log.count - 3000)
         }
     }
 
@@ -137,6 +137,29 @@ final class CameraBrowserViewModel: AutoTransferHost {
     func connect() {
         guard !isBusy else { return }
         startConnect(useBluetooth: camera == .ricoh)
+    }
+
+    /// Joins the Wi-Fi from a decoded camera QR code (OM System), then connects. Falls back to the
+    /// manual-join card if iOS cannot join automatically.
+    func joinFromQRCode(_ credentials: CameraQRCredentials) {
+        guard !isBusy else { return }
+        connection = .connecting
+        appendLog("Joining \"\(credentials.ssid)\" from the camera's QR code (\(credentials.format))")
+        connectTask = Task {
+            self.setStage("Joining \"\(credentials.ssid)\"...")
+            let result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password.isEmpty ? nil : credentials.password)
+            if Task.isCancelled { return }
+            self.setStage(nil)
+            if case .failed(let reason) = result {
+                self.appendLog("Automatic join failed: \(reason)")
+                self.connection = .needsManualJoin(ssid: credentials.ssid,
+                                                   passphrase: credentials.password.isEmpty ? nil : credentials.password,
+                                                   reason: reason)
+                return
+            }
+            self.connection = .idle
+            self.connectWithoutBluetooth()
+        }
     }
 
     /// Skips Bluetooth (the phone is already on the camera's Wi-Fi, or testing with the mock server).
@@ -179,10 +202,10 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     private func makeClient(baseURL: URL) -> CameraClient {
-        switch camera {
-        case .olympus:
+        switch camera.route {
+        case .olympusWiFi:
             return OlympusClient(baseURL: baseURL)
-        case .ricoh, .sony:
+        case .ricohWiFi, .ftpPush, .cardOrUSB:
             return RicohClient(baseURL: baseURL)
         }
     }
@@ -203,7 +226,15 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 reason: "The Wi-Fi password could not be read over Bluetooth (it may be encrypted). Use the password shown in the camera's Wi-Fi information screen.")
         }
         setStage("Joining \"\(credentials.ssid)\"...")
-        let result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
+        var result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
+        if case .failed(let reason) = result {
+            // The camera's access point is sometimes not ready for the first join: wait and retry once.
+            appendLog("First Wi-Fi join failed (\(reason)); retrying in 15 s")
+            setStage("Waiting for the camera's Wi-Fi to come up...")
+            try await Task.sleep(nanoseconds: 15_000_000_000)
+            setStage("Joining \"\(credentials.ssid)\" again...")
+            result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
+        }
         if case .failed(let reason) = result {
             appendLog("Automatic join failed: \(reason)")
             throw RicohConnectError.manualJoinRequired(ssid: credentials.ssid, passphrase: passphrase, reason: reason)
@@ -217,6 +248,13 @@ final class CameraBrowserViewModel: AutoTransferHost {
     private func load(_ newClient: CameraClient) async throws {
         setStage("Reading the camera's details...")
         let info = try await newClient.deviceInfo()
+        if camera.route == .olympusWiFi {
+            // OM-3 and OM-5 share the protocol and address: never store one body's files as the other's.
+            if let recognized = CameraIdentity.recognized(reportedModel: info.model), recognized != camera {
+                throw CameraError.wrongCamera(CameraIdentity.mismatchMessage(expected: camera, reportedModel: info.model))
+            }
+            CameraIdentity.setLastConnected(camera)
+        }
         setStage("Listing files...")
         let list = try await newClient.listPhotos()
         if Task.isCancelled { return }
@@ -262,7 +300,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// Called when the app becomes active or the auto mode changes.
     func appBecameActive() {
         guard AutoTransferSettings.mode() != .manual, !isDownloading, connection != .connecting else { return }
-        if camera == .ricoh && RicohBLE.shared.rememberedID == nil { return }
+        if camera == .ricoh && !RicohBLE.shared.isPaired { return }
         autoTransfer.start(trigger: "app opened")
     }
 
@@ -290,10 +328,19 @@ final class CameraBrowserViewModel: AutoTransferHost {
         guard let baseURL = AppDefaults.baseURL(for: camera) else {
             throw CameraError.invalidBaseURL("Settings")
         }
-        if camera == .ricoh && RicohBLE.shared.rememberedID != nil {
-            return try await prepareRicohOverBluetooth(baseURL: baseURL)
+        let client: CameraClient
+        if camera == .ricoh && RicohBLE.shared.isPaired {
+            client = try await prepareRicohOverBluetooth(baseURL: baseURL)
+        } else {
+            client = try await prepareDirect(baseURL: baseURL)
         }
-        return try await prepareDirect(baseURL: baseURL)
+        if camera.route == .olympusWiFi {
+            let model = try await client.deviceInfo().model
+            guard CameraIdentity.accepts(camera, reportedModel: model, lastConnected: CameraIdentity.lastConnected()) else {
+                throw CameraError.wrongCamera(CameraIdentity.mismatchMessage(expected: camera, reportedModel: model))
+            }
+        }
+        return client
     }
 
     func autoTransferCameraBattery(info: CameraDeviceInfo?) -> CameraBatteryReading {
