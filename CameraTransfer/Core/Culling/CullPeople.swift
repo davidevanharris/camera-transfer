@@ -1,0 +1,129 @@
+import Foundation
+
+// People in a burst: smiles, eyes and how flattering each face looks. Inputs are real on-device signals:
+// Vision face rectangles, landmarks (eye openness) and face capture quality, and Core Image's face
+// features (hasSmile, leftEyeClosed / rightEyeClosed). "Most flattering" has no API: it is defined here as
+// a weighted mix of face capture quality, eyes open, smile and face sharpness, and called exactly that.
+// These factors only apply when faces are found (Vision's face detector finds human faces), so they never
+// affect wildlife bursts.
+
+/// One face in a frame.
+struct CullFace: Codable, Hashable, Sendable {
+    /// Frame coordinates, top-left origin.
+    var box: NormRect
+    /// Vision face capture quality (0...1).
+    var quality: Double?
+    /// Core Image: a smile was detected.
+    var smiling: Bool?
+    /// Core Image: either eye detected closed.
+    var eyeClosed: Bool?
+    /// Vision landmarks: mean eye height / width.
+    var eyeAspect: Double?
+    /// Gradient sharpness inside the face box (compare only within a burst).
+    var sharpness: Double?
+}
+
+/// People facts for the explanation.
+struct CullPeopleWhy: Hashable, Sendable {
+    var faces: Int
+    var smilingEyesOpen: Int
+    /// The most people smiling with eyes open in this burst.
+    var bestInBurst: Int
+    /// This frame has the highest "most flattering" score in the burst (one-person bursts).
+    var mostFlattering: Bool
+}
+
+enum CullPeopleScoring {
+    /// Eyes open: Core Image's blink flag wins when it says closed; otherwise the landmark eye aspect.
+    static func eyesOpen(_ face: CullFace, config: CullConfig) -> Bool? {
+        if face.eyeClosed == true { return false }
+        if let aspect = face.eyeAspect {
+            if aspect >= config.faceOpenAspect { return true }
+            if aspect <= config.faceClosedAspect { return false }
+        }
+        return face.eyeClosed == false ? true : nil
+    }
+
+    static func smilingWithEyesOpen(_ face: CullFace, config: CullConfig) -> Bool {
+        face.smiling == true && eyesOpen(face, config: config) == true
+    }
+
+    /// 0...1: the weighted mix of capture quality, eyes open, smile and face sharpness (relative to the
+    /// sharpest face of this person's position in the burst, passed in as `relativeSharpness`).
+    static func flattering(_ face: CullFace, relativeSharpness: Double, config: CullConfig) -> Double {
+        let weights = [config.peopleQualityWeight, config.peopleEyesWeight, config.peopleSmileWeight, config.peopleSharpnessWeight]
+        let total = weights.reduce(0, +)
+        guard total > 0 else { return 0 }
+        let quality = min(1, max(0, face.quality ?? 0.5))
+        let eyes: Double
+        switch eyesOpen(face, config: config) {
+        case true?: eyes = 1
+        case false?: eyes = 0
+        case nil: eyes = 0.5
+        }
+        let smile: Double = face.smiling == true ? 1 : 0
+        let sharp = min(1, max(0, relativeSharpness))
+        return (weights[0] * quality + weights[1] * eyes + weights[2] * smile + weights[3] * sharp) / total
+    }
+
+    struct FrameScore: Equatable, Sendable {
+        var faces: Int
+        var smilingEyesOpen: Int
+        var meanQuality: Double
+        /// Mean "most flattering" score over the faces (0...1).
+        var flattering: Double
+    }
+
+    /// `maxFaceSharpness`: the sharpest face in the burst (for relative face sharpness).
+    static func frameScore(_ faces: [CullFace], maxFaceSharpness: Double, config: CullConfig) -> FrameScore? {
+        guard !faces.isEmpty else { return nil }
+        let qualities = faces.compactMap(\.quality)
+        let flattering = faces.map { face in
+            CullPeopleScoring.flattering(face, relativeSharpness: maxFaceSharpness > 0 ? (face.sharpness ?? 0) / maxFaceSharpness : 0.5, config: config)
+        }
+        return FrameScore(faces: faces.count,
+                          smilingEyesOpen: faces.filter { smilingWithEyesOpen($0, config: config) }.count,
+                          meanQuality: qualities.isEmpty ? 0 : qualities.reduce(0, +) / Double(qualities.count),
+                          flattering: flattering.reduce(0, +) / Double(flattering.count))
+    }
+
+    /// Score bonus and facts per frame of a burst. Only when at least half of the analysed frames have
+    /// faces; frames without faces get no bonus. The group term (people smiling with eyes open, relative
+    /// to the best frame) and the "most flattering" term share `peopleWeight`.
+    static func bonuses(_ faces: [CullContentID: [CullFace]], frameCount: Int, config: CullConfig) -> [CullContentID: (bonus: Double, why: CullPeopleWhy)] {
+        let withFaces = faces.filter { !$0.value.isEmpty }
+        guard frameCount > 0, Double(withFaces.count) >= Double(frameCount) / 2 else { return [:] }
+        let maxSharpness = withFaces.values.flatMap { $0 }.compactMap(\.sharpness).max() ?? 0
+        var scores: [CullContentID: FrameScore] = [:]
+        for (id, list) in withFaces {
+            if let score = frameScore(list, maxFaceSharpness: maxSharpness, config: config) { scores[id] = score }
+        }
+        let bestCount = scores.values.map(\.smilingEyesOpen).max() ?? 0
+        let bestFlattering = scores.values.map(\.flattering).max() ?? 0
+        var result: [CullContentID: (bonus: Double, why: CullPeopleWhy)] = [:]
+        for (id, score) in scores {
+            let group = bestCount > 0 ? Double(score.smilingEyesOpen) / Double(bestCount) : 0
+            // Then mean face quality as a small tie-break.
+            let bonus = config.peopleWeight * (config.peopleGroupShare * group + (1 - config.peopleGroupShare) * score.flattering)
+                + 0.01 * score.meanQuality
+            result[id] = (bonus, CullPeopleWhy(faces: score.faces,
+                                               smilingEyesOpen: score.smilingEyesOpen,
+                                               bestInBurst: bestCount,
+                                               mostFlattering: score.flattering >= bestFlattering - 1e-9 && scores.count > 1))
+        }
+        return result
+    }
+
+    /// One sentence about the people in a kept frame, nil when there is nothing measured to say.
+    static func sentence(_ why: CullPeopleWhy) -> String? {
+        if why.faces >= 2 {
+            guard why.smilingEyesOpen > 0 else { return nil }
+            let most = why.smilingEyesOpen == why.bestInBurst ? ", the most in this burst" : ""
+            return "\(why.smilingEyesOpen) of \(why.faces) people smiling with eyes open\(most)."
+        }
+        if why.mostFlattering {
+            return "Most flattering face in this burst (by face quality, open eyes, smile and sharpness)."
+        }
+        return why.smilingEyesOpen == 1 ? "Smiling with eyes open." : nil
+    }
+}

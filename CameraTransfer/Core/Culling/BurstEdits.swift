@@ -7,8 +7,40 @@ struct BurstEdits: Codable, Equatable, Sendable {
     var joinBefore: Set<CullContentID> = []
     /// Frames that must start a new burst.
     var breakBefore: Set<CullContentID> = []
+    /// Bursts (by first frame) the user marked as a focus stack / as a normal burst.
+    var forceStack: Set<CullContentID> = []
+    var forceNormal: Set<CullContentID> = []
+    /// Per focus stack (by first frame): keep all, or result + best source.
+    var stackOptions: [CullContentID: FocusStackOption] = [:]
 
+    /// Grouping is untouched (stack choices do not change grouping).
     var isEmpty: Bool { joinBefore.isEmpty && breakBefore.isEmpty }
+
+    init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case joinBefore, breakBefore, forceStack, forceNormal, stackOptions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        joinBefore = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .joinBefore) ?? []
+        breakBefore = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .breakBefore) ?? []
+        forceStack = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .forceStack) ?? []
+        forceNormal = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .forceNormal) ?? []
+        stackOptions = try container.decodeIfPresent([CullContentID: FocusStackOption].self, forKey: .stackOptions) ?? [:]
+    }
+
+    /// Marks a burst as a focus stack (`true`), a normal burst (`false`) or automatic (nil).
+    mutating func setStack(_ value: Bool?, for burst: CullContentID) {
+        forceStack.remove(burst)
+        forceNormal.remove(burst)
+        switch value {
+        case true?: forceStack.insert(burst)
+        case false?: forceNormal.insert(burst)
+        case nil: break
+        }
+    }
 }
 
 /// Pure merge / split logic.

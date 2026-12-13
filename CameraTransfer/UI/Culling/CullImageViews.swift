@@ -132,6 +132,7 @@ enum CullStyle {
         case .best: return "star.fill"
         case .keep: return "checkmark.circle"
         case .nearDuplicate: return "square.on.square"
+        case .stackExtra: return "square.stack.3d.down.right"
         case .soft: return "drop"
         case .unusable: return "xmark.octagon"
         case .pending: return "hourglass"
@@ -143,7 +144,7 @@ enum CullStyle {
         switch suggestion {
         case .best: return .yellow
         case .keep: return .green
-        case .nearDuplicate: return .orange
+        case .nearDuplicate, .stackExtra: return .orange
         case .soft, .unusable: return .red
         case .pending, .failed: return .gray
         }

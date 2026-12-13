@@ -53,6 +53,18 @@ struct CullConfig: Codable, Equatable, Sendable {
     var noSubjectPenaltyEnabled: Bool = true
     var noSubjectPenalty: Double = 0.15
 
+    // MARK: People (see CullPeople.swift; only when faces are found)
+
+    /// Most score people factors can add (0.15 ≈ 23% of sharpness).
+    var peopleWeight: Double = 0.15
+    /// Share of that for the group term (people smiling with eyes open); the rest is "most flattering".
+    var peopleGroupShare: Double = 0.6
+    /// "Most flattering" = weighted mix of these.
+    var peopleQualityWeight: Double = 0.4
+    var peopleEyesWeight: Double = 0.3
+    var peopleSmileWeight: Double = 0.2
+    var peopleSharpnessWeight: Double = 0.1
+
     // MARK: Eyes (tie-breaker; see CullEye.swift)
 
     /// A closed eye costs this much score (about 18% of sharpness): it only decides between frames that are
@@ -124,6 +136,12 @@ extension SettingsKey {
     static let cullAllowICloudDownload = "cullAllowICloudDownload"
     /// Photos, iOS 27+: write the decision as a star rating (keepers 1 star when unrated).
     static let cullWriteRating = "cullWriteRating"
+    /// Applying picks: best of each burst 5 stars + Favorite, other keepers 4 stars (on by default).
+    static let cullRatePicks = "cullRatePicks"
+    /// Burst list: show bursts of a single photo (off by default).
+    static let cullShowSingles = "cullShowSingles"
+    /// Focus stacks: default choice (keep all, or stacked result + best source).
+    static let cullStackOption = "cullStackOption"
     /// Penalise frames where no subject was found (on by default).
     static let cullNoSubjectPenalty = "cullNoSubjectPenalty"
     /// Review: re-centre zoom on each frame's eye / head (off by default).
@@ -153,6 +171,18 @@ enum CullPreferences {
 
     static func noSubjectPenalty(_ defaults: UserDefaults = .standard) -> Bool {
         defaults.object(forKey: SettingsKey.cullNoSubjectPenalty) as? Bool ?? true
+    }
+
+    static func ratePicks(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: SettingsKey.cullRatePicks) as? Bool ?? true
+    }
+
+    static func showSingles(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: SettingsKey.cullShowSingles)
+    }
+
+    static func stackOption(_ defaults: UserDefaults = .standard) -> FocusStackOption {
+        FocusStackOption(rawValue: defaults.string(forKey: SettingsKey.cullStackOption) ?? "") ?? .keepAll
     }
 
     static func allowICloudDownload(_ defaults: UserDefaults = .standard) -> Bool {

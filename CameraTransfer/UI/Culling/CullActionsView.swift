@@ -7,8 +7,7 @@ struct CullActionsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.cullAllowCardDelete) private var allowCardDelete = false
-    @AppStorage(SettingsKey.cullFavoriteKeepers) private var favoriteKeepers = false
-    @AppStorage(SettingsKey.cullWriteRating) private var writeRating = false
+    @AppStorage(SettingsKey.cullRatePicks) private var ratePicks = true
     @State private var busy = false
     @State private var progress: (Int, Int)?
     @State private var summary: String?
@@ -190,17 +189,19 @@ struct CullActionsView: View {
             } label: {
                 Label("Apply without deleting", systemImage: "rectangle.stack.badge.plus")
             }
-            .disabled(busy || (!full && !favoriteKeepers && !writeRatingAvailable) || (keepers.isEmpty && rejects.isEmpty))
-            Toggle("Also mark keepers as Favorites", isOn: $favoriteKeepers)
-            if #available(iOS 27, *) {
-                Toggle("Also give unrated keepers 1 star", isOn: $writeRating)
+            .disabled(busy || (!full && !ratePicks) || (keepers.isEmpty && rejects.isEmpty))
+            Toggle("Rate picks: best of each burst 5 stars + Favorite, other keepers 4 stars", isOn: $ratePicks)
+            if !CullPhotosActions.ratingsAvailable {
+                Text("Star ratings need iOS 27; on this system only the Favorite is set.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         } header: {
             Text("Non-destructive (recommended)")
         } footer: {
             Text(full
                  ? "Adds rejects to the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\" and keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\" (created if needed). Nothing is deleted; review the Rejects album in Photos and delete from there when you are sure."
-                 : "Albums need Full Access and \"Full library\" in Settings > Privacy. Without them the app can mark keepers as Favorites (and on iOS 27, rate them).")
+                 : "Albums need Full Access and \"Full library\" in Settings > Privacy. Without them the app can still rate picks and mark the best as Favorite.")
         }
         Section {
             Button(role: .destructive) {
@@ -212,13 +213,15 @@ struct CullActionsView: View {
         } header: {
             Text("Delete")
         } footer: {
-            Text("One request for all rejects. iOS asks you to confirm, and deleted photos stay in Recently Deleted for about 30 days. A RAW+JPEG item is deleted as a whole.")
+            Text("One request for all rejects. iOS asks you to confirm, and deleted photos stay in Recently Deleted for about 30 days. A RAW + JPEG shot is deleted as a whole: one item holding both, or both items when they were added separately.")
         }
     }
 
-    private var writeRatingAvailable: Bool {
-        if #available(iOS 27, *) { return writeRating }
-        return false
+    /// " (3 of them RAW + JPEG; both versions are included)", or "".
+    private func rawNote(_ items: [CullItem]) -> String {
+        let pairs = items.filter(\.isRAWPlusJPEG).count
+        guard pairs > 0 else { return "" }
+        return " \(pairs == items.count ? "All are" : "\(pairs) of them are") RAW + JPEG: both versions are included."
     }
 
     // MARK: Confirmation
@@ -227,7 +230,7 @@ struct CullActionsView: View {
         switch kind {
         case .addToPhotos:
             return Alert(title: Text("Add \(keepers.count) keepers to Photos?"),
-                         message: Text("Uses add-only access. Files on the card are not changed."),
+                         message: Text("Uses add-only access. Files on the card are not changed." + rawNote(keepers)),
                          primaryButton: .default(Text("Add")) { run(kind) },
                          secondaryButton: .cancel())
         case .copyToLibrary:
@@ -238,17 +241,17 @@ struct CullActionsView: View {
                          secondaryButton: .cancel())
         case .deleteFiles:
             return Alert(title: Text(deleteFilesTitle + "?"),
-                         message: Text("This cannot be undone. Only files of shots marked reject are deleted."),
+                         message: Text("\(rejects.count) photos. This cannot be undone. Only files of shots marked reject are deleted." + rawNote(rejects)),
                          primaryButton: .destructive(Text("Delete")) { run(kind) },
                          secondaryButton: .cancel())
         case .deletePhotos:
             return Alert(title: Text("Delete \(rejects.count) rejects from Photos?"),
-                         message: Text("iOS will ask you to confirm once more. They go to Recently Deleted."),
+                         message: Text("\(rejects.count) photos. iOS will ask you to confirm once more. They go to Recently Deleted." + rawNote(rejects)),
                          primaryButton: .destructive(Text("Continue")) { run(kind) },
                          secondaryButton: .cancel())
         case .moveRejects:
             return Alert(title: Text("Move \(rejects.count) rejects to \(CullRejectMover.folderName)?"),
-                         message: Text("Their files move into the \(CullRejectMover.folderName) folder on the card. Nothing is deleted, and you can move them back."),
+                         message: Text("\(rejects.count) photos (\(CullActionPlanner.fileCount(rejects)) files) move into the \(CullRejectMover.folderName) folder on the card. Nothing is deleted, and you can move them back." + rawNote(rejects)),
                          primaryButton: .default(Text("Move")) { run(kind) },
                          secondaryButton: .cancel())
         case .restoreRejects:
@@ -270,8 +273,11 @@ struct CullActionsView: View {
             parts.append("\(rejects.count) rejects to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"")
             parts.append("\(keepers.count) keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\"")
         }
-        if favoriteKeepers { parts.append("keepers marked as Favorites") }
-        if writeRatingAvailable { parts.append("unrated keepers get 1 star") }
+        if ratePicks {
+            parts.append(CullPhotosActions.ratingsAvailable
+                         ? "best pick of each burst 5 stars + Favorite, other keepers 4 stars (higher ratings are kept)"
+                         : "best pick of each burst marked Favorite (star ratings need iOS 27)")
+        }
         return parts.joined(separator: "; ") + ". Nothing is deleted."
     }
 
@@ -336,30 +342,23 @@ struct CullActionsView: View {
     private func applyInPhotos(keepers: [CullItem], rejects: [CullItem]) async {
         var done: [String] = []
         var problems: [String] = []
-        let keeperIDs = keepers.compactMap(\.assetIdentifier)
-        let rejectIDs = rejects.compactMap(\.assetIdentifier)
+        let keeperIDs = keepers.flatMap(\.allAssetIdentifiers)
+        let rejectIDs = rejects.flatMap(\.allAssetIdentifiers)
         if CullPhotosAccess.canUseAlbums {
             do {
                 try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.rejectsAlbumTitle, identifiers: rejectIDs)
-                if !rejectIDs.isEmpty { done.append("\(rejectIDs.count) rejects added to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"") }
+                if !rejects.isEmpty { done.append("\(rejects.count) rejects added to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"") }
                 try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.keepersAlbumTitle, identifiers: keeperIDs)
-                if !keeperIDs.isEmpty { done.append("\(keeperIDs.count) keepers added to \"\(CullPhotosLibrary.keepersAlbumTitle)\"") }
+                if !keepers.isEmpty { done.append("\(keepers.count) keepers added to \"\(CullPhotosLibrary.keepersAlbumTitle)\"") }
             } catch {
                 problems.append("Albums: \(error.localizedDescription)")
             }
         }
-        if favoriteKeepers {
+        if ratePicks {
             do {
-                try await CullPhotosActions.markFavorite(keeperIDs)
-                done.append("\(keeperIDs.count) keepers marked as Favorites")
-            } catch {
-                problems.append("Favorites: \(error.localizedDescription)")
-            }
-        }
-        if #available(iOS 27, *), writeRating {
-            do {
-                try await CullPhotosActions.rateKeepers(keeperIDs)
-                done.append("unrated keepers rated 1 star")
+                let result = try await CullPhotosActions.applyMarks(model.photoMarks())
+                done.append("\(result.rated) rated, \(result.favorited) marked Favorite")
+                if !CullPhotosActions.ratingsAvailable { done.append("star ratings need iOS 27") }
             } catch {
                 problems.append("Ratings: \(error.localizedDescription)")
             }

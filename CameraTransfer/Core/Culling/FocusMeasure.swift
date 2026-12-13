@@ -110,6 +110,25 @@ enum FocusMeasure {
         return result
     }
 
+    /// Sharpness of each cell of a 3×3 grid, row-major (where in the frame the focus is).
+    static func grid(_ image: LumaImage, cells: Int = 3) -> [Double] {
+        var result: [Double] = []
+        let cw = image.width / cells
+        let ch = image.height / cells
+        guard cw >= 8, ch >= 8 else { return [Double](repeating: 0, count: cells * cells) }
+        for row in 0..<cells {
+            for column in 0..<cells {
+                var pixels = [Float](repeating: 0, count: cw * ch)
+                for y in 0..<ch {
+                    let source = (row * ch + y) * image.width + column * cw
+                    for x in 0..<cw { pixels[y * cw + x] = image.pixels[source + x] }
+                }
+                result.append(measure(LumaImage(width: cw, height: ch, pixels: pixels)).sharpness)
+            }
+        }
+        return result
+    }
+
     // MARK: Building blocks
 
     struct ExposureStats {

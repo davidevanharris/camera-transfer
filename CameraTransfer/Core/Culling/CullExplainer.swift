@@ -24,6 +24,7 @@ enum CullExplainer {
 
     /// One or two sentences for a best pick or keep candidate.
     static func pickExplanation(_ why: CullWhy, suggestion: CullSuggestion) -> String {
+        if let stack = why.stack { return stackExplanation(stack) }
         let place = why.noSubject ? "in the centre of the frame (no subject was found)" : "on the subject"
         var first: String
         if why.burstSize <= 1 {
@@ -55,7 +56,9 @@ enum CullExplainer {
         first += "."
 
         var second: String?
-        if why.similarSofter > 0 {
+        if let people = why.people, let sentence = CullPeopleScoring.sentence(people) {
+            second = sentence
+        } else if why.similarSofter > 0 {
             second = why.similarSofter == 1 ? "One similar frame was slightly softer."
                 : "\(why.similarSofter) similar frames were slightly softer."
         } else if why.penalties.contains(.cutOff) {
@@ -70,6 +73,33 @@ enum CullExplainer {
         return [first, second].compactMap { $0 }.joined(separator: " ")
     }
 
+    /// One or two sentences for a kept frame of a focus stack: that it is a stack and which option applied.
+    static func stackExplanation(_ stack: CullStackWhy) -> String {
+        let set: String
+        switch stack.evidence {
+        case .metadata: set = "a focus stack of \(stack.count) frames (focus distance steps in the metadata)"
+        case .heuristic: set = "what looks like a focus stack of \(stack.count) frames"
+        case .manual: set = "a focus stack of \(stack.count) frames (marked by you)"
+        }
+        let first: String
+        if stack.isResult {
+            first = (stack.resultCertain ? "Stacked result of " : "Probably the stacked result (last and most evenly sharp frame) of ") + set + "."
+        } else if stack.isBestSource {
+            first = "Best source frame (sharpest on the subject) of " + set + "."
+        } else {
+            first = "Source frame of " + set + "."
+        }
+        let second: String
+        switch stack.option {
+        case .keepAll:
+            second = stack.hasResult ? "All source frames and the stacked result are kept." : "All its frames are kept."
+        case .resultAndBest:
+            second = stack.hasResult ? "Only the stacked result and the best source frame are kept."
+                : "No stacked result was found, so only the best source frame is kept."
+        }
+        return first + " " + second
+    }
+
     /// One short reason for a frame that is not suggested as a keeper; nil while analysing.
     static func rejectReason(_ why: CullWhy, suggestion: CullSuggestion, name: (CullContentID) -> String? = { _ in nil }) -> String? {
         switch suggestion {
@@ -79,11 +109,17 @@ enum CullExplainer {
             return nil
         case .unusable:
             return (why.unusable ?? "Unusable") + "."
+        case .stackExtra:
+            let kept = why.stack?.hasResult == false ? "only the best source frame is kept" : "only the stacked result and the best source frame are kept"
+            return "Other source frame of a focus stack (\(kept))."
         case .nearDuplicate, .soft:
             break
         }
         if why.penalties.contains(.eyeClosed) {
             return "Eye closed."
+        }
+        if let people = why.people, people.faces >= 2, people.smilingEyesOpen < people.bestInBurst {
+            return "Fewer people smiling with eyes open (\(people.smilingEyesOpen) of \(people.faces); another frame has \(people.bestInBurst))."
         }
         if suggestion == .nearDuplicate {
             let pick = why.duplicateOf.flatMap(name).map { "of \($0)" } ?? "of the pick"

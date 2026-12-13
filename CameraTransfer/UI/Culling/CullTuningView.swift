@@ -11,6 +11,8 @@ struct CullTuningView: View {
     @AppStorage(SettingsKey.cullGapSensitivity) private var gapSensitivity = 0.5
     @AppStorage(SettingsKey.cullNoSubjectPenalty) private var noSubjectPenalty = true
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
+    @AppStorage(SettingsKey.cullShowSingles) private var showSingles = false
+    @AppStorage(SettingsKey.cullStackOption) private var stackOption = FocusStackOption.keepAll.rawValue
 
     var body: some View {
         NavigationStack {
@@ -57,6 +59,22 @@ struct CullTuningView: View {
                     Text("Burst grouping")
                 }
                 Section {
+                    Toggle("Show single photos", isOn: $showSingles)
+                } footer: {
+                    Text("Off: only groups of two or more frames are shown and analysed (single photos that could join a burst are still checked).")
+                }
+                Section {
+                    Picker("Focus stacks", selection: $stackOption) {
+                        ForEach(FocusStackOption.allCases) { option in
+                            Text(option.label).tag(option.rawValue)
+                        }
+                    }
+                } header: {
+                    Text("Focus stacks")
+                } footer: {
+                    Text("Focus stacks are not ranked like bursts: their frames are focused at different depths on purpose. Choose per stack in the review; this is the default.")
+                }
+                Section {
                     Toggle("Penalise frames with no subject found", isOn: $noSubjectPenalty)
                 } header: {
                     Text("Subject")
@@ -77,6 +95,8 @@ struct CullTuningView: View {
                         gapSensitivity = 0.5
                         noSubjectPenalty = true
                         headLock = false
+                        showSingles = false
+                        stackOption = FocusStackOption.keepAll.rawValue
                     }
                 }
             }
@@ -91,6 +111,8 @@ struct CullTuningView: View {
             .onChange(of: keepers) { _, _ in model.applyTuning() }
             .onChange(of: gapSensitivity) { _, _ in model.applyTuning() }
             .onChange(of: noSubjectPenalty) { _, _ in model.applyTuning() }
+            .onChange(of: showSingles) { _, _ in model.applyTuning() }
+            .onChange(of: stackOption) { _, _ in model.applyTuning() }
         }
     }
 
@@ -103,8 +125,7 @@ struct CullTuningView: View {
 /// Settings > Culling.
 struct CullSettingsSection: View {
     @AppStorage(SettingsKey.cullAllowICloudDownload) private var allowICloud = false
-    @AppStorage(SettingsKey.cullFavoriteKeepers) private var favoriteKeepers = false
-    @AppStorage(SettingsKey.cullWriteRating) private var writeRating = false
+    @AppStorage(SettingsKey.cullRatePicks) private var ratePicks = true
     @AppStorage(SettingsKey.cullAllowCardDelete) private var allowCardDelete = false
     @State private var message: String?
 
@@ -112,9 +133,11 @@ struct CullSettingsSection: View {
         Section {
             Toggle("Allow Photos to download iCloud originals when needed", isOn: $allowICloud)
             Toggle("Offer to delete rejects from cards", isOn: $allowCardDelete)
-            Toggle("Mark keepers as Favorites when applying in Photos", isOn: $favoriteKeepers)
-            if #available(iOS 27, *) {
-                Toggle("Give unrated keepers 1 star when applying in Photos", isOn: $writeRating)
+            Toggle("Rate picks when applying in Photos (best 5 stars + Favorite, others 4 stars)", isOn: $ratePicks)
+            if !CullPhotosActions.ratingsAvailable {
+                Text("Star ratings need iOS 27; on this system only the Favorite is set.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Button("Clear analysis cache (\(ByteCountFormatter.string(fromByteCount: CullAnalysisCache.shared.byteSize, countStyle: .file)))") {
                 CullAnalysisCache.shared.clear()

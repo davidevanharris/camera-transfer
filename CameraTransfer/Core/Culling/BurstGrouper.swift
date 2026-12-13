@@ -168,6 +168,37 @@ enum BurstGrouper {
         return result
     }
 
+    /// What to analyse, most useful first: frames of multi-frame time runs (capture order), then single
+    /// frames that could still be merged into a burst (a frame of the same camera within `mergeMaxGap`),
+    /// then, only with `includeSingles`, every other single.
+    static func analysisOrder(_ frames: [BurstFrame], config: CullConfig, includeSingles: Bool) -> [CullContentID] {
+        let runs = timeRuns(frames, config: config)
+        var first: [CullContentID] = []
+        var mergeable: [CullContentID] = []
+        var rest: [CullContentID] = []
+        for (index, run) in runs.enumerated() {
+            if run.count > 1 {
+                first.append(contentsOf: run.map(\.id))
+                continue
+            }
+            let frame = run[0]
+            var couldMerge = false
+            if config.mergeSimilarBursts, let time = frame.time {
+                let neighbours = [index > 0 ? runs[index - 1].last : nil, index + 1 < runs.count ? runs[index + 1].first : nil]
+                couldMerge = neighbours.contains { neighbour in
+                    guard let neighbour, neighbour.cameraKey == frame.cameraKey, let other = neighbour.time else { return false }
+                    return abs(other - time) <= config.mergeMaxGap
+                }
+            }
+            if couldMerge {
+                mergeable.append(frame.id)
+            } else {
+                rest.append(frame.id)
+            }
+        }
+        return first + mergeable + (includeSingles ? rest : [])
+    }
+
     static func median(_ values: [Double]) -> Double? {
         guard !values.isEmpty else { return nil }
         let sorted = values.sorted()
