@@ -2,8 +2,8 @@ import SwiftUI
 
 struct CameraBrowserView: View {
     @Bindable var model: CameraBrowserViewModel
-    /// Secondary action: "Import from card or USB" (nil hides it).
-    var cardImport: CardImportViewModel? = nil
+    /// Secondary action: "Import from card or USB" opens the Import tab (nil hides it).
+    var openImporter: (() -> Void)? = nil
     @State private var showInstructions = true
 
     private let columns = [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 3)]
@@ -44,10 +44,8 @@ struct CameraBrowserView: View {
                     }
                     photoGrid
                 }
-                if let cardImport {
-                    NavigationLink {
-                        CardImportScreen(model: cardImport)
-                    } label: {
+                if let openImporter {
+                    Button(action: openImporter) {
                         HStack {
                             Label("Import from card or USB", systemImage: "externaldrive")
                             Spacer()

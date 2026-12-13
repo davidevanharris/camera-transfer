@@ -1,0 +1,443 @@
+import Foundation
+import CoreGraphics
+#if canImport(ImageCaptureCore)
+import ImageCaptureCore
+#endif
+
+// Automatic detection of cards in a card reader and cameras connected by USB, with ImageCaptureCore
+// (iOS/iPadOS 13+). Apple documents for iOS: ICDeviceBrowser (requestContentsAuthorization iOS 14+,
+// browsedDeviceTypeMask iOS 15.2+), ICCameraDevice (mediaFiles, requestDeleteFiles, mountPoint for
+// mass storage, mediaPresentation iOS 14+), ICCameraFile.requestDownload(options:completion:) ->
+// Progress?, requestThumbnailData / requestMetadataDictionary. The only Info.plist key Apple names for
+// iOS is NSCameraUsageDescription; no entitlement is documented for iOS.
+
+#if canImport(ImageCaptureCore)
+
+/// Watches for cameras and card readers. Plain class: ImageCaptureCore calls its delegates on the main
+/// thread; observers are notified on the main queue.
+final class DeviceBrowserService: NSObject, ICDeviceBrowserDelegate {
+    static let shared = DeviceBrowserService()
+
+    private let browser = ICDeviceBrowser()
+    private(set) var cameras: [ICCameraDevice] = []
+    private(set) var authorizationText = "Not requested"
+    private(set) var isRunning = false
+    private var observers: [UUID: () -> Void] = [:]
+
+    func observe(_ handler: @escaping () -> Void) -> UUID {
+        let id = UUID()
+        observers[id] = handler
+        return id
+    }
+
+    func removeObserver(_ id: UUID) {
+        observers[id] = nil
+    }
+
+    private func notify() {
+        DispatchQueue.main.async {
+            for handler in self.observers.values { handler() }
+        }
+    }
+
+    func start() {
+        guard !isRunning else { return }
+        isRunning = true
+        browser.delegate = self
+        let mask = ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue
+        if let combined = ICDeviceTypeMask(rawValue: mask) {
+            browser.browsedDeviceTypeMask = combined
+        }
+        browser.requestContentsAuthorization { [weak self] status in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.authorizationText = DeviceBrowserService.describe(status)
+                self.browser.start()
+                self.notify()
+            }
+        }
+    }
+
+    func stop() {
+        guard isRunning else { return }
+        browser.stop()
+        isRunning = false
+    }
+
+    static func describe(_ status: ICAuthorizationStatus) -> String {
+        switch status {
+        case .authorized: return "Allowed"
+        case .denied: return "Not allowed"
+        case .restricted: return "Restricted"
+        case .notDetermined: return "Not determined"
+        default: return status.rawValue
+        }
+    }
+
+    // MARK: ICDeviceBrowserDelegate
+
+    func deviceBrowser(_ browser: ICDeviceBrowser, didAdd device: ICDevice, moreComing: Bool) {
+        if let camera = device as? ICCameraDevice, !cameras.contains(camera) {
+            cameras.append(camera)
+            ImportLog.shared.append("Detected \(camera.name ?? "a device") (\(camera.transportType ?? "unknown transport"))")
+        }
+        if !moreComing { notify() }
+    }
+
+    func deviceBrowser(_ browser: ICDeviceBrowser, didRemove device: ICDevice, moreGoing: Bool) {
+        cameras.removeAll { $0 == device }
+        ImportLog.shared.append("Disconnected \(device.name ?? "a device")")
+        if !moreGoing { notify() }
+    }
+
+    func deviceBrowser(_ browser: ICDeviceBrowser, deviceDidChangeName device: ICDevice) { notify() }
+    func deviceBrowser(_ browser: ICDeviceBrowser, deviceDidChangeSharingState device: ICDevice) {}
+    func deviceBrowser(_ browser: ICDeviceBrowser, requestsSelect device: ICDevice) {}
+    func deviceBrowserDidEnumerateLocalDevices(_ browser: ICDeviceBrowser) { notify() }
+}
+
+/// A camera or card found by ImageCaptureCore.
+final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
+    let device: ICCameraDevice
+    let id: String
+    let displayName: String
+    let kindLabel: String
+    private var filesByID: [String: ICCameraFile] = [:]
+    private let lock = NSLock()
+    private var catalogComplete = false
+
+    init(device: ICCameraDevice) {
+        self.device = device
+        let stable = device.serialNumberString ?? device.persistentIDString ?? device.uuidString ?? device.name ?? "device"
+        id = "device:" + stable
+        displayName = device.name ?? "Camera"
+        if device.transportType == ICDeviceTransport.transportTypeMassStorage.rawValue {
+            kindLabel = "Card or drive"
+        } else {
+            kindLabel = "Camera (USB)"
+        }
+        super.init()
+    }
+
+    var supportsDelete: Bool { !device.isLocked }
+
+    private func file(for item: ImportItem) throws -> ICCameraFile {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let file = filesByID[item.id] else { throw ImportSourceError.unknownItem(item.filename) }
+        return file
+    }
+
+    static func relativePath(of file: ICCameraFile) -> String {
+        var components: [String] = [file.name ?? file.originalFilename ?? "file"]
+        var folder = file.parentFolder
+        while let current = folder {
+            if let name = current.name, !name.isEmpty { components.insert(name, at: 0) }
+            folder = current.parentFolder
+        }
+        if let dcim = components.firstIndex(where: { $0.uppercased() == "DCIM" }) {
+            components.removeFirst(dcim)
+        }
+        return components.joined(separator: "/")
+    }
+
+    func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] {
+        device.delegate = self
+        if #available(iOS 14.0, *) {
+            device.mediaPresentation = .originalAssets
+        }
+        if !device.hasOpenSession {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                device.requestOpenSession(options: nil) { error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume()
+                    }
+                }
+            }
+        }
+        // Wait for the complete catalogue (or up to 5 minutes), reporting the percentage as a negative
+        // number (the caller shows "Reading the card... n%").
+        let deadline = Date().addingTimeInterval(300)
+        while !isCatalogComplete && device.contentCatalogPercentCompleted < 100 && Date() < deadline {
+            try Task.checkCancellation()
+            progress(-device.contentCatalogPercentCompleted)
+            try await Task.sleep(nanoseconds: 300_000_000)
+        }
+        let files = (device.mediaFiles ?? []).compactMap { $0 as? ICCameraFile }
+        var map: [String: ICCameraFile] = [:]
+        var items: [ImportItem] = []
+        for file in files {
+            let name = file.name ?? file.originalFilename ?? ""
+            guard let kind = ImportMediaKind.classify(name) else { continue }
+            let path = DeviceImportSource.relativePath(of: file)
+            var id = path
+            if map[id] != nil { id = path + "#\(file.ptpObjectHandle)" }
+            map[id] = file
+            // ImageCaptureCore returns the EXIF date as a Date; it is assumed to have been read in the
+            // device's local time zone and is turned back into the camera's naive clock reading.
+            let capture = file.exifCreationDate.map { CaptureTimeReader.cameraClock(fromLocal: $0) }
+            var item = ImportItem(id: id, filename: name, relativePath: path, kind: kind, size: Int64(file.fileSize),
+                                  captureDate: capture, modified: file.fileModificationDate ?? file.modificationDate)
+            if file.width > 0 { item.pixelWidth = file.width }
+            if file.height > 0 { item.pixelHeight = file.height }
+            items.append(item)
+            if items.count % 200 == 0 { progress(items.count) }
+        }
+        lock.lock()
+        filesByID = map
+        lock.unlock()
+        progress(items.count)
+        return items
+    }
+
+    private func signalReady() {
+        lock.lock()
+        catalogComplete = true
+        lock.unlock()
+    }
+
+    private var isCatalogComplete: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return catalogComplete
+    }
+
+    func enrich(_ items: [ImportItem], update: @escaping ([ImportItem]) -> Void) async {
+        // Camera models need the metadata dictionary, which is a request per file on PTP cameras;
+        // fetched lazily for the inspector instead of for every file here.
+    }
+
+    func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? {
+        guard let file = try? file(for: item) else { return nil }
+        let data: Data? = await withCheckedContinuation { continuation in
+            file.requestThumbnailData(options: [.imageSourceThumbnailMaxPixelSize: maxPixelSize]) { data, _ in
+                continuation.resume(returning: data)
+            }
+        }
+        guard let data else { return nil }
+        return ThumbnailGenerator.imageThumbnail(from: data, maxPixelSize: maxPixelSize)
+    }
+
+    func metadata(for item: ImportItem) async -> ImportMetadata? {
+        guard let file = try? file(for: item) else { return nil }
+        let dictionary: [AnyHashable: Any]? = await withCheckedContinuation { continuation in
+            file.requestMetadataDictionary(options: nil) { metadata, _ in
+                continuation.resume(returning: metadata)
+            }
+        }
+        var properties: [String: Any] = [:]
+        for (key, value) in dictionary ?? [:] {
+            if let key = key as? String { properties[key] = value }
+        }
+        var metadata = ImportMetadata.parse(properties)
+        if metadata.pixelWidth == nil, file.width > 0 { metadata.pixelWidth = file.width }
+        if metadata.pixelHeight == nil, file.height > 0 { metadata.pixelHeight = file.height }
+        if file.duration > 0 { metadata.duration = file.duration }
+        if !metadata.hasGPS, let gps = file.gpsString, !gps.isEmpty { metadata.hasGPS = true }
+        return metadata
+    }
+
+    func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        let file = try file(for: item)
+        let fileManager = FileManager.default
+        let directory = destination.deletingLastPathComponent()
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let partName = "." + destination.lastPathComponent + ".part"
+        let partURL = directory.appendingPathComponent(partName)
+        try? fileManager.removeItem(at: partURL)
+        let box = DownloadBox()
+        let size = item.size
+        do {
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    let options: [ICDownloadOption: Any] = [
+                        .downloadsDirectoryURL: directory,
+                        .saveAsFilename: partName,
+                        .overwrite: true
+                    ]
+                    let downloadProgress = file.requestDownload(options: options) { savedName, error in
+                        box.finish()
+                        if let error {
+                            continuation.resume(throwing: error)
+                        } else if box.isCancelled {
+                            continuation.resume(throwing: CancellationError())
+                        } else {
+                            if let savedName, savedName != partName {
+                                let saved = directory.appendingPathComponent(savedName)
+                                try? fileManager.removeItem(at: partURL)
+                                try? fileManager.moveItem(at: saved, to: partURL)
+                            }
+                            continuation.resume()
+                        }
+                    }
+                    box.attach(downloadProgress) { fraction in
+                        progress(Int64(Double(size) * fraction))
+                    }
+                }
+            } onCancel: {
+                box.cancel()
+                self.device.cancelDownload()
+            }
+            let actual = (try fileManager.attributesOfItem(atPath: partURL.path)[.size] as? NSNumber)?.int64Value ?? -1
+            if size > 0 && actual != size {
+                throw ImportSourceError.sizeMismatch(expected: size, actual: actual)
+            }
+            if fileManager.fileExists(atPath: destination.path) {
+                try fileManager.removeItem(at: destination)
+            }
+            try fileManager.moveItem(at: partURL, to: destination)
+            progress(size)
+        } catch {
+            try? fileManager.removeItem(at: partURL)
+            throw error
+        }
+    }
+
+    func delete(_ items: [ImportItem]) async -> ImportDeleteReport {
+        var report = ImportDeleteReport()
+        if device.isLocked {
+            report.failed = items.map { ($0.filename, "The card is locked (write-protected).") }
+            return report
+        }
+        var files: [ICCameraItem] = []
+        var itemByFile: [ObjectIdentifier: ImportItem] = [:]
+        for item in items {
+            guard let file = try? file(for: item) else {
+                report.failed.append((item.filename, "No longer on the card."))
+                continue
+            }
+            if file.isLocked {
+                report.failed.append((item.filename, "The file is protected on the card."))
+                continue
+            }
+            files.append(file)
+            itemByFile[ObjectIdentifier(file)] = item
+        }
+        guard !files.isEmpty else { return report }
+        let outcome: ([String], [(String, String)]) = await withCheckedContinuation { continuation in
+            let state = DeleteState()
+            _ = device.requestDeleteFiles(files, deleteFailed: { failures in
+                for (reason, cameraItem) in failures {
+                    if let item = itemByFile[ObjectIdentifier(cameraItem)] {
+                        state.fail(item, reason: reason.rawValue)
+                    }
+                }
+            }, completion: { _, error in
+                let failedIDs = state.failedIDs
+                var deleted: [String] = []
+                var failed = state.failures
+                for file in files {
+                    guard let item = itemByFile[ObjectIdentifier(file)], !failedIDs.contains(item.id) else { continue }
+                    if let error {
+                        failed.append((item.filename, error.localizedDescription))
+                    } else {
+                        deleted.append(item.id)
+                    }
+                }
+                continuation.resume(returning: (deleted, failed))
+            })
+        }
+        report.deleted.append(contentsOf: outcome.0)
+        report.failed.append(contentsOf: outcome.1)
+        return report
+    }
+
+    // MARK: ICDeviceDelegate
+
+    func didRemove(_ device: ICDevice) {
+        ImportLog.shared.append("\(device.name ?? "Device") was disconnected")
+    }
+
+    func device(_ device: ICDevice, didOpenSessionWithError error: Error?) {}
+    func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {}
+    func deviceDidChangeName(_ device: ICDevice) {}
+    func deviceDidChangeSharingState(_ device: ICDevice) {}
+    func deviceDidBecomeReady(_ device: ICDevice) {}
+    func device(_ device: ICDevice, didReceiveStatusInformation status: [ICDeviceStatus: Any]) {}
+    func device(_ device: ICDevice, didEncounterError error: Error?) {
+        if let error { ImportLog.shared.append("\(device.name ?? "Device") error: \(error.localizedDescription)") }
+    }
+    func device(_ device: ICDevice, didEjectWithError error: Error?) {}
+
+    // MARK: ICCameraDeviceDelegate
+
+    func deviceDidBecomeReady(withCompleteContentCatalog device: ICCameraDevice) {
+        signalReady()
+    }
+
+    func cameraDevice(_ camera: ICCameraDevice, didAdd items: [ICCameraItem]) {}
+    func cameraDevice(_ camera: ICCameraDevice, didRemove items: [ICCameraItem]) {}
+    func cameraDevice(_ camera: ICCameraDevice, didRenameItems items: [ICCameraItem]) {}
+    func cameraDevice(_ camera: ICCameraDevice, didReceiveThumbnail thumbnail: CGImage?, for item: ICCameraItem, error: Error?) {}
+    func cameraDevice(_ camera: ICCameraDevice, didReceiveMetadata metadata: [AnyHashable: Any]?, for item: ICCameraItem, error: Error?) {}
+    func cameraDeviceDidChangeCapability(_ camera: ICCameraDevice) {}
+    func cameraDevice(_ camera: ICCameraDevice, didReceivePTPEvent eventData: Data) {}
+    func cameraDeviceDidRemoveAccessRestriction(_ device: ICDevice) {}
+    func cameraDeviceDidEnableAccessRestriction(_ device: ICDevice) {}
+}
+
+/// Tracks a download's Progress (KVO) and cancellation across threads.
+private final class DownloadBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var progress: Progress?
+    private var observation: NSKeyValueObservation?
+    private(set) var isCancelled = false
+    private var done = false
+
+    func attach(_ progress: Progress?, onFraction: @escaping (Double) -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.progress = progress
+        if isCancelled { progress?.cancel() }
+        if !done {
+            observation = progress?.observe(\.fractionCompleted, options: [.new]) { progress, _ in
+                onFraction(progress.fractionCompleted)
+            }
+        }
+    }
+
+    func cancel() {
+        lock.lock()
+        isCancelled = true
+        let progress = self.progress
+        lock.unlock()
+        progress?.cancel()
+    }
+
+    func finish() {
+        lock.lock()
+        done = true
+        observation?.invalidate()
+        observation = nil
+        lock.unlock()
+    }
+}
+
+private final class DeleteState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [(String, String)] = []
+    private var ids: Set<String> = []
+
+    func fail(_ item: ImportItem, reason: String) {
+        lock.lock()
+        storage.append((item.filename, reason))
+        ids.insert(item.id)
+        lock.unlock()
+    }
+
+    var failures: [(String, String)] {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
+    }
+
+    var failedIDs: Set<String> {
+        lock.lock()
+        defer { lock.unlock() }
+        return ids
+    }
+}
+
+#endif

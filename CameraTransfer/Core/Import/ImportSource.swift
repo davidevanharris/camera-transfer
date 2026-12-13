@@ -1,0 +1,311 @@
+import Foundation
+import ImageIO
+import AVFoundation
+import CoreGraphics
+
+/// Result of deleting files from a source.
+struct ImportDeleteReport: Equatable, Sendable {
+    var deleted: [String] = []
+    /// File name and reason.
+    var failed: [(String, String)] = []
+
+    static func == (lhs: ImportDeleteReport, rhs: ImportDeleteReport) -> Bool {
+        lhs.deleted == rhs.deleted && lhs.failed.map { $0.0 } == rhs.failed.map { $0.0 } && lhs.failed.map { $0.1 } == rhs.failed.map { $0.1 }
+    }
+}
+
+enum ImportSourceError: LocalizedError {
+    case notAvailable(String)
+    case sizeMismatch(expected: Int64, actual: Int64)
+    case unknownItem(String)
+    case deleteNotSupported
+
+    var errorDescription: String? {
+        switch self {
+        case .notAvailable(let name): return "\(name) is not connected any more."
+        case .sizeMismatch(let expected, let actual):
+            return "The copy has \(actual) bytes instead of \(expected); it was discarded."
+        case .unknownItem(let name): return "\(name) is no longer on the source."
+        case .deleteNotSupported: return "This source does not allow deleting files."
+        }
+    }
+}
+
+/// Where files are imported from: a card or camera found by ImageCaptureCore, or a folder picked in
+/// the Files picker. Implementations must never load whole files into memory.
+protocol ImportSource: AnyObject {
+    /// Stable across app launches when possible (used to resume an interrupted import).
+    var id: String { get }
+    var displayName: String { get }
+    var kindLabel: String { get }
+    var supportsDelete: Bool { get }
+
+    /// Lists the importable files (names, sizes, dates; no file contents).
+    func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem]
+    /// Fills in capture dates and camera models in the background; `update` gets batches.
+    func enrich(_ items: [ImportItem], update: @escaping ([ImportItem]) -> Void) async
+    func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage?
+    func metadata(for item: ImportItem) async -> ImportMetadata?
+    /// Copies the original, unchanged, to `destination` (a file URL). Must react to task cancellation
+    /// promptly, also in the middle of a large file, and leave no partial file behind.
+    func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws
+    func delete(_ items: [ImportItem]) async -> ImportDeleteReport
+}
+
+// MARK: - Chunked copy
+
+enum ChunkedFileCopier {
+    /// Copies in 4 MB chunks to a hidden ".part" file, checks cancellation between chunks, verifies the
+    /// size and renames into place. The partial file is removed on any failure or cancellation.
+    static func copy(from source: URL, to destination: URL, expectedSize: Int64?,
+                     chunkSize: Int = 4 * 1024 * 1024,
+                     isCancelled: () -> Bool = { Task.isCancelled },
+                     progress: (Int64) -> Void = { _ in }) throws {
+        let fileManager = FileManager.default
+        try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let part = destination.deletingLastPathComponent().appendingPathComponent("." + destination.lastPathComponent + ".part")
+        try? fileManager.removeItem(at: part)
+        guard fileManager.createFile(atPath: part.path, contents: nil) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        var succeeded = false
+        defer { if !succeeded { try? fileManager.removeItem(at: part) } }
+        let input = try FileHandle(forReadingFrom: source)
+        defer { try? input.close() }
+        let output = try FileHandle(forWritingTo: part)
+        var written: Int64 = 0
+        do {
+            while true {
+                if isCancelled() { throw CancellationError() }
+                let chunk = try autoreleasepool { try input.read(upToCount: chunkSize) }
+                guard let chunk, !chunk.isEmpty else { break }
+                try output.write(contentsOf: chunk)
+                written += Int64(chunk.count)
+                progress(written)
+            }
+            try output.synchronize()
+            try output.close()
+        } catch {
+            try? output.close()
+            throw error
+        }
+        if let expectedSize, expectedSize > 0, written != expectedSize {
+            throw ImportSourceError.sizeMismatch(expected: expectedSize, actual: written)
+        }
+        if fileManager.fileExists(atPath: destination.path) {
+            try fileManager.removeItem(at: destination)
+        }
+        try fileManager.moveItem(at: part, to: destination)
+        succeeded = true
+    }
+}
+
+enum ImportMetadataReader {
+    static func properties(of url: URL) -> [String: Any]? {
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
+              CGImageSourceGetCount(source) > 0,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [String: Any] else {
+            return nil
+        }
+        return properties
+    }
+
+    static func thumbnail(fromData data: Data, maxPixelSize: Int) -> CGImage? {
+        ThumbnailGenerator.imageThumbnail(from: data, maxPixelSize: maxPixelSize)
+    }
+}
+
+// MARK: - Folder source
+
+/// A folder picked in the Files picker (a card, its DCIM folder, or a camera in USB storage mode).
+/// Kept as the second source type for anything ImageCaptureCore does not surface.
+final class FolderImportSource: ImportSource {
+    let root: URL
+    let id: String
+    let displayName: String
+    let kindLabel = "Folder"
+    let supportsDelete = true
+    private var urlByID: [String: URL] = [:]
+    private let lock = NSLock()
+    private let accessing: Bool
+
+    init(root: URL) {
+        self.root = root
+        accessing = root.startAccessingSecurityScopedResource()
+        displayName = root.lastPathComponent
+        let values = try? root.resourceValues(forKeys: [.volumeUUIDStringKey, .volumeNameKey])
+        id = "folder:" + (values?.volumeUUIDString ?? "") + ":" + root.standardizedFileURL.path
+    }
+
+    deinit {
+        if accessing { root.stopAccessingSecurityScopedResource() }
+    }
+
+    private func url(for item: ImportItem) throws -> URL {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let url = urlByID[item.id] else { throw ImportSourceError.unknownItem(item.filename) }
+        return url
+    }
+
+    func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] {
+        let root = self.root
+        let scan = try await Task.detached(priority: .userInitiated) {
+            try CardScanner.scan(root: root, isCancelled: { Task.isCancelled }, progress: progress)
+        }.value
+        var map: [String: URL] = [:]
+        var items: [ImportItem] = []
+        for file in scan.files {
+            guard let kind = ImportMediaKind.classify(file.filename) else { continue }
+            map[file.relativePath] = file.url
+            items.append(ImportItem(id: file.relativePath, filename: file.filename, relativePath: file.relativePath,
+                                    kind: kind, size: file.size, modified: file.modified))
+        }
+        lock.lock()
+        urlByID = map
+        lock.unlock()
+        return items
+    }
+
+    func enrich(_ items: [ImportItem], update: @escaping ([ImportItem]) -> Void) async {
+        var batch: [ImportItem] = []
+        for item in items where item.kind != .video {
+            if Task.isCancelled { return }
+            guard let url = try? url(for: item) else { continue }
+            let properties: [String: Any]? = await Task.detached(priority: .utility) {
+                ImportMetadataReader.properties(of: url)
+            }.value
+            guard let properties else { continue }
+            let metadata = ImportMetadata.parse(properties)
+            var enriched = item
+            enriched.captureDate = metadata.captureDate
+            enriched.cameraModelName = metadata.cameraModel
+            enriched.pixelWidth = metadata.pixelWidth
+            enriched.pixelHeight = metadata.pixelHeight
+            batch.append(enriched)
+            if batch.count >= 100 {
+                update(batch)
+                batch = []
+            }
+        }
+        if !batch.isEmpty { update(batch) }
+    }
+
+    func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? {
+        guard let url = try? url(for: item) else { return nil }
+        if item.kind == .video {
+            return await ThumbnailGenerator.videoThumbnail(at: url, maxPixelSize: maxPixelSize)
+        }
+        return await Task.detached(priority: .utility) {
+            SendableCGImage(ThumbnailGenerator.imageThumbnail(at: url, maxPixelSize: maxPixelSize))
+        }.value.image
+    }
+
+    func metadata(for item: ImportItem) async -> ImportMetadata? {
+        guard let url = try? url(for: item) else { return nil }
+        if item.kind == .video {
+            let asset = AVURLAsset(url: url)
+            var metadata = ImportMetadata()
+            if let duration = try? await asset.load(.duration) {
+                metadata.duration = duration.seconds
+            }
+            if let track = try? await asset.loadTracks(withMediaType: .video).first,
+               let size = try? await track.load(.naturalSize) {
+                metadata.pixelWidth = Int(abs(size.width))
+                metadata.pixelHeight = Int(abs(size.height))
+            }
+            return metadata
+        }
+        return await Task.detached(priority: .userInitiated) {
+            ImportMetadataReader.properties(of: url).map(ImportMetadata.parse)
+        }.value
+    }
+
+    func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        let source = try url(for: item)
+        let size = item.size
+        let task = Task.detached(priority: .userInitiated) {
+            try ChunkedFileCopier.copy(from: source, to: destination, expectedSize: size,
+                                       isCancelled: { Task.isCancelled }, progress: progress)
+        }
+        try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    func delete(_ items: [ImportItem]) async -> ImportDeleteReport {
+        var report = ImportDeleteReport()
+        for item in items {
+            do {
+                try FileManager.default.removeItem(at: try url(for: item))
+                report.deleted.append(item.id)
+            } catch {
+                report.failed.append((item.filename, (error as NSError).localizedDescription))
+            }
+        }
+        return report
+    }
+}
+
+// MARK: - In-memory source (tests and previews)
+
+/// A source backed by in-memory data, so the import engine can be tested end to end without hardware.
+final class InMemoryImportSource: ImportSource {
+    let id: String
+    let displayName: String
+    let kindLabel = "Test source"
+    var supportsDelete = true
+    var files: [String: Data]
+    var items: [ImportItem]
+    /// File ids whose copy fails (simulates a cable pull or a read error).
+    var failingIDs: Set<String> = []
+    /// Called before each copy; lets a test cancel mid-import.
+    var beforeCopy: ((ImportItem) -> Void)?
+    var undeletableIDs: Set<String> = []
+    private(set) var copyCount: [String: Int] = [:]
+
+    init(id: String = "memory", displayName: String = "Memory card", items: [ImportItem], files: [String: Data]) {
+        self.id = id
+        self.displayName = displayName
+        self.items = items
+        self.files = files
+    }
+
+    func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] {
+        progress(items.count)
+        return items
+    }
+
+    func enrich(_ items: [ImportItem], update: @escaping ([ImportItem]) -> Void) async {}
+
+    func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? { nil }
+
+    func metadata(for item: ImportItem) async -> ImportMetadata? { nil }
+
+    func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        beforeCopy?(item)
+        try Task.checkCancellation()
+        copyCount[item.id, default: 0] += 1
+        if failingIDs.contains(item.id) { throw ImportSourceError.notAvailable(displayName) }
+        guard let data = files[item.id] else { throw ImportSourceError.unknownItem(item.filename) }
+        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: destination)
+        progress(Int64(data.count))
+    }
+
+    func delete(_ items: [ImportItem]) async -> ImportDeleteReport {
+        var report = ImportDeleteReport()
+        for item in items {
+            if undeletableIDs.contains(item.id) {
+                report.failed.append((item.filename, "read-only"))
+            } else {
+                files[item.id] = nil
+                report.deleted.append(item.id)
+            }
+        }
+        return report
+    }
+}

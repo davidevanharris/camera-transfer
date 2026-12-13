@@ -1,0 +1,628 @@
+import SwiftUI
+import Observation
+#if canImport(ImageCaptureCore)
+import ImageCaptureCore
+#endif
+
+/// Thread-safe flag read by the import engine off the main actor.
+final class ImportCancelFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isSet: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+    func set(_ newValue: Bool) {
+        lock.lock()
+        value = newValue
+        lock.unlock()
+    }
+}
+
+struct ImportSourceEntry: Identifiable {
+    let id: String
+    let name: String
+    let kindLabel: String
+    let source: ImportSource
+}
+
+/// State of the Import tab. Lives in AppModel for the app's lifetime, so an import keeps running while
+/// the user looks at other tabs.
+@MainActor
+@Observable
+final class ImporterModel {
+    enum Phase: Equatable {
+        case noSource
+        case listing(String)
+        case browsing
+        case importing
+        case finished
+    }
+
+    // Sources
+    var sources: [ImportSourceEntry] = []
+    var currentSourceID: String?
+    var deviceAuthorization = ""
+    var rememberedFolderName: String?
+
+    // Items
+    var phase: Phase = .noSource
+    var items: [ImportItem] = [] { didSet { rebuildIndex() } }
+    @ObservationIgnored private(set) var itemByID: [String: ImportItem] = [:]
+    var importedReasons: [String: ImportedReason] = [:]
+    var fieldJPEGIDs: Set<String> = []
+    var enrichProgress: (done: Int, total: Int)?
+    @ObservationIgnored private var enrichDone = 0
+    @ObservationIgnored private var cachedChecker: ImportedChecker? {
+        didSet { if cachedChecker == nil { fieldJPEGProvider = nil } }
+    }
+    @ObservationIgnored private var fieldJPEGProvider: PhotoLinkProvider?
+
+    // Browsing
+    var filter = ImportFilter() { didSet { if filter != oldValue { applyFilter() } } }
+    var visible: [ImportItem] = []
+    @ObservationIgnored private(set) var visibleIndexByID: [String: Int] = [:]
+    var sections: [ImportSection] = []
+    var zoomLevel: Int = UserDefaults.standard.object(forKey: "importer.zoom") as? Int ?? 1 {
+        didSet {
+            UserDefaults.standard.set(zoomLevel, forKey: "importer.zoom")
+            if ImportSections.grouping(forZoomLevel: zoomLevel) != ImportSections.grouping(forZoomLevel: oldValue) {
+                regroup()
+            }
+        }
+    }
+    var isSelecting = false
+    var selection: Set<String> = []
+    var focusedID: String?
+    /// Bumped whenever the grid's content (not just selection) changes.
+    var contentVersion = 0
+    var selectionVersion = 0
+
+    // Options and running
+    var options = ImportOptions.load() { didSet { if options != oldValue { options.save() } } }
+    var progress = ImportProgressSnapshot()
+    var summary: ImportRunSummary?
+    var session: ImportSessionState?
+    var pendingResume: ImportSessionState?
+    var message: String?
+    var deleteReport: ImportDeleteReport?
+
+    // Whole-library index
+    var libraryIndexStatus = ""
+    var libraryIndexProgress: (done: Int, total: Int)?
+    @ObservationIgnored private var libraryProvider = LibraryIndexProvider(records: [])
+
+    @ObservationIgnored let thumbnails = ImportThumbnailLoader()
+    @ObservationIgnored private var listTask: Task<Void, Never>?
+    @ObservationIgnored private var runTask: Task<Void, Never>?
+    @ObservationIgnored private var indexTask: Task<Void, Never>?
+    @ObservationIgnored private let cancelFlag = ImportCancelFlag()
+    @ObservationIgnored private let indexCancel = ImportCancelFlag()
+    @ObservationIgnored private let background = ImportBackgroundActivity()
+    @ObservationIgnored private var interruptedByBackground = false
+    @ObservationIgnored private var started = false
+    @ObservationIgnored private var folderSource: FolderImportSource?
+    @ObservationIgnored private var currentUnits: [ImportUnit] = []
+    #if canImport(ImageCaptureCore)
+    @ObservationIgnored private var deviceSources: [ICCameraDevice: DeviceImportSource] = [:]
+    @ObservationIgnored private var observer: UUID?
+    #endif
+
+    init() {}
+
+    var currentSource: ImportSource? { sources.first { $0.id == currentSourceID }?.source }
+    var isImporting: Bool { phase == .importing }
+
+    var statusLine: String? {
+        switch phase {
+        case .importing: return "importing \(progress.unitsDone)/\(progress.unitsTotal)"
+        case .listing: return "reading card"
+        default: return summary.map { "last import: \($0.imported) imported" }
+        }
+    }
+
+    // MARK: Lifecycle
+
+    func start() {
+        guard !started else { return }
+        started = true
+        pendingResume = ImportJournal.shared.load().flatMap { $0.isComplete ? nil : $0 }
+        rememberedFolderName = rememberedFolder()?.lastPathComponent
+        #if canImport(ImageCaptureCore)
+        let service = DeviceBrowserService.shared
+        observer = service.observe { [weak self] in
+            MainActor.assumeIsolated { self?.refreshDevices() }
+        }
+        service.start()
+        #endif
+        loadLibraryIndex()
+    }
+
+    func appBecameActive() {
+        #if canImport(ImageCaptureCore)
+        deviceAuthorization = DeviceBrowserService.shared.authorizationText
+        #endif
+        if interruptedByBackground, !isImporting, let state = ImportJournal.shared.load(), !state.isComplete,
+           state.header.sourceID == currentSourceID {
+            interruptedByBackground = false
+            message = "Resuming the import where it stopped."
+            resume(state)
+        }
+    }
+
+    // MARK: Sources
+
+    #if canImport(ImageCaptureCore)
+    private func refreshDevices() {
+        let service = DeviceBrowserService.shared
+        deviceAuthorization = service.authorizationText
+        var entries: [ImportSourceEntry] = []
+        var kept: [ICCameraDevice: DeviceImportSource] = [:]
+        for device in service.cameras {
+            let source = deviceSources[device] ?? DeviceImportSource(device: device)
+            kept[device] = source
+            entries.append(ImportSourceEntry(id: source.id, name: source.displayName, kindLabel: source.kindLabel, source: source))
+        }
+        deviceSources = kept
+        if let folderSource {
+            entries.append(ImportSourceEntry(id: folderSource.id, name: folderSource.displayName, kindLabel: folderSource.kindLabel, source: folderSource))
+        }
+        let previous = currentSourceID
+        sources = entries
+        if let previous, !entries.contains(where: { $0.id == previous }), !isImporting {
+            // The card or camera went away.
+            items = []
+            currentSourceID = nil
+            phase = .noSource
+            message = "The card or camera was disconnected."
+        }
+        if currentSourceID == nil, !isImporting, let first = entries.first {
+            select(first.id)
+        } else if let previous, isImporting, !entries.contains(where: { $0.id == previous }) {
+            message = "The card or camera was disconnected; the import stops after the current file and can be resumed when it is back."
+        }
+    }
+    #endif
+
+    private func rebuildSourceList() {
+        #if canImport(ImageCaptureCore)
+        refreshDevices()
+        #else
+        sources = folderSource.map { [ImportSourceEntry(id: $0.id, name: $0.displayName, kindLabel: $0.kindLabel, source: $0)] } ?? []
+        #endif
+    }
+
+    func select(_ sourceID: String) {
+        guard !isImporting, let entry = sources.first(where: { $0.id == sourceID }) else { return }
+        if currentSourceID != sourceID {
+            options = options.forNewSource()
+        }
+        currentSourceID = sourceID
+        list(entry.source)
+    }
+
+    func folderPicked(_ result: Result<URL, Error>) {
+        switch result {
+        case .failure(let error):
+            message = error.localizedDescription
+        case .success(let url):
+            rememberBookmark(url)
+            useFolder(url)
+        }
+    }
+
+    func useRememberedFolder() {
+        guard let url = rememberedFolder() else {
+            message = "The card or folder is not available any more. Connect it and choose it again."
+            rememberedFolderName = nil
+            return
+        }
+        useFolder(url)
+    }
+
+    private func useFolder(_ url: URL) {
+        guard !isImporting else { return }
+        let source = FolderImportSource(root: url)
+        folderSource = source
+        rebuildSourceList()
+        currentSourceID = nil
+        select(source.id)
+    }
+
+    func relist() {
+        if let source = currentSource { list(source) }
+    }
+
+    private func list(_ source: ImportSource) {
+        listTask?.cancel()
+        items = []
+        selection = []
+        summary = nil
+        deleteReport = nil
+        enrichProgress = nil
+        phase = .listing("Reading \(source.displayName)...")
+        invalidateChecker()
+        thumbnails.reset(source: source)
+        listTask = Task { [weak self] in
+            do {
+                let listed = try await source.listItems { count in
+                    Task { @MainActor in
+                        guard let self else { return }
+                        if count < 0 {
+                            self.phase = .listing("Reading \(source.displayName)... \(-count)%")
+                        } else {
+                            self.phase = .listing("Reading \(source.displayName)... \(count) files")
+                        }
+                    }
+                }
+                guard let self, !Task.isCancelled else { return }
+                self.items = ImportPlanner.ordered(listed)
+                self.phase = .browsing
+                self.recomputeImported()
+                if listed.isEmpty {
+                    self.message = "No photos, RAW files or videos were found on \(source.displayName)."
+                }
+                ImportLog.shared.append("Listed \(listed.count) files on \(source.displayName)")
+                if let resume = self.pendingResume, resume.header.sourceID == source.id {
+                    self.message = "An import from \(source.displayName) was interrupted: \(resume.remaining(includingFailed: false).count) items still to do."
+                }
+                await self.enrich(source: source, items: listed)
+            } catch {
+                guard let self, !(error is CancellationError) else { return }
+                self.phase = .noSource
+                self.message = "Could not read \(source.displayName): \(CameraError.userMessage(for: error, baseURL: nil))"
+            }
+        }
+    }
+
+    private func enrich(source: ImportSource, items listed: [ImportItem]) async {
+        let total = listed.filter { $0.kind != .video }.count
+        guard total > 0 else { return }
+        enrichDone = 0
+        enrichProgress = (0, total)
+        await source.enrich(listed) { [weak self] batch in
+            Task { @MainActor in
+                guard let self, self.currentSourceID == source.id else { return }
+                var updated = self.items
+                var indexByID: [String: Int] = [:]
+                for (index, item) in updated.enumerated() { indexByID[item.id] = index }
+                for item in batch {
+                    if let index = indexByID[item.id] { updated[index] = item }
+                }
+                self.enrichDone += batch.count
+                self.enrichProgress = self.enrichDone >= total ? nil : (self.enrichDone, total)
+                self.items = ImportPlanner.ordered(updated)
+                self.recomputeImported()
+            }
+        }
+        enrichProgress = nil
+    }
+
+    // MARK: Already imported
+
+    /// Forgets cached "already imported" knowledge (after an import or an index update).
+    func invalidateChecker() { cachedChecker = nil }
+
+    func checker() -> ImportedChecker {
+        if let cachedChecker { return cachedChecker }
+        var providers: [ImportedItemProvider] = [
+            LedgerProvider(identities: ImportLedger.shared.identities()),
+            LegacyCardImportProvider.loadAll(),
+            PhotoLinkProvider(links: PhotoLinkStore.shared.allLinks())
+        ]
+        if PhotoAccess.hasFullLibrary(), !libraryProvider.isEmpty {
+            providers.append(libraryProvider)
+        }
+        let checker = ImportedChecker(providers: providers)
+        cachedChecker = checker
+        return checker
+    }
+
+    func recomputeImported() {
+        let checker = checker()
+        let links = fieldJPEGProvider ?? PhotoLinkProvider(links: PhotoLinkStore.shared.allLinks())
+        fieldJPEGProvider = links
+        var reasons: [String: ImportedReason] = [:]
+        var field: Set<String> = []
+        for item in items {
+            if let reason = checker.reason(for: item) {
+                reasons[item.id] = reason
+            } else if links.hasFieldJPEG(item) {
+                field.insert(item.id)
+            }
+        }
+        importedReasons = reasons
+        fieldJPEGIDs = field
+        applyFilter()
+    }
+
+    private func rebuildIndex() {
+        var map: [String: ImportItem] = [:]
+        for item in items { map[item.id] = item }
+        itemByID = map
+    }
+
+    func item(_ id: String) -> ImportItem? { itemByID[id] }
+
+    // MARK: Filtering and grouping
+
+    func applyFilter() {
+        visible = items.filter { filter.includes($0, alreadyImported: importedReasons[$0.id] != nil) }
+        var map: [String: Int] = [:]
+        for (index, item) in visible.enumerated() { map[item.id] = index }
+        visibleIndexByID = map
+        selection = selection.filter { map[$0] != nil }
+        regroup()
+    }
+
+    private func regroup() {
+        sections = ImportSections.group(visible, by: ImportSections.grouping(forZoomLevel: zoomLevel))
+        contentVersion += 1
+    }
+
+    var availableExtensions: [String] { Array(Set(items.map(\.ext))).sorted() }
+    var availableCameraModels: [String] { Array(Set(items.map { $0.cameraModelName ?? "" })).sorted() }
+
+    // MARK: Selection
+
+    func toggle(_ id: String) {
+        if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
+        selectionVersion += 1
+    }
+
+    func setSelection(_ ids: Set<String>) {
+        selection = ids
+        selectionVersion += 1
+    }
+
+    func selectSection(_ sectionID: String) {
+        guard let section = sections.first(where: { $0.id == sectionID }) else { return }
+        let ids = Set(section.itemIDs)
+        if ids.isSubset(of: selection) {
+            selection.subtract(ids)
+        } else {
+            selection.formUnion(ids)
+        }
+        isSelecting = true
+        selectionVersion += 1
+    }
+
+    func selectAll() { setSelection(Set(visible.map(\.id))); isSelecting = true }
+    func selectNone() { setSelection([]) }
+
+    var selectedItems: [ImportItem] { visible.filter { selection.contains($0.id) } }
+    var selectedBytes: Int64 { selectedItems.reduce(0) { $0 + $1.size } }
+
+    // MARK: Planning
+
+    /// What "Import" would import: the selection, or everything shown when nothing is selected.
+    var chosenItems: [ImportItem] {
+        var chosen = selection.isEmpty ? visible : selectedItems
+        if options.skipRAWsWithFieldJPEG {
+            chosen.removeAll { fieldJPEGIDs.contains($0.id) }
+        }
+        return chosen
+    }
+
+    var plannedUnits: [ImportUnit] { ImportPlanner.units(for: chosenItems, options: options) }
+
+    func makeDestination(for options: ImportOptions) -> ImportDestination {
+        switch options.destination {
+        case .photos: return PhotosImportDestination()
+        case .appFolder: return FolderImportDestination(kind: .appFolder, root: LibraryStore.shared.documentsURL)
+        case .share:
+            let root = ImportPaths.shareStaging.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            return FolderImportDestination(kind: .share, root: root)
+        }
+    }
+
+    private func makeEngine(source: ImportSource, options: ImportOptions) -> ImportEngine {
+        ImportEngine(source: source, destination: makeDestination(for: options),
+                     keepCopyRoot: options.alsoKeepCopy ? LibraryStore.shared.documentsURL : nil)
+    }
+
+    // MARK: Running
+
+    func startImport() {
+        guard !isImporting, let source = currentSource else { return }
+        let units = plannedUnits
+        guard !units.isEmpty else {
+            message = "Nothing to import with the current selection and options."
+            return
+        }
+        let options = self.options
+        let engine = makeEngine(source: source, options: options)
+        do {
+            let state = try engine.begin(units: units, options: options)
+            run(engine: engine, state: state, units: units, includeFailed: false)
+        } catch {
+            message = "Could not start: \(error.localizedDescription)"
+        }
+    }
+
+    /// Resumes an interrupted session from the journal (only the units not finished yet).
+    func resume(_ state: ImportSessionState? = nil) {
+        guard !isImporting, let state = state ?? pendingResume ?? ImportJournal.shared.load(),
+              let source = currentSource, state.header.sourceID == source.id else {
+            message = "Connect the card or camera of the interrupted import first."
+            return
+        }
+        let units = units(for: state)
+        let engine = makeEngine(source: source, options: state.header.options)
+        run(engine: engine, state: state, units: units, includeFailed: false)
+    }
+
+    func retryFailed() {
+        guard !isImporting, let state = session ?? ImportJournal.shared.load(), let source = currentSource,
+              state.header.sourceID == source.id else { return }
+        let engine = makeEngine(source: source, options: state.header.options)
+        run(engine: engine, state: state, units: units(for: state), includeFailed: true)
+    }
+
+    private func units(for state: ImportSessionState) -> [ImportUnit] {
+        state.header.units.compactMap { ids in
+            let found = ids.compactMap { itemByID[$0] }
+            return found.count == ids.count ? ImportUnit(items: found) : nil
+        }
+    }
+
+    private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool) {
+        phase = .importing
+        session = state
+        pendingResume = nil
+        summary = nil
+        deleteReport = nil
+        message = nil
+        currentUnits = units
+        cancelFlag.set(false)
+        thumbnails.isPaused = source(isDevice: engine.source)
+        let total = state.remaining(includingFailed: includeFailed).count
+        let background = self.background
+        let flag = cancelFlag
+        background.onExpire = { [weak self] in
+            self?.interruptedByBackground = true
+            flag.set(true)
+        }
+        let bytes = ImportPlanner.totalSize(units.filter { state.remaining(includingFailed: includeFailed).contains($0.id) })
+        background.start(title: "Importing from \(engine.source.displayName)", subtitle: "\(total) items", totalBytes: bytes)
+        runTask = Task { [weak self] in
+            let (summary, finalState) = await engine.run(
+                state: state, units: units, includeFailed: includeFailed,
+                isCancelled: { flag.isSet },
+                onProgress: { snapshot, _ in
+                    Task { @MainActor in
+                        self?.progress = snapshot
+                        background.update(bytesDone: snapshot.bytesDone,
+                                          subtitle: "\(snapshot.unitsDone) of \(snapshot.unitsTotal) - \(snapshot.currentName)")
+                    }
+                },
+                beforeUnit: { unit in Task { @MainActor in background.beginItem(unit.name) } },
+                afterUnit: { _ in Task { @MainActor in background.endItem() } })
+            guard let self else { return }
+            background.finish(success: !summary.cancelled && summary.failed.isEmpty)
+            self.thumbnails.isPaused = false
+            self.session = finalState
+            self.summary = summary
+            self.phase = .finished
+            if finalState.isComplete { ImportJournal.shared.clear() } else { self.pendingResume = finalState }
+            self.invalidateChecker()
+            self.recomputeImported()
+            if self.options.destination == .share && !summary.sharedFiles.isEmpty {
+                self.shareURLs = summary.sharedFiles
+            }
+        }
+    }
+
+    private func source(isDevice source: ImportSource) -> Bool {
+        source.kindLabel != "Folder"
+    }
+
+    var shareURLs: [URL] = []
+
+    func cancel() {
+        cancelFlag.set(true)
+        runTask?.cancel()
+    }
+
+    func finishShare() {
+        for url in shareURLs {
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
+        shareURLs = []
+    }
+
+    func done() {
+        guard !isImporting else { return }
+        summary = nil
+        deleteReport = nil
+        phase = currentSource == nil ? .noSource : .browsing
+        setSelection([])
+    }
+
+    /// Files eligible for "Delete from card": verified in this session only.
+    var deletableItems: [ImportItem] {
+        guard let session else { return [] }
+        let all = session.header.units.flatMap { $0 }.compactMap { itemByID[$0] }
+        return ImportDeletePolicy.eligible(all, verifiedIDs: session.verifiedFileIDs, destination: session.header.options.destination)
+    }
+
+    func deleteFromSource() {
+        guard let session, let source = currentSource, !isImporting else { return }
+        let engine = ImportEngine(source: source, destination: makeDestination(for: session.header.options))
+        let items = deletableItems
+        Task {
+            let report = await engine.deleteVerified(state: session, items: items)
+            self.deleteReport = report
+            if var summary = self.summary {
+                summary.deletedFromSource = report.deleted.count
+                summary.deleteFailures = report.failed.map { "\($0.0): \($0.1)" }
+                self.summary = summary
+            }
+            let deleted = Set(report.deleted)
+            self.items.removeAll { deleted.contains($0.id) }
+            self.recomputeImported()
+        }
+    }
+
+    // MARK: Whole-library index
+
+    func loadLibraryIndex() {
+        guard PhotoAccess.hasFullLibrary() else {
+            libraryIndexStatus = "Needs Full library access."
+            libraryProvider = LibraryIndexProvider(records: [])
+            return
+        }
+        let records = LibraryIndexStore.shared.records()
+        libraryProvider = LibraryIndexProvider(records: records)
+        libraryIndexStatus = records.isEmpty ? "Not built yet." : "\(records.count) Photos items indexed."
+        updateLibraryIndex()
+    }
+
+    func updateLibraryIndex() {
+        guard PhotoAccess.hasFullLibrary(), indexTask == nil else { return }
+        indexCancel.set(false)
+        let flag = indexCancel
+        libraryIndexProgress = (0, 0)
+        indexTask = Task { [weak self] in
+            do {
+                let records = try await LibraryIndexStore.shared.update(progress: { done, total in
+                    Task { @MainActor in self?.libraryIndexProgress = (done, total) }
+                }, isCancelled: { flag.isSet })
+                guard let self else { return }
+                self.libraryProvider = LibraryIndexProvider(records: records)
+                self.libraryIndexStatus = "\(records.count) Photos items indexed."
+                self.invalidateChecker()
+                self.recomputeImported()
+            } catch {
+                self?.libraryIndexStatus = error is CancellationError ? "Indexing stopped." : "Indexing failed: \(error.localizedDescription)"
+            }
+            self?.libraryIndexProgress = nil
+            self?.indexTask = nil
+        }
+    }
+
+    func cancelLibraryIndex() {
+        indexCancel.set(true)
+    }
+
+    // MARK: Folder bookmark
+
+    private func rememberBookmark(_ url: URL) {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        if let data = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
+            UserDefaults.standard.set(data, forKey: SettingsKey.importFolderBookmark)
+            rememberedFolderName = url.lastPathComponent
+        }
+    }
+
+    private func rememberedFolder() -> URL? {
+        guard let data = UserDefaults.standard.data(forKey: SettingsKey.importFolderBookmark) else { return nil }
+        var isStale = false
+        guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale) else {
+            return nil
+        }
+        return url
+    }
+}

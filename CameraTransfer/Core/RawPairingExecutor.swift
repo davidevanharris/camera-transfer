@@ -7,7 +7,6 @@ enum RawPairingError: LocalizedError {
     case noOriginalResource
     case sourceUnavailable(String)
     case photosNotAllowed
-    case fullAccessRefused
 
     var errorDescription: String? {
         switch self {
@@ -19,8 +18,6 @@ enum RawPairingError: LocalizedError {
             return "\(name) could not be read from its source."
         case .photosNotAllowed:
             return "Adding to Photos is not allowed (Settings > Privacy & Security > Photos)."
-        case .fullAccessRefused:
-            return "RAW pairing does not run while the app has Full Access to your photo library. Switch it to Limited Access in Settings > Privacy & Security > Photos."
         }
     }
 }
@@ -116,11 +113,11 @@ final class RawPairingExecutor {
 
     // MARK: Asset status (before planning)
 
-    /// Looks up the tracked assets with PhotoKit. Only with Limited access (never with Full Access, never
-    /// add-only); returns an empty map otherwise. What "not found" means is decided by the planner from
+    /// Looks up the tracked assets with PhotoKit (Limited or Full access; never add-only); returns an
+    /// empty map otherwise. What "not found" means is decided by the planner from
     /// `PhotoLink.createdWithReadWrite`.
     static func assetStatus(for links: [PhotoLink]) -> [String: TrackedAssetStatus] {
-        guard PhotoLibraryAccess.hasLimitedAccess, !links.isEmpty else { return [:] }
+        guard PhotoAccess.canReadOwnAssets, !links.isEmpty else { return [:] }
         let identifiers = Array(Set(links.map(\.localIdentifier)))
         var edited: [String: Bool] = [:]
         var start = 0
@@ -151,12 +148,7 @@ final class RawPairingExecutor {
              progress: (RawPairingProgress) -> Void,
              isCancelled: () -> Bool) async -> RawPairingRunResult {
         var result = RawPairingRunResult()
-        if PhotoLibraryAccess.hasFullAccess {
-            // Refused outright: nothing may read the library while access is full.
-            result.failures.append(RawPairingError.fullAccessRefused.localizedDescription)
-            return result
-        }
-        if plan.options.mode == .pairInPhotos && !PhotoLibraryAccess.hasLimitedAccess {
+        if plan.options.mode == .pairInPhotos && !PhotoAccess.canReadOwnAssets {
             result.failures.append("Photos access changed since the plan was made. Scan again.")
             return result
         }
@@ -171,7 +163,7 @@ final class RawPairingExecutor {
         }
 
         let needsPhotos = work.contains { $0.action.kind == .swap || $0.action.kind == .importNew }
-        var canAddToPhotos = PhotoLibraryAccess.hasLimitedAccess
+        var canAddToPhotos = PhotoAccess.canReadOwnAssets
         if needsPhotos && !canAddToPhotos {
             canAddToPhotos = await PhotoExporter.requestAddOnlyAccess()
         }
@@ -311,7 +303,7 @@ final class RawPairingExecutor {
         }
 
         let oldIdentifier = link.localIdentifier
-        let readWrite = PhotoLibraryAccess.hasLimitedAccess
+        let readWrite = PhotoAccess.canReadOwnAssets
         linkStore.update(id: link.id, save: false) { record in
             if !record.replacedIdentifiers.contains(oldIdentifier) {
                 record.replacedIdentifiers.append(oldIdentifier)
@@ -348,7 +340,7 @@ final class RawPairingExecutor {
                                 originalFilename: jpegURL == nil ? raw.filename : (raw.sibling?.filename ?? raw.filename),
                                 captureTime: raw.captureTime,
                                 state: .paired,
-                                createdWithReadWrite: PhotoLibraryAccess.hasLimitedAccess,
+                                createdWithReadWrite: PhotoAccess.canReadOwnAssets,
                                 rawFilename: raw.filename), save: true)
     }
 
@@ -390,6 +382,7 @@ final class RawPairingExecutor {
     nonisolated static func createPair(jpeg: URL?, jpegName: String?, raw: URL, rawName: String,
                                        copying: CopiedMetadata?, useRAWAsOriginal: Bool) async throws -> String {
         let box = CreatedAssetBox()
+        let album = try? await PhotoAlbums.resolveTarget()
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
             let rawOptions = PHAssetResourceCreationOptions()
@@ -422,6 +415,10 @@ final class RawPairingExecutor {
                 // (Xcode 27.2) does not include yet. TODO: copy extendedMetadata.timeZone there.
             }
             box.localIdentifier = request.placeholderForCreatedAsset?.localIdentifier
+            if let album, let placeholder = request.placeholderForCreatedAsset,
+               let albumRequest = PHAssetCollectionChangeRequest(for: album) {
+                albumRequest.addAssets([placeholder] as NSArray)
+            }
         }
         guard let identifier = box.localIdentifier else { throw RawPairingError.noPlaceholder }
         return identifier
@@ -435,7 +432,8 @@ final class RawPairingExecutor {
             try fileManager.removeItem(at: url)
         }
         let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = true
+        // Never make Photos download from iCloud unless the user allowed it in Settings.
+        options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             PHAssetResourceManager.default().writeData(for: resource, toFile: url, options: options) { error in
                 if let error {
@@ -461,11 +459,8 @@ final class RawPairingExecutor {
     func deleteReplacedAssets() async -> RawDeletionOutcome {
         let links = linkStore.linksWithPendingDeletion()
         guard !links.isEmpty else { return .nothingToDelete }
-        if PhotoLibraryAccess.hasFullAccess {
-            return .blocked(RawPairingError.fullAccessRefused.localizedDescription)
-        }
-        guard PhotoLibraryAccess.hasLimitedAccess else {
-            return .blocked("Turn on RAW pairing (with Limited Photos access) to remove the replaced JPEGs.")
+        guard PhotoAccess.canReadOwnAssets else {
+            return .blocked("Turn on RAW pairing (with Limited or Full Photos access) to remove the replaced JPEGs.")
         }
 
         let replacements = PHAsset.fetchAssets(withLocalIdentifiers: links.map(\.localIdentifier), options: nil)

@@ -7,9 +7,14 @@ struct RootView: View {
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
 
     var body: some View {
-        TabView {
+        TabView(selection: $app.selectedTab) {
             CamerasView(app: app)
                 .tabItem { Label("Cameras", systemImage: "camera") }
+                .tag(AppTab.cameras)
+
+            ImportTabView(model: app.importer)
+                .tabItem { Label("Import", systemImage: "sdcard") }
+                .tag(AppTab.importer)
 
             NavigationStack {
                 LibraryView(model: app.libraryModel,
@@ -18,11 +23,13 @@ struct RootView: View {
                             cameras: app.orderedBrowsers)
             }
             .tabItem { Label("Library", systemImage: "photo.stack") }
+            .tag(AppTab.library)
 
             NavigationStack {
-                SettingsView(ftpController: app.ftpController)
+                SettingsView(ftpController: app.ftpController, importer: app.importer)
             }
             .tabItem { Label("Settings", systemImage: "gearshape") }
+            .tag(AppTab.settings)
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -118,14 +125,12 @@ struct CameraDestination: View {
         switch camera.route {
         case .ricohWiFi, .olympusWiFi:
             if let model = app.browsers[camera] {
-                CameraBrowserView(model: model, cardImport: app.cardImports[camera])
+                CameraBrowserView(model: model, openImporter: { app.openImporter() })
             }
         case .ftpPush:
             SonyFTPView(controller: app.ftpController)
         case .cardOrUSB:
-            if let model = app.cardImports[camera] {
-                DJICameraView(model: model)
-            }
+            DJICameraView(openImporter: { app.openImporter() })
         }
     }
 }

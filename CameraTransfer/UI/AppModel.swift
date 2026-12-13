@@ -1,6 +1,10 @@
 import SwiftUI
 import Observation
 
+enum AppTab: Hashable {
+    case cameras, importer, library, settings
+}
+
 /// Owns every camera's view model for the lifetime of the app, so leaving a camera's screen never
 /// tears down an armed auto-transfer, a running FTP server, or an import in progress.
 @MainActor
@@ -10,7 +14,8 @@ final class AppModel {
     let ftpController: FTPServerController
     let libraryModel: LibraryViewModel
     let rawPairingModel: RawPairingViewModel
-    let cardImports: [CameraModel: CardImportViewModel]
+    let importer: ImporterModel
+    var selectedTab: AppTab = .cameras
 
     init() {
         ftpController = FTPServerController()
@@ -21,11 +26,11 @@ final class AppModel {
             browsers[camera] = CameraBrowserViewModel(camera: camera)
         }
         self.browsers = browsers
-        var imports: [CameraModel: CardImportViewModel] = [:]
-        for camera in CameraModel.displayOrder where camera.route != .ftpPush {
-            imports[camera] = CardImportViewModel(camera: camera)
-        }
-        self.cardImports = imports
+        importer = ImporterModel()
+    }
+
+    func openImporter() {
+        selectedTab = .importer
     }
 
     /// Wi-Fi camera models in Cameras-tab order.
@@ -74,18 +79,18 @@ final class AppModel {
 
     func status(for camera: CameraModel) -> String? {
         if let model = browsers[camera] {
-            return CameraStatusText.browser(model, mode: AutoTransferSettings.mode(), importing: cardImports[camera])
+            return CameraStatusText.browser(model, mode: AutoTransferSettings.mode(), importing: nil)
         }
         if camera.route == .ftpPush {
             return CameraStatusText.ftp(ftpController)
         }
-        return cardImports[camera].flatMap(CameraStatusText.cardImport)
+        return camera.route == .cardOrUSB ? importer.statusLine : nil
     }
 }
 
 enum CameraStatusText {
     @MainActor
-    static func browser(_ model: CameraBrowserViewModel, mode: AutoTransferMode, importing: CardImportViewModel?) -> String? {
+    static func browser(_ model: CameraBrowserViewModel, mode: AutoTransferMode, importing: ImporterModel?) -> String? {
         var parts: [String] = []
         switch model.connection {
         case .connected: parts.append("Connected")
@@ -105,7 +110,7 @@ enum CameraStatusText {
         if model.autoTransfer.transferredCount > 0 {
             parts.append("\(model.autoTransfer.transferredCount) sent to Photos")
         }
-        if let importing, let text = cardImport(importing) {
+        if let importing, let text = importing.statusLine {
             parts.append(text)
         }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
@@ -126,17 +131,5 @@ enum CameraStatusText {
             parts.append("\(controller.photosAdded) sent to Photos")
         }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
-    }
-
-    @MainActor
-    static func cardImport(_ model: CardImportViewModel) -> String? {
-        if model.phase == .running, let progress = model.progress {
-            return "importing \(progress.done)/\(progress.total)"
-        }
-        if model.phase == .scanning { return "scanning card" }
-        if let last = model.lastResult {
-            return "last import: \(last.addedTotal) added"
-        }
-        return nil
     }
 }

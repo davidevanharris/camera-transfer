@@ -116,7 +116,7 @@ final class CameraHTTP: @unchecked Sendable {
         self.headers = headers
         let configuration = CameraHTTP.makeConfiguration(headers: headers, requestTimeout: requestTimeout)
         self.configuration = configuration
-        self.session = URLSession(configuration: configuration)
+        self.session = LocalSession.make(configuration: configuration)
     }
 
     deinit {
@@ -124,24 +124,13 @@ final class CameraHTTP: @unchecked Sendable {
     }
 
     static func makeConfiguration(headers: [String: String], requestTimeout: TimeInterval = 60) -> URLSessionConfiguration {
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = requestTimeout
-        config.timeoutIntervalForResource = 60 * 60 * 4
-        config.waitsForConnectivity = false
-        // Never fall back to cellular: the camera is only reachable over its own Wi-Fi.
-        config.allowsCellularAccess = false
-        config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        config.urlCache = nil
-        config.httpCookieStorage = nil
-        config.httpShouldSetCookies = false
-        config.httpMaximumConnectionsPerHost = 2
-        if !headers.isEmpty {
-            config.httpAdditionalHeaders = headers
-        }
-        return config
+        // Never falls back to cellular: the camera is only reachable over its own Wi-Fi.
+        LocalSession.configuration(requestTimeout: requestTimeout, headers: headers)
     }
 
     /// Parses a user-entered base URL ("192.168.0.1", "http://192.168.0.1/", "localhost:8001").
+    /// "localhost" becomes 127.0.0.1; anything that is not a local IP address is refused (nil), see
+    /// `NetworkPolicy`.
     static func parseBaseURL(_ text: String) -> URL? {
         var value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty { return nil }
@@ -151,7 +140,12 @@ final class CameraHTTP: @unchecked Sendable {
         while value.hasSuffix("/") {
             value.removeLast()
         }
-        guard let url = URL(string: value), url.host != nil else { return nil }
+        guard var components = URLComponents(string: value), let host = components.host else { return nil }
+        if host.lowercased() == "localhost" {
+            components.host = "127.0.0.1"
+        }
+        guard let url = components.url, let finalHost = url.host,
+              NetworkPolicy.check(host: finalHost) == nil else { return nil }
         return url
     }
 
@@ -172,6 +166,12 @@ final class CameraHTTP: @unchecked Sendable {
         return url
     }
 
+    /// Every request goes through the offline gate first (throws before anything is sent).
+    func checkedRequest(_ url: URL) throws -> URLRequest {
+        try NetworkPolicy.validate(url: url)
+        return makeRequest(url)
+    }
+
     func makeRequest(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
@@ -182,7 +182,7 @@ final class CameraHTTP: @unchecked Sendable {
     }
 
     func get(_ url: URL) async throws -> Data {
-        let (data, response) = try await session.data(for: makeRequest(url))
+        let (data, response) = try await session.data(for: checkedRequest(url))
         guard let http = response as? HTTPURLResponse else {
             throw CameraError.badResponse("not an HTTP response")
         }
@@ -229,7 +229,7 @@ final class CameraHTTP: @unchecked Sendable {
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         let partURL = directory.appendingPathComponent("." + destination.lastPathComponent + ".part")
 
-        let operation = FileDownloadOperation(request: makeRequest(url),
+        let operation = FileDownloadOperation(request: try checkedRequest(url),
                                               partURL: partURL,
                                               expectedSize: expectedSize,
                                               progress: progress)
@@ -286,7 +286,7 @@ final class FileDownloadOperation: NSObject, URLSessionDownloadDelegate, @unchec
                 let queue = OperationQueue()
                 queue.maxConcurrentOperationCount = 1
                 // The session retains its delegate (self) until it is invalidated in didCompleteWithError.
-                let session = URLSession(configuration: configuration, delegate: self, delegateQueue: queue)
+                let session = LocalSession.make(configuration: configuration, delegate: self, delegateQueue: queue)
                 let task = session.downloadTask(with: self.request)
                 self.task = task
                 self.lock.unlock()

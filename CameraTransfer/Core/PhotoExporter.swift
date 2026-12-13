@@ -17,41 +17,13 @@ struct PhotoExportResult: Sendable {
     var failures: [String] = []
 }
 
-/// Photos authorization helpers. Add-only is the default; read-write is requested only when the user turns
-/// on RAW pairing, and only *Limited* access (with no photos selected, so the app sees only the photos it
-/// created itself) is ever used. With Full Access the app refuses to read the library at all.
-enum PhotoLibraryAccess {
-    static func readWriteStatus() -> PHAuthorizationStatus {
-        PHPhotoLibrary.authorizationStatus(for: .readWrite)
-    }
-
-    /// Limited read-write access: the only state in which the app reads anything (its own photos). Never prompts.
-    static var hasLimitedAccess: Bool {
-        readWriteStatus() == .limited
-    }
-
-    /// Full library access was granted. RAW pairing is blocked and nothing reads the library.
-    static var hasFullAccess: Bool {
-        readWriteStatus() == .authorized
-    }
-
-    static func requestReadWrite() async -> PHAuthorizationStatus {
-        await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-    }
-
-    /// Pair in Photos only when the setting is on *and* access is exactly Limited.
-    static func rawPairingMode(_ defaults: UserDefaults = .standard) -> RawPairingMode {
-        defaults.bool(forKey: SettingsKey.rawPairingEnabled) && hasLimitedAccess ? .pairInPhotos : .storeInApp
-    }
-}
-
 /// Carries the placeholder identifier out of a `performChanges` block.
 final class CreatedAssetBox: @unchecked Sendable {
     var localIdentifier: String?
 }
 
-/// Adds files to the Photos library using *add-only* access (or the read-write access the user granted
-/// for RAW pairing, so that the new items stay visible to the app). No library contents are read here.
+/// Adds files to the Photos library using *add-only* access (or the read-write access the user granted,
+/// so that the new items stay visible to the app; with Full library access into the chosen album). No library contents are read here.
 /// Every photo added is recorded in `PhotoLinkStore` so RAWs can be paired with it later.
 enum PhotoExporter {
 
@@ -124,23 +96,24 @@ enum PhotoExporter {
 
     /// Adds `urls` to Photos. `camera` is recorded with each photo (inferred from the file's folder if nil).
     static func export(_ urls: [URL], camera: CameraModel? = nil, linkStore: PhotoLinkStore = .shared) async throws -> PhotoExportResult {
-        // With Limited access (RAW pairing), new items join the app's limited selection so they can be
-        // paired later. Otherwise (including Full Access) this behaves exactly as add-only: it only adds.
-        var readWrite = PhotoLibraryAccess.hasLimitedAccess
+        // With read-write access (Limited or Full), new items stay visible to the app so they can be
+        // paired later. Otherwise this only adds.
+        var readWrite = PhotoAccess.canReadOwnAssets
         if !readWrite {
             guard await requestAddOnlyAccess() else {
                 throw PhotoExportError.accessDenied
             }
         }
+        let album = try? await PhotoAlbums.resolveTarget()
         var result = PhotoExportResult()
         for item in makeItems(from: urls) {
             // Read before adding: callers may delete the file once it is in Photos.
             let captureTime = item.kind == .photo ? CaptureTimeReader.read(item.primary) : nil
             do {
-                let identifier = try await add(item)
+                let identifier = try await add(item, album: album)
                 result.added += 1
                 if item.kind == .photo, let identifier {
-                    readWrite = PhotoLibraryAccess.hasLimitedAccess
+                    readWrite = PhotoAccess.canReadOwnAssets
                     let primaryIsRAW = FileKind.classify(filename: item.primary.lastPathComponent) == .raw
                     let hasRAW = primaryIsRAW || item.alternateRAW != nil
                     linkStore.add(PhotoLink(localIdentifier: identifier,
@@ -158,8 +131,33 @@ enum PhotoExporter {
         return result
     }
 
-    /// Returns the new asset's local identifier (from the creation placeholder).
-    private static func add(_ item: ExportItem) async throws -> String? {
+    /// Adds one item (a photo, a RAW+JPEG pair or a video) from file URLs, records it in
+    /// `PhotoLinkStore`, and returns the new asset's local identifier. Used by the importer.
+    static func addItem(primary: URL, alternateRAW: URL?, isVideo: Bool, camera: CameraModel?,
+                        captureDate: Date?, linkStore: PhotoLinkStore = .shared) async throws -> String? {
+        if !PhotoAccess.canReadOwnAssets {
+            guard await requestAddOnlyAccess() else { throw PhotoExportError.accessDenied }
+        }
+        let album = try? await PhotoAlbums.resolveTarget()
+        let item = ExportItem(primary: primary, kind: isVideo ? .video : .photo, alternateRAW: alternateRAW)
+        let identifier = try await add(item, album: album)
+        if !isVideo, let identifier {
+            let primaryIsRAW = FileKind.classify(filename: primary.lastPathComponent) == .raw
+            let captureTime = captureDate.map { CaptureTime(date: $0, isApproximate: false) } ?? CaptureTimeReader.read(primary)
+            linkStore.add(PhotoLink(localIdentifier: identifier,
+                                    camera: camera,
+                                    originalFilename: primary.lastPathComponent,
+                                    captureTime: captureTime,
+                                    state: (primaryIsRAW || alternateRAW != nil) ? .paired : .jpegOnly,
+                                    createdWithReadWrite: PhotoAccess.canReadOwnAssets,
+                                    rawFilename: primaryIsRAW ? primary.lastPathComponent : alternateRAW?.lastPathComponent))
+        }
+        return identifier
+    }
+
+    /// Returns the new asset's local identifier (from the creation placeholder). With an album, the
+    /// asset is added to it in the same change request, so it can never end up outside the album.
+    private static func add(_ item: ExportItem, album: PHAssetCollection?) async throws -> String? {
         let box = CreatedAssetBox()
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
@@ -179,6 +177,10 @@ enum PhotoExporter {
                 request.addResource(with: .video, fileURL: item.primary, options: options)
             }
             box.localIdentifier = request.placeholderForCreatedAsset?.localIdentifier
+            if let album, let placeholder = request.placeholderForCreatedAsset,
+               let albumRequest = PHAssetCollectionChangeRequest(for: album) {
+                albumRequest.addAssets([placeholder] as NSArray)
+            }
         }
         return box.localIdentifier
     }

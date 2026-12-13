@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(AutoTransferSettings.keepCopyKey) private var keepCopy = false
 
     let ftpController: FTPServerController
+    let importer: ImporterModel
 
     @State private var historyMessage: String?
 
@@ -80,12 +81,14 @@ struct SettingsView: View {
             }
 
             Section {
-                Toggle("After download, also add to Photos (add-only)", isOn: $exportAfterDownload)
+                Toggle("After download, also add to Photos", isOn: $exportAfterDownload)
             } header: {
                 Text("Photos")
             } footer: {
-                Text("Uses \"Add Photos Only\" permission, so the app cannot see your existing photos. The only exception is RAW pairing below, which is off unless you turn it on.")
+                Text("Adding uses \"Add Photos Only\" permission unless you chose Full library access below or turned on RAW pairing.")
             }
+
+            PhotoAccessSettingsSection(importer: importer)
 
             RawPairingSettingsSection()
 
@@ -105,13 +108,13 @@ struct SettingsView: View {
 
             Section {
                 privacyRow("photo.on.rectangle", "Your photo library",
-                           "By default never read: saving to Photos (optional, and used by auto-transfer) uses add-only access, so the app can add new items but cannot see, list or change anything already there.")
+                           "By default never read: saving to Photos uses add-only access, so the app can add new items but cannot see, list or change anything already there. With Full library access (your choice, above) it reads album names and each item's file name, dates, size, favorite and edit state, on this device only.")
                 privacyRow("camera.aperture", "RAW pairing (off unless you turn it on)",
-                           "Turning it on asks iOS for Photos access. Choose Limited Access and select no photos: iOS then lets the app see only the photos it added itself. It uses that to check whether a field JPEG it added was edited, to copy its favorite, hidden state, location and date (on iOS 27 and later also its caption, keywords and star rating) to the new RAW+JPEG item, and to delete the replaced JPEG, which iOS asks you to confirm. The app refuses to work with Full Access: if you grant it, RAW pairing is blocked and nothing in the app reads your library until you switch to Limited Access; adding photos then works exactly as with add-only access. The identifiers of the photos it added are kept in a small file inside the app.")
+                           "Turning it on asks iOS for Photos access. Limited Access with no photos selected lets the app see only the photos it added itself; Full Access works too. It uses that to check whether a field JPEG it added was edited, to copy its favorite, hidden state, location and date (on iOS 27 and later also its caption, keywords and star rating) to the new RAW+JPEG item, and to delete the replaced JPEG, which iOS asks you to confirm. The identifiers of the photos it added are kept in a small file inside the app.")
                 privacyRow("folder", "Files",
                            "Transferred files are stored only in this app's own folder (Files > On My iPhone > Camera Transfer). Deleting the app deletes them.")
                 privacyRow("wifi", "Network",
-                           "The app only talks to your camera on the local network (plain HTTP to the camera, or the camera connecting to this phone's FTP server). No internet requests, no analytics, no accounts, no tracking.")
+                           "The app only talks to your camera on the local network (plain HTTP to the camera, or the camera connecting to this phone's FTP server). No internet requests, no analytics, no accounts, no tracking. See Offline by design below.")
                 privacyRow("dot.radiowaves.left.and.right", "Bluetooth",
                            "Used only to wake the Ricoh GR IV's Wi-Fi and to notice when it is switched on. Nothing else is scanned for or stored, apart from the identifier of the camera you pick.")
                 privacyRow("wifi.router", "Joining camera Wi-Fi",
@@ -121,6 +124,8 @@ struct SettingsView: View {
             } header: {
                 Text("Privacy")
             }
+
+            OfflineByDesignSection()
 
             Section {
                 LabeledContent("Version", value: appVersion)
@@ -202,7 +207,7 @@ struct BaseURLSection: View {
         } footer: {
             switch camera {
             case .olympus:
-                Text("For testing in the Simulator with tools/mock_cameras.py use http://localhost:8001 (Ricoh) and http://localhost:8002 (OM System).")
+                Text("For testing in the Simulator with tools/mock_cameras.py use http://127.0.0.1:8001 (Ricoh) and http://127.0.0.1:8002 (OM System). Only local IP addresses are accepted.")
             case .om5:
                 Text("Assumed to be the same as the OM-3's (unverified on an OM-5).")
             default:

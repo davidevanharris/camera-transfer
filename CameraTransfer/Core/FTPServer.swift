@@ -48,7 +48,8 @@ final class FTPServer: @unchecked Sendable {
     }
 
     static func ipv4TCPParameters() -> NWParameters {
-        let parameters = NWParameters.tcp
+        // Local interfaces only (never cellular); peers are checked with NetworkPolicy on accept.
+        let parameters = LocalSession.localParameters(NWParameters.tcp)
         parameters.allowLocalEndpointReuse = true
         if let ipOptions = parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {
             ipOptions.version = .v4
@@ -109,6 +110,13 @@ final class FTPServer: @unchecked Sendable {
     }
 
     private func accept(_ connection: NWConnection) {
+        guard NetworkPolicy.isAllowedPeer(connection.endpoint) else {
+            let line = "Rejected FTP connection from \(connection.endpoint): not a local network address"
+            NetworkPolicyLog.shared.append(line)
+            emit(.log(line))
+            connection.cancel()
+            return
+        }
         let session = FTPSession(root: root, username: username, password: password)
         let control = FTPControlConnection(connection: connection, session: session, queue: queue, server: self)
         connections[ObjectIdentifier(control)] = control
@@ -347,6 +355,12 @@ final class FTPControlConnection: @unchecked Sendable {
         }
         resetDataChannel()
         guard let nwPort = NWEndpoint.Port(rawValue: port) else { return }
+        do {
+            try NetworkPolicy.validate(host: host)
+        } catch {
+            server?.emit(.log("Refused active-mode data connection to \(host): \(error.localizedDescription)"))
+            return
+        }
         let outgoing = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: FTPServer.ipv4TCPParameters())
         adoptDataConnection(outgoing)
     }
