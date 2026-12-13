@@ -23,7 +23,8 @@ final class BestOfDayModel {
     @ObservationIgnored private let feedImages = NSCache<NSString, UIImage>()
     static let feedImageSize = 1400
 
-    init(session: CullSessionModel = CullSessionModel()) {
+    init(session: CullSessionModel? = nil) {
+        let session = session ?? CullSessionModel()
         self.session = session
         session.forceShowSingles = true
         session.skipCameraChooser = true
