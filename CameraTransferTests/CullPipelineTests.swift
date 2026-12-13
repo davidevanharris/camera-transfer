@@ -120,4 +120,8 @@ final class CullPipelineTests: XCTestCase {
         XCTAssertEqual(Set(best), [list[1].id, list[3].id])
         XCTAssertEqual(CullRanker.rank(frameIDs: bursts[1].frameIDs, analyses: analyses, config: CullConfig())[list[6].id]?.suggestion, .best)
     }
+
+    func testProbeCIRunsCullTests() {
+        XCTFail("CULL-PROBE: temporary failure to confirm the culling tests run in CI")
+    }
 }
