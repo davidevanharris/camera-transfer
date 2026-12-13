@@ -1,25 +1,51 @@
 import SwiftUI
 import UIKit
 
-/// Reviews one burst: large image with zoom (one tap to 100% on the subject), 2-up compare with synced
-/// zoom, filmstrip with badges, big keep / reject / clear buttons, swipes and iPad keyboard shortcuts.
+extension SettingsKey {
+    /// Review: focus-peaking overlay (off by default).
+    static let cullShowPeaking = "cullShowPeaking"
+    /// Review: "why" caption on the image (on by default).
+    static let cullShowWhy = "cullShowWhy"
+}
+
+/// Reviews one burst: large image with zoom shared by every frame of the burst (step through frames at
+/// the same zoom and position), optional head-lock, 2-up to 4-up compare with synchronised zoom, focus
+/// peaking, a "why" caption, filmstrip with badges, keep / reject / clear, undo, manual merge / split,
+/// swipes and iPad keyboard shortcuts.
 struct BurstReviewView: View {
     let model: CullSessionModel
     let burstID: CullContentID
 
     @State private var current: CullContentID?
-    @State private var compareWith: CullContentID?
+    /// Frames shown beside the current one in compare mode (at most 3).
+    @State private var compareIDs: [CullContentID] = []
     @State private var compareMode = false
-    @State private var detailZoom = false
-    @State private var zoomToken = 0
-    @State private var zoomCenter = CGPoint(x: 0.5, y: 0.5)
     @State private var showDetails = false
     @State private var sync = ZoomSyncGroup()
-    @State private var currentImage: CullDisplayImage?
-    @State private var compareImage: CullDisplayImage?
+    @State private var images: [CullContentID: CullDisplayImage] = [:]
+    @State private var peaks: [CullContentID: UIImage] = [:]
     @State private var loadedBurst: CullContentID?
+    @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
+    @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
+    @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
+    @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
+    @State private var compositeBurst: GroupCompositeTarget?
+    @State private var confirmDeleteBurst = false
+    @State private var showKeys = false
+    @FocusState private var keyFocus: Bool
 
     private var burst: CullBurstState? { model.burst(burstID) }
+
+    /// Frames on screen: the current one, then the compare frames.
+    private var paneIDs: [CullContentID] {
+        guard let current else { return [] }
+        guard compareMode else { return [current] }
+        return [current] + compareIDs.filter { $0 != current }.prefix(3)
+    }
+
+    private var loadKey: String {
+        paneIDs.map(\.rawValue).joined(separator: "|") + (showPeaking ? "|peak" : "")
+    }
 
     var body: some View {
         Group {
@@ -28,71 +54,210 @@ struct BurstReviewView: View {
                     let wide = geometry.size.width >= 700
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
+                        if let stack = burst.stack {
+                            stackBar(burst: burst, stack: stack)
+                        }
                         controlBar(burst: burst)
+                        if let notice = model.reviewNotice {
+                            Text(notice)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal)
+                        }
                         filmstrip(burst: burst, thumbSize: wide ? 84 : 60)
                         decisionBar(burst: burst, wide: wide)
                     }
                 }
                 .background(shortcuts(burst: burst))
-                .onAppear { resetIfNeeded(burst) }
+                .focusable()
+                .focusEffectDisabled()
+                .focused($keyFocus)
+                .onKeyPress(phases: .down) { press in handleArrow(press, burst: burst) }
+                .onAppear {
+                    resetIfNeeded(burst)
+                    keyFocus = true
+                }
+                .onChange(of: compareMode) { _, _ in keyFocus = true }
+                .onChange(of: current) { _, _ in keyFocus = true }
+                .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
                 .onChange(of: burstID) { _, _ in
                     if let burst = self.burst { resetIfNeeded(burst) }
+                    keyFocus = true
                 }
+                .onChange(of: headLock) { _, value in sync.headLock = value }
                 .navigationTitle(title(burst))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar(burst: burst) }
+                .sheet(item: $compositeBurst) { target in
+                    GroupCompositeView(session: model, burstID: target.id)
+                }
+                .confirmationDialog(deleteBurstTitle(burst), isPresented: $confirmDeleteBurst, titleVisibility: .visible) {
+                    Button("Delete \(burst.count) photos", role: .destructive) {
+                        Task { model.reviewNotice = await model.deleteWholeBurst(burst) }
+                    }
+                } message: {
+                    Text(deleteBurstMessage(burst))
+                }
             } else {
                 ContentUnavailableView("Burst not found", systemImage: "photo.stack",
                                        description: Text("It may have been regrouped. Pick a burst from the list."))
             }
         }
-        .task(id: current) { await loadCurrent() }
-        .task(id: compareMode ? compareWith : nil) { await loadCompare() }
+        .task(id: loadKey) { await loadPanes() }
+        .onChange(of: current) { _, _ in model.reviewNotice = nil }
+    }
+
+    private func deleteBurstTitle(_ burst: CullBurstState) -> String {
+        "Delete all \(burst.count) photos of this burst?"
+    }
+
+    private func deleteBurstMessage(_ burst: CullBurstState) -> String {
+        let summary = model.deletionSummary(burst)
+        var text = "\(summary.shots) photos (\(summary.files) files) are marked reject and deleted."
+        if summary.pairs > 0 { text += " \(summary.pairs) of them are RAW + JPEG: both versions are deleted." }
+        text += model.sourceKind == .photos
+            ? " iOS asks you to confirm once more; they stay in Recently Deleted for about 30 days."
+            : " This cannot be undone."
+        return text
     }
 
     private func title(_ burst: CullBurstState) -> String {
         let time = model.item(burst.id)?.captureDate.map { $0.formatted(date: .omitted, time: .standard) } ?? ""
-        return burst.count == 1 ? "Single \(time)" : "\(burst.count) frames \(time)"
+        if let stack = burst.stack { return "Focus stack · \(stack.count) frames \(time)" }
+        return "\(burst.label) \(time)"
     }
 
     // MARK: Image area
 
     @ViewBuilder
     private func imageArea(burst: CullBurstState, wide: Bool) -> some View {
-        if compareMode, let compareWith {
+        let ids = paneIDs
+        switch ids.count {
+        case 0:
+            Color.black
+        case 1:
+            pane(id: ids[0], burst: burst, label: nil)
+        case 2:
             let layout = wide ? AnyLayout(HStackLayout(spacing: 2)) : AnyLayout(VStackLayout(spacing: 2))
             layout {
-                pane(id: current, image: currentImage, burst: burst, label: "Current")
-                pane(id: compareWith, image: compareImage, burst: burst, label: "Compare")
+                pane(id: ids[0], burst: burst, label: "Current")
+                pane(id: ids[1], burst: burst, label: "2")
             }
-        } else {
-            pane(id: current, image: currentImage, burst: burst, label: nil)
+        default:
+            VStack(spacing: 2) {
+                HStack(spacing: 2) {
+                    pane(id: ids[0], burst: burst, label: "Current")
+                    pane(id: ids[1], burst: burst, label: "2")
+                }
+                HStack(spacing: 2) {
+                    pane(id: ids[2], burst: burst, label: "3")
+                    if ids.count > 3 {
+                        pane(id: ids[3], burst: burst, label: "4")
+                    } else {
+                        Color.black
+                    }
+                }
+            }
         }
     }
 
-    private func pane(id: CullContentID?, image: CullDisplayImage?, burst: CullBurstState, label: String?) -> some View {
-        ZStack(alignment: .topLeading) {
+    private func pane(id: CullContentID, burst: CullBurstState, label: String?) -> some View {
+        let anchor = model.anchor(for: id)
+        let zoom = model.zoom
+        let image = images[id] ?? model.images.cachedDisplay(id)
+        return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: image?.image,
-                              command: ZoomCommand(kind: detailZoom ? .actualSize(centerX: zoomCenter.x, centerY: zoomCenter.y) : .fit,
-                                                   token: zoomToken),
-                              sync: compareMode ? sync : nil,
+                              overlay: showPeaking ? peaks[id] : nil,
+                              scale: zoom.scale,
+                              centre: ZoomMath.paneCentre(shared: zoom.centre, sharedAnchor: zoom.anchor, frameAnchor: anchor, headLock: headLock),
+                              revision: zoom.revision,
+                              anchor: anchor,
+                              sync: paneIDs.count > 1 ? sync : nil,
                               onSwipe: { handleSwipe($0, burst: burst) },
-                              onDoubleTap: { point in toggleDetail(at: point) },
-                              onZoomChange: nil)
+                              onDoubleTap: { point in doubleTap(at: point, on: id) },
+                              onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) })
             if image == nil {
                 ProgressView().tint(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            if let id {
-                paneBadge(id: id, burst: burst, label: label, image: image)
-                    .padding(6)
+            paneBadge(id: id, burst: burst, label: label, image: image)
+                .padding(6)
+            if let format = model.item(id)?.format {
+                CullFormatBadge(format: format, compact: paneIDs.count > 2)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+            }
+            if showWhy, let caption = model.caption(for: id) {
+                VStack {
+                    Spacer()
+                    Text(caption)
+                        .font(paneIDs.count > 2 ? .caption2 : .caption)
+                        .lineLimit(paneIDs.count > 2 ? 2 : 3)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.black.opacity(0.55))
+                        .foregroundStyle(.white)
+                        .accessibilityLabel("Why: \(caption)")
+                }
+                .allowsHitTesting(false)
             }
         }
         .overlay(
             Rectangle()
-                .strokeBorder(CullStyle.color(id.map { model.decision($0) } ?? .undecided), lineWidth: 4)
+                .strokeBorder(CullStyle.color(model.decision(id)), lineWidth: 4)
+                .allowsHitTesting(false)
         )
         .clipped()
+        .contextMenu {
+            if id != current {
+                Button("Make current") { current = id }
+                Button("Remove from compare") { compareIDs.removeAll { $0 == id } }
+            }
+            Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
+            Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
+            Button("Clear") { decide(.undecided, id: id, burst: burst, advance: false) }
+            blurButton(id)
+            findInPhotosButtons(id)
+        }
+    }
+
+    /// "Blur is intentional": keeps the frame; blur no longer counts against it.
+    @ViewBuilder
+    private func blurButton(_ id: CullContentID) -> some View {
+        if model.isBlurIntentional(id) {
+            Button {
+                model.setBlurIntentional(false, for: id)
+            } label: {
+                Label("Blur is not intentional", systemImage: "wind")
+            }
+        } else {
+            Button {
+                model.setBlurIntentional(true, for: id)
+            } label: {
+                Label("Blur is intentional (keep)", systemImage: "wind")
+            }
+        }
+    }
+
+    /// "Show in Apple Photos", honestly: iOS has no public way to open Photos at one photo.
+    @ViewBuilder
+    private func findInPhotosButtons(_ id: CullContentID) -> some View {
+        if model.sourceKind == .photos {
+            Button {
+                Task { model.reviewNotice = await model.putInLookAlbum(id) }
+            } label: {
+                Label("Put in album \"\(CullPhotosActions.lookAtThisAlbumTitle)\" (to find it in Photos)", systemImage: "rectangle.stack.badge.plus")
+            }
+            .disabled(!CullPhotosAccess.canUseAlbums)
+            Button {
+                model.reviewNotice = model.copyFindDetails(id)
+            } label: {
+                Label("Copy capture date (for the Photos search)", systemImage: "doc.on.doc")
+            }
+        }
     }
 
     private func paneBadge(id: CullContentID, burst: CullBurstState, label: String?, image: CullDisplayImage?) -> some View {
@@ -101,13 +266,35 @@ struct BurstReviewView: View {
             HStack(spacing: 4) {
                 if let label { Text(label).bold() }
                 Text(model.item(id)?.name ?? "")
+                let mark = model.mark(id)
+                if mark.isUserDecision, let symbol = mark.symbol {
+                    Image(systemName: symbol).foregroundStyle(CullStyle.tint(mark))
+                    Text(mark.label)
+                }
                 if let rank {
-                    Image(systemName: CullStyle.symbol(rank.suggestion)).foregroundStyle(CullStyle.tint(rank.suggestion))
-                    Text(rank.suggestion.label)
+                    if !mark.isUserDecision {
+                        Image(systemName: CullStyle.symbol(rank.suggestion)).foregroundStyle(CullStyle.tint(rank.suggestion))
+                    }
+                    Text(mark.isUserDecision ? "(suggested: \(rank.suggestion.label.lowercased()))" : rank.suggestion.label)
                     if rank.suggestion != .pending && rank.suggestion != .failed {
                         Text("· sharpness #\(rank.sharpnessRank) (\(Int((rank.relativeSharpness * 100).rounded()))%)")
                     }
                 }
+            }
+            if let stack = burst.stack, stack.result == id {
+                Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
+                    .foregroundStyle(.purple)
+            }
+            if let format = model.item(id)?.format {
+                Text(format.detail)
+            }
+            if let blur = rank?.why.blur, let label = blur.label {
+                Label(label, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
+                    .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
+            }
+            if let eye = rank?.eye {
+                Label(eye.label, systemImage: CullStyle.symbol(eye))
+                    .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
             }
             if let note = image?.note {
                 Text(note).foregroundStyle(.orange)
@@ -120,40 +307,77 @@ struct BurstReviewView: View {
         .padding(.vertical, 3)
         .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 6))
         .foregroundStyle(.white)
+        .allowsHitTesting(false)
     }
 
     // MARK: Controls
 
+    /// Focus stacks: what was detected, the choice for this stack, and a one-tap override.
+    private func stackBar(burst: CullBurstState, stack: FocusStackSet) -> some View {
+        HStack(spacing: 10) {
+            Label(stack.evidence == .heuristic ? "Looks like a focus stack (\(stack.count) frames)" : "Focus stack (\(stack.count) frames)",
+                  systemImage: "square.stack.3d.down.right")
+                .foregroundStyle(.purple)
+            Spacer()
+            Menu {
+                ForEach(FocusStackOption.allCases) { option in
+                    Button {
+                        model.setStackOption(option, for: burst)
+                    } label: {
+                        if model.stackOption(for: burst) == option {
+                            Label(option.label, systemImage: "checkmark")
+                        } else {
+                            Text(option.label)
+                        }
+                    }
+                }
+            } label: {
+                Text(model.stackOption(for: burst).label)
+            }
+            Button("Treat as normal burst") { model.setStack(false, for: burst) }
+                .buttonStyle(.bordered)
+        }
+        .font(.caption)
+        .padding(.horizontal)
+        .padding(.vertical, 4)
+        .background(Color.purple.opacity(0.08))
+    }
+
     private func controlBar(burst: CullBurstState) -> some View {
         HStack(spacing: 14) {
             Button {
-                toggleDetail(at: nil)
+                toggleDetail()
             } label: {
-                Label(detailZoom ? "Fit" : "100% on subject", systemImage: detailZoom ? "arrow.down.right.and.arrow.up.left" : "plus.magnifyingglass")
+                Label(model.zoom.isZoomed ? "Fit" : "100%", systemImage: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "plus.magnifyingglass")
             }
             Button {
                 toggleCompare(burst: burst)
             } label: {
-                Label(compareMode ? "Single" : "Compare", systemImage: compareMode ? "rectangle" : "rectangle.split.2x1")
+                Label(compareMode ? "Single" : "Compare", systemImage: compareMode ? "rectangle" : "rectangle.split.2x2")
             }
             .disabled(burst.count < 2 && !compareMode)
             if compareMode {
                 Menu {
-                    ForEach(burst.frameIDs, id: \.self) { id in
-                        Button(model.item(id)?.name ?? id.rawValue) { compareWith = id }
+                    ForEach(burst.frameIDs.filter { $0 != current }, id: \.self) { id in
+                        Button {
+                            toggleCompareFrame(id)
+                        } label: {
+                            if compareIDs.contains(id) {
+                                Label(model.item(id)?.name ?? id.rawValue, systemImage: "checkmark")
+                            } else {
+                                Text(model.item(id)?.name ?? id.rawValue)
+                            }
+                        }
+                        .disabled(!compareIDs.contains(id) && compareIDs.count >= 3)
                     }
                 } label: {
-                    Label("With", systemImage: "chevron.up.chevron.down")
-                }
-                Button {
-                    if let current, let other = compareWith {
-                        self.current = other
-                        compareWith = current
-                    }
-                } label: {
-                    Label("Swap", systemImage: "arrow.left.arrow.right")
+                    Label("Frames", systemImage: "square.grid.2x2")
                 }
             }
+            Toggle(isOn: $showPeaking) {
+                Label("Peaking", systemImage: "scope")
+            }
+            .toggleStyle(.button)
             Spacer()
             Button {
                 showDetails = true
@@ -183,12 +407,15 @@ struct BurstReviewView: View {
                             .onTapGesture { current = id }
                             .contextMenu {
                                 Button("Compare with current") {
-                                    compareWith = id
+                                    if !compareIDs.contains(id) { compareIDs = Array((compareIDs + [id]).suffix(3)) }
                                     compareMode = true
                                 }
                                 Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
                                 Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
                                 Button("Clear") { decide(.undecided, id: id, burst: burst, advance: false) }
+                                if id != burst.frameIDs.first {
+                                    Button("Start a new burst here") { model.split(burst, before: id) }
+                                }
                             }
                     }
                 }
@@ -209,27 +436,37 @@ struct BurstReviewView: View {
         return CullThumbnail(model: model, id: id, size: size)
             .overlay(alignment: .topTrailing) {
                 if let rank {
-                    Image(systemName: CullStyle.symbol(rank.suggestion))
+                    // Your decision replaces the suggestion's mark (filled = yours, outlined = suggestion).
+                    let mark = CullFrameMark.of(suggestion: rank.suggestion, decision: decision)
+                    HStack(spacing: 2) {
+                        if rank.suggestion != .pending, rank.suggestion != .failed {
+                            Text("#\(rank.sharpnessRank)")
+                                .font(.caption2.monospacedDigit().bold())
+                                .foregroundStyle(.white)
+                        }
+                        if let symbol = mark.symbol {
+                            Image(systemName: symbol)
+                                .font(.caption2.bold())
+                                .foregroundStyle(CullStyle.tint(mark))
+                        } else if rank.suggestion == .pending || rank.suggestion == .failed {
+                            Image(systemName: CullStyle.symbol(rank.suggestion))
+                                .font(.caption2.bold())
+                                .foregroundStyle(.gray)
+                        }
+                    }
+                    .padding(.horizontal, 3)
+                    .padding(.vertical, 2)
+                    .background(.black.opacity(0.6), in: Capsule())
+                    .padding(2)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if let eye = rank?.eye, eye != .open {
+                    Image(systemName: CullStyle.symbol(eye))
                         .font(.caption2.bold())
-                        .foregroundStyle(CullStyle.tint(rank.suggestion))
+                        .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
                         .padding(3)
                         .background(.black.opacity(0.6), in: Circle())
-                        .padding(2)
-                }
-            }
-            .overlay(alignment: .bottomLeading) {
-                if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
-                    Text("#\(rank.sharpnessRank)")
-                        .font(.caption2.monospacedDigit().bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 3)
-                        .background(.black.opacity(0.6))
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if decision != .undecided {
-                    Image(systemName: decision == .keep ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .foregroundStyle(.white, CullStyle.color(decision))
                         .padding(2)
                 }
             }
@@ -238,7 +475,7 @@ struct BurstReviewView: View {
                                          lineWidth: id == current ? 3 : 2)
             )
             .opacity(decision == .reject ? 0.55 : 1)
-            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(rank?.suggestion.label ?? ""), \(decision.rawValue)")
+            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(model.item(id)?.format.accessibilityLabel ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
     }
 
     private func decisionBar(burst: CullBurstState, wide: Bool) -> some View {
@@ -247,7 +484,7 @@ struct BurstReviewView: View {
                 bigButton("Reject", symbol: "xmark", color: .red, shortcut: "X") {
                     if let current { decide(.reject, id: current, burst: burst, advance: true) }
                 }
-                bigButton("Clear", symbol: "arrow.uturn.backward", color: .gray, shortcut: "U") {
+                bigButton("Clear", symbol: "circle.dashed", color: .gray, shortcut: "U") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
                 }
                 bigButton("Keep", symbol: "checkmark", color: .green, shortcut: "P") {
@@ -267,10 +504,19 @@ struct BurstReviewView: View {
                     model.rejectAllButPicks(burst)
                     goToNextBurst()
                 } label: {
-                    Label("Reject all but picks", systemImage: "star.square.on.square")
+                    Label(model.rejectRestTitle(burst), systemImage: "star.square.on.square")
                         .frame(maxWidth: .infinity)
                 }
+                .accessibilityHint("Keeps the picks and every frame you kept yourself; rejects the other undecided frames.")
                 .disabled(!burst.isReady || burst.count < 2)
+                Button(role: .destructive) {
+                    model.rejectWholeBurst(burst)
+                    goToNextBurst()
+                } label: {
+                    Label("Reject burst", systemImage: "xmark.square")
+                }
+                .disabled(burst.count < 2 || model.isFullyRejected(burst))
+                .accessibilityLabel("Reject the whole burst")
                 Button {
                     goToNextBurst()
                 } label: {
@@ -305,6 +551,122 @@ struct BurstReviewView: View {
     private func toolbar(burst: CullBurstState) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button {
+                model.undo()
+            } label: {
+                Image(systemName: "arrow.uturn.backward")
+            }
+            .disabled(!model.canUndo)
+            .accessibilityLabel("Undo")
+            Button {
+                model.redo()
+            } label: {
+                Image(systemName: "arrow.uturn.forward")
+            }
+            .disabled(!model.canRedo)
+            .accessibilityLabel("Redo")
+            Menu {
+                Section("Burst") {
+                    Button {
+                        model.mergeWithPrevious(burst)
+                    } label: {
+                        Label("Merge with previous burst", systemImage: "arrow.up.to.line")
+                    }
+                    .disabled(!model.canMergeWithPrevious(burst))
+                    Button {
+                        model.mergeWithNext(burst)
+                    } label: {
+                        Label("Merge with next burst", systemImage: "arrow.down.to.line")
+                    }
+                    .disabled(!model.canMergeWithNext(burst))
+                    Button {
+                        if let current { model.split(burst, before: current) }
+                    } label: {
+                        Label("Start a new burst at this frame", systemImage: "scissors")
+                    }
+                    .disabled(current == nil || current == burst.frameIDs.first)
+                    Button {
+                        model.resetBurstEdits(burst)
+                    } label: {
+                        Label("Automatic grouping for this burst", systemImage: "arrow.counterclockwise")
+                    }
+                    Button(role: .destructive) {
+                        model.rejectWholeBurst(burst)
+                    } label: {
+                        Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
+                    }
+                    .disabled(model.isFullyRejected(burst))
+                    if model.canDeleteDirectly {
+                        Button(role: .destructive) {
+                            confirmDeleteBurst = true
+                        } label: {
+                            Label("Delete whole burst...", systemImage: "trash")
+                        }
+                    }
+                }
+                Section("Focus stack") {
+                    if burst.stack == nil {
+                        Button {
+                            model.setStack(true, for: burst)
+                        } label: {
+                            Label("Treat as focus stack", systemImage: "square.stack.3d.down.right")
+                        }
+                        .disabled(burst.count < 2)
+                    } else {
+                        Button {
+                            model.setStack(false, for: burst)
+                        } label: {
+                            Label("Treat as normal burst", systemImage: "photo.stack")
+                        }
+                    }
+                    if model.burstEdits.forceStack.contains(burst.id) || model.burstEdits.forceNormal.contains(burst.id) {
+                        Button {
+                            model.setStack(nil, for: burst)
+                        } label: {
+                            Label("Detect automatically", systemImage: "wand.and.stars")
+                        }
+                    }
+                }
+                if experimentalComposite && burst.count >= 2 && !(model.analyses[burst.bestID]?.faces ?? []).isEmpty {
+                    Section("Experimental") {
+                        Button {
+                            compositeBurst = GroupCompositeTarget(id: burst.id)
+                        } label: {
+                            Label("Group composite (everyone smiling)...", systemImage: "person.3")
+                        }
+                        .disabled(!burst.isReady)
+                    }
+                }
+                if let current {
+                    Section("This frame") {
+                        blurButton(current)
+                    }
+                }
+                if model.sourceKind == .photos, let current {
+                    Section("Apple Photos") {
+                        findInPhotosButtons(current)
+                    }
+                }
+                Section("View") {
+                    Toggle(isOn: $headLock) {
+                        Label("Lock zoom on the eye / head", systemImage: "scope")
+                    }
+                    Toggle(isOn: $showPeaking) {
+                        Label("Focus peaking", systemImage: "camera.metering.matrix")
+                    }
+                    Toggle(isOn: $showWhy) {
+                        Label("Show why", systemImage: "text.bubble")
+                    }
+                    Button {
+                        showKeys = true
+                    } label: {
+                        Label("Keyboard shortcuts", systemImage: "keyboard")
+                    }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .accessibilityLabel("Burst and view options")
+            Button {
                 if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id }
             } label: {
                 Image(systemName: "chevron.up")
@@ -319,40 +681,87 @@ struct BurstReviewView: View {
         }
     }
 
-    /// Hardware keyboard (iPad): P keep, X reject, U clear, ←/→ frames, ↑/↓ bursts, space 100%, Return/Tab next burst.
+    /// Hardware keyboard (iPad), mapped by `CullKeyMap`. Letter keys, Space, Return and ⌘ combinations
+    /// are titled keyboard shortcuts (listed when ⌘ is held); the plain arrow keys go through the focused
+    /// review (`onKeyPress`) so the burst list or the tab bar never sees them: ← / → stay inside the burst.
     private func shortcuts(burst: CullBurstState) -> some View {
-        ZStack {
-            shortcutButton("p") { if let current { decide(.keep, id: current, burst: burst, advance: true) } }
-            shortcutButton("x") { if let current { decide(.reject, id: current, burst: burst, advance: true) } }
-            shortcutButton("u") { if let current { decide(.undecided, id: current, burst: burst, advance: false) } }
-            shortcutButton(.leftArrow) { step(-1, burst: burst) }
-            shortcutButton(.rightArrow) { step(1, burst: burst) }
-            shortcutButton(.upArrow) { if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id } }
-            shortcutButton(.downArrow) { if let id = model.adjacentBurst(to: burst.id, offset: 1) { model.selectedBurstID = id } }
-            shortcutButton(.space) { toggleDetail(at: nil) }
-            shortcutButton(.return) { goToNextBurst() }
-            shortcutButton(.tab) { goToNextBurst() }
-            shortcutButton("c") { toggleCompare(burst: burst) }
+        let bindings: [(KeyEquivalent, EventModifiers, CullKey, CullKeyModifiers)] = [
+            ("k", [], .character("k"), []), ("p", [], .character("p"), []),
+            ("x", [], .character("x"), []), ("x", .shift, .character("x"), .shift),
+            ("u", [], .character("u"), []),
+            (.space, [], .space, []), (.return, [], .returnKey, []),
+            ("c", [], .character("c"), []), ("f", [], .character("f"), []), ("h", [], .character("h"), []),
+            ("z", .command, .character("z"), .command), ("z", [.command, .shift], .character("z"), [.command, .shift]),
+            (.leftArrow, .command, .left, .command), (.rightArrow, .command, .right, .command)
+        ]
+        return ZStack {
+            ForEach(Array(bindings.enumerated()), id: \.offset) { _, binding in
+                if let action = CullKeyMap.action(for: binding.2, modifiers: binding.3) {
+                    Button(action.title) { perform(action, burst: burst) }
+                        .keyboardShortcut(binding.0, modifiers: binding.1)
+                }
+            }
         }
         .frame(width: 0, height: 0)
         .opacity(0)
         .accessibilityHidden(true)
     }
 
-    private func shortcutButton(_ key: KeyEquivalent, action: @escaping () -> Void) -> some View {
-        Button("", action: action)
-            .keyboardShortcut(key, modifiers: [])
+    /// Plain arrow keys (focus-based, so they are consumed here and never move the list selection).
+    private func handleArrow(_ press: KeyPress, burst: CullBurstState) -> KeyPress.Result {
+        let key: CullKey
+        switch press.key {
+        case .leftArrow: key = .left
+        case .rightArrow: key = .right
+        case .upArrow: key = .up
+        case .downArrow: key = .down
+        default: return .ignored
+        }
+        var modifiers: CullKeyModifiers = []
+        if press.modifiers.contains(.command) { modifiers.insert(.command) }
+        if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
+        guard let action = CullKeyMap.action(for: key, modifiers: modifiers) else { return .ignored }
+        perform(action, burst: burst)
+        return .handled
+    }
+
+    private func perform(_ action: CullKeyAction, burst: CullBurstState) {
+        switch action {
+        case .keep: if let current { decide(.keep, id: current, burst: burst, advance: true) }
+        case .reject: if let current { decide(.reject, id: current, burst: burst, advance: true) }
+        case .clear: if let current { decide(.undecided, id: current, burst: burst, advance: false) }
+        case .previousFrame: step(-1, burst: burst)
+        case .nextFrame: step(1, burst: burst)
+        case .previousBurst: if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id }
+        case .nextBurst: if let id = model.adjacentBurst(to: burst.id, offset: 1) { model.selectedBurstID = id }
+        case .nextUndecidedBurst: goToNextBurst()
+        case .toggleZoom: toggleDetail()
+        case .compare: toggleCompare(burst: burst)
+        case .peaking: showPeaking.toggle()
+        case .headLock: headLock.toggle()
+        case .undo: model.undo()
+        case .redo: model.redo()
+        case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst) }
+        }
+        keyFocus = true
     }
 
     // MARK: Behaviour
 
+    /// A new burst: start at its best frame, at fit size.
     private func resetIfNeeded(_ burst: CullBurstState) {
         guard loadedBurst != burst.id else { return }
+        let sameBurstRegrouped = loadedBurst.map { burst.frameIDs.contains($0) } ?? false
         loadedBurst = burst.id
+        sync.headLock = headLock
+        if sameBurstRegrouped, let current, burst.frameIDs.contains(current) {
+            compareIDs = compareIDs.filter { burst.frameIDs.contains($0) }
+            return
+        }
         current = burst.bestID
-        compareWith = defaultCompare(for: burst.bestID, burst: burst)
+        compareIDs = defaultCompare(for: burst.bestID, burst: burst).map { [$0] } ?? []
         if burst.count < 2 { compareMode = false }
-        if detailZoom { recentre() }
+        model.zoom = CullZoomState(revision: model.zoom.revision + 1)
     }
 
     private func defaultCompare(for id: CullContentID, burst: CullBurstState) -> CullContentID? {
@@ -366,34 +775,60 @@ struct BurstReviewView: View {
     private func toggleCompare(burst: CullBurstState) {
         guard burst.count > 1 || compareMode else { return }
         compareMode.toggle()
-        if compareMode, let current, compareWith == nil || compareWith == current {
-            compareWith = defaultCompare(for: current, burst: burst)
-        }
-        zoomToken += 1
-    }
-
-    /// Toggles 100% (one image pixel per point) centred on `point`, or on the detected subject.
-    private func toggleDetail(at point: CGPoint?) {
-        detailZoom.toggle()
-        if detailZoom {
-            if let point {
-                zoomCenter = point
-                zoomToken += 1
-            } else {
-                recentre()
-            }
-        } else {
-            zoomToken += 1
+        if compareMode, let current, compareIDs.filter({ $0 != current }).isEmpty {
+            compareIDs = defaultCompare(for: current, burst: burst).map { [$0] } ?? []
         }
     }
 
-    private func recentre() {
-        if let current, let box = model.analyses[current]?.subjectBox {
-            zoomCenter = CGPoint(x: box.midX, y: box.midY)
-        } else {
-            zoomCenter = CGPoint(x: 0.5, y: 0.5)
+    private func toggleCompareFrame(_ id: CullContentID) {
+        if compareIDs.contains(id) {
+            compareIDs.removeAll { $0 == id }
+        } else if compareIDs.count < 3 {
+            compareIDs.append(id)
         }
-        zoomToken += 1
+    }
+
+    /// 100% (one image pixel per point) on the current frame's eye / head (or subject), or back to fit.
+    private func toggleDetail() {
+        var zoom = model.zoom
+        zoom.revision += 1
+        if zoom.isZoomed {
+            zoom.scale = nil
+        } else {
+            zoom.scale = 1
+            zoom.centre = focusPoint(current)
+            zoom.anchor = current.flatMap { model.anchor(for: $0) }
+        }
+        model.zoom = zoom
+    }
+
+    /// Double-tap: zoomed in -> back to fit; at fit -> 100% on the tapped point.
+    private func doubleTap(at point: CGPoint, on id: CullContentID) {
+        var zoom = model.zoom
+        zoom.revision += 1
+        if zoom.isZoomed {
+            zoom.scale = nil
+        } else {
+            zoom.scale = 1
+            zoom.centre = point
+            zoom.anchor = model.anchor(for: id)
+        }
+        model.zoom = zoom
+    }
+
+    /// The user pinched or panned: that becomes the shared zoom (not re-applied to the pane it came from).
+    private func userZoomed(scale: CGFloat?, centre: CGPoint, on id: CullContentID) {
+        keyFocus = true
+        model.zoom.scale = scale
+        model.zoom.centre = centre
+        model.zoom.anchor = model.anchor(for: id)
+    }
+
+    private func focusPoint(_ id: CullContentID?) -> CGPoint {
+        guard let id else { return CGPoint(x: 0.5, y: 0.5) }
+        if let anchor = model.anchor(for: id) { return anchor }
+        if let box = model.analyses[id]?.subjectBox { return CGPoint(x: box.midX, y: box.midY) }
+        return CGPoint(x: 0.5, y: 0.5)
     }
 
     private func step(_ offset: Int, burst: CullBurstState) {
@@ -401,9 +836,11 @@ struct BurstReviewView: View {
             self.current = burst.frameIDs.first
             return
         }
-        let target = index + offset
-        if burst.frameIDs.indices.contains(target) {
+        if let target = CullKeyMap.step(from: index, by: offset, count: burst.frameIDs.count) {
             self.current = burst.frameIDs[target]
+        } else {
+            // At the first / last frame: stay in this burst.
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         }
     }
 
@@ -441,37 +878,41 @@ struct BurstReviewView: View {
 
     // MARK: Loading
 
-    private func loadCurrent() async {
-        guard let current, let item = model.item(current), let source = model.source else {
-            currentImage = nil
-            return
+    private func loadPanes() async {
+        let ids = paneIDs
+        guard let source = model.source else { return }
+        var loaded: [CullContentID: CullDisplayImage] = [:]
+        for id in ids {
+            if let cached = images[id] ?? model.images.cachedDisplay(id) {
+                loaded[id] = cached
+            }
         }
-        if let cached = model.images.cachedDisplay(current) {
-            currentImage = cached
-        } else {
-            currentImage = nil
-            currentImage = await model.images.display(for: item, source: source)
+        images = loaded
+        for id in ids where loaded[id] == nil {
+            guard let item = model.item(id) else { continue }
+            if let image = await model.images.display(for: item, source: source) {
+                if Task.isCancelled { return }
+                loaded[id] = image
+                images[id] = image
+            }
         }
-        if detailZoom { recentre() }
+        if showPeaking {
+            var overlays: [CullContentID: UIImage] = [:]
+            for id in ids {
+                guard let display = loaded[id] else { continue }
+                if let overlay = await model.images.peaking(for: id, display: display) {
+                    if Task.isCancelled { return }
+                    overlays[id] = overlay
+                    peaks = overlays
+                }
+            }
+            peaks = overlays
+        }
         // Prefetch the next frame.
-        if let burst, let index = burst.frameIDs.firstIndex(of: current), index + 1 < burst.frameIDs.count,
+        if let current, let burst, let index = burst.frameIDs.firstIndex(of: current), index + 1 < burst.frameIDs.count,
            let next = model.item(burst.frameIDs[index + 1]) {
             _ = await model.images.display(for: next, source: source)
         }
-    }
-
-    private func loadCompare() async {
-        guard compareMode, let compareWith, let item = model.item(compareWith), let source = model.source else {
-            compareImage = nil
-            return
-        }
-        if let cached = model.images.cachedDisplay(compareWith) {
-            compareImage = cached
-        } else {
-            compareImage = nil
-            compareImage = await model.images.display(for: item, source: source)
-        }
-        zoomToken += 1
     }
 }
 
@@ -493,7 +934,8 @@ struct CullFrameDetailsView: View {
                         if let date = item.captureDate {
                             row("Captured", date.formatted(.dateTime.year().month().day().hour().minute().second().secondFraction(.fractional(2))))
                         }
-                        row("Camera", item.cameraKey)
+                        row("Format", item.format.detail)
+                        row("Camera", item.cameraName ?? item.cameraKey)
                         row("Decision", model.decision(id).rawValue)
                     }
                 }
@@ -503,14 +945,41 @@ struct CullFrameDetailsView: View {
                         row("Score in burst", String(format: "%.3f", rank.score))
                         row("Sharpness vs best", "\(Int((rank.relativeSharpness * 100).rounded()))%")
                         row("Sharpness rank", "#\(rank.sharpnessRank)")
+                        if let caption = model.caption(for: id) {
+                            Text(caption).font(.callout)
+                        }
                         ForEach(rank.reasons, id: \.self) { reason in
                             Label(reason, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                         }
                     }
+                    Section {
+                        row("Eye", rank.eye?.label ?? "No eye evidence")
+                        if let eye = model.analyses[id]?.eye {
+                            row("Eye found by", eye.source.label)
+                            if let aspect = eye.aspectRatio {
+                                row("Eye openness (height / width)", String(format: "%.2f", aspect))
+                            }
+                            if let blink = eye.blinkBothClosed {
+                                row("Blink detector", blink ? "both eyes closed" : "not closed")
+                            }
+                            if let confidence = eye.jointConfidence {
+                                row("Eye joint confidence", String(format: "%.2f", confidence))
+                            }
+                            ForEach(Array(eye.blobs.prefix(3).enumerated()), id: \.offset) { index, blob in
+                                row("Dark blob \(index + 1)", String(format: "contrast %.2f, round %.2f, catchlight %.2f", blob.contrast, blob.roundness, blob.highlight))
+                            }
+                        }
+                    } header: {
+                        Text("Eye")
+                    } footer: {
+                        Text("Vision recognises eyes only for people (face landmarks) and cats and dogs (body pose). For birds and other animals the app looks for a dark, round spot with a catchlight; anything unclear is \"uncertain\" and does not change the ranking.")
+                    }
                 }
                 if let a = model.analyses[id] {
                     Section("Focus measures") {
-                        row("Subject sharpness", String(format: "%.4f", a.subjectSharpness))
+                        row("Subject sharpness (texture-normalised)", String(format: "%.4f", a.subjectSharpness))
+                        row("Subject gradient energy", String(format: "%.4f", a.subjectMeanSharpness))
+                        row("Subject structure", String(format: "%.4f", a.subjectStructure))
                         row("Whole-frame sharpness", String(format: "%.4f", a.frameSharpness))
                         if let ratio = a.subjectToBackground {
                             row("Subject / background", String(format: "%.2f", ratio))

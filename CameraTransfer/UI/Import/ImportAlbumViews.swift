@@ -12,7 +12,7 @@ enum ImportDestinationSummary {
             if keepCopy { text += ", plus a copy in Files" }
             return text
         case .appFolder:
-            return "Files › Multi-Camera Transfer, a folder per camera"
+            return "Files › Photo Super App, a folder per camera"
         case .share:
             return "The share sheet (you choose where)"
         }

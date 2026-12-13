@@ -34,8 +34,8 @@ enum CullPhotosScope: Hashable, Sendable {
 
 /// Builds fetch results for scopes. Images only; RAW+JPEG pairs are one asset.
 enum CullPhotosLibrary {
-    /// The album the app's importer adds photos to, if it exists.
-    static let importsAlbumTitle = "Multi-Camera Transfer Imports"
+    /// The album the app's importer adds photos to (the importer's album choice), if it exists.
+    static var importsAlbumTitle: String { PhotoAlbums.chosenTitle() }
     static let rejectsAlbumTitle = "Cull – Rejects"
     static let keepersAlbumTitle = "Cull – Keepers"
 
@@ -87,8 +87,9 @@ enum CullPhotosLibrary {
         collections.enumerateObjects { collection, _, _ in
             albums.append(AlbumInfo(id: collection.localIdentifier, title: collection.localizedTitle ?? "Untitled"))
         }
+        let imports = importsAlbumTitle
         albums.sort { lhs, rhs in
-            if (lhs.title == importsAlbumTitle) != (rhs.title == importsAlbumTitle) { return lhs.title == importsAlbumTitle }
+            if (lhs.title == imports) != (rhs.title == imports) { return lhs.title == imports }
             return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
         }
         return albums
@@ -140,10 +141,17 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
 
     func loadItems(progress: @escaping @Sendable (Int) -> Void) async throws -> [CullItem] {
         let fetch = fetchResult
+        // Cameras of the photos this app added (its own records; nothing is read from the files).
+        var linkedCameras: [String: CameraModel] = [:]
+        for link in PhotoLinkStore.shared.allLinks() {
+            if let camera = link.camera { linkedCameras[link.localIdentifier] = camera }
+        }
+        let cameras = linkedCameras
         let built = try await Task.detached(priority: .userInitiated) { () throws -> ([CullItem], [String: Int]) in
-            var items: [CullItem] = []
-            var index: [String: Int] = [:]
-            items.reserveCapacity(fetch.count)
+            var infos: [CullPhotosAssetInfo] = []
+            var positions: [Int] = []
+            var modifiedStamps: [String] = []
+            infos.reserveCapacity(fetch.count)
             for position in 0..<fetch.count {
                 if position % 200 == 0 {
                     try Task.checkCancellation()
@@ -154,21 +162,46 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                     guard asset.mediaType == .image else { return }
                     let resources = PHAssetResource.assetResources(for: asset)
                     let main = resources.first { $0.type == .photo } ?? resources.first
-                    let filename = main?.originalFilename ?? asset.localIdentifier
-                    let hasRAW = resources.contains { $0.type == .alternatePhoto }
-                    let modified = asset.modificationDate.map { String(Int64($0.timeIntervalSince1970 * 1000)) } ?? "-"
-                    let name = RawPairing.stem(of: filename) + (hasRAW ? " (RAW+JPEG)" : "")
-                    index[asset.localIdentifier] = position
-                    items.append(CullItem(id: .photosAsset(asset.localIdentifier),
-                                          analysisKey: "P|\(asset.localIdentifier)|\(modified)",
-                                          name: name,
-                                          assetIdentifier: asset.localIdentifier,
-                                          captureDate: asset.creationDate,
-                                          hasSubsecond: true,
-                                          cameraKey: "Photos",
-                                          frameNumber: CullMetadataReader.frameNumber(fromFilename: filename),
-                                          totalSize: 0))
+                    let alternate = resources.first { $0.type == .alternatePhoto }
+                    infos.append(CullPhotosAssetInfo(identifier: asset.localIdentifier,
+                                                     filename: main?.originalFilename ?? asset.localIdentifier,
+                                                     creationDate: asset.creationDate,
+                                                     hasAlternateRAW: alternate != nil,
+                                                     alternateFilename: alternate?.originalFilename))
+                    positions.append(position)
+                    modifiedStamps.append(asset.modificationDate.map { String(Int64($0.timeIntervalSince1970 * 1000)) } ?? "-")
                 }
+            }
+            // A RAW and a JPEG of one shot added as two assets become one frame.
+            var items: [CullItem] = []
+            var index: [String: Int] = [:]
+            for group in CullPhotosPairing.groups(infos) {
+                let primary = infos[group[0]]
+                let paired = group.dropFirst().map { infos[$0].identifier }
+                for member in group { index[infos[member].identifier] = positions[member] }
+                let rawAndJPEG = primary.hasAlternateRAW || !paired.isEmpty
+                let name = RawPairing.stem(of: primary.filename)
+                var extensions: [String] = []
+                for member in group {
+                    extensions.append((infos[member].filename as NSString).pathExtension)
+                    if let alternate = infos[member].alternateFilename {
+                        extensions.append((alternate as NSString).pathExtension)
+                    }
+                }
+                let linked = group.lazy.compactMap { cameras[infos[$0].identifier] }.first
+                items.append(CullItem(id: .photosAsset(primary.identifier),
+                                      analysisKey: "P|\(primary.identifier)|\(modifiedStamps[group[0]])",
+                                      name: name,
+                                      assetIdentifier: primary.identifier,
+                                      captureDate: primary.creationDate,
+                                      hasSubsecond: CullPhotosPairing.hasSubsecond(primary.creationDate),
+                                      cameraKey: "Photos",
+                                      frameNumber: CullMetadataReader.frameNumber(fromFilename: primary.filename),
+                                      totalSize: 0,
+                                      pairedAssetIdentifiers: Array(paired),
+                                      photosHasRAWAndJPEG: rawAndJPEG,
+                                      cameraName: CullCameraNaming.photosCamera(linked: linked, extensions: extensions),
+                                      photosExtensions: extensions))
             }
             progress(fetch.count)
             return (items, index)
@@ -212,8 +245,9 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
     }
 
     /// One delete request for all items; iOS asks the user to confirm and keeps them in Recently Deleted.
+    /// Deletes every asset of each shot (both assets of a separately added RAW + JPEG pair).
     func delete(_ items: [CullItem]) async -> CullDeleteOutcome {
-        let identifiers = items.compactMap(\.assetIdentifier)
+        let identifiers = items.flatMap(\.allAssetIdentifiers)
         var outcome = CullDeleteOutcome()
         guard !identifiers.isEmpty else { return outcome }
         do {
@@ -221,7 +255,7 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                 let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
                 PHAssetChangeRequest.deleteAssets(assets)
             }
-            outcome.deletedItems = identifiers.count
+            outcome.deletedItems = items.filter { $0.assetIdentifier != nil }.count
             outcome.deletedIDs = items.filter { $0.assetIdentifier != nil }.map(\.id)
         } catch {
             outcome.failures.append("Photos did not delete them: \(error.localizedDescription)")
@@ -288,6 +322,15 @@ enum PhotosImageRequest {
 
 /// Non-destructive and destructive actions on Photos assets.
 enum CullPhotosActions {
+    /// Album for "Show in Photos": the frame is added here so it is one tap away in the Photos app.
+    static let lookAtThisAlbumTitle = "Cull – Look at this"
+
+    /// Star ratings can be written (iOS 27: PHAssetChangeRequest.rating).
+    static var ratingsAvailable: Bool {
+        if #available(iOS 27, *) { return true }
+        return false
+    }
+
     /// Adds the assets to an album with this title, creating it if needed (needs Full access).
     static func addToAlbum(titled title: String, identifiers: [String]) async throws {
         guard !identifiers.isEmpty else { return }
@@ -305,27 +348,50 @@ enum CullPhotosActions {
         }
     }
 
-    static func markFavorite(_ identifiers: [String]) async throws {
+    /// Takes the assets out of the album with this title (the photos stay in the library).
+    static func removeFromAlbum(titled title: String, identifiers: [String]) async throws {
         guard !identifiers.isEmpty else { return }
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "title == %@", title)
+        guard let existing = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: options).firstObject else {
+            return
+        }
         try await PHPhotoLibrary.shared().performChanges {
             let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
-            assets.enumerateObjects { asset, _, _ in
-                PHAssetChangeRequest(for: asset).isFavorite = true
-            }
+            PHAssetCollectionChangeRequest(for: existing)?.removeAssets(assets)
         }
     }
 
-    /// iOS 27+: keepers get 1 star when they have no rating yet (existing ratings are left alone).
-    @available(iOS 27, *)
-    static func rateKeepers(_ identifiers: [String]) async throws {
-        guard !identifiers.isEmpty else { return }
+    /// Applies star ratings and Favorites, never lowering a rating or clearing a Favorite. Ratings need
+    /// iOS 27 (PHAssetChangeRequest.rating); before that only Favorites are set.
+    /// Returns how many assets got a new rating and how many became Favorites.
+    static func applyMarks(_ marks: [String: CullPhotoMark]) async throws -> (rated: Int, favorited: Int) {
+        guard !marks.isEmpty else { return (0, 0) }
+        var canRate = false
+        if #available(iOS 27, *) { canRate = true }
+        var changes: [String: CullRatingPlanner.Change] = [:]
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(marks.keys), options: nil)
+        assets.enumerateObjects { asset, _, _ in
+            guard let target = marks[asset.localIdentifier] else { return }
+            var stars = 0
+            if #available(iOS 27, *) { stars = PhotoMetadataIO.stars(asset.rating) }
+            if let change = CullRatingPlanner.change(existingStars: stars, existingFavorite: asset.isFavorite, target: target, canRate: canRate) {
+                changes[asset.localIdentifier] = change
+            }
+        }
+        guard !changes.isEmpty else { return (0, 0) }
+        let planned = changes
         try await PHPhotoLibrary.shared().performChanges {
-            let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+            let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(planned.keys), options: nil)
             assets.enumerateObjects { asset, _, _ in
-                if PhotoMetadataIO.stars(asset.rating) == 0 {
-                    PHAssetChangeRequest(for: asset).rating = PhotoMetadataIO.rating(stars: 1)
+                guard let change = planned[asset.localIdentifier] else { return }
+                let request = PHAssetChangeRequest(for: asset)
+                if change.favorite { request.isFavorite = true }
+                if let stars = change.stars {
+                    if #available(iOS 27, *) { request.rating = PhotoMetadataIO.rating(stars: stars) }
                 }
             }
         }
+        return (planned.values.filter { $0.stars != nil }.count, planned.values.filter(\.favorite).count)
     }
 }

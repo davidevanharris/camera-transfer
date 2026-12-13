@@ -74,12 +74,35 @@ struct CullItem: Identifiable, Hashable, Sendable {
     /// Frame counter from the file name (last up to 4 digits), for continuity checks.
     let frameNumber: Int?
     let totalSize: Int64
+    /// Photos: further assets of the same shot (a RAW and a JPEG imported as two separate assets).
+    let pairedAssetIdentifiers: [String]
+    /// Photos: the shot has a RAW and a JPEG (one asset with both, or two paired assets).
+    let photosHasRAWAndJPEG: Bool
+    /// Exposure, focus distance and size from EXIF (files only), for focus-stack detection.
+    let shot: CullShotInfo?
+    /// Camera as shown to the user and used by the camera filter ("OM-3", "Sony ILCE-7CR"); nil when unknown.
+    let cameraName: String?
+    /// Photos assets: file extensions of the shot's resources ("JPG", "ORF"), for the format badge. Files
+    /// use `files` instead.
+    let photosExtensions: [String]
 
     var primaryFile: CullFileRef? { files.first }
 
-    /// Every identity a decision is stored under (each file of a pair, so a lookup by either file works).
+    /// Every identity a decision is stored under (each file of a pair, so a lookup by either file works;
+    /// each Photos asset of a shot).
     var memberIDs: [CullContentID] {
-        files.isEmpty ? [id] : files.map(\.id)
+        files.isEmpty ? [id] + pairedAssetIdentifiers.map(CullContentID.photosAsset) : files.map(\.id)
+    }
+
+    /// Every Photos asset of this shot (the primary first).
+    var allAssetIdentifiers: [String] {
+        (assetIdentifier.map { [$0] } ?? []) + pairedAssetIdentifiers
+    }
+
+    /// A RAW and a JPEG (or HEIF) of the same shot, handled together.
+    var isRAWPlusJPEG: Bool {
+        if files.isEmpty { return photosHasRAWAndJPEG }
+        return files.contains { $0.role == .raw } && files.contains { $0.role == .jpeg }
     }
 
     var fileNames: [String] { files.map(\.filename) }
@@ -93,7 +116,12 @@ struct CullItem: Identifiable, Hashable, Sendable {
          hasSubsecond: Bool = true,
          cameraKey: String = "camera",
          frameNumber: Int? = nil,
-         totalSize: Int64 = 0) {
+         totalSize: Int64 = 0,
+         pairedAssetIdentifiers: [String] = [],
+         photosHasRAWAndJPEG: Bool = false,
+         shot: CullShotInfo? = nil,
+         cameraName: String? = nil,
+         photosExtensions: [String] = []) {
         self.id = id
         self.analysisKey = analysisKey ?? id.rawValue
         self.name = name
@@ -104,7 +132,15 @@ struct CullItem: Identifiable, Hashable, Sendable {
         self.cameraKey = cameraKey
         self.frameNumber = frameNumber
         self.totalSize = totalSize
+        self.pairedAssetIdentifiers = pairedAssetIdentifiers
+        self.photosHasRAWAndJPEG = photosHasRAWAndJPEG
+        self.shot = shot
+        self.cameraName = cameraName
+        self.photosExtensions = photosExtensions
     }
+
+    /// What the shot is made of (RAW, JPEG, both), for badges and the info area.
+    var format: CullFormat { CullFormat.of(self) }
 }
 
 enum CullSourceKind: String, Codable, Sendable {
@@ -205,6 +241,8 @@ struct NormRect: Codable, Hashable, Sendable {
 enum SubjectMethod: String, Codable, Sendable {
     /// Vision foreground instance mask (iOS 17).
     case foregroundMask
+    /// Vision animal body pose joints (cats and dogs only), when there is no foreground mask.
+    case animalPose
     /// Vision objectness saliency rectangle.
     case saliency
     /// Nothing found: centre-weighted region.
@@ -213,6 +251,7 @@ enum SubjectMethod: String, Codable, Sendable {
     var label: String {
         switch self {
         case .foregroundMask: return "subject mask"
+        case .animalPose: return "animal pose (cat/dog)"
         case .saliency: return "salient region"
         case .centre: return "centre (no subject found)"
         }
@@ -221,7 +260,9 @@ enum SubjectMethod: String, Codable, Sendable {
 
 /// What the analyser measured for one frame. Cached on disk.
 struct FrameAnalysis: Codable, Hashable, Sendable {
-    static let currentVersion = 1
+    /// 2: texture-normalised subject sharpness, eye observation, animal-pose subject; 3: head / rest /
+    /// background regions (deliberate blur).
+    static let currentVersion = 3
 
     var version: Int = FrameAnalysis.currentVersion
     var subjectBox: NormRect = .centre
@@ -229,8 +270,22 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// Mask area (or box area) as a fraction of the frame.
     var subjectArea: Double = 0
     var subjectTouchesEdge: Bool = false
-    /// Multi-scale, noise-corrected, exposure-normalised focus measure inside the subject (higher = sharper).
+    /// Texture-normalised focus measure inside the subject (`FocusMeasures.detail`; higher = sharper).
+    /// Used for ranking: insensitive to how much sky or water the subject region includes.
     var subjectSharpness: Double = 0
+    /// The plain multi-scale gradient measure inside the subject (`FocusMeasures.sharpness`), for details.
+    var subjectMeanSharpness: Double = 0
+    /// Coarse structure in the subject region (`FocusMeasures.structure`).
+    var subjectStructure: Double = 0
+    /// Eye evidence (nil when nothing was looked for, e.g. no subject).
+    var eye: EyeObservation?
+    /// Detail (gradient energy) in a 3×3 grid over the frame, row-major: where the frame is sharp
+    /// (focus-stack detection).
+    var focusGrid: [Double]?
+    /// Head / eye region vs the rest of the subject vs the background (nil when not measured).
+    var regions: CullRegionSharpness?
+    /// People: every face found (empty / nil for wildlife).
+    var faces: [CullFace]?
     /// Same measure over the whole frame (at a lower resolution).
     var frameSharpness: Double = 0
     /// Subject vs background, both at the frame resolution (nil without a subject region).
@@ -273,6 +328,8 @@ enum CullSuggestion: String, Codable, Sendable {
     case best
     case keep
     case nearDuplicate
+    /// A focus-stack source frame beyond the stacked result and the best source ("keep result + best").
+    case stackExtra
     case soft
     case unusable
     case pending
@@ -283,6 +340,7 @@ enum CullSuggestion: String, Codable, Sendable {
         case .best: return "Best pick"
         case .keep: return "Keep candidate"
         case .nearDuplicate: return "Near-duplicate"
+        case .stackExtra: return "Other stack frame"
         case .soft: return "Soft"
         case .unusable: return "Unusable"
         case .pending: return "Analysing"
@@ -294,7 +352,7 @@ enum CullSuggestion: String, Codable, Sendable {
     var suggestedDecision: CullDecision {
         switch self {
         case .best, .keep: return .keep
-        case .nearDuplicate, .soft, .unusable: return .reject
+        case .nearDuplicate, .stackExtra, .soft, .unusable: return .reject
         case .pending, .failed: return .undecided
         }
     }

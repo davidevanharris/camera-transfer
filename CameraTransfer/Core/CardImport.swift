@@ -90,7 +90,7 @@ enum CardScanner {
     }
 
     static func scan(root: URL, isCancelled: () -> Bool = { false }, progress: (Int) -> Void = { _ in }) throws -> Result {
-        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        let keys: [URLResourceKey] = [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
         guard let enumerator = FileManager.default.enumerator(at: root,
                                                               includingPropertiesForKeys: keys,
                                                               options: [.skipsHiddenFiles, .skipsPackageDescendants]) else {
@@ -100,7 +100,13 @@ enum CardScanner {
         var seen = 0
         for case let url as URL in enumerator {
             if isCancelled() { throw CancellationError() }
-            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
+            guard let values = try? url.resourceValues(forKeys: Set(keys)) else { continue }
+            // Shots the culling screen moved aside are neither culled nor imported again.
+            if values.isDirectory == true, url.lastPathComponent == CullRejectMover.folderName {
+                enumerator.skipDescendants()
+                continue
+            }
+            guard values.isRegularFile == true else { continue }
             seen += 1
             if seen % 200 == 0 { progress(seen) }
             let name = url.lastPathComponent

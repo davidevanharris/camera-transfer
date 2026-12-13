@@ -34,6 +34,8 @@ struct CullRootView: View {
             if phase == .background {
                 model.decisionStore.flush()
                 CullAnalysisCache.shared.flush()
+            } else if phase == .active {
+                model.resumeIfPaused()
             }
         }
     }
@@ -50,6 +52,7 @@ struct CullSourceChooserView: View {
     @State private var photosLevel = CullPhotosAccess.level
     @State private var limitedPicked: [String] = []
     @State private var photosMessage: String?
+    @State private var showCullImport = false
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -77,6 +80,17 @@ struct CullSourceChooserView: View {
                 Text("Card, USB drive or folder")
             } footer: {
                 Text("Subfolders are searched. A RAW and a JPEG with the same name are one shot, judged by the JPEG (or the RAW's embedded preview).")
+            }
+            Section {
+                Button {
+                    showCullImport = true
+                } label: {
+                    Label("Cull and import from a card...", systemImage: "sdcard.fill")
+                }
+            } header: {
+                Text("Import only the keepers")
+            } footer: {
+                Text("Review a card's bursts before importing and import only the keepers, or start the import and cull while it runs.")
             }
             Section {
                 Button {
@@ -117,6 +131,9 @@ struct CullSourceChooserView: View {
         }
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
+        }
+        .fullScreenCover(isPresented: $showCullImport) {
+            CullImportEntryView(onClose: { showCullImport = false })
         }
         .onAppear {
             rememberedFolder = CullFolderBookmark.resolve()
@@ -217,13 +234,22 @@ struct CullBurstListView: View {
     @State private var showTuning = false
     @State private var showActions = false
     @State private var confirmClose = false
+    @State private var quickReview = false
 
     var body: some View {
         List(selection: $model.selectedBurstID) {
+            if model.phase == .choosingCameras {
+                Section {
+                    CullCameraChooserCard(model: model)
+                }
+            }
             Section {
                 CullProgressHeader(model: model)
+                if model.cameraCounts.count > 1 && model.phase != .choosingCameras {
+                    CullCameraChips(model: model)
+                }
                 Picker("Show", selection: $model.filter) {
-                    ForEach(CullFilter.allCases) { filter in
+                    ForEach(model.availableFilters) { filter in
                         Text(filter.rawValue).tag(filter)
                     }
                 }
@@ -232,9 +258,35 @@ struct CullBurstListView: View {
             Section {
                 ForEach(model.filteredBursts) { burst in
                     CullBurstRow(model: model, burst: burst)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if burst.count > 1 && !model.isFullyRejected(burst) {
+                                Button {
+                                    model.rejectWholeBurst(burst)
+                                } label: {
+                                    Label("Reject burst", systemImage: "xmark.square")
+                                }
+                                .tint(.red)
+                            }
+                        }
+                        .contextMenu {
+                            if burst.count > 1 {
+                                Button(role: .destructive) {
+                                    model.rejectWholeBurst(burst)
+                                } label: {
+                                    Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
+                                }
+                                .disabled(model.isFullyRejected(burst))
+                            }
+                            Button {
+                                model.acceptSuggestions(burst)
+                            } label: {
+                                Label("Accept suggestions", systemImage: "wand.and.stars")
+                            }
+                            .disabled(!burst.isReady)
+                        }
                 }
             } header: {
-                Text("\(model.filteredBursts.count) of \(model.bursts.count) bursts")
+                Text("\(model.filteredBursts.count) of \(model.visibleBursts.count) bursts" + (model.showSingles ? "" : " (single photos hidden)"))
             }
             Section {
                 DebugLogView(lines: model.log, title: "Culling log", onClear: { model.clearLog() })
@@ -247,6 +299,13 @@ struct CullBurstListView: View {
                 Button("Close") { confirmClose = true }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    quickReview = true
+                } label: {
+                    Image(systemName: "hand.draw")
+                }
+                .accessibilityLabel("Quick review (one-handed)")
+                .disabled(model.visibleBursts.isEmpty)
                 Button {
                     showTuning = true
                 } label: {
@@ -272,6 +331,11 @@ struct CullBurstListView: View {
         .sheet(isPresented: $showActions) {
             CullActionsView(model: model)
         }
+        .fullScreenCover(isPresented: $quickReview) {
+            NavigationStack {
+                CullQuickReviewView(model: model, onClose: { quickReview = false })
+            }
+        }
     }
 }
 
@@ -284,6 +348,8 @@ struct CullProgressHeader: View {
             case .loading:
                 ProgressView()
                 Text("Reading \(model.sourceTitle)... \(model.loadedCount) files").font(.footnote)
+            case .choosingCameras:
+                Text("\(model.items.count) photos found. Choose the cameras to analyse.").font(.footnote)
             case .analysing:
                 ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
                 HStack {
@@ -294,9 +360,14 @@ struct CullProgressHeader: View {
                 }
                 .font(.footnote)
             case .finished, .idle:
-                let totals = model.totals
-                Text("\(model.items.count) shots: \(totals.keep) kept, \(totals.reject) rejected, \(totals.undecided) undecided")
+                let totals = model.visibleTotals
+                Text("\(totals.frames) photos in \(model.visibleBursts.count) bursts: \(totals.keep) kept, \(totals.reject) rejected, \(totals.undecided) undecided")
                     .font(.footnote)
+                if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
+                    Text(whole)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
                 if !model.failures.isEmpty {
                     Text("\(model.failures.count) could not be analysed (see the log).")
                         .font(.caption)
@@ -325,13 +396,27 @@ struct CullBurstRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(timeText).font(.subheadline.weight(.semibold))
-                Text(burst.count == 1 ? "Single" : "\(burst.count) frames")
+                Text(burst.label)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let stack = burst.stack {
+                    Label(stack.evidence == .heuristic ? "Looks like a focus stack · \(stack.count)" : "Focus stack · \(stack.count)",
+                          systemImage: "square.stack.3d.down.right")
+                        .font(.caption)
+                        .foregroundStyle(.purple)
+                }
                 statusLine(counts: counts)
+                if burst.isReady, let caption = model.caption(for: burst.bestID) {
+                    Text(caption)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
             }
         }
         .padding(.vertical, 2)
+        .opacity(burst.count > 1 && model.isFullyRejected(burst) ? 0.6 : 1)
+        .accessibilityElement(children: .combine)
     }
 
     private var thumbIDs: [CullContentID] {
@@ -346,7 +431,11 @@ struct CullBurstRow: View {
 
     @ViewBuilder
     private func statusLine(counts: (kept: Int, rejected: Int)) -> some View {
-        if !burst.isReady {
+        if burst.count > 1 && model.isFullyRejected(burst) {
+            Label("Whole burst rejected", systemImage: "xmark.square.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.red)
+        } else if !burst.isReady {
             Label("Analysing", systemImage: "hourglass").font(.caption).foregroundStyle(.secondary)
         } else if model.needsReview(burst) {
             Text("Needs review" + (counts.kept + counts.rejected > 0 ? " · \(counts.kept) kept · \(counts.rejected) rejected" : ""))

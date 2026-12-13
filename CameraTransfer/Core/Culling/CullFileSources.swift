@@ -56,7 +56,10 @@ enum CullItemBuilder {
                                   hasSubsecond: meta.hasSubsecond,
                                   cameraKey: cameraKey,
                                   frameNumber: CullMetadataReader.frameNumber(fromFilename: primary.filename),
-                                  totalSize: group.reduce(0) { $0 + $1.size }))
+                                  totalSize: group.reduce(0) { $0 + $1.size },
+                                  shot: meta.shot,
+                                  cameraName: CullCameraNaming.displayName(make: meta.cameraMake, model: meta.cameraModel)
+                                      ?? raws.first.flatMap { RawPairing.camera(forRAWFilename: $0.filename)?.displayName }))
         }
         return items
     }
@@ -132,6 +135,7 @@ final class FileCullSource: CullSource, @unchecked Sendable {
     private var accessing = false
     private let lock = NSLock()
     private var closed = false
+    private var makerNoteKeys: Set<String> = []
 
     init(folder: URL, metadataCache: CullMetadataCache = .shared) {
         kind = .folder
@@ -155,9 +159,10 @@ final class FileCullSource: CullSource, @unchecked Sendable {
     func loadItems(progress: @escaping @Sendable (Int) -> Void) async throws -> [CullItem] {
         let root = self.root
         let cache = metadataCache
-        return try await Task.detached(priority: .userInitiated) { () throws -> [CullItem] in
+        let loaded = try await Task.detached(priority: .userInitiated) { () throws -> ([CullItem], Set<String>) in
             let scan = try CardScanner.scan(root: root, isCancelled: { Task.isCancelled }, progress: progress)
             let files: [CullScannedFile] = scan.files.compactMap { file in
+                if CullRejectMover.isInsideRejected(relativePath: file.relativePath) { return nil }
                 let role: CullFileRole
                 switch file.kind {
                 case .photo: role = .jpeg
@@ -167,10 +172,15 @@ final class FileCullSource: CullSource, @unchecked Sendable {
                 return CullScannedFile(url: file.url, relativePath: file.relativePath, role: role, size: file.size, modified: file.modified)
             }
             var read = 0
+            var keys: Set<String> = []
             let items = CullItemBuilder.items(from: files) { file in
                 let key = CullMetadataCache.key(path: file.url.path, size: file.size, modified: file.modified)
-                if let cached = cache.metadata(forKey: key) { return cached }
+                if let cached = cache.metadata(forKey: key), cached.isCurrent {
+                    keys.formUnion(cached.makerNoteKeys ?? [])
+                    return cached
+                }
                 let metadata = CullMetadataReader.read(file.url)
+                keys.formUnion(metadata.makerNoteKeys ?? [])
                 cache.store(metadata, forKey: key)
                 read += 1
                 if read % 100 == 0 { progress(scan.files.count + read) }
@@ -178,8 +188,19 @@ final class FileCullSource: CullSource, @unchecked Sendable {
             }
             cache.flush()
             try Task.checkCancellation()
-            return items
+            return (items, keys)
         }.value
+        lock.lock()
+        makerNoteKeys = loaded.1
+        lock.unlock()
+        return loaded.0
+    }
+
+    /// Olympus / OM System maker-note keys ImageIO exposed in the last scan (for the log).
+    var makerNoteKeysSeen: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return makerNoteKeys.sorted()
     }
 
     func image(for item: CullItem, maxPixelSize: Int, purpose: CullImagePurpose) async throws -> CullLoadedImage {
@@ -225,6 +246,38 @@ final class FileCullSource: CullSource, @unchecked Sendable {
             }
             return outcome
         }.value
+    }
+
+    /// Card or folder only: moves the files of these rejects to `_Rejected/<same path>` (nothing is deleted).
+    func moveToRejected(_ items: [CullItem]) async -> CullRejectMover.Outcome {
+        guard kind == .folder else { return CullRejectMover.Outcome(failures: ["Only files on a card or folder can be moved."]) }
+        let root = self.root
+        return await Task.detached(priority: .userInitiated) { () -> CullRejectMover.Outcome in
+            var total = CullRejectMover.Outcome()
+            for item in items {
+                let moves = CullRejectMover.plan(items: [item], root: root) { FileManager.default.fileExists(atPath: $0.path) }
+                let outcome = CullRejectMover.perform(moves, root: root)
+                total.moved += outcome.moved
+                total.failures += outcome.failures
+                if outcome.failures.isEmpty && outcome.moved > 0 { total.movedIDs.append(item.id) }
+            }
+            return total
+        }.value
+    }
+
+    /// Card or folder only: moves everything in `_Rejected` back to where it was.
+    func restoreRejected() async -> CullRejectMover.Outcome {
+        guard kind == .folder else { return CullRejectMover.Outcome() }
+        let root = self.root
+        return await Task.detached(priority: .userInitiated) { () -> CullRejectMover.Outcome in
+            let moves = CullRejectMover.restorePlan(relativePaths: CullRejectMover.rejectedFiles(root: root), root: root)
+            return CullRejectMover.perform(moves, root: root)
+        }.value
+    }
+
+    /// Number of files waiting in `_Rejected` (card or folder only).
+    func rejectedFileCount() -> Int {
+        kind == .folder ? CullRejectMover.rejectedFiles(root: root).count : 0
     }
 
     func close() {

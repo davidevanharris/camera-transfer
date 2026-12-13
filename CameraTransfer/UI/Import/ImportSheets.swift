@@ -68,7 +68,7 @@ struct ImportConfirmSheet: View {
                 } footer: {
                     switch model.options.destination {
                     case .photos: Text("Originals are added unchanged. A RAW+JPEG pair becomes one Photos item.")
-                    case .appFolder: Text("Files › On My iPhone › Multi-Camera Transfer › camera › Imported › date.")
+                    case .appFolder: Text("Files › On My iPhone › Photo Super App › camera › Imported › date.")
                     case .share: Text("The original files are copied and then offered in the share sheet (save to Files or send to another app). Nothing is recorded as imported, and nothing can be deleted from the card.")
                     }
                 }

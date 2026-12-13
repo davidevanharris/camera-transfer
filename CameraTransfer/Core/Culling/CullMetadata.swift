@@ -3,9 +3,51 @@ import ImageIO
 
 /// Capture metadata needed before analysis (burst grouping and identity).
 struct CullCaptureMetadata: Codable, Hashable, Sendable {
+    /// 2: adds `shot` and `makerNoteKeys`; 3: adds `cameraMake`. Cached entries of other versions are read again.
+    static let currentVersion = 3
+
+    var version: Int? = CullCaptureMetadata.currentVersion
     var date: Date?
     var hasSubsecond: Bool = false
     var cameraModel: String?
+    /// EXIF / TIFF Make ("OM Digital Solutions", "SONY").
+    var cameraMake: String?
+    var shot: CullShotInfo?
+    /// Keys ImageIO exposes in the Olympus / OM System maker-note dictionary (for the log only; Apple
+    /// documents no individual keys there, so none is used for decisions).
+    var makerNoteKeys: [String]?
+
+    var isCurrent: Bool { version == CullCaptureMetadata.currentVersion }
+}
+
+/// Documented EXIF / image properties used for focus-stack detection.
+struct CullShotInfo: Codable, Hashable, Sendable {
+    var exposureTime: Double?
+    var fNumber: Double?
+    var iso: Int?
+    var focalLength: Double?
+    /// EXIF SubjectDistance (metres), when the camera writes it.
+    var subjectDistance: Double?
+    var pixelWidth: Int?
+    var pixelHeight: Int?
+
+    /// Same exposure settings (only the values both frames have are compared; nil when none can be).
+    func sameExposure(as other: CullShotInfo) -> Bool? {
+        var compared = false
+        func close(_ a: Double?, _ b: Double?, _ tolerance: Double) -> Bool {
+            guard let a, let b else { return true }
+            compared = true
+            return abs(a - b) <= tolerance * max(abs(a), abs(b), 1e-9)
+        }
+        var same = close(exposureTime, other.exposureTime, 0.01)
+        same = close(fNumber, other.fNumber, 0.01) && same
+        same = close(focalLength, other.focalLength, 0.01) && same
+        if let a = iso, let b = other.iso {
+            compared = true
+            same = same && a == b
+        }
+        return compared ? same : nil
+    }
 }
 
 /// Reads EXIF capture time with sub-second precision and the camera model. Metadata only, no pixels.
@@ -23,10 +65,26 @@ enum CullMetadataReader {
     static func metadata(from properties: [CFString: Any]) -> CullCaptureMetadata {
         var result = CullCaptureMetadata()
         let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
+        var shot = CullShotInfo()
+        shot.exposureTime = (exif[kCGImagePropertyExifExposureTime] as? NSNumber)?.doubleValue
+        shot.fNumber = (exif[kCGImagePropertyExifFNumber] as? NSNumber)?.doubleValue
+        shot.focalLength = (exif[kCGImagePropertyExifFocalLength] as? NSNumber)?.doubleValue
+        shot.iso = (exif[kCGImagePropertyExifISOSpeedRatings] as? [NSNumber])?.first?.intValue
+        shot.subjectDistance = (exif[kCGImagePropertyExifSubjectDistance] as? NSNumber)?.doubleValue
+        shot.pixelWidth = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue
+        shot.pixelHeight = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue
+        result.shot = shot
+        if let maker = properties[kCGImagePropertyMakerOlympusDictionary] as? [AnyHashable: Any], !maker.isEmpty {
+            result.makerNoteKeys = maker.keys.map { "\($0)" }.sorted()
+        }
         let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
         if let model = tiff[kCGImagePropertyTIFFModel] as? String {
             let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
             result.cameraModel = trimmed.isEmpty ? nil : trimmed
+        }
+        if let make = tiff[kCGImagePropertyTIFFMake] as? String {
+            let trimmed = make.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
+            result.cameraMake = trimmed.isEmpty ? nil : trimmed
         }
         let candidates: [(String?, String?, String?)] = [
             (exif[kCGImagePropertyExifDateTimeOriginal] as? String,

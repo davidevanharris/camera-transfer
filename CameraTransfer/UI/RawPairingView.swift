@@ -548,7 +548,7 @@ struct RawPairingView: View {
         }
         let stored = plan.count(of: .storeInApp) + plan.count(of: .skipEdited)
         if stored > 0 {
-            parts.append("\(stored) RAW\(stored == 1 ? "" : "s") will be copied to Files > Multi-Camera Transfer > RAW Originals.")
+            parts.append("\(stored) RAW\(stored == 1 ? "" : "s") will be copied to Files > Photo Super App > RAW Originals.")
         }
         if plan.actionableCount == 0 {
             parts.append("Nothing to do.")

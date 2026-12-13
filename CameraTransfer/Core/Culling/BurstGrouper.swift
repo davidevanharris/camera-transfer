@@ -29,6 +29,14 @@ struct BurstFrame: Hashable, Sendable {
     }
 }
 
+/// How a group came about.
+enum BurstKind: String, Hashable, Sendable {
+    /// A rapid sequence (continuous capture times / counters), possibly merged with near-identical neighbours.
+    case burst
+    /// Slower succession of the same scene: similar framing and subject within `similarMaxGap`.
+    case similarShots
+}
+
 /// A burst: consecutive frames of one camera. A single frame is a burst of one.
 struct Burst: Identifiable, Hashable, Sendable {
     /// The first frame's id.
@@ -36,6 +44,7 @@ struct Burst: Identifiable, Hashable, Sendable {
     var frameIDs: [CullContentID]
     var startTime: Double?
     var cameraKey: String
+    var kind: BurstKind = .burst
 
     var count: Int { frameIDs.count }
 }
@@ -54,6 +63,9 @@ enum BurstGrouper {
         }
         if config.mergeSimilarBursts {
             result = mergeSimilar(result, frames: frames, config: config, distance: distance)
+            if config.similarMaxGap > 0 {
+                result = groupSimilarShots(result, frames: frames, config: config, distance: distance)
+            }
         }
         return sortBursts(result)
     }
@@ -166,6 +178,68 @@ enum BurstGrouper {
             }
         }
         return result
+    }
+
+    /// Slower successions of the same scene: consecutive groups of one camera at most `similarMaxGap`
+    /// seconds apart whose neighbouring frames AND the next group's first frame vs this group's first
+    /// (anchor) frame are within `similarMaxDistance` (feature prints). Whole groups are joined, so rapid
+    /// bursts stay intact; unrelated scenes are not chained because every addition must resemble the
+    /// anchor. Unknown distances never join.
+    static func groupSimilarShots(_ bursts: [Burst], frames: [BurstFrame], config: CullConfig, distance: Distance) -> [Burst] {
+        let ordered = sortBursts(bursts)
+        let timeByID = Dictionary(frames.map { ($0.id, $0.time) }, uniquingKeysWith: { first, _ in first })
+        var result: [Burst] = []
+        for burst in ordered {
+            // The latest group of the same camera (another camera's shots in between do not matter).
+            if let index = result.lastIndex(where: { $0.cameraKey == burst.cameraKey }),
+               case var last = result[index],
+               let lastID = last.frameIDs.last,
+               let lastTime = timeByID[lastID] ?? nil,
+               let firstTime = timeByID[burst.id] ?? nil,
+               firstTime - lastTime >= 0,
+               firstTime - lastTime <= config.similarMaxGap,
+               let neighbour = distance(lastID, burst.id), neighbour <= config.similarMaxDistance,
+               let anchor = distance(last.id, burst.id), anchor <= config.similarMaxDistance {
+                last.frameIDs.append(contentsOf: burst.frameIDs)
+                last.kind = .similarShots
+                result[index] = last
+            } else {
+                result.append(burst)
+            }
+        }
+        return result
+    }
+
+    /// What to analyse, most useful first: frames of multi-frame time runs (capture order), then single
+    /// frames that could still be merged into a burst (a frame of the same camera within `mergeMaxGap`),
+    /// then, only with `includeSingles`, every other single.
+    static func analysisOrder(_ frames: [BurstFrame], config: CullConfig, includeSingles: Bool) -> [CullContentID] {
+        let runs = timeRuns(frames, config: config)
+        var first: [CullContentID] = []
+        var mergeable: [CullContentID] = []
+        var rest: [CullContentID] = []
+        for (index, run) in runs.enumerated() {
+            if run.count > 1 {
+                first.append(contentsOf: run.map(\.id))
+                continue
+            }
+            let frame = run[0]
+            var couldMerge = false
+            let window = max(config.mergeMaxGap, config.similarMaxGap)
+            if config.mergeSimilarBursts, let time = frame.time {
+                let neighbours = [index > 0 ? runs[index - 1].last : nil, index + 1 < runs.count ? runs[index + 1].first : nil]
+                couldMerge = neighbours.contains { neighbour in
+                    guard let neighbour, neighbour.cameraKey == frame.cameraKey, let other = neighbour.time else { return false }
+                    return abs(other - time) <= window
+                }
+            }
+            if couldMerge {
+                mergeable.append(frame.id)
+            } else {
+                rest.append(frame.id)
+            }
+        }
+        return first + mergeable + (includeSingles ? rest : [])
     }
 
     static func median(_ values: [Double]) -> Double? {
