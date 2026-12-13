@@ -373,7 +373,7 @@ final class BackgroundWork {
 
     /// `scheduler` nil = no continued task (before iOS 26, or in tests that only check the machine).
     init(kind: BackgroundWorkKind,
-         scheduler: ContinuedTaskScheduling? = BackgroundWork.defaultScheduler(),
+         scheduler: ContinuedTaskScheduling?,
          isAppActive: @escaping @MainActor () -> Bool = { UIApplication.shared.applicationState == .active },
          now: @escaping () -> Date = { Date() },
          heartbeatInterval: TimeInterval = 5,
@@ -384,6 +384,11 @@ final class BackgroundWork {
         self.now = now
         self.heartbeatInterval = heartbeatInterval
         self.bundleID = bundleID
+    }
+
+    /// The system scheduler on iOS/iPadOS 26 and later, nothing before.
+    convenience init(kind: BackgroundWorkKind) {
+        self.init(kind: kind, scheduler: BackgroundWork.defaultScheduler())
     }
 
     static func defaultScheduler() -> ContinuedTaskScheduling? {

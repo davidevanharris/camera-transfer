@@ -25,8 +25,8 @@ final class ImportBackgroundActivity {
 
     nonisolated static let taskPrefix = (Bundle.main.bundleIdentifier ?? "app") + ".import."
 
-    init(work: BackgroundWork = BackgroundWork(kind: .importing)) {
-        self.work = work
+    init(work: BackgroundWork? = nil) {
+        self.work = work ?? BackgroundWork(kind: .importing)
     }
 
     func start(title: String, subtitle: String, totalBytes: Int64) {
