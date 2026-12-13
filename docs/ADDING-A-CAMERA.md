@@ -126,9 +126,23 @@ The app never checks for firmware online. Instead the **Firmware check** workflo
    parses the newest version, and writes `FirmwareVersions.json` with a status per product:
    `ok`, `fetch-failed`, `parse-failed` or `manual`. It never guesses a version; a failed check keeps
    the last good values with their original date.
-3. If the data changed, it pushes the branch `firmware-data` and opens a pull request (never a
-   commit to `main`), and opens or updates an issue
-   "Firmware: <camera> <version> released; check app compatibility" per new version.
+3. If a fact changed (a version, status, date of release or address; not just the check date), it
+   pushes the branch `firmware-data` and opens a pull request (never a commit to `main`), and opens
+   or updates an issue "Firmware: <camera> <version> released; check app compatibility" per new
+   version (for DJI, per new release notes). Without permission to open pull requests or issues, it
+   prints the diff and the notices in the job summary instead. Because date-only runs change nothing,
+   the `checked` date in the app's data is the last check that found a change.
+
+Pushing a change under `tools/firmware/` runs the same job as a dry run (tests and a check, nothing
+published). `firmware_check.py --offline-fixtures DIR` reads saved pages instead of the web, and
+`--dump-pages` prints trimmed copies of the fetched pages to the log for writing a new parser.
+
+| Product | Page | Read |
+| --- | --- | --- |
+| Ricoh GR IV | ricoh-imaging.co.jp English support page | automatically (`ricoh-support`) |
+| Sony ILCE-7CR and FE lenses | support.d-imaging.sony.co.jp firmware page per model | automatically (`sony-dimaging`; lenses use versions such as `02`) |
+| DJI Osmo Action 6 | dji.com downloads page | manual: the version is inside a PDF; the newest release notes link and date are recorded |
+| OM System OM-3, OM-5, M.Zuiko lenses | OM System support download page | manual: OM System ships firmware through OM Workspace and the page lists no versions |
 
 To track a product, add it to `tools/firmware/tracked.json`:
 
@@ -139,7 +153,7 @@ To track a product, add it to `tools/firmware/tracked.json`:
 ```
 
 Lenses use `"kind": "lens"` and `exifLensModels` (the EXIF LensModel strings) instead of
-`catalogModelId`. If no parser fits the page, use `"parser": "manual"`: the workflow then records the
+`catalogModelId`; set `"exifLensModelsVerified": false` until someone has checked them in a real file. If no parser fits the page, use `"parser": "manual"`: the workflow then records the
 page for a person to check instead of scraping it badly. To add a parser, write a function in
 `firmware_parsers.py` that raises `ParseError` whenever the page is not exactly as expected, save a
 trimmed copy of the page under `fixtures/` (no scripts or tracking code), and add a test.

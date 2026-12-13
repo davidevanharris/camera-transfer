@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generated": null,
+  "generated": "2026-12-13",
   "generator": "tools/firmware/firmware_check.py",
   "note": "Written by the firmware-check workflow from official manufacturer pages. Do not edit by hand; edit tools/firmware/tracked.json.",
   "products": [
@@ -11,7 +11,13 @@
       "name": "GR IV",
       "catalogModelId": "ricoh-gr-iv",
       "pageURL": "https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html",
-      "status": "not-checked"
+      "attempted": "2026-12-13",
+      "checked": "2026-12-13",
+      "status": "ok",
+      "latestVersion": "1.21",
+      "releaseDate": "2026-11-10",
+      "notesURL": "https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html",
+      "downloadURL": "https://www.ricoh-imaging.co.jp/resources/japan/support/download/digital/FIRMWARE/gr4_v121.zip"
     },
     {
       "id": "sony-ilce-7cr",
@@ -19,9 +25,14 @@
       "brand": "Sony",
       "name": "Alpha 7CR (ILCE-7CR)",
       "catalogModelId": "sony-ilce-7cr",
-      "userURL": "https://www.sony.co.uk/electronics/support/e-mount-body-ilce-7-series/ilce-7cr/downloads",
+      "userURL": "https://www.sony.ca/en/electronics/support/e-mount-body-ilce-7-series/ilce-7cr/downloads",
       "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=ILCE-7CR",
-      "status": "not-checked"
+      "attempted": "2026-12-13",
+      "checked": "2026-12-13",
+      "status": "ok",
+      "latestVersion": "2.01",
+      "releaseDate": "2025-11-11",
+      "notesURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=ILCE-7CR"
     },
     {
       "id": "omsystem-om-3",
@@ -30,7 +41,9 @@
       "name": "OM-3",
       "catalogModelId": "omsystem-om-3",
       "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
-      "status": "not-checked"
+      "attempted": "2026-12-13",
+      "status": "manual",
+      "message": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
     },
     {
       "id": "omsystem-om-5",
@@ -39,7 +52,9 @@
       "name": "OM-5",
       "catalogModelId": "omsystem-om-5",
       "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
-      "status": "not-checked"
+      "attempted": "2026-12-13",
+      "status": "manual",
+      "message": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
     },
     {
       "id": "dji-osmo-action-6",
@@ -48,7 +63,11 @@
       "name": "Osmo Action 6",
       "catalogModelId": "dji-osmo-action-6",
       "pageURL": "https://www.dji.com/downloads/products/osmo-action-6",
-      "status": "not-checked"
+      "attempted": "2026-12-13",
+      "status": "manual",
+      "message": "DJI publishes the version inside a PDF; check the release notes",
+      "hintNotesURL": "https://terra-1-g.djicdn.com/6189933d30024fc1b331bffe4fe41837/osmo-action-6/RN/20261124/DJI_Osmo_Action_6_Release_Notes_en.pdf",
+      "hintNotesDate": "2026-11-24"
     },
     {
       "id": "mzuiko-ed-12-40-pro",
@@ -59,7 +78,9 @@
         "OLYMPUS M.12-40mm F2.8"
       ],
       "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
-      "status": "not-checked"
+      "attempted": "2026-12-13",
+      "status": "manual",
+      "message": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
     },
     {
       "id": "sony-sel2070g",
@@ -70,7 +91,12 @@
         "FE 20-70mm F4 G"
       ],
       "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2070G",
-      "status": "not-checked"
+      "attempted": "2026-12-13",
+      "checked": "2026-12-13",
+      "status": "ok",
+      "latestVersion": "02",
+      "releaseDate": "2023-12-05",
+      "notesURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2070G"
     },
     {
       "id": "sony-sel2470gm2",
@@ -81,7 +107,12 @@
         "FE 24-70mm F2.8 GM II"
       ],
       "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2470GM2",
-      "status": "not-checked"
+      "attempted": "2026-12-13",
+      "checked": "2026-12-13",
+      "status": "ok",
+      "latestVersion": "02",
+      "releaseDate": "2023-12-05",
+      "notesURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2470GM2"
     }
   ]
 }

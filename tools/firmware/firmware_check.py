@@ -150,6 +150,12 @@ def check(tracked, previous, fetcher, today, dump=False):
             record["message"] = str(manual)
             for key, value in manual.hint.items():
                 record["hint" + key[:1].upper() + key[1:]] = value
+            notes_date = manual.hint.get("notesDate")
+            if notes_date and prior.get("hintNotesDate") and prior.get("hintNotesDate") != notes_date:
+                # New release notes on a page read by hand: still worth an issue so the app is re-tested.
+                changes.append({"id": entry["id"], "kind": entry["kind"], "brand": entry["brand"], "name": entry["name"],
+                                "version": "(release notes dated %s)" % notes_date, "previous": None,
+                                "releaseDate": notes_date, "url": manual.hint.get("notesURL") or entry["pageURL"]})
             products.append(record)
             continue
         except firmware_parsers.ParseError as error:
@@ -172,6 +178,16 @@ def check(tracked, previous, fetcher, today, dump=False):
                             "releaseDate": result.get("releaseDate"), "url": result.get("notesURL") or entry["pageURL"]})
         products.append(record)
     return products, changes
+
+
+DATE_KEYS = ("attempted", "checked")
+
+
+def same_facts(old_products, new_products):
+    """True when the two product lists differ only in check dates."""
+    def strip(products):
+        return [{key: value for key, value in product.items() if key not in DATE_KEYS} for product in products]
+    return strip(old_products) == strip(new_products)
 
 
 def dump_page(url, markup):
@@ -202,12 +218,6 @@ def main(argv=None):
     previous = load_json(args.output, {})
     fetcher = Fetcher(fixtures=args.offline_fixtures)
     products, changes = check(tracked, previous, fetcher, today, dump=args.dump_pages)
-    if args.dump_pages:
-        for url in tracked.get("probe", []):
-            try:
-                dump_page(url, fetcher.get(url))
-            except Exception as error:
-                print("probe %s failed: %s" % (url, error))
     output = {
         "schemaVersion": 1,
         "generated": today,
@@ -215,9 +225,13 @@ def main(argv=None):
         "note": "Written by the firmware-check workflow from official manufacturer pages. Do not edit by hand; edit tools/firmware/tracked.json.",
         "products": products,
     }
-    with open(args.output, "w", encoding="utf-8") as handle:
-        json.dump(output, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
+    if previous and same_facts(previous.get("products", []), products):
+        # Only dates moved: keep the file as it is, so a weekly run proposes nothing new.
+        print("No new firmware facts; %s left unchanged." % os.path.relpath(args.output, ROOT))
+    else:
+        with open(args.output, "w", encoding="utf-8") as handle:
+            json.dump(output, handle, indent=2, ensure_ascii=False)
+            handle.write("\n")
     if args.changes:
         with open(args.changes, "w", encoding="utf-8") as handle:
             json.dump(changes, handle, indent=2, ensure_ascii=False)

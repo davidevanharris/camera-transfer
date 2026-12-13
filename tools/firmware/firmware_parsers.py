@@ -118,7 +118,8 @@ def parse_ricoh_support(markup, url):
 # Sony page per model that is plain HTML. The heading <h1 id='title_area'> holds the model and
 # "本体ソフトウェアアップデート Ver. 2.01" (body software update); the "アップデート内容" (update contents)
 # list starts with <dt class='ver_bar'><strong>Ver. 2.01</strong><span class='ver_date'>公開日：2025-11-11</span>
-# (公開日 = published). The heading and the newest list entry must agree. Lenses use the same pages.
+# (公開日 = published). The heading and the newest list entry must agree. Lenses use the same pages,
+# with two-digit versions ("Ver. 02").
 
 
 def parse_sony_dimaging(markup, url):
@@ -129,12 +130,12 @@ def parse_sony_dimaging(markup, url):
     heading_text = page_text(heading.group(1))
     if model and model.group(1).upper() not in heading_text.upper():
         raise ParseError("heading does not name %s" % model.group(1))
-    version = _single(re.findall(r"Ver\.\s*(\d+\.\d+)", heading_text), "version in the heading")
+    version = _single(re.findall(r"Ver\.\s*(\d+(?:\.\d+)?)", heading_text), "version in the heading")
     entries = re.findall(r"<dt[^>]*class=[\"']ver_bar[\"'][^>]*>(.*?)</dt>", markup, re.S | re.I)
     if not entries:
         raise ParseError("no update list")
     newest = page_text(entries[0])
-    listed = re.search(r"Ver\.\s*(\d+\.\d+)", newest)
+    listed = re.search(r"Ver\.\s*(\d+(?:\.\d+)?)", newest)
     if not listed or listed.group(1) != version:
         raise ParseError("heading version %s differs from the newest list entry %s" % (version, listed.group(1) if listed else "?"))
     date = re.search(r"公開日\s*[：:]\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", newest)

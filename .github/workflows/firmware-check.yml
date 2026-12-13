@@ -36,9 +36,7 @@ jobs:
       - name: Check the official firmware pages
         id: run
         run: |
-          DUMP=""
-          if [ "${{ github.event_name }}" = "push" ]; then DUMP="--dump-pages"; fi
-          python3 tools/firmware/firmware_check.py --changes "$RUNNER_TEMP/changes.json" $DUMP
+          python3 tools/firmware/firmware_check.py --changes "$RUNNER_TEMP/changes.json"
           if git diff --quiet -- CameraTransfer/Core/Catalog/FirmwareVersions.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else

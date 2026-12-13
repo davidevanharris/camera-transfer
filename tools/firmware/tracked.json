@@ -18,7 +18,7 @@
       "catalogModelId": "sony-ilce-7cr",
       "parser": "sony-dimaging",
       "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=ILCE-7CR",
-      "userURL": "https://www.sony.co.uk/electronics/support/e-mount-body-ilce-7-series/ilce-7cr/downloads"
+      "userURL": "https://www.sony.ca/en/electronics/support/e-mount-body-ilce-7-series/ilce-7cr/downloads"
     },
     {
       "id": "omsystem-om-3",
@@ -86,6 +86,5 @@
       "parser": "sony-dimaging",
       "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2470GM2"
     }
-  ],
-  "probe": []
+  ]
 }

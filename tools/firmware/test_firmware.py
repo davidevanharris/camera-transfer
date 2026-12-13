@@ -59,6 +59,14 @@ class SonyTests(unittest.TestCase):
             fp.parse_sony_dimaging(fixture("sony_ilce7cr.html"), self.URL.replace("ILCE-7CR", "ILCE-7M4"))
 
 
+class SonyLensTests(unittest.TestCase):
+    def test_lens_pages_use_two_digit_versions(self):
+        result = fp.parse_sony_dimaging(fixture("sony_sel2070g.html"),
+                                        "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2070G")
+        self.assertEqual(result["version"], "02")
+        self.assertEqual(result["releaseDate"], "2023-12-05")
+
+
 class DJITests(unittest.TestCase):
     def test_always_manual_with_release_notes_hint(self):
         with self.assertRaises(fp.ManualCheck) as context:
@@ -129,6 +137,14 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual(by_id["missing"]["latestVersion"], "3.00")
         self.assertEqual(by_id["missing"]["checked"], "2026-12-07")
         self.assertEqual(by_id["missing"]["attempted"], "2026-12-14")
+
+    def test_only_dates_changed_is_not_a_change(self):
+        products, _ = self.run_check({})
+        later = [dict(p, attempted="2026-12-21", checked="2026-12-21" if p.get("checked") else None) for p in products]
+        later = [{k: v for k, v in p.items() if v is not None} for p in later]
+        self.assertTrue(firmware_check.same_facts(products, later))
+        later[0]["latestVersion"] = "1.30"
+        self.assertFalse(firmware_check.same_facts(products, later))
 
     def test_tracked_list_is_well_formed(self):
         with open(os.path.join(HERE, "tracked.json"), encoding="utf-8") as handle:
