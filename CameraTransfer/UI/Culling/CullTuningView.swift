@@ -13,6 +13,9 @@ struct CullTuningView: View {
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowSingles) private var showSingles = false
     @AppStorage(SettingsKey.cullStackOption) private var stackOption = FocusStackOption.keepAll.rawValue
+    @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
+    @AppStorage(SettingsKey.cullSimilarWindow) private var similarWindow = 60.0
+    @AppStorage(SettingsKey.cullSimilarThreshold) private var similarThreshold = 0.3
 
     var body: some View {
         NavigationStack {
@@ -89,6 +92,34 @@ struct CullTuningView: View {
                     Text("Off: stepping through frames keeps the same zoom and the same part of the image. On: each frame is re-centred on its detected eye or head; frames where that is uncertain keep the same position. An open eye only breaks ties between similar frames; an uncertain eye never changes the ranking.")
                 }
                 Section {
+                    CullMarkLegend()
+                } header: {
+                    Text("Marks on frames")
+                } footer: {
+                    Text("Filled marks are your decisions and always win; outlined marks are the app's suggestions for frames you have not decided. Bulk actions such as \"Reject the rest\" never change frames you decided yourself.")
+                }
+                Section {
+                    VStack(alignment: .leading) {
+                        Text(similarWindow == 0 ? "Similar shots: off" : "Up to \(Int(similarWindow)) s between shots")
+                        Slider(value: $similarWindow, in: 0...120, step: 5)
+                    }
+                    VStack(alignment: .leading) {
+                        Text(String(format: "Similarity: %.2f (lower = stricter)", similarThreshold))
+                        Slider(value: $similarThreshold, in: 0.1...0.5, step: 0.05)
+                    }
+                } header: {
+                    Text("Similar shots")
+                } footer: {
+                    Text("Slower successions of the same scene from one camera (for example five single frames of the same bird over half a minute) become one group labelled \"Similar shots\". Each shot must look like its neighbour and like the group's first shot (Apple's image feature print), so unrelated scenes are not chained. Rapid bursts are never split by this.")
+                }
+                Section {
+                    Toggle("Group composite (everyone smiling)", isOn: $experimentalComposite)
+                } header: {
+                    Text("Experimental")
+                } footer: {
+                    Text("Adds \"Group composite\" to a burst's menu: faces from other frames of the burst are blended onto the best frame and saved as a new photo named \"Composite of N frames\". Originals are never changed. It refuses when the frames cannot be aligned or the faces matched confidently. Not tested on many real bursts yet.")
+                }
+                Section {
                     Button("Reset to defaults") {
                         strictness = 0.5
                         keepers = 0
@@ -97,6 +128,9 @@ struct CullTuningView: View {
                         headLock = false
                         showSingles = false
                         stackOption = FocusStackOption.keepAll.rawValue
+                        experimentalComposite = false
+                        similarWindow = 60
+                        similarThreshold = 0.3
                     }
                 }
             }
@@ -113,6 +147,8 @@ struct CullTuningView: View {
             .onChange(of: noSubjectPenalty) { _, _ in model.applyTuning() }
             .onChange(of: showSingles) { _, _ in model.applyTuning() }
             .onChange(of: stackOption) { _, _ in model.applyTuning() }
+            .onChange(of: similarWindow) { _, _ in model.applyTuning() }
+            .onChange(of: similarThreshold) { _, _ in model.applyTuning() }
         }
     }
 

@@ -75,9 +75,14 @@ final class BurstGrouperTests: XCTestCase {
         var noMerge = config
         noMerge.mergeSimilarBursts = false
         XCTAssertEqual(sizes(BurstGrouper.group(input, config: noMerge, distance: similar)), [3, 2])
-        // Too far apart in time to merge.
+        // Too far apart in time to merge as a burst; with "Similar shots" off they stay apart ...
         let late = frames([0, 0.1, 0.2, 9, 9.1])
-        XCTAssertEqual(sizes(BurstGrouper.group(late, config: config, distance: similar)), [3, 2])
+        var noSimilar = config
+        noSimilar.similarMaxGap = 0
+        XCTAssertEqual(sizes(BurstGrouper.group(late, config: noSimilar, distance: similar)), [3, 2])
+        // ... and beyond the similar-shots window they stay apart too.
+        let much = frames([0, 0.1, 0.2, 90, 90.1])
+        XCTAssertEqual(sizes(BurstGrouper.group(much, config: config, distance: similar)), [3, 2])
     }
 
     func testSinglesCamerasAndMissingTimes() {

@@ -64,6 +64,8 @@ struct ZoomableImageView: UIViewRepresentable {
     var sync: ZoomSyncGroup?
     var onSwipe: ((ZoomSwipe) -> Void)?
     var onDoubleTap: ((CGPoint) -> Void)?
+    /// One tap (after the double-tap window has passed), at a normalised image point.
+    var onSingleTap: ((CGPoint) -> Void)? = nil
     var onUserZoom: ((CGFloat?, CGPoint) -> Void)?
 
     func makeCoordinator() -> Coordinator {
@@ -101,6 +103,10 @@ struct ZoomableImageView: UIViewRepresentable {
         let doubleTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTapped(_:)))
         doubleTap.numberOfTapsRequired = 2
         scrollView.addGestureRecognizer(doubleTap)
+        let singleTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.singleTapped(_:)))
+        singleTap.numberOfTapsRequired = 1
+        singleTap.require(toFail: doubleTap)
+        scrollView.addGestureRecognizer(singleTap)
         return scrollView
     }
 
@@ -243,6 +249,14 @@ struct ZoomableImageView: UIViewRepresentable {
             let size = imageView.bounds.size
             guard size.width > 0, size.height > 0 else { return }
             parent?.onDoubleTap?(CGPoint(x: point.x / size.width, y: point.y / size.height))
+        }
+
+        @objc func singleTapped(_ recognizer: UITapGestureRecognizer) {
+            guard let onSingleTap = parent?.onSingleTap, let imageView else { return }
+            let point = recognizer.location(in: imageView)
+            let size = imageView.bounds.size
+            guard size.width > 0, size.height > 0 else { return }
+            onSingleTap(CGPoint(x: point.x / size.width, y: point.y / size.height))
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {

@@ -3,13 +3,15 @@ import ImageIO
 
 /// Capture metadata needed before analysis (burst grouping and identity).
 struct CullCaptureMetadata: Codable, Hashable, Sendable {
-    /// 2: adds `shot` and `makerNoteKeys`. Cached entries of other versions are read again.
-    static let currentVersion = 2
+    /// 2: adds `shot` and `makerNoteKeys`; 3: adds `cameraMake`. Cached entries of other versions are read again.
+    static let currentVersion = 3
 
     var version: Int? = CullCaptureMetadata.currentVersion
     var date: Date?
     var hasSubsecond: Bool = false
     var cameraModel: String?
+    /// EXIF / TIFF Make ("OM Digital Solutions", "SONY").
+    var cameraMake: String?
     var shot: CullShotInfo?
     /// Keys ImageIO exposes in the Olympus / OM System maker-note dictionary (for the log only; Apple
     /// documents no individual keys there, so none is used for decisions).
@@ -79,6 +81,10 @@ enum CullMetadataReader {
         if let model = tiff[kCGImagePropertyTIFFModel] as? String {
             let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
             result.cameraModel = trimmed.isEmpty ? nil : trimmed
+        }
+        if let make = tiff[kCGImagePropertyTIFFMake] as? String {
+            let trimmed = make.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
+            result.cameraMake = trimmed.isEmpty ? nil : trimmed
         }
         let candidates: [(String?, String?, String?)] = [
             (exif[kCGImagePropertyExifDateTimeOriginal] as? String,

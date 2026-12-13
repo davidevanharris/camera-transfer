@@ -8,6 +8,8 @@ struct CullPhotosAssetInfo: Hashable, Sendable {
     let creationDate: Date?
     /// The asset already holds a RAW next to its JPEG (one RAW+JPEG asset).
     let hasAlternateRAW: Bool
+    /// Original file name of the asset's RAW resource, when it holds one (for the format badge).
+    var alternateFilename: String? = nil
 
     var isRAWOnly: Bool { !hasAlternateRAW && RawPairing.role(of: filename) == .raw }
 }

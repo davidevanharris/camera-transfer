@@ -63,14 +63,14 @@ enum BurstEditor {
             var start = burst.startTime
             for (index, id) in burst.frameIDs.enumerated() {
                 if index > 0, edits.breakBefore.contains(id), !current.isEmpty {
-                    result.append(Burst(frameIDs: current, startTime: start, cameraKey: burst.cameraKey))
+                    result.append(Burst(frameIDs: current, startTime: start, cameraKey: burst.cameraKey, kind: burst.kind))
                     current = []
                     start = nil
                 }
                 current.append(id)
             }
             if !current.isEmpty {
-                result.append(Burst(frameIDs: current, startTime: start ?? burst.startTime, cameraKey: burst.cameraKey))
+                result.append(Burst(frameIDs: current, startTime: start ?? burst.startTime, cameraKey: burst.cameraKey, kind: burst.kind))
             }
         }
         return result
