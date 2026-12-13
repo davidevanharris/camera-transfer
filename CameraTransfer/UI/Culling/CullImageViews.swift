@@ -1,0 +1,132 @@
+import SwiftUI
+import UIKit
+
+/// In-memory thumbnails and the few large review images, loaded from the session's source.
+@MainActor
+final class CullImageCache {
+    /// Long edge of review images. "100%" in the review means one pixel of this image per screen point;
+    /// larger originals (e.g. the A7CR's 9504 px) are shown at this size to keep memory bounded.
+    static let displaySize = 5000
+    static let thumbnailSize = 320
+
+    private let thumbnails = NSCache<NSString, UIImage>()
+    private let large = NSCache<NSString, CullDisplayImage>()
+
+    init() {
+        thumbnails.countLimit = 800
+        large.countLimit = 3
+    }
+
+    func cachedThumbnail(_ id: CullContentID) -> UIImage? {
+        thumbnails.object(forKey: id.rawValue as NSString)
+    }
+
+    func thumbnail(for item: CullItem, source: CullSource) async -> UIImage? {
+        if let cached = cachedThumbnail(item.id) { return cached }
+        guard let loaded = try? await source.image(for: item, maxPixelSize: CullImageCache.thumbnailSize, purpose: .thumbnail) else {
+            return nil
+        }
+        let image = UIImage(cgImage: loaded.image)
+        thumbnails.setObject(image, forKey: item.id.rawValue as NSString)
+        return image
+    }
+
+    func cachedDisplay(_ id: CullContentID) -> CullDisplayImage? {
+        large.object(forKey: id.rawValue as NSString)
+    }
+
+    func display(for item: CullItem, source: CullSource) async -> CullDisplayImage? {
+        if let cached = cachedDisplay(item.id) { return cached }
+        do {
+            let loaded = try await source.image(for: item, maxPixelSize: CullImageCache.displaySize, purpose: .display)
+            let result = CullDisplayImage(image: UIImage(cgImage: loaded.image), lowConfidence: loaded.lowConfidence, note: loaded.note)
+            large.setObject(result, forKey: item.id.rawValue as NSString)
+            return result
+        } catch {
+            return nil
+        }
+    }
+
+    func removeAll() {
+        thumbnails.removeAllObjects()
+        large.removeAllObjects()
+    }
+}
+
+final class CullDisplayImage {
+    let image: UIImage
+    let lowConfidence: Bool
+    let note: String?
+
+    init(image: UIImage, lowConfidence: Bool, note: String?) {
+        self.image = image
+        self.lowConfidence = lowConfidence
+        self.note = note
+    }
+}
+
+/// A thumbnail cell loaded lazily from the session.
+struct CullThumbnail: View {
+    let model: CullSessionModel
+    let id: CullContentID
+    var size: CGFloat = 64
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(Color.secondary.opacity(0.15))
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ProgressView().controlSize(.small)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipped()
+        .task(id: id) {
+            if let cached = model.images.cachedThumbnail(id) {
+                image = cached
+                return
+            }
+            image = nil
+            guard let item = model.item(id), let source = model.source else { return }
+            image = await model.images.thumbnail(for: item, source: source)
+        }
+    }
+}
+
+/// Decision / suggestion colours and symbols.
+enum CullStyle {
+    static func color(_ decision: CullDecision) -> Color {
+        switch decision {
+        case .keep: return .green
+        case .reject: return .red
+        case .undecided: return .clear
+        }
+    }
+
+    static func symbol(_ suggestion: CullSuggestion) -> String {
+        switch suggestion {
+        case .best: return "star.fill"
+        case .keep: return "checkmark.circle"
+        case .nearDuplicate: return "square.on.square"
+        case .soft: return "drop"
+        case .unusable: return "xmark.octagon"
+        case .pending: return "hourglass"
+        case .failed: return "exclamationmark.triangle"
+        }
+    }
+
+    static func tint(_ suggestion: CullSuggestion) -> Color {
+        switch suggestion {
+        case .best: return .yellow
+        case .keep: return .green
+        case .nearDuplicate: return .orange
+        case .soft, .unusable: return .red
+        case .pending, .failed: return .gray
+        }
+    }
+}

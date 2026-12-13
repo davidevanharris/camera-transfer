@@ -85,12 +85,14 @@ struct SettingsView: View {
             } header: {
                 Text("Photos")
             } footer: {
-                Text("Adding uses \"Add Photos Only\" permission unless you chose Full library access below or turned on RAW pairing.")
+                Text("Adding uses \"Add Photos Only\" permission unless you chose Full library access below, turned on RAW pairing, or cull photos already in Photos.")
             }
 
             PhotoAccessSettingsSection(importer: importer)
 
             RawPairingSettingsSection()
+
+            CullSettingsSection()
 
             Section {
                 ForEach(CameraModel.wifiCameras) { camera in

@@ -1,0 +1,343 @@
+import Foundation
+import CoreGraphics
+
+// Burst culling: shared value types and the input protocol (`CullSource`). Everything here is pure
+// Foundation so the engine can be unit-tested without files, Vision or PhotoKit.
+
+/// Identity of a photo for culling, used for decisions and (for files) the analysis cache.
+/// Files: filename + capture date + byte size, so the same shot is recognised on the card, in the app's
+/// Library or after a copy. Photos: the asset's local identifier.
+struct CullContentID: Hashable, Codable, Sendable, Comparable, CustomStringConvertible {
+    let rawValue: String
+
+    init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    /// `captureDate` as read by `CullMetadataReader` (millisecond precision is kept).
+    static func file(filename: String, captureDate: Date?, size: Int64) -> CullContentID {
+        let name = (filename as NSString).lastPathComponent.uppercased()
+        let time = captureDate.map { String(Int64(($0.timeIntervalSince1970 * 1000).rounded())) } ?? "-"
+        return CullContentID(rawValue: "F|\(name)|\(time)|\(size)")
+    }
+
+    static func photosAsset(_ localIdentifier: String) -> CullContentID {
+        CullContentID(rawValue: "P|\(localIdentifier)")
+    }
+
+    var isPhotosAsset: Bool { rawValue.hasPrefix("P|") }
+
+    var description: String { rawValue }
+
+    static func < (lhs: CullContentID, rhs: CullContentID) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+}
+
+/// Role of a file inside a shot.
+enum CullFileRole: String, Codable, Sendable {
+    case jpeg   // JPEG / HEIF: the camera's rendering, preferred for analysis and display
+    case raw
+}
+
+/// One file of a shot on a card, in a folder or in the app's Library.
+struct CullFileRef: Hashable, Sendable {
+    let url: URL
+    /// Path below the source root ("DCIM/100OMSYS/P1010001.JPG"); the file name for Library files.
+    let relativePath: String
+    let role: CullFileRole
+    let size: Int64
+    let modified: Date
+    let id: CullContentID
+
+    var filename: String { url.lastPathComponent }
+}
+
+/// One shot to cull. A RAW+JPEG pair (incl. OM System ORF+ORI) is one item; a Photos asset is one item.
+struct CullItem: Identifiable, Hashable, Sendable {
+    /// Decision key (the primary file's identity, or the Photos asset).
+    let id: CullContentID
+    /// Analysis cache key: the identity for files; local identifier + modification date for Photos.
+    let analysisKey: String
+    /// Display name ("P1010001" for a RAW+JPEG pair).
+    let name: String
+    /// Files, primary (analysed and shown) first. Empty for Photos assets.
+    let files: [CullFileRef]
+    /// Photos local identifier, for Photos assets.
+    let assetIdentifier: String?
+    /// Capture time (camera clock; UTC when the file records its offset).
+    let captureDate: Date?
+    /// Whether `captureDate` has sub-second precision.
+    let hasSubsecond: Bool
+    /// Frames are grouped into bursts per camera.
+    let cameraKey: String
+    /// Frame counter from the file name (last up to 4 digits), for continuity checks.
+    let frameNumber: Int?
+    let totalSize: Int64
+
+    var primaryFile: CullFileRef? { files.first }
+
+    /// Every identity a decision is stored under (each file of a pair, so a lookup by either file works).
+    var memberIDs: [CullContentID] {
+        files.isEmpty ? [id] : files.map(\.id)
+    }
+
+    var fileNames: [String] { files.map(\.filename) }
+
+    init(id: CullContentID,
+         analysisKey: String? = nil,
+         name: String,
+         files: [CullFileRef] = [],
+         assetIdentifier: String? = nil,
+         captureDate: Date?,
+         hasSubsecond: Bool = true,
+         cameraKey: String = "camera",
+         frameNumber: Int? = nil,
+         totalSize: Int64 = 0) {
+        self.id = id
+        self.analysisKey = analysisKey ?? id.rawValue
+        self.name = name
+        self.files = files
+        self.assetIdentifier = assetIdentifier
+        self.captureDate = captureDate
+        self.hasSubsecond = hasSubsecond
+        self.cameraKey = cameraKey
+        self.frameNumber = frameNumber
+        self.totalSize = totalSize
+    }
+}
+
+enum CullSourceKind: String, Codable, Sendable {
+    case folder     // a card, USB drive or folder from the Files picker
+    case library    // the app's own Documents folders
+    case photos     // Apple Photos
+}
+
+enum CullImagePurpose: Sendable {
+    /// ~2048 px working image for analysis; RAW files use their embedded preview.
+    case analysis
+    /// Large image for review (zoom to detail).
+    case display
+    /// Small filmstrip / list thumbnail.
+    case thumbnail
+}
+
+/// A decoded image plus how much it can be trusted for a focus judgement.
+struct CullLoadedImage: @unchecked Sendable {
+    let image: CGImage
+    /// A smaller rendition than asked for (RAW preview, or a Photos item whose original is not on the device).
+    var lowConfidence: Bool = false
+    var note: String?
+
+    var longEdge: Int { max(image.width, image.height) }
+}
+
+enum CullImageError: LocalizedError, Equatable {
+    case unreadable(String)
+    case notOnDevice(String)
+    case gone(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .unreadable(let name): return "\(name) could not be read."
+        case .notOnDevice(let name): return "\(name) is not on this device (iCloud) and downloading is off."
+        case .gone(let name): return "\(name) is no longer available."
+        }
+    }
+}
+
+struct CullDeleteOutcome: Equatable, Sendable {
+    var deletedItems = 0
+    var deletedFiles = 0
+    var freedBytes: Int64 = 0
+    var failures: [String] = []
+    var deletedIDs: [CullContentID] = []
+}
+
+/// Where the shots come from. Sources available now: a folder/card, the app's Library, Apple Photos.
+/// The importer can plug its own device sources in by conforming to this protocol.
+protocol CullSource: AnyObject, Sendable {
+    var kind: CullSourceKind { get }
+    var title: String { get }
+    /// Lists the shots with capture dates and RAW/JPEG siblings. `progress` reports items seen.
+    func loadItems(progress: @escaping @Sendable (Int) -> Void) async throws -> [CullItem]
+    /// Decodes an image of `item` no larger than `maxPixelSize` on its long edge.
+    func image(for item: CullItem, maxPixelSize: Int, purpose: CullImagePurpose) async throws -> CullLoadedImage
+    var canDelete: Bool { get }
+    /// Deletes these shots (all their files). Only ever called with items the user rejected and confirmed.
+    func delete(_ items: [CullItem]) async -> CullDeleteOutcome
+    /// Releases security-scoped access etc.
+    func close()
+}
+
+// MARK: - Analysis result
+
+/// Rectangle in normalised image coordinates, origin top-left, 0...1.
+struct NormRect: Codable, Hashable, Sendable {
+    var x: Double
+    var y: Double
+    var width: Double
+    var height: Double
+
+    static let centre = NormRect(x: 0.2, y: 0.2, width: 0.6, height: 0.6)
+
+    var midX: Double { x + width / 2 }
+    var midY: Double { y + height / 2 }
+    var area: Double { width * height }
+
+    /// Whether it touches the frame edge (within `margin`).
+    func touchesEdge(margin: Double = 0.006) -> Bool {
+        x <= margin || y <= margin || x + width >= 1 - margin || y + height >= 1 - margin
+    }
+
+    /// Grown by `fraction` of its size on each side and clamped to the frame.
+    func padded(by fraction: Double) -> NormRect {
+        let dx = width * fraction
+        let dy = height * fraction
+        let minX = max(0, x - dx)
+        let minY = max(0, y - dy)
+        let maxX = min(1, x + width + dx)
+        let maxY = min(1, y + height + dy)
+        return NormRect(x: minX, y: minY, width: max(0, maxX - minX), height: max(0, maxY - minY))
+    }
+}
+
+enum SubjectMethod: String, Codable, Sendable {
+    /// Vision foreground instance mask (iOS 17).
+    case foregroundMask
+    /// Vision objectness saliency rectangle.
+    case saliency
+    /// Nothing found: centre-weighted region.
+    case centre
+
+    var label: String {
+        switch self {
+        case .foregroundMask: return "subject mask"
+        case .saliency: return "salient region"
+        case .centre: return "centre (no subject found)"
+        }
+    }
+}
+
+/// What the analyser measured for one frame. Cached on disk.
+struct FrameAnalysis: Codable, Hashable, Sendable {
+    static let currentVersion = 1
+
+    var version: Int = FrameAnalysis.currentVersion
+    var subjectBox: NormRect = .centre
+    var subjectMethod: SubjectMethod = .centre
+    /// Mask area (or box area) as a fraction of the frame.
+    var subjectArea: Double = 0
+    var subjectTouchesEdge: Bool = false
+    /// Multi-scale, noise-corrected, exposure-normalised focus measure inside the subject (higher = sharper).
+    var subjectSharpness: Double = 0
+    /// Same measure over the whole frame (at a lower resolution).
+    var frameSharpness: Double = 0
+    /// Subject vs background, both at the frame resolution (nil without a subject region).
+    var subjectAtFrameScale: Double?
+    var backgroundSharpness: Double?
+    /// Gradient anisotropy in the subject, 0 (isotropic) ... 1 (all edges one way: motion blur suspect).
+    var motionAnisotropy: Double = 0
+    /// Estimated noise standard deviation (0...1 luma units).
+    var noiseSigma: Double = 0
+    var clippedHighlights: Double = 0
+    var clippedShadows: Double = 0
+    var meanLuma: Double = 0.5
+    var faceCount: Int = 0
+    /// Vision face capture quality (0...1) of the best face.
+    var faceQuality: Double?
+    /// Vision image aesthetics overall score (-1...1), iOS 18+.
+    var aesthetics: Double?
+    var isUtility: Bool?
+    /// Quantised, unit-length Vision feature print (Int8 per element).
+    var featurePrint: Data?
+    var workingLongEdge: Int = 0
+    var lowConfidence: Bool = false
+
+    /// Subject sharpness divided by background sharpness at the same scale (low = background in focus, subject soft).
+    var subjectToBackground: Double? {
+        guard let subject = subjectAtFrameScale, let background = backgroundSharpness, background > 0 else { return nil }
+        return subject / background
+    }
+}
+
+/// The user's decision for a shot.
+enum CullDecision: String, Codable, Sendable, CaseIterable {
+    case undecided
+    case keep
+    case reject
+}
+
+/// The app's suggestion for a frame within its burst.
+enum CullSuggestion: String, Codable, Sendable {
+    case best
+    case keep
+    case nearDuplicate
+    case soft
+    case unusable
+    case pending
+    case failed
+
+    var label: String {
+        switch self {
+        case .best: return "Best pick"
+        case .keep: return "Keep candidate"
+        case .nearDuplicate: return "Near-duplicate"
+        case .soft: return "Soft"
+        case .unusable: return "Unusable"
+        case .pending: return "Analysing"
+        case .failed: return "Not analysed"
+        }
+    }
+
+    /// What "Accept suggestions" turns this into.
+    var suggestedDecision: CullDecision {
+        switch self {
+        case .best, .keep: return .keep
+        case .nearDuplicate, .soft, .unusable: return .reject
+        case .pending, .failed: return .undecided
+        }
+    }
+}
+
+// MARK: - Feature print maths
+
+enum FeaturePrintMath {
+    /// Unit-normalises and quantises to Int8 (−127...127). 768 floats become 768 bytes.
+    static func quantize(_ values: [Float]) -> Data {
+        var norm: Float = 0
+        for value in values { norm += value * value }
+        norm = norm.squareRoot()
+        guard norm > 0 else { return Data(count: values.count) }
+        var bytes = [Int8](repeating: 0, count: values.count)
+        for (index, value) in values.enumerated() {
+            let scaled = (value / norm * 127).rounded()
+            bytes[index] = Int8(max(-127, min(127, scaled)))
+        }
+        return bytes.withUnsafeBufferPointer { Data(buffer: $0) }
+    }
+
+    /// Euclidean distance between the unit vectors: 0 (identical) ... 2 (opposite).
+    static func distance(_ lhs: Data, _ rhs: Data) -> Double? {
+        guard lhs.count == rhs.count, !lhs.isEmpty else { return nil }
+        var dot = 0
+        var normL = 0
+        var normR = 0
+        lhs.withUnsafeBytes { (left: UnsafeRawBufferPointer) in
+            rhs.withUnsafeBytes { (right: UnsafeRawBufferPointer) in
+                let a = left.bindMemory(to: Int8.self)
+                let b = right.bindMemory(to: Int8.self)
+                for index in 0..<a.count {
+                    let x = Int(a[index])
+                    let y = Int(b[index])
+                    dot += x * y
+                    normL += x * x
+                    normR += y * y
+                }
+            }
+        }
+        guard normL > 0, normR > 0 else { return nil }
+        let cosine = Double(dot) / (Double(normL).squareRoot() * Double(normR).squareRoot())
+        return max(0, 2 - 2 * min(1, cosine)).squareRoot()
+    }
+}

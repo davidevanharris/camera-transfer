@@ -1,0 +1,118 @@
+import Foundation
+
+/// Every threshold of burst grouping and ranking in one place. The defaults are first guesses that need
+/// tuning on real wildlife bursts; the tuning sheet maps three sliders onto them.
+struct CullConfig: Codable, Equatable, Sendable {
+    // MARK: Burst grouping
+
+    /// A frame joins the burst when the gap to the previous frame is at most
+    /// max(minBurstGap, cadenceMultiplier × median interval so far) ...
+    var minBurstGap: Double = 0.6
+    var cadenceMultiplier: Double = 3
+    /// ... or, before the burst has a cadence (second frame), at most this.
+    var firstIntervalMaxGap: Double = 1.0
+    /// Times without sub-second precision: a gap of up to this is always allowed (clock quantisation).
+    var wholeSecondSlack: Double = 1.0
+    /// Frame counters (last 4 digits of the file name) may skip at most this many numbers inside a burst
+    /// (frames deleted in camera); the counter wraps at 10000.
+    var maxCounterSkip: Int = 5
+    /// Feature-print distance (unit vectors, 0...2) between consecutive frames above which a burst is split
+    /// because the scene changed.
+    var sceneChangeDistance: Double = 0.55
+    /// Merge consecutive bursts of near-identical frames (same perched bird, several presses).
+    var mergeSimilarBursts: Bool = true
+    var mergeMaxGap: Double = 4
+    var mergeMaxDistance: Double = 0.25
+
+    // MARK: Ranking
+
+    /// Frames scoring within this of the best are keep candidates (the strictness slider).
+    var keepMargin: Double = 0.16
+    /// Suggested best picks per burst: bursts of up to `smallBurstMax` frames, up to `mediumBurstMax`, larger.
+    var keepersSmall: Int = 1
+    var keepersMedium: Int = 2
+    var keepersLarge: Int = 3
+    var smallBurstMax: Int = 5
+    var mediumBurstMax: Int = 20
+    /// A second or third pick must still score within this of the best, or it is not suggested.
+    var pickMaxDrop: Double = 0.5
+    /// Feature-print distance below which a keep candidate is a near-duplicate of a better pick.
+    var nearDuplicateDistance: Double = 0.08
+    /// Absolute floor: subject sharpness below this is unusable whatever the siblings look like.
+    var unusableSharpness: Double = 0.01
+    /// Frames this dark or bright on average are unusable.
+    var unusableDarkLuma: Double = 0.03
+    var unusableBrightLuma: Double = 0.97
+    /// Motion blur: anisotropy above the burst median by more than this is penalised.
+    var motionTolerance: Double = 0.10
+    /// Clipped highlights in the subject above this fraction are penalised.
+    var clippedTolerance: Double = 0.05
+    /// Subject sharper than background by less than this ratio = "background in focus".
+    var backgroundFocusRatio: Double = 0.8
+
+    // MARK: Analysis
+
+    var workingSize: Int = 2048
+    var frameMeasureSize: Int = 1024
+
+    /// Builds a configuration from the three user-facing controls.
+    /// - strictness 0...1 (default 0.5): higher keeps fewer frames.
+    /// - keepersPerBurst: 0 = automatic (1 / 2 / 3 by burst size), otherwise a fixed count.
+    /// - gapSensitivity 0...1 (default 0.5): higher splits bursts more readily.
+    static func make(strictness: Double, keepersPerBurst: Int, gapSensitivity: Double) -> CullConfig {
+        var config = CullConfig()
+        let strict = min(1, max(0, strictness))
+        config.keepMargin = 0.30 * (1 - strict) + 0.02
+        if keepersPerBurst > 0 {
+            config.keepersSmall = keepersPerBurst
+            config.keepersMedium = keepersPerBurst
+            config.keepersLarge = keepersPerBurst
+        }
+        let sensitivity = min(1, max(0, gapSensitivity))
+        let scale = pow(2, (0.5 - sensitivity) * 2)  // 0.5 ... 2
+        config.minBurstGap *= scale
+        config.cadenceMultiplier *= scale
+        config.firstIntervalMaxGap *= scale
+        return config
+    }
+}
+
+extension SettingsKey {
+    static let cullStrictness = "cullStrictness"
+    static let cullKeepersPerBurst = "cullKeepersPerBurst"
+    static let cullGapSensitivity = "cullGapSensitivity"
+    static let cullFolderBookmark = "cullFolderBookmark"
+    /// Show "Delete rejects from card" (off by default).
+    static let cullAllowCardDelete = "cullAllowCardDelete"
+    /// Photos: mark keepers as Favorites when applying decisions (off by default).
+    static let cullFavoriteKeepers = "cullFavoriteKeepers"
+    /// Photos: let Photos download iCloud originals when an image is not on the device (off by default).
+    static let cullAllowICloudDownload = "cullAllowICloudDownload"
+    /// Photos, iOS 27+: write the decision as a star rating (keepers 1 star when unrated).
+    static let cullWriteRating = "cullWriteRating"
+}
+
+/// The user's culling preferences (UserDefaults, with defaults when unset).
+enum CullPreferences {
+    static func strictness(_ defaults: UserDefaults = .standard) -> Double {
+        defaults.object(forKey: SettingsKey.cullStrictness) as? Double ?? 0.5
+    }
+
+    static func keepersPerBurst(_ defaults: UserDefaults = .standard) -> Int {
+        defaults.integer(forKey: SettingsKey.cullKeepersPerBurst)
+    }
+
+    static func gapSensitivity(_ defaults: UserDefaults = .standard) -> Double {
+        defaults.object(forKey: SettingsKey.cullGapSensitivity) as? Double ?? 0.5
+    }
+
+    static func config(_ defaults: UserDefaults = .standard) -> CullConfig {
+        CullConfig.make(strictness: strictness(defaults),
+                        keepersPerBurst: keepersPerBurst(defaults),
+                        gapSensitivity: gapSensitivity(defaults))
+    }
+
+    static func allowICloudDownload(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: SettingsKey.cullAllowICloudDownload)
+    }
+}

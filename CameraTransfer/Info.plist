@@ -20,7 +20,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>The camera is used only to scan the QR code that your camera shows on its connection or pairing screen, and this permission also lets the app read photos from a camera or memory card connected by USB. Nothing is recorded or sent anywhere.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Used only if you turn on RAW pairing or choose Full library access: to pair RAWs with JPEGs this app added, put imports in an album and recognise photos already in your library. Everything stays on this device; the app never uses the internet.</string>
+	<string>Used only if you turn on RAW pairing, choose Full library access, or cull photos already in your library: to pair RAWs with JPEGs this app added, put imports in an album, recognise photos already in your library and pick the best frames of bursts. Everything stays on this device; the app never uses the internet.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>

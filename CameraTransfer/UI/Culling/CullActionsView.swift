@@ -1,0 +1,320 @@
+import SwiftUI
+import UIKit
+
+/// Acting on decisions: every action is explicit, confirmed, and ends with a summary.
+struct CullActionsView: View {
+    let model: CullSessionModel
+
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(SettingsKey.cullAllowCardDelete) private var allowCardDelete = false
+    @AppStorage(SettingsKey.cullFavoriteKeepers) private var favoriteKeepers = false
+    @AppStorage(SettingsKey.cullWriteRating) private var writeRating = false
+    @State private var busy = false
+    @State private var progress: (Int, Int)?
+    @State private var summary: String?
+    @State private var cancelRequested = false
+    @State private var confirmation: Confirmation?
+    @State private var exportURL: URL?
+
+    enum Confirmation: String, Identifiable {
+        case addToPhotos, copyToLibrary, deleteFiles, deletePhotos, applyPhotos
+        var id: String { rawValue }
+    }
+
+    private var keepers: [CullItem] { CullActionPlanner.keepers(model.items, decisions: model.decisions) }
+    private var rejects: [CullItem] { CullActionPlanner.rejects(model.items, decisions: model.decisions) }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    let totals = model.totals
+                    Text("\(totals.keep) keepers, \(totals.reject) rejects, \(totals.undecided) undecided")
+                    Text("Only shots you marked are touched. Undecided shots are never imported or deleted.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                switch model.sourceKind {
+                case .folder?, .library?:
+                    fileActions
+                case .photos?:
+                    photosActions
+                case nil:
+                    EmptyView()
+                }
+                Section("Export") {
+                    if let exportURL {
+                        ShareLink(item: exportURL) {
+                            Label("Share CSV of decisions", systemImage: "tablecells")
+                        }
+                    }
+                    ShareLink(item: CullActionPlanner.textList(items: model.items, decisions: model.decisions)) {
+                        Label("Share keeper and reject list (text)", systemImage: "list.bullet")
+                    }
+                }
+                if busy || summary != nil {
+                    Section("Result") {
+                        if busy {
+                            if let progress {
+                                ProgressView(value: Double(progress.0), total: Double(max(1, progress.1)))
+                                Text("\(progress.0) of \(progress.1)").font(.footnote)
+                            } else {
+                                ProgressView()
+                            }
+                            Button("Stop after the current shot") { cancelRequested = true }
+                        }
+                        if let summary {
+                            Text(summary).font(.footnote)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Act on decisions")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.disabled(busy)
+                }
+            }
+            .interactiveDismissDisabled(busy)
+            .alert(item: $confirmation) { kind in
+                alert(for: kind)
+            }
+            .task { exportURL = writeCSV() }
+        }
+    }
+
+    // MARK: Files (card / folder / Library)
+
+    @ViewBuilder
+    private var fileActions: some View {
+        Section {
+            Button {
+                confirmation = .addToPhotos
+            } label: {
+                Label("Add \(keepers.count) keepers to Photos", systemImage: "photo.badge.plus")
+            }
+            .disabled(keepers.isEmpty || busy)
+            if model.sourceKind == .folder {
+                Button {
+                    confirmation = .copyToLibrary
+                } label: {
+                    Label("Copy \(keepers.count) keepers to the app's Library", systemImage: "folder.badge.plus")
+                }
+                .disabled(keepers.isEmpty || busy)
+            }
+        } header: {
+            Text("Keepers")
+        } footer: {
+            Text("Photos gets add-only access; a RAW and its JPEG become one RAW+JPEG item (for OM System ORF+ORI, the ORF). Copies to the Library keep every file.")
+        }
+        if model.sourceKind == .library || allowCardDelete {
+            Section {
+                Button(role: .destructive) {
+                    confirmation = .deleteFiles
+                } label: {
+                    Label(deleteFilesTitle, systemImage: "trash")
+                }
+                .disabled(rejects.isEmpty || busy)
+            } header: {
+                Text("Rejects")
+            } footer: {
+                Text(model.sourceKind == .folder
+                     ? "Deletes only the files of shots you marked reject (RAW and JPEG together). Keepers and undecided shots are never deleted. A locked or read-only card cannot be changed."
+                     : "Deletes only the files of shots you marked reject from the app's Library.")
+            }
+        } else {
+            Section {
+                Text("Deleting rejects from a card is off. Turn on \"Offer to delete rejects from cards\" in Settings > Culling if you want it.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var deleteFilesTitle: String {
+        let size = ByteCountFormatter.string(fromByteCount: CullActionPlanner.totalSize(rejects), countStyle: .file)
+        let place = model.sourceKind == .folder ? "from the card" : "from the Library"
+        return "Delete \(rejects.count) rejects \(place) (\(CullActionPlanner.fileCount(rejects)) files, \(size))"
+    }
+
+    // MARK: Apple Photos
+
+    @ViewBuilder
+    private var photosActions: some View {
+        let full = CullPhotosAccess.level == .full
+        Section {
+            Button {
+                confirmation = .applyPhotos
+            } label: {
+                Label("Apply without deleting", systemImage: "rectangle.stack.badge.plus")
+            }
+            .disabled(busy || (!full && !favoriteKeepers && !writeRatingAvailable) || (keepers.isEmpty && rejects.isEmpty))
+            Toggle("Also mark keepers as Favorites", isOn: $favoriteKeepers)
+            if #available(iOS 27, *) {
+                Toggle("Also give unrated keepers 1 star", isOn: $writeRating)
+            }
+        } header: {
+            Text("Non-destructive (recommended)")
+        } footer: {
+            Text(full
+                 ? "Adds rejects to the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\" and keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\" (created if needed). Nothing is deleted; review the Rejects album in Photos and delete from there when you are sure."
+                 : "With Limited access the app cannot create albums; it can mark keepers as Favorites (and on iOS 27, rate them).")
+        }
+        Section {
+            Button(role: .destructive) {
+                confirmation = .deletePhotos
+            } label: {
+                Label("Delete \(rejects.count) rejects from Photos...", systemImage: "trash")
+            }
+            .disabled(rejects.isEmpty || busy)
+        } header: {
+            Text("Delete")
+        } footer: {
+            Text("One request for all rejects. iOS asks you to confirm, and deleted photos stay in Recently Deleted for about 30 days. A RAW+JPEG item is deleted as a whole.")
+        }
+    }
+
+    private var writeRatingAvailable: Bool {
+        if #available(iOS 27, *) { return writeRating }
+        return false
+    }
+
+    // MARK: Confirmation
+
+    private func alert(for kind: Confirmation) -> Alert {
+        switch kind {
+        case .addToPhotos:
+            return Alert(title: Text("Add \(keepers.count) keepers to Photos?"),
+                         message: Text("Uses add-only access. Files on the card are not changed."),
+                         primaryButton: .default(Text("Add")) { run(kind) },
+                         secondaryButton: .cancel())
+        case .copyToLibrary:
+            let size = ByteCountFormatter.string(fromByteCount: CullActionPlanner.totalSize(keepers), countStyle: .file)
+            return Alert(title: Text("Copy \(keepers.count) keepers (\(size)) to the app's Library?"),
+                         message: Text("They are copied to Files > On My iPhone > Camera Transfer > <camera> > Culled."),
+                         primaryButton: .default(Text("Copy")) { run(kind) },
+                         secondaryButton: .cancel())
+        case .deleteFiles:
+            return Alert(title: Text(deleteFilesTitle + "?"),
+                         message: Text("This cannot be undone. Only files of shots marked reject are deleted."),
+                         primaryButton: .destructive(Text("Delete")) { run(kind) },
+                         secondaryButton: .cancel())
+        case .deletePhotos:
+            return Alert(title: Text("Delete \(rejects.count) rejects from Photos?"),
+                         message: Text("iOS will ask you to confirm once more. They go to Recently Deleted."),
+                         primaryButton: .destructive(Text("Continue")) { run(kind) },
+                         secondaryButton: .cancel())
+        case .applyPhotos:
+            return Alert(title: Text("Apply decisions in Photos?"),
+                         message: Text(applyDescription),
+                         primaryButton: .default(Text("Apply")) { run(kind) },
+                         secondaryButton: .cancel())
+        }
+    }
+
+    private var applyDescription: String {
+        var parts: [String] = []
+        if CullPhotosAccess.level == .full {
+            parts.append("\(rejects.count) rejects to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"")
+            parts.append("\(keepers.count) keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\"")
+        }
+        if favoriteKeepers { parts.append("keepers marked as Favorites") }
+        if writeRatingAvailable { parts.append("unrated keepers get 1 star") }
+        return parts.joined(separator: "; ") + ". Nothing is deleted."
+    }
+
+    // MARK: Running
+
+    private func run(_ kind: Confirmation) {
+        guard !busy else { return }
+        busy = true
+        summary = nil
+        progress = nil
+        cancelRequested = false
+        let keepers = self.keepers
+        let rejects = self.rejects
+        Task { @MainActor in
+            defer { busy = false }
+            switch kind {
+            case .addToPhotos:
+                let result = await CullKeeperImporter.addToPhotos(keepers,
+                                                                  progress: { done, total in progress = (done, total) },
+                                                                  isCancelled: { cancelRequested })
+                report(result.summary, details: result.failures + result.skippedForSpace.map { "\($0): not enough space" })
+            case .copyToLibrary:
+                let result = await CullKeeperImporter.copyToLibrary(keepers,
+                                                                    progress: { done, total in progress = (done, total) },
+                                                                    isCancelled: { cancelRequested })
+                report(result.summary, details: result.failures + result.skippedForSpace.map { "\($0): not enough space" })
+            case .deleteFiles, .deletePhotos:
+                guard let source = model.source else { return }
+                // Re-check right before deleting: only shots still marked reject.
+                let eligible = CullActionPlanner.rejects(rejects, decisions: model.decisions)
+                let outcome = await source.delete(eligible)
+                model.removeItems(outcome.deletedIDs)
+                var line = "Deleted \(outcome.deletedItems) shots"
+                if outcome.deletedFiles > 0 {
+                    line += " (\(outcome.deletedFiles) files, \(ByteCountFormatter.string(fromByteCount: outcome.freedBytes, countStyle: .file)))"
+                }
+                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
+                report(line + ".", details: outcome.failures)
+            case .applyPhotos:
+                await applyInPhotos(keepers: keepers, rejects: rejects)
+            }
+            exportURL = writeCSV()
+        }
+    }
+
+    private func applyInPhotos(keepers: [CullItem], rejects: [CullItem]) async {
+        var done: [String] = []
+        var problems: [String] = []
+        let keeperIDs = keepers.compactMap(\.assetIdentifier)
+        let rejectIDs = rejects.compactMap(\.assetIdentifier)
+        if CullPhotosAccess.level == .full {
+            do {
+                try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.rejectsAlbumTitle, identifiers: rejectIDs)
+                if !rejectIDs.isEmpty { done.append("\(rejectIDs.count) rejects added to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"") }
+                try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.keepersAlbumTitle, identifiers: keeperIDs)
+                if !keeperIDs.isEmpty { done.append("\(keeperIDs.count) keepers added to \"\(CullPhotosLibrary.keepersAlbumTitle)\"") }
+            } catch {
+                problems.append("Albums: \(error.localizedDescription)")
+            }
+        }
+        if favoriteKeepers {
+            do {
+                try await CullPhotosActions.markFavorite(keeperIDs)
+                done.append("\(keeperIDs.count) keepers marked as Favorites")
+            } catch {
+                problems.append("Favorites: \(error.localizedDescription)")
+            }
+        }
+        if #available(iOS 27, *), writeRating {
+            do {
+                try await CullPhotosActions.rateKeepers(keeperIDs)
+                done.append("unrated keepers rated 1 star")
+            } catch {
+                problems.append("Ratings: \(error.localizedDescription)")
+            }
+        }
+        report((done.isEmpty ? "Nothing changed" : done.joined(separator: "; ")) + ".", details: problems)
+    }
+
+    private func report(_ line: String, details: [String]) {
+        summary = ([line] + details.prefix(20)).joined(separator: "\n")
+        model.appendLog("Action: \(line)")
+        for detail in details { model.appendLog("  \(detail)") }
+    }
+
+    private func writeCSV() -> URL? {
+        let csv = CullActionPlanner.csv(items: model.items, decisions: model.decisions, suggestions: model.suggestions)
+        let name = "Cull decisions \(LibraryStore.sanitize(model.sourceTitle, fallback: "source")).csv"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        do {
+            try csv.write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+}
