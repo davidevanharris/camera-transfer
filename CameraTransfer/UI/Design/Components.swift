@@ -18,7 +18,11 @@ extension View {
     @ViewBuilder
     func dsFloatingBar(cornerRadius: CGFloat = 26) -> some View {
         if #available(iOS 26.0, *) {
-            self.glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            // A light backdrop under the glass keeps text legible over bright, colourful photos.
+            self
+                .background(Color(uiColor: .systemBackground).opacity(0.55),
+                            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         } else {
             self
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -176,7 +180,8 @@ struct DSButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font((compact ? Font.subheadline : Font.body).weight(.semibold))
-            .lineLimit(2)
+            .lineLimit(fullWidth ? 2 : 1)
+            .fixedSize(horizontal: !fullWidth, vertical: false)
             .multilineTextAlignment(.center)
             .foregroundStyle(foreground)
             .padding(.horizontal, compact ? Spacing.l : Spacing.xl)

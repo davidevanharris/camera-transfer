@@ -179,10 +179,18 @@ struct BatteryReadout: View {
                         .font(.title3.weight(.semibold))
                 }
                 .foregroundStyle(.tertiary)
-                Text(status.placeholderText)
+                Text(shortPlaceholder(status))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private func shortPlaceholder(_ status: CameraBatteryStatus) -> String {
+        switch status.availability {
+        case .readable: return "Not read yet"
+        case .unavailable: return "No battery info"
+        case .pending: return "Not sent yet"
         }
     }
 

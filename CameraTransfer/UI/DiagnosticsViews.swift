@@ -358,7 +358,8 @@ struct DiagnosticsScreen: View {
                 Text("Change these only for testing; the cameras use fixed addresses on their own Wi-Fi.")
             }
             Section("This device") {
-                Text(DiagnosticsInfo.header).font(.caption.monospaced()).textSelection(.enabled)
+                Text(DiagnosticsInfo.header.components(separatedBy: "\n").prefix(2).joined(separator: "\n"))
+                    .font(.caption.monospaced()).textSelection(.enabled)
             }
         }
         .navigationTitle("Diagnostics")

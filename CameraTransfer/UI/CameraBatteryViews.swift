@@ -46,27 +46,40 @@ struct CameraStatusHeader: View {
     let app: AppModel
     let camera: CameraModel
     @State private var showDetails = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var store: CameraBatteryStore { CameraBatteryStore.shared }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             let status = store.status(for: camera, now: context.date)
             let connection = CameraConnectionText.text(app: app, camera: camera, battery: status, now: context.date)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.m) {
-                    connectionLabel(connection)
-                    Spacer(minLength: Spacing.s)
-                    batteryButton(now: context.date, status: status)
-                }
+            // One row; stacked only at accessibility text sizes. The pill gives way first.
+            if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     connectionLabel(connection)
                     batteryButton(now: context.date, status: status)
                 }
+                .modifier(HeaderStrip())
+            } else {
+                HStack(spacing: Spacing.m) {
+                    connectionLabel(connection)
+                        .layoutPriority(0)
+                    Spacer(minLength: Spacing.s)
+                    batteryButton(now: context.date, status: status)
+                        .layoutPriority(1)
+                }
+                .modifier(HeaderStrip())
             }
-            .padding(.horizontal, Spacing.screen)
-            .padding(.vertical, Spacing.s)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.bar)
+        }
+    }
+
+    private struct HeaderStrip: ViewModifier {
+        func body(content: Content) -> some View {
+            content
+                .padding(.horizontal, Spacing.screen)
+                .padding(.vertical, Spacing.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.bar)
         }
     }
 
@@ -196,7 +209,7 @@ enum CameraConnectionText {
     static func text(app: AppModel, camera: CameraModel, battery: CameraBatteryStatus, now: Date) -> (text: String, isConnected: Bool) {
         if let model = app.browsers[camera] {
             switch model.connection {
-            case .connected: return ("Connected over Wi-Fi", true)
+            case .connected: return ("Connected", true)
             case .connecting: return ("Connecting…", false)
             case .needsManualJoin: return ("Join the camera's Wi-Fi", false)
             case .failed, .idle: break

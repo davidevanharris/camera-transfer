@@ -131,8 +131,7 @@ struct CameraBrowserView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             switch model.connection {
             case .idle, .needsManualJoin:
-                CardHeader(title: "Not connected", symbol: "wifi.slash", tint: .secondary)
-                Footnote(connectHint + " Tap Connect below.")
+                Footnote(connectHint)
                 directConnectButton
                 if model.camera != .ricoh && model.camera != .djiAction6 {
                     Button {
@@ -327,6 +326,11 @@ struct CameraBrowserView: View {
 
     // MARK: Bottom bar
 
+    private var needsManualJoin: Bool {
+        if case .needsManualJoin = model.connection { return true }
+        return false
+    }
+
     private var isFailed: Bool {
         if case .failed = model.connection { return true }
         return false
@@ -336,12 +340,12 @@ struct CameraBrowserView: View {
     private var bottomBar: some View {
         if model.isDownloading {
             DownloadProgressPanel(model: model)
-        } else if !model.isConnected && model.connection != .connecting && !model.autoTransfer.isRunning {
+        } else if !model.isConnected && model.connection != .connecting && !model.autoTransfer.isRunning && !needsManualJoin {
             // The main action sits in the thumb zone.
             Button {
                 model.connect()
             } label: {
-                Label(isFailed ? "Try again" : "Connect", systemImage: isFailed ? "arrow.clockwise" : "bolt.horizontal.fill")
+                Label(isFailed ? "Try again" : "Connect", systemImage: isFailed ? "arrow.clockwise" : "wifi")
             }
             .buttonStyle(.dsPrimary)
             .disabled(model.isBusy)
@@ -373,7 +377,7 @@ struct CameraBrowserView: View {
                     Button {
                         model.downloadAllNew()
                     } label: {
-                        Label("Download new", systemImage: "arrow.down.circle.fill")
+                        Label("Download", systemImage: "arrow.down.circle.fill")
                     }
                     .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
                     .disabled(model.newPhotos.isEmpty || model.autoTransfer.isRunning)
