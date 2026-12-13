@@ -165,7 +165,7 @@ struct ImportTabView: View {
         ScrollView {
             EmptyStateView(symbol: "sdcard",
                            title: "Connect a card or camera",
-                           message: "Plug a USB-C card reader into this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"), or connect the camera with a cable and switch it on. It shows up here by itself.") {
+                           message: "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. It shows up here by itself.") {
                 Button {
                     showFolderPicker = true
                 } label: {
@@ -205,7 +205,7 @@ struct ImportTabView: View {
                 // One grid instance in both layouts, so its scroll position, selection and zoom
                 // survive a change of width (rotation, multitasking, a foldable opening).
                 GeometryReader { geometry in
-                    let wide = sizeClass == .regular && geometry.size.width >= 700
+                    let wide = geometry.size.width >= 700
                     HStack(spacing: 0) {
                         ImportGridView(model: model) { id in
                             if wide { model.focusedID = id } else { previewID = id }
