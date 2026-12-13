@@ -49,6 +49,11 @@ class SonyTests(unittest.TestCase):
         self.assertEqual(result["version"], "2.01")
         self.assertEqual(result["releaseDate"], "2025-11-11")
 
+    def test_refuses_when_heading_and_list_disagree(self):
+        page = fixture("sony_ilce7cr.html").replace("<strong>Ver. 2.01</strong>", "<strong>Ver. 2.02</strong>")
+        with self.assertRaises(fp.ParseError):
+            fp.parse_sony_dimaging(page, self.URL)
+
     def test_refuses_another_models_page(self):
         with self.assertRaises(fp.ParseError):
             fp.parse_sony_dimaging(fixture("sony_ilce7cr.html"), self.URL.replace("ILCE-7CR", "ILCE-7M4"))

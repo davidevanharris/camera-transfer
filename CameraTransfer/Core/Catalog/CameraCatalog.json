@@ -1430,13 +1430,13 @@
       ],
       "sources": [
         {
-          "what": "EXIF Make/Model strings and model existence (community: rawspeed cameras.xml)",
-          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "what": "model list (official firmware update page: interchangeable-lens cameras and the TG series)",
+          "url": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
           "checked": "2026-12-13"
         },
         {
-          "what": "current bodies and their official firmware pages (third-party list linking OM Digital Solutions pages)",
-          "url": "https://havecamerawilltravel.com/om-firmware-versions/",
+          "what": "EXIF Make/Model strings (community: rawspeed cameras.xml)",
+          "url": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
           "checked": "2026-12-13"
         }
       ],
@@ -1546,8 +1546,8 @@
           "exifModels": [
             "OM-5MarkII"
           ],
-          "verification": "community",
-          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "verification": "official",
+          "source": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
           "cardTypes": [
             "SD"
           ],
@@ -1561,8 +1561,8 @@
           "exifModels": [
             "OM-1MarkII"
           ],
-          "verification": "community",
-          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "verification": "official",
+          "source": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
           "cardTypes": [
             "SD"
           ],
@@ -1576,8 +1576,8 @@
           "exifModels": [
             "OM-1"
           ],
-          "verification": "community",
-          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "verification": "official",
+          "source": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
           "cardTypes": [
             "SD"
           ],
@@ -1591,8 +1591,8 @@
           "exifModels": [
             "TG-7"
           ],
-          "verification": "community",
-          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "verification": "official",
+          "source": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
           "cardTypes": [
             "SD"
           ],
@@ -1606,8 +1606,8 @@
           "exifModels": [
             "E-M1MarkIII"
           ],
-          "verification": "community",
-          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "verification": "official",
+          "source": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
           "cardTypes": [
             "SD"
           ],
@@ -1621,8 +1621,8 @@
           "exifModels": [
             "E-M5MarkIII"
           ],
-          "verification": "community",
-          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "verification": "official",
+          "source": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
           "cardTypes": [
             "SD"
           ],
@@ -1636,8 +1636,8 @@
           "exifModels": [
             "E-M10MarkIV"
           ],
-          "verification": "community",
-          "source": "https://github.com/darktable-org/rawspeed/blob/0247e2382cabbb3bb3f74b482e208e027a6c41b8/data/cameras.xml",
+          "verification": "official",
+          "source": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
           "cardTypes": [
             "SD"
           ],

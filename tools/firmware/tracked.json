@@ -27,7 +27,8 @@
       "name": "OM-3",
       "catalogModelId": "omsystem-om-3",
       "parser": "manual",
-      "pageURL": "https://explore.omsystem.com/c/en/firmware"
+      "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
+      "manualNote": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
     },
     {
       "id": "omsystem-om-5",
@@ -36,7 +37,8 @@
       "name": "OM-5",
       "catalogModelId": "omsystem-om-5",
       "parser": "manual",
-      "pageURL": "https://explore.omsystem.com/c/en/firmware"
+      "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
+      "manualNote": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
     },
     {
       "id": "dji-osmo-action-6",
@@ -48,17 +50,42 @@
       "pageURL": "https://www.dji.com/downloads/products/osmo-action-6"
     },
     {
-      "id": "mzuiko-ed-12-50-ez",
+      "id": "mzuiko-ed-12-40-pro",
       "kind": "lens",
       "brand": "OM System",
-      "name": "M.Zuiko Digital ED 12-50mm F3.5-6.3 EZ",
-      "exifLensModels": ["OLYMPUS M.12-50mm F3.5-6.3"],
+      "name": "M.Zuiko Digital ED 12-40mm F2.8 PRO",
+      "exifLensModels": [
+        "OLYMPUS M.12-40mm F2.8"
+      ],
+      "exifLensModelsVerified": false,
       "parser": "manual",
-      "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/firm/lenses/ed12_50.html"
+      "pageURL": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
+      "manualNote": "OM System publishes interchangeable-lens camera and lens firmware through OM Workspace; this official page lists no version numbers for them. Check the version in OM Workspace or on the camera."
+    },
+    {
+      "id": "sony-sel2070g",
+      "kind": "lens",
+      "brand": "Sony",
+      "name": "FE 20-70mm F4 G (SEL2070G)",
+      "exifLensModels": [
+        "FE 20-70mm F4 G"
+      ],
+      "exifLensModelsVerified": false,
+      "parser": "sony-dimaging",
+      "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2070G"
+    },
+    {
+      "id": "sony-sel2470gm2",
+      "kind": "lens",
+      "brand": "Sony",
+      "name": "FE 24-70mm F2.8 GM II (SEL2470GM2)",
+      "exifLensModels": [
+        "FE 24-70mm F2.8 GM II"
+      ],
+      "exifLensModelsVerified": false,
+      "parser": "sony-dimaging",
+      "pageURL": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL2470GM2"
     }
   ],
-  "probe": [
-    "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/",
-    "https://support.d-imaging.sony.co.jp/www/cscs/update/"
-  ]
+  "probe": []
 }
