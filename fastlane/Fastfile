@@ -82,6 +82,35 @@ platform :ios do
     end
   end
 
+  desc "Print TestFlight tester feedback (screenshots and crashes) submitted from the TestFlight app"
+  lane :feedback do
+    asc_key
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+      key_id: ENV.fetch("ASC_KEY_ID").strip,
+      issuer_id: ENV.fetch("ASC_ISSUER_ID").strip,
+      key: ENV.fetch("ASC_KEY_P8")
+    )
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("No app record") unless app
+    client = Spaceship::ConnectAPI.test_flight_request_client
+    %w[betaFeedbackScreenshotSubmissions betaFeedbackCrashSubmissions].each do |kind|
+      begin
+        resp = client.get("v1/apps/#{app.id}/#{kind}", { limit: 50, sort: "-createdDate" })
+        items = resp.body["data"] || []
+        UI.message("FEEDBACK #{kind}: #{items.count}")
+        items.each do |item|
+          a = (item["attributes"] || {}).dup
+          shots = (a.delete("screenshots") || []).map { |x| x["url"] }.compact
+          a.delete("email")
+          UI.message("FEEDBACK #{kind} #{item['id']} #{a.to_json[0, 1500]}")
+          shots.each { |u| UI.message("FEEDBACK   screenshot #{u}") }
+        end
+      rescue => e
+        UI.message("FEEDBACK #{kind} lookup failed: #{e.class} #{e.message.to_s[0, 300]}")
+      end
+    end
+  end
+
   desc "Sign, build and upload to TestFlight"
   lane :beta do
     setup_ci
