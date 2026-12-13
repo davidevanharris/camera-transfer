@@ -61,9 +61,15 @@ final class CullImageCache {
             large.setObject(result, forKey: item.id.rawValue as NSString)
             return result
         } catch {
+            failures[item.id] = (error as? LocalizedError)?.errorDescription ?? "\(item.name) could not be shown."
             return nil
         }
     }
+
+    /// Why a review image could not be shown (so the review shows a message, not an endless spinner).
+    private(set) var failures: [CullContentID: String] = [:]
+
+    func failure(_ id: CullContentID) -> String? { failures[id] }
 
     func removeAll() {
         thumbnails.removeAllObjects()
@@ -183,5 +189,27 @@ enum CullStyle {
         case .closed: return .red
         case .uncertain: return .gray
         }
+    }
+}
+
+/// Shown instead of an endless spinner when a review image cannot be loaded.
+struct CullImageUnavailable: View {
+    let reason: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "photo.badge.exclamationmark")
+                .font(.largeTitle)
+                .accessibilityHidden(true)
+            Text("Can't show this photo")
+                .font(.headline)
+            Text(reason)
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+        }
+        .foregroundStyle(.white)
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }

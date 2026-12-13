@@ -23,6 +23,7 @@ struct BurstReviewView: View {
     @State private var showDetails = false
     @State private var sync = ZoomSyncGroup()
     @State private var images: [CullContentID: CullDisplayImage] = [:]
+    @State private var imageFailures: [CullContentID: String] = [:]
     @State private var peaks: [CullContentID: UIImage] = [:]
     @State private var loadedBurst: CullContentID?
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
@@ -35,6 +36,7 @@ struct BurstReviewView: View {
     /// After each Keep or Reject (button, key or swipe): what happened, with Undo in thumb reach.
     @State private var toast: DecisionToast?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     struct DecisionToast: Equatable {
         let text: String
@@ -62,11 +64,12 @@ struct BurstReviewView: View {
                     let wide = geometry.size.width >= 700
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
+                            .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex))
                             .overlay(alignment: .bottom) { toastView }
                         if let stack = burst.stack {
                             stackBar(burst: burst, stack: stack)
                         }
-                        controlBar(burst: burst)
+                        controlBar(burst: burst, width: geometry.size.width)
                         if let notice = model.reviewNotice {
                             Text(notice)
                                 .font(.caption)
@@ -75,7 +78,7 @@ struct BurstReviewView: View {
                                 .padding(.horizontal)
                         }
                         filmstrip(burst: burst, thumbSize: wide ? 84 : 60)
-                        decisionBar(burst: burst, wide: wide)
+                        decisionBar(burst: burst, width: geometry.size.width)
                     }
                 }
                 .background(shortcuts(burst: burst))
@@ -197,8 +200,12 @@ struct BurstReviewView: View {
                 }
                 .accessibilityAction(named: "Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
             if image == nil {
-                ProgressView().tint(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let reason = imageFailures[id] {
+                    CullImageUnavailable(reason: reason)
+                } else {
+                    ProgressView().tint(.white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             paneBadge(id: id, burst: burst, label: label, image: image)
                 .padding(6)
@@ -337,9 +344,13 @@ struct BurstReviewView: View {
             }
         }
         .font(.caption)
+        // Over the photo: one line per fact (truncated, never broken mid-word), capped in size so the
+        // photo stays visible; the full text is in Details and in VoiceOver.
+        .lineLimit(1)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .padding(.horizontal, 6)
         .padding(.vertical, 3)
-        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 6))
+        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
         .foregroundStyle(.white)
         .allowsHitTesting(false)
     }
@@ -377,19 +388,10 @@ struct BurstReviewView: View {
         .background(Color.purple.opacity(0.08))
     }
 
-    private func controlBar(burst: CullBurstState) -> some View {
-        HStack(spacing: 14) {
-            Button {
-                toggleDetail()
-            } label: {
-                Label(model.zoom.isZoomed ? "Fit" : "100%", systemImage: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "plus.magnifyingglass")
-            }
-            Button {
-                toggleCompare(burst: burst)
-            } label: {
-                Label(compareMode ? "Single" : "Compare", systemImage: compareMode ? "rectangle" : "rectangle.split.2x2")
-            }
-            .disabled(burst.count < 2 && !compareMode)
+    /// View tools (100%, Compare, Peaking, Details): labelled when they fit, icons or one "View" menu
+    /// when the width or the text size leaves no room (never labels broken mid-word).
+    private func controlBar(burst: CullBurstState, width: CGFloat) -> some View {
+        VStack(spacing: 4) {
             if compareMode {
                 Menu {
                     ForEach(burst.frameIDs.filter { $0 != current }, id: \.self) { id in
@@ -405,30 +407,31 @@ struct BurstReviewView: View {
                         .disabled(!compareIDs.contains(id) && compareIDs.count >= 3)
                     }
                 } label: {
-                    Label("Frames", systemImage: "square.grid.2x2")
+                    Label("Frames to Compare", systemImage: "square.grid.2x2")
+                        .frame(minHeight: 44)
                 }
             }
-            Toggle(isOn: $showPeaking) {
-                Label("Peaking", systemImage: "scope")
-            }
-            .toggleStyle(.button)
-            Spacer()
-            Button {
-                showDetails = true
-            } label: {
-                Label("Details", systemImage: "info.circle")
-            }
-            .popover(isPresented: $showDetails) {
-                if let current {
-                    CullFrameDetailsView(model: model, id: current, rank: burst.ranks[current])
-                        .presentationCompactAdaptation(.sheet)
-                }
-            }
+            AdaptiveActionRow(actions: [
+                RowAction(id: "zoom", title: model.zoom.isZoomed ? "Fit" : "100%",
+                          symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "plus.magnifyingglass",
+                          accessibilityLabel: model.zoom.isZoomed ? "Fit" : "Zoom to 100%") { toggleDetail() },
+                RowAction(id: "compare", title: compareMode ? "Single" : "Compare",
+                          symbol: compareMode ? "rectangle" : "rectangle.split.2x2",
+                          isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) },
+                RowAction(id: "peaking", title: showPeaking ? "Peaking On" : "Peaking", symbol: "scope",
+                          accessibilityLabel: showPeaking ? "Focus peaking, on" : "Focus peaking") { showPeaking.toggle() },
+                RowAction(id: "details", title: "Details", symbol: "info.circle") { showDetails = true }
+            ], width: width - 32, menuTitle: "View", menuSymbol: "eye")
         }
-        .labelStyle(.titleAndIcon)
         .font(.subheadline)
         .padding(.horizontal)
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
+        .sheet(isPresented: $showDetails) {
+            if let current {
+                CullFrameDetailsView(model: model, id: current, rank: burst.ranks[current])
+                    .presentationDetents([.medium, .large])
+            }
+        }
     }
 
     private func filmstrip(burst: CullBurstState, thumbSize: CGFloat) -> some View {
@@ -516,73 +519,49 @@ struct BurstReviewView: View {
             .accessibilityLabel("\(model.item(id)?.name ?? ""), \(model.item(id)?.format.accessibilityLabel ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
     }
 
-    private func decisionBar(burst: CullBurstState, wide: Bool) -> some View {
+    /// Primary decisions stay large in the thumb zone at every size; the secondary burst actions adapt
+    /// (labelled, icons only, or one "Burst Actions" menu).
+    private func decisionBar(burst: CullBurstState, width: CGFloat) -> some View {
         VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                bigButton("Reject", symbol: "xmark", color: .red, shortcut: "X") {
-                    if let current { decide(.reject, id: current, burst: burst, advance: true) }
-                }
-                bigButton("Unmark", symbol: "circle.dashed", color: .gray, shortcut: "U") {
+            DecisionRow(width: width - 32,
+                        canUndo: model.canUndo,
+                        isFavorite: current.map { model.isFavorite($0) } == true,
+                        onUndo: { model.undo(); toast = nil },
+                        onReject: { if let current { decide(.reject, id: current, burst: burst, advance: true) } },
+                        onKeep: { if let current { decide(.keep, id: current, burst: burst, advance: true) } },
+                        onFavorite: {
+                            if let current {
+                                let on = !model.isFavorite(current)
+                                model.toggleFavorite(current)
+                                CullHeartFeedback.tapped(on: on)
+                            }
+                        })
+            AdaptiveActionRow(actions: [
+                RowAction(id: "unmark", title: HardwareKeyboard.title("Unmark", shortcut: "U", keyboard: HardwareKeyboard.shared.isConnected),
+                          symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
+                          accessibilityLabel: "Unmark this photo") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
-                }
-                bigButton("Keep", symbol: "checkmark", color: .green, shortcut: "P") {
-                    if let current { decide(.keep, id: current, burst: burst, advance: true) }
-                }
-                bigButton("Favorite",
-                          symbol: current.map { model.isFavorite($0) } == true ? "heart.fill" : "heart",
-                          color: .pink, shortcut: ".") {
-                    if let current {
-                        let on = !model.isFavorite(current)
-                        model.toggleFavorite(current)
-                        CullHeartFeedback.tapped(on: on)
-                    }
-                }
-                .accessibilityLabel(current.map { model.isFavorite($0) } == true ? "Remove Favorite" : "Favorite")
-            }
-            HStack(spacing: 10) {
-                // Undo in the thumb zone, not only in the top bar.
-                Button {
-                    model.undo()
-                } label: {
-                    Label("Undo", systemImage: "arrow.uturn.backward")
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .disabled(!model.canUndo)
-                .accessibilityLabel("Undo")
-                Button {
+                },
+                RowAction(id: "accept", title: burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions",
+                          symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
+                          accessibilityLabel: "Accept suggestions for this burst") {
                     model.acceptSuggestions(burst)
                     goToNextBurst()
-                } label: {
-                    Label(burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions", systemImage: "wand.and.stars")
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
-                .accessibilityHint("Applies the suggestions to the undecided frames of this burst only.")
-                Button(role: .destructive) {
+                },
+                RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
+                          isDisabled: burst.count < 2 || model.isFullyRejected(burst),
+                          accessibilityLabel: "Reject the whole burst") {
                     model.rejectWholeBurst(burst)
                     goToNextBurst()
-                } label: {
-                    Label("Reject Burst", systemImage: "xmark.square")
-                        .lineLimit(1)
-                        .frame(minHeight: 44)
-                }
-                .disabled(burst.count < 2 || model.isFullyRejected(burst))
-                .accessibilityLabel("Reject the whole burst")
-                Button {
-                    goToNextBurst()
-                } label: {
-                    Label("Next", systemImage: "forward.end")
-                }
-            }
-            .buttonStyle(.bordered)
+                },
+                RowAction(id: "next", title: "Next Burst", symbol: "forward.end") { goToNextBurst() }
+            ], width: width - 32, menuTitle: "Burst Actions", menuSymbol: "rectangle.stack", allowsIconsOnly: false)
             .font(.subheadline)
             if !burst.isReady {
-                Text("Still analysing this burst; suggestions may change.")
+                Text("Still analysing this burst. Suggestions may change.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(2)
             }
         }
         .padding(.horizontal)
@@ -994,6 +973,8 @@ struct BurstReviewView: View {
                 if Task.isCancelled { return }
                 loaded[id] = image
                 images[id] = image
+            } else if let reason = model.images.failure(id) {
+                imageFailures[id] = reason
             }
         }
         if showPeaking {

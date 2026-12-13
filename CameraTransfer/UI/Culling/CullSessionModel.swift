@@ -566,9 +566,8 @@ final class CullSessionModel {
             }
             return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack)
         }
-        if let selected = selectedBurstID, !bursts.contains(where: { $0.id == selected }) {
-            selectedBurstID = burst(selected)?.id
-        }
+        selectedBurstID = CullSelection.resolve(selectedBurstID, bursts: bursts.map { ($0.id, $0.frameIDs) },
+                                                visible: Set(visibleBursts.map(\.id)))
     }
 
     private func stackFrame(_ id: CullContentID) -> FocusStackFrame {
@@ -887,7 +886,7 @@ final class CullSessionModel {
         }
         let items = self.items
         let index = self.itemIndex
-        return CullExplainer.caption(why: rank.why, suggestion: rank.suggestion, decision: decision(id)) { other in
+        return CullExplainer.caption(why: rank.why, suggestion: rank.suggestion, decision: decision(id), selfName: item(id)?.name) { other in
             index[other].map { items[$0].name }
         }
     }

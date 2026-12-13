@@ -44,7 +44,7 @@ jobs:
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           ALL="cameras ricoh om3 dji sony manual-join auto-transfer import import-scan import-options import-empty library raw-pairing cull cull-bursts cull-review cull-best settings privacy diagnostics"
-          KEY="cameras ricoh sony import-scan import-options library cull cull-bursts cull-review cull-best settings"
+          KEY="cameras ricoh sony import-scan import-options library cull cull-bursts cull-review cull-inspect cull-best settings"
           WIDE="cameras ricoh import-scan library cull-bursts cull-review cull-best"
           w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           echo "::group::Device types and runtimes"; xcrun simctl list devicetypes; xcrun simctl list runtimes; echo "::endgroup::"
@@ -75,7 +75,7 @@ jobs:
                 echo "launch $DEV $S failed, retrying"; sleep 5
                 w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" $EXTRA > /dev/null || { echo "launch $DEV $S failed"; continue; }
               fi
-              case "$S" in cull-*) sleep 40 ;; *) sleep 7 ;; esac
+              case "$S" in cull-*) sleep 25 ;; *) sleep 7 ;; esac
               w 60 xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 || echo "screenshot $DEV $S failed"
               [ -f "$F" ] && sips --resampleWidth $WIDTH "$F" > /dev/null
               echo "$(date +%T) $DEV $MODE $S"
@@ -145,3 +145,93 @@ jobs:
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
             commit --quiet -m "Screenshots of $SHORT"
           for i in 1 2 3; do git push --quiet origin screenshots && break; git pull --rebase --quiet origin screenshots || true; done
+
+  # Text sizes: the Cull review, one-handed review, burst list, Import grid and Import home at the
+  # Dynamic Type sizes that must render cleanly, on the small, standard and largest iPhone, plus Bold
+  # Text at the owner's size (xLarge). Runs beside the main capture on its own runner.
+  text-sizes:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project CameraTransfer.xcodeproj -scheme CameraTransfer \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Capture text sizes
+        shell: bash {0}
+        run: |
+          APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")
+          make() {
+            for PATTERN in "$@"; do
+              TYPE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | head -1 | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
+              [ -z "$TYPE" ] && continue
+              UDID=$(xcrun simctl create "type-$TYPE" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "$UDID"; return; }
+            done
+          }
+          prepare() {
+            xcrun simctl boot "$1" 2>/dev/null
+            w 900 xcrun simctl bootstatus "$1" -b > /dev/null
+            sleep 20
+            for TRY in 1 2 3; do
+              w 400 xcrun simctl install "$1" "$APP" && xcrun simctl get_app_container "$1" "$BUNDLE" > /dev/null 2>&1 && break
+              w 120 xcrun simctl shutdown "$1"; xcrun simctl boot "$1" 2>/dev/null; w 900 xcrun simctl bootstatus "$1" -b > /dev/null; sleep 20
+            done
+            for SERVICE in photos photos-add camera; do w 30 xcrun simctl privacy "$1" grant $SERVICE "$BUNDLE" > /dev/null 2>&1; done
+            w 30 xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 > /dev/null 2>&1
+          }
+          # simctl size name | label used in file names
+          size_name() {
+            case "$1" in
+              xSmall) echo extra-small ;; Large) echo large ;; xLarge) echo extra-large ;; xxLarge) echo extra-extra-large ;;
+              xxxLarge) echo extra-extra-extra-large ;; AX1) echo accessibility-medium ;; AX3) echo accessibility-extra-large ;;
+            esac
+          }
+          SCREENS="cull-review cull-inspect cull-bursts import-scan cameras"
+          mkdir -p out
+          shoot() {  # label udid sizes [extra args] [suffix]
+            local DEV=$1 UDID=$2 SIZES=$3 EXTRA=$4 SUFFIX=$5
+            xcrun simctl get_app_container "$UDID" "$BUNDLE" > /dev/null 2>&1 || { echo "::warning::$DEV not installed"; return; }
+            for SIZE in $SIZES; do
+              w 30 xcrun simctl ui "$UDID" content_size "$(size_name $SIZE)"
+              for S in $SCREENS; do
+                F="out/$DEV-$SIZE$SUFFIX-$S.png"
+                xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
+                w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" -SampleTextSize "$SIZE" $EXTRA > /dev/null || { echo "launch $DEV $SIZE $S failed"; continue; }
+                case "$S" in cull-*) sleep 20 ;; *) sleep 7 ;; esac
+                w 60 xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 && sips --resampleWidth 500 "$F" > /dev/null
+                echo "$(date +%T) $DEV $SIZE$SUFFIX $S"
+              done
+            done
+          }
+          STD=$(make "iPhone [0-9]+ \(" "iPhone [0-9]+ Pro \("); MAX=$(make "iPhone [0-9]+ Pro Max"); SMALL=$(make "iPhone SE" "iPhone [0-9]+e \(" "iPhone [0-9]+ mini")
+          if [ -n "$STD" ]; then prepare $STD; shoot std $STD "xLarge xxLarge Large xSmall xxxLarge AX1 AX3"; shoot std $STD "xLarge" "-SampleBoldText YES" "-bold"; fi
+          if [ -n "$MAX" ]; then prepare $MAX; shoot max $MAX "xLarge xxLarge Large xSmall xxxLarge AX1 AX3"; fi
+          if [ -n "$SMALL" ]; then prepare $SMALL; shoot small $SMALL "Large xSmall xxxLarge AX1 AX3"; fi
+          ls out | wc -l
+      - name: Commit to the screenshots branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          SHORT=$(git rev-parse --short HEAD)-text
+          REMOTE="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone --quiet --depth 1 --branch screenshots "$REMOTE" shots
+          cd shots
+          ls ../out/*.png > /dev/null || exit 1
+          rm -rf "$SHORT" && mkdir -p "$SHORT" && cp ../out/*.png "$SHORT"/
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit --quiet -m "Text-size screenshots of $SHORT"
+          for i in 1 2 3 4 5; do git push --quiet origin screenshots && break; git pull --rebase --quiet origin screenshots || true; done

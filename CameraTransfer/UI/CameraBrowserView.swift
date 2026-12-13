@@ -367,6 +367,8 @@ struct CameraBrowserView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
+                .lineLimit(1)
+                .layoutPriority(-1)
             Spacer(minLength: Spacing.s)
             Menu {
                 Picker("Show", selection: $model.filter) {
@@ -525,12 +527,15 @@ struct CameraBrowserView: View {
                     Text(model.isSelecting ? "\(model.selection.count) selected" : "\(model.newPhotos.count) new")
                         .font(.subheadline.weight(.semibold))
                         .monospacedDigit()
+                        .lineLimit(1)
                     Spacer(minLength: Spacing.s)
                     if model.isSelecting {
                         Button {
                             download(.selected)
                         } label: {
                             Label(downloadTitle(model.selection.count), systemImage: "arrow.down.circle.fill")
+                                .lineLimit(1)
+                                .fixedSize()
                         }
                         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
                         .disabled(model.selection.isEmpty || model.autoTransfer.isRunning)
@@ -539,6 +544,8 @@ struct CameraBrowserView: View {
                             download(.allNew)
                         } label: {
                             Label(downloadTitle(model.newPhotos.count), systemImage: "arrow.down.circle.fill")
+                                .lineLimit(1)
+                                .fixedSize()
                         }
                         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
                         .disabled(model.newPhotos.isEmpty || model.autoTransfer.isRunning)

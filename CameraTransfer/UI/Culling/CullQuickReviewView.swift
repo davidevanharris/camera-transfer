@@ -15,6 +15,7 @@ struct CullQuickReviewView: View {
 
     @State private var current: CullContentID?
     @State private var image: CullDisplayImage?
+    @State private var imageFailure: String?
     @State private var toast: Toast?
     @State private var showList = false
     @State private var loadedBurst: CullContentID?
@@ -22,6 +23,7 @@ struct CullQuickReviewView: View {
     @State private var captionExpanded = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     struct Toast: Equatable {
         let text: String
@@ -38,10 +40,10 @@ struct CullQuickReviewView: View {
                 statusLine(compact: compact)
                 if let burst {
                     imageArea(burst: burst)
-                        .frame(minHeight: geometry.size.height * 0.45)
+                        .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex))
                     whyCaption
                     filmstrip(burst: burst, size: compact ? 44 : 56)
-                    controls(burst: burst, compact: compact)
+                    controls(burst: burst, width: geometry.size.width)
                 } else {
                     finishedView
                 }
@@ -147,7 +149,11 @@ struct CullQuickReviewView: View {
                 .accessibilityAction(named: "Previous frame") { step(-1, burst: burst) }
                 .accessibilityAction(named: "Undo") { undo() }
             if image == nil {
-                ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let imageFailure {
+                    CullImageUnavailable(reason: imageFailure)
+                } else {
+                    ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             HStack(alignment: .top, spacing: 6) {
                 let mark = model.mark(id)
@@ -261,68 +267,42 @@ struct CullQuickReviewView: View {
 
     // MARK: Thumb zone
 
-    private func controls(burst: CullBurstState, compact: Bool) -> some View {
-        let height: CGFloat = compact ? 54 : 60
-        let small: CGFloat = 50
-        return VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Button {
-                    undo()
-                } label: {
-                    Image(systemName: "arrow.uturn.backward")
-                        .font(.title3.weight(.semibold))
-                        .frame(width: small, height: small)
-                        .background(Color(uiColor: .tertiarySystemFill), in: Circle())
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(model.canUndo ? Color.accentColor : Color.secondary)
-                .disabled(!model.canUndo)
-                .accessibilityLabel("Undo")
-                decisionButton("Reject", symbol: "xmark", color: .red, height: height) { decideCurrent(.reject, burst: burst) }
-                decisionButton("Keep", symbol: "checkmark", color: .green, height: height) { decideCurrent(.keep, burst: burst) }
-                favoriteButton(burst: burst, size: small)
-            }
-            HStack(spacing: 10) {
-                Button {
+    /// Keep, Reject, Undo and Favorite stay large in the thumb zone at every text size; the burst
+    /// actions adapt (labelled, icons only, or one "Burst Actions" menu) instead of squeezing.
+    private func controls(burst: CullBurstState, width: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            DecisionRow(width: width - 24,
+                        canUndo: model.canUndo,
+                        isFavorite: (current ?? burst.frameIDs.first).map { model.isFavorite($0) } ?? false,
+                        onUndo: { undo() },
+                        onReject: { decideCurrent(.reject, burst: burst) },
+                        onKeep: { decideCurrent(.keep, burst: burst) },
+                        onFavorite: { if let id = current ?? burst.frameIDs.first { toggleFavorite(id) } })
+            AdaptiveActionRow(actions: [
+                RowAction(id: "accept", title: burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions",
+                          symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
+                          accessibilityLabel: "Accept suggestions for this burst") {
                     model.acceptSuggestions(burst)
                     CullHaptics.burstDone()
                     showToast("Suggestions accepted for this burst")
                     goToNextBurst()
-                } label: {
-                    Label(burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions", systemImage: "wand.and.stars")
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
-                .accessibilityHint("Applies the suggestions to the undecided frames of this burst only.")
-                Button(role: .destructive) {
+                },
+                RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
+                          isDisabled: burst.count < 2 || model.isFullyRejected(burst),
+                          accessibilityLabel: "Reject the whole burst") {
                     model.rejectWholeBurst(burst)
                     CullHaptics.decided(.reject)
                     showToast("Rejected this burst")
                     goToNextBurst()
-                } label: {
-                    Label(compact ? "Reject Burst" : "Reject Whole Burst", systemImage: "xmark.square")
-                        .lineLimit(1)
-                        .frame(minHeight: 44)
-                }
-                .disabled(burst.count < 2 || model.isFullyRejected(burst))
-                Button {
-                    goToNextBurst()
-                } label: {
-                    Label("Next", systemImage: "forward.end")
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel("Next burst")
-            }
-            .buttonStyle(.bordered)
+                },
+                RowAction(id: "next", title: "Next Burst", symbol: "forward.end") { goToNextBurst() }
+            ], width: width - 24, menuTitle: "Burst Actions", menuSymbol: "rectangle.stack", allowsIconsOnly: false)
             .font(.subheadline)
             if !burst.isReady {
                 Text("Still analysing this burst. Suggestions may change.")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(2)
             }
         }
         .padding(.horizontal, 12)
@@ -616,11 +596,13 @@ struct CullQuickReviewView: View {
             image = nil
             return
         }
+        imageFailure = nil
         if let cached = model.images.cachedDisplay(id) {
             image = cached
         } else {
             image = nil
             image = await model.images.display(for: item, source: source)
+            if image == nil { imageFailure = model.images.failure(id) ?? "\(item.name) could not be shown." }
         }
         // Prefetch the next frame.
         if let burst, let index = burst.frameIDs.firstIndex(of: id), index + 1 < burst.frameIDs.count,

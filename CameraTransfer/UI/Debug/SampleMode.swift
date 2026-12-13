@@ -25,6 +25,8 @@ enum SampleScreen: String, CaseIterable {
     case cull
     case cullBursts = "cull-bursts"
     case cullReview = "cull-review"
+    /// The full review on a phone (the "Inspect" choice), as the owner used it.
+    case cullInspect = "cull-inspect"
     case cullBest = "cull-best"
     case settings
     case privacy
@@ -45,6 +47,19 @@ enum SampleMode {
 
     /// `-SampleLandscape YES`: turn the window to landscape.
     static var landscape: Bool { UserDefaults.standard.bool(forKey: "SampleLandscape") }
+
+    /// `-SampleTextSize AX3` (names as in `ControlLayout.sizeNames`): the text size to render with, on
+    /// top of the simulator's own setting.
+    static var textSize: DynamicTypeSize? {
+        guard let name = UserDefaults.standard.string(forKey: "SampleTextSize"),
+              let index = ControlLayout.sizeNames.firstIndex(of: name) else { return nil }
+        let sizes: [DynamicTypeSize] = [.xSmall, .small, .medium, .large, .xLarge, .xxLarge, .xxxLarge,
+                                        .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5]
+        return sizes[index]
+    }
+
+    /// `-SampleBoldText YES`: render with Bold Text.
+    static var boldText: Bool { UserDefaults.standard.bool(forKey: "SampleBoldText") }
 }
 
 /// Sample data for screenshot mode.
@@ -74,6 +89,7 @@ enum SampleData {
         // Screens show what a new user gets: Wi-Fi downloads go to Photos.
         defaults.set(true, forKey: SettingsKey.exportAfterDownload)
         defaults.set(true, forKey: WirelessDestination.chosenKey)
+        defaults.set(screen == .cullInspect, forKey: "cullInspectOnPhone")
         defaults.removeObject(forKey: SettingsKey.importFolderBookmark)
         defaults.removeObject(forKey: SettingsKey.rawPairingFolderBookmark)
         for camera in CameraModel.allCases {
@@ -163,7 +179,7 @@ enum SampleData {
             writeSampleLibrary()
         case .cull, .cullBest:
             app.selectedTab = .cull
-        case .cullBursts, .cullReview:
+        case .cullBursts, .cullReview, .cullInspect:
             app.selectedTab = .cull
             if let folder = try? writeSampleBursts() {
                 let session = CullSessionModel()
@@ -343,6 +359,7 @@ struct SampleScreenHost: View {
 
     var body: some View {
         content
+            .modifier(SampleTextModifier())
             .task {
                 guard SampleMode.landscape else { return }
                 try? await Task.sleep(nanoseconds: 500_000_000)
@@ -357,7 +374,7 @@ struct SampleScreenHost: View {
         switch screen {
         case .cullBest:
             BestOfDayView(onClose: {}, startFolder: try? SampleData.writeSampleBursts())
-        case .cullReview:
+        case .cullReview, .cullInspect:
             RootView(app: app)
                 .task {
                     // Open the first burst once the sample card is analysed.
@@ -443,5 +460,18 @@ struct SampleImportedProvider: ImportedItemProvider {
         if number % 7 == 0 { return .inPhotosLibrary }
         if number < 3006 { return .importedByImporter }
         return nil
+    }
+}
+
+/// Screenshot mode: the requested text size and Bold Text.
+struct SampleTextModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let bold = content.environment(\.legibilityWeight, SampleMode.boldText ? .bold : nil)
+        if let size = SampleMode.textSize {
+            bold.environment(\.dynamicTypeSize, size)
+        } else {
+            bold
+        }
     }
 }

@@ -8,6 +8,7 @@ enum CullExplainer {
     static func caption(why: CullWhy,
                         suggestion: CullSuggestion,
                         decision: CullDecision,
+                        selfName: String? = nil,
                         name: (CullContentID) -> String? = { _ in nil }) -> String? {
         let suggestedKeep = suggestion == .best || suggestion == .keep
         switch decision {
@@ -19,7 +20,7 @@ enum CullExplainer {
             break
         }
         if suggestedKeep { return pickExplanation(why, suggestion: suggestion) }
-        return rejectReason(why, suggestion: suggestion, name: name)
+        return rejectReason(why, suggestion: suggestion, selfName: selfName, name: name)
     }
 
     /// One or two sentences for a best pick or keep candidate.
@@ -103,7 +104,8 @@ enum CullExplainer {
     }
 
     /// One short reason for a frame that is not suggested as a keeper; nil while analysing.
-    static func rejectReason(_ why: CullWhy, suggestion: CullSuggestion, name: (CullContentID) -> String? = { _ in nil }) -> String? {
+    static func rejectReason(_ why: CullWhy, suggestion: CullSuggestion, selfName: String? = nil,
+                             name: (CullContentID) -> String? = { _ in nil }) -> String? {
         switch suggestion {
         case .pending, .failed:
             return nil
@@ -124,7 +126,13 @@ enum CullExplainer {
             return "Fewer people smiling with eyes open (\(people.smilingEyesOpen) of \(people.faces); another frame has \(people.bestInBurst))."
         }
         if suggestion == .nearDuplicate {
-            let pick = why.duplicateOf.flatMap(name).map { "of \($0)" } ?? "of the pick"
+            let other = why.duplicateOf.flatMap(name)
+            // Two items with the same file name are the same shot stored twice in Photos (for example a
+            // field JPEG and the RAW + JPEG that replaced it); never call a photo a duplicate of itself.
+            if let other, let selfName, other.caseInsensitiveCompare(selfName) == .orderedSame {
+                return "Another copy of \(other) is also in this group, so this one is probably a second copy of the same photo."
+            }
+            let pick = other.map { "of \($0)" } ?? "of the pick"
             return "Near-duplicate \(pick), slightly softer."
         }
         if why.penalties.contains(.noSubject) {

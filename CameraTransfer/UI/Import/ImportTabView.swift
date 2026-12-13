@@ -304,39 +304,19 @@ struct ImportTabView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Destination: \(ImportDestinationSummary.current(model.options))")
             .accessibilityHint("Shows the import options.")
-            HStack(spacing: Spacing.m) {
-                Text(model.isSelecting ? "\(model.selection.count) selected" : (model.isScanning ? "Finding photos\u{2026}" : "\(model.visible.count) shown"))
-                    .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                Spacer(minLength: Spacing.s)
-                if model.isSelecting {
-                    Menu {
-                        Button("Select All") { model.selectAll() }
-                        Button("Select None") { model.selectNone() }
-                    } label: {
-                        Image(systemName: "checklist")
-                            .frame(width: HitTarget.minimum, height: HitTarget.minimum)
-                    }
-                    .accessibilityLabel("Selection")
-                } else {
-                    Button {
-                        showCullImport = true
-                    } label: {
-                        Label("Cull", systemImage: "rectangle.stack.badge.minus")
-                    }
-                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
-                    .disabled(model.isImporting)
-                    .accessibilityHint("Review the bursts before importing.")
+            // One row when it fits; the count above the buttons when the text is large.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.m) {
+                    barCount
+                    Spacer(minLength: Spacing.s)
+                    barButtons
                 }
-                Button {
-                    if model.needsOptionsFirst { showConfirm = true } else { model.startImport() }
-                } label: {
-                    let more = model.needsOptionsFirst ? "\u{2026}" : ""
-                    Text((model.selection.isEmpty ? "Import All" : "Import \(model.selection.count)") + more)
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    barCount
+                    HStack(spacing: Spacing.s) {
+                        barButtons
+                    }
                 }
-                .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-                .disabled(model.isImporting || model.isScanning || model.visible.isEmpty)
             }
         }
         .padding(.leading, Spacing.l)
@@ -346,6 +326,48 @@ struct ImportTabView: View {
         .padding(.horizontal, Spacing.m)
         .padding(.bottom, Spacing.s)
         .dsReadableWidth()
+    }
+
+    private var barCount: some View {
+        Text(model.isSelecting ? "\(model.selection.count) selected" : (model.isScanning ? "Finding photos\u{2026}" : "\(model.visible.count) shown"))
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var barButtons: some View {
+        if model.isSelecting {
+            Menu {
+                Button("Select All") { model.selectAll() }
+                Button("Select None") { model.selectNone() }
+            } label: {
+                Image(systemName: "checklist")
+                    .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+            }
+            .accessibilityLabel("Selection")
+        } else {
+            Button {
+                showCullImport = true
+            } label: {
+                Label("Cull", systemImage: "rectangle.stack.badge.minus")
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+            .disabled(model.isImporting)
+            .accessibilityHint("Review the bursts before importing.")
+        }
+        Button {
+            if model.needsOptionsFirst { showConfirm = true } else { model.startImport() }
+        } label: {
+            let more = model.needsOptionsFirst ? "\u{2026}" : ""
+            Text((model.selection.isEmpty ? "Import All" : "Import \(model.selection.count)") + more)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+        .disabled(model.isImporting || model.isScanning || model.visible.isEmpty)
     }
 
     @ToolbarContentBuilder

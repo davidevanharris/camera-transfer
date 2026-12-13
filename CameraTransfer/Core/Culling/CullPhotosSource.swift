@@ -1,6 +1,7 @@
 import Foundation
 import Photos
 import UIKit
+import ImageIO
 
 /// What to cull in Apple Photos. Fetches are lazy (`PHFetchResult`): nothing is materialised until a
 /// session starts, and then only the chosen scope.
@@ -236,10 +237,19 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
         if let image = best.image {
             return CullLoadedImage(image: image)
         }
-        // Not on the device: use the best local rendition if it is large enough for a focus judgement.
+        // The rendered version did not come (original in iCloud with downloads off, or a RAW original
+        // Photos could not render): read the JPEG resource that is on this device, never the network.
+        if let image = await PhotosResourceImage.localJPEG(of: asset, maxPixelSize: maxPixelSize) {
+            return CullLoadedImage(image: image, lowConfidence: false, note: nil)
+        }
+        // Then the best local rendition: large enough for a focus judgement, or at least to look at.
         let local = await PhotosImageRequest.request(asset, targetSize: size, deliveryMode: .fast, network: false)
         if let image = local.image, max(image.width, image.height) >= CullImageDecoder.goodPreview {
             return CullLoadedImage(image: image, lowConfidence: true, note: "Local preview \(max(image.width, image.height)) px (original in iCloud)")
+        }
+        if purpose == .display, let image = local.image {
+            return CullLoadedImage(image: image, lowConfidence: true,
+                                   note: "Only a small preview is on this device (\(max(image.width, image.height)) px); the original is in iCloud")
         }
         throw CullImageError.notOnDevice(item.name)
     }
@@ -264,6 +274,35 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
     }
 
     func close() {}
+}
+
+/// Reads the JPEG (or HEIF) resource of an asset straight from this device, downsampled with ImageIO.
+/// For a RAW + JPEG asset this is the JPEG half, whichever resource Photos treats as the original.
+enum PhotosResourceImage {
+    static func localJPEG(of asset: PHAsset, maxPixelSize: Int) async -> CGImage? {
+        let resources = PHAssetResource.assetResources(for: asset)
+        let preferred: [PHAssetResourceType] = [.fullSizePhoto, .photo, .alternatePhoto]
+        let candidates = preferred.flatMap { type in resources.filter { $0.type == type } }
+            .filter { RawPairing.role(of: $0.originalFilename) != .raw }
+        guard let resource = candidates.first else { return nil }
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = false
+        let data: Data? = await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
+            var buffer = Data()
+            PHAssetResourceManager.default().requestData(for: resource, options: options, dataReceivedHandler: { chunk in
+                buffer.append(chunk)
+            }, completionHandler: { error in
+                continuation.resume(returning: error == nil && !buffer.isEmpty ? buffer : nil)
+            })
+        }
+        guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let thumbOptions: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary)
+    }
 }
 
 /// Thin async wrapper around PHImageManager.requestImage.
@@ -309,6 +348,10 @@ enum PhotosImageRequest {
         }
         let once = Once()
         return await withCheckedContinuation { (continuation: CheckedContinuation<Result, Never>) in
+            // Never wait forever: a request Photos does not answer ends as "no image" after 20 s.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 20) {
+                if once.claim() { continuation.resume(returning: Result(image: nil, inCloud: false)) }
+            }
             PHImageManager.default().requestImage(for: asset, targetSize: targetSize, contentMode: .aspectFit, options: options) { image, info in
                 let degraded = (info?[PHImageResultIsDegradedKey] as? NSNumber)?.boolValue ?? false
                 if degraded && mode != .fast { return }
