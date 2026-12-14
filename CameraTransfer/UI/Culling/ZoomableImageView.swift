@@ -51,9 +51,19 @@ final class ZoomSyncGroup {
     }
 }
 
-/// Pinch-zoomable image (UIScrollView). Shows the zoom it is given (scale in points per image pixel,
-/// nil = fit; centre in normalised image coordinates), re-applied whenever the image, `revision` or the
-/// pane size changes, and reports the user's own pinches and pans when they end.
+/// What a button asks the photo to play, so buttons and swipes look the same.
+struct CullSwipeRequest: Equatable {
+    enum Kind: Equatable { case keep, reject, favorite }
+    let id = UUID()
+    let kind: Kind
+}
+
+/// Pinch-zoomable image (UIScrollView) inside a container that also shows the neighbouring frames, so
+/// swipes are interactive: the photo follows the finger, pages to the previous / next frame, or flies
+/// up (keep) / down (reject) with a badge that shows the outcome before release (`CullSwipeGesture`).
+/// Shows the zoom it is given (scale in points per image pixel, nil = fit; centre in normalised image
+/// coordinates), re-applied whenever the image, `revision` or the pane size changes, and reports the
+/// user's own pinches and pans when they end.
 struct ZoomableImageView: UIViewRepresentable {
     let image: UIImage?
     var overlay: UIImage?
@@ -67,13 +77,23 @@ struct ZoomableImageView: UIViewRepresentable {
     /// One tap (after the double-tap window has passed), at a normalised image point.
     var onSingleTap: ((CGPoint) -> Void)? = nil
     var onUserZoom: ((CGFloat?, CGPoint) -> Void)?
+    /// The neighbouring frames' images (already decoded), shown while paging.
+    var previousImage: UIImage? = nil
+    var nextImage: UIImage? = nil
+    var canGoPrevious = true
+    var canGoNext = true
+    /// Set by a button: plays the same animation as the swipe (keep / reject then calls `onSwipe`).
+    var request: CullSwipeRequest? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
 
-    func makeUIView(context: Context) -> UIScrollView {
-        let scrollView = UIScrollView()
+    func makeUIView(context: Context) -> ZoomContainerView {
+        let container = ZoomContainerView()
+        container.backgroundColor = .black
+        container.clipsToBounds = true
+        let scrollView = container.scrollView
         scrollView.delegate = context.coordinator
         scrollView.showsHorizontalScrollIndicator = false
         scrollView.showsVerticalScrollIndicator = false
@@ -93,13 +113,13 @@ struct ZoomableImageView: UIViewRepresentable {
         context.coordinator.imageView = imageView
         context.coordinator.overlayView = overlayView
         context.coordinator.scrollView = scrollView
+        context.coordinator.container = container
 
-        for direction in [UISwipeGestureRecognizer.Direction.left, .right, .up, .down] {
-            let swipe = UISwipeGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.swiped(_:)))
-            swipe.direction = direction
-            swipe.delegate = context.coordinator
-            scrollView.addGestureRecognizer(swipe)
-        }
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.panned(_:)))
+        pan.delegate = context.coordinator
+        pan.maximumNumberOfTouches = 1
+        scrollView.addGestureRecognizer(pan)
+        context.coordinator.pan = pan
         let doubleTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTapped(_:)))
         doubleTap.numberOfTapsRequired = 2
         scrollView.addGestureRecognizer(doubleTap)
@@ -107,11 +127,12 @@ struct ZoomableImageView: UIViewRepresentable {
         singleTap.numberOfTapsRequired = 1
         singleTap.require(toFail: doubleTap)
         scrollView.addGestureRecognizer(singleTap)
-        return scrollView
+        return container
     }
 
-    func updateUIView(_ scrollView: UIScrollView, context: Context) {
+    func updateUIView(_ container: ZoomContainerView, context: Context) {
         let coordinator = context.coordinator
+        let scrollView = container.scrollView
         coordinator.parent = self
         if let sync, coordinator.sync !== sync {
             coordinator.sync?.remove(scrollView)
@@ -125,17 +146,34 @@ struct ZoomableImageView: UIViewRepresentable {
         if coordinator.overlayView?.image !== overlay {
             coordinator.overlayView?.image = overlay
         }
-        let imageChanged = coordinator.imageView?.image !== image
+        container.previousView.image = previousImage
+        container.nextView.image = nextImage
+        // After a swipe the photo already shows the incoming frame; the old image the view is still
+        // given until the review catches up is ignored (no flash back).
+        var incoming = image
+        if let stale = coordinator.staleImage {
+            if image === stale || image == nil {
+                incoming = coordinator.imageView?.image
+            } else {
+                coordinator.staleImage = nil
+            }
+        }
+        let imageChanged = coordinator.imageView?.image !== incoming
         if imageChanged {
-            coordinator.setImage(image)
+            coordinator.setImage(incoming)
         }
         if imageChanged || revision != coordinator.appliedRevision || scrollView.bounds.size != coordinator.lastBounds {
             coordinator.apply(scale: scale, centre: centre, revision: revision)
         }
+        if let request, request.id != coordinator.lastRequestID {
+            coordinator.lastRequestID = request.id
+            coordinator.play(request)
+        }
     }
 
-    static func dismantleUIView(_ scrollView: UIScrollView, coordinator: Coordinator) {
-        coordinator.sync?.remove(scrollView)
+    static func dismantleUIView(_ container: ZoomContainerView, coordinator: Coordinator) {
+        coordinator.finishAnimation()
+        coordinator.sync?.remove(container.scrollView)
     }
 
     static let imageViewTag = 7_301
@@ -146,20 +184,86 @@ struct ZoomableImageView: UIViewRepresentable {
         scrollView.contentInset = UIEdgeInsets(top: inset.vertical, left: inset.horizontal, bottom: inset.vertical, right: inset.horizontal)
     }
 
+    /// The scroll view, the neighbouring frames beside it, and the decision badge.
+    final class ZoomContainerView: UIView {
+        let scrollView = UIScrollView()
+        let previousView = UIImageView()
+        let nextView = UIImageView()
+        let badge = UIImageView()
+        static let gap: CGFloat = 16
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            for view in [previousView, nextView] {
+                view.contentMode = .scaleAspectFit
+                view.backgroundColor = .black
+                view.isUserInteractionEnabled = false
+                view.isAccessibilityElement = false
+                addSubview(view)
+            }
+            addSubview(scrollView)
+            badge.contentMode = .scaleAspectFit
+            badge.alpha = 0
+            badge.isUserInteractionEnabled = false
+            badge.isAccessibilityElement = false
+            addSubview(badge)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            // Frames are set only when the size changes; drags move the views with transforms.
+            let size = bounds.size
+            if scrollView.bounds.size != size || scrollView.center != CGPoint(x: size.width / 2, y: size.height / 2) {
+                scrollView.bounds = CGRect(origin: scrollView.bounds.origin, size: size)
+                scrollView.center = CGPoint(x: size.width / 2, y: size.height / 2)
+            }
+            previousView.bounds = CGRect(origin: .zero, size: size)
+            previousView.center = CGPoint(x: -size.width / 2 - ZoomContainerView.gap, y: size.height / 2)
+            nextView.bounds = CGRect(origin: .zero, size: size)
+            nextView.center = CGPoint(x: size.width * 1.5 + ZoomContainerView.gap, y: size.height / 2)
+            let side = min(96, min(size.width, size.height) * 0.3)
+            badge.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+            badge.center = CGPoint(x: size.width / 2, y: size.height / 2)
+        }
+
+        func setOffset(_ offset: CGPoint) {
+            let transform = CGAffineTransform(translationX: offset.x, y: offset.y)
+            scrollView.transform = transform
+            previousView.transform = transform
+            nextView.transform = transform
+        }
+    }
+
     final class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         var parent: ZoomableImageView?
         weak var imageView: UIImageView?
         weak var overlayView: UIImageView?
         weak var scrollView: UIScrollView?
+        weak var container: ZoomContainerView?
+        weak var pan: UIPanGestureRecognizer?
         var sync: ZoomSyncGroup?
         var appliedRevision: Int?
         var lastBounds: CGSize = .zero
+        /// The image the review still passes in after a swipe already showed the next one.
+        var staleImage: UIImage?
+        var lastRequestID: UUID?
+        private var axis = CullSwipeAxis.undecided
+        private var pastThreshold = false
+        private var animator: UIViewPropertyAnimator?
+        private let impact = UIImpactFeedbackGenerator(style: .medium)
+        private let lightImpact = UIImpactFeedbackGenerator(style: .light)
 
         /// Image size in pixels (the image view's unzoomed bounds).
         var imageSize: CGSize? {
             guard let imageView, imageView.image != nil, imageView.bounds.width > 1, imageView.bounds.height > 1 else { return nil }
             return imageView.bounds.size
         }
+
+        private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
+        /// Compare panes move together through the sync group: no interactive transforms there.
+        private var interactive: Bool { parent?.onSwipe != nil && sync == nil }
 
         func setImage(_ image: UIImage?) {
             guard let imageView, let scrollView else { return }
@@ -233,13 +337,190 @@ struct ZoomableImageView: UIViewRepresentable {
             report()
         }
 
-        @objc func swiped(_ recognizer: UISwipeGestureRecognizer) {
-            switch recognizer.direction {
-            case .left: parent?.onSwipe?(.left)
-            case .right: parent?.onSwipe?(.right)
-            case .up: parent?.onSwipe?(.up)
-            case .down: parent?.onSwipe?(.down)
-            default: break
+        // MARK: Swipes
+
+        private var isZoomed: Bool {
+            guard let scrollView else { return false }
+            return scrollView.zoomScale > scrollView.minimumZoomScale * 1.02
+        }
+
+        /// Ends a running animation at once (its completion runs), so a new swipe is never blocked.
+        func finishAnimation() {
+            guard let animator, animator.state == .active else { return }
+            animator.stopAnimation(false)
+            animator.finishAnimation(at: .end)
+        }
+
+        @objc func panned(_ recognizer: UIPanGestureRecognizer) {
+            guard let container, let parent else { return }
+            let size = container.bounds.size
+            let translation = recognizer.translation(in: container)
+            switch recognizer.state {
+            case .began:
+                finishAnimation()
+                axis = isZoomed ? .horizontal : .undecided
+                pastThreshold = false
+                impact.prepare()
+                container.badge.alpha = 0
+            case .changed:
+                if axis == .undecided { axis = CullSwipeGesture.lockAxis(translation) }
+                guard interactive else { return }
+                let offset = CullSwipeGesture.displayOffset(translation, axis: axis, size: size,
+                                                            canGoPrevious: parent.canGoPrevious, canGoNext: parent.canGoNext)
+                container.setOffset(reduceMotion ? .zero : offset)
+                updateBadge(translation: translation, size: size)
+            case .ended, .cancelled, .failed:
+                let velocity = recognizer.state == .ended ? recognizer.velocity(in: container) : .zero
+                let outcome = recognizer.state == .ended
+                    ? CullSwipeGesture.outcome(translation: translation, velocity: velocity, size: size, axis: axis,
+                                               canGoPrevious: parent.canGoPrevious, canGoNext: parent.canGoNext)
+                    : .none
+                complete(outcome, velocity: velocity)
+            default:
+                break
+            }
+        }
+
+        private func updateBadge(translation: CGPoint, size: CGSize) {
+            guard let container else { return }
+            let progress = CullSwipeGesture.decisionProgress(translation, axis: axis, size: size)
+            guard axis == .vertical, progress > 0 else {
+                container.badge.alpha = 0
+                return
+            }
+            let keep = translation.y < 0
+            let symbol = keep ? "checkmark.circle.fill" : "xmark.circle.fill"
+            let configuration = UIImage.SymbolConfiguration(pointSize: 72, weight: .semibold)
+                .applying(UIImage.SymbolConfiguration(paletteColors: [.white, keep ? .systemGreen : .systemRed]))
+            container.badge.image = UIImage(systemName: symbol, withConfiguration: configuration)
+            let shown = min(1, progress)
+            container.badge.alpha = shown
+            let badgeScale = 0.6 + 0.4 * shown + (progress >= 1 ? 0.1 : 0)
+            container.badge.transform = CGAffineTransform(scaleX: badgeScale, y: badgeScale)
+            let past = progress >= 1
+            if past != pastThreshold {
+                pastThreshold = past
+                if past { impact.impactOccurred() } else { lightImpact.impactOccurred(intensity: 0.5) }
+            }
+        }
+
+        private func animate(duration: TimeInterval = 0.26, _ animations: @escaping () -> Void,
+                             completion: @escaping () -> Void = {}) {
+            let animator = UIViewPropertyAnimator(duration: duration, dampingRatio: 0.92, animations: animations)
+            animator.isInterruptible = true
+            animator.addCompletion { _ in completion() }
+            self.animator = animator
+            animator.startAnimation()
+        }
+
+        /// Plays the outcome of a released drag (or of a button) and tells the review.
+        private func complete(_ outcome: CullSwipeOutcome, velocity: CGPoint) {
+            guard let container, let parent else { return }
+            let size = container.bounds.size
+            let swipe: ZoomSwipe?
+            switch outcome {
+            case .none: swipe = nil
+            case .next: swipe = .left
+            case .previous: swipe = .right
+            case .keep: swipe = .up
+            case .reject: swipe = .down
+            }
+            guard let swipe else {
+                animate({
+                    container.setOffset(.zero)
+                    container.badge.alpha = 0
+                    container.badge.transform = .identity
+                })
+                return
+            }
+            guard interactive, container.window != nil else {
+                parent.onSwipe?(swipe)
+                return
+            }
+            let neighbour = outcome == .next ? parent.nextImage : (outcome == .previous ? parent.previousImage : nil)
+            let callback = parent.onSwipe
+            if reduceMotion || ((outcome == .next || outcome == .previous) && neighbour == nil) {
+                // Quick cross-fade (Reduce Motion, or no neighbour image to slide in).
+                animate(duration: 0.12, {
+                    container.scrollView.alpha = 0
+                    container.setOffset(.zero)
+                    container.badge.alpha = 0
+                }, completion: { [weak self] in
+                    self?.showIncoming(neighbour ?? (outcome == .keep || outcome == .reject ? parent.nextImage : nil))
+                    callback?(swipe)
+                    self?.animate(duration: 0.14, { container.scrollView.alpha = 1 })
+                })
+                return
+            }
+            switch outcome {
+            case .next, .previous:
+                let target = CGPoint(x: (outcome == .next ? -1 : 1) * (size.width + ZoomContainerView.gap), y: 0)
+                animate({ container.setOffset(target) }, completion: { [weak self] in
+                    self?.showIncoming(neighbour)
+                    container.setOffset(.zero)
+                    callback?(swipe)
+                })
+            case .keep, .reject:
+                let direction: CGFloat = outcome == .keep ? -1 : 1
+                animate(duration: 0.24, {
+                    container.setOffset(CGPoint(x: 0, y: direction * size.height * 1.1))
+                    container.scrollView.alpha = 0
+                    container.badge.alpha = 0
+                }, completion: { [weak self] in
+                    container.setOffset(.zero)
+                    container.badge.transform = .identity
+                    container.scrollView.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
+                    self?.showIncoming(parent.nextImage)
+                    callback?(swipe)
+                    self?.animate(duration: 0.22, {
+                        container.scrollView.alpha = 1
+                        container.scrollView.transform = .identity
+                    })
+                })
+            case .none:
+                break
+            }
+        }
+
+        /// Shows the incoming frame's image at once, at the review's persistent zoom and position.
+        private func showIncoming(_ image: UIImage?) {
+            guard let image, let parent else { return }
+            let stale = imageView?.image
+            staleImage = stale
+            setImage(image)
+            apply(scale: parent.scale, centre: parent.centre, revision: appliedRevision ?? parent.revision)
+            // If the review does not move on after all, its own image comes back shortly.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                guard let self, let stale, self.staleImage === stale, let current = self.parent?.image, current === stale else { return }
+                self.staleImage = nil
+                self.setImage(current)
+                if let parent = self.parent { self.apply(scale: parent.scale, centre: parent.centre, revision: parent.revision) }
+            }
+        }
+
+        /// A button press: the same fly-off as the swipe for Keep and Reject, a heart pop for Favorite.
+        func play(_ request: CullSwipeRequest) {
+            guard let container else { return }
+            switch request.kind {
+            case .keep, .reject:
+                finishAnimation()
+                complete(request.kind == .keep ? .keep : .reject, velocity: .zero)
+            case .favorite:
+                let configuration = UIImage.SymbolConfiguration(pointSize: 72, weight: .semibold)
+                    .applying(UIImage.SymbolConfiguration(paletteColors: [.systemPink]))
+                container.badge.image = UIImage(systemName: "heart.fill", withConfiguration: configuration)
+                container.badge.alpha = 1
+                container.badge.transform = CGAffineTransform(scaleX: 0.5, y: 0.5)
+                if reduceMotion {
+                    animate(duration: 0.4, { container.badge.alpha = 0 })
+                    return
+                }
+                animate(duration: 0.18, { container.badge.transform = CGAffineTransform(scaleX: 1.15, y: 1.15) }, completion: { [weak self] in
+                    self?.animate(duration: 0.25, {
+                        container.badge.alpha = 0
+                        container.badge.transform = .identity
+                    })
+                })
             }
         }
 
@@ -260,14 +541,24 @@ struct ZoomableImageView: UIViewRepresentable {
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard gestureRecognizer is UISwipeGestureRecognizer, let scrollView else { return true }
-            // Swipes only at fit size; when zoomed in, a drag pans.
-            return parent?.onSwipe != nil && scrollView.zoomScale <= scrollView.minimumZoomScale * 1.02
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer, pan === self.pan, let scrollView else { return true }
+            guard parent?.onSwipe != nil else { return false }
+            guard isZoomed else { return true }
+            // Zoomed in: the drag pans the image; it pages only at the image's edge, and never decides.
+            let velocity = pan.velocity(in: scrollView)
+            guard abs(velocity.x) > abs(velocity.y) else { return false }
+            let minX = -scrollView.contentInset.left
+            let maxX = scrollView.contentSize.width + scrollView.contentInset.right - scrollView.bounds.width
+            return CullSwipeGesture.pagesWhileZoomed(dragX: velocity.x,
+                                                     atLeftEdge: scrollView.contentOffset.x <= minX + 1,
+                                                     atRightEdge: scrollView.contentOffset.x >= maxX - 1)
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            true
+            // The paging drag and the scroll view's own pan do not run together (no double movement).
+            if gestureRecognizer === pan, otherGestureRecognizer === scrollView?.panGestureRecognizer { return !isZoomed }
+            return true
         }
     }
 }
