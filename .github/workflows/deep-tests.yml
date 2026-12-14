@@ -138,7 +138,7 @@ jobs:
           set -o pipefail
           TEST_RUNNER_DEEP_STD_DEVICE="$STD_NAME" \
           xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests -derivedDataPath dd \
-            $DESTS -maximum-concurrent-test-simulator-destinations 4 \
+            $DESTS -maximum-concurrent-test-simulator-destinations 2 \
             -only-testing:CameraTransferUITests/LayoutSweepTests -resultBundlePath out/layout.xcresult \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/layout-all.log | grep -E "DEEPLAYOUT\|(START|END)|Test Case .*(passed|failed)|TEST (EXECUTE )?(SUCCEEDED|FAILED)|error:" || true
           grep -c "DEEPLAYOUT|ISSUE" out/layout-all.log || true

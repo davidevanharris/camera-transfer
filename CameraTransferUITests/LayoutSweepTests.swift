@@ -308,8 +308,6 @@ extension XCUIAccessibilityAuditType {
         case .dynamicType: return "dynamicType"
         case .textClipped: return "textClipped"
         case .trait: return "trait"
-        case .action: return "action"
-        case .parentChild: return "parentChild"
         default: return "other"
         }
     }

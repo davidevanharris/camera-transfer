@@ -5,3 +5,4 @@
 never says all files are off the card | safety review #1 (safety-fixes branch): "you can remove it" shown while some files were not copied
 items Photos refused can still be retried after a relaunch | safety review #2 (safety-fixes branch): the journal is cleared although failed items keep staged copies
 M-twocards | safety review #9 (safety-fixes branch): two DCIM trees in one picked folder collide by relative path
+A-full: staging folder empty | safety review #2 (safety-fixes branch): copies of items Photos refused stay in staging but the journal that points at them is cleared
