@@ -57,7 +57,7 @@ extension ImportDestination {
     func assetExists(_ identifier: String) -> Bool? { nil }
 }
 
-enum ImportDeliveryError: LocalizedError {
+enum ImportDeliveryError: LocalizedError, Equatable {
     case noAsset
     /// Photos took the change but the read-back did not find the item (or all of it).
     case notKept(String)

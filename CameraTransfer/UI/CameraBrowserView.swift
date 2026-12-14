@@ -264,6 +264,9 @@ struct CameraBrowserView: View {
                     Button { showScanner = true } label: { Label("Scan the camera's QR code", systemImage: "qrcode.viewfinder") }
                         .disabled(model.isBusy)
                 }
+                if let openImporter {
+                    Button(action: openImporter) { Label("Import from a Card or USB", systemImage: "sdcard") }
+                }
                 Section {
                     Button { showDiagnostics = true } label: { Label("Troubleshooting", systemImage: "stethoscope") }
                 }

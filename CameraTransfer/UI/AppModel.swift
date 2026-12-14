@@ -97,10 +97,40 @@ final class AppModel {
         importer = ImporterModel()
     }
 
-    /// Opens the Import tab at the current card or folder, or at the list of sources.
-    func openImporter() {
+    /// "Import from the card or USB" on a camera page: none found (help sheet with Browse Files).
+    var noCardSourceFor: CameraModel?
+    @ObservationIgnored private var cardRoutingTask: Task<Void, Never>?
+
+    /// "Import from the card or USB": straight into card or cable import. Leaves the camera page for
+    /// the Import list, looks for cards and cameras on a cable (iOS asks once), then opens the one
+    /// found, shows the list when there are several, or explains what to connect when there are none.
+    func openImporter(for camera: CameraModel? = nil) {
         selectedTab = .importer
-        importRoute = importer.currentSourceID.map(ImportRoute.source)
+        importRoute = nil
+        if !UserDefaults.standard.bool(forKey: ImporterModel.deviceBrowsingKey) {
+            importer.startDeviceBrowsing()
+        } else {
+            importer.start()
+        }
+        cardRoutingTask?.cancel()
+        cardRoutingTask = Task { [weak self] in
+            // Cards and cables appear a moment after browsing starts.
+            for _ in 0..<12 {
+                guard let self, !Task.isCancelled else { return }
+                if !CardImportRouting.deviceSourceIDs(self.importer.sources).isEmpty { break }
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+            guard let self, !Task.isCancelled else { return }
+            switch CardImportRouting.decide(sourceIDs: CardImportRouting.deviceSourceIDs(self.importer.sources)) {
+            case .open(let id):
+                self.importRoute = .source(id)
+            case .noneFound:
+                self.noCardSourceFor = camera ?? .djiAction6
+            case .chooseFromList:
+                // The Import list, with Connected at its top.
+                self.importRoute = nil
+            }
+        }
     }
 
     /// Wi-Fi camera models in Cameras-tab order.
@@ -240,6 +270,47 @@ final class AppModel {
             return CameraStatusText.ftp(ftpController)
         }
         return camera.route == .cardOrUSB ? importer.statusLine : nil
+    }
+}
+
+/// Where "Import from the card or USB" leads (pure, for tests).
+enum CardImportRouting: Equatable {
+    /// Exactly one card or camera on a cable: its photo grid.
+    case open(String)
+    /// None: what to connect, and Browse Files.
+    case noneFound
+    /// Several: the Import list (Connected at the top).
+    case chooseFromList
+
+    static func decide(sourceIDs: [String]) -> CardImportRouting {
+        switch sourceIDs.count {
+        case 0: return .noneFound
+        case 1: return .open(sourceIDs[0])
+        default: return .chooseFromList
+        }
+    }
+
+    /// Cards and cameras on a cable (not folders picked in Files).
+    static func deviceSourceIDs(_ entries: [ImportSourceEntry]) -> [String] {
+        entries.filter { $0.kindLabel != "Folder" }.map(\.id)
+    }
+
+    /// The help when nothing is found, with the camera's own mode where it needs one.
+    static func noneFoundMessage(camera: CameraModel?) -> String {
+        var text = "No card or camera found. Connect the card reader or the camera's USB-C cable (camera in USB / file transfer mode), or tap Browse Files\u{2026}"
+        switch camera {
+        case .djiAction6?:
+            text += "\n\nOsmo Action 6: connect the cable, then on the camera swipe down \u{203A} Settings \u{203A} USB Mode and choose the file transfer (storage) mode, not webcam. Or take the microSD card out and use a card reader."
+        case .ricoh?:
+            text += "\n\nGR IV: set the USB connection to storage (mass storage) mode in the camera's setup menu, or use a card reader."
+        case .olympus?, .om5?:
+            text += "\n\nOM System: when the camera asks after you connect the cable, choose Storage."
+        case .sony?:
+            text += "\n\nSony: set USB Connection Mode to Mass Storage in the camera's menu, or use a card reader."
+        case nil:
+            break
+        }
+        return text
     }
 }
 

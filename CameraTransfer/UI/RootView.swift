@@ -172,16 +172,16 @@ struct CameraDestination: View {
         switch camera.route {
         case .ricohWiFi, .olympusWiFi:
             if let model = app.browsers[camera] {
-                CameraBrowserView(model: model, openImporter: { app.openImporter() }, showDetails: $showDetails)
+                CameraBrowserView(model: model, openImporter: { app.openImporter(for: camera) }, showDetails: $showDetails)
             }
         case .djiWiFi:
             if let model = app.browsers[camera] {
-                CameraBrowserView(model: model, openImporter: { app.openImporter() }, djiRemote: app.djiRemote, showDetails: $showDetails)
+                CameraBrowserView(model: model, openImporter: { app.openImporter(for: camera) }, djiRemote: app.djiRemote, showDetails: $showDetails)
             }
         case .ftpPush:
             SonyFTPView(controller: app.ftpController)
         case .cardOrUSB:
-            CardOnlyCameraView(camera: camera, openImporter: { app.openImporter() })
+            CardOnlyCameraView(camera: camera, openImporter: { app.openImporter(for: camera) })
         }
     }
 }

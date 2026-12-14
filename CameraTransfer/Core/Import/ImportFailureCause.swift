@@ -160,7 +160,13 @@ enum ImportFailureClassifier {
             }
         }
         if error is PhotoExportError { return .photosPermission }
-        if let delivery = error as? ImportDeliveryError, delivery == .noAsset { return .photosBusy }
+        if let delivery = error as? ImportDeliveryError {
+            switch delivery {
+            case .noAsset: return .photosBusy
+            // Photos took the change but did not keep the item: it stays retryable.
+            case .notKept: return .unknown(ImportErrorDetail(error))
+            }
+        }
 
         let ns = error as NSError
         // Look through to the underlying POSIX error when Foundation wraps one.

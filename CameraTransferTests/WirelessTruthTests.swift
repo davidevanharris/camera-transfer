@@ -524,3 +524,14 @@ final class CheckingDestination: ImportDestination {
 
     func assetExists(_ identifier: String) -> Bool? { true }
 }
+
+final class CardImportRoutingTests: XCTestCase {
+    func testRoutingForNoneOneAndMany() {
+        XCTAssertEqual(CardImportRouting.decide(sourceIDs: []), .noneFound)
+        XCTAssertEqual(CardImportRouting.decide(sourceIDs: ["card-1"]), .open("card-1"))
+        XCTAssertEqual(CardImportRouting.decide(sourceIDs: ["card-1", "camera-2"]), .chooseFromList)
+        let dji = CardImportRouting.noneFoundMessage(camera: .djiAction6)
+        XCTAssertTrue(dji.hasPrefix("No card or camera found. Connect the card reader or the camera's USB-C cable"))
+        XCTAssertTrue(dji.contains("USB Mode"))
+    }
+}
