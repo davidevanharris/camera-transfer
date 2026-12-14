@@ -293,14 +293,13 @@ extension ImportStatusPanel {
     }
 
     var discardMessage: String {
-        let remaining = model.pendingResume?.remaining(includingFailed: false).count ?? 0
-        let staged = model.pendingResume?.stagedPendingIDs.count ?? 0
-        let name = model.pendingResume?.header.sourceName ?? "the card"
-        var text = "Resume won't be offered for these \(remaining) items any more. They stay on \(name) and are not imported; you can import them again later. Photos already imported stay in Photos."
-        if staged > 0 {
-            text += " The copies of \(staged) items already taken off the card are removed from this device."
-        }
-        return text
+        guard let pending = model.pendingResume else { return "" }
+        return ImportSessionWording.discardMessage(pending)
+    }
+
+    var discardButtonTitle: String {
+        guard let pending = model.pendingResume else { return "Discard Unfinished Import" }
+        return ImportSessionWording.discardButtonTitle(pending)
     }
 }
 
@@ -348,6 +347,16 @@ struct ImportStatusPanel: View {
                     .font(.footnote)
                     Button("Try Again") { model.retryFailed() }
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    if model.uncertainFailedCount > 0 {
+                        Footnote("\(model.uncertainFailedCount) may already be in Photos (the app ended while adding them). Try Again leaves them alone; check Photos first.")
+                        Button("Add \(model.uncertainFailedCount) Anyway") { model.retryFailed(addUncertain: true) }
+                            .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    }
+                    if let kept = model.session?.stagedFailedIDs.count, kept > 0 {
+                        Footnote("\(kept) of them are kept in this app (not in Photos). Keep the card until they are in Photos or saved to Files.")
+                        Button("Save \(kept) to Files") { model.keepFailedInAppFolder() }
+                            .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    }
                 }
                 if summary.stopReason != nil, model.pendingResume != nil {
                     Button("Resume") { model.resume() }
@@ -366,6 +375,11 @@ struct ImportStatusPanel: View {
                     }
                     .buttonStyle(.ds(.destructive, fullWidth: true, compact: true))
                 }
+                if let checking = model.deleteChecking {
+                    Text("Checking each file on the card before deleting it: \(checking.done) of \(checking.total)\u{2026}")
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let report = model.deleteReport {
                     Text("Deleted \(report.deleted.count) files from the card." + (report.failed.isEmpty ? "" : " \(report.failed.count) could not be deleted."))
                         .font(.footnote)
@@ -374,8 +388,9 @@ struct ImportStatusPanel: View {
                     }
                 }
             } else if let resume = model.pendingResume, resume.header.sourceID == model.currentSourceID {
-                Text("An earlier import from \(resume.header.sourceName) stopped with \(resume.remaining(includingFailed: false).count) items to go.")
+                Text(ImportSessionWording.interruptedMessage(resume))
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("Resume") { model.resume() }
                         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
@@ -384,11 +399,15 @@ struct ImportStatusPanel: View {
                     }
                     .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
+                if !resume.stagedFailedIDs.isEmpty {
+                    Button("Save \(resume.stagedFailedIDs.count) to Files") { model.keepFailedInAppFolder(resume) }
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                }
             }
         }
         .dsCard()
         .confirmationDialog(discardTitle, isPresented: $confirmDiscard, titleVisibility: .visible) {
-            Button("Discard Unfinished Import", role: .destructive) {
+            Button(discardButtonTitle, role: .destructive) {
                 model.discardUnfinished()
             }
             Button("Keep It", role: .cancel) {}
@@ -417,7 +436,15 @@ struct ImportProgressCard: View {
                         value: Double(p.bytesDone) / Double(max(p.bytesTotal, 1)),
                         cancelTitle: "Stop",
                         onCancel: { model.cancel() })
-            if model.cardFinished && !model.addingStagedOnly {
+            if let warning = model.cardKeepWarning {
+                Label {
+                    Text(warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                .font(.subheadline)
+            } else if model.cardFinished && !model.addingStagedOnly {
                 Label {
                     Text(model.cardFinishedText)
                         .fixedSize(horizontal: false, vertical: true)

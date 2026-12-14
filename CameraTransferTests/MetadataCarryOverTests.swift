@@ -60,13 +60,16 @@ final class MetadataCarryOverTests: XCTestCase {
 
     private func link(_ state: PhotoLinkState) -> PhotoLink {
         PhotoLink(localIdentifier: "asset-\(UUID().uuidString)", camera: .olympus, originalFilename: "P1.JPG",
-                  captureTime: nil, state: state, createdWithReadWrite: true)
+                  captureTime: shotTime, state: state, createdWithReadWrite: true)
     }
 
     private func candidate() -> RawCandidate {
         RawCandidate(id: "/c/P1.ORF", source: .file(URL(fileURLWithPath: "/c/P1.ORF")), sibling: nil,
-                     captureTime: nil, camera: .olympus, size: nil)
+                     captureTime: shotTime, camera: .olympus, size: nil)
     }
+
+    /// Pairing needs a known capture time on both sides (safety review finding 6).
+    private var shotTime: CaptureTime { CaptureTime(date: Date(timeIntervalSince1970: 1_760_000_000), isApproximate: false) }
 
     func testKeptForMetadataIsLeftAloneWhileSettingIsOn() {
         let kept = link(.keptForMetadata)

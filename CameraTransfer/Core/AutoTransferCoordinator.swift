@@ -216,12 +216,15 @@ final class AutoTransferCoordinator {
                     baseline = existing
                 } else {
                     // First listing since arming: everything already on the card is "old".
-                    baseline = Set(list.map(\.id))
+                    baseline = AutoTransferKeys.record(list)
                     store.setBaseline(baseline, for: camera)
                 }
-                let downloaded = store.downloadedIDs(for: camera)
+                // Known by path + size + date: a new shot that reuses a path (after a format, a
+                // counter reset, or OM names repeating each year) is new (finding 13).
+                let baselineIndex = AutoTransferKeys.Index(baseline)
+                let downloadedIndex = AutoTransferKeys.Index(store.downloadedIDs(for: camera))
                 let fresh = list
-                    .filter { $0.kind == .jpeg && !baseline.contains($0.id) && !downloaded.contains($0.id) }
+                    .filter { $0.kind == .jpeg && !baselineIndex.isKnown($0) && !downloadedIndex.isKnown($0) }
                     .sorted { lhs, rhs in
                         if let l = lhs.date, let r = rhs.date, l != r { return l < r }
                         return lhs.id < rhs.id
@@ -274,9 +277,12 @@ final class AutoTransferCoordinator {
         background.begin("CameraTransfer.\(camera.rawValue).\(photo.filename)")
         defer { background.end() }
 
-        let destination = store.destination(for: photo, camera: camera)
+        // Never replaces a file kept earlier under the same name (a reused path is another shot,
+        // finding 13): it goes into a numbered folder, keeping its original name for Photos.
+        let destination = AutoTransferKeys.freeDestination(store.destination(for: photo, camera: camera))
         try await client.download(photo, to: destination, progress: { _ in })
         store.markDownloaded(photo.id, camera: camera)
+        store.markDownloaded(AutoTransferKeys.key(photo), camera: camera)
         host?.autoTransferDidSave(photo)
 
         do {
@@ -291,6 +297,60 @@ final class AutoTransferCoordinator {
             }
         } catch {
             lastError = "Could not add \(photo.filename) to Photos (kept in the app folder): \(CameraError.userMessage(for: error, baseURL: nil))"
+        }
+    }
+}
+
+/// What auto-transfer remembers about a camera file: its path plus size and date, so a different
+/// shot at a reused path is never taken for one already transferred (finding 13).
+enum AutoTransferKeys {
+    static func key(_ photo: RemotePhoto) -> String {
+        let size = photo.size.map { String($0) } ?? "?"
+        let date = photo.date.map { String(Int64($0.timeIntervalSince1970.rounded(.down))) } ?? "?"
+        return "\(photo.id)|\(size)|\(date)"
+    }
+
+    /// Keys for a listing (the paths too, for screens that show "downloaded" by path).
+    static func record(_ photos: [RemotePhoto]) -> Set<String> {
+        Set(photos.map(key(_:))).union(photos.map(\.id))
+    }
+
+    /// A set of recorded keys, indexed once per listing.
+    struct Index {
+        let keys: Set<String>
+        /// Paths that have at least one key with size and date.
+        let keyedPaths: Set<String>
+
+        init(_ keys: Set<String>) {
+            self.keys = keys
+            var paths: Set<String> = []
+            for key in keys {
+                let parts = key.components(separatedBy: "|")
+                if parts.count >= 3 { paths.insert(parts.dropLast(2).joined(separator: "|")) }
+            }
+            keyedPaths = paths
+        }
+
+        /// The very file (same path, size and date) was recorded; or only its path was, by a version
+        /// that did not record more (kept as known, as before).
+        func isKnown(_ photo: RemotePhoto) -> Bool {
+            if keys.contains(AutoTransferKeys.key(photo)) { return true }
+            return keys.contains(photo.id) && !keyedPaths.contains(photo.id)
+        }
+    }
+
+    /// `destination`, or the same name in a numbered sibling folder when a file is already there.
+    static func freeDestination(_ destination: URL, fileManager: FileManager = .default) -> URL {
+        guard fileManager.fileExists(atPath: destination.path) else { return destination }
+        let name = destination.lastPathComponent
+        let folder = destination.deletingLastPathComponent()
+        let parent = folder.deletingLastPathComponent()
+        var n = 2
+        while true {
+            let candidate = parent.appendingPathComponent("\(folder.lastPathComponent) (\(n))", isDirectory: true)
+                .appendingPathComponent(name)
+            if !fileManager.fileExists(atPath: candidate.path) { return candidate }
+            n += 1
         }
     }
 }

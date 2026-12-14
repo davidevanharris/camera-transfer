@@ -114,6 +114,7 @@ enum PhotoExporter {
         for item in makeItems(from: urls) {
             // Read before adding: callers may delete the file once it is in Photos.
             let captureTime = item.kind == .photo ? CaptureTimeReader.read(item.primary) : nil
+            let body = item.kind == .photo ? CameraBody.read(item.primary) : .unknown
             do {
                 let identifier = try await add(item, album: album)
                 result.added += 1
@@ -122,12 +123,13 @@ enum PhotoExporter {
                     let primaryIsRAW = FileKind.classify(filename: item.primary.lastPathComponent) == .raw
                     let hasRAW = primaryIsRAW || item.alternateRAW != nil
                     linkStore.add(PhotoLink(localIdentifier: identifier,
-                                            camera: camera ?? CameraModel.inferred(from: item.primary),
+                                            camera: camera ?? body.camera ?? CameraModel.inferred(from: item.primary),
                                             originalFilename: item.primary.lastPathComponent,
                                             captureTime: captureTime,
                                             state: hasRAW ? .paired : .jpegOnly,
                                             createdWithReadWrite: readWrite,
-                                            rawFilename: primaryIsRAW ? item.primary.lastPathComponent : item.alternateRAW?.lastPathComponent))
+                                            rawFilename: primaryIsRAW ? item.primary.lastPathComponent : item.alternateRAW?.lastPathComponent,
+                                            cameraSerial: body.serial))
                 }
             } catch {
                 result.failures.append("\(item.primary.lastPathComponent): \(error.localizedDescription)")
@@ -149,13 +151,15 @@ enum PhotoExporter {
         if !isVideo, let identifier {
             let primaryIsRAW = FileKind.classify(filename: primary.lastPathComponent) == .raw
             let captureTime = captureDate.map { CaptureTime(date: $0, isApproximate: false) } ?? CaptureTimeReader.read(primary)
+            let body = CameraBody.read(primary)
             linkStore.add(PhotoLink(localIdentifier: identifier,
-                                    camera: camera,
+                                    camera: camera ?? body.camera,
                                     originalFilename: primary.lastPathComponent,
                                     captureTime: captureTime,
                                     state: (primaryIsRAW || alternateRAW != nil) ? .paired : .jpegOnly,
                                     createdWithReadWrite: PhotoAccess.canReadOwnAssets,
-                                    rawFilename: primaryIsRAW ? primary.lastPathComponent : alternateRAW?.lastPathComponent))
+                                    rawFilename: primaryIsRAW ? primary.lastPathComponent : alternateRAW?.lastPathComponent,
+                                    cameraSerial: body.serial))
         }
         return identifier
     }
@@ -216,13 +220,15 @@ enum PhotoExporter {
             guard let identifier = identifiers[entry.id] else { continue }
             let primaryIsRAW = FileKind.classify(filename: entry.primary.lastPathComponent) == .raw
             let captureTime = entry.captureDate.map { CaptureTime(date: $0, isApproximate: false) } ?? CaptureTimeReader.read(entry.primary)
+            let body = CameraBody.read(entry.primary)
             linkStore.add(PhotoLink(localIdentifier: identifier,
-                                    camera: entry.camera,
+                                    camera: entry.camera ?? body.camera,
                                     originalFilename: entry.primary.lastPathComponent,
                                     captureTime: captureTime,
                                     state: (primaryIsRAW || entry.alternateRAW != nil) ? .paired : .jpegOnly,
                                     createdWithReadWrite: readWrite,
-                                    rawFilename: primaryIsRAW ? entry.primary.lastPathComponent : entry.alternateRAW?.lastPathComponent),
+                                    rawFilename: primaryIsRAW ? entry.primary.lastPathComponent : entry.alternateRAW?.lastPathComponent,
+                                    cameraSerial: body.serial),
                           save: false)
         }
         // One write for the whole block (saving the whole link file per item grew with the library).

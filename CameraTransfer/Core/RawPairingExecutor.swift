@@ -7,6 +7,8 @@ enum RawPairingError: LocalizedError {
     case noOriginalResource
     case sourceUnavailable(String)
     case photosNotAllowed
+    /// The photo in Photos or the file read now does not look like the shot that was planned.
+    case notSameShot(String)
 
     var errorDescription: String? {
         switch self {
@@ -18,6 +20,8 @@ enum RawPairingError: LocalizedError {
             return "\(name) could not be read from its source."
         case .photosNotAllowed:
             return "Adding to Photos is not allowed (Settings > Privacy & Security > Photos)."
+        case .notSameShot(let name):
+            return "Not replaced: could not confirm that \(name) is the same shot. Nothing was changed."
         }
     }
 }
@@ -228,15 +232,10 @@ final class RawPairingExecutor {
                       work: URL,
                       result: inout RawPairingRunResult) async throws {
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [link.localIdentifier], options: nil).firstObject else {
-            if link.createdWithReadWrite {
-                // Deleted from Photos since planning: the shot is unwanted, its RAW is left out.
-                markDeletedByUser(link)
-                result.skippedDeleted.append(raw.filename)
-            } else {
-                // Added add-only, so merely invisible: keep the RAW safe in the app.
-                try await storeInApp(raw, link: link, newState: .rawStoredSeparately, provider: provider)
-                result.storedInApp.append(raw.filename)
-            }
+            // Not visible since planning. That does not prove a deletion (finding 7): keep the RAW
+            // safe in the app and decide nothing for good.
+            try await storeInApp(raw, link: link, newState: .rawStoredSeparately, provider: provider)
+            result.storedInApp.append(raw.filename)
             return
         }
         if asset.hasAdjustments {
@@ -245,9 +244,17 @@ final class RawPairingExecutor {
             result.skippedEdited.append(raw.filename)
             return
         }
+        // Identity before replacing (finding 6): the photo in Photos was taken when the RAW was.
+        guard RawSwapGuard.assetMatches(creationDate: asset.creationDate, raw: raw.captureTime, tolerance: options.tolerance) else {
+            throw RawPairingError.notSameShot(link.originalFilename)
+        }
 
         let rawURL = work.appendingPathComponent("raw", isDirectory: true).appendingPathComponent(raw.filename)
         try await provider.copy(raw.source, to: rawURL)
+        // And the file read now is the one that was scanned (a swapped card at the same path, finding 16).
+        guard RawSwapGuard.copiedFileMatches(rawURL, raw: raw, tolerance: options.tolerance) else {
+            throw RawPairingError.notSameShot(raw.filename)
+        }
 
         let jpegURL: URL
         let jpegName: String
@@ -336,12 +343,13 @@ final class RawPairingExecutor {
                                                                     raw: rawURL, rawName: raw.filename, copying: nil,
                                                                     useRAWAsOriginal: useRAWAsOriginal)
         linkStore.add(PhotoLink(localIdentifier: newIdentifier,
-                                camera: raw.camera,
+                                camera: raw.identifiedCamera,
                                 originalFilename: jpegURL == nil ? raw.filename : (raw.sibling?.filename ?? raw.filename),
                                 captureTime: raw.captureTime,
                                 state: .paired,
                                 createdWithReadWrite: PhotoAccess.canReadOwnAssets,
-                                rawFilename: raw.filename), save: true)
+                                rawFilename: raw.filename,
+                                cameraSerial: raw.serial), save: true)
     }
 
     private func markDeletedByUser(_ link: PhotoLink) {
@@ -445,6 +453,22 @@ final class RawPairingExecutor {
         }
     }
 
+    /// Adds each new item to the user albums its old item is in (albums the app may change; shared
+    /// albums cannot be changed by apps).
+    nonisolated static func copyAlbumMembership(_ pairs: [(String, String)]) async throws {
+        try await PHPhotoLibrary.shared().performChanges {
+            for (old, new) in pairs {
+                guard let oldAsset = PHAsset.fetchAssets(withLocalIdentifiers: [old], options: nil).firstObject,
+                      let newAsset = PHAsset.fetchAssets(withLocalIdentifiers: [new], options: nil).firstObject else { continue }
+                let albums = PHAssetCollection.fetchAssetCollectionsContaining(oldAsset, with: .album, options: nil)
+                albums.enumerateObjects { album, _, _ in
+                    guard album.canPerform(.addContent), let request = PHAssetCollectionChangeRequest(for: album) else { return }
+                    request.addAssets([newAsset] as NSArray)
+                }
+            }
+        }
+    }
+
     /// One delete request for all `identifiers` (iOS shows one confirmation).
     nonisolated static func deleteAssets(_ identifiers: [String]) async throws {
         try await PHPhotoLibrary.shared().performChanges {
@@ -469,9 +493,11 @@ final class RawPairingExecutor {
             existingReplacements.insert(replacements.object(at: index).localIdentifier)
         }
         var owner: [String: String] = [:]  // asset id to delete -> link id
+        var replacementFor: [String: String] = [:]  // replaced JPEG -> the RAW+JPEG item that replaces it
         for link in links where link.state == .paired && existingReplacements.contains(link.localIdentifier) {
             for old in link.replacedIdentifiers {
                 owner[old] = link.id
+                replacementFor[old] = link.localIdentifier
             }
         }
         // Unwanted RAW+JPEG copies (the field JPEG was kept): created by the app, safe to remove.
@@ -485,16 +511,43 @@ final class RawPairingExecutor {
         }
 
         let oldAssets = PHAsset.fetchAssets(withLocalIdentifiers: Array(owner.keys), options: nil)
+        var favoriteReplacements: Set<String> = []
+        for index in 0..<replacements.count where replacements.object(at: index).isFavorite {
+            favoriteReplacements.insert(replacements.object(at: index).localIdentifier)
+        }
         var present: Set<String> = []
+        var changedSince: Set<String> = []
         for index in 0..<oldAssets.count {
-            present.insert(oldAssets.object(at: index).localIdentifier)
+            let asset = oldAssets.object(at: index)
+            // Re-checked now, also for JPEGs replaced in an earlier run (finding 15): one edited or
+            // favourited since is never deleted; it stays beside its RAW+JPEG item.
+            if let replacement = replacementFor[asset.localIdentifier],
+               !RawReplacedCheck.mayDelete(edited: asset.hasAdjustments, favorite: asset.isFavorite,
+                                           replacementFavorite: favoriteReplacements.contains(replacement)) {
+                changedSince.insert(asset.localIdentifier)
+                continue
+            }
+            present.insert(asset.localIdentifier)
+        }
+        for old in changedSince {
+            if let linkID = owner[old] { forget(old, in: linkID) }
         }
         // Already gone (deleted by the user): just forget them.
         for (old, linkID) in owner where !present.contains(old) {
             forget(old, in: linkID)
         }
         linkStore.flush()
-        guard oldAssets.count > 0 else { return .deleted(count: 0) }
+        guard !present.isEmpty else { return .deleted(count: 0) }
+
+        // The RAW+JPEG item joins every album the old JPEG is in before it goes (finding 15).
+        let albumPairs = present.compactMap { old in replacementFor[old].map { (old, $0) } }
+        if !albumPairs.isEmpty {
+            do {
+                try await RawPairingExecutor.copyAlbumMembership(albumPairs)
+            } catch {
+                return .notDeleted(count: present.count, reason: "Their albums could not be copied to the RAW+JPEG items, so nothing was deleted: \(error.localizedDescription)")
+            }
+        }
 
         do {
             try await RawPairingExecutor.deleteAssets(Array(present))
@@ -529,13 +582,18 @@ final class RawPairingExecutor {
             .appendingPathComponent(RawPairingExecutor.rawOriginalsFolderName, isDirectory: true)
             .appendingPathComponent(cameraFolder, isDirectory: true)
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-        let destination = uniqueDestination(in: folder, filename: LibraryStore.sanitize(raw.filename, fallback: "raw"), size: raw.size)
+        // Copied first, then compared: a file of the same name and size already there is reused only
+        // when it holds the same bytes (another body's or another year's shot is kept beside it).
+        let incoming = folder.appendingPathComponent(".incoming-\(UUID().uuidString)")
+        defer { try? fileManager.removeItem(at: incoming) }
+        if let localCopy {
+            try fileManager.copyItem(at: localCopy, to: incoming)
+        } else {
+            try await provider.copy(raw.source, to: incoming)
+        }
+        let destination = uniqueDestination(in: folder, filename: LibraryStore.sanitize(raw.filename, fallback: "raw"), sameAs: incoming)
         if !fileManager.fileExists(atPath: destination.path) {
-            if let localCopy {
-                try fileManager.copyItem(at: localCopy, to: destination)
-            } else {
-                try await provider.copy(raw.source, to: destination)
-            }
+            try fileManager.moveItem(at: incoming, to: destination)
         }
         let relative = RawPairingExecutor.rawOriginalsFolderName + "/" + cameraFolder + "/" + destination.lastPathComponent
         if let link {
@@ -552,16 +610,15 @@ final class RawPairingExecutor {
         }
     }
 
-    /// The existing file if it has the same size (already stored), otherwise a free "name (n).ext".
-    private func uniqueDestination(in folder: URL, filename: String, size: Int64?) -> URL {
+    /// The existing file if it holds the same bytes as `incoming` (already stored), otherwise a free
+    /// "name (n).ext".
+    private func uniqueDestination(in folder: URL, filename: String, sameAs incoming: URL) -> URL {
         let base = (filename as NSString).deletingPathExtension
         let ext = (filename as NSString).pathExtension
         var candidate = folder.appendingPathComponent(filename)
         var counter = 2
         while fileManager.fileExists(atPath: candidate.path) {
-            if let size,
-               let existing = (try? fileManager.attributesOfItem(atPath: candidate.path))?[.size] as? NSNumber,
-               existing.int64Value == size {
+            if FolderImportDestination.sameContents(candidate, incoming) {
                 return candidate
             }
             candidate = folder.appendingPathComponent(ext.isEmpty ? "\(base) (\(counter))" : "\(base) (\(counter)).\(ext)")
@@ -628,5 +685,48 @@ enum PhotoMetadataIO {
         case 5: return .five
         default: return .unset
         }
+    }
+}
+
+// MARK: - Identity checks before a swap
+
+/// Pure checks made right before a field JPEG is replaced (finding 6 and 16).
+enum RawSwapGuard {
+    /// Whether the asset's creation date (a real instant) is the RAW's capture time (the camera's
+    /// zone-less clock): equal within the tolerance once the time-zone offset (whole hours, or
+    /// quarter hours for zones like +5:30) is taken out. Unknown on either side: no.
+    static func assetMatches(creationDate: Date?, raw: CaptureTime?, tolerance: TimeInterval) -> Bool {
+        guard let creationDate, let raw else { return false }
+        let allowed = raw.isApproximate ? max(tolerance, RawPairing.approximateTolerance) : tolerance
+        let difference = abs(creationDate.timeIntervalSince(raw.date))
+        if difference <= allowed { return true }
+        guard difference <= 14 * 3600 + allowed else { return false }
+        let remainder = difference.truncatingRemainder(dividingBy: 900)
+        return remainder <= allowed || 900 - remainder <= allowed
+    }
+
+    /// Whether a RAW just copied from its source is the scanned one: same size when the scan knew
+    /// it, and the same capture time when the scan read a precise one.
+    static func copiedFileMatches(_ url: URL, raw: RawCandidate, tolerance: TimeInterval,
+                                  readTime: (URL) -> CaptureTime? = CaptureTimeReader.read) -> Bool {
+        if let expected = raw.size, expected > 0 {
+            guard let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber,
+                  size.int64Value == expected else { return false }
+        }
+        if let expected = raw.captureTime, !expected.isApproximate,
+           let now = readTime(url), !now.isApproximate {
+            return abs(now.date.timeIntervalSince(expected.date)) <= tolerance
+        }
+        return true
+    }
+}
+
+/// Whether a replaced field JPEG may still be deleted (finding 15): not when it was edited since, or
+/// made a favourite that its RAW+JPEG item is not.
+enum RawReplacedCheck {
+    static func mayDelete(edited: Bool, favorite: Bool, replacementFavorite: Bool) -> Bool {
+        if edited { return false }
+        if favorite && !replacementFavorite { return false }
+        return true
     }
 }

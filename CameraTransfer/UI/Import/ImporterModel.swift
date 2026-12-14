@@ -116,6 +116,13 @@ final class ImporterModel {
     var summary: ImportRunSummary?
     var session: ImportSessionState?
     var pendingResume: ImportSessionState?
+    /// Every unfinished import (newest first). Each keeps its own record and copies; starting another
+    /// import never touches them (finding 3).
+    var unfinishedSessions: [ImportSessionState] = []
+    /// Card reading ended with items not copied off the card (finding 1): the card must be kept.
+    var cardKeepWarning: String?
+    /// Delete from card: files checked so far (each is read again before it is deleted).
+    var deleteChecking: (done: Int, total: Int)?
     var message: String?
     var deleteReport: ImportDeleteReport?
     /// Past imports, newest first (persisted).
@@ -161,6 +168,10 @@ final class ImporterModel {
     @ObservationIgnored private var started = false
     @ObservationIgnored private var folderSource: FolderImportSource?
     @ObservationIgnored private var currentUnits: [ImportUnit] = []
+    /// The session of the last run (auto-resume continues exactly that one).
+    @ObservationIgnored private var lastRunSessionID: String?
+    /// The current card's identity, read once its listing ended (for offering delete-from-card).
+    @ObservationIgnored private var currentVolumeSnapshot: String?
     #if canImport(ImageCaptureCore)
     @ObservationIgnored private var deviceSources: [ICCameraDevice: DeviceImportSource] = [:]
     @ObservationIgnored private var observer: UUID?
@@ -175,6 +186,12 @@ final class ImporterModel {
     var isScanning: Bool {
         if case .listing = phase { return true }
         return false
+    }
+
+    /// Card tools that judge or change the whole card (Safe to Format?, Rename Card) wait for a
+    /// completely read listing and an idle card (findings 10 and 18).
+    var canUseCardTools: Bool {
+        !isImporting && !isScanning && enrichProgress == nil
     }
 
     /// Duplicate status of one item, as shown on its thumbnail.
@@ -215,15 +232,25 @@ final class ImporterModel {
     func start() {
         guard !started else { return }
         started = true
-        pendingResume = ImportJournal.shared.load().flatMap { $0.isComplete ? nil : $0 }
         history = ImportHistoryStore.shared.entries()
-        if let pending = pendingResume, !history.contains(where: { $0.id == pending.header.sessionID }) {
+        reloadUnfinishedSessions(forgetFinished: true)
+        for pending in unfinishedSessions where !history.contains(where: { $0.id == pending.header.sessionID }) {
             // The app ended before this import did: record it so it shows at the top of the tab.
             recordInterrupted(pending)
         }
+        if !SampleMode.isActive {
+            // Copies left by older versions that no record refers to go to Files, never away.
+            let recovered = ImportStagingJanitor.recoverOrphans(stagingRoot: ImportPaths.staging,
+                                                                referencedSessionIDs: ImportJournal.shared.sessionIDs(),
+                                                                documents: LibraryStore.shared.documentsURL)
+            if recovered > 0 {
+                message = "\(recovered) files copied off a card by an earlier import never reached Photos. They are in \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
+                ImportLog.shared.append("Recovered \(recovered) staged files no import record referred to")
+            }
+        }
         rememberedFolderName = rememberedFolder()?.lastPathComponent
         // Files copied off a card before the app ended go on to Photos without the card.
-        if !SampleMode.isActive, let pending = pendingResume, !pending.stagedPendingIDs.isEmpty {
+        if !SampleMode.isActive, let pending = unfinishedSessions.first(where: { !$0.stagedAwaitingIDs.isEmpty }) {
             continueStaged(pending)
         }
         #if canImport(ImageCaptureCore)
@@ -262,7 +289,7 @@ final class ImporterModel {
     /// have been finishing its current item when the app came back).
     func autoResumeIfNeeded() {
         guard interruptedByBackground, !isImporting, UIApplication.shared.applicationState == .active else { return }
-        guard let state = ImportJournal.shared.load(), !state.isComplete else {
+        guard let id = lastRunSessionID, let state = ImportJournal.shared.load(sessionID: id), !state.isComplete else {
             interruptedByBackground = false
             return
         }
@@ -271,7 +298,7 @@ final class ImporterModel {
             message = "Continuing the import where iOS paused it."
             ImportLog.shared.append("Auto-resume: the app is back and the card is connected")
             resume(state)
-        } else if !state.stagedPendingIDs.isEmpty {
+        } else if !state.stagedAwaitingIDs.isEmpty {
             ImportLog.shared.append("Auto-resume: the app is back; adding the files already copied")
             continueStaged(state)
         } else {
@@ -431,9 +458,11 @@ final class ImporterModel {
                     self.message = "No photos, RAW files or videos were found on \(source.displayName)."
                 }
                 ImportLog.shared.append("Listed \(listed.count) files on \(source.displayName)")
-                if let resume = self.pendingResume, resume.header.sourceID == source.id {
+                if let resume = self.unfinishedSessions.first(where: { $0.header.sourceID == source.id }) {
+                    self.pendingResume = resume
                     self.message = "An import from \(source.displayName) was interrupted: \(resume.remaining(includingFailed: false).count) items still to do."
                 }
+                self.currentVolumeSnapshot = source.volumeIdentity
                 await self.enrich(source: source, items: listed)
                 if self.scanToken == token {
                     self.pendingEnrichIDs = []
@@ -632,13 +661,15 @@ final class ImporterModel {
     /// Resumes an interrupted session from the journal (only the units not finished yet). Without
     /// the card, the files already copied off it are added to Photos and the rest waits for it.
     func resume(_ state: ImportSessionState? = nil) {
-        guard !isImporting, let state = state ?? pendingResume ?? ImportJournal.shared.load() else {
+        guard !isImporting, let state = state ?? pendingResume ?? unfinishedSessions.first else {
             message = "Connect the card or camera of the interrupted import first."
             return
         }
         guard let source = currentSource, state.header.sourceID == source.id else {
-            if !state.stagedPendingIDs.isEmpty {
+            if !state.stagedAwaitingIDs.isEmpty {
                 continueStaged(state)
+            } else if !state.stagedFailedIDs.isEmpty {
+                continueStaged(state, includeFailed: true)
             } else {
                 message = "Connect the card or camera of the interrupted import first."
             }
@@ -649,25 +680,35 @@ final class ImporterModel {
         run(engine: engine, state: state, units: units, includeFailed: false)
     }
 
-    func retryFailed() {
-        guard !isImporting, let state = session ?? ImportJournal.shared.load() else { return }
+    func retryFailed(addUncertain: Bool = false) {
+        guard !isImporting, let state = session ?? pendingResume ?? unfinishedSessions.first else { return }
         if let source = currentSource, state.header.sourceID == source.id {
             let engine = makeEngine(source: source, options: state.header.options)
-            run(engine: engine, state: state, units: units(for: state), includeFailed: true)
+            run(engine: engine, state: state, units: units(for: state), includeFailed: true, retryUncertain: addUncertain)
         } else if !state.stagedRecords.isEmpty {
             // Failed items whose copies are still here can be retried without the card.
-            continueStaged(state, includeFailed: true)
+            continueStaged(state, includeFailed: true, retryUncertain: addUncertain)
         }
+    }
+
+    /// Failed items that may already be in Photos (Try Again leaves them alone; finding 12).
+    var uncertainFailedCount: Int {
+        guard let session else { return 0 }
+        return session.mayAlreadyBeInDestination.filter { id in
+            if case .failed = session.status(of: id) { return true }
+            return false
+        }.count
     }
 
     /// Adds the files already copied off the card to Photos (no card needed): after a relaunch, a
     /// pause by iOS, or when the card was removed once everything was copied.
-    func continueStaged(_ state: ImportSessionState, includeFailed: Bool = false) {
+    func continueStaged(_ state: ImportSessionState, includeFailed: Bool = false, retryUncertain: Bool = false) {
         guard !isImporting else { return }
         let source = StagedOnlyImportSource(id: state.header.sourceID, displayName: state.header.sourceName)
         let engine = makeEngine(source: source, options: state.header.options)
         ImportLog.shared.append("Adding \(state.stagedPendingIDs.count) copied items from \(state.header.sourceName) without the card")
-        run(engine: engine, state: state, units: units(for: state), includeFailed: includeFailed, stagedOnly: true)
+        run(engine: engine, state: state, units: units(for: state), includeFailed: includeFailed, stagedOnly: true,
+            retryUncertain: retryUncertain)
     }
 
     /// The session's units: from the current listing, and from the staged records for units whose
@@ -682,7 +723,7 @@ final class ImporterModel {
     }
 
     private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool,
-                     stagedOnly: Bool = false) {
+                     stagedOnly: Bool = false, retryUncertain: Bool = false) {
         importRunning = true
         phase = .importing
         session = state
@@ -695,6 +736,8 @@ final class ImporterModel {
         estimator.reset()
         lastAnnouncement = nil
         cardFinished = stagedOnly
+        cardKeepWarning = nil
+        lastRunSessionID = state.header.sessionID
         addingStagedOnly = stagedOnly
         currentUnits = units
         cancelFlag.set(false)
@@ -731,7 +774,7 @@ final class ImporterModel {
         runTask = Task { [weak self] in
             let (summary, finalState) = await engine.run(
                 state: state, units: units, includeFailed: includeFailed,
-                mode: plan.mode, reserve: plan.reserve, stagedOnly: stagedOnly,
+                mode: plan.mode, reserve: plan.reserve, stagedOnly: stagedOnly, retryUncertain: retryUncertain,
                 isCancelled: { flag.isSet },
                 stopRequest: { flag.stopRequest },
                 onProgress: { snapshot, _ in
@@ -752,10 +795,15 @@ final class ImporterModel {
             self.eta = nil
             self.addingStagedOnly = false
             self.phase = .finished
-            if finalState.isComplete {
-                ImportJournal.shared.clear()
-            } else {
-                self.pendingResume = finalState
+            // The record goes only when nothing is left to do and no copy is kept in staging (a
+            // unit Photos rejected keeps its only copy there; finding 2).
+            if finalState.canBeForgotten {
+                ImportJournal.shared.clear(sessionID: finalState.header.sessionID)
+            }
+            self.reloadUnfinishedSessions(forgetFinished: false)
+            self.pendingResume = finalState.canBeForgotten ? nil : finalState
+            if let source = self.currentSource, source.id == finalState.header.sourceID {
+                self.currentVolumeSnapshot = source.volumeIdentity
             }
             self.invalidateChecker()
             self.recomputeImported()
@@ -772,6 +820,9 @@ final class ImporterModel {
     private func apply(_ snapshot: ImportProgressSnapshot, sourceName: String) {
         guard isImporting else { return }
         progress = snapshot
+        if snapshot.cardStageEnded && snapshot.cardNotCopied > 0 && !addingStagedOnly {
+            cardKeepWarning = ImportCardStage.message(notCopied: snapshot.cardNotCopied, keepForDelete: false)
+        }
         let input = ImportETAEstimator.Input(cardBytesDone: snapshot.cardBytesDone,
                                              cardBytesTotal: snapshot.bytesTotal,
                                              cardFinished: snapshot.cardFinished || cardFinished,
@@ -812,9 +863,7 @@ final class ImporterModel {
     /// What the progress card says once everything is off the card.
     var cardFinishedText: String {
         let keepForDelete = session?.header.options.deleteAfterImport == true && session?.header.options.allowsDelete == true
-        return keepForDelete
-            ? "All files are copied off the card. Adding to Photos continues\u{2026} Keep the card connected to delete the imported files from it afterwards."
-            : "All files are copied off the card: you can remove it. Adding to Photos continues\u{2026}"
+        return ImportCardStage.message(notCopied: progress.cardNotCopied, keepForDelete: keepForDelete)
     }
 
     /// Writes the run's outcome to the history and the log, and opens the report when something
@@ -864,7 +913,7 @@ final class ImporterModel {
     /// Resumes the import of a history entry (the interrupted session in the journal).
     func resumeFromHistory(_ entry: ImportHistoryEntry) {
         report = nil
-        guard let state = ImportJournal.shared.load(), state.header.sessionID == entry.id else {
+        guard let state = ImportJournal.shared.load(sessionID: entry.id) else {
             message = "That import can't be resumed any more. Start a new import; items already imported are skipped."
             return
         }
@@ -877,15 +926,62 @@ final class ImporterModel {
 
     var shareURLs: [URL] = []
 
-    /// Forgets the unfinished import and removes its staged copies (the card keeps its files).
-    func discardUnfinished() {
-        guard !isImporting else { return }
-        if let state = pendingResume ?? ImportJournal.shared.load() {
-            try? FileManager.default.removeItem(at: ImportPaths.staging.appendingPathComponent(state.header.sessionID, isDirectory: true))
+    /// Forgets one unfinished import and removes its staged copies, after a confirmation that says
+    /// how many files exist only there (`ImportSessionWording.discardMessage`).
+    func discardUnfinished(_ target: ImportSessionState? = nil) {
+        guard !isImporting, let state = target ?? pendingResume else { return }
+        let id = state.header.sessionID
+        let onlyHere = state.filesOnlyInStaging
+        try? FileManager.default.removeItem(at: ImportPaths.staging.appendingPathComponent(ImportJournal.folderName(id), isDirectory: true))
+        ImportJournal.shared.clear(sessionID: id)
+        if pendingResume?.header.sessionID == id { pendingResume = nil }
+        if session?.header.sessionID == id { session = nil; summary = nil }
+        reloadUnfinishedSessions(forgetFinished: false)
+        ImportLog.shared.append("Discarded the unfinished import from \(state.header.sourceName) (\(onlyHere) staged files deleted)")
+    }
+
+    /// Reads every unfinished import from the journal; finished ones with nothing kept are forgotten.
+    func reloadUnfinishedSessions(forgetFinished: Bool) {
+        var unfinished: [ImportSessionState] = []
+        for state in ImportJournal.shared.loadAll() {
+            if state.canBeForgotten {
+                if forgetFinished { ImportJournal.shared.clear(sessionID: state.header.sessionID) }
+            } else {
+                unfinished.append(state)
+            }
         }
-        ImportJournal.shared.clear()
-        pendingResume = nil
-        ImportLog.shared.append("Discarded the unfinished import")
+        unfinishedSessions = unfinished
+        if pendingResume == nil || !unfinished.contains(where: { $0.header.sessionID == pendingResume?.header.sessionID }) {
+            pendingResume = unfinished.first { $0.header.sourceID == currentSourceID } ?? unfinished.first
+        }
+    }
+
+    /// Unfinished imports of other cards (or whose files need no card), for the banners.
+    var otherUnfinishedSessions: [ImportSessionState] {
+        unfinishedSessions.filter { $0.header.sourceID != currentSourceID && $0.header.sessionID != session?.header.sessionID }
+    }
+
+    /// Items Photos did not take whose copies are kept: moves them into the app's folder (visible in
+    /// Files), so they are safe without Photos. They are never offered for deletion from the card.
+    func keepFailedInAppFolder(_ target: ImportSessionState? = nil) {
+        guard !isImporting, let state = target ?? session ?? pendingResume else { return }
+        let ids = state.stagedFailedIDs
+        guard !ids.isEmpty else { return }
+        let source = StagedOnlyImportSource(id: state.header.sourceID, displayName: state.header.sourceName)
+        let engine = makeEngine(source: source, options: state.header.options)
+        Task {
+            let (updated, kept, failures) = await engine.keepStagedInFolder(state: state, unitIDs: ids,
+                                                                            root: LibraryStore.shared.documentsURL)
+            if self.session?.header.sessionID == updated.header.sessionID { self.session = updated }
+            if updated.canBeForgotten { ImportJournal.shared.clear(sessionID: updated.header.sessionID) }
+            self.reloadUnfinishedSessions(forgetFinished: false)
+            if self.pendingResume?.header.sessionID == updated.header.sessionID {
+                self.pendingResume = updated.canBeForgotten ? nil : updated
+            }
+            var text = "\(kept) items Photos did not take are now in \(AppIdentity.filesPath()). They were not added to Photos."
+            if !failures.isEmpty { text += " \(failures.count) could not be moved and are still kept in the app." }
+            self.message = text
+        }
     }
 
     /// The Stop button. The current Photos block and file finish cleanly; everything else stays to do.
@@ -913,18 +1009,23 @@ final class ImporterModel {
 
     /// Files eligible for "Delete from card": verified in this session only.
     var deletableItems: [ImportItem] {
-        // Only the card the session imported from (another card can have files with the same names).
+        // Only the card the session imported from (another card can have files with the same names),
+        // and only files that still match what was copied (finding 4).
         guard let session, session.header.sourceID == currentSourceID else { return [] }
         let all = session.header.units.flatMap { $0 }.compactMap { itemByID[$0] }
-        return ImportDeletePolicy.eligible(all, verifiedIDs: session.verifiedFileIDs, destination: session.header.options.destination)
+        return ImportDeleteIdentity.deletable(all, state: session, currentVolume: currentVolumeSnapshot)
     }
 
     func deleteFromSource() {
         guard let session, let source = currentSource, session.header.sourceID == source.id, !isImporting else { return }
         let engine = ImportEngine(source: source, destination: makeDestination(for: session.header.options))
         let items = deletableItems
+        deleteChecking = (0, items.count)
         Task {
-            let report = await engine.deleteVerified(state: session, items: items)
+            let report = await engine.deleteVerified(state: session, items: items, progress: { done, total in
+                Task { @MainActor in self.deleteChecking = done >= total ? nil : (done, total) }
+            })
+            self.deleteChecking = nil
             self.deleteReport = report
             if var summary = self.summary {
                 summary.deletedFromSource = report.deleted.count

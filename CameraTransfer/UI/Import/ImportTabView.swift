@@ -27,12 +27,15 @@ struct ImportTabView: View {
     var body: some View {
         Group {
             VStack(spacing: 0) {
-                if let resume = model.pendingResume, !model.isImporting, resume.header.sourceID != model.currentSourceID {
-                    Banner(kind: .warning, title: "Import interrupted",
-                           message: "The import from \(resume.header.sourceName) stopped with \(resume.remaining(includingFailed: false).count) items to go. Connect it and tap Resume; items already imported are skipped.",
-                           actionTitle: "Resume", action: { model.resume() })
-                        .padding(.horizontal, Spacing.screen)
-                        .padding(.bottom, Spacing.s)
+                if !model.isImporting {
+                    // Every unfinished import of another card is listed; none is ever replaced.
+                    ForEach(model.otherUnfinishedSessions, id: \.header.sessionID) { resume in
+                        Banner(kind: .warning, title: "Import unfinished",
+                               message: ImportSessionWording.interruptedMessage(resume),
+                               actionTitle: "Resume", action: { model.resume(resume) })
+                            .padding(.horizontal, Spacing.screen)
+                            .padding(.bottom, Spacing.s)
+                    }
                 }
                 if let message = model.message {
                     Banner(kind: .info, message: message, onDismiss: { model.message = nil })
@@ -95,11 +98,15 @@ struct ImportTabView: View {
             .sheet(isPresented: $showBackup) {
                 if let folder = currentFolder, let source = model.currentSource {
                     NavigationStack {
+                        // The drive folder is keyed by the card's identity, not only its name (finding 8).
+                        let card = model.cardRecord(for: source.id)
                         BackupToDriveView(source: BackupSourceDescription(
                             name: model.displayName(for: source.id) ?? source.displayName,
                             root: folder,
-                            folderOnDrive: FileNameCleaner.clean(model.displayName(for: source.id) ?? source.displayName, fallback: "Card"),
-                            knownItems: model.items))
+                            folderOnDrive: BackupIdentity.folderName(cardName: model.displayName(for: source.id) ?? source.displayName,
+                                                                    cardKey: card?.identity.key),
+                            knownItems: model.items,
+                            cardIdentity: card.map { $0.identity.kind.rawValue + ":" + $0.identity.key }))
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) { Button("Done") { showBackup = false } }
                         }
@@ -428,6 +435,8 @@ struct ImportTabView: View {
                 if model.currentSource != nil {
                     Section {
                         Button { showSafeToFormat = true } label: { Label("Safe to Format?\u{2026}", systemImage: "checkmark.shield") }
+                            // Only on a completely read listing (finding 10).
+                            .disabled(!model.canUseCardTools)
                         if currentFolder != nil {
                             Button { showBackup = true } label: { Label("Back Up to a Drive\u{2026}", systemImage: "externaldrive.badge.checkmark") }
                                 .disabled(model.isImporting)
@@ -436,6 +445,8 @@ struct ImportTabView: View {
                                 .disabled(model.isImporting)
                         }
                         Button { showRename = true } label: { Label("Rename Card\u{2026}", systemImage: "pencil") }
+                            // Renaming remounts the card: never while it is being read (finding 18).
+                            .disabled(!model.canUseCardTools)
                     }
                 }
                 Section {

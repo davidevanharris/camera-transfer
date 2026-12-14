@@ -44,7 +44,7 @@ enum CullItemBuilder {
                             role: file.role,
                             size: file.size,
                             modified: file.modified,
-                            id: .file(filename: file.filename, captureDate: meta.date, size: file.size))
+                            id: .file(filename: file.filename, captureDate: meta.date, size: file.size, modified: file.modified))
             }
             let cameraKey = meta.cameraModel
                 ?? raws.first.flatMap { RawPairing.camera(forRAWFilename: $0.filename)?.rawValue }
@@ -223,6 +223,13 @@ final class FileCullSource: CullSource, @unchecked Sendable {
                     let path = file.url.standardizedFileURL.resolvingSymlinksInPath().path
                     guard path.hasPrefix(rootPath + "/") else {
                         outcome.failures.append("\(file.filename): outside the chosen folder, not deleted")
+                        removedAll = false
+                        continue
+                    }
+                    // The file at that path right now is the one that was scanned (finding 16): a
+                    // card swapped and mounted at the same path is never deleted from.
+                    guard ImportDeleteIdentity.fileStillMatches(file.url, size: file.size, modified: file.modified) else {
+                        outcome.failures.append("\(file.filename): not deleted: could not confirm it is the same file")
                         removedAll = false
                         continue
                     }
