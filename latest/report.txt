@@ -1,1 +1,112 @@
-== Unexpected failures: 0
+== Import and cull, end to end (real ImporterModel/ImportEngine/PhotoKit in the simulator)
+Steps (label | outcome | seconds):
+  prepare|launch-failed|0
+  A-full|launch-failed|0
+  A-again|launch-failed|0
+  K1-kill|launch-failed|0
+  K1-resume|launch-failed|0
+  K2-kill|launch-failed|0
+  K2-resume|launch-failed|0
+  K3-kill|launch-failed|0
+  K3-resume|launch-failed|0
+  K4-kill|launch-failed|0
+  K4-resume|launch-failed|0
+  K5-kill|timeout|300
+  K5-resume|launch-failed|0
+  V-vanish|launch-failed|0
+  L1-nospace|launch-failed|0
+  L2-lowspace|launch-failed|0
+  D-delete|launch-failed|0
+  M-twocards|launch-failed|0
+    KNOWN: safety review #9 (safety-fixes branch): two DCIM trees in one picked folder collide by relative path
+  C-import|launch-failed|0
+  cull|launch-failed|0
+
+
+== Layout and accessibility sweep
+  checked: 0 scene launches on 0 devices, 0 s in all
+
+  Issue counts by kind:
+
+  Every distinct issue (scene | kind | detail) with where it happened:
+
+== Launch / background / rotate / text-size loop
+  DEEPTEXT|ISSUE|cameras|crashed after text size accessibility-extra-large
+  DEEPTEXT|ISSUE|cameras|crashed after text size extra-small
+  DEEPTEXT|ISSUE|cameras|crashed after text size extra-large
+  DEEPTEXT|ISSUE|cameras|crashed after text size large
+  DEEPTEXT|ISSUE|cameras|crashed after appearance dark
+  DEEPTEXT|ISSUE|cameras|crashed after appearance light
+  DEEPTEXT|OK|cameras
+  DEEPTEXT|ISSUE|cull-review|crashed after text size accessibility-extra-large
+  DEEPTEXT|ISSUE|cull-review|crashed after text size extra-small
+  DEEPTEXT|ISSUE|cull-review|crashed after text size extra-large
+  DEEPTEXT|ISSUE|cull-review|crashed after text size large
+  DEEPTEXT|ISSUE|cull-review|crashed after appearance dark
+  DEEPTEXT|ISSUE|cull-review|crashed after appearance light
+  DEEPTEXT|OK|cull-review
+  DEEPTEXT|ISSUE|library|crashed after text size accessibility-extra-large
+  DEEPTEXT|ISSUE|library|crashed after text size extra-small
+  DEEPTEXT|ISSUE|library|crashed after text size extra-large
+  DEEPTEXT|ISSUE|library|crashed after text size large
+  DEEPTEXT|ISSUE|library|crashed after appearance dark
+  DEEPTEXT|ISSUE|library|crashed after appearance light
+  DEEPTEXT|OK|library
+  DEEPTEXT|ISSUE|settings|crashed after text size accessibility-extra-large
+  DEEPTEXT|ISSUE|settings|crashed after text size extra-small
+  DEEPTEXT|ISSUE|settings|crashed after text size extra-large
+  DEEPTEXT|ISSUE|settings|crashed after text size large
+  DEEPTEXT|ISSUE|settings|crashed after appearance dark
+  DEEPTEXT|ISSUE|settings|crashed after appearance light
+  DEEPTEXT|OK|settings
+
+== Unit tests under sanitizers, fuzz tests
+  address-sanitizer: no verdict; executed ? tests, ? failures (? unexpected)
+  thread-sanitizer: no verdict; executed ? tests, ? failures (? unexpected)
+
+== Unexpected failures: 45
+  import step prepare: launch-failed
+  import step A-full: launch-failed
+  import step A-again: launch-failed
+  import step K1-kill: launch-failed
+  import step K1-resume: launch-failed
+  import step K2-kill: launch-failed
+  import step K2-resume: launch-failed
+  import step K3-kill: launch-failed
+  import step K3-resume: launch-failed
+  import step K4-kill: launch-failed
+  import step K4-resume: launch-failed
+  import step K5-kill: timeout
+  import step K5-resume: launch-failed
+  import step V-vanish: launch-failed
+  import step L1-nospace: launch-failed
+  import step L2-lowspace: launch-failed
+  import step D-delete: launch-failed
+  import step C-import: launch-failed
+  import step cull: launch-failed
+  DEEPTEXT|ISSUE|cameras|crashed after text size accessibility-extra-large
+  DEEPTEXT|ISSUE|cameras|crashed after text size extra-small
+  DEEPTEXT|ISSUE|cameras|crashed after text size extra-large
+  DEEPTEXT|ISSUE|cameras|crashed after text size large
+  DEEPTEXT|ISSUE|cameras|crashed after appearance dark
+  DEEPTEXT|ISSUE|cameras|crashed after appearance light
+  DEEPTEXT|ISSUE|cull-review|crashed after text size accessibility-extra-large
+  DEEPTEXT|ISSUE|cull-review|crashed after text size extra-small
+  DEEPTEXT|ISSUE|cull-review|crashed after text size extra-large
+  DEEPTEXT|ISSUE|cull-review|crashed after text size large
+  DEEPTEXT|ISSUE|cull-review|crashed after appearance dark
+  DEEPTEXT|ISSUE|cull-review|crashed after appearance light
+  DEEPTEXT|ISSUE|library|crashed after text size accessibility-extra-large
+  DEEPTEXT|ISSUE|library|crashed after text size extra-small
+  DEEPTEXT|ISSUE|library|crashed after text size extra-large
+  DEEPTEXT|ISSUE|library|crashed after text size large
+  DEEPTEXT|ISSUE|library|crashed after appearance dark
+  DEEPTEXT|ISSUE|library|crashed after appearance light
+  DEEPTEXT|ISSUE|settings|crashed after text size accessibility-extra-large
+  DEEPTEXT|ISSUE|settings|crashed after text size extra-small
+  DEEPTEXT|ISSUE|settings|crashed after text size extra-large
+  DEEPTEXT|ISSUE|settings|crashed after text size large
+  DEEPTEXT|ISSUE|settings|crashed after appearance dark
+  DEEPTEXT|ISSUE|settings|crashed after appearance light
+  unit run address-sanitizer: no verdict, 0 sanitizer reports
+  unit run thread-sanitizer: no verdict, 0 sanitizer reports

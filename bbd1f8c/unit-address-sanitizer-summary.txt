@@ -1,0 +1,4 @@
+xcodebuild: error: missing value for key 'id' of option 'Destination'
+    -enableAddressSanitizer YES|NO                           turn the address sanitizer on or off
+    -enableThreadSanitizer YES|NO                            turn the thread sanitizer on or off
+    -enableUndefinedBehaviorSanitizer YES|NO                 turn the undefined behavior sanitizer on or off

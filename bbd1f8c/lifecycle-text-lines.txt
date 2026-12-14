@@ -1,0 +1,28 @@
+DEEPTEXT|ISSUE|cameras|crashed after appearance dark
+DEEPTEXT|ISSUE|cameras|crashed after appearance light
+DEEPTEXT|ISSUE|cameras|crashed after text size accessibility-extra-large
+DEEPTEXT|ISSUE|cameras|crashed after text size extra-large
+DEEPTEXT|ISSUE|cameras|crashed after text size extra-small
+DEEPTEXT|ISSUE|cameras|crashed after text size large
+DEEPTEXT|ISSUE|cull-review|crashed after appearance dark
+DEEPTEXT|ISSUE|cull-review|crashed after appearance light
+DEEPTEXT|ISSUE|cull-review|crashed after text size accessibility-extra-large
+DEEPTEXT|ISSUE|cull-review|crashed after text size extra-large
+DEEPTEXT|ISSUE|cull-review|crashed after text size extra-small
+DEEPTEXT|ISSUE|cull-review|crashed after text size large
+DEEPTEXT|ISSUE|library|crashed after appearance dark
+DEEPTEXT|ISSUE|library|crashed after appearance light
+DEEPTEXT|ISSUE|library|crashed after text size accessibility-extra-large
+DEEPTEXT|ISSUE|library|crashed after text size extra-large
+DEEPTEXT|ISSUE|library|crashed after text size extra-small
+DEEPTEXT|ISSUE|library|crashed after text size large
+DEEPTEXT|ISSUE|settings|crashed after appearance dark
+DEEPTEXT|ISSUE|settings|crashed after appearance light
+DEEPTEXT|ISSUE|settings|crashed after text size accessibility-extra-large
+DEEPTEXT|ISSUE|settings|crashed after text size extra-large
+DEEPTEXT|ISSUE|settings|crashed after text size extra-small
+DEEPTEXT|ISSUE|settings|crashed after text size large
+DEEPTEXT|OK|cameras
+DEEPTEXT|OK|cull-review
+DEEPTEXT|OK|library
+DEEPTEXT|OK|settings
