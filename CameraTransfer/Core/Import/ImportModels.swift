@@ -120,9 +120,9 @@ struct ImportMetadata: Equatable, Sendable {
         result.exposureTime = number(exif["ExposureTime"])
         result.fNumber = number(exif["FNumber"])
         if let list = exif["ISOSpeedRatings"] as? [Any], let first = list.first, let value = number(first) {
-            result.iso = Int(value)
+            result.iso = whole(value)
         } else if let value = number(exif["ISOSpeedRatings"]) {
-            result.iso = Int(value)
+            result.iso = whole(value)
         }
         result.focalLength = number(exif["FocalLength"])
         if let text = exif["DateTimeOriginal"] as? String {
@@ -133,9 +133,16 @@ struct ImportMetadata: Equatable, Sendable {
         if let gps = properties["{GPS}"] as? [String: Any], !gps.isEmpty {
             result.hasGPS = true
         }
-        result.pixelWidth = number(properties["PixelWidth"]).map { Int($0) } ?? number(exif["PixelXDimension"]).map { Int($0) }
-        result.pixelHeight = number(properties["PixelHeight"]).map { Int($0) } ?? number(exif["PixelYDimension"]).map { Int($0) }
+        result.pixelWidth = number(properties["PixelWidth"]).flatMap(whole) ?? number(exif["PixelXDimension"]).flatMap(whole)
+        result.pixelHeight = number(properties["PixelHeight"]).flatMap(whole) ?? number(exif["PixelYDimension"]).flatMap(whole)
         return result
+    }
+
+    /// A whole number from a metadata value, nil when it is not finite or out of range (a damaged file
+    /// can say anything; `Int(_:)` would crash on NaN, infinity or huge values).
+    static func whole(_ value: Double) -> Int? {
+        guard value.isFinite, value > -1e15, value < 1e15 else { return nil }
+        return Int(value)
     }
 
     private static func number(_ value: Any?) -> Double? {
@@ -150,8 +157,10 @@ struct ImportMetadata: Equatable, Sendable {
 
     var exposureText: String? {
         guard let exposureTime, exposureTime > 0 else { return nil }
+        guard exposureTime.isFinite else { return nil }
         if exposureTime >= 1 { return String(format: "%.1f s", exposureTime) }
-        return "1/\(Int((1 / exposureTime).rounded())) s"
+        guard let denominator = ImportMetadata.whole((1 / exposureTime).rounded()) else { return nil }
+        return "1/\(denominator) s"
     }
 
     var apertureText: String? { fNumber.map { String(format: "f/%.1f", $0) } }

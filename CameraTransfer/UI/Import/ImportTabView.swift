@@ -361,8 +361,13 @@ struct ImportTabView: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .lineLimit(showCountDetail ? nil : 1)
-                    .onTapGesture { showCountDetail.toggle() }
             }
+            // The whole count area toggles the detail (a one-line footnote alone is too small to hit).
+            .frame(minHeight: HitTarget.minimum)
+            .contentShape(Rectangle())
+            .onTapGesture { showCountDetail.toggle() }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(showCountDetail ? "Shows one line." : "Shows all counts.")
             Spacer(minLength: Spacing.s)
             Button {
                 showFilter = true
