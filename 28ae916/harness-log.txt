@@ -1,0 +1,55 @@
+1797220081.994 start import label prepare
+1797220085.733 end prepare
+1797220092.522 start import label A-full
+1797220105.512 run: 305 imported, 3 failed.
+1797220113.023 end A-full
+1797220121.240 start import label A-again
+1797220122.999 run: 0 imported, 3 failed.
+1797220133.241 end A-again
+1797220145.080 start import label K1-kill
+1797220146.143 fault kill at staged #12
+1797220156.020 start import label K1-resume
+1797220158.276 run: 28 imported.
+1797220769.056 start import label K2-kill
+1797220771.102 fault kill at willCommit #2
+1797220781.884 start import label K2-resume
+1797220789.228 run: no summary
+1797220844.048 end K2-resume
+1797220852.527 start import label K3-kill
+1797220854.348 fault kill at afterCommit #2
+1797220863.069 start import label K3-resume
+1797220869.463 run: no summary
+1797220873.439 end K3-resume
+1797220881.625 start import label K4-kill
+1797220882.625 fault kill at cardFinished #1
+1797220891.120 start import label K4-resume
+1797220897.567 run: no summary
+1797220902.206 end K4-resume
+1797220909.550 start import label K5-kill
+1797220911.437 run: 40 imported.
+1797220920.507 start import label K5-resume
+1797220926.194 run: no summary
+1797220930.665 end K5-resume
+1797220937.769 start import label V-vanish
+1797220938.319 fault vanish at staged #10
+1797220938.322 card V removed
+1797220938.769 run: 10 imported, 30 failed.
+1797220939.869 resume: 30 imported.
+1797220945.103 end V-vanish
+1797220951.403 start import label L1-nospace
+1797220951.999 run: 0 imported, 8 skipped (not enough space).
+1797220961.062 end L1-nospace
+1797220967.199 start import label L2-lowspace
+1797220968.626 run: 12 imported.
+1797220973.355 end L2-lowspace
+1797220980.271 start import label D-delete
+1797220982.645 run: 20 imported, 1 failed.
+1797220989.111 end D-delete
+1797220996.106 start import label M-twocards
+1797220996.995 run: 10 imported.
+1797221002.292 end M-twocards
+1797221008.610 start import label C-import
+1797221010.546 run: 27 imported.
+1797221018.033 end C-import
+1797221024.358 start cull label cull
+1797221097.287 end cull
