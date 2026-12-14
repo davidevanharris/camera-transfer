@@ -149,6 +149,34 @@ final class AssessmentModelTests: XCTestCase {
         }
     }
 
+    /// Puts the measured numbers in the CI log as an expected (non-failing) failure message, because the
+    /// CI log filter hides print output. Never fails the suite.
+    func testReportToTheCILog() throws {
+        let reference = try reference()
+        var lines: [String] = []
+        for info in AssessmentModelInfo.all {
+            let model = AssessmentModel(info: info)
+            guard let expected = reference.models[info.resource] else { continue }
+            let images = try reference.images.map { try image($0) }
+            _ = images.first.flatMap { model.score($0) }
+            var actual: [Double] = []
+            var times: [Double] = []
+            for image in images {
+                let start = DispatchTime.now().uptimeNanoseconds
+                actual.append(model.score(image) ?? .nan)
+                times.append(Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6)
+            }
+            let maxDifference = zip(actual, expected.score).map { abs($0 - $1) }.max() ?? .nan
+            lines.append(String(format: "%@ Spearman %.3f, max abs diff %.4f, %.1f ms/image (Simulator), scores %@",
+                                info.resource, Self.spearman(actual, expected.score), maxDifference,
+                                times.reduce(0, +) / Double(max(1, times.count)),
+                                zip(reference.images, actual).map { String(format: "%@=%.2f", $0, $1) }.joined(separator: " ")))
+        }
+        XCTExpectFailure("Report only: these numbers are for the CI log") {
+            XCTFail("ASSESSMENT-REPORT " + lines.joined(separator: " || "))
+        }
+    }
+
     // MARK: Ranking use
 
     func testLearnedAestheticNeverCountsForPeople() {
