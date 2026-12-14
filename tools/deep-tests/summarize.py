@@ -192,7 +192,10 @@ if life_files:
     for path in life_files:
         with open(path, errors="replace") as handle:
             for raw in handle:
-                for tag in ("DEEPLIFE|", "DEEPTEXT|"):
+                if re.search(r"Test [Cc]ase .*(LifecycleTests|CullSwipeUITests).*failed", raw) or ("error: -[" in raw and "UITests" in raw):
+                    say("  FAIL " + raw.strip()[:300])
+                    unexpected.append(raw.strip()[:300])
+                for tag in ("DEEPLIFE|", "DEEPTEXT|", "DEEPSWIPE|"):
                     index = raw.find(tag)
                     if index >= 0:
                         text = raw[index:].strip()

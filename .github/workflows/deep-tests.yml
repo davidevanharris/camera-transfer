@@ -160,8 +160,8 @@ jobs:
           w 300 xcrun simctl install "$STD" "$APP"
           set -o pipefail
           xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests -derivedDataPath dd \
-            -destination "id=$STD" -only-testing:CameraTransferUITests/LifecycleTests \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/lifecycle-ui.log | grep -E "DEEPLIFE|Test Case .*(passed|failed)|error:" || true
+            -destination "id=$STD" -only-testing:CameraTransferUITests/LifecycleTests -only-testing:CameraTransferUITests/CullSwipeUITests \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/lifecycle-ui.log | grep -E "DEEPLIFE|DEEPSWIPE|Test Case .*(passed|failed)|error:" || true
           # Text size and appearance changed while the app runs, on each tab's sample screen.
           for SCREEN in cameras cull-review library settings; do
             xcrun simctl terminate "$STD" "$BUNDLE" > /dev/null 2>&1
@@ -250,7 +250,7 @@ jobs:
           [ -d ../out/results ] && cp -R ../out/results "$SHORT"/
           [ -d ../out/shots ] && cp -R ../out/shots "$SHORT"/
           for LOG in ../out/layout-all.log ../out/lifecycle-ui.log ../out/lifecycle-text.log; do
-            [ -f "$LOG" ] && grep -hE "DEEPLAYOUT|DEEPLIFE|DEEPTEXT" "$LOG" | sed 's/^.*\(DEEP[A-Z]*|\)/\1/' | sort -u > "$SHORT/$(basename "$LOG" .log)-lines.txt"
+            [ -f "$LOG" ] && grep -hE "DEEPLAYOUT|DEEPLIFE|DEEPTEXT|DEEPSWIPE|Test Case .*failed|error: -" "$LOG" | sed 's/^.*\(DEEP[A-Z]*|\)/\1/' | sort -u > "$SHORT/$(basename "$LOG" .log)-lines.txt"
           done
           for LOG in ../out/unit-*.log; do
             [ -f "$LOG" ] && grep -E "error:|Sanitizer|DEEPFUZZ|Executed|TEST (SUCCEEDED|FAILED)|Test Case .*failed" "$LOG" | head -400 > "$SHORT/$(basename "$LOG" .log)-summary.txt"
