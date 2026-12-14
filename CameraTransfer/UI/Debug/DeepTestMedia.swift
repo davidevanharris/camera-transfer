@@ -332,10 +332,11 @@ enum DeepTestCards {
                     try? fileManager.removeItem(at: url)
                 }
             }
+            // A RAW without its JPEG: Photos may not open the minimal synthetic DNG on its own, so it
+            // only has to be imported or reported (a real camera RAW is tested on the device).
             let soloRAW = extraDate.addingTimeInterval(600)
             try put(DeepTestMedia.dng(index: 900, date: soloRAW), "\(folder)/SOLO_0001.DNG")
-            manifest.units.append(.init(primary: "SOLO_0001.DNG", raw: nil, isVideo: false, date: soloRAW,
-                                        relativePath: "\(folder)/SOLO_0001.DNG"))
+            manifest.problemFiles.append("SOLO_0001.DNG")
             let soloJPEG = extraDate.addingTimeInterval(660)
             try put(DeepTestMedia.jpeg(index: 901, date: soloJPEG), "\(folder)/SOLO_0002.JPG")
             manifest.units.append(.init(primary: "SOLO_0002.JPG", raw: nil, isVideo: false, date: soloJPEG,

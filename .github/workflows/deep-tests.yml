@@ -246,7 +246,7 @@ jobs:
             git remote add origin "$REMOTE"
           fi
           rm -rf "$SHORT" && mkdir -p "$SHORT"
-          cp ../out/report.txt ../out/import-steps.txt ../out/harness-log.txt ../out/crashes.txt "$SHORT"/ 2>/dev/null || true
+          cp ../out/report.txt ../out/import-steps.txt ../out/harness-log.txt ../out/import-log.txt ../out/crashes.txt "$SHORT"/ 2>/dev/null || true
           [ -d ../out/results ] && cp -R ../out/results "$SHORT"/
           [ -d ../out/shots ] && cp -R ../out/shots "$SHORT"/
           for LOG in ../out/layout-all.log ../out/lifecycle-ui.log ../out/lifecycle-text.log; do

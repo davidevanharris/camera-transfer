@@ -279,8 +279,11 @@ enum DeepVerifier {
             for asset in candidates { matchedIDs.insert(asset.id) }
             let asset = candidates[0]
             if let raw = unit.raw {
+                // The RAW must be the asset's alternate resource. (Photos may rename the synthetic DNG's
+                // extension: it is a minimal linear DNG that the simulator files as TIFF; compare stems.)
+                let rawStem = (raw.uppercased() as NSString).deletingPathExtension
                 let hasRAW = zip(asset.resourceNames, asset.resourceTypes).contains {
-                    $0.0 == raw.uppercased() && $0.1 == PHAssetResourceType.alternatePhoto.rawValue
+                    ($0.0 as NSString).deletingPathExtension == rawStem && $0.1 == PHAssetResourceType.alternatePhoto.rawValue
                 }
                 if !hasRAW { resourceProblems.append("\(unit.relativePath): resources \(asset.resourceNames) types \(asset.resourceTypes)") }
             }
@@ -520,8 +523,10 @@ final class DeepImportRunner {
         info["started"] = began
         if !began { info["message"] = model.message ?? "" }
         sawCardFinished = false
-        let ended = await waitForImport(timeout: 900)
+        DeepTest.log("\(label): \(info["path"] ?? "") started \(began)")
+        let ended = await waitForImport(timeout: 420)
         info["ended"] = ended
+        if !ended { DeepTest.log("\(label): STILL RUNNING after 420 s: \(model.progress)") }
         info["saidAllOffCard"] = sawCardFinished
         if let summary = model.summary {
             let notCopied = summary.failed.filter { $0.phase == .copying || $0.phase == .checking }.count + summary.skippedForSpace.count
@@ -571,15 +576,21 @@ final class DeepImportRunner {
 
         // Launch: files copied before the app ended go on to Photos without the card.
         update("Starting the importer")
+        DeepTest.log("\(card): start(), \(DeepVerifier.stagingFiles().count) staged files")
         model.start()
         if model.isImporting {
             result["continuedStagedAtLaunch"] = true
-            _ = await waitForImport(timeout: 600)
+            DeepTest.log("\(card): adding files copied before the app ended")
+            let finished = await waitForImport(timeout: 300)
+            DeepTest.log("\(card): staged run \(finished ? "ended" : "STILL RUNNING after 300 s"): \(model.summary?.line ?? "-")")
+            result["stagedRunEnded"] = finished
             result["stagedRun"] = DeepImportRunner.describe(model.summary)
         }
 
         update("Reading card \(card)")
+        DeepTest.log("\(card): opening the card")
         let opened = await open(card)
+        DeepTest.log("\(card): \(opened.detail)")
         result["listing"] = opened.detail
         checks.append(DeepCheck(name: "card listed", ok: opened.ok, detail: opened.detail))
 

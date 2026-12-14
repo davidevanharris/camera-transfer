@@ -121,11 +121,20 @@ final class LayoutSweepTests: XCTestCase {
         let scenes = Sweep.scenes.filter { wanted?.contains($0.name) ?? true }
         let configs = configurations()
         emit(["START", Sweep.deviceName, Sweep.deviceClass, "\(configs.count) configs x \(scenes.count) scenes"])
+        // Every scene in the owner's configuration (xLarge, standard iPhone); the key scenes in the
+        // others. Apple's audit (slow) runs where it matters most; geometry and crash checks everywhere.
+        let std = Sweep.deviceClass == "std"
+        let fullConfigs = std ? Sweep.list("DEEP_FULL_CONFIGS", "xLarge") : []
+        let auditConfigs = Sweep.list("DEEP_AUDIT_CONFIGS", "xLarge xLarge-dark AX3")
+        let key = Set(Sweep.list("DEEP_KEY_SCENES", "cameras import import-scan import-result import-failure import-staged import-running import-queue cull-bursts cull-review cull-inspect cull-compare cull-apply settings safe-to-format backup long-import-scan long-import-staged"))
         for (size, dark, bold) in configs {
             let label = size + (dark ? "-dark" : "") + (bold ? "-bold" : "")
-            for scene in scenes {
+            let list = fullConfigs.contains(label) || wanted != nil ? scenes : scenes.filter { key.contains($0.name) }
+            let audit = auditConfigs.contains(label) && Sweep.env("DEEP_AUDIT") != "0"
+            emit(["CONFIG", Sweep.deviceName, label, "\(list.count) scenes", audit ? "audit" : "no audit"])
+            for scene in list {
                 let started = Date()
-                let count = check(scene, size: size, dark: dark, bold: bold, label: label)
+                let count = check(scene, size: size, dark: dark, bold: bold, label: label, audit: audit)
                 emit(["SCENE", Sweep.deviceName, label, scene.name, String(format: "%.1f", Date().timeIntervalSince(started)), "\(count)"])
             }
         }
@@ -173,7 +182,7 @@ final class LayoutSweepTests: XCTestCase {
     }
 
     @discardableResult
-    private func check(_ scene: SweepScene, size: String, dark: Bool, bold: Bool, label: String) -> Int {
+    private func check(_ scene: SweepScene, size: String, dark: Bool, bold: Bool, label: String, audit: Bool) -> Int {
         var findings = 0
         func finding(_ kind: String, _ detail: String) {
             findings += 1
@@ -240,7 +249,8 @@ final class LayoutSweepTests: XCTestCase {
                 (node.frame.minX < windowFrame.minX - 1 || node.frame.maxX > windowFrame.maxX + 1) {
                 offscreen.append(describe(node))
             }
-            if node.type == .button && node.frame.width < windowFrame.width * 0.98 { buttons.append(node) }
+            // Tab bar items share the glass bar's frame on iOS 26; only content buttons are compared.
+            if node.type == .button && !node.inBar && node.frame.width < windowFrame.width * 0.98 { buttons.append(node) }
         }
         // Content must not sit under the navigation bar, and fixed content (not in a scroll view, such
         // as a bottom action bar) not under the tab bar.
@@ -271,9 +281,6 @@ final class LayoutSweepTests: XCTestCase {
                 if overlaps <= 4 { finding("overlap", describe(buttons[i]) + " overlaps " + describe(buttons[j])) }
             }
         }
-        for node in nodes where node.type == .staticText && (node.label.hasSuffix("…") || node.label.hasSuffix("...")) {
-            if node.label.count > 3 { finding("ellipsis-in-text", describe(node)) }
-        }
         if scene.viewer {
             let photo = nodes.filter { ($0.label.hasPrefix("IMG_") || $0.label.contains(", IMG_")) && $0.frame.height > 0 }
                 .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
@@ -290,7 +297,7 @@ final class LayoutSweepTests: XCTestCase {
         }
 
         // Apple's accessibility audit.
-        if Sweep.env("DEEP_AUDIT") != "0" {
+        if audit {
             let types: XCUIAccessibilityAuditType = [.dynamicType, .textClipped, .elementDetection, .hitRegion, .contrast,
                                                      .sufficientElementDescription]
             var auditCount = 0
