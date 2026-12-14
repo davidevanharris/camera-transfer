@@ -1,10 +1,48 @@
 import SwiftUI
+import Combine
 import QuickLook
 import Observation
 
 struct LibrarySnapshot: Sendable {
     var files: [CameraModel: [LocalFile]] = [:]
     var totalBytes: Int64 = 0
+    /// Per file id: also in Photos or only here (the app's records, re-checked with Photos when it can).
+    var statuses: [String: AppFilePhotosStatus] = [:]
+    /// Photos could be read to check (Limited or Full access).
+    var canCheckPhotos = false
+}
+
+/// Which files the On iPhone tab shows.
+enum LibraryPhotosFilter: String, CaseIterable, Identifiable, Sendable {
+    case all
+    case onlyHere
+    case inPhotos
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return "All"
+        case .onlyHere: return "Only in This App"
+        case .inPhotos: return "Also in Photos"
+        }
+    }
+}
+
+/// The words of the On iPhone header (pure, for tests).
+enum LibraryWording {
+    static func header(total: Int, inPhotos: Int, onlyHere: Int, unknown: Int) -> String {
+        guard total > 0 else { return "Kept in this app" }
+        var parts: [String] = []
+        if inPhotos > 0 { parts.append("\(inPhotos) also in Photos") }
+        if onlyHere > 0 { parts.append("\(onlyHere) only in this app") }
+        if unknown > 0 { parts.append("\(unknown) with no record of being in Photos") }
+        return "Kept in this app: " + parts.joined(separator: " \u{00B7} ")
+    }
+
+    static func addOnlyHereTitle(_ count: Int, canCheck: Bool) -> String {
+        canCheck ? "Add the \(count) Only Here to Photos\u{2026}" : "Add the \(count) Not Recorded in Photos\u{2026}"
+    }
 }
 
 @MainActor
@@ -17,6 +55,7 @@ final class LibraryViewModel {
     var selection: Set<String> = []
     var message: String?
     var isExporting = false
+    var filter: LibraryPhotosFilter = .all
 
     private let store: LibraryStore
 
@@ -24,9 +63,27 @@ final class LibraryViewModel {
         self.store = store
     }
 
-    var files: [LocalFile] { snapshot.files[camera] ?? [] }
+    /// Every file of the camera.
+    var allFiles: [LocalFile] { snapshot.files[camera] ?? [] }
 
-    var cameraBytes: Int64 { files.reduce(0) { $0 + $1.size } }
+    /// The files the filter shows.
+    var files: [LocalFile] {
+        switch filter {
+        case .all: return allFiles
+        case .onlyHere: return allFiles.filter { !status(of: $0).isInPhotos }
+        case .inPhotos: return allFiles.filter { status(of: $0).isInPhotos }
+        }
+    }
+
+    func status(of file: LocalFile) -> AppFilePhotosStatus {
+        snapshot.statuses[file.id] ?? (snapshot.canCheckPhotos ? .onlyHere : .unknown)
+    }
+
+    var inPhotosCount: Int { allFiles.filter { status(of: $0).isInPhotos }.count }
+    var onlyHereFiles: [LocalFile] { allFiles.filter { !status(of: $0).isInPhotos } }
+    var unknownCount: Int { allFiles.filter { status(of: $0) == .unknown }.count }
+
+    var cameraBytes: Int64 { allFiles.reduce(0) { $0 + $1.size } }
 
     var selectedFiles: [LocalFile] { files.filter { selection.contains($0.id) } }
 
@@ -35,15 +92,22 @@ final class LibraryViewModel {
         let store = self.store
         let result = await Task.detached(priority: .userInitiated) { () -> LibrarySnapshot in
             var snapshot = LibrarySnapshot()
+            var all: [LocalFile] = []
             for camera in CameraModel.allCases {
                 let files = store.files(for: camera)
                 snapshot.files[camera] = files
                 snapshot.totalBytes += files.reduce(0) { $0 + $1.size }
+                all.append(contentsOf: files)
+            }
+            let knowledge = PhotosKnowledgeLoader.load()
+            snapshot.canCheckPhotos = knowledge.existingAssets != nil
+            for (id, fact) in PhotosKnowledgeLoader.facts(for: all) {
+                snapshot.statuses[id] = knowledge.status(fact)
             }
             return snapshot
         }.value
         snapshot = result
-        let valid = Set(files.map(\.id))
+        let valid = Set(allFiles.map(\.id))
         selection = selection.intersection(valid)
         isLoading = false
     }
@@ -70,14 +134,16 @@ final class LibraryViewModel {
         defer { isExporting = false }
         do {
             let result = try await PhotoExporter.export(toExport.map(\.url), camera: toExport.first?.camera)
-            if result.failures.isEmpty {
-                message = "Added \(result.added) item(s) to Photos."
-            } else {
-                message = "Added \(result.added) item(s) to Photos. Failed: " + result.failures.joined(separator: "; ")
-            }
+            var text = result.line
+            if !result.failures.isEmpty { text += " " + result.failures.prefix(5).joined(separator: "; ") }
+            message = text
+            ImportLog.shared.append("\(AppTab.onDevice.title): \(text)")
         } catch {
             message = CameraError.userMessage(for: error, baseURL: nil)
         }
+        selection = []
+        isSelecting = false
+        await reload()
     }
 }
 
@@ -96,6 +162,7 @@ struct LibraryView: View {
     @State private var pendingDelete: [LocalFile] = []
     @State private var showDeleteConfirmation = false
     @State private var showBackup = false
+    @State private var confirmAddOnlyHere = false
 
     @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
@@ -105,19 +172,23 @@ struct LibraryView: View {
                 cameraChips
                     .padding(.horizontal, -Spacing.screen)
                 summary
+                if !model.allFiles.isEmpty {
+                    filterPicker
+                }
                 if let message = model.message {
                     Banner(kind: .info, message: message, onDismiss: { model.message = nil })
                 }
                 if model.files.isEmpty {
                     EmptyStateView(symbol: "photo.on.rectangle.angled",
-                                   title: model.isLoading ? "Loading…" : "No photos from the \(model.camera.shortName) yet",
-                                   message: model.isLoading ? nil : "Photos you keep in this app instead of Photos appear here: Wi-Fi downloads, copies you choose to keep, and photos the camera sends.")
+                                   title: model.isLoading ? "Loading…" : (model.allFiles.isEmpty ? "No files from the \(model.camera.shortName) in this app" : "Nothing matches the filter"),
+                                   message: model.isLoading || !model.allFiles.isEmpty ? nil : "Files kept in this app appear here: Wi-Fi downloads (also those added to Photos, until you delete them here), copies you choose to keep, and photos the camera sends.")
                 } else {
                     LazyVGrid(columns: PhotoGridDensity.columns(level: density), spacing: PhotoGridDensity.spacing) {
                         ForEach(model.files) { file in
                             LocalThumbnailCell(file: file,
                                                isSelecting: model.isSelecting,
-                                               isSelected: model.selection.contains(file.id))
+                                               isSelected: model.selection.contains(file.id),
+                                               status: model.status(of: file))
                                 .onTapGesture {
                                     if model.isSelecting {
                                         if model.selection.contains(file.id) {
@@ -211,6 +282,19 @@ struct LibraryView: View {
         .animation(.default, value: model.isSelecting)
         .refreshable { await model.reload() }
         .task { await model.reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .importHistoryChanged)) { _ in
+            Task { await model.reload() }
+        }
+        .confirmationDialog(LibraryWording.addOnlyHereTitle(model.onlyHereFiles.count, canCheck: model.snapshot.canCheckPhotos),
+                            isPresented: $confirmAddOnlyHere, titleVisibility: .visible) {
+            Button("Add \(model.onlyHereFiles.count) to Photos") {
+                let files = model.onlyHereFiles
+                Task { await model.exportToPhotos(files) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Copies stay in this app. A RAW and its JPEG become one Photos item.")
+        }
         .onChange(of: refreshToken) { _, _ in
             Task { await model.reload() }
         }
@@ -274,13 +358,37 @@ struct LibraryView: View {
     }
 
     private var summary: some View {
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text("Kept in this app, not in Photos")
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(LibraryWording.header(total: model.allFiles.count, inPhotos: model.inPhotosCount,
+                                       onlyHere: model.onlyHereFiles.count - model.unknownCount, unknown: model.unknownCount))
                 .font(.subheadline.weight(.semibold))
-            Text("\(model.files.count) files from the \(model.camera.shortName) \u{00B7} \(ByteCountFormatter.string(fromByteCount: model.cameraBytes, countStyle: .file)) \u{00B7} \(ByteCountFormatter.string(fromByteCount: model.snapshot.totalBytes, countStyle: .file)) in all")
+                .fixedSize(horizontal: false, vertical: true)
+            Text("\(model.allFiles.count) files from the \(model.camera.shortName) \u{00B7} \(ByteCountFormatter.string(fromByteCount: model.cameraBytes, countStyle: .file)) \u{00B7} \(ByteCountFormatter.string(fromByteCount: model.snapshot.totalBytes, countStyle: .file)) in all")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+            if !model.onlyHereFiles.isEmpty && !model.isSelecting {
+                Button(LibraryWording.addOnlyHereTitle(model.onlyHereFiles.count, canCheck: model.snapshot.canCheckPhotos)) {
+                    confirmAddOnlyHere = true
+                }
+                .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                .disabled(model.isExporting)
+            }
+        }
+    }
+
+    private var filterPicker: some View {
+        Menu {
+            Picker("Show", selection: $model.filter) {
+                ForEach(LibraryPhotosFilter.allCases) { filter in
+                    Text(filter.title).tag(filter)
+                }
+            }
+        } label: {
+            Label("Show: \(model.filter.title)", systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                .font(.subheadline)
+                .frame(minHeight: HitTarget.minimum)
         }
     }
 
@@ -334,6 +442,7 @@ struct LocalThumbnailCell: View {
     let file: LocalFile
     let isSelecting: Bool
     let isSelected: Bool
+    var status: AppFilePhotosStatus = .unknown
 
     @State private var image: UIImage?
 
@@ -378,9 +487,20 @@ struct LocalThumbnailCell: View {
                         .padding(5)
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                if status.isInPhotos {
+                    Image(systemName: "photo.fill.on.rectangle.fill")
+                        .font(.caption2)
+                        .padding(4)
+                        .background(.black.opacity(0.5), in: Circle())
+                        .foregroundStyle(.white)
+                        .padding(4)
+                        .accessibilityHidden(true)
+                }
+            }
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(file.name), \(file.kind.label)\(isSelected ? ", selected" : "")")
+            .accessibilityLabel("\(file.name), \(file.kind.label), \(statusLabel)\(isSelected ? ", selected" : "")")
             .accessibilityAddTraits(.isButton)
             .task(id: file.id) {
                 if image == nil {
@@ -390,5 +510,13 @@ struct LocalThumbnailCell: View {
                     image = await LocalThumbnailCache.shared.thumbnail(for: file)
                 }
             }
+    }
+
+    private var statusLabel: String {
+        switch status {
+        case .inPhotos(let confirmed): return confirmed ? "also in Photos" : "sent to Photos, not confirmed"
+        case .onlyHere: return "only in this app"
+        case .unknown: return "no record of being in Photos"
+        }
     }
 }

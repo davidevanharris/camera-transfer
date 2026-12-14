@@ -8,6 +8,14 @@ struct ImportReceipt: Equatable, Sendable {
     var assetIdentifier: String?
     /// Final file locations (app folder / share staging).
     var files: [URL] = []
+    /// Photos: what the read-back said (nil for other destinations and fakes: taken as confirmed
+    /// when an identifier is present).
+    var check: PhotosCheck? = nil
+    /// Photos: the album the item went into, and why it is not in the wanted album.
+    var album: String? = nil
+    var albumID: String? = nil
+    var albumProblem: String? = nil
+    var notInAlbum = false
 }
 
 /// One unit handed to a destination with its staged files.
@@ -49,11 +57,14 @@ extension ImportDestination {
     func assetExists(_ identifier: String) -> Bool? { nil }
 }
 
-enum ImportDeliveryError: LocalizedError {
+enum ImportDeliveryError: LocalizedError, Equatable {
     case noAsset
+    /// Photos took the change but the read-back did not find the item (or all of it).
+    case notKept(String)
     var errorDescription: String? {
         switch self {
         case .noAsset: return "Photos did not confirm that the item was created."
+        case .notKept(let reason): return reason
         }
     }
 }
@@ -67,9 +78,14 @@ final class PhotosImportDestination: ImportDestination {
     let supportsBatch = true
     private var accessChecked = false
     private var albumResolved = false
-    private var album: PHAssetCollection?
+    private var album = PhotoAlbums.Target()
+    let reader: PhotosAssetReading
 
-    private func prepare() async throws -> PHAssetCollection? {
+    init(reader: PhotosAssetReading = LivePhotosReader()) {
+        self.reader = reader
+    }
+
+    private func prepare() async throws -> PhotoAlbums.Target {
         if !accessChecked {
             if !PhotoAccess.canReadOwnAssets {
                 guard await PhotoExporter.requestAddOnlyAccess() else { throw PhotoExportError.accessDenied }
@@ -77,7 +93,7 @@ final class PhotosImportDestination: ImportDestination {
             accessChecked = true
         }
         if !albumResolved {
-            album = try? await PhotoAlbums.resolveTarget()
+            album = await PhotoAlbums.resolveForImport()
             albumResolved = true
         }
         return album
@@ -101,10 +117,13 @@ final class PhotosImportDestination: ImportDestination {
                                      camera: request.camera,
                                      captureDate: request.unit.primary.captureDate)
         }
-        let identifiers = try await PhotoExporter.addBatch(entries, album: album, willCommit: willCommit)
+        let outcome = try await PhotoExporter.addBatch(entries, album: album, willCommit: willCommit, reader: reader)
         var receipts: [String: ImportReceipt] = [:]
-        for (unitID, identifier) in identifiers {
-            receipts[unitID] = ImportReceipt(assetIdentifier: identifier, files: [])
+        for (unitID, check) in outcome.checks {
+            let missed = outcome.notInAlbum.contains(unitID)
+            receipts[unitID] = ImportReceipt(assetIdentifier: outcome.identifiers[unitID], files: [], check: check,
+                                             album: missed ? nil : outcome.albumTitle, albumID: outcome.albumID,
+                                             albumProblem: missed ? outcome.albumProblem : nil, notInAlbum: missed)
         }
         return receipts
     }
@@ -222,9 +241,35 @@ struct ImportRunSummary: Equatable, Sendable {
     var cardNotCopied = 0
     /// Units left on the card because this run only added files already copied (no card connected).
     var leftOnCard = 0
+    /// Of `imported`, items sent to Photos with add-only access (cannot be read back).
+    var unconfirmed = 0
+    /// Files, RAW+JPEG pairs and videos among `imported` (for counts people can reconcile).
+    var importedFiles = 0
+    var importedPairs = 0
+    var importedVideos = 0
+    /// The album the items actually went into (nil: none).
+    var albumTitle: String?
+    var albumID: String?
+    /// Why some items are not in the album the settings name, and those items.
+    var albumProblem: String?
+    var notInAlbumAssets: [String] = []
+
+    /// "12 items (17 files: 5 RAW+JPEG pairs)"
+    var countsLine: String? {
+        guard imported > 0, importedFiles > 0 else { return nil }
+        return ImportCounts.line(items: imported, files: importedFiles, pairs: importedPairs, videos: importedVideos)
+    }
 
     var line: String {
-        var parts = ["\(imported) imported"]
+        var first = "\(imported) imported"
+        if importedFiles > imported || importedVideos > 0 {
+            var details: [String] = []
+            if importedPairs > 0 { details.append(importedPairs == 1 ? "1 RAW+JPEG pair" : "\(importedPairs) RAW+JPEG pairs") }
+            if importedVideos > 0 { details.append(PhotosWording.videos(importedVideos)) }
+            first += " (\(PhotosWording.files(importedFiles))\(details.isEmpty ? "" : ": " + details.joined(separator: ", ")))"
+        }
+        var parts = [first]
+        if unconfirmed > 0 { parts.append("\(unconfirmed) of them \(PhotosWording.addOnlyNote)") }
         if skippedAlreadyImported > 0 { parts.append("\(skippedAlreadyImported) already imported") }
         if !skippedForSpace.isEmpty { parts.append("\(skippedForSpace.count) skipped (not enough space)") }
         if !failed.isEmpty { parts.append("\(failed.count) failed") }
@@ -232,6 +277,7 @@ struct ImportRunSummary: Equatable, Sendable {
         if deletedFromSource > 0 { parts.append("\(deletedFromSource) deleted from the card") }
         if !deleteFailures.isEmpty { parts.append("\(deleteFailures.count) could not be deleted") }
         var text = parts.joined(separator: ", ") + "."
+        if let albumProblem { text += " " + albumProblem }
         if let stopReason {
             text += " " + stopReason.sentence
         } else if cancelled || stopCause != nil {
@@ -609,7 +655,7 @@ final class ImportEngine {
         box.snapshot = ImportProgressSnapshot(unitsDone: 0, unitsTotal: todo.count,
                                               bytesDone: 0, bytesTotal: ImportPlanner.totalSize(todo), mode: mode)
         let ledgerStart = Date()
-        let ledgerIndex = ledger.provider()
+        let ledgerIndex = ledger.provider(forImportTo: options.destination)
         box.summary.timings.duplicateCheckSeconds += Date().timeIntervalSince(ledgerStart)
         let staging = stagingDirectory(for: initial.header.sessionID)
         let gauge = ImportSpaceGauge(measure: freeSpace)
@@ -1040,11 +1086,15 @@ final class ImportEngine {
         let now = Date()
         let hashes = Dictionary((staged?.record.files ?? []).map { ($0.id, $0.copySHA256) }, uniquingKeysWith: { first, _ in first })
         do {
-            try ledger.append(unit.items.map {
-                ImportLedger.Entry(identity: $0.identity, importedAt: now,
-                                   destination: context.options.destination, assetIdentifier: receipt.assetIdentifier,
-                                   sha256: hashes[$0.id] ?? nil)
-            })
+            // Share is not an import: nothing is recorded, so those items are never hidden later.
+            if context.options.destination != .share {
+                try ledger.append(unit.items.map {
+                    ImportLedger.Entry(identity: $0.identity, importedAt: now,
+                                       destination: context.options.destination, assetIdentifier: receipt.assetIdentifier,
+                                       sha256: hashes[$0.id] ?? nil,
+                                       confirmed: receipt.check.map { $0 == .confirmed })
+                })
+            }
         } catch {
             // The item is imported; only the "already imported" record failed. The journal still
             // marks it done so a resume never imports it again.
@@ -1057,6 +1107,16 @@ final class ImportEngine {
         record(unit.id, .done(assetIdentifier: receipt.assetIdentifier), context: context)
         box.sync { box in
             box.summary.imported += 1
+            box.summary.importedFiles += unit.items.count
+            if unit.isVideo { box.summary.importedVideos += 1 }
+            if unit.items.count > 1 && !unit.isVideo { box.summary.importedPairs += 1 }
+            if receipt.check == .unconfirmed { box.summary.unconfirmed += 1 }
+            if let album = receipt.album { box.summary.albumTitle = album }
+            if let id = receipt.albumID { box.summary.albumID = id }
+            if receipt.notInAlbum {
+                if let asset = receipt.assetIdentifier { box.summary.notInAlbumAssets.append(asset) }
+                if let problem = receipt.albumProblem { box.summary.albumProblem = problem }
+            }
             if destination.kind == .share { box.summary.sharedFiles.append(contentsOf: receipt.files) }
         }
         if let staged {
@@ -1066,7 +1126,8 @@ final class ImportEngine {
         }
         finishProgress(unit, delivered: true, context: context)
         let camera = ImportEngine.camera(for: unit)
-        log.append("Imported \(unit.name)\(camera.map { " (\($0.shortName))" } ?? "")")
+        let how = receipt.check == .unconfirmed ? " (\(PhotosWording.addOnlyNote))" : (receipt.check == .confirmed ? " (read back from Photos)" : "")
+        log.append("Imported \(unit.name)\(camera.map { " (\($0.shortName))" } ?? "")\(how)")
     }
 
     /// Stage B: adds staged units to the destination, several per change block when it can, falling
@@ -1102,7 +1163,9 @@ final class ImportEngine {
                 })
                 box.sync { $0.summary.timings.addPhotosBlock(items: ready.count, seconds: Date().timeIntervalSince(start)) }
                 for staged in ready {
-                    if let receipt = receipts[staged.unit.id],
+                    if let receipt = receipts[staged.unit.id], case .notKept(let reason)? = receipt.check {
+                        failDelivery(staged, error: ImportDeliveryError.notKept(reason), phase: .delivering, context: context)
+                    } else if let receipt = receipts[staged.unit.id],
                        !(destination.kind == .photos && receipt.assetIdentifier == nil) {
                         complete(staged.unit, receipt: receipt, staged: staged, context: context)
                     } else {
@@ -1131,6 +1194,7 @@ final class ImportEngine {
                       !(destination.kind == .photos && receipt.assetIdentifier == nil) else {
                     throw ImportDeliveryError.noAsset
                 }
+                if case .notKept(let reason)? = receipt.check { throw ImportDeliveryError.notKept(reason) }
                 complete(staged.unit, receipt: receipt, staged: staged, context: context)
             } catch {
                 box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }

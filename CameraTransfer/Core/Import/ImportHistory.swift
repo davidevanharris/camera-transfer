@@ -35,6 +35,17 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     var stopReason: ImportStopReason?
     /// Where the time went (absent in older records).
     var timings: ImportTimings?
+    /// What happened, per kind ("18 photos added to Photos (album “X”) · 4 videos kept in this app");
+    /// Wi-Fi sessions and newer imports (absent in older records).
+    var summaryLine: String?
+    /// "22 items (26 files: 4 RAW+JPEG pairs, 4 videos)".
+    var countsLine: String?
+    /// Items sent to Photos with add-only access (cannot be confirmed).
+    var unconfirmed: Int?
+    /// "N items added to Photos, but not to album “X”: <reason>".
+    var albumProblem: String?
+    /// "download", "autoTransfer" or "finishing" for Wi-Fi sessions; nil for card and USB imports.
+    var origin: String?
 
     static let maxProblems = 300
 
@@ -76,11 +87,17 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
                   cause: cause, problems: problems)
         stopReason = suspendedBySystem ? .systemPaused : summary.stopReason
         timings = summary.timings.isEmpty ? nil : summary.timings
+        countsLine = summary.countsLine
+        unconfirmed = summary.unconfirmed > 0 ? summary.unconfirmed : nil
+        albumProblem = summary.albumProblem
     }
+
+    var isWireless: Bool { origin != nil }
 
     var isResumable: Bool { remaining > 0 && outcome != .finished }
 
     var headline: String {
+        if let summaryLine, outcome != .interrupted { return summaryLine }
         switch outcome {
         case .finished: return "Imported \(imported)"
         case .finishedWithProblems: return "Imported \(imported), \(notImported) didn't import"
@@ -97,7 +114,11 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         lines.append("Started \(formatter.string(from: startedAt)), ended \(formatter.string(from: endedAt))")
         lines.append("Outcome: \(outcome.rawValue)")
         lines.append("Went to: \(destination)")
+        if let summaryLine { lines.append(summaryLine) }
+        if let countsLine { lines.append("Counts: \(countsLine)") }
         lines.append("Imported: \(imported); already imported: \(alreadyImported); not imported: \(notImported); still to do: \(remaining)")
+        if let unconfirmed, unconfirmed > 0 { lines.append("\(unconfirmed) \(PhotosWording.addOnlyNote)") }
+        if let albumProblem { lines.append(albumProblem) }
         if let stopReason { lines.append(stopReason.sentence) }
         if let timings {
             if !timings.line.isEmpty { lines.append("Speed: \(timings.line)") }
@@ -120,7 +141,7 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
 /// The last imports, newest first, stored as JSON next to the import journal.
 final class ImportHistoryStore: @unchecked Sendable {
     static let shared = ImportHistoryStore(fileURL: ImportPaths.root.appendingPathComponent("import-history.json"))
-    static let limit = 20
+    static let limit = 40
 
     let fileURL: URL
     private let lock = NSLock()

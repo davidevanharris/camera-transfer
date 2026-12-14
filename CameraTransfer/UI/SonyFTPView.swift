@@ -202,13 +202,17 @@ final class FTPServerController {
         Task {
             do {
                 let result = try await PhotoExporter.export([url], camera: .sony)
-                if result.added > 0 && result.failures.isEmpty {
+                if result.confirmed > 0 && result.failures.isEmpty {
                     self.photosAdded += 1
+                    // Only a copy Photos confirmed is removed from this app.
                     if !AutoTransferSettings.keepCopy() {
                         try? LibraryStore.shared.deleteFile(at: url)
                         self.lastReceivedAt = Date()
                     }
                     self.append("Added \(url.lastPathComponent) to Photos.", isFile: true)
+                } else if result.unconfirmed > 0 && result.failures.isEmpty {
+                    self.photosAdded += 1
+                    self.append("\(url.lastPathComponent) \(PhotosWording.addOnlyNote); kept in the app folder.", isFile: true)
                 } else {
                     self.append("Could not add \(url.lastPathComponent) to Photos (kept in the app folder): " + result.failures.joined(separator: "; "), isFile: false)
                 }

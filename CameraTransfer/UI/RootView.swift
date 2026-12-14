@@ -46,6 +46,20 @@ struct RootView: View {
                     break
                 }
             }
+            .task { await app.startUp() }
+            .alert(app.notice?.title ?? "", isPresented: Binding(get: { app.notice != nil },
+                                                                 set: { if !$0 { app.notice = nil } }),
+                   presenting: app.notice) { notice in
+                if !notice.addFiles.isEmpty {
+                    Button("Add Them Now") { app.addRepairFiles(notice) }
+                    Button("Show Them") { app.showRepairFiles(notice) }
+                    Button("Not Now", role: .cancel) {}
+                } else {
+                    Button("OK", role: .cancel) {}
+                }
+            } message: { notice in
+                Text(notice.message)
+            }
             .onChange(of: autoMode) { oldMode, newMode in
                 guard !SampleMode.isActive else { return }
                 app.autoModeChanged(from: oldMode, to: newMode)
@@ -158,16 +172,16 @@ struct CameraDestination: View {
         switch camera.route {
         case .ricohWiFi, .olympusWiFi:
             if let model = app.browsers[camera] {
-                CameraBrowserView(model: model, openImporter: { app.openImporter() }, showDetails: $showDetails)
+                CameraBrowserView(model: model, openImporter: { app.openImporter(for: camera) }, showDetails: $showDetails)
             }
         case .djiWiFi:
             if let model = app.browsers[camera] {
-                CameraBrowserView(model: model, openImporter: { app.openImporter() }, djiRemote: app.djiRemote, showDetails: $showDetails)
+                CameraBrowserView(model: model, openImporter: { app.openImporter(for: camera) }, djiRemote: app.djiRemote, showDetails: $showDetails)
             }
         case .ftpPush:
             SonyFTPView(controller: app.ftpController)
         case .cardOrUSB:
-            CardOnlyCameraView(camera: camera, openImporter: { app.openImporter() })
+            CardOnlyCameraView(camera: camera, openImporter: { app.openImporter(for: camera) })
         }
     }
 }
