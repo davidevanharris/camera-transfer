@@ -65,6 +65,8 @@ final class BestOfDayModel {
     @ObservationIgnored private var videoTask: Task<Void, Never>?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     @ObservationIgnored private var rankAgain = false
+    /// Stop was tapped: videos are not started afterwards.
+    @ObservationIgnored private var stoppedByUser = false
     @ObservationIgnored private var rankedAt = 0
     @ObservationIgnored private var videoNotOnDevice = 0
     @ObservationIgnored private var videoBackgroundWork: BackgroundWork?
@@ -106,7 +108,7 @@ final class BestOfDayModel {
             guard let replacement = swaps[suggestion.id] else { return suggestion }
             let others = ([suggestion.id] + suggestion.similar).filter { $0 != replacement }
             return BestSuggestion(id: replacement, position: suggestion.position, score: suggestion.score,
-                                  reason: "Your choice from \(suggestion.similar.count + 1) similar shots (the suggestion is under +\(others.count) similar).",
+                                  reason: "Your choice from \(suggestion.similar.count + 1) similar shots.",
                                   alreadyPinned: false, kind: suggestion.kind, isPeople: suggestion.isPeople, similar: others)
         }
     }
@@ -171,6 +173,7 @@ final class BestOfDayModel {
 
     /// Stops measuring (photos and videos); what is done stays in the list.
     func stop() {
+        stoppedByUser = true
         session.cancelAnalysis()
         stopVideos()
         Task { await rank() }
@@ -193,6 +196,7 @@ final class BestOfDayModel {
         trimStates = [:]
         videoMessage = nil
         videoNotOnDevice = 0
+        stoppedByUser = false
         rankedAt = 0
         category = .all
         feedImages.removeAllObjects()
@@ -327,7 +331,7 @@ final class BestOfDayModel {
     // MARK: Videos
 
     private func startVideos() {
-        guard settings.videoShare != .none, let scope = videoScope, videoTask == nil else { return }
+        guard settings.videoShare != .none, !stoppedByUser, let scope = videoScope, videoTask == nil else { return }
         isAnalysingVideos = true
         videoTask = Task { [weak self] in
             let found: [BestVideoItem] = await Task.detached(priority: .userInitiated) { () -> [BestVideoItem] in
@@ -361,9 +365,15 @@ final class BestOfDayModel {
                 store(cached, for: video)
             } else {
                 let budget = BestOfDayModel.videoBudget
-                let outcome: Result<VideoAnalysis, Error> = await Task.detached(priority: .utility) { () -> Result<VideoAnalysis, Error> in
+                let job = Task.detached(priority: .utility) { () -> Result<VideoAnalysis, Error> in
                     do { return .success(try await analyzer.analyze(video, budget: budget)) } catch { return .failure(error) }
-                }.value
+                }
+                // Stop cancels the video being measured too, not only the ones after it.
+                let outcome = await withTaskCancellationHandler {
+                    await job.value
+                } onCancel: {
+                    job.cancel()
+                }
                 if Task.isCancelled { break }
                 switch outcome {
                 case .success(let analysis):
