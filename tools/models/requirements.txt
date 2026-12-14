@@ -1,0 +1,5 @@
+tensorflow-cpu==2.15.1
+coremltools==8.3.0
+numpy==1.26.4
+pillow==13.0.0
+h5py==3.16.0

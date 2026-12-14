@@ -1110,6 +1110,25 @@ final class CullSessionModel {
         appendLog("Eye evidence: face \(eyeSources[.face] ?? 0), cat/dog pose \(eyeSources[.animalPose] ?? 0), blob heuristic \(eyeSources[.blob] ?? 0)")
         appendLog("Subject found by mask: \(methods[.foregroundMask] ?? 0), animal pose: \(methods[.animalPose] ?? 0), saliency: \(methods[.saliency] ?? 0), centre fallback: \(methods[.centre] ?? 0); small previews: \(low); with faces: \(faces); aesthetics scored: \(aesthetics)")
         appendLog("\(bursts.count) bursts (\(bursts.filter { $0.count > 1 }.count) with several frames)")
+        var millis: [String: [Double]] = [:]
+        for analysis in analyses.values {
+            for (name, value) in analysis.assessorMillis ?? [:] { millis[name, default: []].append(value) }
+        }
+        if !millis.isEmpty {
+            appendLog("Analysis time per photo (mean ms): " + millis.keys.sorted().map { name in
+                let values = millis[name] ?? []
+                return String(format: "%@ %.0f (%d photos)", name, values.reduce(0, +) / Double(max(1, values.count)), values.count)
+            }.joined(separator: ", "))
+        }
+        let warm = AssessmentModels.shared.lastWarmUp
+        if !warm.isEmpty {
+            appendLog("Model warm-up: " + warm.keys.sorted().map { key in
+                (warm[key] ?? nil).map { String(format: "%@ %.0f ms", key, $0) } ?? "\(key) not available"
+            }.joined(separator: ", "))
+        }
+        for model in AssessmentModels.shared.models where !model.isAvailable || model.failure != nil {
+            appendLog("Assessment model \(model.info.title): \(model.failure ?? "not in this build"); its signal is left out")
+        }
         var kinds: [SubjectKind: Int] = [:]
         for burst in bursts { if let kind = burst.kind?.kind { kinds[kind, default: 0] += 1 } }
         appendLog("Groups by subject: " + SubjectKind.allCases.map { "\($0.label) \(kinds[$0] ?? 0)" }.joined(separator: ", ")

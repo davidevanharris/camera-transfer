@@ -58,7 +58,7 @@ final class BestOfDayModel {
     var videoMessage: String?
 
     @ObservationIgnored private var photosInfo: [String: CullPhotosUserInfo] = [:]
-    @ObservationIgnored let assessors: [PhotoAssessor] = [OnDeviceSignalsAssessor()]
+    @ObservationIgnored let assessors: [PhotoAssessor] = [OnDeviceSignalsAssessor(), LearnedModelsAssessor()]
     @ObservationIgnored private let feedImages = NSCache<NSString, UIImage>()
     @ObservationIgnored private let gridImages = NSCache<NSString, UIImage>()
     @ObservationIgnored private var videoScope: VideoScope?

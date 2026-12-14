@@ -137,7 +137,16 @@ struct CullTuningView: View {
                         Label("Best of the day: list options", systemImage: "sparkles")
                     }
                 } footer: {
-                    Text("How many to list, the share of people photos, how hard look-alikes are held back, how many videos, and the few named weights that rank the day's best photos and videos.")
+                    Text("How many to list, the share of people photos, how hard look-alikes are held back, how many videos, the few named weights that rank the day's best photos and videos, and the on-device assessment models.")
+                }
+                Section {
+                    NavigationLink {
+                        AssessmentLabView(model: model)
+                    } label: {
+                        Label("Assessment lab", systemImage: "chart.bar.xaxis")
+                    }
+                } footer: {
+                    Text("Every score for each photo of this session side by side: what the photo looks like to the app, Apple's aesthetics, the aesthetic and image quality models, sharpness, exposure, horizon and verticals. For judging whether the models match your taste; nothing is changed.")
                 }
                 Section {
                     Button("Reset to defaults") {

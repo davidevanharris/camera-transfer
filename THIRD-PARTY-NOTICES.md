@@ -1,6 +1,6 @@
 # Third-party notices
 
-Camera Transfer is licensed under the GPL-3.0 (see `LICENSE`). It contains no third-party libraries.
+Camera Transfer is licensed under the GPL-3.0 (see `LICENSE`). It contains no third-party code libraries; it bundles two third-party machine-learning models (NIMA, Apache-2.0, see the last section).
 The DJI Osmo Action 6 support (`CameraTransfer/Core/DJI/`) is the app's own Swift code, written
 from the protocol descriptions below. Where logic or data was taken from an MIT-licensed project it
 is listed here, and that project's licence is reproduced in full. The MIT License is compatible with
@@ -111,3 +111,30 @@ DUML CRC parameters reached Osmosis and osmo-sync from it.
 <https://github.com/shiye515/open-mimo-control> has no licence. It was read only to understand how a
 native iOS client behaves (for example that the camera's SSID and password arrive in plain text over
 Bluetooth). No code, data or text from it is included.
+
+## NIMA image assessment models (idealo/image-quality-assessment)
+
+<https://github.com/idealo/image-quality-assessment>, commit `dceaf7c2d218bc6e80b21d6e147e3b56a21b7f31`
+(2019-11-08), Apache License 2.0. Copyright 2018 idealo internet GmbH.
+
+- Bundled: `CameraTransfer/Resources/Models/NIMAAesthetic.mlpackage` and `NIMATechnical.mlpackage`,
+  Core ML conversions (float16) of `models/MobileNet/weights_mobilenet_aesthetic_0.07.hdf5`
+  (SHA-256 `e563ad91b3d47410e45f7238f07ab8f6abd1bd0c4b18a4b0af9c681a21a91cb2`) and
+  `models/MobileNet/weights_mobilenet_technical_0.11.hdf5`
+  (SHA-256 `78c8bb95098fd27695de4147465f4fd504d0ca5e11699a487534854b5aeb3036`).
+- Modifications: converted with `tools/models/convert_nima.py` (coremltools 8.3.0): the MobileNet
+  preprocessing is built into the model's image input, and the mean of the 1–10 rating distribution is
+  added as a second output named `score`. The model architecture follows the repository's
+  `src/handlers/model_builder.py`.
+- Licence text: `CameraTransfer/Resources/Models/LICENSE-NIMA-Apache-2.0.txt` (copied unchanged from
+  the repository; it has no NOTICE file). The Apache License 2.0 is compatible with the GPL-3.0.
+- Method: H. Talebi and P. Milanfar, "NIMA: Neural Image Assessment", IEEE TIP 2018 (the paper; no
+  code or weights from its authors are used).
+- Training data, stated honestly: the aesthetic model was trained by idealo on **AVA** (about 250,000
+  photos and ratings collected from the DPChallenge photo-contest site and published for research; the
+  photos remain their owners' and AVA itself grants no licence to them). The technical model was trained
+  on **TID2013** (reference images with synthetic distortions and quality ratings, distributed by its
+  authors for research). idealo published the weights under Apache-2.0; whether training on such data
+  affects the use of the resulting weights is not settled law. No images from either dataset are in this
+  repository or the app; the test images in `CameraTransferTests/ModelParity/` are synthetic, generated
+  by the conversion script.

@@ -13,6 +13,8 @@ protocol FrameAnalyzing: Sendable {
 /// Every Vision request is optional: when one fails (e.g. in the Simulator) the analysis falls back.
 struct VisionFrameAnalyzer: FrameAnalyzing {
     var detectFaces = true
+    /// Run the bundled learned models (see PhotoAssessors.swift).
+    var runModels = true
 
     func analyze(_ loaded: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis {
         try autoreleasepool {
@@ -23,6 +25,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     private func analyzeImage(_ loaded: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis {
         let image = loaded.image
         guard image.width >= 16, image.height >= 16 else { throw CullImageError.unreadable("image") }
+        let started = DispatchTime.now().uptimeNanoseconds
         var analysis = FrameAnalysis()
         analysis.workingLongEdge = max(image.width, image.height)
         analysis.lowConfidence = loaded.lowConfidence
@@ -212,6 +215,15 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 analysis.isUtility = observation.isUtility
             }
         }
+        var millis: [String: Double] = ["Vision and focus measures": Double(DispatchTime.now().uptimeNanoseconds - started) / 1e6]
+
+        // Learned models on the same downsized image (scaled to their input inside Core ML).
+        if runModels {
+            let learned = AssessmentModels.shared.assess(image)
+            if !learned.scores.isEmpty { analysis.modelScores = learned.scores }
+            millis.merge(learned.millis) { first, _ in first }
+        }
+        analysis.assessorMillis = millis
         return analysis
     }
 
