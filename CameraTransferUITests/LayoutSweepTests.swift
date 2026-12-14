@@ -282,7 +282,9 @@ final class LayoutSweepTests: XCTestCase {
         var overlaps = 0
         for i in 0..<buttons.count {
             for j in (i + 1)..<buttons.count {
-                let a = buttons[i].frame, b = buttons[j].frame
+                // Compare what is visible: each frame clipped to its scroll container.
+                let a = buttons[i].scroller.map { buttons[i].frame.intersection($0) } ?? buttons[i].frame
+                let b = buttons[j].scroller.map { buttons[j].frame.intersection($0) } ?? buttons[j].frame
                 let overlap = a.intersection(b)
                 guard !overlap.isNull, overlap.width > 2, overlap.height > 2 else { continue }
                 if a.contains(b) || b.contains(a) { continue }
