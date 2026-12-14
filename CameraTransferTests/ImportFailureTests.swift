@@ -172,7 +172,7 @@ final class ImportFailureEngineTests: XCTestCase {
         XCTAssertTrue(entry.reportText().contains("(\(NSPOSIXErrorDomain) 5)"))
 
         store.record(entry)
-        for index in 0..<25 {
+        for index in 0..<(ImportHistoryStore.limit + 5) {
             var other = entry
             other.id = "older-\(index)"
             other.endedAt = Date(timeIntervalSince1970: TimeInterval(index))
