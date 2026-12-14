@@ -412,7 +412,8 @@ struct ImportProgressCard: View {
         let p = model.progress
         let done = min(p.unitsDone, p.unitsTotal)
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ProgressRow(title: model.cardFinished ? "Adding to Photos: \(done) of \(p.unitsTotal)" : "Importing \(done) of \(p.unitsTotal)",
+            ProgressRow(title: model.cardFinished ? "Adding to Photos: \(done.formatted()) of \(p.unitsTotal.formatted())"
+                                                  : "Importing \(done.formatted()) of \(p.unitsTotal.formatted())",
                         detail: detail(p),
                         value: Double(p.bytesDone) / Double(max(p.bytesTotal, 1)),
                         cancelTitle: "Stop",

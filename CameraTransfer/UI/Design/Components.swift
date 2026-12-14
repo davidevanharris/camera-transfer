@@ -311,17 +311,25 @@ struct ProgressRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
-                if value == nil {
-                    ProgressView()
+            // The title never truncates: one line beside the button when it fits, else it wraps
+            // with the button below it.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                    if value == nil {
+                        ProgressView()
+                    }
+                    titleText.fixedSize()
+                    Spacer(minLength: Spacing.s)
+                    cancelButton
                 }
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
-                Spacer(minLength: Spacing.s)
-                if let onCancel {
-                    Button(cancelTitle, role: .cancel, action: onCancel)
-                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                        if value == nil {
+                            ProgressView()
+                        }
+                        titleText.fixedSize(horizontal: false, vertical: true)
+                    }
+                    cancelButton
                 }
             }
             if let value {
@@ -337,6 +345,20 @@ struct ProgressRow: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+    }
+
+    @ViewBuilder
+    private var cancelButton: some View {
+        if let onCancel {
+            Button(cancelTitle, role: .cancel, action: onCancel)
+                .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+        }
     }
 }
 
