@@ -1,1 +1,815 @@
-== Unexpected failures: 0
+== Layout and accessibility sweep
+  iPhone 17 (std): xLarge: 48 scenes, audit
+  iPhone 17 (std): xLarge-dark: 18 scenes, audit
+  checked: 28 scene launches on 1 devices, 929 s in all
+    iPhone 17: 28 launches, configs xLarge xLarge-dark
+
+  Issue counts by kind:
+    audit-dynamicType            261
+    audit-contrast               136
+    audit-hitRegion              14
+    audit-elementDescription     10
+    overlap                      8
+    offscreen-x                  4
+    audit-textClipped            4
+    audit-elementDetection       1
+
+  Every distinct issue (scene | kind | detail) with where it happened:
+    auto-transfer          | offscreen-x              | image "" at  window width 402
+        on 1: 17/xLarge
+    auto-transfer          | offscreen-x              | image "" at - window width 402
+        on 1: 17/xLarge
+    auto-transfer          | overlap                  | button "Filter" at  overlaps button "" at 
+        on 1: 17/xLarge
+    auto-transfer          | overlap                  | button "R0001014.DNG, RAW" at  overlaps button "Destination: Saved to Photos, album “Spring Trip”, and ke..." at 
+        on 1: 17/xLarge
+    auto-transfer          | overlap                  | button "R0001014.DNG, RAW" at  overlaps button "" at 
+        on 1: 17/xLarge
+    auto-transfer          | overlap                  | button "R0001013.JPG, JPEG" at  overlaps button "Destination: Saved to Photos, album “Spring Trip”, and ke..." at 
+        on 1: 17/xLarge
+    ricoh                  | offscreen-x              | image "" at  window width 402
+        on 1: 17/xLarge
+    ricoh                  | offscreen-x              | image "" at - window width 402
+        on 1: 17/xLarge
+    ricoh                  | overlap                  | button "Filter" at  overlaps button "" at 
+        on 1: 17/xLarge
+    ricoh                  | overlap                  | button "R0001014.DNG, RAW" at  overlaps button "Destination: Saved to Photos, album “Spring Trip”, and ke..." at 
+        on 1: 17/xLarge
+    ricoh                  | overlap                  | button "R0001014.DNG, RAW" at  overlaps button "" at 
+        on 1: 17/xLarge
+    ricoh                  | overlap                  | button "R0001013.JPG, JPEG" at  overlaps button "Destination: Saved to Photos, album “Spring Trip”, and ke..." at 
+        on 1: 17/xLarge
+    auto-transfer          | audit-contrast           | Contrast failed on button "Select"
+        on 1: 17/xLarge
+    auto-transfer          | audit-contrast           | Contrast nearly passed on text "Via Bluetooth · just now"
+        on 1: 17/xLarge
+    auto-transfer          | audit-contrast           | Contrast nearly passed on text "Import 18"
+        on 1: 17/xLarge
+    auto-transfer          | audit-contrast           | Contrast nearly passed on text "of 30 on the camera"
+        on 1: 17/xLarge
+    auto-transfer          | audit-contrast           | Contrast failed on text "Saved to Photos, album “Spring Trip”, and kept in this app"
+        on 1: 17/xLarge
+    auto-transfer          | audit-contrast           | Contrast nearly passed on text "Filter"
+        on 1: 17/xLarge
+    auto-transfer          | audit-contrast           | Contrast failed on text "RAW"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "82%"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Saved to Photos, album “Spring Trip”, and kept in this app"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "18 new"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "RAW"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "of 30 on the camera"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Via Bluetooth · just now"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Filter"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Select"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Import 18"
+        on 1: 17/xLarge
+    auto-transfer          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Connected · Auto-transfer on"
+        on 1: 17/xLarge
+    backup                 | audit-contrast           | Contrast failed on button "Done"
+        on 1: 17/xLarge
+    backup                 | audit-contrast           | Contrast nearly passed on text "Files go into a folder named “SD card” there. Files alrea..."
+        on 1: 17/xLarge
+    backup                 | audit-contrast           | Contrast failed on button "Back Up"
+        on 1: 17/xLarge
+    backup                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Done"
+        on 1: 17/xLarge
+    backup                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Files go into a folder named “SD card” there. Files alrea..."
+        on 1: 17/xLarge
+    backup                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Back Up"
+        on 1: 17/xLarge
+    cameras                | audit-contrast           | Contrast failed on text "A card reader or a camera on a cable appears at the top b..."
+        on 2: 17/xLarge, 17/xLarge-dark
+    cameras                | audit-contrast           | Contrast nearly passed
+        on 1: 17/xLarge
+    cameras                | audit-contrast           | Contrast nearly passed on text "Not connected · Card, USB or Wi-Fi (Beta)"
+        on 1: 17/xLarge
+    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Not connected · Card, USB or Wi-Fi (Beta)"
+        on 2: 17/xLarge, 17/xLarge-dark
+    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "DJI Osmo Action 6"
+        on 2: 17/xLarge, 17/xLarge-dark
+    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Browse Files…"
+        on 2: 17/xLarge, 17/xLarge-dark
+    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "64%"
+        on 2: 17/xLarge, 17/xLarge-dark
+    cull                   | audit-contrast           | Contrast nearly passed on text "Nothing is rejected or deleted unless you decide. A RAW a..."
+        on 1: 17/xLarge
+    cull                   | audit-contrast           | Contrast nearly passed on text "Photos stored only in iCloud are judged from a smaller co..."
+        on 1: 17/xLarge
+    cull                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Photos Kept in This App"
+        on 1: 17/xLarge
+    cull                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Choose Photos to Cull…"
+        on 1: 17/xLarge
+    cull                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Nothing is rejected or deleted unless you decide. A RAW a..."
+        on 1: 17/xLarge
+    cull                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "In Photos"
+        on 1: 17/xLarge
+    cull                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Photos stored only in iCloud are judged from a smaller co..."
+        on 1: 17/xLarge
+    cull                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Cull From"
+        on 1: 17/xLarge
+    dji                    | audit-contrast           | Contrast failed on text "Via status push · just now"
+        on 1: 17/xLarge
+    dji                    | audit-contrast           | Contrast nearly passed on text "Remote control uses DJI's official Bluetooth protocol. Wi..."
+        on 1: 17/xLarge
+    dji                    | audit-contrast           | Contrast nearly passed on text "The first time, confirm this device on the camera's scree..."
+        on 1: 17/xLarge
+    dji                    | audit-contrast           | Contrast nearly passed on text "Asks the camera for its Wi-Fi over Bluetooth and joins it..."
+        on 1: 17/xLarge
+    dji                    | audit-contrast           | Contrast failed on button "Already on the Camera's Wi-Fi? Connect Directly"
+        on 1: 17/xLarge
+    dji                    | audit-contrast           | Contrast nearly passed on text "Recommended. Use a card reader, or connect the camera by ..."
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "The first time, confirm this device on the camera's scree..."
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "64%"
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Import from the card or USB"
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Connect remote"
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Connect"
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Connected"
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Official"
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Via status push · just now"
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Recommended. Use a card reader, or connect the camera by ..."
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Remote control uses DJI's official Bluetooth protocol. Wi..."
+        on 1: 17/xLarge
+    dji                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Remote control"
+        on 1: 17/xLarge
+    import                 | audit-contrast           | Contrast failed on button "Select"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-contrast           | Contrast nearly passed on button "Import All…"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-contrast           | Contrast nearly passed on text "36 in all"
+        on 1: 17/xLarge
+    import                 | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import                 | audit-contrast           | Contrast failed on text "Cull"
+        on 1: 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "36 shown"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Photos library, album “Spring Trip”"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Import All…"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Select"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Select"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "36 in all"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Cull"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "36 new items"
+        on 1: 17/xLarge
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Sun, Dec 13, 2026  (18)"
+        on 1: 17/xLarge
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Checking 36 items…"
+        on 1: 17/xLarge-dark
+    import                 | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Mon, Dec 14, 2026  (36)"
+        on 1: 17/xLarge-dark
+    import                 | audit-elementDescription | Label not human-readable on text "SAMPLE_CARD"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import                 | audit-hitRegion          | Hit area is too small on text "36 in all"
+        on 1: 17/xLarge
+    import                 | audit-hitRegion          | Hit area is too small on text "36 in all · 36 checking · reading dates 0 of 36"
+        on 1: 17/xLarge-dark
+    import-empty           | audit-contrast           | Contrast failed on text "A card reader or a camera on a cable appears at the top b..."
+        on 1: 17/xLarge
+    import-empty           | audit-contrast           | Contrast nearly passed
+        on 1: 17/xLarge
+    import-empty           | audit-contrast           | Contrast nearly passed on text "Not connected · Card, USB or Wi-Fi (Beta)"
+        on 1: 17/xLarge
+    import-empty           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "64%"
+        on 1: 17/xLarge
+    import-empty           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Browse Files…"
+        on 1: 17/xLarge
+    import-empty           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Not connected · Card, USB or Wi-Fi (Beta)"
+        on 1: 17/xLarge
+    import-empty           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "DJI Osmo Action 6"
+        on 1: 17/xLarge
+    import-failure         | audit-contrast           | Contrast failed on button "Done"
+        on 1: 17/xLarge
+    import-failure         | audit-contrast           | Contrast nearly passed
+        on 1: 17/xLarge
+    import-failure         | audit-dynamicType        | Dynamic Type font sizes are partially unsupported on button "Done"
+        on 1: 17/xLarge
+    import-failure         | audit-dynamicType        | Dynamic Type font sizes are partially unsupported on text "Didn't import"
+        on 1: 17/xLarge
+    import-failure         | audit-dynamicType        | Dynamic Type font sizes are partially unsupported on text "Went to: Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-failure         | audit-textClipped        | Text clipped on text "Went to: Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-history         | audit-contrast           | Contrast failed on button "Done"
+        on 1: 17/xLarge
+    import-history         | audit-contrast           | Contrast nearly passed on text "SD_CARD · Dec 14, 2026 at 3:26 AM"
+        on 1: 17/xLarge
+    import-history         | audit-contrast           | Contrast nearly passed on text "SD_CARD · Dec 13, 2026 at 4:40 AM"
+        on 1: 17/xLarge
+    import-history         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Imported 300"
+        on 1: 17/xLarge
+    import-history         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "SD_CARD · Dec 13, 2026 at 4:40 AM"
+        on 1: 17/xLarge
+    import-history         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Stopped after 120"
+        on 1: 17/xLarge
+    import-history         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Disconnected"
+        on 1: 17/xLarge
+    import-history         | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Done"
+        on 1: 17/xLarge
+    import-history         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "SD_CARD · Dec 14, 2026 at 3:26 AM"
+        on 1: 17/xLarge
+    import-options         | audit-contrast           | Contrast failed on button "Cancel"
+        on 1: 17/xLarge
+    import-options         | audit-contrast           | Contrast failed on button "Import"
+        on 1: 17/xLarge
+    import-options         | audit-dynamicType        | Dynamic Type font sizes are partially unsupported on text "Skip RAWs of JPEGs Already in Photos"
+        on 1: 17/xLarge
+    import-options         | audit-dynamicType        | Dynamic Type font sizes are partially unsupported on button "Import"
+        on 1: 17/xLarge
+    import-options         | audit-dynamicType        | Dynamic Type font sizes are partially unsupported on button "Cancel"
+        on 1: 17/xLarge
+    import-options         | audit-dynamicType        | Dynamic Type font sizes are partially unsupported on text "Add DJI Videos to Photos"
+        on 1: 17/xLarge
+    import-options         | audit-textClipped        | Text clipped on text "One Photos item per RAW+JPEG pair"
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast failed on button "Select"
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast failed on button "Import All…"
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast nearly passed on text "60 in all"
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast failed on text "Cull"
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast nearly passed on text "In Photos in about 14 min"
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast failed on button "Open Cull"
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast failed on text "GR IV card: waiting, 48 items. Starts when the import abo..."
+        on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast nearly passed on text "544 MB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "You can cull while this runs."
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Select"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "In Photos in about 14 min"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "60 new items"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Adding files already copied off the card. The card doesn’..."
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "60 shown"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "60 in all"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Going to: Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "OM SYSTEM: adding to Photos, 16 of 1,342"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Thu, May 28, 2026  (60)"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Cull"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Stop"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Import All…"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Select"
+        on 1: 17/xLarge
+    import-queue           | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "544 MB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+        on 1: 17/xLarge
+    import-queue           | audit-elementDescription | Label not human-readable on text "SD_CARD"
+        on 1: 17/xLarge
+    import-queue           | audit-hitRegion          | Hit area is too small on type35 ""
+        on 1: 17/xLarge
+    import-queue           | audit-hitRegion          | Hit area is too small on text "60 in all"
+        on 1: 17/xLarge
+    import-result          | audit-contrast           | Contrast failed on button "Import All…"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-contrast           | Contrast nearly passed on text "0 in all"
+        on 1: 17/xLarge
+    import-result          | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-result          | audit-contrast           | Contrast nearly passed on text "Not imported (2)"
+        on 1: 17/xLarge
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "212 imported, 12 already imported, 2 failed."
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Cull"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "0 shown"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Not imported (2)"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Photos library, album “Spring Trip”"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "No photos or videos"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Done"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "No photos or videos here"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "0 in all"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "212 went to: Photos library, album “Spring Trip”"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Try Again"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Import All…"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-elementDescription | Label not human-readable on text "SD_CARD"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-result          | audit-hitRegion          | Hit area is too small on text "0 in all"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-running         | audit-contrast           | Contrast failed on button "Select"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast failed on button "Import All…"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast nearly passed on text "60 in all"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast failed on text "Cull"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast nearly passed on text "Off the card: 252 of 1342 · 96 MB/s"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast nearly passed on text "7.21 GB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast nearly passed on text "Off the card in about 3 min"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast nearly passed on text "In Photos in about 14 min"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "In Photos in about 14 min"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "60 in all"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Off the card in about 3 min"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Cull"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "SD_CARD: importing, 212 of 1,342"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Select"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Select"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "60 shown"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Stop"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Thu, May 28, 2026  (60)"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "7.21 GB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Open Cull"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Import All…"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "You can cull while this runs."
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Going to: Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Off the card: 252 of 1342 · 96 MB/s"
+        on 1: 17/xLarge
+    import-running         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "60 new items"
+        on 1: 17/xLarge
+    import-running         | audit-elementDescription | Label not human-readable on text "SD_CARD"
+        on 1: 17/xLarge
+    import-running         | audit-hitRegion          | Hit area is too small on type35 ""
+        on 1: 17/xLarge
+    import-running         | audit-hitRegion          | Hit area is too small on text "60 in all"
+        on 1: 17/xLarge
+    import-scan            | audit-contrast           | Contrast failed on button "Select"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-contrast           | Contrast failed on button "Import All…"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-contrast           | Contrast nearly passed on text "60 in all · 9 already in Photos · 5 imported before · Rea..."
+        on 1: 17/xLarge
+    import-scan            | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-scan            | audit-contrast           | Contrast failed on text "Cull"
+        on 1: 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text " ARW "
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Photos library, album “Spring Trip”"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Finding photos…"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Cull"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Select"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Select"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "46 new items"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Thu, May 28, 2026  (46)"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Import All…"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "60 in all · 9 already in Photos · 5 imported before · Rea..."
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-elementDescription | Label not human-readable on text "SD_CARD"
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-hitRegion          | Hit area is too small on type36 ""
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-hitRegion          | Hit area is too small on text "60 in all · 9 already in Photos · 5 imported before · Rea..."
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-scan            | audit-textClipped        | Text clipped on text "60 in all · 9 already in Photos · 5 imported before · Rea..."
+        on 2: 17/xLarge, 17/xLarge-dark
+    import-staged          | audit-contrast           | Contrast nearly passed on text "Open a card or camera to import more: its import waits in..."
+        on 1: 17/xLarge
+    import-staged          | audit-contrast           | Contrast nearly passed on text "In Photos in about 14 min"
+        on 1: 17/xLarge
+    import-staged          | audit-contrast           | Contrast nearly passed on text "Everything is off this card: you can open another card no..."
+        on 1: 17/xLarge
+    import-staged          | audit-contrast           | Contrast nearly passed on text "You can leave the app: adding to Photos continues in the ..."
+        on 1: 17/xLarge
+    import-staged          | audit-contrast           | Contrast nearly passed on text "544 MB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Open a card or camera to import more: its import waits in..."
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "You can leave the app: adding to Photos continues in the ..."
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Browse Files…"
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Open Cull"
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "SD_CARD: adding to Photos, 16 of 1,342"
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "In Photos in about 14 min"
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "You can cull while this runs."
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Going to: Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Adding files already copied off the card. The card doesn’..."
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Stop"
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "544 MB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+        on 1: 17/xLarge
+    import-staged          | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Everything is off this card: you can open another card no..."
+        on 1: 17/xLarge
+    import-staged          | audit-hitRegion          | Hit area is too small on type35 ""
+        on 1: 17/xLarge
+    library                | audit-contrast           | Contrast failed on button "Select"
+        on 1: 17/xLarge
+    library                | audit-contrast           | Contrast nearly passed on text "18 files from the GR IV · 427 KB · 780 KB in all"
+        on 1: 17/xLarge
+    library                | audit-contrast           | Contrast failed on text "Import History"
+        on 1: 17/xLarge
+    library                | audit-contrast           | Contrast failed on text "Every import, with what went where"
+        on 1: 17/xLarge
+    library                | audit-contrast           | Contrast nearly passed on text "9"
+        on 1: 17/xLarge
+    library                | audit-contrast           | Contrast nearly passed on text "0"
+        on 1: 17/xLarge
+    library                | audit-contrast           | Contrast nearly passed on text "GR IV"
+        on 1: 17/xLarge
+    library                | audit-contrast           | Contrast failed on text "18"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Kept in this app, not in Photos"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "18 files from the GR IV · 427 KB · 780 KB in all"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "OM-5"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Select"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "18"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "GR IV"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Action 6"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "0"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "OM-3"
+        on 1: 17/xLarge
+    library                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "9"
+        on 1: 17/xLarge
+    long-import-staged     | audit-contrast           | Contrast nearly passed on text "Open a card or camera to import more: its import waits in..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-contrast           | Contrast nearly passed on text "In Photos in about 14 min"
+        on 1: 17/xLarge
+    long-import-staged     | audit-contrast           | Contrast nearly passed on text "Everything is off this card: you can open another card no..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-contrast           | Contrast nearly passed on text "You can leave the app: adding to Photos continues in the ..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-contrast           | Contrast nearly passed on text "544 MB of 456.28 GB · IMG_4182.JPG + IMG_4182.ARW"
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Open a card or camera to import more: its import waits in..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Everything is off this card: you can open another card no..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Adding files already copied off the card. The card doesn’..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Open Cull"
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Going to: Photos library, album “Family trip to the mount..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Browse Files…"
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "You can cull while this runs."
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "EOS_DIGITAL_EXTREME_PRO_256GB_SECOND_CARD_FROM_THE_BAG: a..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "You can leave the app: adding to Photos continues in the ..."
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "544 MB of 456.28 GB · IMG_4182.JPG + IMG_4182.ARW"
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Stop"
+        on 1: 17/xLarge
+    long-import-staged     | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "In Photos in about 14 min"
+        on 1: 17/xLarge
+    long-import-staged     | audit-hitRegion          | Hit area is too small on type35 ""
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast failed on text "Join the camera's Wi-Fi"
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast failed on text "—"
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast nearly passed on text "No battery info"
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast nearly passed on text "Join the camera's Wi-Fi in iOS Settings first, or scan it..."
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast nearly passed on text "iOS could not join the camera's network automatically."
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast failed on text "New photos stay on the camera until you import them."
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast nearly passed on text "Network"
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast nearly passed on text "Password"
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast failed on text "1"
+        on 1: 17/xLarge
+    manual-join            | audit-contrast           | Contrast failed on text "2"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Open Settings › Wi-Fi and join “OM-3-P-A1B2C3” with the p..."
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Join the camera's Wi-Fi"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "12345678"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Join the camera's Wi-Fi in iOS Settings first, or scan it..."
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Auto-transfer"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "2"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Come back here and tap Continue."
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Scan the Camera's QR Code"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "—"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "1"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "No battery info"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Network"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Off"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Password"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "I've joined – Continue"
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "iOS could not join the camera's network automatically."
+        on 1: 17/xLarge
+    manual-join            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "OM-3-P-A1B2C3"
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast failed on text "Not connected"
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast failed on text "—"
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast nearly passed on text "No battery info"
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast nearly passed on text "Join the camera's Wi-Fi in iOS Settings first, or scan it..."
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast nearly passed on text "New photos stay on the camera until you import them."
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast failed on text "1"
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast failed on text "2"
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast nearly passed on text "Join that network in iOS Settings › Wi-Fi, or tap Scan th..."
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast failed on text "3"
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast failed on text "Come back and tap Connect. If iOS asks to find devices on..."
+        on 1: 17/xLarge
+    om3                    | audit-contrast           | Contrast failed on text "4"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Scan the Camera's QR Code"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "On the OM-3, open MENU › Setup (wrench) › Wi-Fi/Bluetooth..."
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Off"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "2"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "—"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "New photos stay on the camera until you import them."
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "How to connect"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "1"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Join the camera's Wi-Fi in iOS Settings first, or scan it..."
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Connect"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Auto-transfer"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "No battery info"
+        on 1: 17/xLarge
+    om3                    | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Not connected"
+        on 1: 17/xLarge
+    raw-pairing            | audit-contrast           | Contrast nearly passed on text "Off by default. When on, RAW catch-up replaces field JPEG..."
+        on 1: 17/xLarge
+    raw-pairing            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Don't replace a photo if its caption, keywords or rating ..."
+        on 1: 17/xLarge
+    raw-pairing            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "RAW pairing"
+        on 1: 17/xLarge
+    raw-pairing            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Also import RAWs that have no field JPEG"
+        on 1: 17/xLarge
+    raw-pairing            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Use RAW as the original"
+        on 1: 17/xLarge
+    raw-pairing            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "What This App Can Do to Your Photos"
+        on 1: 17/xLarge
+    rename-card            | audit-contrast           | Contrast failed on button "Done"
+        on 1: 17/xLarge
+    rename-card            | audit-contrast           | Contrast failed on button "Save"
+        on 1: 17/xLarge
+    rename-card            | audit-contrast           | Contrast nearly passed on text "This card can only be renamed in this app. To change the ..."
+        on 1: 17/xLarge
+    rename-card            | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Save"
+        on 1: 17/xLarge
+    rename-card            | audit-dynamicType        | Dynamic Type font sizes are unsupported on textField ""
+        on 1: 17/xLarge
+    rename-card            | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Done"
+        on 1: 17/xLarge
+    rename-card            | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "This card can only be renamed in this app. To change the ..."
+        on 1: 17/xLarge
+    ricoh                  | audit-contrast           | Contrast failed on button "Select"
+        on 1: 17/xLarge
+    ricoh                  | audit-contrast           | Contrast nearly passed on text "Via Bluetooth · just now"
+        on 1: 17/xLarge
+    ricoh                  | audit-contrast           | Contrast nearly passed on text "Import 18"
+        on 1: 17/xLarge
+    ricoh                  | audit-contrast           | Contrast nearly passed on text "of 30 on the camera"
+        on 1: 17/xLarge
+    ricoh                  | audit-contrast           | Contrast failed on text "Saved to Photos, album “Spring Trip”, and kept in this app"
+        on 1: 17/xLarge
+    ricoh                  | audit-contrast           | Contrast nearly passed on text "Filter"
+        on 1: 17/xLarge
+    ricoh                  | audit-contrast           | Contrast failed on text "RAW"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "RAW"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "of 30 on the camera"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Filter"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Via Bluetooth · just now"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Import 18"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "18 new"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "82%"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Saved to Photos, album “Spring Trip”, and kept in this app"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Select"
+        on 1: 17/xLarge
+    ricoh                  | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Connected"
+        on 1: 17/xLarge
+    safe-to-format         | audit-contrast           | Contrast failed on button "Done"
+        on 1: 17/xLarge
+    safe-to-format         | audit-contrast           | Contrast nearly passed on text "This card is read directly, so only its photos and videos..."
+        on 1: 17/xLarge
+    safe-to-format         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Checks each file on SD_CARD for a verified copy: in Photo..."
+        on 1: 17/xLarge
+    safe-to-format         | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Done"
+        on 1: 17/xLarge
+    safe-to-format         | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "This card is read directly, so only its photos and videos..."
+        on 1: 17/xLarge
+    safe-to-format         | audit-dynamicType        | Dynamic Type font sizes are unsupported on button "Check"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast failed on text "—"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "No battery info"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "Keep this app open while the camera sends. The screen sta..."
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "Also set Passive Mode to On and Secure Protocol to Off. P..."
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast failed on text "Auto-transfer"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast failed on text "New photos stay on the camera until you import them."
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "Camera connected"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "connected"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "received"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "in total"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "Host (Personal Hotspot)"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "Host (Wi-Fi)"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "Port"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "User"
+        on 1: 17/xLarge
+    sony                   | audit-contrast           | Contrast nearly passed on text "Password"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Port"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Enter these on the camera"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "in total"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "—"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "172.20.10.1"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "1"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "received"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Host (Personal Hotspot)"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "sample-pass"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "connected"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Also set Passive Mode to On and Secure Protocol to Off. P..."
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Receive from the camera"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Password"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Keep this app open while the camera sends. The screen sta..."
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Camera connected"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Host (Wi-Fi)"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "User"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "camera"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "No battery info"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "12"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "117.6 MB"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "2121"
+        on 1: 17/xLarge
+    sony                   | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "192.168.1.20"
+        on 1: 17/xLarge
+    sony                   | audit-elementDescription | Label not human-readable on text "172.20.10.1"
+        on 1: 17/xLarge
+    sony                   | audit-elementDescription | Label not human-readable on text "192.168.1.20"
+        on 1: 17/xLarge
+    sony                   | audit-elementDetection   | Potentially inaccessible text
+        on 1: 17/xLarge
+
+== Unexpected failures: 12
+  layout auto-transfer offscreen-x on 17/xLarge: image "" at  window width 402
+  layout auto-transfer offscreen-x on 17/xLarge: image "" at - window width 402
+  layout auto-transfer overlap on 17/xLarge: button "Filter" at  overlaps button "" at 
+  layout auto-transfer overlap on 17/xLarge: button "R0001014.DNG, RAW" at  overlaps button "Destination: Saved to Photos, album “Spring Trip”, and ke..." at 
+  layout auto-transfer overlap on 17/xLarge: button "R0001014.DNG, RAW" at  overlaps button "" at 
+  layout auto-transfer overlap on 17/xLarge: button "R0001013.JPG, JPEG" at  overlaps button "Destination: Saved to Photos, album “Spring Trip”, and ke..." at 
+  layout ricoh offscreen-x on 17/xLarge: image "" at  window width 402
+  layout ricoh offscreen-x on 17/xLarge: image "" at - window width 402
+  layout ricoh overlap on 17/xLarge: button "Filter" at  overlaps button "" at 
+  layout ricoh overlap on 17/xLarge: button "R0001014.DNG, RAW" at  overlaps button "Destination: Saved to Photos, album “Spring Trip”, and ke..." at 
+  layout ricoh overlap on 17/xLarge: button "R0001014.DNG, RAW" at  overlaps button "" at 
+  layout ricoh overlap on 17/xLarge: button "R0001013.JPG, JPEG" at  overlaps button "Destination: Saved to Photos, album “Spring Trip”, and ke..." at 
