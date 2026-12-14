@@ -307,7 +307,10 @@ final class LayoutSweepTests: XCTestCase {
 
         // Apple's accessibility audit.
         if audit {
-            let types: XCUIAccessibilityAuditType = [.dynamicType, .textClipped, .elementDetection, .hitRegion, .contrast,
+            // No .dynamicType: the text size is fixed per launch with -UIPreferredContentSizeCategoryName,
+            // so the audit's own size change cannot take effect and it flags every label (the sweep
+            // covers Dynamic Type by launching at each size instead).
+            let types: XCUIAccessibilityAuditType = [.textClipped, .elementDetection, .hitRegion, .contrast,
                                                      .sufficientElementDescription]
             var auditCount = 0
             do {

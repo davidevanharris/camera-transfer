@@ -144,6 +144,12 @@ jobs:
           done
           echo "Destinations: $DESTS"
           set -o pipefail
+          # Sized for one CI run: the key scenes at Large, xLarge (with Apple's audit) and AX1 on each
+          # device. A full sweep: set DEEP_SWEEP=full in the repository variables.
+          if [ "${{ vars.DEEP_SWEEP }}" != full ]; then
+            export TEST_RUNNER_DEEP_SIZES_STD="Large xLarge AX1" TEST_RUNNER_DEEP_DARK=none TEST_RUNNER_DEEP_BOLD=none
+            export TEST_RUNNER_DEEP_FULL_CONFIGS=none TEST_RUNNER_DEEP_AUDIT_CONFIGS=xLarge
+          fi
           TEST_RUNNER_DEEP_STD_DEVICE="$STD_NAME" \
           xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests -derivedDataPath dd \
             $DESTS -maximum-concurrent-test-simulator-destinations 2 \
