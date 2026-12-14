@@ -1058,3 +1058,37 @@ final class ImporterModel {
         return url
     }
 }
+
+#if DEBUG
+extension ImporterModel {
+    /// Screenshot and layout-test mode only (-SampleScreen): shows an import in progress without
+    /// running one. `stagedOnly`: files already copied off a card go on to Photos with no card open.
+    func showSampleImport(stagedOnly: Bool, done: Int, total: Int) {
+        guard SampleMode.isActive else { return }
+        importRunning = true
+        phase = .importing
+        addingStagedOnly = stagedOnly
+        cardFinished = stagedOnly
+        var snapshot = ImportProgressSnapshot()
+        snapshot.unitsDone = done
+        snapshot.unitsTotal = total
+        snapshot.bytesDone = Int64(done) * 34_000_000
+        snapshot.bytesTotal = Int64(total) * 34_000_000
+        snapshot.currentName = "IMG_4182.JPG + IMG_4182.ARW"
+        snapshot.cardUnitsDone = stagedOnly ? total : min(total, done + 40)
+        snapshot.cardFinished = stagedOnly
+        snapshot.deliveredUnits = done
+        snapshot.mode = .pipelined
+        progress = snapshot
+        var estimate = ImportETA()
+        estimate.photosLine = "In Photos in about 14 min"
+        estimate.overallLine = "About 14 min left"
+        if !stagedOnly {
+            estimate.cardLine = "Off the card in about 3 min"
+            estimate.speed = "96 MB/s"
+        }
+        eta = estimate
+        libraryIndexProgress = (2_500, 87_206)
+    }
+}
+#endif

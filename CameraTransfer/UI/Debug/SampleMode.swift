@@ -48,6 +48,10 @@ enum SampleScreen: String, CaseIterable {
     case downloadHistory = "download-history"
     case cullApply = "cull-apply"
     case cullImport = "cull-import"
+    /// An import adding files already copied off a card, with no card open (after a relaunch).
+    case importStaged = "import-staged"
+    /// An import running from an open card, grid below.
+    case importRunning = "import-running"
 }
 
 enum SampleMode {
@@ -287,6 +291,22 @@ enum SampleData {
         case .importHistory:
             app.selectedTab = .importer
             app.importer.history = sampleHistory()
+        case .importStaged:
+            app.selectedTab = .importer
+            // The card that was open is gone: the Import screen stays, with no source.
+            app.importer.currentSourceID = "sample-gone"
+            app.importRoute = .source("sample-gone")
+            app.importer.session = sampleState(sourceID: "sample-gone", sourceName: SampleMode.long ? SampleMode.longCardName : "SD_CARD")
+            app.importer.showSampleImport(stagedOnly: true, done: 16, total: SampleMode.long ? 13_420 : 1_342)
+        case .importRunning:
+            app.selectedTab = .importer
+            let source = SampleScanSource()
+            app.importer.useExtraSource(source)
+            app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
+            app.importer.session = sampleState(sourceID: source.id, sourceName: source.displayName)
+            app.importer.items = SampleScanSource.makeItems()
+            app.importer.recomputeImported()
+            app.importer.showSampleImport(stagedOnly: false, done: 212, total: SampleMode.long ? 13_420 : 1_342)
         case .safeToFormat, .backup:
             app.selectedTab = .importer
         case .firmware, .supportedCameras, .photoSafety, .photosAccess, .rawPairingSettings, .cullSettings,

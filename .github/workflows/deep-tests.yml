@@ -91,9 +91,16 @@ jobs:
               TYPE=$(echo "$LINE" | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
               [ -z "$TYPE" ] && continue
               NAME=$(echo "$LINE" | sed 's/ (com.apple.*//')
-              UDID=$(xcrun simctl create "$NAME" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "$UDID|$NAME"; return; }
+              # Some device types need a particular runtime: try each iOS runtime, newest first.
+              for RT in $RUNTIME $(xcrun simctl list runtimes available | grep -E "^iOS" | sort -r | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+"); do
+                UDID=$(xcrun simctl create "$NAME" "$TYPE" "$RT" 2>/dev/null) && { echo "$UDID|$NAME"; return; }
+              done
+              # Else an existing simulator of that type.
+              UDID=$(xcrun simctl list devices available | grep -E "^ +$NAME \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+              [ -n "$UDID" ] && { echo "$UDID|$NAME"; return; }
             done
           }
+          xcrun simctl list runtimes available | grep -E "^iOS" 
           IFS='|' read STD STD_NAME <<< "$(make 'iPhone [0-9]+ \(' 'iPhone [0-9]+ Pro \(')"
           IFS='|' read SMALL SMALL_NAME <<< "$(make 'iPhone SE' 'iPhone [0-9]+e \(' 'iPhone [0-9]+ mini')"
           IFS='|' read MAX MAX_NAME <<< "$(make 'iPhone [0-9]+ Pro Max')"
@@ -113,6 +120,7 @@ jobs:
           STEPS=""
           case " $PARTS " in *" import "*) STEPS="prepare full again kills vanish lowspace delete twocards" ;; esac
           case " $PARTS " in *" cull "*) case "$STEPS" in *prepare*) ;; *) STEPS="prepare" ;; esac; STEPS="$STEPS cull" ;; esac
+          [ -n "$STD" ] || { echo "no simulator"; exit 1; }
           bash tools/deep-tests/import.sh "$STD" "$BUNDLE" out "$STEPS"
           ls out/results
       - name: Layout and accessibility sweep

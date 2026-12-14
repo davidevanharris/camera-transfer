@@ -38,6 +38,8 @@ enum Sweep {
         SweepScene(name: "import", settle: 5), SweepScene(name: "import-empty"), SweepScene(name: "import-scan", settle: 5),
         SweepScene(name: "import-options", settle: 5), SweepScene(name: "import-result", settle: 4),
         SweepScene(name: "import-failure", settle: 4), SweepScene(name: "import-history"),
+        SweepScene(name: "import-staged", settle: 4), SweepScene(name: "import-running", settle: 4),
+        SweepScene(name: "long-import-staged", launch: "import-staged", extra: ["-SampleLong", "YES"], settle: 4),
         SweepScene(name: "safe-to-format"), SweepScene(name: "backup"), SweepScene(name: "rename-card"),
         SweepScene(name: "library", settle: 4), SweepScene(name: "raw-pairing"),
         SweepScene(name: "cull"), SweepScene(name: "cull-bursts", settle: 12),
@@ -139,9 +141,11 @@ final class LayoutSweepTests: XCTestCase {
         /// Frame of the nearest scroll container (nil: none).
         let scroller: CGRect?
         let horizontalScroller: Bool
+        /// Inside a navigation bar, tab bar or toolbar.
+        let inBar: Bool
     }
 
-    private func flatten(_ snapshot: XCUIElementSnapshot, scroller: CGRect?, horizontal: Bool, window: CGRect, into nodes: inout [Node]) {
+    private func flatten(_ snapshot: XCUIElementSnapshot, scroller: CGRect?, horizontal: Bool, inBar: Bool = false, window: CGRect, into nodes: inout [Node]) {
         var nextScroller = scroller
         var nextHorizontal = horizontal
         let type = snapshot.elementType
@@ -150,10 +154,11 @@ final class LayoutSweepTests: XCTestCase {
             // A carousel: wide and short. Its children may extend past the window's sides.
             nextHorizontal = horizontal || (snapshot.frame.width > snapshot.frame.height * 1.5 && snapshot.frame.height < window.height * 0.45)
         }
+        let bar = inBar || type == .navigationBar || type == .tabBar || type == .toolbar
         nodes.append(Node(type: type, frame: snapshot.frame, label: snapshot.label, identifier: snapshot.identifier,
-                          scroller: scroller, horizontalScroller: horizontal))
+                          scroller: scroller, horizontalScroller: horizontal, inBar: inBar))
         for child in snapshot.children {
-            flatten(child, scroller: nextScroller, horizontal: nextHorizontal, window: window, into: &nodes)
+            flatten(child, scroller: nextScroller, horizontal: nextHorizontal, inBar: bar, window: window, into: &nodes)
         }
     }
 
@@ -235,6 +240,22 @@ final class LayoutSweepTests: XCTestCase {
                 offscreen.append(describe(node))
             }
             if node.type == .button && node.frame.width < windowFrame.width * 0.98 { buttons.append(node) }
+        }
+        // Content must not sit under the navigation bar, and fixed content (not in a scroll view, such
+        // as a bottom action bar) not under the tab bar.
+        let navBars = nodes.filter { $0.type == .navigationBar && $0.frame.height > 0 }.map(\.frame)
+        let tabBars = nodes.filter { $0.type == .tabBar && $0.frame.height > 0 }.map(\.frame)
+        var underBars = 0
+        for node in nodes where !node.inBar && checked.contains(node.type) && node.frame.width > 0 && node.frame.height > 0 {
+            guard node.frame.intersects(windowFrame) else { continue }
+            if let bar = navBars.first(where: { $0.intersection(node.frame).height > 4 && $0.intersection(node.frame).width > 4 }) {
+                underBars += 1
+                if underBars <= 4 { finding("under-nav-bar", describe(node) + " under the navigation bar ending at y \(Int(bar.maxY))") }
+            }
+            if node.scroller == nil, let bar = tabBars.first(where: { $0.intersection(node.frame).height > 4 && $0.intersection(node.frame).width > 4 }) {
+                underBars += 1
+                if underBars <= 4 { finding("under-tab-bar", describe(node) + " under the tab bar starting at y \(Int(bar.minY))") }
+            }
         }
         for item in offscreen.prefix(6) { finding("offscreen-x", item + " window width \(Int(windowFrame.width))") }
         if offscreen.count > 6 { finding("offscreen-x", "\(offscreen.count - 6) more") }

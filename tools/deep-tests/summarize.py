@@ -157,7 +157,7 @@ if layout_files:
     for device in devices:
         configs = sorted(set(item[1] for item in scenes if item[0] == device))
         say("    %s: %d launches, configs %s" % (device, len([s for s in scenes if s[0] == device]), " ".join(configs)))
-    blocking_kinds = ("crash", "no-window", "no-content", "offscreen-x", "overlap", "viewer-small", "viewer-missing", "photo-not-loaded", "action-missing")
+    blocking_kinds = ("crash", "no-window", "no-content", "offscreen-x", "overlap", "viewer-small", "viewer-missing", "photo-not-loaded", "action-missing", "under-nav-bar", "under-tab-bar")
     say()
     say("  Issue counts by kind:")
     counts = collections.Counter(item[3] for item in issues)
