@@ -1,0 +1,887 @@
+import SwiftUI
+import UIKit
+
+// Best of the day: the ranked list (large feed or compact grid), the category chips, look-alikes,
+// the full-screen viewer and the list options.
+
+struct BestOfDayResultsView: View {
+    let model: BestOfDayModel
+
+    @State private var viewerStart: CullContentID?
+    @State private var videoTarget: CullContentID?
+    @State private var alternativesFor: BestSuggestion?
+    @State private var shareTarget: CullShareTarget?
+    @State private var showSettings = false
+    @State private var confirmTop = false
+    @State private var trimPlans: [(id: CullContentID, plan: BestVideo.TrimPlan)] = []
+    @State private var confirmTrimAll = false
+    @State private var planningTrims = false
+    @State private var trimAllFavorite = false
+
+    private var session: CullSessionModel { model.session }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let wide = geometry.size.width >= 700
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Spacing.m) {
+                    BestOfDayHeader(model: model, onStop: { model.stop() })
+                    if model.hasResults && !model.suggestions.isEmpty {
+                        BestCategoryChips(model: model)
+                    }
+                    list(wide: wide)
+                    if !model.dismissed.isEmpty {
+                        Button("Show the \(model.dismissed.count) Dismissed Again") { model.restoreDismissed() }
+                            .font(.footnote)
+                            .frame(minHeight: HitTarget.minimum)
+                    }
+                    if model.hasResults {
+                        Text("These are suggestions from measurements made on this device: sharpness, eyes, smiles, exposure and look-alikes. Taste is yours: heart what you love and swipe away what you don't.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, Spacing.s)
+                    }
+                }
+                .padding(Spacing.m)
+            }
+        }
+        .navigationTitle(session.sourceTitle.isEmpty ? "Best of the Day" : session.sourceTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbar }
+        .confirmationDialog("Favorite the Top Suggestions?", isPresented: $confirmTop, titleVisibility: .visible) {
+            ForEach(model.favoriteTopChoices, id: \.self) { count in
+                Button(count == model.notYetFavorite.count && count > 5 ? "Favorite All \(count)" : "Favorite the Top \(count)") {
+                    model.favoriteTop(count)
+                }
+            }
+        } message: {
+            Text(session.sourceKind == .photos
+                 ? "They become Favorites in Apple Photos now. Undo is in the toolbar for photos."
+                 : "Photos become Favorites when imported to Photos.")
+        }
+        .confirmationDialog(trimAllTitle, isPresented: $confirmTrimAll, titleVisibility: .visible) {
+            Button("Save \(trimCopyCount) \(trimCopyCount == 1 ? "Copy" : "Copies")") {
+                let plans = trimPlans
+                let favorite = trimAllFavorite
+                Task { await model.trimAll(plans, favorite: favorite) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(trimAllMessage)
+        }
+        .fullScreenCover(item: Binding(get: { viewerStart.map(BestViewerTarget.init) }, set: { viewerStart = $0?.id })) { target in
+            BestOfDayViewer(model: model, start: target.id) { viewerStart = nil }
+        }
+        .sheet(item: Binding(get: { videoTarget.map(BestViewerTarget.init) }, set: { videoTarget = $0?.id })) { target in
+            BestOfDayVideoDetail(model: model, id: target.id)
+        }
+        .sheet(item: $alternativesFor) { suggestion in
+            BestOfDayAlternatives(model: model, suggestion: suggestion)
+        }
+        .sheet(item: $shareTarget) { target in
+            CullSharedAlbumSheet(model: session, ids: target.ids)
+        }
+        .sheet(isPresented: $showSettings) {
+            NavigationStack {
+                BestOfDaySettingsForm(settings: model.settings) { model.updateSettings($0) }
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showSettings = false } }
+                    }
+            }
+        }
+        .overlay {
+            if planningTrims {
+                ProgressView("Working out sizes\u{2026}")
+                    .padding(Spacing.l)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.field))
+            }
+        }
+    }
+
+    // MARK: List
+
+    @ViewBuilder
+    private func list(wide: Bool) -> some View {
+        let items = model.visible
+        if model.settings.gridLayout {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 140 : 104), spacing: Spacing.xs)], spacing: Spacing.xs) {
+                ForEach(items) { suggestion in
+                    BestOfDayGridCell(model: model, suggestion: suggestion) { open(suggestion) }
+                }
+            }
+        } else {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 300 : 280), spacing: Spacing.m)], spacing: Spacing.l) {
+                ForEach(items) { suggestion in
+                    BestOfDayCard(model: model, suggestion: suggestion,
+                                  onOpen: { open(suggestion) },
+                                  onSimilar: { alternativesFor = suggestion })
+                }
+            }
+        }
+        if model.hasResults && items.isEmpty && !model.isRunning {
+            EmptyStateView(symbol: "sparkles", title: model.suggestions.isEmpty ? "Nothing to Suggest" : "None in This Category",
+                           message: model.suggestions.isEmpty ? "No analysed photo or video of this selection could be suggested." : "Choose All to see the whole list.")
+        }
+    }
+
+    private func open(_ suggestion: BestSuggestion) {
+        if suggestion.kind == .video {
+            videoTarget = suggestion.id
+        } else {
+            viewerStart = suggestion.id
+        }
+    }
+
+    // MARK: Toolbar
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button {
+                session.undo()
+            } label: {
+                Image(systemName: "arrow.uturn.backward")
+            }
+            .disabled(!session.canUndo)
+            .accessibilityLabel("Undo")
+            Button {
+                var settings = model.settings
+                settings.gridLayout.toggle()
+                model.updateSettings(settings)
+            } label: {
+                Image(systemName: model.settings.gridLayout ? "rectangle.grid.1x2" : "square.grid.3x3")
+            }
+            .accessibilityLabel(model.settings.gridLayout ? "Show Large Photos" : "Show Grid")
+            Menu {
+                Button {
+                    confirmTop = true
+                } label: {
+                    Label("Favorite the Top\u{2026}", systemImage: "heart")
+                }
+                .disabled(model.notYetFavorite.isEmpty)
+                Button {
+                    planTrimAll()
+                } label: {
+                    Label("Trim All Suggested Videos\u{2026}", systemImage: "scissors")
+                }
+                .disabled(model.trimmableVideos.isEmpty)
+                Button {
+                    shareTarget = CullShareTarget(ids: model.favoritesInList)
+                } label: {
+                    Label("Share Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
+                }
+                .disabled(model.favoritesInList.isEmpty)
+                Button {
+                    showSettings = true
+                } label: {
+                    Label("List Options\u{2026}", systemImage: "slider.horizontal.3")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .accessibilityLabel("More")
+        }
+    }
+
+    // MARK: Trim all
+
+    private var trimCopyCount: Int { trimPlans.reduce(0) { $0 + $1.plan.pieces.count } }
+
+    private var trimAllTitle: String {
+        let videos = trimPlans.count
+        return "Save Trimmed Copies of \(videos) \(videos == 1 ? "Video" : "Videos")?"
+    }
+
+    private var trimAllMessage: String {
+        let bytes = trimPlans.reduce(Int64(0)) { $0 + $1.plan.estimatedBytes }
+        let size = bytes > 0 ? ", about \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))" : ""
+        let place = session.sourceKind == .photos ? "They are added to Photos next to the originals." : "They are saved in the app's Best Parts folder."
+        return "This makes \(trimCopyCount) new \(trimCopyCount == 1 ? "video" : "videos")\(size), each the best part of its video. \(place) The originals stay as they are."
+    }
+
+    private func planTrimAll() {
+        planningTrims = true
+        Task {
+            trimPlans = await model.planAll()
+            planningTrims = false
+            confirmTrimAll = !trimPlans.isEmpty
+        }
+    }
+}
+
+struct BestViewerTarget: Identifiable {
+    let id: CullContentID
+}
+
+// MARK: - Header
+
+/// Progress while measuring, then what the list holds and why some places went elsewhere.
+struct BestOfDayHeader: View {
+    let model: BestOfDayModel
+    var onStop: () -> Void
+
+    private var session: CullSessionModel { model.session }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            if session.phase == .loading {
+                ProgressRow(title: "Reading \(session.sourceTitle)\u{2026} \(session.loadedCount.formatted())", value: nil)
+            }
+            if let progress = model.photoProgress {
+                ProgressRow(title: "Analysed \(progress.done.formatted()) of \(progress.total.formatted())",
+                            detail: "The list fills in as photos are measured.",
+                            value: progress.total > 0 ? Double(progress.done) / Double(progress.total) : nil,
+                            cancelTitle: "Stop", onCancel: onStop)
+            }
+            if model.isAnalysingVideos {
+                ProgressRow(title: model.videos.isEmpty ? "Looking for videos\u{2026}" : "Videos: analysed \(model.videoDone) of \(model.videos.count)",
+                            value: model.videos.isEmpty ? nil : Double(model.videoDone) / Double(max(1, model.videos.count)),
+                            cancelTitle: "Stop", onCancel: { model.stopVideos() })
+            }
+            if model.hasResults {
+                Text(summary)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(model.notes, id: \.self) { note in
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let excluded = model.excludedSummary {
+                    Text(excluded)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if session.items.isEmpty && session.phase == .finished && !model.isAnalysingVideos && model.videos.isEmpty {
+                Text("No photos or videos for this day.").foregroundStyle(.secondary)
+            }
+            if let message = session.message {
+                Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if let message = model.videoMessage {
+                Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if let notice = session.reviewNotice {
+                Text(notice).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var summary: String {
+        let list = model.shown
+        let people = list.filter { $0.isPeople && $0.kind == .photo }.count
+        let others = list.filter { !$0.isPeople && $0.kind == .photo }.count
+        let videos = list.filter { $0.kind == .video }.count
+        var parts = ["\(people) people", "\(others) without people"]
+        if videos > 0 { parts.append("\(videos) \(videos == 1 ? "video" : "videos")") }
+        let prefix = model.isRunning ? "Best so far" : "\(list.count) picks"
+        return "\(prefix): \(parts.joined(separator: ", ")), from \(model.candidateCount.formatted()) candidates (one per burst or group of similar shots)."
+    }
+}
+
+// MARK: - Chips
+
+/// All / People / Not People / Videos. Scrolls sideways when it does not fit, never widens the screen.
+struct BestCategoryChips: View {
+    let model: BestOfDayModel
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Spacing.s) {
+                ForEach(BestCategoryFilter.allCases) { filter in
+                    let count = model.count(filter)
+                    if filter != .videos || count > 0 {
+                        chip(filter, count: count)
+                    }
+                }
+            }
+            .padding(.vertical, Spacing.xxs)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Show")
+    }
+
+    private func chip(_ filter: BestCategoryFilter, count: Int) -> some View {
+        let selected = model.category == filter
+        return Button {
+            model.category = filter
+        } label: {
+            Text("\(filter.rawValue) \(count)")
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, Spacing.m)
+                .frame(minHeight: HitTarget.minimum)
+                .foregroundStyle(selected ? Color.white : Color.primary)
+                .background(selected ? Color.accentColor : Color.dsFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(filter.rawValue), \(count)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+// MARK: - Heart
+
+/// Favorite for photos (through the culling session, undoable) and Photos videos (straight to Photos).
+struct BestHeartButton: View {
+    let model: BestOfDayModel
+    let id: CullContentID
+    var size: CGFloat = 44
+
+    var body: some View {
+        if model.canFavorite(id) {
+            let on = model.isFavorite(id)
+            Button {
+                model.toggleFavorite(id)
+                CullHeartFeedback.tapped(on: !on)
+            } label: {
+                Image(systemName: on ? "heart.fill" : "heart")
+                    .font(.system(size: size * 0.45, weight: .semibold))
+                    .foregroundStyle(on ? Color.pink : Color.white)
+                    .frame(width: size, height: size)
+                    .background(.black.opacity(0.45), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(on ? "Remove Favorite" : "Favorite")
+        }
+    }
+}
+
+/// Rank number over a photo.
+struct BestRankBadge: View {
+    let position: Int
+    var small = false
+
+    var body: some View {
+        Text("\(position)")
+            .font((small ? Font.caption : Font.headline).weight(.semibold).monospacedDigit())
+            .foregroundStyle(.white)
+            .padding(.horizontal, small ? 6 : 10)
+            .padding(.vertical, small ? 2 : 4)
+            .overPhotoBackground(Capsule())
+            .accessibilityLabel("Number \(position)")
+    }
+}
+
+/// Play symbol and duration over a video's frame.
+struct BestVideoBadge: View {
+    let duration: Double
+    var small = false
+
+    var body: some View {
+        Label(BestVideoText.duration(duration), systemImage: "play.fill")
+            .font((small ? Font.caption2 : Font.caption).weight(.semibold).monospacedDigit())
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .padding(.horizontal, small ? 5 : 8)
+            .padding(.vertical, small ? 2 : 4)
+            .overPhotoBackground(Capsule())
+            .accessibilityLabel("Video, \(BestVideoText.duration(duration))")
+    }
+}
+
+// MARK: - Feed card
+
+/// One suggestion: large image, rank, heart, reason, "+N similar"; swipe sideways to dismiss.
+struct BestOfDayCard: View {
+    let model: BestOfDayModel
+    let suggestion: BestSuggestion
+    var onOpen: () -> Void
+    var onSimilar: () -> Void
+
+    @State private var image: UIImage?
+    @State private var offset: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            picture
+            Text(suggestion.reason)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            if let caption {
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            actions
+        }
+        .offset(x: offset)
+        .opacity(1 - min(0.6, abs(offset) / 300))
+        .simultaneousGesture(dismissGesture)
+        .contextMenu {
+            if model.canFavorite(suggestion.id) {
+                Button {
+                    model.toggleFavorite(suggestion.id)
+                } label: {
+                    Label(model.isFavorite(suggestion.id) ? "Remove Favorite" : "Favorite",
+                          systemImage: model.isFavorite(suggestion.id) ? "heart.slash" : "heart")
+                }
+            }
+            Button {
+                model.dismiss(suggestion.id)
+            } label: {
+                Label("Not This One", systemImage: "hand.thumbsdown")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: suggestion.kind == .video ? "Open Video" : "Open Photo", onOpen)
+        .accessibilityAction(named: "Not This One") { model.dismiss(suggestion.id) }
+        .task(id: suggestion.id) {
+            image = model.cachedImage(suggestion.id)
+            if image == nil {
+                // A short wait so photos scrolled past quickly are never loaded.
+                try? await Task.sleep(nanoseconds: 60_000_000)
+                guard !Task.isCancelled else { return }
+                image = await model.image(suggestion.id)
+            }
+        }
+    }
+
+    private var picture: some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle().fill(Color.secondary.opacity(0.12))
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            HStack(spacing: Spacing.xs) {
+                BestRankBadge(position: suggestion.position)
+                if let duration = videoDuration { BestVideoBadge(duration: duration) }
+            }
+            .padding(Spacing.s)
+            BestHeartButton(model: model, id: suggestion.id, size: 48)
+                .padding(Spacing.s)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        }
+        .aspectRatio(4.0 / 3.0, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.field))
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        let similar = suggestion.similar.count
+        let trimmable = suggestion.kind == .video && (model.videoSummaries[suggestion.id]?.facts.best != nil)
+        if similar > 0 || trimmable {
+            // Wraps onto two lines rather than squeezing (large text sizes).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.s) { actionButtons(similar: similar, trimmable: trimmable) }
+                VStack(alignment: .leading, spacing: Spacing.xs) { actionButtons(similar: similar, trimmable: trimmable) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func actionButtons(similar: Int, trimmable: Bool) -> some View {
+        if similar > 0 {
+            Button(action: onSimilar) {
+                Label("+\(similar) Similar", systemImage: "square.stack")
+                    .lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .frame(minHeight: HitTarget.minimum)
+            .accessibilityLabel("\(similar) similar \(similar == 1 ? "shot" : "shots")")
+            .accessibilityHint("Shows the look-alikes so you can choose a different one.")
+        }
+        if trimmable {
+            Button(action: onOpen) {
+                Label(trimLabel, systemImage: "scissors")
+                    .lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .frame(minHeight: HitTarget.minimum)
+        }
+    }
+
+    private var trimLabel: String {
+        switch model.trimStates[suggestion.id] {
+        case .working?: return "Saving Copy\u{2026}"
+        case .done?: return "Trimmed Copy Saved"
+        default: return "Best Part\u{2026}"
+        }
+    }
+
+    private var videoDuration: Double? {
+        guard suggestion.kind == .video else { return nil }
+        return model.videoAnalyses[suggestion.id]?.duration ?? model.video(suggestion.id)?.duration
+    }
+
+    private var caption: String? {
+        if let item = model.session.item(suggestion.id), let date = item.captureDate {
+            return "\(item.name) · \(date.formatted(date: .omitted, time: .shortened))"
+        }
+        if let video = model.video(suggestion.id) {
+            return [video.name, video.date?.formatted(date: .omitted, time: .shortened)].compactMap { $0 }.joined(separator: " · ")
+        }
+        return nil
+    }
+
+    private var dismissGesture: some Gesture {
+        DragGesture(minimumDistance: 30)
+            .onChanged { value in
+                if abs(value.translation.width) > abs(value.translation.height) * 1.5 { offset = value.translation.width }
+            }
+            .onEnded { value in
+                if abs(value.translation.width) > 120 && abs(value.translation.width) > abs(value.translation.height) * 1.5 {
+                    if reduceMotion {
+                        model.dismiss(suggestion.id)
+                    } else {
+                        withAnimation(.easeOut(duration: 0.2)) { offset = value.translation.width > 0 ? 600 : -600 }
+                        Task { @MainActor in
+                            try? await Task.sleep(nanoseconds: 200_000_000)
+                            model.dismiss(suggestion.id)
+                        }
+                    }
+                } else {
+                    withAnimation(reduceMotion ? nil : .default) { offset = 0 }
+                }
+            }
+    }
+}
+
+// MARK: - Grid cell
+
+/// A compact square: rank, Favorite mark, video badge. Tap opens; long press for actions.
+struct BestOfDayGridCell: View {
+    let model: BestOfDayModel
+    let suggestion: BestSuggestion
+    var onOpen: () -> Void
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        Color.secondary.opacity(0.12)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
+            .clipped()
+            .overlay(alignment: .topLeading) {
+                BestRankBadge(position: suggestion.position, small: true).padding(Spacing.xs)
+            }
+            .overlay(alignment: .bottomLeading) {
+                if suggestion.kind == .video, let duration = model.videoAnalyses[suggestion.id]?.duration ?? model.video(suggestion.id)?.duration {
+                    BestVideoBadge(duration: duration, small: true).padding(Spacing.xs)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if model.isFavorite(suggestion.id) {
+                    Image(systemName: "heart.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.pink)
+                        .padding(5)
+                        .overPhotoBackground(Circle())
+                        .padding(Spacing.xs)
+                        .accessibilityLabel("Favorite")
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Radius.thumbnail))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onOpen)
+            .contextMenu {
+                if model.canFavorite(suggestion.id) {
+                    Button {
+                        model.toggleFavorite(suggestion.id)
+                    } label: {
+                        Label(model.isFavorite(suggestion.id) ? "Remove Favorite" : "Favorite",
+                              systemImage: model.isFavorite(suggestion.id) ? "heart.slash" : "heart")
+                    }
+                }
+                Button {
+                    model.dismiss(suggestion.id)
+                } label: {
+                    Label("Not This One", systemImage: "hand.thumbsdown")
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Number \(suggestion.position), \(suggestion.kind == .video ? "video" : (suggestion.isPeople ? "people" : "photo"))")
+            .accessibilityHint(suggestion.reason)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: "Not This One") { model.dismiss(suggestion.id) }
+            .task(id: suggestion.id) {
+                image = model.cachedImage(suggestion.id, grid: true)
+                if image == nil {
+                    try? await Task.sleep(nanoseconds: 60_000_000)
+                    guard !Task.isCancelled else { return }
+                    image = await model.image(suggestion.id, grid: true)
+                }
+            }
+    }
+}
+
+// MARK: - Look-alikes
+
+/// The pick and the look-alikes held back because of it; choose which one the list shows.
+struct BestOfDayAlternatives: View {
+    let model: BestOfDayModel
+    let suggestion: BestSuggestion
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    Text("Choose the one to show in the list. Nothing else changes; hearts still work in the list.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Spacing.s)], spacing: Spacing.s) {
+                        ForEach([suggestion.id] + suggestion.similar, id: \.self) { id in
+                            BestAlternativeCell(model: model, id: id, isCurrent: id == suggestion.id) {
+                                model.swap(suggestion.id, with: id)
+                                dismiss()
+                            }
+                        }
+                    }
+                }
+                .padding(Spacing.m)
+            }
+            .navigationTitle("Similar Shots")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+    }
+}
+
+struct BestAlternativeCell: View {
+    let model: BestOfDayModel
+    let id: CullContentID
+    let isCurrent: Bool
+    var onChoose: () -> Void
+    @State private var image: UIImage?
+
+    var body: some View {
+        Button(action: onChoose) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Color.secondary.opacity(0.12)
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay {
+                        if let image {
+                            Image(uiImage: image).resizable().scaledToFill()
+                        }
+                    }
+                    .clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.thumbnail))
+                    .overlay {
+                        if isCurrent {
+                            RoundedRectangle(cornerRadius: Radius.thumbnail).strokeBorder(Color.accentColor, lineWidth: 3)
+                        }
+                    }
+                Text(isCurrent ? "In the list" : (model.session.item(id)?.name ?? ""))
+                    .font(.caption.weight(isCurrent ? .semibold : .regular))
+                    .foregroundStyle(isCurrent ? Color.accentColor : Color.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isCurrent ? "In the list" : "Show this one instead")
+        .task(id: id) {
+            image = model.cachedImage(id, grid: true)
+            if image == nil { image = await model.image(id, grid: true) }
+        }
+    }
+}
+
+// MARK: - Full screen
+
+/// Full screen photos with the persistent zoom of the review: moving to the next suggestion keeps the
+/// zoom and the part of the image. Videos open their own sheet instead.
+struct BestOfDayViewer: View {
+    let model: BestOfDayModel
+    let start: CullContentID
+    var onClose: () -> Void
+
+    @State private var current: CullContentID?
+    @State private var image: CullDisplayImage?
+
+    private var list: [BestSuggestion] { model.visible.filter { $0.kind == .photo } }
+    private var session: CullSessionModel { model.session }
+
+    var body: some View {
+        let id = current ?? start
+        let suggestion = list.first { $0.id == id }
+        ZStack(alignment: .top) {
+            Color.black.ignoresSafeArea()
+            ZoomableImageView(image: image?.image ?? model.cachedImage(id),
+                              scale: session.zoom.scale,
+                              centre: session.zoom.centre,
+                              revision: session.zoom.revision,
+                              anchor: session.anchor(for: id),
+                              onSwipe: { swipe in
+                                  switch swipe {
+                                  case .left: step(1)
+                                  case .right: step(-1)
+                                  case .down: onClose()
+                                  case .up: break
+                                  }
+                              },
+                              onDoubleTap: { point in
+                                  var zoom = session.zoom
+                                  zoom.revision += 1
+                                  if zoom.isZoomed { zoom.scale = nil } else { zoom.scale = 1; zoom.centre = point }
+                                  session.zoom = zoom
+                              },
+                              onUserZoom: { scale, centre in
+                                  session.zoom.scale = scale
+                                  session.zoom.centre = centre
+                              })
+                .ignoresSafeArea()
+            HStack {
+                Button("Done", action: onClose)
+                    .buttonStyle(.borderedProminent)
+                Spacer()
+                if let suggestion { Text("\(suggestion.position) of \(model.shown.count)").foregroundStyle(.white).font(.footnote) }
+                Spacer()
+                BestHeartButton(model: model, id: id, size: 44)
+            }
+            .padding()
+            VStack {
+                Spacer()
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    if let suggestion {
+                        Text(suggestion.reason).font(.footnote).foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack {
+                        Button { step(-1) } label: { Label("Previous", systemImage: "chevron.left") }
+                            .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+                        Spacer()
+                        Button {
+                            let index = list.firstIndex { $0.id == id }
+                            model.dismiss(id)
+                            let rest = list
+                            if rest.isEmpty { onClose(); return }
+                            current = rest[min(index ?? 0, rest.count - 1)].id
+                        } label: { Label("Not This One", systemImage: "hand.thumbsdown") }
+                            .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+                        Spacer()
+                        Button { step(1) } label: { Label("Next", systemImage: "chevron.right") }
+                            .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+                    }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .foregroundStyle(.white)
+                }
+                .padding()
+                .background(.black.opacity(0.5))
+            }
+        }
+        .task(id: id) {
+            image = nil
+            guard let item = session.item(id), let source = session.source else { return }
+            image = await session.images.display(for: item, source: source)
+        }
+    }
+
+    private func step(_ offset: Int) {
+        let id = current ?? start
+        guard let index = list.firstIndex(where: { $0.id == id }) else { return }
+        let target = index + offset
+        if list.indices.contains(target) {
+            current = list[target].id
+        } else {
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        }
+    }
+}
+
+// MARK: - Options
+
+/// List options and the few named weights of "Best of the day" (also reachable from Tuning).
+struct BestOfDaySettingsForm: View {
+    @State var settings: BestOfDaySettings
+    var onChange: (BestOfDaySettings) -> Void
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Length", selection: $settings.listLength) {
+                    ForEach(BestOfDaySettings.listLengthChoices, id: \.self) { Text("\($0)").tag($0) }
+                }
+                Picker("People in the List", selection: $settings.peopleBalance) {
+                    ForEach(BestPeopleBalance.allCases) { Text($0.title).tag($0) }
+                }
+                Picker("Variety", selection: Binding(get: { settings.variety }, set: { settings.apply($0) })) {
+                    ForEach(BestVariety.allCases) { Text($0.title).tag($0) }
+                }
+                Picker("Videos", selection: $settings.videoShare) {
+                    ForEach(BestVideoShare.allCases) { Text($0.title).tag($0) }
+                }
+            } header: {
+                Text("List")
+            } footer: {
+                Text("People in the list: Balanced aims for half people photos, Fewer for about a third, More for about two thirds. If one side runs short, its places go to the other and the list says so. Variety: More holds back look-alikes harder (one per scene), Less allows up to three. Videos compete for places up to the share chosen.")
+            }
+            Section {
+                weight("Aesthetics (Vision, iOS 18+)", \.aestheticsWeight)
+                weight("Sharpness on the eye / head / subject", \.sharpnessWeight)
+                weight("Eyes open", \.eyesWeight)
+                weight("People: smiles and face quality", \.peopleWeight)
+                weight("People: everyone whole in the frame", \.framingWeight)
+                weight("Subject whole in the frame", \.subjectWeight)
+                weight("Exposure (little clipping)", \.exposureWeight)
+                weight("Videos: steadiness", \.steadinessWeight)
+                weight("Videos: lively sound", \.livelinessWeight)
+            } header: {
+                Text("Weights")
+            } footer: {
+                Text("Each signal is ranked across the day first (best = 1, worst = 0; photos and videos separately), then these weights mix them. Favorites and photos rated 5 stars always come first; photos you edited get a small boost. These are first guesses, not learned values.")
+            }
+            Section {
+                Stepper("At most \(settings.perSceneCap) per scene", value: $settings.perSceneCap, in: 1...5)
+                VStack(alignment: .leading) {
+                    Text(String(format: "Same scene below distance %.2f", settings.sceneDistance))
+                    Slider(value: $settings.sceneDistance, in: 0.15...0.6)
+                }
+                VStack(alignment: .leading) {
+                    Text(String(format: "Look-alike penalty: %.2f", settings.redundancyWeight))
+                    Slider(value: $settings.redundancyWeight, in: 0...0.6)
+                }
+                VStack(alignment: .leading) {
+                    Text(String(format: "Spread over the day: %.2f", settings.spreadPenalty))
+                    Slider(value: $settings.spreadPenalty, in: 0...0.3)
+                }
+            } header: {
+                Text("Look-alikes in Detail")
+            } footer: {
+                Text("Within a burst or a group of similar shots only the best frame is ever listed. These settings apply across groups; Variety sets them all at once.")
+            }
+            Section {
+                Button("Restore Defaults") {
+                    let grid = settings.gridLayout
+                    settings = BestOfDaySettings()
+                    settings.gridLayout = grid
+                }
+            }
+        }
+        .navigationTitle("List Options")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: settings) { _, value in onChange(value) }
+    }
+
+    private func weight(_ title: String, _ path: WritableKeyPath<BestOfDaySettings, Double>) -> some View {
+        VStack(alignment: .leading) {
+            Text(String(format: "%@: %.1f", title, settings[keyPath: path]))
+                .fixedSize(horizontal: false, vertical: true)
+            Slider(value: Binding(get: { settings[keyPath: path] }, set: { settings[keyPath: path] = $0 }), in: 0...2, step: 0.1)
+        }
+    }
+}

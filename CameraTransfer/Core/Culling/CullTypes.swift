@@ -291,6 +291,8 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     var regions: CullRegionSharpness?
     /// People: every face found (empty / nil for wildlife).
     var faces: [CullFace]?
+    /// People: bodies found by Vision's human rectangles (nil when not measured, e.g. older cached results).
+    var humanBodies: [CullBody]?
     /// Same measure over the whole frame (at a lower resolution).
     var frameSharpness: Double = 0
     /// Subject vs background, both at the frame resolution (nil without a subject region).

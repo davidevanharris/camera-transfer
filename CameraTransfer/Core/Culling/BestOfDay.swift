@@ -11,8 +11,9 @@ import Foundation
 //    on-device analysis; more can be plugged in (`PhotoAssessor`);
 // 3. each signal is normalised across the day by rank (0 = the day's lowest, 1 = its highest), then a few
 //    named weights (Tuning) combine them into one score; hearted / 5-star photos rank first;
-// 4. diversity: at most N per similar-scene cluster (feature-print distance) and a penalty for picking
-//    many photos close in time, so the list reads like the day's highlights;
+// 4. selection (`BestSelector`, BestOfDaySelection.swift): one pick per burst / similar-shots group, a
+//    people / not-people quota, a cap and a penalty for look-alikes across groups (feature-print
+//    distance), and gentle spreading over the day and across cameras; videos compete in the same list;
 // 5. each suggestion gets a one or two sentence reason built from the measured signals only.
 // All weights and thresholds are first guesses (heuristics), not learned from data.
 
@@ -39,8 +40,15 @@ struct BestSignal: RawRepresentable, Hashable, Sendable, Comparable {
     static let subject = BestSignal(rawValue: "subject")
     /// Share of the frame not clipped to black or white.
     static let exposure = BestSignal(rawValue: "exposure")
+    /// People: share of faces that are whole in the frame (not cut off by an edge).
+    static let framing = BestSignal(rawValue: "framing")
+    /// Videos: how steady the best stretch is (1 = no shake).
+    static let steadiness = BestSignal(rawValue: "steadiness")
+    /// Videos: sound level changes in the best stretch (voices, laughter); no speech recognition.
+    static let liveliness = BestSignal(rawValue: "liveliness")
 
-    static let builtIn: [BestSignal] = [.aesthetics, .sharpness, .eyesOpen, .smiles, .faceQuality, .subject, .exposure]
+    static let builtIn: [BestSignal] = [.aesthetics, .sharpness, .eyesOpen, .smiles, .faceQuality, .subject, .exposure,
+                                        .framing, .steadiness, .liveliness]
 
     var title: String {
         switch self {
@@ -51,6 +59,9 @@ struct BestSignal: RawRepresentable, Hashable, Sendable, Comparable {
         case .faceQuality: return "Face capture quality (Vision)"
         case .subject: return "Subject in frame"
         case .exposure: return "Exposure"
+        case .framing: return "Everyone whole in the frame"
+        case .steadiness: return "Steady video"
+        case .liveliness: return "Lively sound"
         default: return rawValue
         }
     }
@@ -72,6 +83,11 @@ struct BestFacts: Hashable, Sendable {
     var clippedShare: Double?
     /// Deliberate blur that was not held against the frame ("Panning shot").
     var intentionalBlur: String?
+    /// Faces that count as people (large enough to be clear), and how many of them touch the frame edge.
+    var clearFaces = 0
+    var facesCutOff = 0
+    /// Videos: measured facts of the best stretch (nil for photos).
+    var video: BestVideoFacts?
 }
 
 /// What an assessor knows about one candidate. The built-in assessor works from the cached analysis.
@@ -151,6 +167,13 @@ struct OnDeviceSignalsAssessor: PhotoAssessor {
             let smiling = faces.filter { CullPeopleScoring.smilingWithEyesOpen($0, config: config) }.count
             result.signals[.smiles] = Double(smiling) / Double(faces.count)
             result.facts.smilingEyesOpen = smiling
+            let clear = faces.filter { BestPeople.isClearFace($0) }
+            result.facts.clearFaces = clear.count
+            if !clear.isEmpty {
+                let cut = clear.filter { $0.box.touchesEdge(margin: 0.004) }.count
+                result.facts.facesCutOff = cut
+                result.signals[.framing] = Double(clear.count - cut) / Double(clear.count)
+            }
             let qualities = faces.compactMap(\.quality)
             if !qualities.isEmpty {
                 result.signals[.faceQuality] = qualities.reduce(0, +) / Double(qualities.count)
@@ -189,6 +212,12 @@ enum BestExclusion: String, Hashable, Codable, Sendable, CaseIterable {
     case utility
     case unusable
     case notAnalysed
+    /// Videos under 1.5 s.
+    case accidentalClip
+    /// Videos that are almost all black or without detail (in a pocket, lens cap on).
+    case pocketVideo
+    /// Videos whose original is only in iCloud while downloading is off.
+    case notOnDevice
 
     var label: String {
         switch self {
@@ -197,6 +226,9 @@ enum BestExclusion: String, Hashable, Codable, Sendable, CaseIterable {
         case .utility: return "utility images (Vision: documents, receipts and the like)"
         case .unusable: return "unusable (almost black, almost white or no detail)"
         case .notAnalysed: return "not analysed"
+        case .accidentalClip: return "videos under 1.5 seconds"
+        case .pocketVideo: return "videos that are almost all black (pocket or lens cap)"
+        case .notOnDevice: return "videos only in iCloud (downloading is off in Settings)"
         }
     }
 }
@@ -213,7 +245,13 @@ struct BestUserState: Hashable, Sendable {
     var pinned: Bool { favorite || stars >= 5 }
 }
 
-/// One photo that may be suggested.
+/// Photo or video.
+enum BestMediaKind: String, Codable, Hashable, Sendable {
+    case photo
+    case video
+}
+
+/// One photo or video that may be suggested.
 struct BestCandidate: Identifiable, Hashable, Sendable {
     let id: CullContentID
     var time: Date?
@@ -223,6 +261,13 @@ struct BestCandidate: Identifiable, Hashable, Sendable {
     /// Frames in its group (1 for a single photo).
     var groupSize: Int = 1
     var isSimilarShots = false
+    var kind: BestMediaKind = .photo
+    /// Shows people (a clear face or a person's body); animals and uncertain detections are not people.
+    var isPeople = false
+    /// Camera name, for spreading the list across cameras (nil when unknown).
+    var camera: String? = nil
+    /// The other frames of its burst / similar-shots group (alternatives to swap in).
+    var groupMembers: [CullContentID] = []
 }
 
 /// A group of the culling session as Best of the day sees it.
@@ -243,19 +288,37 @@ struct BestOfDaySettings: Codable, Equatable, Sendable {
     var peopleWeight = 0.5
     var subjectWeight = 0.4
     var exposureWeight = 0.3
+    /// People: everyone whole in the frame.
+    var framingWeight = 0.3
+    /// Videos: steadiness and lively sound.
+    var steadinessWeight = 0.6
+    var livelinessWeight = 0.3
     /// Signals of plugged-in assessors.
     var otherWeight = 0.5
     /// Added to the score of photos you edited (scores are 0...1).
     var editedBoost = 0.03
     /// Suggestions (not counting photos already hearted, which are listed first).
-    var listLength = 20
-    /// At most this many suggestions of one similar scene.
+    var listLength = 100
+    /// At most this many suggestions of one similar scene (across bursts; within a burst it is always one).
     var perSceneCap = 2
     /// Feature-print distance (0...2) below which two photos are the same scene. Between "similar shots"
     /// (0.3) and a scene change (0.55); a first guess.
     var sceneDistance = 0.4
     /// Score taken off per suggestion already picked close in time (spreads the list over the day).
-    var spreadPenalty = 0.08
+    var spreadPenalty = 0.05
+    /// Score taken off a photo that looks like one already picked (times its similarity, 0...1).
+    var redundancyWeight = 0.25
+    /// Score taken off when one camera has more than its share of the list so far.
+    var cameraSpreadWeight = 0.1
+    /// A photo below this score is never added only to fill the people / not-people quota.
+    var quotaFloor = 0.35
+    var peopleBalance = BestPeopleBalance.balanced
+    var variety = BestVariety.normal
+    var videoShare = BestVideoShare.some
+    /// Large feed (false) or compact grid (true).
+    var gridLayout = false
+
+    static let listLengthChoices = [20, 50, 100, 200]
 
     func weight(_ signal: BestSignal) -> Double {
         switch signal {
@@ -265,7 +328,153 @@ struct BestOfDaySettings: Codable, Equatable, Sendable {
         case .smiles, .faceQuality: return peopleWeight / 2
         case .subject: return subjectWeight
         case .exposure: return exposureWeight
+        case .framing: return framingWeight
+        case .steadiness: return steadinessWeight
+        case .liveliness: return livelinessWeight
         default: return otherWeight
+        }
+    }
+
+    /// Sets Variety and the three values it stands for.
+    mutating func apply(_ variety: BestVariety) {
+        self.variety = variety
+        perSceneCap = variety.perSceneCap
+        sceneDistance = variety.sceneDistance
+        redundancyWeight = variety.redundancyWeight
+        spreadPenalty = variety.spreadPenalty
+    }
+
+    /// Videos allowed in a list of `listLength`.
+    var maxVideos: Int {
+        Int((Double(max(0, listLength)) * videoShare.share).rounded())
+    }
+}
+
+/// "People in the list": the share of places for photos of people.
+enum BestPeopleBalance: String, Codable, CaseIterable, Identifiable, Sendable {
+    case fewer
+    case balanced
+    case more
+
+    var id: String { rawValue }
+    var share: Double {
+        switch self {
+        case .fewer: return 0.3
+        case .balanced: return 0.5
+        case .more: return 0.7
+        }
+    }
+    var title: String {
+        switch self {
+        case .fewer: return "Fewer"
+        case .balanced: return "Balanced"
+        case .more: return "More"
+        }
+    }
+}
+
+/// "Variety": how strongly look-alikes are held back.
+enum BestVariety: String, Codable, CaseIterable, Identifiable, Sendable {
+    case less
+    case normal
+    case more
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .less: return "Less"
+        case .normal: return "Normal"
+        case .more: return "More"
+        }
+    }
+    var perSceneCap: Int {
+        switch self {
+        case .less: return 3
+        case .normal: return 2
+        case .more: return 1
+        }
+    }
+    var sceneDistance: Double {
+        switch self {
+        case .less: return 0.32
+        case .normal: return 0.4
+        case .more: return 0.5
+        }
+    }
+    var redundancyWeight: Double {
+        switch self {
+        case .less: return 0.1
+        case .normal: return 0.25
+        case .more: return 0.45
+        }
+    }
+    var spreadPenalty: Double {
+        switch self {
+        case .less: return 0.02
+        case .normal: return 0.05
+        case .more: return 0.1
+        }
+    }
+}
+
+/// "Videos": the most of the list videos may take.
+enum BestVideoShare: String, Codable, CaseIterable, Identifiable, Sendable {
+    case none
+    case few
+    case some
+    case more
+
+    var id: String { rawValue }
+    var share: Double {
+        switch self {
+        case .none: return 0
+        case .few: return 0.05
+        case .some: return 0.1
+        case .more: return 0.2
+        }
+    }
+    var title: String {
+        switch self {
+        case .none: return "None"
+        case .few: return "Up to 5%"
+        case .some: return "Up to 10%"
+        case .more: return "Up to 20%"
+        }
+    }
+}
+
+extension BestOfDaySettings {
+    /// Missing keys keep their defaults, so settings saved by an older version still load.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        aestheticsWeight = try c.decodeIfPresent(Double.self, forKey: .aestheticsWeight) ?? aestheticsWeight
+        sharpnessWeight = try c.decodeIfPresent(Double.self, forKey: .sharpnessWeight) ?? sharpnessWeight
+        eyesWeight = try c.decodeIfPresent(Double.self, forKey: .eyesWeight) ?? eyesWeight
+        peopleWeight = try c.decodeIfPresent(Double.self, forKey: .peopleWeight) ?? peopleWeight
+        subjectWeight = try c.decodeIfPresent(Double.self, forKey: .subjectWeight) ?? subjectWeight
+        exposureWeight = try c.decodeIfPresent(Double.self, forKey: .exposureWeight) ?? exposureWeight
+        framingWeight = try c.decodeIfPresent(Double.self, forKey: .framingWeight) ?? framingWeight
+        steadinessWeight = try c.decodeIfPresent(Double.self, forKey: .steadinessWeight) ?? steadinessWeight
+        livelinessWeight = try c.decodeIfPresent(Double.self, forKey: .livelinessWeight) ?? livelinessWeight
+        otherWeight = try c.decodeIfPresent(Double.self, forKey: .otherWeight) ?? otherWeight
+        editedBoost = try c.decodeIfPresent(Double.self, forKey: .editedBoost) ?? editedBoost
+        let savedLength = try c.decodeIfPresent(Int.self, forKey: .listLength)
+        // The old default (20) becomes the new one (100); other saved lengths are kept.
+        if let savedLength, savedLength != 20 || c.contains(.peopleBalance) { listLength = savedLength }
+        perSceneCap = try c.decodeIfPresent(Int.self, forKey: .perSceneCap) ?? perSceneCap
+        sceneDistance = try c.decodeIfPresent(Double.self, forKey: .sceneDistance) ?? sceneDistance
+        spreadPenalty = try c.decodeIfPresent(Double.self, forKey: .spreadPenalty) ?? spreadPenalty
+        redundancyWeight = try c.decodeIfPresent(Double.self, forKey: .redundancyWeight) ?? redundancyWeight
+        cameraSpreadWeight = try c.decodeIfPresent(Double.self, forKey: .cameraSpreadWeight) ?? cameraSpreadWeight
+        quotaFloor = try c.decodeIfPresent(Double.self, forKey: .quotaFloor) ?? quotaFloor
+        peopleBalance = (try? c.decodeIfPresent(BestPeopleBalance.self, forKey: .peopleBalance)) ?? peopleBalance
+        variety = (try? c.decodeIfPresent(BestVariety.self, forKey: .variety)) ?? variety
+        videoShare = (try? c.decodeIfPresent(BestVideoShare.self, forKey: .videoShare)) ?? videoShare
+        gridLayout = try c.decodeIfPresent(Bool.self, forKey: .gridLayout) ?? gridLayout
+        if !c.contains(.variety) {
+            // Settings from before Variety existed: use the new look-alike defaults.
+            apply(.normal)
         }
     }
 }
@@ -290,6 +499,11 @@ struct BestSuggestion: Identifiable, Hashable, Sendable {
     let reason: String
     /// Already hearted / 5 stars when the list was made.
     let alreadyPinned: Bool
+    var kind: BestMediaKind = .photo
+    var isPeople = false
+    /// Look-alikes held back because of this pick: the other frames of its group, then similar shots
+    /// from other groups (best first). "+N similar".
+    var similar: [CullContentID] = []
 }
 
 enum BestOfDay {
@@ -302,7 +516,8 @@ enum BestOfDay {
                            users: [CullContentID: BestUserState],
                            dates: [CullContentID: Date],
                            assessors: [PhotoAssessor],
-                           config: CullConfig) -> (candidates: [BestCandidate], excluded: [BestExclusion: Int]) {
+                           config: CullConfig,
+                           cameras: [CullContentID: String] = [:]) -> (candidates: [BestCandidate], excluded: [BestExclusion: Int]) {
         var result: [BestCandidate] = []
         var excluded: [BestExclusion: Int] = [:]
         for group in groups {
@@ -339,7 +554,10 @@ enum BestOfDay {
                 }
                 result.append(BestCandidate(id: id, time: dates[id], featurePrint: analyses[id]?.featurePrint,
                                             assessment: assessment, user: user,
-                                            groupSize: group.frameIDs.count, isSimilarShots: group.isSimilarShots))
+                                            groupSize: group.frameIDs.count, isSimilarShots: group.isSimilarShots,
+                                            kind: .photo, isPeople: BestPeople.isPeople(analyses[id]),
+                                            camera: cameras[id],
+                                            groupMembers: usable.filter { $0 != id }))
             }
         }
         return (result, excluded)
@@ -374,18 +592,21 @@ enum BestOfDay {
         return result
     }
 
-    /// Normalises every signal across the candidates (only among those that have it).
+    /// Normalises every signal across the candidates (only among those that have it). Photos and videos
+    /// are ranked separately: a video frame is not measured the same way as a photo.
     static func normalise(_ candidates: [BestCandidate]) -> [CullContentID: [BestSignal: Double]] {
-        var bySignal: [BestSignal: [CullContentID: Double]] = [:]
+        var bySignal: [BestMediaKind: [BestSignal: [CullContentID: Double]]] = [:]
         for candidate in candidates {
             for (signal, value) in candidate.assessment.signals where value.isFinite {
-                bySignal[signal, default: [:]][candidate.id] = value
+                bySignal[candidate.kind, default: [:]][signal, default: [:]][candidate.id] = value
             }
         }
         var result: [CullContentID: [BestSignal: Double]] = [:]
-        for (signal, values) in bySignal {
-            for (id, value) in rankNormalise(values) {
-                result[id, default: [:]][signal] = value
+        for kind in [BestMediaKind.photo, .video] {
+            for (signal, values) in bySignal[kind] ?? [:] {
+                for (id, value) in rankNormalise(values) {
+                    result[id, default: [:]][signal] = value
+                }
             }
         }
         return result
@@ -408,7 +629,9 @@ enum BestOfDay {
         let normalised = normalise(candidates)
         return candidates.map { candidate in
             let values = normalised[candidate.id] ?? [:]
-            return BestScored(candidate: candidate, normalised: values, score: score(values, user: candidate.user, settings: settings))
+            var value = score(values, user: candidate.user, settings: settings)
+            if let video = candidate.assessment.facts.video { value -= video.penalty }
+            return BestScored(candidate: candidate, normalised: values, score: value)
         }
     }
 
@@ -421,37 +644,9 @@ enum BestOfDay {
     }
 
     /// Photos already hearted / rated 5 stars first (all of them, best score first), then up to
-    /// `listLength` suggestions picked greedily: highest score after the time-spread penalty, skipping a
-    /// photo once `perSceneCap` picks of its scene (feature-print distance) are in the list.
+    /// `listLength` suggestions (see `BestSelector`).
     static func select(_ scored: [BestScored], settings: BestOfDaySettings) -> [BestScored] {
-        let order: (BestScored, BestScored) -> Bool = { lhs, rhs in
-            lhs.score != rhs.score ? lhs.score > rhs.score : lhs.id < rhs.id
-        }
-        var selected = scored.filter(\.pinned).sorted(by: order)
-        var pool = scored.filter { !$0.pinned }
-        let window = spreadWindow(scored.compactMap(\.candidate.time), listLength: settings.listLength)
-        var picked = 0
-        while picked < settings.listLength && !pool.isEmpty {
-            let adjusted: [(index: Int, value: Double)] = pool.indices.map { index in
-                let candidate = pool[index]
-                let near = candidate.candidate.time.map { time in
-                    selected.filter { other in
-                        guard let otherTime = other.candidate.time else { return false }
-                        return abs(otherTime.timeIntervalSince(time)) < window
-                    }.count
-                } ?? 0
-                return (index, candidate.score - settings.spreadPenalty * Double(near))
-            }.sorted { lhs, rhs in
-                lhs.value != rhs.value ? lhs.value > rhs.value : pool[lhs.index].id < pool[rhs.index].id
-            }
-            guard let choice = adjusted.first(where: { sceneCount(pool[$0.index], in: selected, distance: settings.sceneDistance) < max(1, settings.perSceneCap) }) else {
-                break
-            }
-            selected.append(pool[choice.index])
-            pool.remove(at: choice.index)
-            picked += 1
-        }
-        return selected
+        BestSelector.select(scored, settings: settings).picks
     }
 
     /// How many of `selected` show the same scene as `candidate`.
@@ -467,12 +662,22 @@ enum BestOfDay {
     // MARK: Whole run
 
     static func suggestions(_ candidates: [BestCandidate], settings: BestOfDaySettings) -> [BestSuggestion] {
-        let chosen = select(scored(candidates, settings: settings), settings: settings)
-        return chosen.enumerated().map { index, entry in
+        run(candidates, settings: settings).suggestions
+    }
+
+    /// Scores, selects and explains; `notes` say when a quota could not be met.
+    static func run(_ candidates: [BestCandidate], settings: BestOfDaySettings) -> (suggestions: [BestSuggestion], notes: [String]) {
+        let all = scored(candidates, settings: settings)
+        let selection = BestSelector.select(all, settings: settings)
+        let suggestions = selection.picks.enumerated().map { index, entry in
             BestSuggestion(id: entry.id, position: index + 1, score: entry.score,
                            reason: BestOfDayExplainer.reason(entry, settings: settings),
-                           alreadyPinned: entry.pinned)
+                           alreadyPinned: entry.pinned,
+                           kind: entry.candidate.kind,
+                           isPeople: entry.candidate.isPeople,
+                           similar: entry.candidate.groupMembers + (selection.heldBack[entry.id] ?? []))
         }
+        return (suggestions, selection.notes)
     }
 }
 
@@ -507,39 +712,71 @@ enum BestOfDayExplainer {
             guard let clipped = facts.clippedShare else { return nil }
             let percent = clipped * 100
             return percent < 1 ? "Well exposed: under 1% of pixels clipped." : String(format: "Well exposed: %.0f%% of pixels clipped.", percent)
+        case .framing:
+            guard facts.clearFaces > 0, facts.facesCutOff == 0 else { return nil }
+            return facts.clearFaces > 1 ? "Everyone is whole in the frame." : "The face is not cut off by the frame."
+        case .steadiness, .liveliness:
+            return nil
         default:
             return "\(signal.title) is \(standing(value))."
         }
     }
 
+    /// People in a photo, from the eye and smile measures: "Everyone's eyes are open and 3 of 4 are smiling."
+    static func peopleSentence(_ facts: BestFacts) -> String? {
+        let faces = facts.faces
+        guard faces > 0 else { return nil }
+        let smiling = facts.smilingEyesOpen
+        if faces == 1 {
+            if smiling == 1 { return "Smiling with eyes open." }
+            return facts.eyesOpen == true ? "Eyes open." : nil
+        }
+        if facts.eyesOpen == true {
+            if smiling == faces { return "Everyone's eyes are open and everyone is smiling." }
+            if smiling > 0 { return "Everyone's eyes are open and \(smiling) of \(faces) are smiling." }
+            return "Everyone's eyes are open."
+        }
+        return smiling > 0 ? "\(smiling) of \(faces) people smiling with eyes open." : nil
+    }
+
+    static func groupSentence(_ candidate: BestCandidate) -> String? {
+        guard candidate.groupSize > 1 else { return nil }
+        return candidate.isSimilarShots ? "Best of \(candidate.groupSize) similar shots." : "Best of a burst of \(candidate.groupSize)."
+    }
+
     static func reason(_ entry: BestScored, settings: BestOfDaySettings) -> String {
         let candidate = entry.candidate
+        let facts = candidate.assessment.facts
         var lead: [String] = []
         if candidate.user.favorite {
             lead.append("Already a Favorite.")
         } else if candidate.user.stars >= 5 {
             lead.append("Rated 5 stars.")
         }
-        if candidate.groupSize > 1 {
-            lead.append(candidate.isSimilarShots ? "Best of \(candidate.groupSize) similar shots." : "Best of a burst of \(candidate.groupSize).")
+        if let video = facts.video {
+            return (lead + [BestVideoText.reason(video)]).prefix(2).joined(separator: " ")
         }
-        // Strongest measured signals: high standing, weighted.
+        let people = candidate.isPeople ? peopleSentence(facts) : nil
+        if let people { lead.append(people) }
+        if let group = groupSentence(candidate) { lead.append(group) }
+        // Strongest measured signals: high standing, weighted (eyes and smiles are already said).
         let strong = entry.normalised
             .filter { $0.value >= 0.6 && settings.weight($0.key) > 0 }
+            .filter { people == nil || ($0.key != .eyesOpen && $0.key != .smiles) }
             .sorted { lhs, rhs in
                 let l = lhs.value * settings.weight(lhs.key)
                 let r = rhs.value * settings.weight(rhs.key)
                 return l != r ? l > r : lhs.key < rhs.key
             }
-            .compactMap { signalSentence($0.key, value: $0.value, facts: candidate.assessment.facts) }
+            .compactMap { signalSentence($0.key, value: $0.value, facts: facts) }
         var extras: [String] = []
-        if let blur = candidate.assessment.facts.intentionalBlur { extras.append("\(blur): its blur is not held against it.") }
+        if let blur = facts.intentionalBlur { extras.append("\(blur): its blur is not held against it.") }
         if candidate.user.edited { extras.append("You edited it.") }
 
         var sentences: [String] = []
         if let first = lead.first { sentences.append(first) }
-        if let best = strong.first { sentences.append(best) }
-        for sentence in lead.dropFirst() + strong.dropFirst() + extras where sentences.count < 2 {
+        if let best = strong.first, sentences.count < 2, lead.count < 2 { sentences.append(best) }
+        for sentence in lead.dropFirst() + strong.dropFirst() + extras where sentences.count < 2 && !sentences.contains(sentence) {
             sentences.append(sentence)
         }
         if sentences.isEmpty {

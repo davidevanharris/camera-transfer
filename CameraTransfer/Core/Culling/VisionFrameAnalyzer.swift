@@ -128,6 +128,16 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 }
                 analysis.faces = VisionFrameAnalyzer.people(found, qualities: qualities, handler: handler, image: image)
             }
+            // People seen from behind or too small for a face (Best of the day's people / not-people split).
+            let humans = VNDetectHumanRectanglesRequest()
+            humans.upperBodyOnly = false
+            if (try? handler.perform([humans])) != nil, let found = humans.results {
+                analysis.humanBodies = found.prefix(12).map { observation in
+                    let b = observation.boundingBox
+                    return CullBody(box: NormRect(x: Double(b.minX), y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height)),
+                                    confidence: Double(observation.confidence))
+                }
+            }
         }
 
         // Eye: face landmarks for people, pose eye joints for cats and dogs, else the dark-blob heuristic.
