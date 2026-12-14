@@ -253,6 +253,11 @@ enum DeepVerifier {
     }
 
     /// Compares Photos, the album, the ledger, staging and the journal with the card's manifest.
+    /// The import records (sessions) of one card, newest first.
+    static func sessions(ofCard name: String) -> [ImportSessionState] {
+        ImportJournal.shared.loadAll().filter { $0.header.sourceName == name }
+    }
+
     static func verify(_ manifest: DeepCardManifest, expect: DeepExpectation, failures: [String]) -> (info: [String: Any], checks: [DeepCheck]) {
         var checks: [DeepCheck] = []
         var info: [String: Any] = [:]
@@ -363,17 +368,26 @@ enum DeepVerifier {
 
         let staged = stagingFiles()
         info["stagingFiles"] = Array(staged.prefix(30))
-        let journal = ImportJournal.shared.load()
+        let journal = sessions(ofCard: manifest.name).first
         let journalText: String
         if let journal {
-            journalText = journal.isComplete ? "complete" : "incomplete: \(journal.remaining(includingFailed: false).count) to do"
+            journalText = (journal.isComplete ? "complete" : "incomplete: \(journal.remaining(includingFailed: false).count) to do")
+                + ", \(journal.stagedRecords.count) staged"
         } else {
             journalText = "none"
         }
         info["journal"] = journalText
         if expect == .all {
-            checks.append(DeepCheck(name: "staging folder empty", ok: staged.isEmpty,
-                                    detail: staged.isEmpty ? "ok" : "\(staged.count) files left, e.g. \(staged.prefix(3))"))
+            // Copies may stay only for items an import record still refers to (Photos refused them:
+            // Try Again or Keep in Files); nothing may be orphaned.
+            let recorded = ImportJournal.shared.sessionIDs().map(ImportJournal.folderName)
+            let orphaned = staged.filter { path in
+                let first = path.split(separator: "/").first.map(String.init) ?? ""
+                return !recorded.contains(first)
+            }
+            let keptForRetry = ImportJournal.shared.loadAll().reduce(0) { $0 + $1.stagedRecords.values.reduce(0) { $0 + $1.files.count } }
+            checks.append(DeepCheck(name: "no orphaned staged files", ok: orphaned.isEmpty && staged.count <= keptForRetry,
+                                    detail: "\(staged.count) staged files, \(keptForRetry) kept by import records for Try Again; orphaned \(orphaned.prefix(3))"))
             checks.append(DeepCheck(name: "journal finished", ok: journal == nil || journal?.isComplete == true, detail: journalText))
         }
         return (info, checks)
@@ -431,7 +445,9 @@ final class DeepImportRunner {
     private var sawCardFinished = false
 
     private func writeProgress() {
-        if model.isImporting && model.cardFinished && !model.addingStagedOnly { sawCardFinished = true }
+        if model.isImporting && model.cardFinished && !model.addingStagedOnly && model.cardFinishedText.contains("you can remove it") {
+            sawCardFinished = true
+        }
         guard Date().timeIntervalSince(lastProgress) > 0.25 else { return }
         lastProgress = Date()
         let progress = model.progress
@@ -493,7 +509,7 @@ final class DeepImportRunner {
     private func runImport(label: String) async -> [String: Any] {
         var info: [String: Any] = ["plannedUnits": model.plannedUnits.count]
         let started = Date()
-        if let pending = ImportJournal.shared.load(), !pending.isComplete, pending.header.sourceID == model.currentSourceID {
+        if let pending = ImportJournal.shared.loadAll().first(where: { !$0.isComplete && $0.header.sourceID == model.currentSourceID }) {
             info["path"] = "resume (\(pending.remaining(includingFailed: false).count) to do, \(pending.stagedPendingIDs.count) staged)"
             model.resume(pending)
         } else {
@@ -543,7 +559,7 @@ final class DeepImportRunner {
         result["resumingAfter"] = killedBefore.trimmingCharacters(in: .whitespacesAndNewlines)
         try? FileManager.default.removeItem(at: DeepTest.resultsRoot.appendingPathComponent("killed.txt"))
         result["stagingAtLaunch"] = DeepVerifier.stagingFiles().count
-        let journalAtLaunch = ImportJournal.shared.load()
+        let journalAtLaunch = DeepVerifier.sessions(ofCard: card).first
         let failedAtLaunch = journalAtLaunch?.statuses.values.filter { if case .failed = $0 { return true }; return false }.count ?? 0
         result["journalAtLaunch"] = journalAtLaunch.map { "\($0.header.sourceName): \($0.remaining(includingFailed: true).count) to retry, \($0.stagedRecords.count) staged" } ?? "none"
         if DeepTest.value("DeepTestExpectRetry") == "YES" {
@@ -604,7 +620,7 @@ final class DeepImportRunner {
                                     detail: "stopReason \(summary?.stopReason?.rawValue ?? "none"), cause \(summary?.stopCause?.title ?? "none"), "
                                         + "outcome \(entry?.outcome.rawValue ?? "-"), \(summary?.failed.count ?? 0) failed: "
                                         + "\(summary?.failed.prefix(3).map { "\($0.name) [\($0.cause?.title ?? "-")]" } ?? [])"))
-            let pending = ImportJournal.shared.load()
+            let pending = DeepVerifier.sessions(ofCard: card).first
             let toDo = pending?.remaining(includingFailed: false).count ?? 0
             checks.append(DeepCheck(name: "card removed: what was not imported stays to do (Resume)", ok: toDo > 0,
                                     detail: "\(toDo) to do in the journal; \(pending?.statuses.values.filter { if case .failed = $0 { return true }; return false }.count ?? 0) marked failed"))
@@ -615,7 +631,7 @@ final class DeepImportRunner {
             let second = await runImport(label: "resume")
             result["resume"] = second
             failureLines += failures()
-            if ImportJournal.shared.load()?.isComplete == false, let state = ImportJournal.shared.load() {
+            if let state = DeepVerifier.sessions(ofCard: card).first, !state.isComplete {
                 // What a person would do next: Retry for items marked failed while the card was gone.
                 result["retryNeeded"] = state.remaining(includingFailed: true).count
             }

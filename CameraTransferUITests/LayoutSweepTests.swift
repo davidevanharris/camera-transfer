@@ -39,6 +39,7 @@ enum Sweep {
         SweepScene(name: "import-options", settle: 5), SweepScene(name: "import-result", settle: 4),
         SweepScene(name: "import-failure", settle: 4), SweepScene(name: "import-history"),
         SweepScene(name: "import-staged", settle: 4), SweepScene(name: "import-running", settle: 4),
+        SweepScene(name: "import-queue", settle: 4),
         SweepScene(name: "long-import-staged", launch: "import-staged", extra: ["-SampleLong", "YES"], settle: 4),
         SweepScene(name: "safe-to-format"), SweepScene(name: "backup"), SweepScene(name: "rename-card"),
         SweepScene(name: "library", settle: 4), SweepScene(name: "raw-pairing"),

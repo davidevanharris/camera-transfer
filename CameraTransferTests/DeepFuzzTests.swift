@@ -320,8 +320,9 @@ final class DeepFuzzTests: XCTestCase {
         try journal.begin(header(units: units))
         for index in 0..<units { try journal.record(stagedEvent(index)) }
         try journal.record(ImportSessionState.Event(unitID: "DCIM/100/IMG_0.JPG", status: .done(assetIdentifier: "A/L0/001")))
-        let events = directory.appendingPathComponent("events.jsonl")
-        let headerURL = directory.appendingPathComponent("header.json")
+        let folder = directory.appendingPathComponent(ImportJournal.folderName("fuzz"), isDirectory: true)
+        let events = folder.appendingPathComponent("events.jsonl")
+        let headerURL = folder.appendingPathComponent("header.json")
         let original = try Data(contentsOf: events)
         let originalHeader = try Data(contentsOf: headerURL)
         XCTAssertEqual(journal.load()?.stagedRecords.count, units - 1)
@@ -357,9 +358,9 @@ final class DeepFuzzTests: XCTestCase {
         print("DEEPFUZZ|import journal|\(iterations) corruptions, \(truncationsChecked) truncations checked")
     }
 
-    /// After the app is killed in the middle of writing a journal line, the next line written is
-    /// glued to the torn one and both are lost when reading. Lost "done" lines mean a resume adds
-    /// the item again (the ledger usually catches it, unless it has the same problem: see below).
+    /// Regression (deep-test finding): after the app was killed in the middle of writing a journal
+    /// line, the next line written was glued to the torn one and both were lost when reading, so a
+    /// resume could add the item again. JSONLines now ends a torn line before appending.
     func testJournalLineWrittenAfterATornLineSurvives() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("journal-torn-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -367,7 +368,7 @@ final class DeepFuzzTests: XCTestCase {
         try journal.begin(header(units: 3))
         try journal.record(stagedEvent(0))
         // The app ends halfway through writing the next line.
-        let events = directory.appendingPathComponent("events.jsonl")
+        let events = directory.appendingPathComponent(ImportJournal.folderName("fuzz"), isDirectory: true).appendingPathComponent("events.jsonl")
         let handle = try FileHandle(forWritingTo: events)
         try handle.seekToEnd()
         try handle.write(contentsOf: Data(#"{"unitID":"DCIM/100/IMG_1.JPG","sta"#.utf8))
@@ -375,9 +376,9 @@ final class DeepFuzzTests: XCTestCase {
         // Relaunch and resume: unit 0 goes to Photos and is recorded done.
         try journal.record(ImportSessionState.Event(unitID: "DCIM/100/IMG_0.JPG", status: .done(assetIdentifier: "A/L0/001")))
         let state = try XCTUnwrap(journal.load())
-        XCTExpectFailure("Deep-test finding (Core/Import, owned by the safety-fixes branch): a line appended after a torn line is lost on read.") {
-            XCTAssertEqual(state.status(of: "DCIM/100/IMG_0.JPG"), .done(assetIdentifier: "A/L0/001"))
-        }
+        XCTAssertEqual(state.status(of: "DCIM/100/IMG_0.JPG"), .done(assetIdentifier: "A/L0/001"),
+                       "a line written after a torn one must survive")
+        XCTAssertNil(state.stagedRecords["DCIM/100/IMG_0.JPG"], "done clears the staged record")
     }
 
     func testLedgerEntryWrittenAfterATornLineSurvives() throws {
@@ -397,9 +398,7 @@ final class DeepFuzzTests: XCTestCase {
         try fresh.append([ImportLedger.Entry(identity: second, importedAt: Date(), destination: .photos, assetIdentifier: "B")])
         let names = ImportLedger(fileURL: url).entries().map(\.identity.filename)
         XCTAssertTrue(names.contains("IMG_1.JPG"))
-        XCTExpectFailure("Deep-test finding (Core/Import, owned by the safety-fixes branch): an entry appended after a torn line is lost, so the item is no longer known as imported.") {
-            XCTAssertTrue(names.contains("IMG_3.JPG"), "entries: \(names)")
-        }
+        XCTAssertTrue(names.contains("IMG_3.JPG"), "an entry written after a torn line must survive; entries: \(names)")
     }
 
     func testFuzzLedgerAndLinkStoreDecoding() throws {

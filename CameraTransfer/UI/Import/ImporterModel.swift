@@ -124,6 +124,8 @@ final class ImporterModel {
     /// Delete from card: files checked so far (each is read again before it is deleted).
     var deleteChecking: (done: Int, total: Int)?
     var message: String?
+    /// Imports of other cards waiting for the running one (each starts by itself in turn).
+    var queuedImports: [QueuedImport] = []
     var deleteReport: ImportDeleteReport?
     /// Past imports, newest first (persisted).
     var history: [ImportHistoryEntry] = []
@@ -371,7 +373,7 @@ final class ImporterModel {
     }
 
     func select(_ sourceID: String) {
-        guard !isImporting, let entry = sources.first(where: { $0.id == sourceID }) else { return }
+        guard canOpenAnotherSource, let entry = sources.first(where: { $0.id == sourceID }) else { return }
         if currentSourceID != sourceID {
             options = options.forNewSource()
         }
@@ -399,7 +401,7 @@ final class ImporterModel {
     }
 
     private func useFolder(_ url: URL) {
-        guard !isImporting else { return }
+        guard canOpenAnotherSource else { return }
         let source = FolderImportSource(root: url)
         folderSource = source
         rebuildSourceList()
@@ -412,8 +414,9 @@ final class ImporterModel {
     }
 
     private func list(_ source: ImportSource) {
-        // A rescan never replaces or disturbs a running import.
-        guard !isImporting else { return }
+        // A rescan never replaces or disturbs a running import: another card can be read only once
+        // the running import has everything off its card (its engine keeps its own source and units).
+        guard canOpenAnotherSource else { return }
         listTask?.cancel()
         scanCheckSeconds = 0
         scanCheckReported = false
@@ -434,7 +437,7 @@ final class ImporterModel {
                 let listed = try await source.listItems(progress: { count in
                     Task { @MainActor in
                         guard let self, self.scanToken == token else { return }
-                        guard !self.isImporting else { return }
+                        guard self.isScanning else { return }
                         if count < 0 {
                             self.phase = .listing("Reading \(source.displayName)... \(-count)%")
                         } else {
@@ -449,7 +452,7 @@ final class ImporterModel {
                 })
                 guard let self, !Task.isCancelled, self.scanToken == token else { return }
                 self.items = ImportPlanner.ordered(listed)
-                if !self.isImporting && self.isScanning { self.phase = .browsing }
+                if self.isScanning { self.phase = .browsing }
                 if source.kindLabel == "Folder" {
                     self.pendingEnrichIDs = Set(listed.filter { $0.kind != .video }.map(\.id))
                 }
@@ -470,7 +473,7 @@ final class ImporterModel {
                 }
             } catch {
                 guard let self, !(error is CancellationError), self.scanToken == token else { return }
-                if !self.isImporting { self.phase = .noSource }
+                if self.isScanning { self.phase = .noSource }
                 self.message = "Could not read \(source.displayName): \(CameraError.userMessage(for: error, baseURL: nil))"
             }
         }
@@ -642,13 +645,29 @@ final class ImporterModel {
     // MARK: Running
 
     func startImport() {
-        guard !isImporting, let source = currentSource else { return }
+        guard let source = currentSource else { return }
         let units = plannedUnits
         guard !units.isEmpty else {
             message = "Nothing to import with the current selection and options."
             return
         }
         let options = self.options
+        switch queueDecision(for: source.id) {
+        case .refuse(let reason):
+            message = reason
+            return
+        case .queue:
+            let name = displayName(for: source.id) ?? source.displayName
+            queuedImports.append(QueuedImport(source: source, sourceName: name, units: units, options: options))
+            ImportLog.shared.append("Queued the import of \(units.count) items from \(name)")
+            message = isImporting
+                ? "\(name) is queued: its import starts by itself when the running one has finished adding to Photos."
+                : "\(name) is queued behind the imports already waiting."
+            if !isImporting && queuedImports.count == 1 { startNextQueued() }
+            return
+        case .startNow:
+            break
+        }
         let engine = makeEngine(source: source, options: options)
         do {
             let state = try engine.begin(units: units, options: options)
@@ -794,7 +813,12 @@ final class ImporterModel {
             self.summary = summary
             self.eta = nil
             self.addingStagedOnly = false
-            self.phase = .finished
+            if let open = self.currentSourceID, open != finalState.header.sourceID {
+                // Another card is open (queued or browsing): its grid stays.
+                if !self.isScanning { self.phase = .browsing }
+            } else {
+                self.phase = .finished
+            }
             // The record goes only when nothing is left to do and no copy is kept in staging (a
             // unit Photos rejected keeps its only copy there; finding 2).
             if finalState.canBeForgotten {
@@ -812,7 +836,59 @@ final class ImporterModel {
             }
             // Paused by iOS while the app was briefly away and it is back already: carry on now.
             self.autoResumeIfNeeded()
+            // The next queued import starts by itself, unless you stopped this one.
+            if summary.stopReason == .userStopped, !self.queuedImports.isEmpty {
+                self.message = "You stopped the import. \(self.queuedImports.count == 1 ? "1 import is" : "\(self.queuedImports.count) imports are") still waiting: start or remove them below."
+            } else {
+                self.startNextQueued()
+            }
         }
+    }
+
+    // MARK: Queue (another card while an import adds to Photos)
+
+    struct QueuedImport: Identifiable {
+        let id = UUID()
+        let source: ImportSource
+        let sourceName: String
+        let units: [ImportUnit]
+        let options: ImportOptions
+    }
+
+    /// Whether another card or folder can be opened now (the running import is off its card).
+    var canOpenAnotherSource: Bool {
+        ImportQueuePolicy.canOpenAnotherSource(isImporting: isImporting, cardFinished: cardFinished)
+    }
+
+    func queueDecision(for sourceID: String) -> ImportQueuePolicy.Decision {
+        ImportQueuePolicy.decide(isImporting: isImporting, cardFinished: cardFinished, sourceID: sourceID,
+                                 runningSourceID: isImporting ? session?.header.sourceID : nil,
+                                 queuedSourceIDs: queuedImports.map { $0.source.id })
+    }
+
+    /// Whether Import for the open card would queue it (the button then says so).
+    var importWouldQueue: Bool {
+        guard let id = currentSourceID else { return false }
+        return queueDecision(for: id) == .queue
+    }
+
+    /// Starts the first queued import (also from the panel's Start button after a Stop).
+    func startNextQueued() {
+        guard !isImporting, !queuedImports.isEmpty else { return }
+        let next = queuedImports.removeFirst()
+        let engine = makeEngine(source: next.source, options: next.options)
+        do {
+            let state = try engine.begin(units: next.units, options: next.options)
+            ImportLog.shared.append("Starting the queued import from \(next.sourceName)")
+            run(engine: engine, state: state, units: next.units, includeFailed: false)
+        } catch {
+            message = "Could not start the queued import from \(next.sourceName): \(error.localizedDescription)"
+            startNextQueued()
+        }
+    }
+
+    func removeQueued(_ id: UUID) {
+        queuedImports.removeAll { $0.id == id }
     }
 
     /// Progress from the engine (at most a few times a second): the card, time remaining, the

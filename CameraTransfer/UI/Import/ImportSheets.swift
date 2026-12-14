@@ -307,6 +307,8 @@ extension ImportStatusPanel {
 /// items go (or went).
 struct ImportStatusPanel: View {
     @Bindable var model: ImporterModel
+    /// Opens the Cull tab (culling works while an import runs).
+    var openCull: (() -> Void)? = nil
     @State private var confirmDelete = false
     @State private var confirmDiscard = false
 
@@ -319,6 +321,25 @@ struct ImportStatusPanel: View {
             if model.isImporting {
                 ImportProgressCard(model: model)
                 DestinationLine(text: destinationText)
+                if model.canOpenAnotherSource && model.queuedImports.isEmpty {
+                    Footnote("Everything is off this card: you can open another card now. Its import waits in line and starts by itself when this one has finished.")
+                }
+                if let openCull {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Spacing.m) {
+                            Text("You can cull while this runs.").font(.subheadline).fixedSize()
+                            Spacer(minLength: Spacing.s)
+                            Button("Open Cull", action: openCull)
+                                .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                        }
+                        VStack(alignment: .leading, spacing: Spacing.s) {
+                            Text("You can cull while this runs.").font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button("Open Cull", action: openCull)
+                                .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                        }
+                    }
+                }
                 if let note = model.pipelineNote {
                     Footnote(note)
                 }
@@ -404,6 +425,9 @@ struct ImportStatusPanel: View {
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
             }
+            if !model.queuedImports.isEmpty {
+                queueRows
+            }
         }
         .dsCard()
         .confirmationDialog(discardTitle, isPresented: $confirmDiscard, titleVisibility: .visible) {
@@ -423,6 +447,30 @@ struct ImportStatusPanel: View {
     }
 }
 
+extension ImportStatusPanel {
+    /// Imports of other cards waiting in line, each with Remove (and Start when nothing runs).
+    var queueRows: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            ForEach(Array(model.queuedImports.enumerated()), id: \.element.id) { index, queued in
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Image(systemName: "clock").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text(ImportQueuePolicy.waitingLine(sourceName: queued.sourceName, items: queued.units.count, position: index))
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: Spacing.xs)
+                    Button("Remove") { model.removeQueued(queued.id) }
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                        .accessibilityLabel("Remove \(queued.sourceName) from the queue")
+                }
+            }
+            if !model.isImporting {
+                Button("Start Waiting Imports") { model.startNextQueued() }
+                    .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+            }
+        }
+    }
+}
+
 /// The running import: how far, how fast, how long, and the card's state.
 struct ImportProgressCard: View {
     @Bindable var model: ImporterModel
@@ -431,8 +479,8 @@ struct ImportProgressCard: View {
         let p = model.progress
         let done = min(p.unitsDone, p.unitsTotal)
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ProgressRow(title: model.cardFinished ? "Adding to Photos: \(done.formatted()) of \(p.unitsTotal.formatted())"
-                                                  : "Importing \(done.formatted()) of \(p.unitsTotal.formatted())",
+            ProgressRow(title: ImportQueuePolicy.runningTitle(sourceName: model.session?.header.sourceName,
+                                                              cardFinished: model.cardFinished, done: done, total: p.unitsTotal),
                         detail: detail(p),
                         value: Double(p.bytesDone) / Double(max(p.bytesTotal, 1)),
                         cancelTitle: "Stop",

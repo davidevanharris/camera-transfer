@@ -49,7 +49,7 @@ struct ImportHomeView: View {
                         Label("Browse Files\u{2026}", systemImage: "folder")
                             .frame(minHeight: HitTarget.minimum)
                     }
-                    .disabled(importer.isImporting)
+                    .disabled(!importer.canOpenAnotherSource)
                     if let name = importer.rememberedFolderName, !importer.sources.contains(where: { $0.name == name }) {
                         Button {
                             importer.useRememberedFolder()
@@ -58,7 +58,7 @@ struct ImportHomeView: View {
                             Label("Open \u{201C}\(name)\u{201D} Again", systemImage: "clock.arrow.circlepath")
                                 .frame(minHeight: HitTarget.minimum)
                         }
-                        .disabled(importer.isImporting)
+                        .disabled(!importer.canOpenAnotherSource)
                     }
                 } footer: {
                     Text("A card reader or a camera on a cable appears at the top by itself. Anything in the Files app works too.")
@@ -174,7 +174,7 @@ struct ImportHomeView: View {
         case .source(let id)?:
             NavigationStack {
                 if importer.sources.contains(where: { $0.id == id }) || importer.currentSourceID == id {
-                    ImportTabView(model: importer)
+                    ImportTabView(model: importer, openCull: { app.selectedTab = .cull })
                 } else {
                     EmptyStateView(symbol: "sdcard",
                                    title: "Not connected any more",

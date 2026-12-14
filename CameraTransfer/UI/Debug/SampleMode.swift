@@ -52,6 +52,8 @@ enum SampleScreen: String, CaseIterable {
     case importStaged = "import-staged"
     /// An import running from an open card, grid below.
     case importRunning = "import-running"
+    /// An import adding to Photos while another card is open and a third waits in line.
+    case importQueue = "import-queue"
 }
 
 enum SampleMode {
@@ -307,6 +309,18 @@ enum SampleData {
             app.importer.items = SampleScanSource.makeItems()
             app.importer.recomputeImported()
             app.importer.showSampleImport(stagedOnly: false, done: 212, total: SampleMode.long ? 13_420 : 1_342)
+        case .importQueue:
+            app.selectedTab = .importer
+            let source = SampleScanSource()
+            app.importer.useExtraSource(source)
+            app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
+            app.importer.items = SampleScanSource.makeItems()
+            app.importer.recomputeImported()
+            app.importer.session = sampleState(sourceID: "sample-first", sourceName: SampleMode.long ? SampleMode.longCardName : "OM SYSTEM")
+            app.importer.showSampleImport(stagedOnly: true, done: 16, total: 1_342)
+            let units = ImportPlanner.units(for: Array(SampleScanSource.makeItems().prefix(48)), options: ImportOptions())
+            app.importer.queuedImports = [ImporterModel.QueuedImport(source: SampleScanSource(), sourceName: "GR IV card", units: units,
+                                                                     options: ImportOptions())]
         case .safeToFormat, .backup:
             app.selectedTab = .importer
         case .firmware, .supportedCameras, .photoSafety, .photosAccess, .rawPairingSettings, .cullSettings,

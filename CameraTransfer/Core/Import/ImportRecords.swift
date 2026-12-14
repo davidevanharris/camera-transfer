@@ -246,9 +246,17 @@ enum JSONLines {
         if !fileManager.fileExists(atPath: url.path) {
             fileManager.createFile(atPath: url.path, contents: nil)
         }
-        let handle = try FileHandle(forWritingTo: url)
+        let handle = try FileHandle(forUpdating: url)
         defer { try? handle.close() }
-        try handle.seekToEnd()
+        let end = try handle.seekToEnd()
+        if end > 0 {
+            // The app may have ended in the middle of writing the last line: end that torn line first,
+            // so this one is not glued to it and lost with it when the file is read.
+            try handle.seek(toOffset: end - 1)
+            let last = try handle.read(upToCount: 1)
+            try handle.seekToEnd()
+            if let last, last.first != 0x0A { try handle.write(contentsOf: Data([0x0A])) }
+        }
         try handle.write(contentsOf: data)
         if sync { try handle.synchronize() }
     }
