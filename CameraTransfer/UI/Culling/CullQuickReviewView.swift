@@ -17,6 +17,10 @@ struct CullQuickReviewView: View {
     @State private var image: CullDisplayImage?
     @State private var imageFailure: String?
     @State private var toast: Toast?
+    /// A Keep / Reject / Favorite button asks the photo to play the same animation as a swipe.
+    @State private var swipeRequest: CullSwipeRequest?
+    /// Bumped when the neighbours' images are decoded (the image cache is not observable).
+    @State private var neighboursReady = 0
     @State private var showList = false
     @State private var loadedBurst: CullContentID?
     @FocusState private var keyFocus: Bool
@@ -40,7 +44,13 @@ struct CullQuickReviewView: View {
                 statusLine(compact: compact)
                 if let burst {
                     imageArea(burst: burst)
+                        .id(burst.id)
+                        // A new burst comes in with a larger, distinct move (a cross-fade with Reduce Motion).
+                        .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                                          removal: .move(edge: .leading).combined(with: .opacity)))
                         .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex))
+                        .clipped()
+                        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.1), value: burst.id)
                     whyCaption
                     filmstrip(burst: burst, size: compact ? 44 : 56)
                     controls(burst: burst, width: geometry.size.width)
@@ -144,6 +154,9 @@ struct CullQuickReviewView: View {
         let anchor = model.anchor(for: id)
         let zoom = model.zoom
         let rank = burst.ranks[id]
+        let index = neighboursReady >= 0 ? burst.frameIDs.firstIndex(of: id) : nil
+        let previousID = index.flatMap { $0 > 0 ? burst.frameIDs[$0 - 1] : nil }
+        let nextID = index.flatMap { $0 + 1 < burst.frameIDs.count ? burst.frameIDs[$0 + 1] : nil }
         return ZStack(alignment: .top) {
             ZoomableImageView(image: image?.image,
                               scale: zoom.scale,
@@ -156,7 +169,12 @@ struct CullQuickReviewView: View {
                               onUserZoom: { scale, centre in
                                   model.zoom.scale = scale
                                   model.zoom.centre = centre
-                              })
+                              },
+                              previousImage: previousID.flatMap { model.images.cachedDisplay($0)?.image },
+                              nextImage: nextID.flatMap { model.images.cachedDisplay($0)?.image },
+                              canGoPrevious: previousID != nil,
+                              canGoNext: nextID != nil,
+                              request: swipeRequest)
                 .accessibilityLabel(frameAccessibilityLabel(id))
                 .accessibilityHint("Actions available: Keep, Reject, Favorite, next and previous frame.")
                 .accessibilityAction(named: "Keep") { decideCurrent(.keep, burst: burst) }
@@ -293,8 +311,8 @@ struct CullQuickReviewView: View {
                         canUndo: model.canUndo,
                         isFavorite: (current ?? burst.frameIDs.first).map { model.isFavorite($0) } ?? false,
                         onUndo: { undo() },
-                        onReject: { decideCurrent(.reject, burst: burst) },
-                        onKeep: { decideCurrent(.keep, burst: burst) },
+                        onReject: { requestDecision(.reject, burst: burst) },
+                        onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: { if let id = current ?? burst.frameIDs.first { toggleFavorite(id) } })
             AdaptiveActionRow(actions: [
                 RowAction(id: "accept", title: burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions",
@@ -493,6 +511,15 @@ struct CullQuickReviewView: View {
         model.zoom = CullZoomState(revision: model.zoom.revision + 1)
     }
 
+    /// Keep / Reject buttons: the photo plays the swipe's fly-off, which then decides (as a swipe does).
+    private func requestDecision(_ decision: CullDecision, burst: CullBurstState) {
+        guard image != nil else {
+            decideCurrent(decision, burst: burst)
+            return
+        }
+        swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject)
+    }
+
     private func decideCurrent(_ decision: CullDecision, burst: CullBurstState) {
         guard let id = current ?? burst.frameIDs.first else { return }
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
@@ -530,6 +557,7 @@ struct CullQuickReviewView: View {
         let on = !model.isFavorite(id)
         model.toggleFavorite(id)
         CullHeartFeedback.tapped(on: on)
+        if on { swipeRequest = CullSwipeRequest(kind: .favorite) }
         showToast(on ? "Favorite: \(model.item(id)?.name ?? "")" : "Removed Favorite")
     }
 
@@ -622,10 +650,14 @@ struct CullQuickReviewView: View {
             image = await model.images.display(for: item, source: source)
             if image == nil { imageFailure = model.images.failure(id) ?? "\(item.name) could not be shown." }
         }
-        // Prefetch the next frame.
-        if let burst, let index = burst.frameIDs.firstIndex(of: id), index + 1 < burst.frameIDs.count,
-           let next = model.item(burst.frameIDs[index + 1]) {
-            _ = await model.images.display(for: next, source: source)
+        // Prefetch both neighbours, so a swipe slides in a photo that is already decoded.
+        if let burst, let index = burst.frameIDs.firstIndex(of: id) {
+            for offset in [1, -1] where burst.frameIDs.indices.contains(index + offset) {
+                if let neighbour = model.item(burst.frameIDs[index + offset]), model.images.cachedDisplay(neighbour.id) == nil {
+                    _ = await model.images.display(for: neighbour, source: source)
+                }
+            }
+            neighboursReady += 1
         }
     }
 }

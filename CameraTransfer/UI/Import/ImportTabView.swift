@@ -6,6 +6,8 @@ import SwiftUI
 struct ImportTabView: View {
     @Bindable var model: ImporterModel
     var openSettings: (() -> Void)? = nil
+    /// Opens the Cull tab (culling works while an import runs).
+    var openCull: (() -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
     @State private var showFolderPicker = false
@@ -158,7 +160,7 @@ struct ImportTabView: View {
     // MARK: Pieces
 
     private var showsStatusPanel: Bool {
-        model.isImporting || model.summary != nil
+        model.isImporting || model.summary != nil || !model.queuedImports.isEmpty
             || (model.pendingResume != nil && model.pendingResume?.header.sourceID == model.currentSourceID)
     }
 
@@ -193,7 +195,7 @@ struct ImportTabView: View {
                     .padding(.bottom, Spacing.s)
             }
             if showsStatusPanel {
-                ImportStatusPanel(model: model)
+                ImportStatusPanel(model: model, openCull: openCull)
                     .padding(.horizontal, Spacing.screen)
                     .padding(.bottom, Spacing.s)
             }
@@ -204,12 +206,15 @@ struct ImportTabView: View {
     /// Below the progress when no card or camera is open.
     private var openSourceHint: some View {
         VStack(spacing: Spacing.m) {
-            Text(model.isImporting ? "Open a card or camera to import more once this finishes." : "Open a card or camera to import more.")
+            Text(model.isImporting && !model.canOpenAnotherSource
+                 ? "Open a card or camera to import more once this one is off its card."
+                 : (model.isImporting ? "Open a card or camera to import more: its import waits in line and starts when this one has finished."
+                                      : "Open a card or camera to import more."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if !model.isImporting {
+            if model.canOpenAnotherSource {
                 Button {
                     showFolderPicker = true
                 } label: {
@@ -479,12 +484,14 @@ struct ImportTabView: View {
             if model.needsOptionsFirst { showConfirm = true } else { model.startImport() }
         } label: {
             let more = model.needsOptionsFirst ? "\u{2026}" : ""
-            Text((model.selection.isEmpty ? "Import All" : "Import \(model.selection.count)") + more)
+            let verb = model.importWouldQueue ? "Queue" : "Import"
+            Text((model.selection.isEmpty ? "\(verb) All" : "\(verb) \(model.selection.count)") + more)
                 .lineLimit(1)
                 .fixedSize()
         }
         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-        .disabled(model.isImporting || model.isScanning || model.visible.isEmpty)
+        .disabled((model.isImporting && !model.importWouldQueue) || model.isScanning || model.visible.isEmpty)
+        .accessibilityHint(model.importWouldQueue ? "Starts by itself when the running import has finished." : "")
     }
 
     @ToolbarContentBuilder
@@ -504,7 +511,7 @@ struct ImportTabView: View {
                 Button { model.relist() } label: { Label("Read Again", systemImage: "arrow.clockwise") }
                     .disabled(model.isImporting || model.currentSource == nil)
                 Button { showFolderPicker = true } label: { Label("Browse Files\u{2026}", systemImage: "folder") }
-                    .disabled(model.isImporting)
+                    .disabled(!model.canOpenAnotherSource)
                 if model.currentSource != nil {
                     Section {
                         Button { showSafeToFormat = true } label: { Label("Safe to Format?\u{2026}", systemImage: "checkmark.shield") }
