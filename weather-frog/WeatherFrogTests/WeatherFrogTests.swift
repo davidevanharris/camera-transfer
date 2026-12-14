@@ -53,20 +53,41 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(Moon.illumination(for: 0.5), 1, accuracy: 0.001)
     }
 
-    func testFrogSpecies() {
-        let all = FrogSpecies.all
-        XCTAssertEqual(all.count, 8)
-        XCTAssertEqual(Set(all.map(\.id)).count, all.count)
-        XCTAssertEqual(Set(all.map(\.latin)).count, all.count)
-        XCTAssertEqual(FrogSpecies.named("golden")?.latin, "Atelopus zeteki")
-        XCTAssertEqual(all[all.count - 1].next(), all[0])
+    func testAnimalRoster() {
+        var library: [Animal] = []
+        for kind in AnimalLibrary.kinds {
+            for n in 1...4 {
+                library.append(Animal(id: "\(kind)-\(n)", kind: kind, common: "\(kind) \(n)", latin: "Latin \(n)"))
+            }
+        }
+        for n in 1...3 {
+            library.append(Animal(id: "wild-\(n)", kind: AnimalLibrary.wildcardKind, common: "Wild \(n)", latin: "Latin"))
+        }
 
-        // Eight days in a row show eight different frogs.
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        let week = (0..<8).map { FrogSpecies.daily(on: start.addingTimeInterval(Double($0) * 86_400), calendar: calendar).id }
-        XCTAssertEqual(Set(week).count, 8)
+        var seenCounts = Set<Int>()
+        var seenAnimals = Set<String>()
+        for day in 20_000..<20_010 {
+            var wildcardHours = 0
+            for hour in 0..<24 {
+                let group = AnimalRoster.animals(day: day, hour: hour, from: library)
+                XCTAssertTrue((2...4).contains(group.count), "day \(day) hour \(hour): \(group.count)")
+                XCTAssertEqual(Set(group.map(\.id)).count, group.count, "animals in a group are all different")
+                XCTAssertEqual(Set(group.map(\.kind)).count, group.count, "one of each kind at most")
+                XCTAssertEqual(group, AnimalRoster.animals(day: day, hour: hour, from: library), "same hour, same group")
+                seenCounts.insert(group.count)
+                group.forEach { seenAnimals.insert($0.id) }
+                let wild = group.filter(\.isWildcard)
+                XCTAssertTrue(wild.count <= 1)
+                if let guest = wild.first {
+                    wildcardHours += 1
+                    XCTAssertEqual(guest.id, "wild-\(day % 3 + 1)", "one wildcard guest per day")
+                }
+            }
+            XCTAssertGreaterThanOrEqual(wildcardHours, 8, "the wildcard shows up through the day")
+        }
+        XCTAssertEqual(seenCounts, [2, 3, 4])
+        XCTAssertEqual(seenAnimals.count, library.count, "every animal gets a turn")
+        XCTAssertTrue(AnimalRoster.animals(day: 1, hour: 1, from: []).isEmpty)
     }
 
     func testFormatting() {
