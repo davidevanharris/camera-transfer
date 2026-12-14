@@ -42,6 +42,7 @@ struct ImportTabView: View {
                                 }
                                 .scrollBounceBehavior(.basedOnSize)
                             }
+                            .clipped()
                             .background(Color(uiColor: .systemBackground))
                         }
                     }
@@ -360,6 +361,7 @@ struct ImportTabView: View {
             .frame(minHeight: HitTarget.minimum)
             .contentShape(Rectangle())
             .onTapGesture { showCountDetail.toggle() }
+            .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(showCountDetail ? "Shows one line." : "Shows all counts.")
             Spacer(minLength: Spacing.s)
