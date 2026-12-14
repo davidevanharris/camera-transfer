@@ -36,7 +36,7 @@ struct ImportTabView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .safeAreaInset(edge: .top, spacing: 0) {
                         if hasTopPanels {
-                            CappedHeightLayout(maxHeight: geometry.size.height * (showsOnlyProgress ? 0.8 : 0.5)) {
+                            CappedHeightLayout(maxHeight: geometry.size.height * (showsOnlyProgress ? 0.65 : 0.5)) {
                                 ScrollView {
                                     topPanels
                                 }
@@ -212,6 +212,8 @@ struct ImportTabView: View {
 
     /// Below the progress when no card or camera is open.
     private var openSourceHint: some View {
+        // Scrolls, so at the largest text sizes Browse Files never ends up under the tab bar.
+        ScrollView {
         VStack(spacing: Spacing.m) {
             Text(model.isImporting && !model.canOpenAnotherSource
                  ? "Open a card or camera to import more once this one is off its card."
@@ -232,7 +234,9 @@ struct ImportTabView: View {
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.top, Spacing.m)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .top)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     @ViewBuilder
