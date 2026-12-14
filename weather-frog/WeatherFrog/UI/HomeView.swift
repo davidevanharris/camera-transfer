@@ -1,0 +1,456 @@
+import SwiftUI
+import Charts
+
+struct HomeView: View {
+    @Environment(AppModel.self) private var model
+    @State private var shownAlert: WeatherAlert?
+    var openPlaces: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let place = model.selectedPlace {
+                    if let weather = model.selectedWeather {
+                        forecast(place: place, weather: weather)
+                    } else if let message = model.errorMessage {
+                        ContentUnavailableView {
+                            Label("No forecast", systemImage: "wifi.slash")
+                        } description: {
+                            Text(message)
+                        } actions: {
+                            Button("Try again") { Task { await model.refresh() } }
+                                .buttonStyle(.borderedProminent)
+                        }
+                    } else {
+                        ProgressView("Checking the sky…")
+                    }
+                } else {
+                    ContentUnavailableView {
+                        Label("Where are you?", systemImage: "location.slash")
+                    } description: {
+                        Text("Allow location access, or add a place to see its forecast.")
+                    } actions: {
+                        Button("Add a place", action: openPlaces)
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .sheet(item: $shownAlert) { alert in
+            AlertDetailView(alert: alert, timeZone: model.selectedWeather?.timeZone ?? .current)
+        }
+    }
+
+    private func forecast(place: Place, weather: Weather) -> some View {
+        let mood = FrogBrain.mood(for: weather, units: model.units)
+        let isDay = weather.current.condition.isDay
+        let sky = SkyPalette.colors(for: mood, isDay: isDay)
+
+        return ScrollView {
+            VStack(spacing: 14) {
+                header(place: place, weather: weather, mood: mood)
+
+                VStack(spacing: 14) {
+                    ForEach(weather.alerts) { alert in
+                        Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
+                            .buttonStyle(.plain)
+                    }
+                    NextHoursRainCard(weather: weather, units: model.units)
+                    HourlyCard(weather: weather)
+                    DailyCard(weather: weather)
+                    DetailGrid(weather: weather, units: model.units)
+                    Text("Forecast: Open-Meteo. Alerts: US National Weather Service. Updated \(Fmt.time(weather.fetchedAt, in: .current)).")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .multilineTextAlignment(.center)
+                        .padding(.vertical, 8)
+                }
+                .padding(.horizontal, 16)
+            }
+            .padding(.bottom, 24)
+        }
+        .background(
+            LinearGradient(colors: [sky[1], sky[0].opacity(0.9)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+        )
+        .ignoresSafeArea(edges: .top)
+        .refreshable { await model.refresh() }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func header(place: Place, weather: Weather, mood: FrogMood) -> some View {
+        let now = weather.current
+        return ZStack(alignment: .top) {
+            SkyScene(mood: mood, isDay: now.condition.isDay, dressed: model.dressFrog)
+                .frame(height: 430)
+
+            VStack(spacing: 2) {
+                Button(action: openPlaces) {
+                    HStack(spacing: 6) {
+                        if place.isCurrentLocation {
+                            Image(systemName: "location.fill").font(.footnote)
+                        }
+                        Text(place.name).font(.title2.weight(.semibold))
+                        Image(systemName: "chevron.down").font(.footnote.weight(.bold))
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows your places")
+
+                Text(Fmt.temp(now.temperature))
+                    .font(.system(size: 84, weight: .thin, design: .rounded))
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                Text(now.condition.title).font(.title3.weight(.medium))
+                if let today = weather.today {
+                    Text("High \(Fmt.temp(today.high))  Low \(Fmt.temp(today.low))  Feels like \(Fmt.temp(now.feelsLike))")
+                        .font(.subheadline)
+                }
+            }
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+            .padding(.top, 64)
+            .padding(.horizontal, 16)
+        }
+        .overlay(alignment: .bottom) {
+            Text(FrogBrain.line(for: weather, units: model.units))
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+                .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 18))
+                .padding(.horizontal, 16)
+                .offset(y: 30)
+        }
+        .padding(.bottom, 34)
+    }
+}
+
+// MARK: - Cards
+
+struct Card<Content: View>: View {
+    var title: String
+    var symbol: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(title, systemImage: symbol)
+                .font(.footnote.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(.white.opacity(0.75))
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 20))
+        .foregroundStyle(.white)
+    }
+}
+
+struct AlertBanner: View {
+    var alert: WeatherAlert
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").font(.title3)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(alert.event).font(.headline)
+                Text(alert.sender).font(.footnote).opacity(0.85)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.weight(.bold))
+        }
+        .padding(14)
+        .foregroundStyle(.white)
+        .background(Color(red: 0.80, green: 0.22, blue: 0.16), in: RoundedRectangle(cornerRadius: 20))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Shows the full alert")
+    }
+}
+
+struct AlertDetailView: View {
+    var alert: WeatherAlert
+    var timeZone: TimeZone
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(alert.headline).font(.headline)
+                    if let expires = alert.expires {
+                        Text("Until \(Fmt.weekday(expires, in: timeZone)) \(Fmt.time(expires, in: timeZone))")
+                            .foregroundStyle(.secondary)
+                    }
+                    if !alert.instruction.isEmpty {
+                        Text("What to do").font(.subheadline.weight(.semibold))
+                        Text(alert.instruction)
+                    }
+                    Text("Details").font(.subheadline.weight(.semibold))
+                    Text(alert.description)
+                    Text("Source: \(alert.sender)").font(.footnote).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+            }
+            .navigationTitle(alert.event)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+struct NextHoursRainCard: View {
+    var weather: Weather
+    var units: Units
+
+    var body: some View {
+        let points = weather.minutely
+        let total = points.reduce(0) { $0 + $1.precipitation }
+        Card(title: "Next 2 hours", symbol: "umbrella.fill") {
+            if points.isEmpty || total < 0.0005 {
+                Text("No rain or snow expected.").font(.body)
+            } else {
+                Chart(points) { point in
+                    BarMark(x: .value("Time", point.time),
+                            y: .value("Amount", point.precipitation),
+                            width: .fixed(18))
+                        .foregroundStyle(Color(red: 0.45, green: 0.78, blue: 1.0))
+                        .cornerRadius(3)
+                }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .minute, count: 30)) { _ in
+                        AxisValueLabel(format: .dateTime.hour().minute())
+                    }
+                }
+                .chartYAxis(.hidden)
+                .frame(height: 80)
+                .accessibilityLabel("Rain over the next two hours, \(Fmt.precip(total, units: units)) in total")
+                Text("\(Fmt.precip(total, units: units)) expected").font(.footnote).opacity(0.8)
+            }
+        }
+    }
+}
+
+struct HourlyCard: View {
+    var weather: Weather
+
+    var body: some View {
+        let hours = Array(weather.upcomingHours.prefix(24))
+        Card(title: "Hourly", symbol: "clock") {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 18) {
+                    ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
+                        VStack(spacing: 6) {
+                            Text(index == 0 ? "Now" : Fmt.hour(hour.time, in: weather.timeZone))
+                                .font(.footnote.weight(.semibold))
+                            Image(systemName: hour.condition.symbol)
+                                .symbolRenderingMode(.multicolor)
+                                .font(.title3)
+                                .frame(height: 26)
+                            Text(hour.precipProbability >= 20 ? "\(Int(hour.precipProbability))%" : " ")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color(red: 0.55, green: 0.85, blue: 1.0))
+                            Text(Fmt.temp(hour.temperature)).font(.body.weight(.medium))
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(Fmt.hour(hour.time, in: weather.timeZone)), \(hour.condition.title), \(Fmt.temp(hour.temperature)), \(Int(hour.precipProbability)) percent chance of rain")
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            if hours.count > 2 {
+                Chart(hours) { hour in
+                    AreaMark(x: .value("Time", hour.time), y: .value("Chance", hour.precipProbability))
+                        .foregroundStyle(Color(red: 0.45, green: 0.78, blue: 1.0).opacity(0.35))
+                        .interpolationMethod(.monotone)
+                    LineMark(x: .value("Time", hour.time), y: .value("Chance", hour.precipProbability))
+                        .foregroundStyle(Color(red: 0.55, green: 0.85, blue: 1.0))
+                        .interpolationMethod(.monotone)
+                }
+                .chartYScale(domain: 0...100)
+                .chartYAxis {
+                    AxisMarks(values: [0, 50, 100]) { value in
+                        AxisGridLine().foregroundStyle(.white.opacity(0.2))
+                        AxisValueLabel {
+                            if let v = value.as(Int.self) { Text("\(v)%").foregroundStyle(.white.opacity(0.7)) }
+                        }
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
+                        AxisValueLabel(format: .dateTime.hour()).foregroundStyle(.white.opacity(0.7))
+                    }
+                }
+                .frame(height: 90)
+                .accessibilityLabel("Chance of rain over the next 24 hours")
+            }
+        }
+    }
+}
+
+struct DailyCard: View {
+    var weather: Weather
+
+    var body: some View {
+        let days = weather.daily
+        let minLow = days.map(\.low).min() ?? 0
+        let maxHigh = days.map(\.high).max() ?? 1
+        Card(title: "\(days.count)-day forecast", symbol: "calendar") {
+            VStack(spacing: 0) {
+                ForEach(days) { day in
+                    HStack(spacing: 10) {
+                        Text(Fmt.weekday(day.date, in: weather.timeZone))
+                            .font(.body.weight(.medium))
+                            .frame(width: 64, alignment: .leading)
+                        VStack(spacing: 0) {
+                            Image(systemName: day.condition.symbol)
+                                .symbolRenderingMode(.multicolor)
+                                .font(.title3)
+                            if day.precipProbability >= 20 {
+                                Text("\(Int(day.precipProbability))%")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Color(red: 0.55, green: 0.85, blue: 1.0))
+                            }
+                        }
+                        .frame(width: 40)
+                        Text(Fmt.temp(day.low))
+                            .foregroundStyle(.white.opacity(0.7))
+                            .frame(width: 44, alignment: .trailing)
+                        RangeBar(low: day.low, high: day.high, minLow: minLow, maxHigh: maxHigh)
+                            .frame(height: 6)
+                        Text(Fmt.temp(day.high))
+                            .font(.body.weight(.medium))
+                            .frame(width: 44, alignment: .trailing)
+                    }
+                    .padding(.vertical, 9)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(Fmt.weekday(day.date, in: weather.timeZone)), \(day.condition.title), low \(Fmt.temp(day.low)), high \(Fmt.temp(day.high)), \(Int(day.precipProbability)) percent chance of rain")
+                    if day.id != days.last?.id {
+                        Divider().overlay(.white.opacity(0.2))
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct RangeBar: View {
+    var low: Double
+    var high: Double
+    var minLow: Double
+    var maxHigh: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            let span = max(maxHigh - minLow, 1)
+            let start = (low - minLow) / span
+            let end = (high - minLow) / span
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.18))
+                Capsule()
+                    .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.80, blue: 1.0), Color(red: 1.0, green: 0.78, blue: 0.30)],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(6, geo.size.width * (end - start)))
+                    .offset(x: geo.size.width * start)
+            }
+        }
+    }
+}
+
+// MARK: - Detail tiles
+
+struct DetailGrid: View {
+    var weather: Weather
+    var units: Units
+
+    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14)]
+
+    var body: some View {
+        let now = weather.current
+        let hour = weather.upcomingHours.first
+        let phase = Moon.phase(on: now.time)
+        LazyVGrid(columns: columns, spacing: 14) {
+            if let air = weather.air {
+                Tile(title: "Air quality", symbol: "aqi.medium",
+                     value: "\(Int(air.usAQI.rounded()))", note: air.category)
+            }
+            if let today = weather.today {
+                Tile(title: "UV index", symbol: "sun.max",
+                     value: "\(Int((hour?.uvIndex ?? 0).rounded()))",
+                     note: "Peaks at \(Int(today.uvMax.rounded())) today")
+            }
+            Tile(title: "Wind", symbol: "wind",
+                 value: "\(Int(now.windSpeed.rounded())) \(units.windLabel)",
+                 note: "From the \(Fmt.compass(now.windDirection)), gusts \(Int(now.windGusts.rounded()))")
+            Tile(title: "Humidity", symbol: "humidity",
+                 value: "\(Int(now.humidity.rounded()))%",
+                 note: "Dew point \(Fmt.temp(hour?.dewPoint ?? 0))")
+            Tile(title: "Visibility", symbol: "eye",
+                 value: Fmt.visibility(hour?.visibilityMeters ?? 0, units: units), note: "")
+            Tile(title: "Pressure", symbol: "gauge.medium",
+                 value: Fmt.pressure(now.pressureHPa, units: units), note: "Sea level")
+            if let today = weather.today {
+                Tile(title: "Sunrise", symbol: "sunrise",
+                     value: Fmt.time(today.sunrise, in: weather.timeZone),
+                     note: "Sunset \(Fmt.time(today.sunset, in: weather.timeZone))")
+                Tile(title: "Rain today", symbol: "drop",
+                     value: Fmt.precip(today.precipSum, units: units),
+                     note: "\(Int(today.precipProbability))% chance")
+            }
+            Tile(title: "Moon", symbol: Moon.symbol(for: phase),
+                 value: "\(Int((Moon.illumination(for: phase) * 100).rounded()))%",
+                 note: Moon.name(for: phase))
+            if let air = weather.air, air.hasPollen {
+                Tile(title: "Pollen", symbol: "leaf",
+                     value: pollenLevel(air),
+                     note: "Grass, birch and ragweed")
+            }
+        }
+    }
+
+    private func pollenLevel(_ air: AirQuality) -> String {
+        let peak = max(air.grassPollen ?? 0, air.birchPollen ?? 0, air.ragweedPollen ?? 0)
+        switch peak {
+        case ..<1: return "None"
+        case ..<20: return "Low"
+        case ..<80: return "Medium"
+        default: return "High"
+        }
+    }
+}
+
+struct Tile: View {
+    var title: String
+    var symbol: String
+    var value: String
+    var note: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: symbol)
+                .font(.footnote.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(.white.opacity(0.75))
+            Text(value)
+                .font(.title2.weight(.semibold))
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+            if !note.isEmpty {
+                Text(note).font(.footnote).foregroundStyle(.white.opacity(0.85))
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+        .padding(14)
+        .background(.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 20))
+        .foregroundStyle(.white)
+        .accessibilityElement(children: .combine)
+    }
+}

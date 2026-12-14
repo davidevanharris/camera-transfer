@@ -1,0 +1,53 @@
+name: Weather Frog build and test
+on:
+  push:
+    paths:
+      - "weather-frog/**"
+      - ".github/workflows/weather-frog-build.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: xcode-27
+    defaults:
+      run:
+        working-directory: weather-frog
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Generate Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen
+      - name: Compile app (iOS Simulator, no signing)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project WeatherFrog.xcodeproj \
+            -scheme WeatherFrog \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcodebuild test \
+            -project WeatherFrog.xcodeproj \
+            -scheme WeatherFrog \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee test.log | grep -E "error:|Test Case.*(failed)|Executed|TEST (SUCCEEDED|FAILED)" || true
+          grep -q "TEST SUCCEEDED" test.log || { tail -40 test.log; exit 1; }
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-frog-logs
+          path: |
+            weather-frog/build.log
+            weather-frog/test.log
