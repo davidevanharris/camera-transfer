@@ -3,7 +3,7 @@
 
   ],
   "analysisPhase" : "finished",
-  "analysisSeconds" : 27.696609020233154,
+  "analysisSeconds" : 29.860561966896057,
   "apply" : {
     "errors" : [
 
@@ -11,7 +11,7 @@
     "favorited" : 2,
     "keepers" : 5,
     "marks" : 5,
-    "rated" : 5,
+    "rated" : 4,
     "rejects" : 13
   },
   "bursts" : [
@@ -108,9 +108,9 @@
       "ok" : true
     },
     {
-      "detail" : "duplicates 0, resource problems [\"DCIM\/100CULL\/CC_0007.JPG: resources [\\\"CC_0007.JPG\\\", \\\"CC_0007.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0008.JPG: resources [\\\"CC_0008.JPG\\\", \\\"CC_0008.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0009.JPG: resources [\\\"CC_0009.JPG\\\", \\\"CC_0009.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0010.JPG: resources [\\\"CC_0010.JPG\\\", \\\"CC_0010.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0011.JPG: resources [\\\"CC_0011.JPG\\\", \\\"CC_0011.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0012.JPG: resources [\\\"CC_0012.JPG\\\", \\\"CC_0012.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0013.JPG: resources [\\\"CC_0013.JPG\\\", \\\"CC_0013.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0014.JPG: resources [\\\"CC_0014.JPG\\\", \\\"CC_0014.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0015.JPG: resources [\\\"CC_0015.JPG\\\", \\\"CC_0015.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0016.JPG: resources [\\\"CC_0016.JPG\\\", \\\"CC_0016.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0017.JPG: resources [\\\"CC_0017.JPG\\\", \\\"CC_0017.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0018.JPG: resources [\\\"CC_0018.JPG\\\", \\\"CC_0018.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0019.JPG: resources [\\\"CC_0019.JPG\\\", \\\"CC_0019.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0020.JPG: resources [\\\"CC_0020.JPG\\\", \\\"CC_0020.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0021.JPG: resources [\\\"CC_0021.JPG\\\", \\\"CC_0021.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0022.JPG: resources [\\\"CC_0022.JPG\\\", \\\"CC_0022.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0023.JPG: resources [\\\"CC_0023.JPG\\\", \\\"CC_0023.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0024.JPG: resources [\\\"CC_0024.JPG\\\", \\\"CC_0024.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0025.JPG: resources [\\\"CC_0025.JPG\\\", \\\"CC_0025.TIF\\\"] types [1, 4]\", \"DCIM\/100CULL\/CC_0026.JPG: resources [\\\"CC_0026.JPG\\\", \\\"CC_0026.TIF\\\"] types [1, 4]\"]",
+      "detail" : "duplicates 0, resource problems []",
       "name" : "cull-before-import: nothing twice, RAW+JPEG as one asset",
-      "ok" : false
+      "ok" : true
     },
     {
       "detail" : "Every photo you didn't reject has been imported, now or before.",
@@ -132,20 +132,20 @@
     "headline" : "Imported 21 photos.",
     "message" : ""
   },
-  "cullImportSeconds" : 1.595647931098938,
-  "failedChecks" : 1,
+  "cullImportSeconds" : 2.1939269304275513,
+  "failedChecks" : 0,
   "label" : "cull",
   "photosAccess" : "Full Access",
-  "seconds" : 72.923614978790283,
+  "seconds" : 83.591629028320312,
   "sessionLog" : [
-    "4:03:51 AM Opened Deep cull (photos)",
-    "4:03:51 AM 27 shots (0 files); 0 already decided",
-    "4:03:51 AM 3 single photos are not analysed (single photos are hidden)",
-    "4:04:18 AM Analysis finished: 24 analysed, 0 not analysed, 0.9 frames\/s",
-    "4:04:18 AM Eye evidence: face 0, cat\/dog pose 0, blob heuristic 0",
-    "4:04:18 AM Subject found by mask: 0, animal pose: 0, saliency: 0, centre fallback: 24; small previews: 0; with faces: 0; aesthetics scored: 24",
-    "4:04:18 AM 7 bursts (4 with several frames)",
-    "4:04:18 AM Rejected the whole burst (6 frames)"
+    "4:30:46 AM Opened Deep cull (photos)",
+    "4:30:46 AM 27 shots (0 files); 0 already decided",
+    "4:30:46 AM 3 single photos are not analysed (single photos are hidden)",
+    "4:31:16 AM Analysis finished: 24 analysed, 0 not analysed, 0.8 frames\/s",
+    "4:31:16 AM Eye evidence: face 0, cat\/dog pose 0, blob heuristic 0",
+    "4:31:16 AM Subject found by mask: 0, animal pose: 0, saliency: 0, centre fallback: 24; small previews: 0; with faces: 0; aesthetics scored: 24",
+    "4:31:16 AM 7 bursts (4 with several frames)",
+    "4:31:16 AM Rejected the whole burst (6 frames)"
   ],
   "step" : "cull"
 }

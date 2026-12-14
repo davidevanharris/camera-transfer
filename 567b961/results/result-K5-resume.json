@@ -1,0 +1,166 @@
+{
+  "assetsAdded" : 0,
+  "assetsAfter" : 511,
+  "assetsBefore" : 511,
+  "card" : "K5",
+  "checks" : [
+    {
+      "detail" : "phase browsing, 80 items, 0 shown, message: -",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "40\/40 found",
+      "name" : "every unit in Photos",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "80 distinct files recorded, 80 expected; 80 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : true
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "6 staged files, 6 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "none",
+      "name" : "journal finished",
+      "ok" : true
+    }
+  ],
+  "expect" : "all",
+  "failedChecks" : 0,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-14T04:28:29Z  Imported K5_0006.JPG + K5_0006.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0007.JPG + K5_0007.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0008.JPG + K5_0008.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0009.JPG + K5_0009.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0010.JPG + K5_0010.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0011.JPG + K5_0011.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0012.JPG + K5_0012.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0013.JPG + K5_0013.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0014.JPG + K5_0014.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0015.JPG + K5_0015.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0016.JPG + K5_0016.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0017.JPG + K5_0017.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0018.JPG + K5_0018.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0019.JPG + K5_0019.DNG",
+    "2026-12-14T04:28:29Z  Imported K5_0020.JPG + K5_0020.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0021.JPG + K5_0021.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0022.JPG + K5_0022.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0023.JPG + K5_0023.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0024.JPG + K5_0024.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0025.JPG + K5_0025.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0026.JPG + K5_0026.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0027.JPG + K5_0027.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0028.JPG + K5_0028.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0029.JPG + K5_0029.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0030.JPG + K5_0030.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0031.JPG + K5_0031.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0032.JPG + K5_0032.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0033.JPG + K5_0033.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0034.JPG + K5_0034.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0035.JPG + K5_0035.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0036.JPG + K5_0036.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0037.JPG + K5_0037.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0038.JPG + K5_0038.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0039.JPG + K5_0039.DNG",
+    "2026-12-14T04:28:30Z  Imported K5_0040.JPG + K5_0040.DNG",
+    "2026-12-14T04:28:30Z  Import finished (pipelined): 40 imported.",
+    "2026-12-14T04:28:30Z  Timing: wall 1.4 s; card 80 files, 612 KB in 0.1 s (4.2 MB\/s); Photos 40 items in 3 blocks, 1.3 s (0.03 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-14T04:28:30Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 43.75 GB",
+    "2026-12-14T04:28:30Z  Speed: Card read 4.2 MB\/s · Photos 0.03 s per item",
+    "2026-12-14T04:28:38Z  Listed 80 files on K5"
+  ],
+  "journalAtLaunch" : "none",
+  "label" : "K5-resume",
+  "listing" : "phase browsing, 80 items, 0 shown, message: -",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "",
+  "run" : {
+    "causeSummary" : "",
+    "ended" : true,
+    "historyHeadline" : "Imported 40",
+    "historyOutcome" : "finished",
+    "message" : "Nothing to import with the current selection and options.",
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 0,
+    "saidAllOffCard" : false,
+    "seconds" : 5.0749939680099487,
+    "started" : false,
+    "stopSentence" : "",
+    "summary" : {
+      "none" : true
+    }
+  },
+  "seconds" : 13.63889491558075,
+  "stagingAtLaunch" : 6,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 40,
+    "journal" : "none",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 80,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+
+    ],
+    "missingCount" : 0,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 511,
+    "problemFiles" : [
+
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/257CD67C-8655-422B-B25D-2F59B15CAC80\/307\/JUNK_0001.JPG",
+      "\/257CD67C-8655-422B-B25D-2F59B15CAC80\/306\/ZERO_0001.JPG",
+      "\/257CD67C-8655-422B-B25D-2F59B15CAC80\/305\/SOLO_0001.DNG",
+      "\/0A4927E7-4CDB-47D9-B448-2F3549C0E724\/0\/SOLO_0001.DNG",
+      "\/0A4927E7-4CDB-47D9-B448-2F3549C0E724\/1\/ZERO_0001.JPG",
+      "\/0A4927E7-4CDB-47D9-B448-2F3549C0E724\/2\/JUNK_0001.JPG"
+    ],
+    "units" : 40
+  }
+}

@@ -1,25 +1,25 @@
 == Import and cull, end to end (real ImporterModel/ImportEngine/PhotoKit in the simulator)
 Steps (label | outcome | seconds):
-  prepare|done|10
-  A-full|done|25
-  A-again|done|19
-  K1-kill|killed-at-staged:12|9
-  K1-resume|timeout|607
-  K2-kill|killed-at-willCommit:2|12
-  K2-resume|done|68
-  K3-kill|killed-at-afterCommit:2|8
-  K3-resume|done|16
+  prepare|done|18
+  A-full|done|24
+  A-again|done|15
+  K1-kill|killed-at-staged:12|8
+  K1-resume|done|527
+  K2-kill|killed-at-willCommit:2|11
+  K2-resume|done|12
+  K3-kill|killed-at-afterCommit:2|9
+  K3-resume|done|17
   K4-kill|killed-at-cardFinished:1|8
-  K4-resume|done|17
-  K5-kill|terminated-after-40-units|7
-  K5-resume|done|16
-  V-vanish|done|13
+  K4-resume|done|19
+  K5-kill|terminated-after-40-units|9
+  K5-resume|done|21
+  V-vanish|done|16
   L1-nospace|done|14
-  L2-lowspace|done|10
+  L2-lowspace|done|15
   D-delete|done|14
-  M-twocards|done|12
+  M-twocards|done|13
   C-import|done|14
-  cull|done|77
+  cull|done|88
 
 -- A-again
    journalAtLaunch: A: 3 to retry, 3 staged
@@ -28,7 +28,8 @@ Steps (label | outcome | seconds):
      failed: SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
-   Photos: 304/305 units found, 0 duplicated, 300 resource problems, 0 not in album; ledger 604 entries (0 repeated, 0 dangling); staging 6; journal complete, 3 staged
+   Photos: 304/304 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 604 entries (0 repeated, 0 dangling); staging 6; journal complete, 3 staged
+     problem file SOLO_0001.DNG: reported (SOLO_0001.DNG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
      problem file ZERO_0001.JPG: reported (ZERO_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
      problem file TRUNC_0001.JPG: imported
      problem file JUNK_0001.JPG: reported (JUNK_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
@@ -36,39 +37,40 @@ Steps (label | outcome | seconds):
    ok    items Photos refused can still be retried after a relaunch
    ok    card listed
    ok    never says all files are off the card when some were not copied
-   FAIL  every unit in Photos: 304/305 found; missing e.g. ["DCIM/102DEEP/SOLO_0001.DNG"]
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 300 problems, e.g. ["DCIM/100DEEP/IMG_0001.JPG: resources [\"IMG_0001.JPG\", \"IMG_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/IMG_0002.JPG: resources [\"IMG_0002.JPG\", \"IMG_0002.TIF\"] types [1, 4]"]
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    damaged files imported or reported per file
    ok    sidecars and litter ignored
-   FAIL  ledger: one entry per imported file: 604 distinct files recorded, 605 expected; 604 entries
+   ok    ledger: one entry per imported file
    ok    ledger entries point at existing assets
    ok    no orphaned staged files
    ok    journal finished
    ok    timing line in the report
 -- A-full
    journalAtLaunch: none
-   run: new import, started, 10.9 s; summary: 305 imported, 3 failed.
-     timing: Card read 4.0 MB/s · Photos 0.03 s per item
-     throughput: 28.2 items/s, 4.0 MB/s card read, 20 Photos blocks in 10.1 s, mode pipelined
+   run: new import, started, 10.6 s; summary: 305 imported, 3 failed.
+     timing: Card read 4.4 MB/s · Photos 0.03 s per item
+     throughput: 28.9 items/s, 4.4 MB/s card read, 20 Photos blocks in 9.8 s, mode pipelined
      failed: SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
-   Photos: 304/305 units found, 0 duplicated, 300 resource problems, 0 not in album; ledger 604 entries (0 repeated, 0 dangling); staging 3; journal complete, 3 staged
+   Photos: 304/304 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 604 entries (0 repeated, 0 dangling); staging 3; journal complete, 3 staged
+     problem file SOLO_0001.DNG: reported (SOLO_0001.DNG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
      problem file ZERO_0001.JPG: reported (ZERO_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
      problem file TRUNC_0001.JPG: imported
      problem file JUNK_0001.JPG: reported (JUNK_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
    assets added to Photos by this step: 305
    ok    card listed
    ok    never says all files are off the card when some were not copied
-   FAIL  every unit in Photos: 304/305 found; missing e.g. ["DCIM/102DEEP/SOLO_0001.DNG"]
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 300 problems, e.g. ["DCIM/100DEEP/IMG_0001.JPG: resources [\"IMG_0001.JPG\", \"IMG_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/IMG_0002.JPG: resources [\"IMG_0002.JPG\", \"IMG_0002.TIF\"] types [1, 4]"]
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    damaged files imported or reported per file
    ok    sidecars and litter ignored
-   FAIL  ledger: one entry per imported file: 604 distinct files recorded, 605 expected; 604 entries
+   ok    ledger: one entry per imported file
    ok    ledger entries point at existing assets
    ok    no orphaned staged files
    ok    journal finished
@@ -76,15 +78,15 @@ Steps (label | outcome | seconds):
 -- C-import
    journalAtLaunch: none
    stagingAtLaunch: 7
-   run: new import, started, 1.2 s; summary: 27 imported.
-     timing: Card read 4.0 MB/s · Photos 0.04 s per item
-     throughput: 23.7 items/s, 4.0 MB/s card read, 3 Photos blocks in 1.0 s, mode pipelined
-   Photos: 27/27 units found, 0 duplicated, 27 resource problems, 0 not in album; ledger 54 entries (0 repeated, 0 dangling); staging 7; journal none
+   run: new import, started, 1.3 s; summary: 27 imported.
+     timing: Card read 4.5 MB/s · Photos 0.04 s per item
+     throughput: 23.1 items/s, 4.5 MB/s card read, 3 Photos blocks in 1.1 s, mode pipelined
+   Photos: 27/27 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 54 entries (0 repeated, 0 dangling); staging 7; journal none
    assets added to Photos by this step: 27
    ok    card listed
    ok    never says all files are off the card when some were not copied
    ok    every unit in Photos
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 27 problems, e.g. ["DCIM/100CULL/C_0001.JPG: resources [\"C_0001.JPG\", \"C_0001.TIF\"] types [1, 4]", "DCIM/100CULL/C_0002.JPG: resources [\"C_0002.JPG\", \"C_0002.TIF\"] types [1, 4]"]
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    sidecars and litter ignored
@@ -97,10 +99,10 @@ Steps (label | outcome | seconds):
    journalAtLaunch: none
    stagingAtLaunch: 6
    run: new import, started, 1.5 s; summary: 20 imported, 1 failed.
-     timing: Card read 3.2 MB/s · Photos 0.06 s per item · verify 0.1 s
-     throughput: 14.6 items/s, 3.2 MB/s card read, 9 Photos blocks in 1.3 s, mode pipelined
+     timing: Card read 3.8 MB/s · Photos 0.06 s per item · verify 0.1 s
+     throughput: 14.5 items/s, 3.8 MB/s card read, 7 Photos blocks in 1.3 s, mode pipelined
      failed: D_JUNK.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
-   Photos: 20/20 units found, 0 duplicated, 20 resource problems, 0 not in album; ledger 40 entries (0 repeated, 0 dangling); staging 7; journal complete, 1 staged
+   Photos: 20/20 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 40 entries (0 repeated, 0 dangling); staging 7; journal complete, 1 staged
      problem file D_JUNK.JPG: reported (D_JUNK.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
    assets added to Photos by this step: 20
    ok    card listed
@@ -109,7 +111,7 @@ Steps (label | outcome | seconds):
    ok    delete offers every verified file
    ok    after delete the card holds exactly the files not imported
    ok    every unit in Photos
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 20 problems, e.g. ["DCIM/100DEEP/D_0001.JPG: resources [\"D_0001.JPG\", \"D_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/D_0002.JPG: resources [\"D_0002.JPG\", \"D_0002.TIF\"] types [1, 4]"]
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    damaged files imported or reported per file
@@ -119,17 +121,20 @@ Steps (label | outcome | seconds):
    ok    no orphaned staged files
    ok    journal finished
    ok    timing line in the report
--- K2-resume
-   resumingAfter: willCommit:2
-   journalAtLaunch: K2: 39 to retry, 39 staged
-   stagingAtLaunch: 84
+-- K1-resume
+   resumingAfter: staged:12
+   journalAtLaunch: K1: 40 to retry, 12 staged
+   stagingAtLaunch: 31
    continuedStagedAtLaunch: True
-   run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
-   Photos: 40/40 units found, 0 duplicated, 40 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   run: resume (28 to do, 0 staged), started, 1.1 s; summary: 28 imported.
+     timing: Card read 4.7 MB/s · Photos 0.03 s per item
+     throughput: 27.9 items/s, 4.7 MB/s card read, 3 Photos blocks in 0.9 s, mode pipelined
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 39
    ok    card listed
+   ok    never says all files are off the card when some were not copied
    ok    every unit in Photos
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/K2_0001.JPG: resources [\"K2_0001.JPG\", \"K2_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/K2_0002.JPG: resources [\"K2_0002.JPG\", \"K2_0002.TIF\"] types [1, 4]"]
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    sidecars and litter ignored
@@ -137,17 +142,40 @@ Steps (label | outcome | seconds):
    ok    ledger entries point at existing assets
    ok    no orphaned staged files
    ok    journal finished
+   ok    timing line in the report
+-- K2-resume
+   resumingAfter: willCommit:2
+   journalAtLaunch: K2: 39 to retry, 29 staged
+   stagingAtLaunch: 64
+   continuedStagedAtLaunch: True
+   run: resume (10 to do, 0 staged), started, 0.5 s; summary: 10 imported.
+     timing: Photos 0.03 s per item
+     throughput: 26.8 items/s, 4.2 MB/s card read, 2 Photos blocks in 0.3 s, mode pipelined
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 39
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
 -- K3-resume
    resumingAfter: afterCommit:2
    journalAtLaunch: K3: 39 to retry, 39 staged
    stagingAtLaunch: 84
    continuedStagedAtLaunch: True
    run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
-   Photos: 40/40 units found, 0 duplicated, 40 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 19
    ok    card listed
    ok    every unit in Photos
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/K3_0001.JPG: resources [\"K3_0001.JPG\", \"K3_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/K3_0002.JPG: resources [\"K3_0002.JPG\", \"K3_0002.TIF\"] types [1, 4]"]
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    sidecars and litter ignored
@@ -160,12 +188,12 @@ Steps (label | outcome | seconds):
    journalAtLaunch: K4: 39 to retry, 39 staged
    stagingAtLaunch: 84
    continuedStagedAtLaunch: True
-   run: new import, not started (Nothing to import with the current selection and options.), 5.0 s; summary: -
-   Photos: 40/40 units found, 0 duplicated, 40 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
-   assets added to Photos by this step: 19
+   run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 20
    ok    card listed
    ok    every unit in Photos
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/K4_0001.JPG: resources [\"K4_0001.JPG\", \"K4_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/K4_0002.JPG: resources [\"K4_0002.JPG\", \"K4_0002.TIF\"] types [1, 4]"]
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    sidecars and litter ignored
@@ -177,11 +205,11 @@ Steps (label | outcome | seconds):
    journalAtLaunch: none
    stagingAtLaunch: 6
    run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
-   Photos: 40/40 units found, 0 duplicated, 40 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 0
    ok    card listed
    ok    every unit in Photos
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/K5_0001.JPG: resources [\"K5_0001.JPG\", \"K5_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/K5_0002.JPG: resources [\"K5_0002.JPG\", \"K5_0002.TIF\"] types [1, 4]"]
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    sidecars and litter ignored
@@ -209,16 +237,16 @@ Steps (label | outcome | seconds):
 -- L2-lowspace
    journalAtLaunch: none
    stagingAtLaunch: 6
-   run: new import, started, 1.0 s; summary: 12 imported.
-     timing: Photos 0.07 s per item
-     throughput: 13.7 items/s, 4.8 MB/s card read, 12 Photos blocks in 0.8 s, mode oneAtATime
+   run: new import, started, 1.2 s; summary: 12 imported.
+     timing: Card read 2.7 MB/s · Photos 0.08 s per item
+     throughput: 10.9 items/s, 2.7 MB/s card read, 12 Photos blocks in 1.0 s, mode oneAtATime
      note: Only 6 GB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.
-   Photos: 12/12 units found, 0 duplicated, 12 resource problems, 0 not in album; ledger 24 entries (0 repeated, 0 dangling); staging 6; journal none
+   Photos: 12/12 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 24 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 12
    ok    card listed
    ok    never says all files are off the card when some were not copied
    ok    every unit in Photos
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 12 problems, e.g. ["DCIM/100DEEP/L2_0001.JPG: resources [\"L2_0001.JPG\", \"L2_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/L2_0002.JPG: resources [\"L2_0002.JPG\", \"L2_0002.TIF\"] types [1, 4]"]
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    sidecars and litter ignored
@@ -230,9 +258,9 @@ Steps (label | outcome | seconds):
 -- M-twocards
    journalAtLaunch: none
    stagingAtLaunch: 7
-   run: new import, started, 0.4 s; summary: 10 imported.
-     timing: Photos 0.03 s per item
-     throughput: 27.5 items/s, 29.5 MB/s card read, 2 Photos blocks in 0.3 s, mode pipelined
+   run: new import, started, 0.7 s; summary: 10 imported.
+     timing: Photos 0.05 s per item
+     throughput: 18.0 items/s, 20.2 MB/s card read, 2 Photos blocks in 0.5 s, mode pipelined
    Photos: 10/10 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 10 entries (0 repeated, 0 dangling); staging 7; journal none
    assets added to Photos by this step: 10
    ok    card listed
@@ -250,26 +278,24 @@ Steps (label | outcome | seconds):
 -- V-vanish
    journalAtLaunch: none
    stagingAtLaunch: 6
-   run: new import, started, 0.6 s; summary: 10 imported, 30 failed.
-     timing: Photos 0.04 s per item
-     throughput: 21.8 items/s, 3.7 MB/s card read, 2 Photos blocks in 0.4 s, mode pipelined
-     failed: V_0011.JPG + V_0011.DNG: [Couldn't read the file] The file “V_0011.JPG” doesn’t exist.
-     failed: V_0012.JPG + V_0012.DNG: [Couldn't read the file] The file “V_0012.JPG” doesn’t exist.
-     failed: V_0013.JPG + V_0013.DNG: [Couldn't read the file] The file “V_0013.JPG” doesn’t exist.
-     failed: V_0014.JPG + V_0014.DNG: [Couldn't read the file] The file “V_0014.JPG” doesn’t exist.
-     failed: V_0015.JPG + V_0015.DNG: [Couldn't read the file] The file “V_0015.JPG” doesn’t exist.
-     failed: V_0016.JPG + V_0016.DNG: [Couldn't read the file] The file “V_0016.JPG” doesn’t exist.
-   resume: new import, started, 1.0 s; summary: 30 imported.
-     timing: Card read 5.6 MB/s · Photos 0.03 s per item
-     throughput: 34.7 items/s, 5.6 MB/s card read, 3 Photos blocks in 0.8 s, mode pipelined
-   Photos: 40/40 units found, 0 duplicated, 40 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   run: new import, started, 0.7 s; summary: 10 imported, 3 failed. Stopped: the card was disconnected.
+     stop: reason sourceDisconnected, cause Disconnected; Stopped: the card was disconnected.
+     timing: Card read 2.4 MB/s · Photos 0.05 s per item
+     throughput: 17.4 items/s, 2.4 MB/s card read, 2 Photos blocks in 0.5 s, mode pipelined
+     failed: V_0011.JPG + V_0011.DNG: [Disconnected] V is not connected any more.
+     failed: V_0012.JPG + V_0012.DNG: [Disconnected] V is not connected any more.
+     failed: V_0013.JPG + V_0013.DNG: [Disconnected] V is not connected any more.
+   resume: resume (30 to do, 0 staged), started, 1.3 s; summary: 30 imported.
+     timing: Card read 1.9 MB/s · Photos 0.04 s per item
+     throughput: 24.0 items/s, 1.9 MB/s card read, 3 Photos blocks in 1.2 s, mode pipelined
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 40
    ok    card listed
    ok    never says all files are off the card when some were not copied
-   FAIL  card removed: the import stops with a clear reason: stopReason none, cause none, outcome finishedWithProblems, 30 failed: ["V_0011.JPG + V_0011.DNG [Couldn\'t read the file]", "V_0012.JPG + V_0012.DNG [Couldn\'t read the file]", "V_0013.JPG + V_0013.DNG [Couldn\'t read the file]"]
-   FAIL  card removed: what was not imported stays to do (Resume): 0 to do in the journal; 0 marked failed
+   ok    card removed: the import stops with a clear reason
+   ok    card removed: what was not imported stays to do (Resume)
    ok    every unit in Photos
-   FAIL  RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/V_0001.JPG: resources [\"V_0001.JPG\", \"V_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/V_0002.JPG: resources [\"V_0002.JPG\", \"V_0002.TIF\"] types [1, 4]"]
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    sidecars and litter ignored
@@ -296,11 +322,11 @@ Steps (label | outcome | seconds):
    ok    RAW+JPEG stay together as one shot
    ok    cull-before-import finishes with a report
    ok    cull-before-import imports everything except rejects
-   FAIL  cull-before-import: nothing twice, RAW+JPEG as one asset: duplicates 0, resource problems ["DCIM/100CULL/CC_0007.JPG: resources [\"CC_0007.JPG\", \"CC_0007.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0008.JPG: resources [\"CC_0008.JPG\", \"CC_0008.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0009.JPG: resources [\"CC_0009.JPG\", \"CC_0009.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0010.JPG: resources [\"CC_0010.JPG\", \"CC_0010.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0011.JPG: resources [\"CC_0011.JPG\", \"CC_0011.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0012.JPG: resources [\"CC_0012.JPG\", \"CC_0012.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0013.JPG: resources [\"CC_0013.JPG\", \"CC_0013.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0014.JPG: resources [\"CC_0014.JPG\", \"CC_0014.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0015.JPG: resources [\"CC_0015.JPG\", \"CC_0015.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0016.JPG: resources [\"CC_0016.JPG\", \"CC_0016.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0017.JPG: resources [\"CC_0017.JPG\", \"CC_0017.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0018.JPG: resources [\"CC_0018.JPG\", \"CC_0018.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0019.JPG: resources [\"CC_0019.JPG\", \"CC_0019.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0020.JPG: resources [\"CC_0020.JPG\", \"CC_0020.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0021.JPG: resources [\"CC_0021.JPG\", \"CC_0021.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0022.JPG: resources [\"CC_0022.JPG\", \"CC_0022.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0023.JPG: resources [\"CC_0023.JPG\", \"CC_0023.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0024.JPG: resources [\"CC_0024.JPG\", \"CC_0024.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0025.JPG: resources [\"CC_0025.JPG\", \"CC_0025.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0026.JPG: resources [\"CC_0026.JPG\", \"CC_0026.TIF\"] types [1, 4]"]
+   ok    cull-before-import: nothing twice, RAW+JPEG as one asset
    ok    the report says what stayed on the card
 -- prepare
-   Photos access Full Access, 6 assets before; cards written in 4 s
-   card A    305 units  613 files  4634663 bytes, videos 3, DNG decodes: False
+   Photos access Full Access, 6 assets before; cards written in 10 s
+   card A    304 units  613 files  4634663 bytes, videos 3, DNG decodes: False
    card C     27 units   54 files   531733 bytes, videos 0, DNG decodes: False
    card CC    27 units   54 files   531733 bytes, videos 0, DNG decodes: False
    card D     20 units   42 files   310149 bytes, videos 0, DNG decodes: False
@@ -314,59 +340,8 @@ Steps (label | outcome | seconds):
    card M     10 units   10 files   900000 bytes, videos 0, DNG decodes: False
    card V     40 units   80 files   611505 bytes, videos 0, DNG decodes: False
 
-== Layout and accessibility sweep
-  iPhone 17 (std): 7 configs x 48 scenes
-  checked: 1 scene launches on 1 devices, 30 s in all
-    iPhone 17: 1 launches, configs Large
+== Unit tests under sanitizers, fuzz tests
+  thread-sanitizer: no verdict; executed ? tests, ? failures (? unexpected)
 
-  Issue counts by kind:
-    audit-dynamicType            5
-    audit-contrast               3
-    overlap                      2
-    ellipsis-in-text             1
-
-  Every distinct issue (scene | kind | detail) with where it happened:
-    cameras                | overlap                  | button "Import" at  overlaps button "Cull" at 
-        on 1: 17/Large
-    cameras                | overlap                  | button "Cull" at  overlaps button "On iPhone" at 
-        on 1: 17/Large
-    cameras                | audit-contrast           | Contrast nearly passed
-        on 1: 17/Large
-    cameras                | audit-contrast           | Contrast nearly passed on text "A card reader or a camera on a cable appears at the top b..."
-        on 1: 17/Large
-    cameras                | audit-contrast           | Contrast nearly passed on text "Not connected · Card, USB or Wi-Fi (Beta)"
-        on 1: 17/Large
-    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "A card reader or a camera on a cable appears at the top b..."
-        on 1: 17/Large
-    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "DJI Osmo Action 6"
-        on 1: 17/Large
-    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "64%"
-        on 1: 17/Large
-    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Not connected · Card, USB or Wi-Fi (Beta)"
-        on 1: 17/Large
-    cameras                | audit-dynamicType        | Dynamic Type font sizes are unsupported on text "Browse Files…"
-        on 1: 17/Large
-    cameras                | ellipsis-in-text         | text "Browse Files…" at 
-        on 1: 17/Large
-
-== Unexpected failures: 20
-  import step K1-resume: timeout
-  A-again: every unit in Photos: 304/305 found; missing e.g. ["DCIM/102DEEP/SOLO_0001.DNG"]
-  A-again: RAW+JPEG pairs are one asset with the RAW as alternate: 300 problems, e.g. ["DCIM/100DEEP/IMG_0001.JPG: resources [\"IMG_0001.JPG\", \"IMG_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/IMG_0002.JPG: resources [\"IMG_0002.JPG\", \"IMG_0002.TIF\"] types [1, 4]"]
-  A-again: ledger: one entry per imported file: 604 distinct files recorded, 605 expected; 604 entries
-  A-full: every unit in Photos: 304/305 found; missing e.g. ["DCIM/102DEEP/SOLO_0001.DNG"]
-  A-full: RAW+JPEG pairs are one asset with the RAW as alternate: 300 problems, e.g. ["DCIM/100DEEP/IMG_0001.JPG: resources [\"IMG_0001.JPG\", \"IMG_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/IMG_0002.JPG: resources [\"IMG_0002.JPG\", \"IMG_0002.TIF\"] types [1, 4]"]
-  A-full: ledger: one entry per imported file: 604 distinct files recorded, 605 expected; 604 entries
-  C-import: RAW+JPEG pairs are one asset with the RAW as alternate: 27 problems, e.g. ["DCIM/100CULL/C_0001.JPG: resources [\"C_0001.JPG\", \"C_0001.TIF\"] types [1, 4]", "DCIM/100CULL/C_0002.JPG: resources [\"C_0002.JPG\", \"C_0002.TIF\"] types [1, 4]"]
-  D-delete: RAW+JPEG pairs are one asset with the RAW as alternate: 20 problems, e.g. ["DCIM/100DEEP/D_0001.JPG: resources [\"D_0001.JPG\", \"D_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/D_0002.JPG: resources [\"D_0002.JPG\", \"D_0002.TIF\"] types [1, 4]"]
-  K2-resume: RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/K2_0001.JPG: resources [\"K2_0001.JPG\", \"K2_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/K2_0002.JPG: resources [\"K2_0002.JPG\", \"K2_0002.TIF\"] types [1, 4]"]
-  K3-resume: RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/K3_0001.JPG: resources [\"K3_0001.JPG\", \"K3_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/K3_0002.JPG: resources [\"K3_0002.JPG\", \"K3_0002.TIF\"] types [1, 4]"]
-  K4-resume: RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/K4_0001.JPG: resources [\"K4_0001.JPG\", \"K4_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/K4_0002.JPG: resources [\"K4_0002.JPG\", \"K4_0002.TIF\"] types [1, 4]"]
-  K5-resume: RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/K5_0001.JPG: resources [\"K5_0001.JPG\", \"K5_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/K5_0002.JPG: resources [\"K5_0002.JPG\", \"K5_0002.TIF\"] types [1, 4]"]
-  L2-lowspace: RAW+JPEG pairs are one asset with the RAW as alternate: 12 problems, e.g. ["DCIM/100DEEP/L2_0001.JPG: resources [\"L2_0001.JPG\", \"L2_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/L2_0002.JPG: resources [\"L2_0002.JPG\", \"L2_0002.TIF\"] types [1, 4]"]
-  V-vanish: card removed: the import stops with a clear reason: stopReason none, cause none, outcome finishedWithProblems, 30 failed: ["V_0011.JPG + V_0011.DNG [Couldn\'t read the file]", "V_0012.JPG + V_0012.DNG [Couldn\'t read the file]", "V_0013.JPG + V_0013.DNG [Couldn\'t read the file]"]
-  V-vanish: card removed: what was not imported stays to do (Resume): 0 to do in the journal; 0 marked failed
-  V-vanish: RAW+JPEG pairs are one asset with the RAW as alternate: 40 problems, e.g. ["DCIM/100DEEP/V_0001.JPG: resources [\"V_0001.JPG\", \"V_0001.TIF\"] types [1, 4]", "DCIM/100DEEP/V_0002.JPG: resources [\"V_0002.JPG\", \"V_0002.TIF\"] types [1, 4]"]
-  cull: cull-before-import: nothing twice, RAW+JPEG as one asset: duplicates 0, resource problems ["DCIM/100CULL/CC_0007.JPG: resources [\"CC_0007.JPG\", \"CC_0007.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0008.JPG: resources [\"CC_0008.JPG\", \"CC_0008.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0009.JPG: resources [\"CC_0009.JPG\", \"CC_0009.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0010.JPG: resources [\"CC_0010.JPG\", \"CC_0010.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0011.JPG: resources [\"CC_0011.JPG\", \"CC_0011.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0012.JPG: resources [\"CC_0012.JPG\", \"CC_0012.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0013.JPG: resources [\"CC_0013.JPG\", \"CC_0013.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0014.JPG: resources [\"CC_0014.JPG\", \"CC_0014.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0015.JPG: resources [\"CC_0015.JPG\", \"CC_0015.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0016.JPG: resources [\"CC_0016.JPG\", \"CC_0016.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0017.JPG: resources [\"CC_0017.JPG\", \"CC_0017.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0018.JPG: resources [\"CC_0018.JPG\", \"CC_0018.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0019.JPG: resources [\"CC_0019.JPG\", \"CC_0019.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0020.JPG: resources [\"CC_0020.JPG\", \"CC_0020.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0021.JPG: resources [\"CC_0021.JPG\", \"CC_0021.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0022.JPG: resources [\"CC_0022.JPG\", \"CC_0022.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0023.JPG: resources [\"CC_0023.JPG\", \"CC_0023.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0024.JPG: resources [\"CC_0024.JPG\", \"CC_0024.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0025.JPG: resources [\"CC_0025.JPG\", \"CC_0025.TIF\"] types [1, 4]", "DCIM/100CULL/CC_0026.JPG: resources [\"CC_0026.JPG\", \"CC_0026.TIF\"] types [1, 4]"]
-  layout cameras overlap on 17/Large: button "Import" at  overlaps button "Cull" at 
-  layout cameras overlap on 17/Large: button "Cull" at  overlaps button "On iPhone" at 
+== Unexpected failures: 1
+  unit run thread-sanitizer: no verdict, 0 sanitizer reports

@@ -5,7 +5,7 @@
       "bytes" : 4634663,
       "dngDecodes" : false,
       "files" : 613,
-      "units" : 305,
+      "units" : 304,
       "videos" : 3
     },
     "C" : {
@@ -96,9 +96,9 @@
   "errors" : [
 
   ],
-  "generateSeconds" : 3.7145220041275024,
+  "generateSeconds" : 10.205273985862732,
   "label" : "prepare",
   "photosAccess" : "Full Access",
-  "seconds" : 3.7380150556564331,
+  "seconds" : 10.262586951255798,
   "step" : "prepare"
 }

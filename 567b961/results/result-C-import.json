@@ -1,0 +1,206 @@
+{
+  "assetsAdded" : 27,
+  "assetsAfter" : 620,
+  "assetsBefore" : 593,
+  "card" : "C",
+  "checks" : [
+    {
+      "detail" : "phase browsing, 54 items, 54 shown, message: -",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    {
+      "detail" : "27\/27 found",
+      "name" : "every unit in Photos",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "54 distinct files recorded, 54 expected; 54 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : true
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "7 staged files, 7 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "none",
+      "name" : "journal finished",
+      "ok" : true
+    },
+    {
+      "detail" : "Card read 4.5 MB\/s · Photos 0.04 s per item",
+      "name" : "timing line in the report",
+      "ok" : true
+    }
+  ],
+  "expect" : "all",
+  "failedChecks" : 0,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-14T04:30:07Z  Import finished (pipelined): 10 imported.",
+    "2026-12-14T04:30:07Z  Timing: wall 0.6 s; card 10 files, 900 KB in 0.0 s; Photos 10 items in 2 blocks, 0.5 s (0.05 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-14T04:30:07Z  Outcome finished: 10 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 44.67 GB",
+    "2026-12-14T04:30:07Z  Speed: Photos 0.05 s per item",
+    "2026-12-14T04:30:23Z  Listed 54 files on C",
+    "2026-12-14T04:30:23Z  Import started from C: 27 items to Photos library",
+    "2026-12-14T04:30:23Z  Import method: pipelined; reserve 20.35 GB; 27 items, 532 KB",
+    "2026-12-14T04:30:23Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-14T04:30:23Z  Imported C_0001.JPG + C_0001.DNG",
+    "2026-12-14T04:30:23Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-14T04:30:24Z  Imported C_0002.JPG + C_0002.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0003.JPG + C_0003.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0004.JPG + C_0004.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0005.JPG + C_0005.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0006.JPG + C_0006.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0007.JPG + C_0007.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0008.JPG + C_0008.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0009.JPG + C_0009.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0010.JPG + C_0010.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0011.JPG + C_0011.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0012.JPG + C_0012.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0013.JPG + C_0013.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0014.JPG + C_0014.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0015.JPG + C_0015.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0016.JPG + C_0016.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0017.JPG + C_0017.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0018.JPG + C_0018.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0019.JPG + C_0019.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0020.JPG + C_0020.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0021.JPG + C_0021.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0022.JPG + C_0022.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0023.JPG + C_0023.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0024.JPG + C_0024.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0025.JPG + C_0025.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0026.JPG + C_0026.DNG",
+    "2026-12-14T04:30:24Z  Imported C_0027.JPG + C_0027.DNG",
+    "2026-12-14T04:30:24Z  Import finished (pipelined): 27 imported.",
+    "2026-12-14T04:30:24Z  Timing: wall 1.2 s; card 54 files, 532 KB in 0.1 s (4.5 MB\/s); Photos 27 items in 3 blocks, 1.1 s (0.04 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-14T04:30:24Z  Outcome finished: 27 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 44.67 GB",
+    "2026-12-14T04:30:24Z  Speed: Card read 4.5 MB\/s · Photos 0.04 s per item"
+  ],
+  "journalAtLaunch" : "none",
+  "label" : "C-import",
+  "listing" : "phase browsing, 54 items, 54 shown, message: -",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "",
+  "run" : {
+    "cardFinishedCheck" : {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    "causeSummary" : "",
+    "ended" : true,
+    "historyHeadline" : "Imported 27",
+    "historyOutcome" : "finished",
+    "notCopiedOffCard" : 0,
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 27,
+    "saidAllOffCard" : true,
+    "seconds" : 1.3062249422073364,
+    "started" : true,
+    "stopSentence" : "",
+    "summary" : {
+      "cancelled" : false,
+      "cardBytes" : 531733,
+      "cardFinished" : true,
+      "cardSeconds" : 0.11917567253112793,
+      "failed" : [
+
+      ],
+      "failedCount" : 0,
+      "imported" : 27,
+      "leftOnCard" : 0,
+      "line" : "27 imported.",
+      "mode" : "pipelined",
+      "photosBlocks" : 3,
+      "photosItems" : 27,
+      "photosSeconds" : 1.0749349594116211,
+      "skippedAlreadyImported" : 0,
+      "skippedForSpace" : [
+
+      ],
+      "skippedForSpaceCount" : 0,
+      "stopCause" : "",
+      "stopReason" : "",
+      "timingLine" : "Card read 4.5 MB\/s · Photos 0.04 s per item",
+      "timingLog" : "Timing: wall 1.2 s; card 54 files, 532 KB in 0.1 s (4.5 MB\/s); Photos 27 items in 3 blocks, 1.1 s (0.04 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+      "wallSeconds" : 1.1683380603790283
+    }
+  },
+  "seconds" : 9.8413779735565186,
+  "stagingAtLaunch" : 7,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 27,
+    "journal" : "none",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 54,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+
+    ],
+    "missingCount" : 0,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 620,
+    "problemFiles" : [
+
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/257CD67C-8655-422B-B25D-2F59B15CAC80\/307\/JUNK_0001.JPG",
+      "\/257CD67C-8655-422B-B25D-2F59B15CAC80\/306\/ZERO_0001.JPG",
+      "\/257CD67C-8655-422B-B25D-2F59B15CAC80\/305\/SOLO_0001.DNG",
+      "\/0A4927E7-4CDB-47D9-B448-2F3549C0E724\/0\/SOLO_0001.DNG",
+      "\/0A4927E7-4CDB-47D9-B448-2F3549C0E724\/1\/ZERO_0001.JPG",
+      "\/0A4927E7-4CDB-47D9-B448-2F3549C0E724\/2\/JUNK_0001.JPG",
+      "\/E2944921-6487-44F0-A81E-97F8CE163C61\/20\/D_JUNK.JPG"
+    ],
+    "units" : 27
+  }
+}

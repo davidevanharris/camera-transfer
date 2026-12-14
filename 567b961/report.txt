@@ -1,0 +1,347 @@
+== Import and cull, end to end (real ImporterModel/ImportEngine/PhotoKit in the simulator)
+Steps (label | outcome | seconds):
+  prepare|done|18
+  A-full|done|24
+  A-again|done|15
+  K1-kill|killed-at-staged:12|8
+  K1-resume|done|527
+  K2-kill|killed-at-willCommit:2|11
+  K2-resume|done|12
+  K3-kill|killed-at-afterCommit:2|9
+  K3-resume|done|17
+  K4-kill|killed-at-cardFinished:1|8
+  K4-resume|done|19
+  K5-kill|terminated-after-40-units|9
+  K5-resume|done|21
+  V-vanish|done|16
+  L1-nospace|done|14
+  L2-lowspace|done|15
+  D-delete|done|14
+  M-twocards|done|13
+  C-import|done|14
+  cull|done|88
+
+-- A-again
+   journalAtLaunch: A: 3 to retry, 3 staged
+   stagingAtLaunch: 3
+   run: new import, started, 0.2 s; summary: 0 imported, 3 failed.
+     failed: SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
+     failed: ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
+     failed: JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
+   Photos: 304/304 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 604 entries (0 repeated, 0 dangling); staging 6; journal complete, 3 staged
+     problem file SOLO_0001.DNG: reported (SOLO_0001.DNG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
+     problem file ZERO_0001.JPG: reported (ZERO_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
+     problem file TRUNC_0001.JPG: imported
+     problem file JUNK_0001.JPG: reported (JUNK_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
+   assets added to Photos by this step: 0
+   ok    items Photos refused can still be retried after a relaunch
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    damaged files imported or reported per file
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- A-full
+   journalAtLaunch: none
+   run: new import, started, 10.6 s; summary: 305 imported, 3 failed.
+     timing: Card read 4.4 MB/s · Photos 0.03 s per item
+     throughput: 28.9 items/s, 4.4 MB/s card read, 20 Photos blocks in 9.8 s, mode pipelined
+     failed: SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
+     failed: ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
+     failed: JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
+   Photos: 304/304 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 604 entries (0 repeated, 0 dangling); staging 3; journal complete, 3 staged
+     problem file SOLO_0001.DNG: reported (SOLO_0001.DNG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
+     problem file ZERO_0001.JPG: reported (ZERO_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
+     problem file TRUNC_0001.JPG: imported
+     problem file JUNK_0001.JPG: reported (JUNK_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
+   assets added to Photos by this step: 305
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    damaged files imported or reported per file
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- C-import
+   journalAtLaunch: none
+   stagingAtLaunch: 7
+   run: new import, started, 1.3 s; summary: 27 imported.
+     timing: Card read 4.5 MB/s · Photos 0.04 s per item
+     throughput: 23.1 items/s, 4.5 MB/s card read, 3 Photos blocks in 1.1 s, mode pipelined
+   Photos: 27/27 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 54 entries (0 repeated, 0 dangling); staging 7; journal none
+   assets added to Photos by this step: 27
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- D-delete
+   journalAtLaunch: none
+   stagingAtLaunch: 6
+   run: new import, started, 1.5 s; summary: 20 imported, 1 failed.
+     timing: Card read 3.8 MB/s · Photos 0.06 s per item · verify 0.1 s
+     throughput: 14.5 items/s, 3.8 MB/s card read, 7 Photos blocks in 1.3 s, mode pipelined
+     failed: D_JUNK.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
+   Photos: 20/20 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 40 entries (0 repeated, 0 dangling); staging 7; journal complete, 1 staged
+     problem file D_JUNK.JPG: reported (D_JUNK.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
+   assets added to Photos by this step: 20
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    delete offers only verified, imported files
+   ok    delete offers every verified file
+   ok    after delete the card holds exactly the files not imported
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    damaged files imported or reported per file
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- K1-resume
+   resumingAfter: staged:12
+   journalAtLaunch: K1: 40 to retry, 12 staged
+   stagingAtLaunch: 31
+   continuedStagedAtLaunch: True
+   run: resume (28 to do, 0 staged), started, 1.1 s; summary: 28 imported.
+     timing: Card read 4.7 MB/s · Photos 0.03 s per item
+     throughput: 27.9 items/s, 4.7 MB/s card read, 3 Photos blocks in 0.9 s, mode pipelined
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 39
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- K2-resume
+   resumingAfter: willCommit:2
+   journalAtLaunch: K2: 39 to retry, 29 staged
+   stagingAtLaunch: 64
+   continuedStagedAtLaunch: True
+   run: resume (10 to do, 0 staged), started, 0.5 s; summary: 10 imported.
+     timing: Photos 0.03 s per item
+     throughput: 26.8 items/s, 4.2 MB/s card read, 2 Photos blocks in 0.3 s, mode pipelined
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 39
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- K3-resume
+   resumingAfter: afterCommit:2
+   journalAtLaunch: K3: 39 to retry, 39 staged
+   stagingAtLaunch: 84
+   continuedStagedAtLaunch: True
+   run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 19
+   ok    card listed
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+-- K4-resume
+   resumingAfter: cardFinished:1
+   journalAtLaunch: K4: 39 to retry, 39 staged
+   stagingAtLaunch: 84
+   continuedStagedAtLaunch: True
+   run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 20
+   ok    card listed
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+-- K5-resume
+   journalAtLaunch: none
+   stagingAtLaunch: 6
+   run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 0
+   ok    card listed
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+-- L1-nospace
+   journalAtLaunch: none
+   stagingAtLaunch: 6
+   run: new import, started, 0.1 s; summary: 0 imported, 8 skipped (not enough space).
+     skipped for space: L1_0001.JPG + L1_0001.DNG: needs 314.6 MB free, 200 MB available
+     skipped for space: L1_0002.JPG + L1_0002.DNG: needs 314.6 MB free, 200 MB available
+     skipped for space: L1_0003.JPG + L1_0003.DNG: needs 314.6 MB free, 200 MB available
+     note: Only 200 MB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.
+   Photos: 0/8 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 0 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 0
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    nothing of this card in Photos
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger records nothing for a card not imported
+   ok    timing line in the report
+-- L2-lowspace
+   journalAtLaunch: none
+   stagingAtLaunch: 6
+   run: new import, started, 1.2 s; summary: 12 imported.
+     timing: Card read 2.7 MB/s · Photos 0.08 s per item
+     throughput: 10.9 items/s, 2.7 MB/s card read, 12 Photos blocks in 1.0 s, mode oneAtATime
+     note: Only 6 GB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.
+   Photos: 12/12 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 24 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 12
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- M-twocards
+   journalAtLaunch: none
+   stagingAtLaunch: 7
+   run: new import, started, 0.7 s; summary: 10 imported.
+     timing: Photos 0.05 s per item
+     throughput: 18.0 items/s, 20.2 MB/s card read, 2 Photos blocks in 0.5 s, mode pipelined
+   Photos: 10/10 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 10 entries (0 repeated, 0 dangling); staging 7; journal none
+   assets added to Photos by this step: 10
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- V-vanish
+   journalAtLaunch: none
+   stagingAtLaunch: 6
+   run: new import, started, 0.7 s; summary: 10 imported, 3 failed. Stopped: the card was disconnected.
+     stop: reason sourceDisconnected, cause Disconnected; Stopped: the card was disconnected.
+     timing: Card read 2.4 MB/s · Photos 0.05 s per item
+     throughput: 17.4 items/s, 2.4 MB/s card read, 2 Photos blocks in 0.5 s, mode pipelined
+     failed: V_0011.JPG + V_0011.DNG: [Disconnected] V is not connected any more.
+     failed: V_0012.JPG + V_0012.DNG: [Disconnected] V is not connected any more.
+     failed: V_0013.JPG + V_0013.DNG: [Disconnected] V is not connected any more.
+   resume: resume (30 to do, 0 staged), started, 1.3 s; summary: 30 imported.
+     timing: Card read 1.9 MB/s · Photos 0.04 s per item
+     throughput: 24.0 items/s, 1.9 MB/s card read, 3 Photos blocks in 1.2 s, mode pipelined
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 40
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    card removed: the import stops with a clear reason
+   ok    card removed: what was not imported stays to do (Resume)
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- cull
+   ok    card C is in Photos before culling
+   ok    analysis finishes
+   ok    bursts are grouped whole and alone
+   ok    single photos are hidden
+   ok    Reject the rest keeps manual keeps and picks
+   ok    Reject whole burst rejects every frame
+   ok    Apply marks the best picks Favorite (and rates on iOS 27)
+   ok    Apply never lowers a rating or clears a Favorite
+   ok    a photo that was a Favorite before stays one
+   ok    a 5-star photo stays 5 stars
+   ok    rejects go to the rejects album, and only rejects
+   ok    nothing deleted by culling
+   ok    applying twice changes nothing
+   ok    cull-before-import: card analysed
+   ok    RAW+JPEG stay together as one shot
+   ok    cull-before-import finishes with a report
+   ok    cull-before-import imports everything except rejects
+   ok    cull-before-import: nothing twice, RAW+JPEG as one asset
+   ok    the report says what stayed on the card
+-- prepare
+   Photos access Full Access, 6 assets before; cards written in 10 s
+   card A    304 units  613 files  4634663 bytes, videos 3, DNG decodes: False
+   card C     27 units   54 files   531733 bytes, videos 0, DNG decodes: False
+   card CC    27 units   54 files   531733 bytes, videos 0, DNG decodes: False
+   card D     20 units   42 files   310149 bytes, videos 0, DNG decodes: False
+   card K1    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K2    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K3    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K4    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K5    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card L1     8 units   16 files   122704 bytes, videos 0, DNG decodes: False
+   card L2    12 units   24 files   182773 bytes, videos 0, DNG decodes: False
+   card M     10 units   10 files   900000 bytes, videos 0, DNG decodes: False
+   card V     40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+
+== Unit tests under sanitizers, fuzz tests
+  thread-sanitizer: no verdict; executed ? tests, ? failures (? unexpected)
+
+== Unexpected failures: 1
+  unit run thread-sanitizer: no verdict, 0 sanitizer reports
