@@ -53,6 +53,22 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(Moon.illumination(for: 0.5), 1, accuracy: 0.001)
     }
 
+    func testFrogSpecies() {
+        let all = FrogSpecies.all
+        XCTAssertEqual(all.count, 8)
+        XCTAssertEqual(Set(all.map(\.id)).count, all.count)
+        XCTAssertEqual(Set(all.map(\.latin)).count, all.count)
+        XCTAssertEqual(FrogSpecies.named("golden")?.latin, "Atelopus zeteki")
+        XCTAssertEqual(all[all.count - 1].next(), all[0])
+
+        // Eight days in a row show eight different frogs.
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let week = (0..<8).map { FrogSpecies.daily(on: start.addingTimeInterval(Double($0) * 86_400), calendar: calendar).id }
+        XCTAssertEqual(Set(week).count, 8)
+    }
+
     func testFormatting() {
         XCTAssertEqual(Fmt.temp(71.6), "72°")
         XCTAssertEqual(Fmt.compass(0), "N")

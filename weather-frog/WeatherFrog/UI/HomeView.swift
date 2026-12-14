@@ -81,9 +81,12 @@ struct HomeView: View {
 
     private func header(place: Place, weather: Weather, mood: FrogMood) -> some View {
         let now = weather.current
-        return ZStack(alignment: .top) {
-            SkyScene(mood: mood, isDay: now.condition.isDay, dressed: model.dressFrog)
-                .frame(height: 430)
+        let scene = ZStack(alignment: .top) {
+            SkyScene(species: model.frog, mood: mood, isDay: now.condition.isDay,
+                     dressed: model.dressFrog, groundLift: 64)
+                .frame(height: 560)
+                .onTapGesture { model.showNextFrog() }
+                .accessibilityHint("Shows the next frog")
 
             VStack(spacing: 2) {
                 Button(action: openPlaces) {
@@ -114,6 +117,20 @@ struct HomeView: View {
             .padding(.horizontal, 16)
         }
         .overlay(alignment: .bottom) {
+            VStack(spacing: 1) {
+                Text(model.frog.common).font(.headline)
+                Text(model.frog.latin).font(.subheadline).italic()
+            }
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.45), radius: 5, y: 1)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
+            .accessibilityElement(children: .combine)
+        }
+
+        return VStack(spacing: 10) {
+            scene
             Text(FrogBrain.line(for: weather, units: model.units))
                 .font(.headline)
                 .multilineTextAlignment(.center)
@@ -123,9 +140,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
                 .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 18))
                 .padding(.horizontal, 16)
-                .offset(y: 30)
         }
-        .padding(.bottom, 34)
     }
 }
 

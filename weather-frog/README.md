@@ -1,9 +1,9 @@
 # Weather Frog
 
-An iPhone and iPad weather app with Pip, an original frog mascot who dresses for the weather.
+An iPhone and iPad weather app starring eight Central American frog species, drawn in code and dressed for the weather. Each is shown with its common and Latin name; a different one appears each day.
 
 ## What is in version 1
-- Illustrated sky with Pip reacting to ten kinds of weather, day and night
+- Illustrated sky with the frog reacting to ten kinds of weather, day and night
 - Current conditions, feels-like, high and low, and a one-line summary of what matters now
 - Rain timing for the next 2 hours in 15-minute steps
 - 24-hour strip with chance-of-rain chart; 14-day forecast with temperature range bars
@@ -27,4 +27,4 @@ Selling the app or adding ads would need paid data plans (or Apple WeatherKit).
 Needs repository secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, MATCH_PASSWORD.
 
 ## Status
-Written 2026-12-13. Not yet compiled or run on a device.
+Compiles and passes its unit tests on the build machine. Not yet run on a device.

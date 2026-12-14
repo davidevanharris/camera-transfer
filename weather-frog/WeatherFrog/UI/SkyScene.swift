@@ -32,11 +32,14 @@ enum SkyPalette {
     }
 }
 
-/// The illustrated header: sky, sun or moon, clouds, falling rain or snow, and Pip on a lily pad.
+/// The illustrated header: sky, sun or moon, clouds, falling rain or snow, and the frog on a lily pad.
 struct SkyScene: View {
+    var species: FrogSpecies
     var mood: FrogMood
     var isDay: Bool
     var dressed: Bool
+    /// Room left under the lily pad for the frog's name.
+    var groundLift: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -80,17 +83,17 @@ struct SkyScene: View {
             // Pond
             Ellipse()
                 .fill(Color(red: 0.14, green: 0.42, blue: 0.56).opacity(0.75))
-                .frame(height: 90)
+                .frame(height: 90 + groundLift * 2)
                 .scaleEffect(x: 1.5)
-                .offset(y: 42)
+                .offset(y: 42 + groundLift)
             // Lily pad
             Ellipse()
                 .fill(Color(red: 0.30, green: 0.62, blue: 0.30))
                 .frame(width: 250, height: 50)
-                .offset(y: -6)
+                .offset(y: -6 - groundLift)
 
-            FrogView(mood: mood, dressed: dressed)
-                .offset(y: -22)
+            FrogView(species: species, mood: mood, dressed: dressed)
+                .offset(y: -22 - groundLift)
 
             if particleKind != .nothing {
                 Particles(kind: particleKind, animated: !reduceMotion)
