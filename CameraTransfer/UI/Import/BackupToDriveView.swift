@@ -10,6 +10,9 @@ struct BackupSourceDescription {
     var folderOnDrive: String
     /// Dates from the importer's listing, for the manifest's identities ("Safe to format?" matching).
     var knownItems: [ImportItem] = []
+    /// The card's identity (`CardIdentity` kind and key): an earlier backup's checksums count only
+    /// for the same card.
+    var cardIdentity: String? = nil
 }
 
 /// "Back Up to a Drive…": pick a folder on a drive in Files, copy every file there, read each copy
@@ -193,7 +196,7 @@ struct BackupToDriveView: View {
             do {
                 let engine = UncheckedBox(VerifiedBackupEngine())
                 let result = try await Task.detached(priority: .userInitiated) {
-                    try engine.value.run(items: items, to: drive, isCancelled: { flag.isSet }, progress: { value in
+                    try engine.value.run(items: items, to: drive, cardIdentity: source.cardIdentity, isCancelled: { flag.isSet }, progress: { value in
                         Task { @MainActor in update(value) }
                     })
                 }.value

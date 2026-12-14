@@ -155,6 +155,6 @@ struct ImportHistoryView: View {
     }
 
     private func isCurrentSession(_ entry: ImportHistoryEntry) -> Bool {
-        entry.isResumable && model.pendingResume?.header.sessionID == entry.id
+        entry.isResumable && model.unfinishedSessions.contains { $0.header.sessionID == entry.id }
     }
 }

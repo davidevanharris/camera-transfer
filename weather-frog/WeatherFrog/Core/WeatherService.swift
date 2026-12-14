@@ -1,0 +1,298 @@
+import Foundation
+
+/// Talks to the free data sources:
+/// - Open-Meteo (forecast, air quality, place search), CC BY 4.0, non-commercial use
+/// - US National Weather Service (alerts, US only)
+/// - RainViewer (radar frames), personal use
+enum WeatherService {
+    enum ServiceError: LocalizedError {
+        case badResponse
+        var errorDescription: String? { "The weather service did not answer. Pull down to try again." }
+    }
+
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 20
+        config.httpAdditionalHeaders = ["User-Agent": "WeatherFrog iOS app"]
+        return URLSession(configuration: config)
+    }()
+
+    private static func get<T: Decodable>(_ type: T.Type, _ base: String, _ query: [String: String]) async throws -> T {
+        guard var components = URLComponents(string: base) else { throw ServiceError.badResponse }
+        components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+        guard let url = components.url else { throw ServiceError.badResponse }
+        let (data, response) = try await session.data(from: url)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw ServiceError.badResponse
+        }
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    // MARK: Forecast
+
+    static func weather(for place: Place, units: Units) async throws -> Weather {
+        async let forecastTask = get(OMForecast.self, "https://api.open-meteo.com/v1/forecast", [
+            "latitude": String(place.latitude),
+            "longitude": String(place.longitude),
+            "current": "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+            "minutely_15": "precipitation",
+            "forecast_minutely_15": "8",
+            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max",
+            "timezone": "auto",
+            "timeformat": "unixtime",
+            "forecast_days": "14",
+            "temperature_unit": units.temperatureParam,
+            "wind_speed_unit": units.windParam,
+            "precipitation_unit": units.precipParam,
+        ])
+        async let airTask = airQuality(for: place)
+        async let alertsTask = alerts(for: place)
+
+        let forecast = try await forecastTask
+        let air = await airTask
+        let alerts = await alertsTask
+        return forecast.toWeather(air: air, alerts: alerts)
+    }
+
+    private static func airQuality(for place: Place) async -> AirQuality? {
+        let response = try? await get(OMAir.self, "https://air-quality-api.open-meteo.com/v1/air-quality", [
+            "latitude": String(place.latitude),
+            "longitude": String(place.longitude),
+            "current": "us_aqi,pm2_5,pm10,ozone,grass_pollen,birch_pollen,ragweed_pollen",
+            "timezone": "auto",
+        ])
+        guard let current = response?.current, let aqi = current.us_aqi else { return nil }
+        return AirQuality(usAQI: aqi, pm25: current.pm2_5, pm10: current.pm10, ozone: current.ozone,
+                          grassPollen: current.grass_pollen, birchPollen: current.birch_pollen,
+                          ragweedPollen: current.ragweed_pollen)
+    }
+
+    /// Official alerts. The National Weather Service only covers the United States.
+    private static func alerts(for place: Place) async -> [WeatherAlert] {
+        let point = String(format: "%.4f,%.4f", place.latitude, place.longitude)
+        guard let response = try? await get(NWSAlerts.self, "https://api.weather.gov/alerts/active", ["point": point]) else {
+            return []
+        }
+        let iso = ISO8601DateFormatter()
+        return response.features.compactMap { feature in
+            let p = feature.properties
+            guard let event = p.event else { return nil }
+            return WeatherAlert(
+                id: p.id ?? UUID().uuidString,
+                event: event,
+                headline: p.headline ?? event,
+                description: p.description ?? "",
+                instruction: p.instruction ?? "",
+                severity: p.severity ?? "Unknown",
+                sender: p.senderName ?? "National Weather Service",
+                expires: p.expires.flatMap { iso.date(from: $0) }
+            )
+        }
+    }
+
+    // MARK: Place search
+
+    static func searchPlaces(_ text: String) async throws -> [Place] {
+        let response = try await get(OMGeocoding.self, "https://geocoding-api.open-meteo.com/v1/search", [
+            "name": text, "count": "10", "language": "en", "format": "json",
+        ])
+        return (response.results ?? []).map { r in
+            let region = [r.admin1, r.country].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+            return Place(id: "om-\(r.id)", name: r.name, region: region, latitude: r.latitude, longitude: r.longitude)
+        }
+    }
+
+    // MARK: Radar
+
+    struct RadarFrame: Equatable, Identifiable {
+        var time: Date
+        var urlTemplate: String
+        var id: String { urlTemplate }
+    }
+
+    static func radarFrames() async throws -> [RadarFrame] {
+        let maps = try await get(RainViewerMaps.self, "https://api.rainviewer.com/public/weather-maps.json", [:])
+        return maps.radar.past.map { frame in
+            RadarFrame(time: Date(timeIntervalSince1970: frame.time),
+                       urlTemplate: "\(maps.host)\(frame.path)/256/{z}/{x}/{y}/2/1_1.png")
+        }
+    }
+}
+
+// MARK: - Wire formats
+
+struct OMForecast: Decodable {
+    struct Current: Decodable {
+        let time: Double
+        let temperature_2m: Double?
+        let relative_humidity_2m: Double?
+        let apparent_temperature: Double?
+        let is_day: Double?
+        let precipitation: Double?
+        let weather_code: Double?
+        let cloud_cover: Double?
+        let pressure_msl: Double?
+        let wind_speed_10m: Double?
+        let wind_direction_10m: Double?
+        let wind_gusts_10m: Double?
+    }
+    struct Minutely: Decodable {
+        let time: [Double]
+        let precipitation: [Double?]
+    }
+    struct Hourly: Decodable {
+        let time: [Double]
+        let temperature_2m: [Double?]
+        let apparent_temperature: [Double?]
+        let precipitation_probability: [Double?]
+        let precipitation: [Double?]
+        let weather_code: [Double?]
+        let wind_speed_10m: [Double?]
+        let wind_gusts_10m: [Double?]
+        let uv_index: [Double?]
+        let visibility: [Double?]
+        let dew_point_2m: [Double?]
+        let is_day: [Double?]
+    }
+    struct Daily: Decodable {
+        let time: [Double]
+        let weather_code: [Double?]
+        let temperature_2m_max: [Double?]
+        let temperature_2m_min: [Double?]
+        let sunrise: [Double?]
+        let sunset: [Double?]
+        let uv_index_max: [Double?]
+        let precipitation_sum: [Double?]
+        let precipitation_probability_max: [Double?]
+        let wind_speed_10m_max: [Double?]
+    }
+
+    let utc_offset_seconds: Int
+    let timezone: String?
+    let current: Current
+    let minutely_15: Minutely?
+    let hourly: Hourly
+    let daily: Daily
+
+    func toWeather(air: AirQuality?, alerts: [WeatherAlert]) -> Weather {
+        func value(_ array: [Double?], _ index: Int) -> Double {
+            index < array.count ? (array[index] ?? 0) : 0
+        }
+        func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
+
+        let zone = timezone.flatMap { TimeZone(identifier: $0) }
+            ?? TimeZone(secondsFromGMT: utc_offset_seconds) ?? .current
+
+        let now = CurrentWeather(
+            time: date(current.time),
+            temperature: current.temperature_2m ?? 0,
+            feelsLike: current.apparent_temperature ?? current.temperature_2m ?? 0,
+            humidity: current.relative_humidity_2m ?? 0,
+            precipitation: current.precipitation ?? 0,
+            condition: Condition(code: Int(current.weather_code ?? 3), isDay: (current.is_day ?? 1) > 0.5),
+            cloudCover: current.cloud_cover ?? 0,
+            pressureHPa: current.pressure_msl ?? 1013,
+            windSpeed: current.wind_speed_10m ?? 0,
+            windDirection: current.wind_direction_10m ?? 0,
+            windGusts: current.wind_gusts_10m ?? 0
+        )
+
+        var minutes: [MinutePoint] = []
+        if let m = minutely_15 {
+            for (i, t) in m.time.enumerated() {
+                minutes.append(MinutePoint(time: date(t), precipitation: value(m.precipitation, i)))
+            }
+        }
+
+        var hours: [HourPoint] = []
+        for (i, t) in hourly.time.enumerated() {
+            hours.append(HourPoint(
+                time: date(t),
+                temperature: value(hourly.temperature_2m, i),
+                feelsLike: value(hourly.apparent_temperature, i),
+                precipProbability: value(hourly.precipitation_probability, i),
+                precipitation: value(hourly.precipitation, i),
+                condition: Condition(code: Int(value(hourly.weather_code, i)), isDay: value(hourly.is_day, i) > 0.5),
+                windSpeed: value(hourly.wind_speed_10m, i),
+                windGusts: value(hourly.wind_gusts_10m, i),
+                uvIndex: value(hourly.uv_index, i),
+                visibilityMeters: value(hourly.visibility, i),
+                dewPoint: value(hourly.dew_point_2m, i)
+            ))
+        }
+
+        var days: [DayPoint] = []
+        for (i, t) in daily.time.enumerated() {
+            days.append(DayPoint(
+                date: date(t),
+                condition: Condition(code: Int(value(daily.weather_code, i)), isDay: true),
+                high: value(daily.temperature_2m_max, i),
+                low: value(daily.temperature_2m_min, i),
+                sunrise: date(value(daily.sunrise, i)),
+                sunset: date(value(daily.sunset, i)),
+                uvMax: value(daily.uv_index_max, i),
+                precipSum: value(daily.precipitation_sum, i),
+                precipProbability: value(daily.precipitation_probability_max, i),
+                windMax: value(daily.wind_speed_10m_max, i)
+            ))
+        }
+
+        return Weather(current: now, minutely: minutes, hourly: hours, daily: days,
+                       timeZone: zone, air: air, alerts: alerts, fetchedAt: Date())
+    }
+}
+
+struct OMAir: Decodable {
+    struct Current: Decodable {
+        let us_aqi: Double?
+        let pm2_5: Double?
+        let pm10: Double?
+        let ozone: Double?
+        let grass_pollen: Double?
+        let birch_pollen: Double?
+        let ragweed_pollen: Double?
+    }
+    let current: Current?
+}
+
+struct OMGeocoding: Decodable {
+    struct Result: Decodable {
+        let id: Int
+        let name: String
+        let latitude: Double
+        let longitude: Double
+        let country: String?
+        let admin1: String?
+    }
+    let results: [Result]?
+}
+
+struct NWSAlerts: Decodable {
+    struct Feature: Decodable {
+        struct Properties: Decodable {
+            let id: String?
+            let event: String?
+            let headline: String?
+            let description: String?
+            let instruction: String?
+            let severity: String?
+            let senderName: String?
+            let expires: String?
+        }
+        let properties: Properties
+    }
+    let features: [Feature]
+}
+
+struct RainViewerMaps: Decodable {
+    struct Frame: Decodable {
+        let time: Double
+        let path: String
+    }
+    struct Radar: Decodable {
+        let past: [Frame]
+    }
+    let host: String
+    let radar: Radar
+}

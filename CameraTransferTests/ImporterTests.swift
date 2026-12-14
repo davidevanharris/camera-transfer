@@ -322,7 +322,7 @@ final class ImporterTests: XCTestCase {
         try journal.begin(header)
         try journal.record(.init(unitID: "A", status: .done(assetIdentifier: nil)))
         // A crash in the middle of writing a line.
-        try JSONLines.append(Data(#"{"unitID":"B","sta"#.utf8), to: directory.appendingPathComponent("events.jsonl"))
+        try JSONLines.append(Data(#"{"unitID":"B","sta"#.utf8), to: directory.appendingPathComponent("s/events.jsonl"))
         let loaded = try XCTUnwrap(ImportJournal(directory: directory).load())
         XCTAssertEqual(loaded.header, header)
         XCTAssertEqual(loaded.remaining(includingFailed: false), ["B"])

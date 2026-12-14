@@ -341,7 +341,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         cameraInfo = info
         photos = CameraBrowserViewModel.sortedNewestFirst(list)
         if AutoTransferSettings.mode() != .manual && store.baselineIDs(for: camera) == nil {
-            store.setBaseline(Set(list.map(\.id)), for: camera)
+            store.setBaseline(AutoTransferKeys.record(list), for: camera)
         }
         setStage(nil)
         connection = .connected(info.summary)
@@ -572,7 +572,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 }
                 self.currentFileName = photo.filename
                 self.currentFileProgress = 0
-                let destination = store.destination(for: photo, camera: camera)
+                // Never overwrites a file already kept under that name (finding 13).
+                let destination = AutoTransferKeys.freeDestination(store.destination(for: photo, camera: camera))
                 do {
                     try await client.download(photo, to: destination, progress: { [weak self] fraction in
                         Task { @MainActor in
@@ -580,6 +581,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                         }
                     })
                     store.markDownloaded(photo.id, camera: camera)
+                    store.markDownloaded(AutoTransferKeys.key(photo), camera: camera)
                     self.downloadedIDs.insert(photo.id)
                     self.selection.remove(photo.id)
                     saved.append(destination)

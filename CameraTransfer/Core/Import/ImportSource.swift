@@ -54,9 +54,15 @@ protocol ImportSource: AnyObject {
     /// promptly, also in the middle of a large file, and leave no partial file behind.
     func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws
     func delete(_ items: [ImportItem]) async -> ImportDeleteReport
+    /// The identity of the card now connected (volume UUID or a fingerprint), read fresh; nil when
+    /// the source cannot tell (cameras over USB). Delete-from-card requires it to match the one
+    /// recorded when the import started.
+    var volumeIdentity: String? { get }
 }
 
 extension ImportSource {
+    var volumeIdentity: String? { nil }
+
     /// Default: no streaming; the whole list is handed over once it is complete.
     func listItems(progress: @escaping (Int) -> Void, found: @escaping ([ImportItem]) -> Void) async throws -> [ImportItem] {
         let items = try await listItems(progress: progress)
@@ -232,6 +238,9 @@ final class FolderImportSource: ImportSource {
         var items: [ImportItem] = []
         for file in scan.files {
             guard let kind = ImportMediaKind.classify(file.filename) else { continue }
+            // Ids are unique paths below the picked folder (finding 9); a duplicate is never allowed
+            // to stand for another file.
+            guard map[file.relativePath] == nil else { continue }
             map[file.relativePath] = file.url
             items.append(ImportItem(id: file.relativePath, filename: file.filename, relativePath: file.relativePath,
                                     kind: kind, size: file.size, modified: file.modified))
@@ -314,11 +323,19 @@ final class FolderImportSource: ImportSource {
         }
     }
 
+    var volumeIdentity: String? { CardVolumeIdentity.current(of: root) }
+
     func delete(_ items: [ImportItem]) async -> ImportDeleteReport {
         var report = ImportDeleteReport()
         for item in items {
             do {
-                try FileManager.default.removeItem(at: try url(for: item))
+                let url = try url(for: item)
+                // Re-checked right before removing: the same size and time as listed (finding 4).
+                guard ImportDeleteIdentity.fileStillMatches(url, item: item) else {
+                    report.failed.append((item.filename, ImportDeleteIdentity.notSameFileReason))
+                    continue
+                }
+                try FileManager.default.removeItem(at: url)
                 report.deleted.append(item.id)
             } catch {
                 report.failed.append((item.filename, (error as NSError).localizedDescription))
@@ -349,6 +366,8 @@ final class InMemoryImportSource: ImportSource {
     var unstableIDs: Set<String> = []
     /// File ids whose copy throws a cancellation nobody asked for (the system cancelling a read).
     var cancelledIDs: Set<String> = []
+    /// The card's identity as the source reports it (tests swap cards by changing it).
+    var volumeIdentity: String?
     private(set) var copyCount: [String: Int] = [:]
 
     init(id: String = "memory", displayName: String = "Memory card", items: [ImportItem], files: [String: Data]) {

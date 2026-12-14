@@ -157,8 +157,7 @@ struct BackupItem: Codable, Hashable, Sendable {
     /// `FolderImportSource` uses: `relativePath` below the root).
     static func items(from importItems: [ImportItem], sourceRoot: URL, under prefix: String = "") -> [BackupItem] {
         importItems.map { item in
-            var url = sourceRoot
-            for component in item.relativePath.split(separator: "/") { url.appendPathComponent(String(component)) }
+            let url = CardImport.url(forRelativePath: item.relativePath, root: sourceRoot)
             let path = prefix.isEmpty ? item.relativePath : prefix + "/" + item.relativePath
             return BackupItem(sourceURL: url, relativePath: path, expectedSize: item.size, identity: item.identity)
         }
@@ -210,6 +209,9 @@ struct BackupManifest: Codable, Equatable, Sendable {
     var createdAt: Date
     var updatedAt: Date
     var entries: [Entry]
+    /// The card this folder backs up (`CardIdentity` kind and key), when known. A manifest of another
+    /// card is never trusted without re-reading (finding 8).
+    var cardIdentity: String?
 
     init(createdAt: Date, entries: [Entry] = []) {
         self.createdAt = createdAt
@@ -257,7 +259,8 @@ enum BackupFileOutcome: Equatable, Sendable {
     case copiedAndVerified
     /// Already on the drive with matching size and SHA-256 (hashed now).
     case alreadyPresentVerified
-    /// Already on the drive and listed as verified in the manifest; the size still matches, the file
+    /// Already on the drive and listed as verified in the manifest for this very file (same card,
+    /// same name, size, capture and modification time); the size on the drive still matches, so it
     /// was not re-hashed in this run (`trustManifestOnResume`).
     case alreadyVerifiedInManifest
     /// A different file is at the destination path; nothing was written (policy `.skip`).
@@ -293,6 +296,8 @@ struct BackupRunReport: Equatable, Sendable {
 
     var verifiedCount: Int { results.filter { $0.outcome.isVerified }.count }
     var copiedCount: Int { results.filter { $0.outcome == .copiedAndVerified }.count }
+    /// Files counted from an earlier run's checksums (not read again now).
+    var fromManifestCount: Int { results.filter { $0.outcome == .alreadyVerifiedInManifest }.count }
     var failed: [BackupFileResult] {
         results.filter { if case .failed = $0.outcome { return true }; return false }
     }
@@ -305,6 +310,7 @@ struct BackupRunReport: Equatable, Sendable {
     var summaryLine: String {
         var parts = ["\(verifiedCount) of \(results.count) verified"]
         if copiedCount > 0 { parts.append("\(copiedCount) copied") }
+        if fromManifestCount > 0 { parts.append("\(fromManifestCount) verified in an earlier backup (not read again)") }
         if !conflicts.isEmpty { parts.append("\(conflicts.count) skipped (a different file has the same name)") }
         if !failed.isEmpty { parts.append("\(failed.count) failed") }
         if manifestError != nil { parts.append("manifest not written") }
@@ -397,7 +403,7 @@ final class VerifiedBackupEngine {
     /// started and stopped here). Throws only for problems that stop the whole run before it starts;
     /// per-file problems are in the report. Re-running with the same items resumes: verified files are
     /// skipped and partial files of an interrupted copy are redone.
-    func run(items: [BackupItem], to root: URL,
+    func run(items: [BackupItem], to root: URL, cardIdentity: String? = nil,
              isCancelled: () -> Bool = { Task.isCancelled },
              progress: (BackupProgress) -> Void = { _ in }) throws -> BackupRunReport {
         let accessing = root.startAccessingSecurityScopedResource()
@@ -419,6 +425,10 @@ final class VerifiedBackupEngine {
         }
         let manifestURL = root.appendingPathComponent(BackupManifest.fileName)
         var manifest = BackupManifest.load(root: root, fileSystem: fileSystem) ?? BackupManifest(createdAt: now())
+        // An earlier run's checksums are trusted only for the same card (finding 8); otherwise every
+        // file already there is read and compared.
+        let trustManifest = options.trustManifestOnResume && manifest.cardIdentity == cardIdentity
+        if manifest.cardIdentity == nil && manifest.entries.isEmpty { manifest.cardIdentity = cardIdentity }
 
         let bytesTotal = cleaned.reduce(Int64(0)) { $0 + max($1.0.expectedSize ?? 0, 0) }
         if options.checkFreeSpace {
@@ -457,7 +467,8 @@ final class VerifiedBackupEngine {
             progress(BackupProgress(fileIndex: index, fileCount: cleaned.count, currentPath: path,
                                     bytesDone: bytesDone, bytesTotal: bytesTotal))
             let base = bytesDone
-            let result = backUp(item, path: path, root: root, manifest: &manifest, isCancelled: isCancelled) { done in
+            let result = backUp(item, path: path, root: root, manifest: &manifest, trustManifest: trustManifest,
+                                isCancelled: isCancelled) { done in
                 progress(BackupProgress(fileIndex: index, fileCount: cleaned.count, currentPath: path,
                                         bytesDone: base + done, bytesTotal: bytesTotal))
             }
@@ -477,17 +488,17 @@ final class VerifiedBackupEngine {
     }
 
     /// `run` on a background thread.
-    func runDetached(items: [BackupItem], to root: URL,
+    func runDetached(items: [BackupItem], to root: URL, cardIdentity: String? = nil,
                      progress: @escaping @Sendable (BackupProgress) -> Void = { _ in }) async throws -> BackupRunReport {
         let box = UncheckedBox(self)
         return try await Task.detached(priority: .userInitiated) {
-            try box.value.run(items: items, to: root, isCancelled: { Task.isCancelled }, progress: progress)
+            try box.value.run(items: items, to: root, cardIdentity: cardIdentity, isCancelled: { Task.isCancelled }, progress: progress)
         }.value
     }
 
     // MARK: One file
 
-    private func backUp(_ item: BackupItem, path: String, root: URL, manifest: inout BackupManifest,
+    private func backUp(_ item: BackupItem, path: String, root: URL, manifest: inout BackupManifest, trustManifest: Bool,
                         isCancelled: () -> Bool, progress: (Int64) -> Void) -> BackupFileResult {
         var targetPath = path
         var target = BackupPaths.url(root: root, relativePath: path)
@@ -495,9 +506,13 @@ final class VerifiedBackupEngine {
 
         if let existingSize = fileSystem.size(of: target) {
             // A file is already there: is it this file?
-            if options.trustManifestOnResume, let entry = manifest.entry(forPath: path),
-               entry.size == existingSize, item.expectedSize == nil || item.expectedSize == existingSize,
-               entry.sourceFilename.uppercased() == item.sourceURL.lastPathComponent.uppercased() {
+            // Path, size and name are not enough (two cards can share them; Sony uncompressed RAWs
+            // all have one size): the recorded identity must be this file's, field by field.
+            if trustManifest, let entry = manifest.entry(forPath: path),
+               entry.size == existingSize, let expected = item.expectedSize, expected == existingSize,
+               entry.sourceFilename.uppercased() == item.sourceURL.lastPathComponent.uppercased(),
+               let recorded = entry.identity, let current = item.identity,
+               BackupIdentity.sameFile(recorded, current) {
                 return BackupFileResult(item: item, destinationRelativePath: path, outcome: .alreadyVerifiedInManifest,
                                         size: entry.size, sha256: entry.sha256)
             }
@@ -664,5 +679,30 @@ enum FileNameCleaner {
             value = ext.isEmpty ? base : base + "." + ext
         }
         return value
+    }
+}
+
+/// When a manifest entry may stand for a card file without re-reading it (finding 8).
+enum BackupIdentity {
+    /// Same name, size, path, capture second and modification time (FAT's 2-second steps). A field
+    /// known on one side only, or missing on both, cannot confirm anything: then the file is hashed.
+    static func sameFile(_ lhs: ContentIdentity, _ rhs: ContentIdentity) -> Bool {
+        guard lhs.filename == rhs.filename, lhs.size == rhs.size, lhs.path == rhs.path else { return false }
+        guard let leftModified = lhs.modifiedSecond, let rightModified = rhs.modifiedSecond,
+              abs(leftModified - rightModified) <= 2 else { return false }
+        switch (lhs.captureSecond, rhs.captureSecond) {
+        case let (left?, right?): return abs(left - right) <= 1
+        case (nil, nil): return true
+        default: return false
+        }
+    }
+
+    /// The folder on the drive for one card: its name plus a short key of its identity, so two cards
+    /// with the same name never share a folder.
+    static func folderName(cardName: String, cardKey: String?) -> String {
+        let name = FileNameCleaner.clean(cardName, fallback: "Card")
+        guard let cardKey, !cardKey.isEmpty else { return name }
+        let short = String(cardKey.filter { $0.isLetter || $0.isNumber }.prefix(8)).uppercased()
+        return short.isEmpty ? name : FileNameCleaner.clean("\(name) (\(short))", fallback: name)
     }
 }

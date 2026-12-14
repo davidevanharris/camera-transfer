@@ -98,11 +98,13 @@ final class RawPairingTests: XCTestCase {
         XCTAssertTrue(RawPairing.timesMatch(time(offset: -3), time()))
         XCTAssertFalse(RawPairing.timesMatch(time(), time(offset: 4)))
         XCTAssertTrue(RawPairing.timesMatch(time(), time(offset: 10), tolerance: 10))
-        // Unknown on either side: stem alone decides.
-        XCTAssertTrue(RawPairing.timesMatch(nil, time()))
-        XCTAssertTrue(RawPairing.timesMatch(time(), nil))
-        // Approximate: same calendar day.
+        // Unknown on either side: never a match (safety review finding 6).
+        XCTAssertFalse(RawPairing.timesMatch(nil, time()))
+        XCTAssertFalse(RawPairing.timesMatch(time(), nil))
+        // Approximate: within two minutes, also across a whole-hour time-zone offset; never by day only.
         XCTAssertTrue(RawPairing.timesMatch(time(offset: 3600, approximate: true), time()))
+        XCTAssertTrue(RawPairing.timesMatch(time(offset: 90, approximate: true), time()))
+        XCTAssertFalse(RawPairing.timesMatch(time(offset: 5000, approximate: true), time()))
         XCTAssertFalse(RawPairing.timesMatch(time(day: 6, approximate: true), time()))
     }
 
@@ -139,21 +141,24 @@ final class RawPairingTests: XCTestCase {
         XCTAssertEqual(plan.entries.first?.action, .importNew)
     }
 
-    func testApproximateTimeNeedsSameDay() {
+    func testApproximateTimeNeedsTheSameTimeNotJustTheSameDay() {
         let field = link("P1010001.JPG", time())
+        let close = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 3600 + 40, approximate: true))],
+                                           links: [field], status: available([field]), options: pairMode())
+        XCTAssertEqual(close.entries.first?.action, .swap(field))
         let sameDay = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(offset: 5000, approximate: true))],
                                              links: [field], status: available([field]), options: pairMode())
-        XCTAssertEqual(sameDay.entries.first?.action, .swap(field))
+        XCTAssertEqual(sameDay.entries.first?.action, .importNew, "same day is not the same shot")
         let otherDay = RawPairingPlanner.plan(raws: [raw("P1010001.ORF", time(day: 9, approximate: true))],
                                               links: [field], status: available([field]), options: pairMode())
         XCTAssertEqual(otherDay.entries.first?.action, .importNew)
     }
 
-    func testUnknownTimeFallsBackToStem() {
-        let field = link("R0000042.JPG", nil)
-        let plan = RawPairingPlanner.plan(raws: [raw("R0000042.DNG", time())],
+    func testUnknownTimeIsLeftAloneNeverSwapped() {
+        let field = link("P1010042.JPG", nil)
+        let plan = RawPairingPlanner.plan(raws: [raw("P1010042.ORF", time())],
                                           links: [field], status: available([field]), options: pairMode())
-        XCTAssertEqual(plan.entries.first?.action, .swap(field))
+        XCTAssertEqual(plan.entries.first?.action.kind, .ambiguous, "a missing time never matches, and is never imported twice")
     }
 
     // MARK: Plan entry kinds
@@ -164,7 +169,7 @@ final class RawPairingTests: XCTestCase {
         let pairedLink = link("C.JPG", time(), state: .paired)
         let dup1 = link("D.JPG", time())
         let dup2 = link("D.JPG", time(offset: 1))
-        let deletedLink = link("E.JPG", time())  // created with read-write, now not found
+        let deletedLink = link("E.JPG", time())  // Photos reported its deletion
         var addOnlyLink = link("F.JPG", time())  // created add-only, not found
         addOnlyLink.createdWithReadWrite = false
         let links = [swapLink, editedLink, pairedLink, dup1, dup2, deletedLink, addOnlyLink]
@@ -174,7 +179,7 @@ final class RawPairingTests: XCTestCase {
             pairedLink.localIdentifier: .available,
             dup1.localIdentifier: .available,
             dup2.localIdentifier: .available,
-            deletedLink.localIdentifier: .notFound
+            deletedLink.localIdentifier: .deleted
             // addOnlyLink: absent from the map -> not found
         ]
         let raws = ["A", "B", "C", "D", "E", "F", "G"].map { raw("\($0).ORF", time()) }
@@ -203,7 +208,7 @@ final class RawPairingTests: XCTestCase {
         let deleted = link("P8.JPG", time())
         for importUnmatched in [true, false] {
             let plan = RawPairingPlanner.plan(raws: [raw("P8.ORF", time(), sibling: "P8.JPG")], links: [deleted],
-                                              status: [deleted.localIdentifier: .notFound],
+                                              status: [deleted.localIdentifier: .deleted],
                                               options: pairMode(importUnmatched: importUnmatched))
             XCTAssertEqual(plan.entries[0].action, .skipDeletedByUser(deleted))
             XCTAssertEqual(plan.actionableCount, 0, "nothing is imported or stored")
@@ -217,6 +222,16 @@ final class RawPairingTests: XCTestCase {
                                               options: RawPairingOptions(mode: mode, importUnmatched: true))
             XCTAssertEqual(plan.entries[0].action, .skipDeletedByUser(deleted))
         }
+    }
+
+    func testFinding7InvisibleIsNotDeletedEvenWhenCreatedWithReadWrite() {
+        // Limited selection edited, or Full access turned into Limited: the photo is merely invisible.
+        let field = link("P11.JPG", time())
+        XCTAssertTrue(field.createdWithReadWrite)
+        let plan = RawPairingPlanner.plan(raws: [raw("P11.ORF", time(), sibling: "P11.JPG")], links: [field],
+                                          status: [field.localIdentifier: .notFound], options: pairMode())
+        XCTAssertEqual(plan.entries[0].action.kind, .storeInApp, "the RAW is kept, never dropped for good")
+        XCTAssertEqual(plan.count(of: .deletedByUser), 0)
     }
 
     func testNotFoundAddOnlyPhotoIsStoredNotSkipped() {
@@ -356,6 +371,8 @@ extension RawPairingTests {
                                      captureTime: nil, camera: .olympus, size: nil)
         let plan = RawPairingPlanner.plan(raws: [candidate], links: [gone, readded], status: [:],
                                           options: RawPairingOptions(mode: .pairInPhotos))
-        XCTAssertEqual(plan.entries.first?.action, .alreadyPaired(readded))
+        // Without capture times it can't be confirmed as the re-added photo: left alone, not imported again.
+        XCTAssertEqual(plan.entries.first?.action.kind, .ambiguous)
+        XCTAssertEqual(plan.actionableCount, 0)
     }
 }

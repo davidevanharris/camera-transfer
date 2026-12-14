@@ -148,16 +148,18 @@ final class FolderImportDestination: ImportDestination {
         for (file, item) in zip(stagedFiles, unit.items) {
             var target = directory.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
             if fileManager.fileExists(atPath: target.path) {
-                let existing = (try? fileManager.attributesOfItem(atPath: target.path))?[.size] as? NSNumber
-                if existing?.int64Value == item.size {
-                    // Same name and size already there (an earlier interrupted run): keep it.
+                // The very same bytes already there (an earlier interrupted run): keep that copy. Name
+                // and size alone prove nothing (Sony uncompressed RAWs all have one size), so the
+                // contents are compared (finding 5); anything else gets a new name.
+                if FolderImportDestination.sameContents(target, file) {
                     try? fileManager.removeItem(at: file)
                     result.append(target)
                     continue
                 }
                 let base = (item.filename as NSString).deletingPathExtension
                 let ext = (item.filename as NSString).pathExtension
-                target = directory.appendingPathComponent("\(base)-\(UUID().uuidString.prefix(4)).\(ext)")
+                target = ImportStagingJanitor.uniqueURL(for: ext.isEmpty ? base : "\(base)-\(UUID().uuidString.prefix(4)).\(ext)",
+                                                        in: directory)
             }
             try fileManager.moveItem(at: file, to: target)
             let size = (try fileManager.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.int64Value ?? -1
@@ -167,6 +169,17 @@ final class FolderImportDestination: ImportDestination {
             result.append(target)
         }
         return ImportReceipt(assetIdentifier: nil, files: result)
+    }
+
+    /// Whether two local files hold the same bytes (size first, then SHA-256).
+    static func sameContents(_ lhs: URL, _ rhs: URL) -> Bool {
+        let fileManager = FileManager.default
+        guard let left = (try? fileManager.attributesOfItem(atPath: lhs.path))?[.size] as? NSNumber,
+              let right = (try? fileManager.attributesOfItem(atPath: rhs.path))?[.size] as? NSNumber,
+              left.int64Value == right.int64Value,
+              let leftHash = try? ImportChecksum.sha256(of: lhs),
+              let rightHash = try? ImportChecksum.sha256(of: rhs) else { return false }
+        return leftHash == rightHash
     }
 }
 
@@ -201,8 +214,12 @@ struct ImportRunSummary: Equatable, Sendable {
     /// Where the time went.
     var timings = ImportTimings()
     var mode: ImportPipelineMode = .oneAtATime
-    /// Every file of the run was read off the card (it can be removed; adding to Photos may go on).
+    /// Every unit of the run is off the card: copied into staging or in Photos, or was already
+    /// imported (it can be removed; adding to Photos may go on). False when any unit failed to copy
+    /// or was skipped (finding 1).
     var cardFinished = false
+    /// Units of the run that were not copied off the card (failed, skipped for space or left to do).
+    var cardNotCopied = 0
     /// Units left on the card because this run only added files already copied (no card connected).
     var leftOnCard = 0
 
@@ -253,6 +270,10 @@ struct ImportProgressSnapshot: Equatable, Sendable {
     var cardUnitsDone = 0
     var cardBytesDone: Int64 = 0
     var cardFinished = false
+    /// Card reading ended (whether or not every file was copied).
+    var cardStageEnded = false
+    /// Units card reading ended without copying (failed, skipped for space, left to do).
+    var cardNotCopied = 0
     /// Units added to Photos (the destination) in this run, and their bytes.
     var deliveredUnits = 0
     var deliveredBytes: Int64 = 0
@@ -523,7 +544,9 @@ final class ImportEngine {
         unit.items.lazy.compactMap { CameraModel.fromEXIF(make: nil, model: $0.cameraModelName) }.first
     }
 
-    /// Starts a new session (journal header) for `units`. Staged files of older sessions are removed.
+    /// Starts a new session (journal header) for `units`. Other sessions' records and staged files
+    /// are never touched (finding 3): an unfinished import keeps its copies until it is finished or
+    /// discarded with a confirmation.
     func begin(units: [ImportUnit], options: ImportOptions) throws -> ImportSessionState {
         let header = ImportSessionState.Header(sessionID: UUID().uuidString,
                                                sourceID: source.id,
@@ -531,27 +554,28 @@ final class ImportEngine {
                                                options: options,
                                                units: units.map { $0.items.map(\.id) },
                                                unitNames: units.map(\.name),
-                                               startedAt: Date())
+                                               startedAt: Date(),
+                                               sourceVolume: source.volumeIdentity)
         try journal.begin(header)
-        removeStaging(except: header.sessionID)
         log.append("Import started from \(source.displayName): \(units.count) items to \(options.destination.label)")
         return ImportSessionState(header: header)
     }
 
     /// The staging folder of a session.
     func stagingDirectory(for sessionID: String) -> URL {
-        stagingRoot.appendingPathComponent(sessionID, isDirectory: true)
+        stagingRoot.appendingPathComponent(ImportJournal.folderName(sessionID), isDirectory: true)
     }
 
-    /// Removes staged files of every session but `sessionID` (nil: all of them).
-    func removeStaging(except sessionID: String?) {
+    /// Removes the staged files of sessions no journal refers to, except `sessionID`. Only for
+    /// flows whose card keeps every file (culling never deletes what it imports); the Import tab
+    /// recovers unreferenced copies instead (`ImportStagingJanitor`).
+    func removeUnreferencedStaging(except sessionID: String?) {
         let fileManager = FileManager.default
+        let referenced = journal.sessionIDs().map(ImportJournal.folderName)
         let entries = (try? fileManager.contentsOfDirectory(at: stagingRoot, includingPropertiesForKeys: nil)) ?? []
-        for entry in entries where entry.lastPathComponent != sessionID {
+        for entry in entries where entry.lastPathComponent != sessionID.map(ImportJournal.folderName)
+            && !referenced.contains(entry.lastPathComponent) {
             try? fileManager.removeItem(at: entry)
-        }
-        if stagingRoot != ImportPaths.legacyStaging {
-            try? fileManager.removeItem(at: ImportPaths.legacyStaging)
         }
     }
 
@@ -569,6 +593,7 @@ final class ImportEngine {
              mode: ImportPipelineMode = .oneAtATime,
              reserve: Int64 = 0,
              stagedOnly: Bool = false,
+             retryUncertain: Bool = false,
              isCancelled: @escaping () -> Bool,
              stopRequest: @escaping () -> ImportStopRequest? = { nil },
              onProgress: @escaping (ImportProgressSnapshot, ImportSessionState) -> Void,
@@ -591,7 +616,7 @@ final class ImportEngine {
         // Each unit's staging folder is named after its place in the session (stable across runs, so a
         // resumed run never clears another unit's staged files).
         let folderIndex = Dictionary(initial.unitIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        let context = RunContext(box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
+        let context = RunContext(sessionID: initial.header.sessionID, retryUncertain: retryUncertain, box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
                                  folderIndex: folderIndex,
                                  isCancelled: isCancelled, onProgress: onProgress, beforeUnit: beforeUnit, afterUnit: afterUnit)
         try? FileManager.default.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
@@ -610,7 +635,12 @@ final class ImportEngine {
                 afterUnit(unit)
                 if box.sync({ $0.stopAll }) { break }
             }
-            box.sync { $0.snapshot.cardFinished = !$0.stopCard && !$0.stopAll }
+            box.sync { box in
+                let notCopied = ImportCardStage.notCopied(todo.map(\.id), state: box.state)
+                box.snapshot.cardNotCopied = notCopied
+                box.snapshot.cardStageEnded = true
+                box.snapshot.cardFinished = notCopied == 0 && !box.stopCard && !box.stopAll
+            }
         case .pipelined:
             let queue = StagedUnitQueue()
             await withTaskGroup(of: Void.self) { group in
@@ -633,14 +663,22 @@ final class ImportEngine {
                             queue.push(staged)
                         }
                     }
-                    let finished = box.sync { box -> Bool in
-                        box.snapshot.cardFinished = !box.stopCard && !box.stopAll
-                        return box.snapshot.cardFinished
+                    // "Off the card" only when every unit is copied, in Photos or already imported
+                    // (finding 1): a read error, a checksum mismatch or a skip for space means the
+                    // card still holds the only copy of something.
+                    let (finished, notCopied) = box.sync { box -> (Bool, Int) in
+                        let notCopied = ImportCardStage.notCopied(todo.map(\.id), state: box.state)
+                        box.snapshot.cardNotCopied = notCopied
+                        box.snapshot.cardStageEnded = true
+                        box.snapshot.cardFinished = notCopied == 0 && !box.stopCard && !box.stopAll
+                        return (box.snapshot.cardFinished, notCopied)
                     }
                     if finished { ImportTestHooks.checkpoint("cardFinished") }
                     if finished && !stagedOnly {
                         self.log.append("All files of this import are off the card; adding to Photos continues")
                         onCardFinished()
+                    } else if notCopied > 0 && !stagedOnly {
+                        self.log.append("Card reading ended with \(notCopied) items not copied off the card")
                     }
                     self.emitProgress(context, force: true)
                     queue.finish()
@@ -678,6 +716,9 @@ final class ImportEngine {
                                                               request: box.summary.cancelled ? (request ?? .user) : nil,
                                                               stopCause: box.summary.stopCause)
             box.summary.cardFinished = box.snapshot.cardFinished
+            box.summary.cardNotCopied = box.snapshot.cardStageEnded
+                ? box.snapshot.cardNotCopied
+                : ImportCardStage.notCopied(todo.map(\.id), state: box.state)
             box.summary.timings.wallSeconds += Date().timeIntervalSince(started)
             box.snapshot.currentName = ""
         }
@@ -691,6 +732,8 @@ final class ImportEngine {
     // MARK: Run internals
 
     private struct RunContext {
+        let sessionID: String
+        let retryUncertain: Bool
         let box: ImportRunBox
         let options: ImportOptions
         let staging: URL
@@ -722,9 +765,16 @@ final class ImportEngine {
         let event = ImportSessionState.Event(unitID: unitID, status: status)
         context.box.sync { $0.state.apply(event) }
         do {
-            try journal.record(event)
+            try journal.record(event, sessionID: context.sessionID)
         } catch {
-            log.append("Could not write the import journal: \(error.localizedDescription)")
+            // Without its record a resume could add the item again: stop here (finding 12).
+            let detail = ImportErrorDetail(error)
+            context.box.sync { box in
+                box.stopAll = true
+                box.stopCard = true
+                if box.summary.stopCause == nil { box.summary.stopCause = .unknown(detail) }
+            }
+            log.append("Could not write the import journal: \(error.localizedDescription); stopping so nothing is added twice")
         }
     }
 
@@ -790,6 +840,18 @@ final class ImportEngine {
         }
 
         let status = box.sync { $0.state.status(of: unit.id) }
+        // An earlier run could not tell whether this went in (the app ended inside the Photos change,
+        // and this app cannot read Photos): Try Again never adds it a second time on its own.
+        if case .failed = status, !context.retryUncertain,
+           box.sync({ $0.state.mayAlreadyBeInDestination.contains(unit.id) }) {
+            let reason = ImportDuplicateGuard.notRetriedReason
+            box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                              cause: .photosBusy, phase: .delivering)) }
+            log.append("\(unit.name): not added again, it may already be in Photos")
+            finishCard(unit, bytesBefore: bytesBefore, context: context)
+            finishProgress(unit, delivered: false, context: context)
+            return nil
+        }
         // Added in a Photos change that may have been committed before the app ended: never add twice.
         if case .delivering(let asset?) = status {
             switch destination.assetExists(asset) {
@@ -875,7 +937,11 @@ final class ImportEngine {
                 }
                 copiedBefore += item.size
                 files.append(target)
-                records.append(StagedFileRecord(item: item, stagedPath: "\(folder)/\(name)", sha256: checksum))
+                // RAW files of some cameras all have one size, so the ledger keeps their checksum
+                // ("Safe to format?" then compares contents, not only name and size; finding 11).
+                var copyHash = checksum
+                if copyHash == nil && item.kind == .raw { copyHash = try? ImportChecksum.sha256(of: target) }
+                records.append(StagedFileRecord(item: item, stagedPath: "\(folder)/\(name)", sha256: checksum, copySHA256: copyHash))
             }
             if shouldStopCard(context) && context.isCancelled() { throw CancellationError() }
             let record = StagedUnitRecord(files: records)
@@ -974,10 +1040,12 @@ final class ImportEngine {
     private func complete(_ unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?, context: RunContext) {
         let box = context.box
         let now = Date()
+        let hashes = Dictionary((staged?.record.files ?? []).map { ($0.id, $0.copySHA256) }, uniquingKeysWith: { first, _ in first })
         do {
             try ledger.append(unit.items.map {
                 ImportLedger.Entry(identity: $0.identity, importedAt: now,
-                                   destination: context.options.destination, assetIdentifier: receipt.assetIdentifier)
+                                   destination: context.options.destination, assetIdentifier: receipt.assetIdentifier,
+                                   sha256: hashes[$0.id] ?? nil)
             })
         } catch {
             // The item is imported; only the "already imported" record failed. The journal still
@@ -1085,11 +1153,13 @@ final class ImportEngine {
         let fileManager = FileManager.default
         let folder = FolderImportDestination.folder(root: root, camera: ImportEngine.camera(for: staged.unit), date: staged.unit.sortDate)
         for (file, item) in zip(staged.files, staged.unit.items) {
-            let target = folder.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
-            if !fileManager.fileExists(atPath: target.path) {
-                try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-                try fileManager.copyItem(at: file, to: target)
-            }
+            let name = LibraryStore.sanitize(item.filename, fallback: "file")
+            let target = folder.appendingPathComponent(name)
+            // Already kept (same bytes): nothing to do. A different file of the same name is never
+            // taken as the copy; this one is kept under a new name (finding 14).
+            if fileManager.fileExists(atPath: target.path) && FolderImportDestination.sameContents(target, file) { continue }
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            try fileManager.copyItem(at: file, to: ImportStagingJanitor.uniqueURL(for: name, in: folder))
         }
     }
 
@@ -1117,21 +1187,106 @@ final class ImportEngine {
             record(unit.id, .staged(staged.record), context: context)
             return
         }
+        // The change threw, so nothing of it was committed: not "may already be in Photos".
+        record(unit.id, .staged(staged.record), context: context)
         record(unit.id, .failed(reason), context: context)
         box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
                                                           cause: cause, detail: detail, phase: phase)) }
         finishProgress(unit, delivered: false, context: context)
     }
 
-    /// Deletes verified files from the source. Never touches anything not verified in `state`.
-    func deleteVerified(state: ImportSessionState, items: [ImportItem]) async -> ImportDeleteReport {
-        let eligible = ImportDeletePolicy.eligible(items, verifiedIDs: state.verifiedFileIDs,
-                                                   destination: state.header.options.destination)
-        guard !eligible.isEmpty else { return ImportDeleteReport() }
-        guard source.supportsDelete else {
-            return ImportDeleteReport(deleted: [], failed: eligible.map { ($0.filename, ImportSourceError.deleteNotSupported.localizedDescription) })
+    /// Moves the kept copies of units Photos did not take (failed, still staged) into the app's own
+    /// folder, so they are safe without Photos (finding 2). Each moved unit is recorded as done with
+    /// no Photos asset, so it is never offered for deletion from the card when the session went to
+    /// Photos. Returns the updated state, how many units moved, and the names that could not be moved.
+    func keepStagedInFolder(state initial: ImportSessionState, unitIDs: [String], root: URL) async
+        -> (ImportSessionState, Int, [String]) {
+        var state = initial
+        let staging = stagingDirectory(for: state.header.sessionID)
+        let folder = FolderImportDestination(kind: .appFolder, root: root)
+        var kept = 0
+        var failures: [String] = []
+        for unitID in unitIDs {
+            guard let record = state.stagedRecords[unitID] else { continue }
+            let unit = record.unit
+            guard let staged = existingStaged(record, unit: unit, staging: staging) else {
+                failures.append(unit.name)
+                continue
+            }
+            do {
+                let receipt = try await folder.deliver(unit, stagedFiles: staged.files, camera: ImportEngine.camera(for: unit))
+                try? ledger.append(unit.items.map {
+                    ImportLedger.Entry(identity: $0.identity, importedAt: Date(), destination: .appFolder, assetIdentifier: nil)
+                })
+                let event = ImportSessionState.Event(unitID: unitID, status: .done(assetIdentifier: nil))
+                state.apply(event)
+                try? journal.record(event, sessionID: state.header.sessionID)
+                try? FileManager.default.removeItem(at: staged.directory)
+                kept += 1
+                log.append("Kept \(unit.name) in the app's folder (\(receipt.files.count) files); not in Photos")
+            } catch {
+                failures.append(unit.name)
+                log.append("Could not move \(unit.name) to the app's folder: \(ImportErrorDetail(error).line)")
+            }
         }
-        let report = await source.delete(eligible)
+        if state.stagedRecords.isEmpty { try? FileManager.default.removeItem(at: staging) }
+        return (state, kept, failures)
+    }
+
+    /// Deletes verified files from the source. Never touches anything not verified in `state`, and
+    /// re-establishes right before deleting that each file is the very one that was imported (finding
+    /// 4): the same card (volume identity), the same size and dates as when it was copied, and, when
+    /// a checksum was taken, the same bytes (the file is read again and hashed). Anything that cannot
+    /// be confirmed is left on the card and reported.
+    func deleteVerified(state: ImportSessionState, items: [ImportItem],
+                        progress: @escaping (Int, Int) -> Void = { _, _ in }) async -> ImportDeleteReport {
+        let candidates = ImportDeletePolicy.eligible(items, verifiedIDs: state.verifiedFileIDs,
+                                                     destination: state.header.options.destination)
+        guard !candidates.isEmpty else { return ImportDeleteReport() }
+        guard source.supportsDelete else {
+            return ImportDeleteReport(deleted: [], failed: candidates.map { ($0.filename, ImportSourceError.deleteNotSupported.localizedDescription) })
+        }
+        var report = ImportDeleteReport()
+        if case .different = ImportDeleteIdentity.sameCard(recorded: state.header.sourceVolume, current: source.volumeIdentity) {
+            report.failed = candidates.map { ($0.filename, ImportDeleteIdentity.differentCardReason) }
+            log.append("Delete from card refused: the card is not the one imported from")
+            return report
+        }
+        var confirmed: [ImportItem] = []
+        let scratchFolder = stagingRoot.appendingPathComponent(".delete-check-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: scratchFolder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratchFolder) }
+        for (index, item) in candidates.enumerated() {
+            progress(index, candidates.count)
+            guard let record = state.doneFileRecords[item.id],
+                  ImportDeleteIdentity.metadataMatches(record: record, current: item) else {
+                report.failed.append((item.filename, ImportDeleteIdentity.notSameFileReason))
+                continue
+            }
+            if let expected = record.sha256 {
+                let scratch = scratchFolder.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
+                do {
+                    try await source.copyOriginal(item, to: scratch) { _ in }
+                    let actual = try ImportChecksum.sha256(of: scratch)
+                    try? FileManager.default.removeItem(at: scratch)
+                    guard actual == expected else {
+                        report.failed.append((item.filename, ImportDeleteIdentity.notSameFileReason))
+                        continue
+                    }
+                } catch {
+                    try? FileManager.default.removeItem(at: scratch)
+                    report.failed.append((item.filename, ImportDeleteIdentity.notSameFileReason))
+                    continue
+                }
+            }
+            confirmed.append(item)
+        }
+        progress(candidates.count, candidates.count)
+        if !confirmed.isEmpty {
+            let deleted = await source.delete(confirmed)
+            report.deleted.append(contentsOf: deleted.deleted)
+            report.failed.append(contentsOf: deleted.failed)
+        }
         log.append("Deleted \(report.deleted.count) files from \(source.displayName); \(report.failed.count) could not be deleted")
         for (name, reason) in report.failed.prefix(50) {
             log.append("  not deleted: \(name): \(reason)")

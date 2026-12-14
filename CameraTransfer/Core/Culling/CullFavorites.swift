@@ -95,8 +95,8 @@ final class CullFavoriteStore: @unchecked Sendable {
     }
 
     /// Whether a file on a card is a favourite (by the same identity the culling sources use).
-    func isFavorite(filename: String, captureDate: Date?, size: Int64) -> Bool {
-        value(for: .file(filename: filename, captureDate: captureDate, size: size)) == true
+    func isFavorite(filename: String, captureDate: Date?, size: Int64, modified: Date? = nil) -> Bool {
+        value(for: .file(filename: filename, captureDate: captureDate, size: size, modified: modified)) == true
     }
 
     /// Sets (`true` / `false`) or removes (nil) the entry for every id.

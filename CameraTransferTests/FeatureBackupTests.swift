@@ -70,7 +70,11 @@ final class FeatureBackupTests: XCTestCase {
         var data = Data(count: bytes)
         for i in 0..<bytes { data[i] = UInt8(truncatingIfNeeded: i &* 31 &+ Int(seed)) }
         try data.write(to: url)
-        return BackupItem(sourceURL: url, relativePath: relativePath, expectedSize: Int64(bytes))
+        // As the app lists card files: name, size, path and modification time.
+        let modified = (try FileManager.default.attributesOfItem(atPath: url.path))[.modificationDate] as? Date
+        let identity = ContentIdentity(filename: url.lastPathComponent, size: Int64(bytes), captureDate: nil,
+                                       path: relativePath, modified: modified)
+        return BackupItem(sourceURL: url, relativePath: relativePath, expectedSize: Int64(bytes), identity: identity)
     }
 
     func testCopiesPreservesStructureVerifiesAndWritesManifest() throws {

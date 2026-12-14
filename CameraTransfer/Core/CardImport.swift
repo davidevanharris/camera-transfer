@@ -67,8 +67,9 @@ enum CardImport {
         "\(relativePath.uppercased())|\(size)|\(Int(modified.timeIntervalSince1970.rounded(.down)))"
     }
 
-    /// Path of `url` below `root`, starting at the DCIM folder when there is one, so that picking the
-    /// card root or its DCIM folder gives the same keys.
+    /// Path of `url` below `root`, so that picking the card root or its DCIM folder gives the same
+    /// keys ("DCIM/100OMSYS/P1.JPG"). Everything below the picked root is kept: a folder holding
+    /// several card copies ("A/DCIM/...", "B/DCIM/...") gives every file its own path (finding 9).
     static func relativePath(of url: URL, root: URL) -> String {
         let rootComponents = root.standardizedFileURL.resolvingSymlinksInPath().pathComponents
         var components = url.standardizedFileURL.resolvingSymlinksInPath().pathComponents
@@ -78,12 +79,21 @@ enum CardImport {
             components = [url.lastPathComponent]
         }
         // Picking the DCIM folder itself: its name is the root's last component.
-        if let dcim = components.firstIndex(where: { $0.uppercased() == "DCIM" }) {
-            components.removeFirst(dcim)
-        } else if root.lastPathComponent.uppercased() == "DCIM" {
+        if root.lastPathComponent.uppercased() == "DCIM" {
             components.insert("DCIM", at: 0)
         }
         return components.joined(separator: "/")
+    }
+
+    /// The URL of a `relativePath` below `root` (the inverse of `relativePath(of:root:)`).
+    static func url(forRelativePath relativePath: String, root: URL) -> URL {
+        var parts = relativePath.split(separator: "/").map(String.init)
+        if root.lastPathComponent.uppercased() == "DCIM", let first = parts.first, first.uppercased() == "DCIM" {
+            parts.removeFirst()
+        }
+        var url = root
+        for component in parts { url.appendPathComponent(component) }
+        return url
     }
 }
 

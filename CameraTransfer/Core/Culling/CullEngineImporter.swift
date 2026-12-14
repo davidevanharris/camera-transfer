@@ -103,7 +103,12 @@ final class CullEngineImporter: CullUnitImporting {
     }
 
     func begin(units: [ImportUnit]) throws {
-        state = try engine.begin(units: units, options: CullEngineImporter.options())
+        // Culling keeps one session at a time, as before: its imports never delete from the card, so
+        // the card still holds anything an earlier culling import left staged.
+        engine.journal.clear()
+        let started = try engine.begin(units: units, options: CullEngineImporter.options())
+        engine.removeUnreferencedStaging(except: started.header.sessionID)
+        state = started
     }
 
     func importUnit(_ unit: ImportUnit, isCancelled: @escaping () -> Bool,
@@ -142,12 +147,20 @@ enum CullImportDuplicates {
         return ImportedChecker(providers: providers)
     }
 
-    /// Units whose primary file is already imported or in Photos, and the rest.
+    /// Units whose every file is already imported or in Photos, and the rest. When only some files
+    /// of a shot are (its JPEG was imported earlier, its RAW never), the others still go in (finding 21).
     static func split(_ units: [ImportUnit], checker: ImportedChecker) -> (new: [ImportUnit], already: [ImportUnit]) {
         var new: [ImportUnit] = []
         var already: [ImportUnit] = []
         for unit in units {
-            if checker.reason(for: unit.primary) != nil { already.append(unit) } else { new.append(unit) }
+            let missing = unit.items.filter { checker.reason(for: $0) == nil }
+            if missing.isEmpty {
+                already.append(unit)
+            } else if missing.count == unit.items.count {
+                new.append(unit)
+            } else {
+                new.append(ImportUnit(items: missing))
+            }
         }
         return (new, already)
     }
