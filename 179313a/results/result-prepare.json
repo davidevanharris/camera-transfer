@@ -1,0 +1,104 @@
+{
+  "baselineAssets" : 6,
+  "cards" : {
+    "A" : {
+      "bytes" : 4634663,
+      "dngDecodes" : false,
+      "files" : 613,
+      "units" : 304,
+      "videos" : 3
+    },
+    "C" : {
+      "bytes" : 531733,
+      "dngDecodes" : false,
+      "files" : 54,
+      "units" : 27,
+      "videos" : 0
+    },
+    "CC" : {
+      "bytes" : 531733,
+      "dngDecodes" : false,
+      "files" : 54,
+      "units" : 27,
+      "videos" : 0
+    },
+    "D" : {
+      "bytes" : 310149,
+      "dngDecodes" : false,
+      "files" : 42,
+      "units" : 20,
+      "videos" : 0
+    },
+    "K1" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
+    "K2" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
+    "K3" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
+    "K4" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
+    "K5" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
+    "L1" : {
+      "bytes" : 122704,
+      "dngDecodes" : false,
+      "files" : 16,
+      "units" : 8,
+      "videos" : 0
+    },
+    "L2" : {
+      "bytes" : 182773,
+      "dngDecodes" : false,
+      "files" : 24,
+      "units" : 12,
+      "videos" : 0
+    },
+    "M" : {
+      "bytes" : 900000,
+      "dngDecodes" : false,
+      "files" : 10,
+      "units" : 10,
+      "videos" : 0
+    },
+    "V" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    }
+  },
+  "errors" : [
+
+  ],
+  "generateSeconds" : 6.1498569250106812,
+  "label" : "prepare",
+  "photosAccess" : "Full Access",
+  "seconds" : 6.1895350217819214,
+  "step" : "prepare"
+}

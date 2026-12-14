@@ -1,0 +1,179 @@
+1797228915.088 start import label prepare
+1797228921.289 end prepare
+1797228928.510 start import label A-full
+1797228928.658 A: start(), 0 staged files
+1797228928.662 A: opening the card
+1797228931.312 A: phase browsing, 608 items, 608 shown, message: -
+1797228931.347 run: new import started true
+1797228943.526 run: 305 imported, 3 failed.
+1797228943.528 A: verifying
+1797228948.705 Photos: 311 assets and their resources read in 5 s
+1797228950.914 A: verified in 7 s
+1797228950.923 end A-full
+1797228964.726 start import label A-again
+1797228964.897 A: start(), 3 staged files
+1797228964.946 A: opening the card
+1797228967.216 A: phase browsing, 608 items, 3 shown, message: An import from A was interrupted: 0 items still to do.
+1797228967.251 run: new import started true
+1797228967.462 run: 0 imported, 3 failed.
+1797228967.463 A: verifying
+1797228973.820 Photos: 311 assets and their resources read in 6 s
+1797228976.152 A: verified in 8 s
+1797228976.168 end A-again
+1797228985.233 start import label K1-kill
+1797228985.418 K1: start(), 6 staged files
+1797228985.501 K1: opening the card
+1797228986.009 K1: phase browsing, 80 items, 80 shown, message: -
+1797228986.049 run: new import started true
+1797228986.146 fault kill at staged #12
+1797228996.089 start import label K1-resume
+1797228996.332 K1: start(), 30 staged files
+1797228996.455 K1: adding files copied before the app ended
+1797228997.425 K1: staged run ended: 12 imported.
+1797228997.426 K1: opening the card
+1797228997.681 K1: phase browsing, 80 items, 56 shown, message: An import from K1 was interrupted: 28 items still to do.
+1797228997.723 run: resume (28 to do, 0 staged) started true
+1797228999.078 run: 28 imported.
+1797228999.080 K1: verifying
+1797229003.521 Photos: 351 assets and their resources read in 4 s
+1797229003.873 K1: verified in 4 s
+1797229003.878 end K1-resume
+1797229014.251 start import label K2-kill
+1797229014.408 K2: start(), 6 staged files
+1797229014.476 K2: opening the card
+1797229015.377 K2: phase browsing, 80 items, 80 shown, message: -
+1797229015.410 run: new import started true
+1797229015.569 fault kill at willCommit #2
+1797229024.811 start import label K2-resume
+1797229024.972 K2: start(), 59 staged files
+1797229025.057 K2: adding files copied before the app ended
+1797229026.344 K2: staged run ended: 26 imported.
+1797229026.344 K2: opening the card
+1797229026.492 K2: phase browsing, 80 items, 26 shown, message: An import from K2 was interrupted: 13 items still to do.
+1797229026.518 run: resume (13 to do, 0 staged) started true
+1797229027.034 run: 13 imported.
+1797229027.035 K2: verifying
+1797229031.857 Photos: 391 assets and their resources read in 4 s
+1797229032.231 K2: verified in 5 s
+1797229032.234 end K2-resume
+1797229042.865 start import label K3-kill
+1797229043.017 K3: start(), 6 staged files
+1797229043.084 K3: opening the card
+1797229043.683 K3: phase browsing, 80 items, 80 shown, message: -
+1797229043.716 run: new import started true
+1797229044.605 fault kill at afterCommit #2
+1797229054.807 start import label K3-resume
+1797229054.973 K3: start(), 84 staged files
+1797229055.041 K3: adding files copied before the app ended
+1797229056.210 K3: staged run ended: 38 imported, 1 already imported.
+1797229056.212 K3: opening the card
+1797229056.485 K3: phase browsing, 80 items, 0 shown, message: -
+1797229061.561 run: new import started false
+1797229061.566 run: no summary
+1797229061.567 K3: verifying
+1797229066.856 Photos: 431 assets and their resources read in 5 s
+1797229067.222 K3: verified in 5 s
+1797229067.227 end K3-resume
+1797229074.556 start import label K4-kill
+1797229074.727 K4: start(), 6 staged files
+1797229074.796 K4: opening the card
+1797229075.177 K4: phase browsing, 80 items, 80 shown, message: -
+1797229075.226 run: new import started true
+1797229075.488 fault kill at cardFinished #1
+1797229084.111 start import label K4-resume
+1797229084.287 K4: start(), 84 staged files
+1797229084.364 K4: adding files copied before the app ended
+1797229086.382 K4: staged run ended: 39 imported.
+1797229086.383 K4: opening the card
+1797229086.557 K4: phase browsing, 80 items, 0 shown, message: -
+1797229091.642 run: new import started false
+1797229091.649 run: no summary
+1797229091.649 K4: verifying
+1797229098.480 Photos: 491 assets and their resources read in 6 s
+1797229098.964 K4: verified in 7 s
+1797229098.978 end K4-resume
+1797229109.507 start import label K5-kill
+1797229109.688 K5: start(), 6 staged files
+1797229109.745 K5: opening the card
+1797229110.245 K5: phase browsing, 80 items, 80 shown, message: -
+1797229110.282 run: new import started true
+1797229112.323 run: 40 imported.
+1797229112.323 K5: verifying
+1797229120.578 start import label K5-resume
+1797229120.758 K5: start(), 6 staged files
+1797229120.835 K5: opening the card
+1797229121.359 K5: phase browsing, 80 items, 0 shown, message: -
+1797229126.436 run: new import started false
+1797229126.450 run: no summary
+1797229126.451 K5: verifying
+1797229652.926 Photos: 531 assets and their resources read in 526 s
+1797229653.359 K5: verified in 526 s
+1797229653.394 end K5-resume
+1797229665.172 start import label V-vanish
+1797229665.463 V: start(), 6 staged files
+1797229665.547 V: opening the card
+1797229666.443 V: phase browsing, 80 items, 80 shown, message: -
+1797229666.488 run: new import started true
+1797229666.573 fault vanish at staged #10
+1797229666.573 card V removed
+1797229667.219 run: 10 imported, 3 failed. Stopped: the card was disconnected.
+1797229667.395 resume: resume (30 to do, 0 staged) started true
+1797229669.102 resume: 30 imported.
+1797229669.131 V: verifying
+1797229677.336 Photos: 571 assets and their resources read in 8 s
+1797229677.796 V: verified in 8 s
+1797229677.804 end V-vanish
+1797229685.828 start import label L1-nospace
+1797229685.996 L1: start(), 6 staged files
+1797229686.068 L1: opening the card
+1797229686.404 L1: phase browsing, 16 items, 16 shown, message: -
+1797229686.442 run: new import started true
+1797229686.551 run: 0 imported, 8 skipped (not enough space).
+1797229686.553 L1: verifying
+1797229694.579 Photos: 571 assets and their resources read in 8 s
+1797229694.651 L1: verified in 8 s
+1797229694.657 end L1-nospace
+1797229703.779 start import label L2-lowspace
+1797229703.954 L2: start(), 6 staged files
+1797229704.039 L2: opening the card
+1797229704.437 L2: phase browsing, 24 items, 24 shown, message: -
+1797229704.480 run: new import started true
+1797229705.747 run: 12 imported.
+1797229705.747 L2: verifying
+1797229712.487 Photos: 583 assets and their resources read in 6 s
+1797229712.646 L2: verified in 6 s
+1797229712.653 end L2-lowspace
+1797229720.975 start import label D-delete
+1797229721.120 D: start(), 6 staged files
+1797229721.195 D: opening the card
+1797229721.811 D: phase browsing, 41 items, 41 shown, message: -
+1797229721.842 run: new import started true
+1797229723.328 run: 20 imported, 1 failed.
+1797229723.438 D: verifying
+1797229730.734 Photos: 603 assets and their resources read in 7 s
+1797229730.962 D: verified in 7 s
+1797229730.967 end D-delete
+1797229741.554 start import label M-twocards
+1797229741.742 M: start(), 7 staged files
+1797229741.807 M: opening the card
+1797229742.110 M: phase browsing, 10 items, 10 shown, message: -
+1797229742.142 run: new import started true
+1797229742.699 run: 10 imported.
+1797229742.700 M: verifying
+1797229750.984 Photos: 613 assets and their resources read in 8 s
+1797229751.143 M: verified in 8 s
+1797229751.152 end M-twocards
+1797229760.828 start import label C-import
+1797229761.044 C: start(), 7 staged files
+1797229761.141 C: opening the card
+1797229761.658 C: phase browsing, 54 items, 54 shown, message: -
+1797229761.701 run: new import started true
+1797229763.277 run: 27 imported.
+1797229763.279 C: verifying
+1797229773.609 Photos: 640 assets and their resources read in 10 s
+1797229773.920 C: verified in 10 s
+1797229773.934 end C-import
+1797229785.430 start cull label cull
+1797229874.623 Photos: 661 assets and their resources read in 8 s
+1797229884.681 Photos: 661 assets and their resources read in 9 s
+1797229884.808 end cull

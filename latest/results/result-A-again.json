@@ -1,0 +1,221 @@
+{
+  "assetsAdded" : 0,
+  "assetsAfter" : 311,
+  "assetsBefore" : 311,
+  "card" : "A",
+  "checks" : [
+    {
+      "detail" : "journal at launch: A: 3 to retry, 3 staged; staged files on disk 3",
+      "name" : "items Photos refused can still be retried after a relaunch",
+      "ok" : true
+    },
+    {
+      "detail" : "phase browsing, 608 items, 3 shown, message: An import from A was interrupted: 0 items still to do.",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    {
+      "detail" : "304\/304 found",
+      "name" : "every unit in Photos",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "SOLO_0001.DNG: reported (SOLO_0001.DNG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); ZERO_0001.JPG: reported (ZERO_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); TRUNC_0001.JPG: imported; JUNK_0001.JPG: reported (JUNK_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))",
+      "name" : "damaged files imported or reported per file",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "604 distinct files recorded, 604 expected; 604 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : true
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "6 staged files, 6 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "complete, 3 staged",
+      "name" : "journal finished",
+      "ok" : true
+    },
+    {
+      "detail" : "",
+      "name" : "timing line in the report",
+      "ok" : true
+    }
+  ],
+  "expect" : "all",
+  "failedChecks" : 0,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-14T06:15:42Z  Imported IMG_0136.JPG + IMG_0136.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0137.JPG + IMG_0137.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0138.JPG + IMG_0138.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0139.JPG + IMG_0139.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0140.JPG + IMG_0140.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0141.JPG + IMG_0141.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0142.JPG + IMG_0142.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0143.JPG + IMG_0143.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0144.JPG + IMG_0144.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0145.JPG + IMG_0145.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0146.JPG + IMG_0146.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0147.JPG + IMG_0147.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0148.JPG + IMG_0148.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0149.JPG + IMG_0149.DNG",
+    "2026-12-14T06:15:42Z  Imported IMG_0150.JPG + IMG_0150.DNG",
+    "2026-12-14T06:15:42Z  Imported SOLO_0002.JPG",
+    "2026-12-14T06:15:43Z  A Photos block of 7 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time",
+    "2026-12-14T06:15:43Z  Imported TRUNC_0001.JPG",
+    "2026-12-14T06:15:43Z  Imported MOV_0001.MOV",
+    "2026-12-14T06:15:43Z  Imported MOV_0002.MOV",
+    "2026-12-14T06:15:43Z  Imported MOV_0003.MOV",
+    "2026-12-14T06:15:43Z  Failed SOLO_0001.DNG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-14T06:15:43Z  Failed ZERO_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-14T06:15:43Z  Failed JUNK_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-14T06:15:43Z  Import finished (pipelined): 305 imported, 3 failed.",
+    "2026-12-14T06:15:43Z  Timing: wall 12 s; card 608 files, 4.6 MB in 1.3 s (3.7 MB\/s); Photos 305 items in 20 blocks, 11 s (0.04 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-14T06:15:43Z  Outcome finishedWithProblems: 305 imported to Photos library, album “Deep Test Imports”, 3 not imported, 0 still to do; cause: Photos didn't accept it; free space 44.75 GB",
+    "2026-12-14T06:15:43Z  Speed: Card read 3.7 MB\/s · Photos 0.04 s per item · duplicate check 0.1 s",
+    "2026-12-14T06:16:05Z  Listed 608 files on A",
+    "2026-12-14T06:16:07Z  Import started from A: 3 items to Photos library",
+    "2026-12-14T06:16:07Z  Import method: pipelined; reserve 20.35 GB; 3 items, 10 KB",
+    "2026-12-14T06:16:07Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-14T06:16:07Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-14T06:16:07Z  Failed SOLO_0001.DNG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-14T06:16:07Z  A Photos block of 2 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time",
+    "2026-12-14T06:16:07Z  Failed ZERO_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-14T06:16:07Z  Failed JUNK_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-14T06:16:07Z  Import finished (pipelined): 0 imported, 3 failed.",
+    "2026-12-14T06:16:07Z  Timing: wall 0.1 s; card 3 files, 10 KB in 0.0 s; Photos 0 items in 0 blocks, 0.1 s; duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-14T06:16:07Z  Outcome finishedWithProblems: 0 imported to Photos library, album “Deep Test Imports”, 3 not imported, 0 still to do; cause: Photos didn't accept it; free space 44.74 GB"
+  ],
+  "journalAtLaunch" : "A: 3 to retry, 3 staged",
+  "label" : "A-again",
+  "listing" : "phase browsing, 608 items, 3 shown, message: An import from A was interrupted: 0 items still to do.",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "",
+  "run" : {
+    "cardFinishedCheck" : {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    "causeSummary" : "Photos didn't accept the item; the file may be damaged or in a format Photos can't open.",
+    "ended" : true,
+    "historyHeadline" : "Imported 0, 3 didn't import",
+    "historyOutcome" : "finishedWithProblems",
+    "notCopiedOffCard" : 0,
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 3,
+    "saidAllOffCard" : true,
+    "seconds" : 0.24465596675872803,
+    "started" : true,
+    "stopSentence" : "",
+    "summary" : {
+      "cancelled" : false,
+      "cardBytes" : 10188,
+      "cardFinished" : true,
+      "cardSeconds" : 0.010023951530456543,
+      "failed" : [
+        "SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)",
+        "ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)",
+        "JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)"
+      ],
+      "failedCount" : 3,
+      "imported" : 0,
+      "leftOnCard" : 0,
+      "line" : "0 imported, 3 failed.",
+      "mode" : "pipelined",
+      "photosBlocks" : 0,
+      "photosItems" : 0,
+      "photosSeconds" : 0.087138891220092773,
+      "skippedAlreadyImported" : 0,
+      "skippedForSpace" : [
+
+      ],
+      "skippedForSpaceCount" : 0,
+      "stopCause" : "",
+      "stopReason" : "",
+      "timingLine" : "",
+      "timingLog" : "Timing: wall 0.1 s; card 3 files, 10 KB in 0.0 s; Photos 0 items in 0 blocks, 0.1 s; duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+      "wallSeconds" : 0.14710891246795654
+    }
+  },
+  "seconds" : 11.432875990867615,
+  "stagingAtLaunch" : 3,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 304,
+    "journal" : "complete, 3 staged",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 604,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+
+    ],
+    "missingCount" : 0,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 311,
+    "problemFiles" : [
+      "SOLO_0001.DNG: reported (SOLO_0001.DNG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))",
+      "ZERO_0001.JPG: reported (ZERO_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))",
+      "TRUNC_0001.JPG: imported",
+      "JUNK_0001.JPG: reported (JUNK_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))"
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/6AF66627-E6F8-4737-88CE-587C846E61B5\/307\/JUNK_0001.JPG",
+      "\/6AF66627-E6F8-4737-88CE-587C846E61B5\/306\/ZERO_0001.JPG",
+      "\/6AF66627-E6F8-4737-88CE-587C846E61B5\/305\/SOLO_0001.DNG",
+      "\/37D34A4B-832D-46A1-9CFF-1B02378BD929\/0\/SOLO_0001.DNG",
+      "\/37D34A4B-832D-46A1-9CFF-1B02378BD929\/1\/ZERO_0001.JPG",
+      "\/37D34A4B-832D-46A1-9CFF-1B02378BD929\/2\/JUNK_0001.JPG"
+    ],
+    "units" : 304
+  },
+  "verifySeconds" : 8.6846200227737427
+}
