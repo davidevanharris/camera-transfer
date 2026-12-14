@@ -48,7 +48,6 @@ struct ImportConfirmSheet: View {
                         ForEach(RawJPEGHandling.allCases) { Text($0.label).tag($0) }
                     }
                     Toggle("Skip RAWs of JPEGs Already in Photos", isOn: $model.options.skipRAWsWithFieldJPEG)
-                    Toggle("Add DJI Videos to Photos", isOn: $model.options.addWiFiVideosToPhotos)
                     if !model.fieldJPEGIDs.isEmpty {
                         Text("\(model.fieldJPEGIDs.count) RAW files belong to JPEGs this app already put in Photos. RAW Catch-Up (in \(AppTab.onDevice.title)) can pair them with those JPEGs instead.")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -355,7 +354,15 @@ struct ImportStatusPanel: View {
                     Button("Done") { model.done() }
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
-                DestinationLine(prefix: "\(summary.imported) went to", text: destinationText)
+                DestinationLine(prefix: "\(summary.imported) went to",
+                                text: ImportDestinationSummary.actual(model.session?.header.options ?? model.options, summary: summary))
+                if let problem = summary.albumProblem {
+                    Banner(kind: .warning, message: problem)
+                    if !summary.notInAlbumAssets.isEmpty {
+                        Button("Add Them to the Album") { model.addMissedToAlbum() }
+                            .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    }
+                }
                 if !summary.failed.isEmpty || !summary.skippedForSpace.isEmpty {
                     DisclosureGroup("Not imported (\(summary.failed.count + summary.skippedForSpace.count))") {
                         ForEach(summary.skippedForSpace + summary.failed) { failure in

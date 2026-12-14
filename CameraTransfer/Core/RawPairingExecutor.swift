@@ -429,6 +429,11 @@ final class RawPairingExecutor {
             }
         }
         guard let identifier = box.localIdentifier else { throw RawPairingError.noPlaceholder }
+        // Read back (the shared check): the new item must exist with the photo and, for a pair, the
+        // RAW. A field JPEG is never scheduled for deletion on the strength of an unconfirmed pair.
+        let expectation = PhotosExpectation(kind: .photo, hasAlternateRAW: jpeg != nil, rawName: rawName)
+        let check = PhotosVerifier.check(["pair": (asset: identifier, expect: expectation)], reader: LivePhotosReader())["pair"]
+        if case .notKept(let reason)? = check { throw PhotosNotKeptError(reason: reason) }
         return identifier
     }
 
