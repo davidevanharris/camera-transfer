@@ -316,11 +316,24 @@ final class FolderImportSource: ImportSource {
             try ChunkedFileCopier.copy(from: source, to: destination, expectedSize: size,
                                        isCancelled: { Task.isCancelled }, progress: progress)
         }
-        try await withTaskCancellationHandler {
-            try await task.value
-        } onCancel: {
-            task.cancel()
+        do {
+            try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+        } catch {
+            // The card (or the picked folder) went away: say so, so the import stops with "disconnected"
+            // and Resume carries on, instead of failing every remaining file as unreadable.
+            if !(error is CancellationError), !isReachable { throw ImportSourceError.notAvailable(displayName) }
+            throw error
         }
+    }
+
+    /// Whether the picked folder is still there (false once the card is removed or unmounted).
+    var isReachable: Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
     var volumeIdentity: String? { CardVolumeIdentity.current(of: root) }
