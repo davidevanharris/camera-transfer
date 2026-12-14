@@ -66,6 +66,12 @@ struct CullWhy: Hashable, Sendable {
     var people: CullPeopleWhy?
     /// What the burst shows and the kind-specific measures (nil: not classified, hand-made test data).
     var kind: CullKindWhy?
+    /// Your taste moved this frame to the top (nil: it did not change the pick).
+    var taste: CullTasteWhy?
+    /// When your taste changed the group's pick: the pick without it (for Details).
+    var unlearnedPick: CullContentID?
+    /// The score before your taste was applied (nil when it was not applied).
+    var unlearnedScore: Double?
 
     /// Words for the subject of this burst ("the flower", "across the frame").
     var words: SubjectWords { SubjectWords(kind: kind?.kind, noun: kind?.noun) }
@@ -152,6 +158,7 @@ enum CullRanker {
                      shots: [CullContentID: CullShotInfo] = [:],
                      intentionalBlur: Set<CullContentID> = [],
                      kindOverride: SubjectKind? = nil,
+                     taste: TasteModel? = nil,
                      config: CullConfig) -> [CullContentID: FrameRank] {
         var result: [CullContentID: FrameRank] = [:]
         let raw = frameIDs.compactMap { id in analyses[id].map { (id, $0) } }
@@ -365,6 +372,14 @@ enum CullRanker {
                                          suggestion: suggestion,
                                          eye: entry.eye,
                                          why: why)
+        }
+        // Your taste: only reorders the frames already suggested as keepers (see TasteRanking).
+        if let kind, let model = taste?.kinds[kind] {
+            var features: [CullContentID: [String: Double]] = [:]
+            for (id, analysis) in analysed {
+                features[id] = TasteFeature.extract(analysis, eye: eyeStates[id], kind: kind, config: config)
+            }
+            result = TasteRanking.apply(result, features: features, sharpness: rankSharpness, kind: kind, model: model).ranks
         }
         return result
     }

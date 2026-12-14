@@ -62,7 +62,9 @@ enum CullExplainer {
         first += "."
 
         var second: String?
-        if let blur = why.blur, blur.kind != .headSoft, let sentence = blur.sentence {
+        if let taste = why.taste, suggestion == .best {
+            second = TasteText.reason(taste)
+        } else if let blur = why.blur, blur.kind != .headSoft, let sentence = blur.sentence {
             second = sentence
         } else if let people = why.people, let sentence = CullPeopleScoring.sentence(people) {
             second = sentence

@@ -299,6 +299,8 @@ struct BestCandidate: Identifiable, Hashable, Sendable {
     var camera: String? = nil
     /// The other frames of its burst / similar-shots group (alternatives to swap in).
     var groupMembers: [CullContentID] = []
+    /// Your taste: the frame's recorded features (nil for videos and unanalysed photos).
+    var tasteFeatures: [String: Double]? = nil
 }
 
 /// A group of the culling session as Best of the day sees it.
@@ -560,6 +562,8 @@ struct BestScored: Identifiable, Hashable, Sendable {
     /// Each signal's rank-based value across the day (0...1).
     var normalised: [BestSignal: Double]
     var score: Double
+    /// What your taste added to the score (0 when nothing was learned for its kind).
+    var tasteAdjustment: Double = 0
 
     var id: CullContentID { candidate.id }
     var pinned: Bool { candidate.user.pinned }
@@ -633,7 +637,11 @@ enum BestOfDay {
                                             groupSize: group.frameIDs.count, isSimilarShots: group.isSimilarShots,
                                             kind: .photo, isPeople: BestPeople.isPeople(analyses[id]),
                                             camera: cameras[id],
-                                            groupMembers: usable.filter { $0 != id }))
+                                            groupMembers: usable.filter { $0 != id },
+                                            tasteFeatures: analyses[id].map {
+                                                TasteFeature.extract($0.gated(for: groupKind, config: config.kinds), eye: rank?.eye,
+                                                                     kind: groupKind?.kind, config: config)
+                                            }))
             }
         }
         return (result, excluded)
@@ -702,14 +710,29 @@ enum BestOfDay {
         return base + (user.edited ? settings.editedBoost : 0)
     }
 
-    static func scored(_ candidates: [BestCandidate], settings: BestOfDaySettings) -> [BestScored] {
+    static func scored(_ candidates: [BestCandidate], settings: BestOfDaySettings, taste: TasteModel? = nil) -> [BestScored] {
         let normalised = normalise(candidates)
+        // Your taste: per kind, relative to the day's photos of that kind, bounded (TasteConfig).
+        var adjustments: [CullContentID: Double] = [:]
+        if let taste {
+            for (kind, model) in taste.kinds {
+                var features: [CullContentID: [String: Double]] = [:]
+                for candidate in candidates where candidate.kind == .photo && candidate.assessment.facts.kind == kind {
+                    if let values = candidate.tasteFeatures { features[candidate.id] = values }
+                }
+                let config = TasteConfig()
+                for (id, value) in TasteRanking.adjustments(features, model: model, config: config, limit: config.maxDayAdjustment) {
+                    adjustments[id] = value
+                }
+            }
+        }
         return candidates.map { candidate in
             let values = normalised[candidate.id] ?? [:]
             var value = score(values, user: candidate.user, settings: settings,
                               kind: candidate.assessment.facts.kind, isPeople: candidate.isPeople)
             if let video = candidate.assessment.facts.video { value -= video.penalty }
-            return BestScored(candidate: candidate, normalised: values, score: value)
+            let adjustment = adjustments[candidate.id] ?? 0
+            return BestScored(candidate: candidate, normalised: values, score: value + adjustment, tasteAdjustment: adjustment)
         }
     }
 
@@ -739,13 +762,13 @@ enum BestOfDay {
 
     // MARK: Whole run
 
-    static func suggestions(_ candidates: [BestCandidate], settings: BestOfDaySettings) -> [BestSuggestion] {
-        run(candidates, settings: settings).suggestions
+    static func suggestions(_ candidates: [BestCandidate], settings: BestOfDaySettings, taste: TasteModel? = nil) -> [BestSuggestion] {
+        run(candidates, settings: settings, taste: taste).suggestions
     }
 
     /// Scores, selects and explains; `notes` say when a quota could not be met.
-    static func run(_ candidates: [BestCandidate], settings: BestOfDaySettings) -> (suggestions: [BestSuggestion], notes: [String]) {
-        let all = scored(candidates, settings: settings)
+    static func run(_ candidates: [BestCandidate], settings: BestOfDaySettings, taste: TasteModel? = nil) -> (suggestions: [BestSuggestion], notes: [String]) {
+        let all = scored(candidates, settings: settings, taste: taste)
         let selection = BestSelector.select(all, settings: settings)
         let suggestions = selection.picks.enumerated().map { index, entry in
             BestSuggestion(id: entry.id, position: index + 1, score: entry.score,
@@ -863,6 +886,10 @@ enum BestOfDayExplainer {
             .compactMap { signalSentence($0.key, value: $0.value, facts: facts) }
         var extras: [String] = []
         if let blur = facts.intentionalBlur { extras.append("\(blur): its blur is not held against it.") }
+        if entry.tasteAdjustment >= 0.02 {
+            let kind = TasteText.kindPlural(facts.kind ?? .unknown)
+            extras.insert("Ranked higher because it matches what you usually choose for \(kind).", at: 0)
+        }
         if candidate.user.edited { extras.append("You edited it.") }
 
         var sentences: [String] = []

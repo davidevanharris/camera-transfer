@@ -72,3 +72,15 @@ Total added: about 13 MB. Licences and sources are in `THIRD-PARTY-NOTICES.md`.
    learned score may only break ties (`CullRanker.modelTieBreak`); critical sharpness always wins.
 6. **Test** parity, range, determinism and basic sanity in `AssessmentModelTests`, then look at real
    photos in Tuning > Assessment lab. Only real photos on the device can show whether ranking improves.
+
+## Your taste (learning from the owner's choices)
+
+`Core/Culling/Taste.swift`, page Tuning > Your Taste. Single choices that disagree with a suggestion
+(keeping a frame that was not the pick, rejecting the pick, hearting another frame, marking blur as
+intentional, swapping or dismissing a Best of the day suggestion, correcting the subject kind) are
+recorded with the measured numbers of the chosen and passed-over frames (`TasteFeature`) in
+`Application Support/Preferences/taste.jsonl`; agreements count with weight 0.25. Per kind, a logistic
+(Bradley-Terry) fit over chosen − passed differences, with the app's own score difference as an offset,
+learns coefficients regularised toward zero (no change), bounded, and only after 30 pairwise examples.
+Applied, it only reorders frames already suggested as keepers (and Best of the day by at most 0.05),
+never rejects anything and never changes the owner's decisions. A new `TasteFeature` starts at zero.

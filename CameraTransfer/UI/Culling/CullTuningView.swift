@@ -141,6 +141,15 @@ struct CullTuningView: View {
                 }
                 Section {
                     NavigationLink {
+                        TasteView(model: model)
+                    } label: {
+                        Label("Your taste", systemImage: "person.crop.circle.badge.checkmark")
+                    }
+                } footer: {
+                    Text("What the app has learned from your own choices, on this device: switch it off, see the app's own ranking, reset, or move it to another device with Export and Import.")
+                }
+                Section {
+                    NavigationLink {
                         AssessmentLabView(model: model)
                     } label: {
                         Label("Assessment lab", systemImage: "chart.bar.xaxis")

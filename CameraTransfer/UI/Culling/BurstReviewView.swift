@@ -1043,6 +1043,9 @@ struct CullFrameDetailsView: View {
                         if let caption = model.caption(for: id) {
                             Text(caption).font(.callout)
                         }
+                        if let unlearned = rank.why.unlearnedPick {
+                            row("Without your taste, the pick would be", model.item(unlearned)?.name ?? "another frame")
+                        }
                         ForEach(rank.reasons, id: \.self) { reason in
                             Label(reason, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                         }
