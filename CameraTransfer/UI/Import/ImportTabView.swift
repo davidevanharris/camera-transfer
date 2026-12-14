@@ -26,28 +26,23 @@ struct ImportTabView: View {
 
     var body: some View {
         Group {
-            VStack(spacing: 0) {
-                if !model.isImporting {
-                    // Every unfinished import of another card is listed; none is ever replaced.
-                    ForEach(model.otherUnfinishedSessions, id: \.header.sessionID) { resume in
-                        Banner(kind: .warning, title: "Import unfinished",
-                               message: ImportSessionWording.interruptedMessage(resume),
-                               actionTitle: "Resume", action: { model.resume(resume) })
-                            .padding(.horizontal, Spacing.screen)
-                            .padding(.bottom, Spacing.s)
-                    }
-                }
-                if let message = model.message {
-                    Banner(kind: .info, message: message, onDismiss: { model.message = nil })
-                        .padding(.horizontal, Spacing.screen)
-                        .padding(.bottom, Spacing.s)
-                }
-                if model.isImporting || model.summary != nil || (model.pendingResume != nil && model.pendingResume?.header.sourceID == model.currentSourceID) {
-                    ImportStatusPanel(model: model)
-                        .padding(.horizontal, Spacing.screen)
-                        .padding(.bottom, Spacing.s)
-                }
+            // The banners and the status panel sit in the top safe-area inset, in their own scroll
+            // view capped at part of the height: they always start below the navigation bar and never
+            // push the grid's bottom bar under the tab bar, however large the text.
+            GeometryReader { geometry in
                 content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if hasTopPanels {
+                            CappedHeightLayout(maxHeight: geometry.size.height * (showsOnlyProgress ? 0.8 : 0.5)) {
+                                ScrollView {
+                                    topPanels
+                                }
+                                .scrollBounceBehavior(.basedOnSize)
+                            }
+                            .background(Color(uiColor: .systemBackground))
+                        }
+                    }
             }
             .background(Color(uiColor: .systemBackground))
             .navigationTitle(model.displayName(for: model.currentSourceID) ?? "Import")
@@ -162,8 +157,83 @@ struct ImportTabView: View {
 
     // MARK: Pieces
 
+    private var showsStatusPanel: Bool {
+        model.isImporting || model.summary != nil
+            || (model.pendingResume != nil && model.pendingResume?.header.sourceID == model.currentSourceID)
+    }
+
+    private var showsResumeBanners: Bool {
+        !model.isImporting && !model.otherUnfinishedSessions.isEmpty
+    }
+
+    private var hasTopPanels: Bool { showsResumeBanners || model.message != nil || showsStatusPanel }
+
+    /// An import (or its result) with no card or camera open, for example files already copied off
+    /// the card going on to Photos after a relaunch: only the progress, nothing about an empty grid.
+    private var showsOnlyProgress: Bool {
+        model.currentSource == nil && model.items.isEmpty && (model.isImporting || model.summary != nil)
+    }
+
+    @ViewBuilder
+    private var topPanels: some View {
+        VStack(spacing: 0) {
+            if showsResumeBanners {
+                // Every unfinished import of another card is listed; none is ever replaced.
+                ForEach(model.otherUnfinishedSessions, id: \.header.sessionID) { resume in
+                    Banner(kind: .warning, title: "Import unfinished",
+                           message: ImportSessionWording.interruptedMessage(resume),
+                           actionTitle: "Resume", action: { model.resume(resume) })
+                        .padding(.horizontal, Spacing.screen)
+                        .padding(.bottom, Spacing.s)
+                }
+            }
+            if let message = model.message {
+                Banner(kind: .info, message: message, onDismiss: { model.message = nil })
+                    .padding(.horizontal, Spacing.screen)
+                    .padding(.bottom, Spacing.s)
+            }
+            if showsStatusPanel {
+                ImportStatusPanel(model: model)
+                    .padding(.horizontal, Spacing.screen)
+                    .padding(.bottom, Spacing.s)
+            }
+        }
+        .padding(.top, Spacing.xs)
+    }
+
+    /// Below the progress when no card or camera is open.
+    private var openSourceHint: some View {
+        VStack(spacing: Spacing.m) {
+            Text(model.isImporting ? "Open a card or camera to import more once this finishes." : "Open a card or camera to import more.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if !model.isImporting {
+                Button {
+                    showFolderPicker = true
+                } label: {
+                    Label("Browse Files\u{2026}", systemImage: "folder")
+                }
+                .buttonStyle(.dsSecondary)
+            }
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.top, Spacing.m)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
     @ViewBuilder
     private var content: some View {
+        if showsOnlyProgress {
+            openSourceHint
+        } else {
+            sourceContent
+        }
+    }
+
+    @ViewBuilder
+    private var sourceContent: some View {
         switch model.phase {
         case .noSource:
             emptyState
@@ -220,13 +290,16 @@ struct ImportTabView: View {
         VStack(spacing: 0) {
             scanHeader
             if model.visible.isEmpty && !model.isScanning {
-                EmptyStateView(symbol: "photo.on.rectangle",
-                               title: model.items.isEmpty ? "No photos or videos here" : "Nothing new to import") {
-                    if model.filter.notYetImported && !model.items.isEmpty {
-                        Button("Show Photos Imported Before") { model.filter.notYetImported = false }
-                            .buttonStyle(.dsSecondary)
+                ScrollView {
+                    EmptyStateView(symbol: "photo.on.rectangle",
+                                   title: model.items.isEmpty ? "No photos or videos here" : "Nothing new to import") {
+                        if model.filter.notYetImported && !model.items.isEmpty {
+                            Button("Show Photos Imported Before") { model.filter.notYetImported = false }
+                                .buttonStyle(.dsSecondary)
+                        }
                     }
                 }
+                .scrollBounceBehavior(.basedOnSize)
                 .frame(maxHeight: .infinity)
             } else {
                 // One grid instance in both layouts, so its scroll position, selection and zoom
@@ -469,4 +542,20 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+/// Gives its one child its ideal height, but at most `maxHeight` (a scroll view inside then scrolls).
+struct CappedHeightLayout: Layout {
+    var maxHeight: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let ideal = child.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? ideal.width, height: min(ideal.height, max(maxHeight, 0)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
 }

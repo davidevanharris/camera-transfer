@@ -33,7 +33,8 @@ struct DestinationLine: View {
 
     var body: some View {
         Label {
-            Text("\(prefix): ").foregroundColor(.secondary) + Text(text).foregroundColor(.primary)
+            (Text("\(prefix): ").foregroundColor(.secondary) + Text(text).foregroundColor(.primary))
+                .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: "arrow.down.to.line.compact")
                 .foregroundStyle(Color.accentColor)
