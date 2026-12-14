@@ -1,0 +1,128 @@
+/Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/LayoutSweepTests.swift:208: error: -[CameraTransferUITests.LayoutSweepTests test1_xLarge] : Failed to get matching snapshots: Timed out while evaluating UI query.
+/Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/LayoutSweepTests.swift:208: error: -[CameraTransferUITests.LayoutSweepTests test3_Large] : Failed to get matching snapshots: Timed out while evaluating UI query.
+/Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/LayoutSweepTests.swift:208: error: -[CameraTransferUITests.LayoutSweepTests test4_AX1] : Failed to get matching snapshots: Timed out while evaluating UI query.
+DEEPLAYOUT|ISSUE|iPhone 17|AX1|import-staged|under-tab-bar|button "Browse Files…" at 24,803 354x50 under the tab bar starting at y 791
+DEEPLAYOUT|ISSUE|iPhone 17|AX1|import-staged|under-tab-bar|image "Move" at 91,814 31x26 under the tab bar starting at y 791
+DEEPLAYOUT|ISSUE|iPhone 17|AX1|import-staged|under-tab-bar|text "Browse Files…" at 24,803 354x50 under the tab bar starting at y 791
+DEEPLAYOUT|ISSUE|iPhone 17|AX1|long-import-staged|under-tab-bar|button "Browse Files…" at 24,803 354x50 under the tab bar starting at y 791
+DEEPLAYOUT|ISSUE|iPhone 17|AX1|long-import-staged|under-tab-bar|image "Move" at 91,814 31x26 under the tab bar starting at y 791
+DEEPLAYOUT|ISSUE|iPhone 17|AX1|long-import-staged|under-tab-bar|text "Browse Files…" at 24,803 354x50 under the tab bar starting at y 791
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|backup|audit-contrast|Contrast failed on button "Back Up"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|backup|audit-contrast|Contrast failed on button "Done"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|backup|audit-contrast|Contrast nearly passed on text "Files go into a folder named “SD card” there. Files alrea..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|cameras|audit-contrast|Contrast failed on text "A card reader or a camera on a cable appears at the top b..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|cameras|audit-contrast|Contrast nearly passed
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|cameras|audit-contrast|Contrast nearly passed on text "Not connected · Card, USB or Wi-Fi (Beta)"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-failure|audit-contrast|Contrast failed on button "Done"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-failure|audit-contrast|Contrast nearly passed
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast failed on button "Import All…"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast failed on button "Open Cull"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast failed on button "Select"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast failed on text "Cull"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast failed on text "GR IV card: waiting, 48 items. Starts when the import abo..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast failed on text "Photos library, album “Spring Trip”"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast nearly passed on text "544 MB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast nearly passed on text "60 in all"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-contrast|Contrast nearly passed on text "In Photos in about 14 min"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-elementDescription|Label not human-readable on text "SD_CARD"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-queue|audit-hitRegion|Hit area is too small on type35 ""
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast failed on button "Done"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast failed on button "Import All…"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast failed on button "Resume"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast failed on text "212 imported, 12 already imported, 2 failed."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast failed on text "212 went to: Photos library (no album)"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast failed on text "Not imported (2)"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast failed on text "Photos library, album “Spring Trip”"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast nearly passed on button "Resume"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast nearly passed on text "0 in all"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast nearly passed on text "Import unfinished"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast nearly passed on text "The import from A is unfinished. 3 that Photos did not ta..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-contrast|Contrast nearly passed on text "The import from D is unfinished. 1 that Photos did not ta..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-result|audit-elementDescription|Label not human-readable on text "SD_CARD"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast failed on button "Import All…"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast failed on button "Select"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast failed on text "Cull"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast failed on text "Photos library, album “Spring Trip”"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast nearly passed on text "60 in all"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast nearly passed on text "7.21 GB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast nearly passed on text "In Photos in about 14 min"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast nearly passed on text "Off the card in about 3 min"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-contrast|Contrast nearly passed on text "Off the card: 252 of 1342 · 96 MB/s"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-elementDescription|Label not human-readable on text "SD_CARD"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-running|audit-hitRegion|Hit area is too small on type35 ""
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast failed on button "Import All…"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast failed on button "Resume"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast failed on button "Select"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast failed on text "Import unfinished"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast failed on text "Photos library, album “Spring Trip”"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast failed on text "The import from A is unfinished. 3 that Photos did not ta..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast nearly passed on button "Resume"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast nearly passed on text "60 in all · 9 already in Photos · 5 imported before · Rea..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast nearly passed on text "The import from A is unfinished. 3 that Photos did not ta..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-contrast|Contrast nearly passed on text "The import from D is unfinished. 1 that Photos did not ta..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-elementDescription|Label not human-readable on text "SD_CARD"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-hitRegion|Hit area is too small on type36 ""
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-scan|audit-textClipped|Text clipped on text "60 in all · 9 already in Photos · 5 imported before · Rea..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-staged|audit-contrast|Contrast nearly passed on text "544 MB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-staged|audit-contrast|Contrast nearly passed on text "Everything is off this card: you can open another card no..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-staged|audit-contrast|Contrast nearly passed on text "In Photos in about 14 min"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-staged|audit-contrast|Contrast nearly passed on text "Open a card or camera to import more: its import waits in..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-staged|audit-contrast|Contrast nearly passed on text "You can leave the app: adding to Photos continues in the ..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import-staged|audit-hitRegion|Hit area is too small on type35 ""
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast failed on button "Select"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast failed on text "Import unfinished"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast failed on text "Photos library, album “Spring Trip”"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast failed on text "The import from A is unfinished. 3 that Photos did not ta..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast nearly passed on button "Import All…"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast nearly passed on button "Resume"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast nearly passed on text "36 in all"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast nearly passed on text "The import from A is unfinished. 3 that Photos did not ta..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-contrast|Contrast nearly passed on text "The import from D is unfinished. 1 that Photos did not ta..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|import|audit-elementDescription|Label not human-readable on text "SAMPLE_CARD"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|long-import-staged|audit-contrast|Contrast nearly passed on text "544 MB of 456.28 GB · IMG_4182.JPG + IMG_4182.ARW"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|long-import-staged|audit-contrast|Contrast nearly passed on text "Everything is off this card: you can open another card no..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|long-import-staged|audit-contrast|Contrast nearly passed on text "In Photos in about 14 min"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|long-import-staged|audit-contrast|Contrast nearly passed on text "Open a card or camera to import more: its import waits in..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|long-import-staged|audit-contrast|Contrast nearly passed on text "You can leave the app: adding to Photos continues in the ..."
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|long-import-staged|audit-hitRegion|Hit area is too small on type35 ""
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|safe-to-format|audit-contrast|Contrast failed on button "Done"
+DEEPLAYOUT|ISSUE|iPhone 17|xLarge|safe-to-format|audit-contrast|Contrast nearly passed on text "This card is read directly, so only its photos and videos..."
+DEEPLAYOUT|SCENE|iPhone 17|AX1|backup|13.7|0
+DEEPLAYOUT|SCENE|iPhone 17|AX1|cameras|23.7|0
+DEEPLAYOUT|SCENE|iPhone 17|AX1|import-failure|15.9|0
+DEEPLAYOUT|SCENE|iPhone 17|AX1|import-queue|14.7|0
+DEEPLAYOUT|SCENE|iPhone 17|AX1|import-result|18.5|0
+DEEPLAYOUT|SCENE|iPhone 17|AX1|import-running|16.0|0
+DEEPLAYOUT|SCENE|iPhone 17|AX1|import-scan|17.1|0
+DEEPLAYOUT|SCENE|iPhone 17|AX1|import-staged|15.4|3
+DEEPLAYOUT|SCENE|iPhone 17|AX1|import|17.9|0
+DEEPLAYOUT|SCENE|iPhone 17|AX1|long-import-staged|15.7|3
+DEEPLAYOUT|SCENE|iPhone 17|AX1|safe-to-format|13.9|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|backup|12.9|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|cameras|23.4|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|import-failure|16.1|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|import-queue|16.5|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|import-result|17.0|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|import-running|16.6|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|import-scan|20.3|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|import-staged|14.1|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|import|20.4|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|long-import-staged|16.4|0
+DEEPLAYOUT|SCENE|iPhone 17|Large|safe-to-format|13.5|0
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|backup|21.1|3
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|cameras|33.3|6
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|import-failure|28.0|2
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|import-queue|30.2|11
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|import-result|29.1|13
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|import-running|28.2|11
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|import-scan|35.7|13
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|import-staged|23.4|6
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|import|50.7|10
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|long-import-staged|23.5|6
+DEEPLAYOUT|SCENE|iPhone 17|xLarge|safe-to-format|21.4|2
+DEEPLAYOUT|START|iPhone 17|std|AX1: 18 scenes, no audit
+DEEPLAYOUT|START|iPhone 17|std|Large: 18 scenes, no audit
+DEEPLAYOUT|START|iPhone 17|std|xLarge: 18 scenes, audit
+Test Case '-[CameraTransferUITests.LayoutSweepTests test1_xLarge]' failed (515.198 seconds).
+Test Case '-[CameraTransferUITests.LayoutSweepTests test3_Large]' failed (351.735 seconds).
+Test Case '-[CameraTransferUITests.LayoutSweepTests test4_AX1]' failed (343.830 seconds).

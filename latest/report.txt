@@ -1,25 +1,25 @@
 == Import and cull, end to end (real ImporterModel/ImportEngine/PhotoKit in the simulator)
 Steps (label | outcome | seconds):
-  prepare|done|17
-  A-full|done|28
-  A-again|done|19
-  K1-kill|killed-at-staged:12|8
-  K1-resume|done|16
-  K2-kill|killed-at-willCommit:2|10
-  K2-resume|done|15
+  prepare|done|16
+  A-full|done|434
+  A-again|done|14
+  K1-kill|killed-at-staged:12|7
+  K1-resume|done|10
+  K2-kill|killed-at-willCommit:2|7
+  K2-resume|done|20
   K3-kill|killed-at-afterCommit:2|10
-  K3-resume|done|19
-  K4-kill|killed-at-cardFinished:1|7
-  K4-resume|done|21
-  K5-kill|terminated-after-40-units|8
-  K5-resume|done|540
-  V-vanish|done|20
-  L1-nospace|done|14
-  L2-lowspace|done|16
+  K3-resume|done|40
+  K4-kill|killed-at-cardFinished:1|8
+  K4-resume|done|17
+  K5-kill|terminated-after-40-units|6
+  K5-resume|done|17
+  V-vanish|done|14
+  L1-nospace|done|12
+  L2-lowspace|done|18
   D-delete|done|17
-  M-twocards|done|17
-  C-import|done|21
-  cull|done|107
+  M-twocards|done|12
+  C-import|done|13
+  cull|done|105
 
 -- A-again
    journalAtLaunch: A: 3 to retry, 3 staged
@@ -50,9 +50,9 @@ Steps (label | outcome | seconds):
    ok    timing line in the report
 -- A-full
    journalAtLaunch: none
-   run: new import, started, 12.2 s; summary: 305 imported, 3 failed.
-     timing: Card read 3.7 MB/s · Photos 0.04 s per item
-     throughput: 25.2 items/s, 3.7 MB/s card read, 20 Photos blocks in 11.1 s, mode pipelined
+   run: new import, started, 418.4 s; summary: 305 imported (605 files: 300 RAW+JPEG pairs, 3 videos), 3 failed.
+     timing: Card read 4.8 MB/s · Photos 1.37 s per item
+     throughput: 0.7 items/s, 4.8 MB/s card read, 20 Photos blocks in 417.5 s, mode pipelined
      failed: SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
@@ -78,9 +78,9 @@ Steps (label | outcome | seconds):
 -- C-import
    journalAtLaunch: none
    stagingAtLaunch: 7
-   run: new import, started, 1.6 s; summary: 27 imported.
-     timing: Card read 3.5 MB/s · Photos 0.05 s per item
-     throughput: 18.3 items/s, 3.5 MB/s card read, 3 Photos blocks in 1.4 s, mode pipelined
+   run: new import, started, 1.4 s; summary: 27 imported (54 files: 27 RAW+JPEG pairs).
+     timing: Card read 5.5 MB/s · Photos 0.05 s per item
+     throughput: 20.1 items/s, 5.5 MB/s card read, 3 Photos blocks in 1.3 s, mode pipelined
    Photos: 27/27 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 54 entries (0 repeated, 0 dangling); staging 7; journal none
    assets added to Photos by this step: 27
    ok    card listed
@@ -98,9 +98,9 @@ Steps (label | outcome | seconds):
 -- D-delete
    journalAtLaunch: none
    stagingAtLaunch: 6
-   run: new import, started, 1.5 s; summary: 20 imported, 1 failed.
-     timing: Card read 3.7 MB/s · Photos 0.06 s per item · verify 0.1 s
-     throughput: 14.3 items/s, 3.7 MB/s card read, 9 Photos blocks in 1.3 s, mode pipelined
+   run: new import, started, 3.1 s; summary: 20 imported (40 files: 20 RAW+JPEG pairs), 1 failed.
+     timing: Card read 2.4 MB/s · Photos 0.14 s per item · verify 0.1 s
+     throughput: 6.7 items/s, 2.4 MB/s card read, 20 Photos blocks in 2.8 s, mode pipelined
      failed: D_JUNK.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
    Photos: 20/20 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 40 entries (0 repeated, 0 dangling); staging 7; journal complete, 1 staged
      problem file D_JUNK.JPG: reported (D_JUNK.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))
@@ -126,9 +126,9 @@ Steps (label | outcome | seconds):
    journalAtLaunch: K1: 40 to retry, 12 staged
    stagingAtLaunch: 30
    continuedStagedAtLaunch: True
-   run: resume (28 to do, 0 staged), started, 1.4 s; summary: 28 imported.
-     timing: Card read 3.2 MB/s · Photos 0.04 s per item
-     throughput: 22.3 items/s, 3.2 MB/s card read, 3 Photos blocks in 1.2 s, mode pipelined
+   run: resume (28 to do, 0 staged), started, 1.3 s; summary: 28 imported (56 files: 28 RAW+JPEG pairs).
+     timing: Card read 5.8 MB/s · Photos 0.04 s per item
+     throughput: 22.4 items/s, 5.8 MB/s card read, 3 Photos blocks in 1.2 s, mode pipelined
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 39
    ok    card listed
@@ -145,16 +145,13 @@ Steps (label | outcome | seconds):
    ok    timing line in the report
 -- K2-resume
    resumingAfter: willCommit:2
-   journalAtLaunch: K2: 39 to retry, 26 staged
-   stagingAtLaunch: 59
+   journalAtLaunch: K2: 39 to retry, 39 staged
+   stagingAtLaunch: 84
    continuedStagedAtLaunch: True
-   run: resume (13 to do, 0 staged), started, 0.5 s; summary: 13 imported.
-     timing: Photos 0.03 s per item
-     throughput: 27.2 items/s, 4.4 MB/s card read, 2 Photos blocks in 0.4 s, mode pipelined
+   run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 39
    ok    card listed
-   ok    never says all files are off the card when some were not copied
    ok    every unit in Photos
    ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
@@ -164,7 +161,6 @@ Steps (label | outcome | seconds):
    ok    ledger entries point at existing assets
    ok    no orphaned staged files
    ok    journal finished
-   ok    timing line in the report
 -- K3-resume
    resumingAfter: afterCommit:2
    journalAtLaunch: K3: 39 to retry, 39 staged
@@ -189,13 +185,13 @@ Steps (label | outcome | seconds):
    stagingAtLaunch: 84
    continuedStagedAtLaunch: True
    run: new import, not started (Nothing to import with the current selection and options.), 5.1 s; summary: -
-   Photos: 40/40 units found, 20 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
-   assets added to Photos by this step: 59
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
+   assets added to Photos by this step: 39
    ok    card listed
    ok    every unit in Photos
    ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
-   FAIL  nothing imported twice: 20 duplicated, e.g. ["DCIM/100DEEP/K4_0002.JPG x2", "DCIM/100DEEP/K4_0003.JPG x2", "DCIM/100DEEP/K4_0004.JPG x2", "DCIM/100DEEP/K4_0005.JPG x2", "DCIM/100DEEP/K4_0006.JPG x2"]
+   ok    nothing imported twice
    ok    sidecars and litter ignored
    ok    ledger: one entry per imported file
    ok    ledger entries point at existing assets
@@ -237,9 +233,9 @@ Steps (label | outcome | seconds):
 -- L2-lowspace
    journalAtLaunch: none
    stagingAtLaunch: 6
-   run: new import, started, 1.3 s; summary: 12 imported.
-     timing: Card read 2.3 MB/s · Photos 0.09 s per item
-     throughput: 9.8 items/s, 2.3 MB/s card read, 12 Photos blocks in 1.0 s, mode oneAtATime
+   run: new import, started, 2.4 s; summary: 12 imported (24 files: 12 RAW+JPEG pairs).
+     timing: Card read 1.9 MB/s · Photos 0.17 s per item
+     throughput: 5.3 items/s, 1.9 MB/s card read, 12 Photos blocks in 2.0 s, mode oneAtATime
      note: Only 6 GB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.
    Photos: 12/12 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 24 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 12
@@ -258,9 +254,9 @@ Steps (label | outcome | seconds):
 -- M-twocards
    journalAtLaunch: none
    stagingAtLaunch: 7
-   run: new import, started, 0.6 s; summary: 10 imported.
+   run: new import, started, 0.5 s; summary: 10 imported.
      timing: Photos 0.04 s per item
-     throughput: 20.1 items/s, 21.3 MB/s card read, 2 Photos blocks in 0.4 s, mode pipelined
+     throughput: 21.0 items/s, 35.0 MB/s card read, 2 Photos blocks in 0.4 s, mode pipelined
    Photos: 10/10 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 10 entries (0 repeated, 0 dangling); staging 7; journal none
    assets added to Photos by this step: 10
    ok    card listed
@@ -278,16 +274,16 @@ Steps (label | outcome | seconds):
 -- V-vanish
    journalAtLaunch: none
    stagingAtLaunch: 6
-   run: new import, started, 0.8 s; summary: 10 imported, 3 failed. Stopped: the card was disconnected.
+   run: new import, started, 0.8 s; summary: 10 imported (20 files: 10 RAW+JPEG pairs), 3 failed. Stopped: the card was disconnected.
      stop: reason sourceDisconnected, cause Disconnected; Stopped: the card was disconnected.
      timing: Photos 0.06 s per item
-     throughput: 15.7 items/s, 3.9 MB/s card read, 2 Photos blocks in 0.6 s, mode pipelined
+     throughput: 15.9 items/s, 3.5 MB/s card read, 2 Photos blocks in 0.6 s, mode pipelined
      failed: V_0011.JPG + V_0011.DNG: [Disconnected] V is not connected any more.
      failed: V_0012.JPG + V_0012.DNG: [Disconnected] V is not connected any more.
      failed: V_0013.JPG + V_0013.DNG: [Disconnected] V is not connected any more.
-   resume: resume (30 to do, 0 staged), started, 1.7 s; summary: 30 imported.
-     timing: Card read 2.8 MB/s · Photos 0.05 s per item
-     throughput: 18.5 items/s, 2.8 MB/s card read, 3 Photos blocks in 1.4 s, mode pipelined
+   resume: resume (30 to do, 0 staged), started, 1.4 s; summary: 30 imported (60 files: 30 RAW+JPEG pairs).
+     timing: Card read 4.8 MB/s · Photos 0.04 s per item
+     throughput: 23.1 items/s, 4.8 MB/s card read, 3 Photos blocks in 1.2 s, mode pipelined
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 40
    ok    card listed
@@ -325,7 +321,7 @@ Steps (label | outcome | seconds):
    ok    cull-before-import: nothing twice, RAW+JPEG as one asset
    ok    the report says what stayed on the card
 -- prepare
-   Photos access Full Access, 6 assets before; cards written in 6 s
+   Photos access Full Access, 6 assets before; cards written in 9 s
    card A    304 units  613 files  4634663 bytes, videos 3, DNG decodes: False
    card C     27 units   54 files   531733 bytes, videos 0, DNG decodes: False
    card CC    27 units   54 files   531733 bytes, videos 0, DNG decodes: False
@@ -343,19 +339,30 @@ Steps (label | outcome | seconds):
 == Layout and accessibility sweep
   iPhone 17 (std): xLarge: 18 scenes, audit
   iPhone 17 (std): Large: 18 scenes, no audit
-  checked: 13 scene launches on 1 devices, 401 s in all
-    iPhone 17: 13 launches, configs Large xLarge
+  iPhone 17 (std): AX1: 18 scenes, no audit
+  checked: 33 scene launches on 1 devices, 694 s in all
+    iPhone 17: 33 launches, configs AX1 Large xLarge
 
   Issue counts by kind:
-    audit-contrast               68
-    audit-hitRegion              10
+    audit-contrast               69
+    under-tab-bar                6
     audit-elementDescription     5
-    audit-textClipped            2
-    overlap                      1
+    audit-hitRegion              5
+    audit-textClipped            1
 
   Every distinct issue (scene | kind | detail) with where it happened:
-    import-queue           | overlap                  | button "Open Cull" at  overlaps button "60 new items" at 
-        on 1: 17/xLarge
+    import-staged          | under-tab-bar            | button "Browse Files…" at  under the tab bar starting at y 791
+        on 1: 17/AX1
+    import-staged          | under-tab-bar            | text "Browse Files…" at  under the tab bar starting at y 791
+        on 1: 17/AX1
+    import-staged          | under-tab-bar            | image "Move" at  under the tab bar starting at y 791
+        on 1: 17/AX1
+    long-import-staged     | under-tab-bar            | button "Browse Files…" at  under the tab bar starting at y 791
+        on 1: 17/AX1
+    long-import-staged     | under-tab-bar            | text "Browse Files…" at  under the tab bar starting at y 791
+        on 1: 17/AX1
+    long-import-staged     | under-tab-bar            | image "Move" at  under the tab bar starting at y 791
+        on 1: 17/AX1
     backup                 | audit-contrast           | Contrast failed on button "Done"
         on 1: 17/xLarge
     backup                 | audit-contrast           | Contrast nearly passed on text "Files go into a folder named “SD card” there. Files alrea..."
@@ -372,9 +379,9 @@ Steps (label | outcome | seconds):
         on 1: 17/xLarge
     import                 | audit-contrast           | Contrast nearly passed on button "Import All…"
         on 1: 17/xLarge
-    import                 | audit-contrast           | Contrast nearly passed on button "36 in all"
-        on 1: 17/xLarge
     import                 | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import                 | audit-contrast           | Contrast nearly passed on text "36 in all"
         on 1: 17/xLarge
     import                 | audit-contrast           | Contrast nearly passed on text "The import from D is unfinished. 1 that Photos did not ta..."
         on 1: 17/xLarge
@@ -388,19 +395,13 @@ Steps (label | outcome | seconds):
         on 1: 17/xLarge
     import                 | audit-elementDescription | Label not human-readable on text "SAMPLE_CARD"
         on 1: 17/xLarge
-    import                 | audit-hitRegion          | Hit area is too small on button "36 in all"
-        on 1: 17/xLarge
     import-failure         | audit-contrast           | Contrast failed on button "Done"
         on 1: 17/xLarge
     import-failure         | audit-contrast           | Contrast nearly passed
         on 1: 17/xLarge
-    import-failure         | audit-textClipped        | Text clipped on text "Went to: Photos library, album “Spring Trip”"
-        on 1: 17/xLarge
     import-queue           | audit-contrast           | Contrast failed on button "Select"
         on 1: 17/xLarge
     import-queue           | audit-contrast           | Contrast failed on button "Import All…"
-        on 1: 17/xLarge
-    import-queue           | audit-contrast           | Contrast nearly passed on button "60 in all"
         on 1: 17/xLarge
     import-queue           | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
         on 1: 17/xLarge
@@ -412,23 +413,23 @@ Steps (label | outcome | seconds):
         on 1: 17/xLarge
     import-queue           | audit-contrast           | Contrast failed on text "GR IV card: waiting, 48 items. Starts when the import abo..."
         on 1: 17/xLarge
+    import-queue           | audit-contrast           | Contrast nearly passed on text "60 in all"
+        on 1: 17/xLarge
     import-queue           | audit-contrast           | Contrast nearly passed on text "544 MB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
         on 1: 17/xLarge
     import-queue           | audit-elementDescription | Label not human-readable on text "SD_CARD"
         on 1: 17/xLarge
     import-queue           | audit-hitRegion          | Hit area is too small on type35 ""
         on 1: 17/xLarge
-    import-queue           | audit-hitRegion          | Hit area is too small on button "60 in all"
-        on 1: 17/xLarge
     import-result          | audit-contrast           | Contrast failed on button "Import All…"
-        on 1: 17/xLarge
-    import-result          | audit-contrast           | Contrast nearly passed on button "0 in all"
         on 1: 17/xLarge
     import-result          | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
         on 1: 17/xLarge
     import-result          | audit-contrast           | Contrast failed on text "212 imported, 12 already imported, 2 failed."
         on 1: 17/xLarge
     import-result          | audit-contrast           | Contrast failed on button "Done"
+        on 1: 17/xLarge
+    import-result          | audit-contrast           | Contrast nearly passed on text "0 in all"
         on 1: 17/xLarge
     import-result          | audit-contrast           | Contrast nearly passed on text "The import from D is unfinished. 1 that Photos did not ta..."
         on 1: 17/xLarge
@@ -440,23 +441,23 @@ Steps (label | outcome | seconds):
         on 1: 17/xLarge
     import-result          | audit-contrast           | Contrast failed on button "Resume"
         on 1: 17/xLarge
-    import-result          | audit-contrast           | Contrast failed on text "212 went to: Photos library, album “Spring Trip”"
+    import-result          | audit-contrast           | Contrast failed on text "212 went to: Photos library (no album)"
+        on 1: 17/xLarge
+    import-result          | audit-contrast           | Contrast failed on text "Not imported (2)"
         on 1: 17/xLarge
     import-result          | audit-elementDescription | Label not human-readable on text "SD_CARD"
-        on 1: 17/xLarge
-    import-result          | audit-hitRegion          | Hit area is too small on button "0 in all"
         on 1: 17/xLarge
     import-running         | audit-contrast           | Contrast failed on button "Select"
         on 1: 17/xLarge
     import-running         | audit-contrast           | Contrast failed on button "Import All…"
-        on 1: 17/xLarge
-    import-running         | audit-contrast           | Contrast nearly passed on button "60 in all"
         on 1: 17/xLarge
     import-running         | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
         on 1: 17/xLarge
     import-running         | audit-contrast           | Contrast failed on text "Cull"
         on 1: 17/xLarge
     import-running         | audit-contrast           | Contrast nearly passed on text "Off the card: 252 of 1342 · 96 MB/s"
+        on 1: 17/xLarge
+    import-running         | audit-contrast           | Contrast nearly passed on text "60 in all"
         on 1: 17/xLarge
     import-running         | audit-contrast           | Contrast nearly passed on text "7.21 GB of 45.63 GB · IMG_4182.JPG + IMG_4182.ARW"
         on 1: 17/xLarge
@@ -468,15 +469,13 @@ Steps (label | outcome | seconds):
         on 1: 17/xLarge
     import-running         | audit-hitRegion          | Hit area is too small on type35 ""
         on 1: 17/xLarge
-    import-running         | audit-hitRegion          | Hit area is too small on button "60 in all"
-        on 1: 17/xLarge
     import-scan            | audit-contrast           | Contrast failed on button "Select"
         on 1: 17/xLarge
     import-scan            | audit-contrast           | Contrast failed on button "Import All…"
         on 1: 17/xLarge
-    import-scan            | audit-contrast           | Contrast nearly passed on button "60 in all · 9 already in Photos · 5 imported before · Rea..."
-        on 1: 17/xLarge
     import-scan            | audit-contrast           | Contrast failed on text "Photos library, album “Spring Trip”"
+        on 1: 17/xLarge
+    import-scan            | audit-contrast           | Contrast nearly passed on text "60 in all · 9 already in Photos · 5 imported before · Rea..."
         on 1: 17/xLarge
     import-scan            | audit-contrast           | Contrast nearly passed on text "The import from D is unfinished. 1 that Photos did not ta..."
         on 1: 17/xLarge
@@ -494,9 +493,7 @@ Steps (label | outcome | seconds):
         on 1: 17/xLarge
     import-scan            | audit-hitRegion          | Hit area is too small on type36 ""
         on 1: 17/xLarge
-    import-scan            | audit-hitRegion          | Hit area is too small on button "60 in all · 9 already in Photos · 5 imported before · Rea..."
-        on 1: 17/xLarge
-    import-scan            | audit-textClipped        | Text clipped on button "60 in all · 9 already in Photos · 5 imported before · Rea..."
+    import-scan            | audit-textClipped        | Text clipped on text "60 in all · 9 already in Photos · 5 imported before · Rea..."
         on 1: 17/xLarge
     import-staged          | audit-contrast           | Contrast nearly passed on text "Open a card or camera to import more: its import waits in..."
         on 1: 17/xLarge
@@ -527,6 +524,39 @@ Steps (label | outcome | seconds):
     safe-to-format         | audit-contrast           | Contrast nearly passed on text "This card is read directly, so only its photos and videos..."
         on 1: 17/xLarge
 
-== Unexpected failures: 2
-  K4-resume: nothing imported twice: 20 duplicated, e.g. ["DCIM/100DEEP/K4_0002.JPG x2", "DCIM/100DEEP/K4_0003.JPG x2", "DCIM/100DEEP/K4_0004.JPG x2", "DCIM/100DEEP/K4_0005.JPG x2", "DCIM/100DEEP/K4_0006.JPG x2"]
-  layout import-queue overlap on 17/xLarge: button "Open Cull" at  overlaps button "60 new items" at 
+== Launch / background / rotate / text-size loop
+  DEEPTEXT|OK|cameras
+  DEEPTEXT|OK|cull-review
+  DEEPTEXT|OK|library
+  DEEPTEXT|OK|settings
+  FAIL /Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/CullSwipeUITests.swift:8: error: -[CameraTransferUITests.CullSwipeUITests testSwipesPageKeepAndReject] : Failed to resolve query: Timed out while evaluating UI query.
+  FAIL Test Case '-[CameraTransferUITests.CullSwipeUITests testSwipesPageKeepAndReject]' failed (83.279 seconds).
+  DEEPLIFE|iPhone 17|ISSUE|Import|not running after foreground|state 3
+  DEEPLIFE|iPhone 17|ISSUE|Cull|not running after foreground|state 3
+  DEEPLIFE|iPhone 17|OK|On iPhone|round 0
+  DEEPLIFE|iPhone 17|ISSUE|Import|not running after foreground|state 3
+  DEEPLIFE|iPhone 17|ISSUE|Cull|not running after foreground|state 3
+  DEEPLIFE|iPhone 17|ISSUE|On iPhone|not running after foreground|state 3
+  FAIL /Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/LifecycleTests.swift:90: error: -[CameraTransferUITests.LifecycleTests testBackgroundForegroundRotateKeepsTab] : XCTAssertEqual failed: ("["Import: app not running after background/foreground (round 0)", "Cull: app not running 
+  FAIL Test Case '-[CameraTransferUITests.LifecycleTests testBackgroundForegroundRotateKeepsTab]' failed (171.757 seconds).
+
+== Unit tests under sanitizers, fuzz tests
+  address-sanitizer: TEST SUCCEEDED; executed ? tests, ? failures (? unexpected)
+  thread-sanitizer: TEST SUCCEEDED; executed ? tests, ? failures (? unexpected)
+
+== Unexpected failures: 15
+  layout import-staged under-tab-bar on 17/AX1: button "Browse Files…" at  under the tab bar starting at y 791
+  layout import-staged under-tab-bar on 17/AX1: text "Browse Files…" at  under the tab bar starting at y 791
+  layout import-staged under-tab-bar on 17/AX1: image "Move" at  under the tab bar starting at y 791
+  layout long-import-staged under-tab-bar on 17/AX1: button "Browse Files…" at  under the tab bar starting at y 791
+  layout long-import-staged under-tab-bar on 17/AX1: text "Browse Files…" at  under the tab bar starting at y 791
+  layout long-import-staged under-tab-bar on 17/AX1: image "Move" at  under the tab bar starting at y 791
+  /Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/CullSwipeUITests.swift:8: error: -[CameraTransferUITests.CullSwipeUITests testSwipesPageKeepAndReject] : Failed to resolve query: Timed out while evaluating UI query.
+  Test Case '-[CameraTransferUITests.CullSwipeUITests testSwipesPageKeepAndReject]' failed (83.279 seconds).
+  DEEPLIFE|iPhone 17|ISSUE|Import|not running after foreground|state 3
+  DEEPLIFE|iPhone 17|ISSUE|Cull|not running after foreground|state 3
+  DEEPLIFE|iPhone 17|ISSUE|Import|not running after foreground|state 3
+  DEEPLIFE|iPhone 17|ISSUE|Cull|not running after foreground|state 3
+  DEEPLIFE|iPhone 17|ISSUE|On iPhone|not running after foreground|state 3
+  /Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/LifecycleTests.swift:90: error: -[CameraTransferUITests.LifecycleTests testBackgroundForegroundRotateKeepsTab] : XCTAssertEqual failed: ("["Import: app not running after background/foreground (round 0)", "Cull: app not running 
+  Test Case '-[CameraTransferUITests.LifecycleTests testBackgroundForegroundRotateKeepsTab]' failed (171.757 seconds).

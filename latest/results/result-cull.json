@@ -3,7 +3,7 @@
 
   ],
   "analysisPhase" : "finished",
-  "analysisSeconds" : 34.867950916290283,
+  "analysisSeconds" : 41.251510977745056,
   "apply" : {
     "errors" : [
 
@@ -78,7 +78,7 @@
       "ok" : true
     },
     {
-      "detail" : "640 -> 640",
+      "detail" : "620 -> 620",
       "name" : "nothing deleted by culling",
       "ok" : true
     },
@@ -132,20 +132,23 @@
     "headline" : "Imported 21 photos.",
     "message" : ""
   },
-  "cullImportSeconds" : 2.3104499578475952,
+  "cullImportSeconds" : 2.1828600168228149,
   "failedChecks" : 0,
   "label" : "cull",
   "photosAccess" : "Full Access",
-  "seconds" : 99.37229597568512,
+  "seconds" : 99.748634099960327,
   "sessionLog" : [
-    "6:29:53 AM Opened Deep cull (photos)",
-    "6:29:53 AM 27 shots (0 files); 0 already decided",
-    "6:29:53 AM 3 single photos are not analysed (single photos are hidden)",
-    "6:30:27 AM Analysis finished: 24 analysed, 0 not analysed, 0.7 frames\/s",
-    "6:30:27 AM Eye evidence: face 0, cat\/dog pose 0, blob heuristic 0",
-    "6:30:27 AM Subject found by mask: 0, animal pose: 0, saliency: 0, centre fallback: 24; small previews: 0; with faces: 0; aesthetics scored: 24",
-    "6:30:27 AM 7 bursts (4 with several frames)",
-    "6:30:27 AM Rejected the whole burst (6 frames)"
+    "7:17:22 AM Opened Deep cull (photos)",
+    "7:17:23 AM 27 shots (0 files); 0 already decided",
+    "7:17:23 AM 3 single photos are not analysed (single photos are hidden)",
+    "7:18:04 AM Analysis finished: 24 analysed, 0 not analysed, 0.6 frames\/s",
+    "7:18:04 AM Eye evidence: face 0, cat\/dog pose 0, blob heuristic 0",
+    "7:18:04 AM Subject found by mask: 0, animal pose: 0, saliency: 0, centre fallback: 24; small previews: 0; with faces: 0; aesthetics scored: 24",
+    "7:18:04 AM 7 bursts (4 with several frames)",
+    "7:18:04 AM Analysis time per photo (mean ms): NIMAAesthetic 55 (24 photos), NIMATechnical 48 (24 photos), Vision and focus measures 3147 (24 photos)",
+    "7:18:04 AM Model warm-up: NIMAAesthetic 1295 ms, NIMATechnical 127 ms",
+    "7:18:04 AM Groups by subject: person 0, animal 0, plant \/ macro 0, landscape \/ nature 4, architecture \/ city 0, object 0, not sure 0; head \/ eye logic only for people and animals",
+    "7:18:04 AM Rejected the whole burst (6 frames)"
   ],
   "step" : "cull"
 }

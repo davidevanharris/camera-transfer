@@ -1,400 +1,400 @@
-2026-12-14T06:17:35Z  K3_0011.JPG + K3_0011.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0011.JPG + K3_0011.DNG
-2026-12-14T06:17:35Z  K3_0012.JPG + K3_0012.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0012.JPG + K3_0012.DNG
-2026-12-14T06:17:35Z  K3_0013.JPG + K3_0013.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0013.JPG + K3_0013.DNG
-2026-12-14T06:17:35Z  K3_0014.JPG + K3_0014.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0014.JPG + K3_0014.DNG
-2026-12-14T06:17:35Z  K3_0015.JPG + K3_0015.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0015.JPG + K3_0015.DNG
-2026-12-14T06:17:35Z  K3_0016.JPG + K3_0016.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0016.JPG + K3_0016.DNG
-2026-12-14T06:17:35Z  K3_0017.JPG + K3_0017.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0017.JPG + K3_0017.DNG
-2026-12-14T06:17:35Z  K3_0018.JPG + K3_0018.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0018.JPG + K3_0018.DNG
-2026-12-14T06:17:35Z  K3_0019.JPG + K3_0019.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0019.JPG + K3_0019.DNG
-2026-12-14T06:17:35Z  K3_0020.JPG + K3_0020.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0020.JPG + K3_0020.DNG
-2026-12-14T06:17:35Z  K3_0021.JPG + K3_0021.DNG was already added before the app ended; not adding it again
-2026-12-14T06:17:35Z  Imported K3_0021.JPG + K3_0021.DNG
-2026-12-14T06:17:35Z  Imported K3_0022.JPG + K3_0022.DNG
-2026-12-14T06:17:36Z  Imported K3_0023.JPG + K3_0023.DNG
-2026-12-14T06:17:36Z  Imported K3_0024.JPG + K3_0024.DNG
-2026-12-14T06:17:36Z  Imported K3_0025.JPG + K3_0025.DNG
-2026-12-14T06:17:36Z  Imported K3_0026.JPG + K3_0026.DNG
-2026-12-14T06:17:36Z  Imported K3_0027.JPG + K3_0027.DNG
-2026-12-14T06:17:36Z  Imported K3_0028.JPG + K3_0028.DNG
-2026-12-14T06:17:36Z  Imported K3_0029.JPG + K3_0029.DNG
-2026-12-14T06:17:36Z  Imported K3_0030.JPG + K3_0030.DNG
-2026-12-14T06:17:36Z  Imported K3_0031.JPG + K3_0031.DNG
-2026-12-14T06:17:36Z  Imported K3_0032.JPG + K3_0032.DNG
-2026-12-14T06:17:36Z  Imported K3_0033.JPG + K3_0033.DNG
-2026-12-14T06:17:36Z  Imported K3_0034.JPG + K3_0034.DNG
-2026-12-14T06:17:36Z  Imported K3_0035.JPG + K3_0035.DNG
-2026-12-14T06:17:36Z  Imported K3_0036.JPG + K3_0036.DNG
-2026-12-14T06:17:36Z  Imported K3_0037.JPG + K3_0037.DNG
-2026-12-14T06:17:36Z  Imported K3_0038.JPG + K3_0038.DNG
-2026-12-14T06:17:36Z  Imported K3_0039.JPG + K3_0039.DNG
-2026-12-14T06:17:36Z  Imported K3_0040.JPG + K3_0040.DNG
-2026-12-14T06:17:36Z  Import finished (pipelined): 38 imported, 1 already imported.
-2026-12-14T06:17:36Z  Timing: wall 1.1 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.8 s (0.04 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.2 s; card waited 0.0 s
-2026-12-14T06:17:36Z  Outcome finished: 38 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 44.68 GB
-2026-12-14T06:17:36Z  Speed: Photos 0.04 s per item
-2026-12-14T06:17:36Z  Listed 80 files on K3
-2026-12-14T06:17:54Z  Listed 80 files on K4
-2026-12-14T06:17:55Z  Import started from K4: 40 items to Photos library
-2026-12-14T06:17:55Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
-2026-12-14T06:17:55Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:17:55Z  Imported K4_0001.JPG + K4_0001.DNG
-2026-12-14T06:17:55Z  All files of this import are off the card; adding to Photos continues
-2026-12-14T06:18:04Z  Found an interrupted import from K4: 39 items still to do, 39 of them already copied off the card
-2026-12-14T06:18:04Z  Adding 39 copied items from K4 without the card
-2026-12-14T06:18:04Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB
-2026-12-14T06:18:04Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:18:04Z  Imported K4_0002.JPG + K4_0002.DNG
-2026-12-14T06:18:05Z  Imported K4_0003.JPG + K4_0003.DNG
-2026-12-14T06:18:05Z  Imported K4_0004.JPG + K4_0004.DNG
-2026-12-14T06:18:05Z  Imported K4_0005.JPG + K4_0005.DNG
-2026-12-14T06:18:05Z  Imported K4_0006.JPG + K4_0006.DNG
-2026-12-14T06:18:05Z  Imported K4_0007.JPG + K4_0007.DNG
-2026-12-14T06:18:05Z  Imported K4_0008.JPG + K4_0008.DNG
-2026-12-14T06:18:05Z  Imported K4_0009.JPG + K4_0009.DNG
-2026-12-14T06:18:05Z  Imported K4_0010.JPG + K4_0010.DNG
-2026-12-14T06:18:05Z  Imported K4_0011.JPG + K4_0011.DNG
-2026-12-14T06:18:05Z  Imported K4_0012.JPG + K4_0012.DNG
-2026-12-14T06:18:05Z  Imported K4_0013.JPG + K4_0013.DNG
-2026-12-14T06:18:05Z  Imported K4_0014.JPG + K4_0014.DNG
-2026-12-14T06:18:05Z  Imported K4_0015.JPG + K4_0015.DNG
-2026-12-14T06:18:05Z  Imported K4_0016.JPG + K4_0016.DNG
-2026-12-14T06:18:05Z  Imported K4_0017.JPG + K4_0017.DNG
-2026-12-14T06:18:05Z  Imported K4_0018.JPG + K4_0018.DNG
-2026-12-14T06:18:05Z  Imported K4_0019.JPG + K4_0019.DNG
-2026-12-14T06:18:05Z  Imported K4_0020.JPG + K4_0020.DNG
-2026-12-14T06:18:05Z  Imported K4_0021.JPG + K4_0021.DNG
-2026-12-14T06:18:05Z  Imported K4_0022.JPG + K4_0022.DNG
-2026-12-14T06:18:06Z  Imported K4_0023.JPG + K4_0023.DNG
-2026-12-14T06:18:06Z  Imported K4_0024.JPG + K4_0024.DNG
-2026-12-14T06:18:06Z  Imported K4_0025.JPG + K4_0025.DNG
-2026-12-14T06:18:06Z  Imported K4_0026.JPG + K4_0026.DNG
-2026-12-14T06:18:06Z  Imported K4_0027.JPG + K4_0027.DNG
-2026-12-14T06:18:06Z  Imported K4_0028.JPG + K4_0028.DNG
-2026-12-14T06:18:06Z  Imported K4_0029.JPG + K4_0029.DNG
-2026-12-14T06:18:06Z  Imported K4_0030.JPG + K4_0030.DNG
-2026-12-14T06:18:06Z  Imported K4_0031.JPG + K4_0031.DNG
-2026-12-14T06:18:06Z  Imported K4_0032.JPG + K4_0032.DNG
-2026-12-14T06:18:06Z  Imported K4_0033.JPG + K4_0033.DNG
-2026-12-14T06:18:06Z  Imported K4_0034.JPG + K4_0034.DNG
-2026-12-14T06:18:06Z  Imported K4_0035.JPG + K4_0035.DNG
-2026-12-14T06:18:06Z  Imported K4_0036.JPG + K4_0036.DNG
-2026-12-14T06:18:06Z  Imported K4_0037.JPG + K4_0037.DNG
-2026-12-14T06:18:06Z  Imported K4_0038.JPG + K4_0038.DNG
-2026-12-14T06:18:06Z  Imported K4_0039.JPG + K4_0039.DNG
-2026-12-14T06:18:06Z  Imported K4_0040.JPG + K4_0040.DNG
-2026-12-14T06:18:06Z  Import finished (pipelined): 39 imported.
-2026-12-14T06:18:06Z  Timing: wall 2.0 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 3 blocks, 1.8 s (0.05 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:18:06Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 44.66 GB
-2026-12-14T06:18:06Z  Speed: Photos 0.05 s per item
-2026-12-14T06:18:06Z  Listed 80 files on K4
-2026-12-14T06:18:29Z  Listed 80 files on K5
-2026-12-14T06:18:30Z  Import started from K5: 40 items to Photos library
-2026-12-14T06:18:30Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
-2026-12-14T06:18:30Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:18:30Z  Imported K5_0001.JPG + K5_0001.DNG
-2026-12-14T06:18:30Z  All files of this import are off the card; adding to Photos continues
-2026-12-14T06:18:31Z  Imported K5_0002.JPG + K5_0002.DNG
-2026-12-14T06:18:31Z  Imported K5_0003.JPG + K5_0003.DNG
-2026-12-14T06:18:31Z  Imported K5_0004.JPG + K5_0004.DNG
-2026-12-14T06:18:31Z  Imported K5_0005.JPG + K5_0005.DNG
-2026-12-14T06:18:31Z  Imported K5_0006.JPG + K5_0006.DNG
-2026-12-14T06:18:31Z  Imported K5_0007.JPG + K5_0007.DNG
-2026-12-14T06:18:31Z  Imported K5_0008.JPG + K5_0008.DNG
-2026-12-14T06:18:31Z  Imported K5_0009.JPG + K5_0009.DNG
-2026-12-14T06:18:31Z  Imported K5_0010.JPG + K5_0010.DNG
-2026-12-14T06:18:31Z  Imported K5_0011.JPG + K5_0011.DNG
-2026-12-14T06:18:31Z  Imported K5_0012.JPG + K5_0012.DNG
-2026-12-14T06:18:31Z  Imported K5_0013.JPG + K5_0013.DNG
-2026-12-14T06:18:31Z  Imported K5_0014.JPG + K5_0014.DNG
-2026-12-14T06:18:31Z  Imported K5_0015.JPG + K5_0015.DNG
-2026-12-14T06:18:31Z  Imported K5_0016.JPG + K5_0016.DNG
-2026-12-14T06:18:31Z  Imported K5_0017.JPG + K5_0017.DNG
-2026-12-14T06:18:31Z  Imported K5_0018.JPG + K5_0018.DNG
-2026-12-14T06:18:32Z  Imported K5_0019.JPG + K5_0019.DNG
-2026-12-14T06:18:32Z  Imported K5_0020.JPG + K5_0020.DNG
-2026-12-14T06:18:32Z  Imported K5_0021.JPG + K5_0021.DNG
-2026-12-14T06:18:32Z  Imported K5_0022.JPG + K5_0022.DNG
-2026-12-14T06:18:32Z  Imported K5_0023.JPG + K5_0023.DNG
-2026-12-14T06:18:32Z  Imported K5_0024.JPG + K5_0024.DNG
-2026-12-14T06:18:32Z  Imported K5_0025.JPG + K5_0025.DNG
-2026-12-14T06:18:32Z  Imported K5_0026.JPG + K5_0026.DNG
-2026-12-14T06:18:32Z  Imported K5_0027.JPG + K5_0027.DNG
-2026-12-14T06:18:32Z  Imported K5_0028.JPG + K5_0028.DNG
-2026-12-14T06:18:32Z  Imported K5_0029.JPG + K5_0029.DNG
-2026-12-14T06:18:32Z  Imported K5_0030.JPG + K5_0030.DNG
-2026-12-14T06:18:32Z  Imported K5_0031.JPG + K5_0031.DNG
-2026-12-14T06:18:32Z  Imported K5_0032.JPG + K5_0032.DNG
-2026-12-14T06:18:32Z  Imported K5_0033.JPG + K5_0033.DNG
-2026-12-14T06:18:32Z  Imported K5_0034.JPG + K5_0034.DNG
-2026-12-14T06:18:32Z  Imported K5_0035.JPG + K5_0035.DNG
-2026-12-14T06:18:32Z  Imported K5_0036.JPG + K5_0036.DNG
-2026-12-14T06:18:32Z  Imported K5_0037.JPG + K5_0037.DNG
-2026-12-14T06:18:32Z  Imported K5_0038.JPG + K5_0038.DNG
-2026-12-14T06:18:32Z  Imported K5_0039.JPG + K5_0039.DNG
-2026-12-14T06:18:32Z  Imported K5_0040.JPG + K5_0040.DNG
-2026-12-14T06:18:32Z  Import finished (pipelined): 40 imported.
-2026-12-14T06:18:32Z  Timing: wall 2.0 s; card 80 files, 612 KB in 0.2 s (2.9 MB/s); Photos 40 items in 4 blocks, 1.8 s (0.05 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:18:32Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 44.69 GB
-2026-12-14T06:18:32Z  Speed: Card read 2.9 MB/s · Photos 0.05 s per item
-2026-12-14T06:18:41Z  Listed 80 files on K5
-2026-12-14T06:27:45Z  Listed 80 files on V
-2026-12-14T06:27:46Z  Import started from V: 40 items to Photos library
-2026-12-14T06:27:46Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
-2026-12-14T06:27:46Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:27:46Z  Failed V_0011.JPG + V_0011.DNG while copying: Disconnected. File DCIM/100DEEP/V_0011.JPG, 14 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 43.95 GB
-2026-12-14T06:27:46Z  Failed V_0012.JPG + V_0012.DNG while copying: Disconnected. File DCIM/100DEEP/V_0012.JPG, 15 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 43.95 GB
-2026-12-14T06:27:46Z  Failed V_0013.JPG + V_0013.DNG while copying: Disconnected. File DCIM/100DEEP/V_0013.JPG, 16 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 43.95 GB
-2026-12-14T06:27:46Z  Stopping card reading: the source seems to be gone; what is already copied still goes to Photos
-2026-12-14T06:27:46Z  Card reading ended with 30 items not copied off the card
-2026-12-14T06:27:46Z  Imported V_0001.JPG + V_0001.DNG
-2026-12-14T06:27:47Z  Imported V_0002.JPG + V_0002.DNG
-2026-12-14T06:27:47Z  Imported V_0003.JPG + V_0003.DNG
-2026-12-14T06:27:47Z  Imported V_0004.JPG + V_0004.DNG
-2026-12-14T06:27:47Z  Imported V_0005.JPG + V_0005.DNG
-2026-12-14T06:27:47Z  Imported V_0006.JPG + V_0006.DNG
-2026-12-14T06:27:47Z  Imported V_0007.JPG + V_0007.DNG
-2026-12-14T06:27:47Z  Imported V_0008.JPG + V_0008.DNG
-2026-12-14T06:27:47Z  Imported V_0009.JPG + V_0009.DNG
-2026-12-14T06:27:47Z  Imported V_0010.JPG + V_0010.DNG
-2026-12-14T06:27:47Z  Import stopped (pipelined): 10 imported, 3 failed. Stopped: the card was disconnected.
-2026-12-14T06:27:47Z  Timing: wall 0.6 s; card 20 files, 154 KB in 0.0 s; Photos 10 items in 2 blocks, 0.6 s (0.06 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:27:47Z  Outcome stopped: 10 imported to Photos library, album “Deep Test Imports”, 3 not imported, 30 still to do; Stopped: the card was disconnected.; cause: Disconnected; free space 43.96 GB
-2026-12-14T06:27:47Z  Speed: Photos 0.06 s per item
-2026-12-14T06:27:47Z  Listed 80 files on V
-2026-12-14T06:27:47Z  Import method: pipelined; reserve 20.35 GB; 30 items, 458 KB
-2026-12-14T06:27:47Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:27:47Z  Imported V_0011.JPG + V_0011.DNG
-2026-12-14T06:27:47Z  All files of this import are off the card; adding to Photos continues
-2026-12-14T06:27:48Z  Imported V_0012.JPG + V_0012.DNG
-2026-12-14T06:27:48Z  Imported V_0013.JPG + V_0013.DNG
-2026-12-14T06:27:48Z  Imported V_0014.JPG + V_0014.DNG
-2026-12-14T06:27:48Z  Imported V_0015.JPG + V_0015.DNG
-2026-12-14T06:27:48Z  Imported V_0016.JPG + V_0016.DNG
-2026-12-14T06:27:48Z  Imported V_0017.JPG + V_0017.DNG
-2026-12-14T06:27:48Z  Imported V_0018.JPG + V_0018.DNG
-2026-12-14T06:27:48Z  Imported V_0019.JPG + V_0019.DNG
-2026-12-14T06:27:48Z  Imported V_0020.JPG + V_0020.DNG
-2026-12-14T06:27:48Z  Imported V_0021.JPG + V_0021.DNG
-2026-12-14T06:27:48Z  Imported V_0022.JPG + V_0022.DNG
-2026-12-14T06:27:48Z  Imported V_0023.JPG + V_0023.DNG
-2026-12-14T06:27:48Z  Imported V_0024.JPG + V_0024.DNG
-2026-12-14T06:27:48Z  Imported V_0025.JPG + V_0025.DNG
-2026-12-14T06:27:48Z  Imported V_0026.JPG + V_0026.DNG
-2026-12-14T06:27:48Z  Imported V_0027.JPG + V_0027.DNG
-2026-12-14T06:27:48Z  Imported V_0028.JPG + V_0028.DNG
-2026-12-14T06:27:48Z  Imported V_0029.JPG + V_0029.DNG
-2026-12-14T06:27:48Z  Imported V_0030.JPG + V_0030.DNG
-2026-12-14T06:27:48Z  Imported V_0031.JPG + V_0031.DNG
-2026-12-14T06:27:48Z  Imported V_0032.JPG + V_0032.DNG
-2026-12-14T06:27:48Z  Imported V_0033.JPG + V_0033.DNG
-2026-12-14T06:27:48Z  Imported V_0034.JPG + V_0034.DNG
-2026-12-14T06:27:48Z  Imported V_0035.JPG + V_0035.DNG
-2026-12-14T06:27:49Z  Imported V_0036.JPG + V_0036.DNG
-2026-12-14T06:27:49Z  Imported V_0037.JPG + V_0037.DNG
-2026-12-14T06:27:49Z  Imported V_0038.JPG + V_0038.DNG
-2026-12-14T06:27:49Z  Imported V_0039.JPG + V_0039.DNG
-2026-12-14T06:27:49Z  Imported V_0040.JPG + V_0040.DNG
-2026-12-14T06:27:49Z  Import finished (pipelined): 30 imported.
-2026-12-14T06:27:49Z  Timing: wall 1.6 s; card 60 files, 458 KB in 0.2 s (2.8 MB/s); Photos 30 items in 3 blocks, 1.4 s (0.05 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:27:49Z  Outcome finished: 30 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 43.95 GB
-2026-12-14T06:27:49Z  Speed: Card read 2.8 MB/s · Photos 0.05 s per item
-2026-12-14T06:28:06Z  Listed 16 files on L1
-2026-12-14T06:28:06Z  Import started from L1: 8 items to Photos library
-2026-12-14T06:28:06Z  Import method: oneAtATime (Only 200 MB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.); reserve Zero KB; 8 items, 123 KB
-2026-12-14T06:28:06Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:28:06Z  Skipped L1_0001.JPG + L1_0001.DNG: needs 314.6 MB free, 200 MB available
-2026-12-14T06:28:06Z  Skipped L1_0002.JPG + L1_0002.DNG: needs 314.6 MB free, 200 MB available
-2026-12-14T06:28:06Z  Skipped L1_0003.JPG + L1_0003.DNG: needs 314.6 MB free, 200 MB available
-2026-12-14T06:28:06Z  Skipped L1_0004.JPG + L1_0004.DNG: needs 314.6 MB free, 200 MB available
-2026-12-14T06:28:06Z  Skipped L1_0005.JPG + L1_0005.DNG: needs 314.6 MB free, 200 MB available
-2026-12-14T06:28:06Z  Skipped L1_0006.JPG + L1_0006.DNG: needs 314.6 MB free, 200 MB available
-2026-12-14T06:28:06Z  Skipped L1_0007.JPG + L1_0007.DNG: needs 314.6 MB free, 200 MB available
-2026-12-14T06:28:06Z  Skipped L1_0008.JPG + L1_0008.DNG: needs 314.6 MB free, 200 MB available
-2026-12-14T06:28:06Z  Import finished (oneAtATime): 0 imported, 8 skipped (not enough space).
-2026-12-14T06:28:06Z  Timing: wall 0.0 s; card 0 files, Zero KB in 0.0 s; Photos 0 items in 0 blocks, 0.0 s; duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:28:06Z  Outcome finishedWithProblems: 0 imported to Photos library, album “Deep Test Imports”, 8 not imported, 0 still to do; cause: Out of space; free space 200 MB
-2026-12-14T06:28:24Z  Listed 24 files on L2
-2026-12-14T06:28:24Z  Import started from L2: 12 items to Photos library
-2026-12-14T06:28:24Z  Import method: oneAtATime (Only 6 GB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.); reserve Zero KB; 12 items, 183 KB
-2026-12-14T06:28:24Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:28:24Z  Imported L2_0001.JPG + L2_0001.DNG
-2026-12-14T06:28:24Z  Imported L2_0002.JPG + L2_0002.DNG
-2026-12-14T06:28:24Z  Imported L2_0003.JPG + L2_0003.DNG
-2026-12-14T06:28:24Z  Imported L2_0004.JPG + L2_0004.DNG
-2026-12-14T06:28:25Z  Imported L2_0005.JPG + L2_0005.DNG
-2026-12-14T06:28:25Z  Imported L2_0006.JPG + L2_0006.DNG
-2026-12-14T06:28:25Z  Imported L2_0007.JPG + L2_0007.DNG
-2026-12-14T06:28:25Z  Imported L2_0008.JPG + L2_0008.DNG
-2026-12-14T06:28:25Z  Imported L2_0009.JPG + L2_0009.DNG
-2026-12-14T06:28:25Z  Imported L2_0010.JPG + L2_0010.DNG
-2026-12-14T06:28:25Z  Imported L2_0011.JPG + L2_0011.DNG
-2026-12-14T06:28:25Z  Imported L2_0012.JPG + L2_0012.DNG
-2026-12-14T06:28:25Z  Import finished (oneAtATime): 12 imported.
-2026-12-14T06:28:25Z  Timing: wall 1.2 s; card 24 files, 183 KB in 0.1 s (2.3 MB/s); Photos 12 items in 12 blocks, 1.0 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:28:25Z  Outcome finished: 12 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 6 GB
-2026-12-14T06:28:25Z  Speed: Card read 2.3 MB/s · Photos 0.09 s per item
-2026-12-14T06:28:41Z  Listed 41 files on D
-2026-12-14T06:28:41Z  Import started from D: 21 items to Photos library
-2026-12-14T06:28:41Z  Import method: pipelined; reserve 20.35 GB; 21 items, 310 KB
-2026-12-14T06:28:41Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:28:41Z  Imported D_0001.JPG + D_0001.DNG
-2026-12-14T06:28:42Z  All files of this import are off the card; adding to Photos continues
-2026-12-14T06:28:42Z  Imported D_0002.JPG + D_0002.DNG
-2026-12-14T06:28:42Z  Imported D_0003.JPG + D_0003.DNG
-2026-12-14T06:28:42Z  Imported D_0004.JPG + D_0004.DNG
-2026-12-14T06:28:42Z  Imported D_0005.JPG + D_0005.DNG
-2026-12-14T06:28:42Z  Imported D_0006.JPG + D_0006.DNG
-2026-12-14T06:28:42Z  Imported D_0007.JPG + D_0007.DNG
-2026-12-14T06:28:42Z  Imported D_0008.JPG + D_0008.DNG
-2026-12-14T06:28:42Z  Imported D_0009.JPG + D_0009.DNG
-2026-12-14T06:28:42Z  Imported D_0010.JPG + D_0010.DNG
-2026-12-14T06:28:42Z  Imported D_0011.JPG + D_0011.DNG
-2026-12-14T06:28:42Z  Imported D_0012.JPG + D_0012.DNG
-2026-12-14T06:28:42Z  Imported D_0013.JPG + D_0013.DNG
-2026-12-14T06:28:42Z  A Photos block of 8 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time
-2026-12-14T06:28:42Z  Imported D_0014.JPG + D_0014.DNG
-2026-12-14T06:28:42Z  Imported D_0015.JPG + D_0015.DNG
-2026-12-14T06:28:42Z  Imported D_0016.JPG + D_0016.DNG
-2026-12-14T06:28:42Z  Imported D_0017.JPG + D_0017.DNG
-2026-12-14T06:28:43Z  Imported D_0018.JPG + D_0018.DNG
-2026-12-14T06:28:43Z  Imported D_0019.JPG + D_0019.DNG
-2026-12-14T06:28:43Z  Imported D_0020.JPG + D_0020.DNG
-2026-12-14T06:28:43Z  Failed D_JUNK.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
-2026-12-14T06:28:43Z  Import finished (pipelined): 20 imported, 1 failed.
-2026-12-14T06:28:43Z  Timing: wall 1.4 s; card 41 files, 310 KB in 0.1 s (3.7 MB/s); Photos 20 items in 9 blocks, 1.3 s (0.06 s per item); duplicate check 0.0 s; verify 310 KB in 0.1 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:28:43Z  Outcome finishedWithProblems: 20 imported to Photos library, album “Deep Test Imports”, 1 not imported, 0 still to do; cause: Photos didn't accept it; free space 44.64 GB
-2026-12-14T06:28:43Z  Speed: Card read 3.7 MB/s · Photos 0.06 s per item · verify 0.1 s
-2026-12-14T06:28:43Z  Deleted 40 files from D; 0 could not be deleted
-2026-12-14T06:29:01Z  Listed 10 files on M
-2026-12-14T06:29:02Z  Import started from M: 10 items to Photos library
-2026-12-14T06:29:02Z  Import method: pipelined; reserve 20.35 GB; 10 items, 900 KB
-2026-12-14T06:29:02Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:29:02Z  All files of this import are off the card; adding to Photos continues
-2026-12-14T06:29:02Z  Imported M_0001.JPG
-2026-12-14T06:29:02Z  Imported M_0002.JPG
-2026-12-14T06:29:02Z  Imported M_0003.JPG
-2026-12-14T06:29:02Z  Imported M_0004.JPG
-2026-12-14T06:29:02Z  Imported M_0005.JPG
-2026-12-14T06:29:02Z  Imported M_0001.JPG
-2026-12-14T06:29:02Z  Imported M_0002.JPG
-2026-12-14T06:29:02Z  Imported M_0003.JPG
-2026-12-14T06:29:02Z  Imported M_0004.JPG
-2026-12-14T06:29:02Z  Imported M_0005.JPG
-2026-12-14T06:29:02Z  Import finished (pipelined): 10 imported.
-2026-12-14T06:29:02Z  Timing: wall 0.5 s; card 10 files, 900 KB in 0.0 s; Photos 10 items in 2 blocks, 0.4 s (0.04 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:29:02Z  Outcome finished: 10 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 44.63 GB
-2026-12-14T06:29:02Z  Speed: Photos 0.04 s per item
-2026-12-14T06:29:21Z  Listed 54 files on C
-2026-12-14T06:29:21Z  Import started from C: 27 items to Photos library
-2026-12-14T06:29:21Z  Import method: pipelined; reserve 20.35 GB; 27 items, 532 KB
-2026-12-14T06:29:21Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:29:21Z  Imported C_0001.JPG + C_0001.DNG
-2026-12-14T06:29:21Z  All files of this import are off the card; adding to Photos continues
-2026-12-14T06:29:22Z  Imported C_0002.JPG + C_0002.DNG
-2026-12-14T06:29:22Z  Imported C_0003.JPG + C_0003.DNG
-2026-12-14T06:29:22Z  Imported C_0004.JPG + C_0004.DNG
-2026-12-14T06:29:22Z  Imported C_0005.JPG + C_0005.DNG
-2026-12-14T06:29:22Z  Imported C_0006.JPG + C_0006.DNG
-2026-12-14T06:29:22Z  Imported C_0007.JPG + C_0007.DNG
-2026-12-14T06:29:22Z  Imported C_0008.JPG + C_0008.DNG
-2026-12-14T06:29:22Z  Imported C_0009.JPG + C_0009.DNG
-2026-12-14T06:29:22Z  Imported C_0010.JPG + C_0010.DNG
-2026-12-14T06:29:22Z  Imported C_0011.JPG + C_0011.DNG
-2026-12-14T06:29:22Z  Imported C_0012.JPG + C_0012.DNG
-2026-12-14T06:29:22Z  Imported C_0013.JPG + C_0013.DNG
-2026-12-14T06:29:22Z  Imported C_0014.JPG + C_0014.DNG
-2026-12-14T06:29:22Z  Imported C_0015.JPG + C_0015.DNG
-2026-12-14T06:29:22Z  Imported C_0016.JPG + C_0016.DNG
-2026-12-14T06:29:22Z  Imported C_0017.JPG + C_0017.DNG
-2026-12-14T06:29:22Z  Imported C_0018.JPG + C_0018.DNG
-2026-12-14T06:29:22Z  Imported C_0019.JPG + C_0019.DNG
-2026-12-14T06:29:22Z  Imported C_0020.JPG + C_0020.DNG
-2026-12-14T06:29:22Z  Imported C_0021.JPG + C_0021.DNG
-2026-12-14T06:29:23Z  Imported C_0022.JPG + C_0022.DNG
-2026-12-14T06:29:23Z  Imported C_0023.JPG + C_0023.DNG
-2026-12-14T06:29:23Z  Imported C_0024.JPG + C_0024.DNG
-2026-12-14T06:29:23Z  Imported C_0025.JPG + C_0025.DNG
-2026-12-14T06:29:23Z  Imported C_0026.JPG + C_0026.DNG
-2026-12-14T06:29:23Z  Imported C_0027.JPG + C_0027.DNG
-2026-12-14T06:29:23Z  Import finished (pipelined): 27 imported.
-2026-12-14T06:29:23Z  Timing: wall 1.5 s; card 54 files, 532 KB in 0.2 s (3.5 MB/s); Photos 27 items in 3 blocks, 1.4 s (0.05 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:29:23Z  Outcome finished: 27 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; free space 44.64 GB
-2026-12-14T06:29:23Z  Speed: Card read 3.5 MB/s · Photos 0.05 s per item
-2026-12-14T06:29:53Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:30:28Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:31:03Z  Import started from CC: 21 items to Photos library
-2026-12-14T06:31:03Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
-2026-12-14T06:31:04Z  Imported CC_0007.JPG + CC_0007.DNG
-2026-12-14T06:31:04Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:04Z  Timing: wall 0.2 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.2 s (0.17 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:04Z  Imported CC_0008.JPG + CC_0008.DNG
-2026-12-14T06:31:04Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:04Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:04Z  Imported CC_0009.JPG + CC_0009.DNG
-2026-12-14T06:31:04Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:04Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.12 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:04Z  Imported CC_0010.JPG + CC_0010.DNG
-2026-12-14T06:31:04Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:04Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:04Z  Imported CC_0011.JPG + CC_0011.DNG
-2026-12-14T06:31:04Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:04Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:04Z  Imported CC_0012.JPG + CC_0012.DNG
-2026-12-14T06:31:04Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:04Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:04Z  Imported CC_0013.JPG + CC_0013.DNG
-2026-12-14T06:31:04Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:04Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.10 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:04Z  Imported CC_0014.JPG + CC_0014.DNG
-2026-12-14T06:31:04Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:04Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0015.JPG + CC_0015.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0016.JPG + CC_0016.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0017.JPG + CC_0017.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.07 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0018.JPG + CC_0018.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.06 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0019.JPG + CC_0019.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.07 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0020.JPG + CC_0020.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0021.JPG + CC_0021.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.11 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0022.JPG + CC_0022.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0023.JPG + CC_0023.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0024.JPG + CC_0024.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:05Z  Imported CC_0025.JPG + CC_0025.DNG
-2026-12-14T06:31:05Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:05Z  Timing: wall 0.1 s; card 2 files, 20 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:06Z  Imported CC_0026.JPG + CC_0026.DNG
-2026-12-14T06:31:06Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:06Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
-2026-12-14T06:31:06Z  Imported CC_0027.JPG + CC_0027.DNG
-2026-12-14T06:31:06Z  Import finished (oneAtATime): 1 imported.
-2026-12-14T06:31:06Z  Timing: wall 0.2 s; card 2 files, 20 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.14 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:14:20Z  K3_0011.JPG + K3_0011.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0011.JPG + K3_0011.DNG
+2026-12-14T07:14:20Z  K3_0012.JPG + K3_0012.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0012.JPG + K3_0012.DNG
+2026-12-14T07:14:20Z  K3_0013.JPG + K3_0013.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0013.JPG + K3_0013.DNG
+2026-12-14T07:14:20Z  K3_0014.JPG + K3_0014.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0014.JPG + K3_0014.DNG
+2026-12-14T07:14:20Z  K3_0015.JPG + K3_0015.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0015.JPG + K3_0015.DNG
+2026-12-14T07:14:20Z  K3_0016.JPG + K3_0016.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0016.JPG + K3_0016.DNG
+2026-12-14T07:14:20Z  K3_0017.JPG + K3_0017.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0017.JPG + K3_0017.DNG
+2026-12-14T07:14:20Z  K3_0018.JPG + K3_0018.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0018.JPG + K3_0018.DNG
+2026-12-14T07:14:20Z  K3_0019.JPG + K3_0019.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0019.JPG + K3_0019.DNG
+2026-12-14T07:14:20Z  K3_0020.JPG + K3_0020.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0020.JPG + K3_0020.DNG
+2026-12-14T07:14:20Z  K3_0021.JPG + K3_0021.DNG was already added before the app ended; not adding it again
+2026-12-14T07:14:20Z  Imported K3_0021.JPG + K3_0021.DNG
+2026-12-14T07:14:20Z  Imported K3_0022.JPG + K3_0022.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0023.JPG + K3_0023.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0024.JPG + K3_0024.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0025.JPG + K3_0025.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0026.JPG + K3_0026.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0027.JPG + K3_0027.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0028.JPG + K3_0028.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0029.JPG + K3_0029.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0030.JPG + K3_0030.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0031.JPG + K3_0031.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0032.JPG + K3_0032.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0033.JPG + K3_0033.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0034.JPG + K3_0034.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0035.JPG + K3_0035.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0036.JPG + K3_0036.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0037.JPG + K3_0037.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0038.JPG + K3_0038.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0039.JPG + K3_0039.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Imported K3_0040.JPG + K3_0040.DNG (read back from Photos)
+2026-12-14T07:14:21Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).
+2026-12-14T07:14:21Z  Timing: wall 1.2 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.9 s (0.05 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.2 s; card waited 0.0 s
+2026-12-14T07:14:21Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 44.63 GB
+2026-12-14T07:14:21Z  Speed: Photos 0.05 s per item
+2026-12-14T07:14:21Z  Listed 80 files on K3
+2026-12-14T07:14:40Z  Listed 80 files on K4
+2026-12-14T07:14:40Z  Import started from K4: 40 items to Photos library
+2026-12-14T07:14:40Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-14T07:14:40Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:14:41Z  Imported K4_0001.JPG + K4_0001.DNG (read back from Photos)
+2026-12-14T07:14:41Z  All files of this import are off the card; adding to Photos continues
+2026-12-14T07:14:48Z  Found an interrupted import from K4: 39 items still to do, 39 of them already copied off the card
+2026-12-14T07:14:48Z  Adding 39 copied items from K4 without the card
+2026-12-14T07:14:48Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB
+2026-12-14T07:14:48Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:14:48Z  Imported K4_0002.JPG + K4_0002.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0003.JPG + K4_0003.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0004.JPG + K4_0004.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0005.JPG + K4_0005.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0006.JPG + K4_0006.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0007.JPG + K4_0007.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0008.JPG + K4_0008.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0009.JPG + K4_0009.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0010.JPG + K4_0010.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0011.JPG + K4_0011.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0012.JPG + K4_0012.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0013.JPG + K4_0013.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0014.JPG + K4_0014.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0015.JPG + K4_0015.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0016.JPG + K4_0016.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0017.JPG + K4_0017.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0018.JPG + K4_0018.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0019.JPG + K4_0019.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0020.JPG + K4_0020.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0021.JPG + K4_0021.DNG (read back from Photos)
+2026-12-14T07:14:49Z  Imported K4_0022.JPG + K4_0022.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0023.JPG + K4_0023.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0024.JPG + K4_0024.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0025.JPG + K4_0025.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0026.JPG + K4_0026.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0027.JPG + K4_0027.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0028.JPG + K4_0028.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0029.JPG + K4_0029.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0030.JPG + K4_0030.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0031.JPG + K4_0031.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0032.JPG + K4_0032.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0033.JPG + K4_0033.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0034.JPG + K4_0034.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0035.JPG + K4_0035.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0036.JPG + K4_0036.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0037.JPG + K4_0037.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0038.JPG + K4_0038.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0039.JPG + K4_0039.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Imported K4_0040.JPG + K4_0040.DNG (read back from Photos)
+2026-12-14T07:14:50Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).
+2026-12-14T07:14:50Z  Timing: wall 2.2 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 3 blocks, 2.1 s (0.05 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:14:50Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 44.62 GB
+2026-12-14T07:14:50Z  Speed: Photos 0.05 s per item
+2026-12-14T07:14:50Z  Listed 80 files on K4
+2026-12-14T07:15:07Z  Listed 80 files on K5
+2026-12-14T07:15:08Z  Import started from K5: 40 items to Photos library
+2026-12-14T07:15:08Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-14T07:15:08Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:15:08Z  All files of this import are off the card; adding to Photos continues
+2026-12-14T07:15:08Z  Imported K5_0001.JPG + K5_0001.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0002.JPG + K5_0002.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0003.JPG + K5_0003.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0004.JPG + K5_0004.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0005.JPG + K5_0005.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0006.JPG + K5_0006.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0007.JPG + K5_0007.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0008.JPG + K5_0008.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0009.JPG + K5_0009.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0010.JPG + K5_0010.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0011.JPG + K5_0011.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0012.JPG + K5_0012.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0013.JPG + K5_0013.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0014.JPG + K5_0014.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0015.JPG + K5_0015.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0016.JPG + K5_0016.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0017.JPG + K5_0017.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0018.JPG + K5_0018.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0019.JPG + K5_0019.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0020.JPG + K5_0020.DNG (read back from Photos)
+2026-12-14T07:15:08Z  Imported K5_0021.JPG + K5_0021.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0022.JPG + K5_0022.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0023.JPG + K5_0023.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0024.JPG + K5_0024.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0025.JPG + K5_0025.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0026.JPG + K5_0026.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0027.JPG + K5_0027.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0028.JPG + K5_0028.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0029.JPG + K5_0029.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0030.JPG + K5_0030.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0031.JPG + K5_0031.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0032.JPG + K5_0032.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0033.JPG + K5_0033.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0034.JPG + K5_0034.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0035.JPG + K5_0035.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0036.JPG + K5_0036.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0037.JPG + K5_0037.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0038.JPG + K5_0038.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0039.JPG + K5_0039.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Imported K5_0040.JPG + K5_0040.DNG (read back from Photos)
+2026-12-14T07:15:09Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).
+2026-12-14T07:15:09Z  Timing: wall 1.7 s; card 80 files, 612 KB in 0.2 s (3.8 MB/s); Photos 40 items in 3 blocks, 1.6 s (0.04 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:15:09Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 44.6 GB
+2026-12-14T07:15:09Z  Speed: Card read 3.8 MB/s · Photos 0.04 s per item
+2026-12-14T07:15:17Z  Listed 80 files on K5
+2026-12-14T07:15:36Z  Listed 80 files on V
+2026-12-14T07:15:36Z  Import started from V: 40 items to Photos library
+2026-12-14T07:15:36Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-14T07:15:36Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:15:36Z  Failed V_0011.JPG + V_0011.DNG while copying: Disconnected. File DCIM/100DEEP/V_0011.JPG, 14 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 44.59 GB
+2026-12-14T07:15:36Z  Failed V_0012.JPG + V_0012.DNG while copying: Disconnected. File DCIM/100DEEP/V_0012.JPG, 15 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 44.59 GB
+2026-12-14T07:15:36Z  Failed V_0013.JPG + V_0013.DNG while copying: Disconnected. File DCIM/100DEEP/V_0013.JPG, 16 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 44.59 GB
+2026-12-14T07:15:36Z  Stopping card reading: the source seems to be gone; what is already copied still goes to Photos
+2026-12-14T07:15:36Z  Card reading ended with 30 items not copied off the card
+2026-12-14T07:15:36Z  Imported V_0001.JPG + V_0001.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0002.JPG + V_0002.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0003.JPG + V_0003.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0004.JPG + V_0004.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0005.JPG + V_0005.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0006.JPG + V_0006.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0007.JPG + V_0007.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0008.JPG + V_0008.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0009.JPG + V_0009.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Imported V_0010.JPG + V_0010.DNG (read back from Photos)
+2026-12-14T07:15:37Z  Import stopped (pipelined): 10 imported (20 files: 10 RAW+JPEG pairs), 3 failed. Stopped: the card was disconnected.
+2026-12-14T07:15:37Z  Timing: wall 0.6 s; card 20 files, 154 KB in 0.0 s; Photos 10 items in 2 blocks, 0.6 s (0.06 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:15:37Z  Outcome stopped: 10 imported to Photos library, album “Deep Test Imports”, 3 not imported, 30 still to do; 10 items (20 files: 10 RAW+JPEG pairs); Stopped: the card was disconnected.; cause: Disconnected; free space 44.58 GB
+2026-12-14T07:15:37Z  Speed: Photos 0.06 s per item
+2026-12-14T07:15:37Z  Listed 80 files on V
+2026-12-14T07:15:37Z  Import method: pipelined; reserve 20.35 GB; 30 items, 458 KB
+2026-12-14T07:15:37Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:15:37Z  Imported V_0011.JPG + V_0011.DNG (read back from Photos)
+2026-12-14T07:15:37Z  All files of this import are off the card; adding to Photos continues
+2026-12-14T07:15:38Z  Imported V_0012.JPG + V_0012.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0013.JPG + V_0013.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0014.JPG + V_0014.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0015.JPG + V_0015.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0016.JPG + V_0016.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0017.JPG + V_0017.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0018.JPG + V_0018.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0019.JPG + V_0019.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0020.JPG + V_0020.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0021.JPG + V_0021.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0022.JPG + V_0022.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0023.JPG + V_0023.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0024.JPG + V_0024.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0025.JPG + V_0025.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0026.JPG + V_0026.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0027.JPG + V_0027.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0028.JPG + V_0028.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0029.JPG + V_0029.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0030.JPG + V_0030.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0031.JPG + V_0031.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0032.JPG + V_0032.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0033.JPG + V_0033.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0034.JPG + V_0034.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0035.JPG + V_0035.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0036.JPG + V_0036.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0037.JPG + V_0037.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0038.JPG + V_0038.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0039.JPG + V_0039.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Imported V_0040.JPG + V_0040.DNG (read back from Photos)
+2026-12-14T07:15:38Z  Import finished (pipelined): 30 imported (60 files: 30 RAW+JPEG pairs).
+2026-12-14T07:15:38Z  Timing: wall 1.3 s; card 60 files, 458 KB in 0.1 s (4.8 MB/s); Photos 30 items in 3 blocks, 1.2 s (0.04 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:15:38Z  Outcome finished: 30 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 30 items (60 files: 30 RAW+JPEG pairs); free space 44.58 GB
+2026-12-14T07:15:38Z  Speed: Card read 4.8 MB/s · Photos 0.04 s per item
+2026-12-14T07:15:52Z  Listed 16 files on L1
+2026-12-14T07:15:52Z  Import started from L1: 8 items to Photos library
+2026-12-14T07:15:52Z  Import method: oneAtATime (Only 200 MB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.); reserve Zero KB; 8 items, 123 KB
+2026-12-14T07:15:52Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:15:52Z  Skipped L1_0001.JPG + L1_0001.DNG: needs 314.6 MB free, 200 MB available
+2026-12-14T07:15:52Z  Skipped L1_0002.JPG + L1_0002.DNG: needs 314.6 MB free, 200 MB available
+2026-12-14T07:15:52Z  Skipped L1_0003.JPG + L1_0003.DNG: needs 314.6 MB free, 200 MB available
+2026-12-14T07:15:52Z  Skipped L1_0004.JPG + L1_0004.DNG: needs 314.6 MB free, 200 MB available
+2026-12-14T07:15:52Z  Skipped L1_0005.JPG + L1_0005.DNG: needs 314.6 MB free, 200 MB available
+2026-12-14T07:15:52Z  Skipped L1_0006.JPG + L1_0006.DNG: needs 314.6 MB free, 200 MB available
+2026-12-14T07:15:52Z  Skipped L1_0007.JPG + L1_0007.DNG: needs 314.6 MB free, 200 MB available
+2026-12-14T07:15:52Z  Skipped L1_0008.JPG + L1_0008.DNG: needs 314.6 MB free, 200 MB available
+2026-12-14T07:15:52Z  Import finished (oneAtATime): 0 imported, 8 skipped (not enough space).
+2026-12-14T07:15:52Z  Timing: wall 0.0 s; card 0 files, Zero KB in 0.0 s; Photos 0 items in 0 blocks, 0.0 s; duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:15:52Z  Outcome finishedWithProblems: 0 imported to Photos library, album “Deep Test Imports”, 8 not imported, 0 still to do; cause: Out of space; free space 200 MB
+2026-12-14T07:16:08Z  Listed 24 files on L2
+2026-12-14T07:16:09Z  Import started from L2: 12 items to Photos library
+2026-12-14T07:16:09Z  Import method: oneAtATime (Only 6 GB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.); reserve Zero KB; 12 items, 183 KB
+2026-12-14T07:16:09Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:16:09Z  Imported L2_0001.JPG + L2_0001.DNG (read back from Photos)
+2026-12-14T07:16:09Z  Imported L2_0002.JPG + L2_0002.DNG (read back from Photos)
+2026-12-14T07:16:09Z  Imported L2_0003.JPG + L2_0003.DNG (read back from Photos)
+2026-12-14T07:16:09Z  Imported L2_0004.JPG + L2_0004.DNG (read back from Photos)
+2026-12-14T07:16:10Z  Imported L2_0005.JPG + L2_0005.DNG (read back from Photos)
+2026-12-14T07:16:10Z  Imported L2_0006.JPG + L2_0006.DNG (read back from Photos)
+2026-12-14T07:16:10Z  Imported L2_0007.JPG + L2_0007.DNG (read back from Photos)
+2026-12-14T07:16:10Z  Imported L2_0008.JPG + L2_0008.DNG (read back from Photos)
+2026-12-14T07:16:10Z  Imported L2_0009.JPG + L2_0009.DNG (read back from Photos)
+2026-12-14T07:16:10Z  Imported L2_0010.JPG + L2_0010.DNG (read back from Photos)
+2026-12-14T07:16:11Z  Imported L2_0011.JPG + L2_0011.DNG (read back from Photos)
+2026-12-14T07:16:11Z  Imported L2_0012.JPG + L2_0012.DNG (read back from Photos)
+2026-12-14T07:16:11Z  Import finished (oneAtATime): 12 imported (24 files: 12 RAW+JPEG pairs).
+2026-12-14T07:16:11Z  Timing: wall 2.2 s; card 24 files, 183 KB in 0.1 s (1.9 MB/s); Photos 12 items in 12 blocks, 2.0 s (0.17 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:16:11Z  Outcome finished: 12 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 12 items (24 files: 12 RAW+JPEG pairs); free space 6 GB
+2026-12-14T07:16:11Z  Speed: Card read 1.9 MB/s · Photos 0.17 s per item
+2026-12-14T07:16:27Z  Listed 41 files on D
+2026-12-14T07:16:27Z  Import started from D: 21 items to Photos library
+2026-12-14T07:16:27Z  Import method: pipelined; reserve 20.35 GB; 21 items, 310 KB
+2026-12-14T07:16:27Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:16:27Z  All files of this import are off the card; adding to Photos continues
+2026-12-14T07:16:27Z  Imported D_0001.JPG + D_0001.DNG (read back from Photos)
+2026-12-14T07:16:28Z  A Photos block of 20 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time
+2026-12-14T07:16:28Z  Imported D_0002.JPG + D_0002.DNG (read back from Photos)
+2026-12-14T07:16:28Z  Imported D_0003.JPG + D_0003.DNG (read back from Photos)
+2026-12-14T07:16:28Z  Imported D_0004.JPG + D_0004.DNG (read back from Photos)
+2026-12-14T07:16:28Z  Imported D_0005.JPG + D_0005.DNG (read back from Photos)
+2026-12-14T07:16:28Z  Imported D_0006.JPG + D_0006.DNG (read back from Photos)
+2026-12-14T07:16:28Z  Imported D_0007.JPG + D_0007.DNG (read back from Photos)
+2026-12-14T07:16:28Z  Imported D_0008.JPG + D_0008.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0009.JPG + D_0009.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0010.JPG + D_0010.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0011.JPG + D_0011.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0012.JPG + D_0012.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0013.JPG + D_0013.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0014.JPG + D_0014.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0015.JPG + D_0015.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0016.JPG + D_0016.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0017.JPG + D_0017.DNG (read back from Photos)
+2026-12-14T07:16:29Z  Imported D_0018.JPG + D_0018.DNG (read back from Photos)
+2026-12-14T07:16:30Z  Imported D_0019.JPG + D_0019.DNG (read back from Photos)
+2026-12-14T07:16:30Z  Imported D_0020.JPG + D_0020.DNG (read back from Photos)
+2026-12-14T07:16:30Z  Failed D_JUNK.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
+2026-12-14T07:16:30Z  Import finished (pipelined): 20 imported (40 files: 20 RAW+JPEG pairs), 1 failed.
+2026-12-14T07:16:30Z  Timing: wall 3.0 s; card 41 files, 310 KB in 0.1 s (2.4 MB/s); Photos 20 items in 20 blocks, 2.8 s (0.14 s per item); duplicate check 0.0 s; verify 310 KB in 0.1 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:16:30Z  Outcome finishedWithProblems: 20 imported to Photos library, album “Deep Test Imports”, 1 not imported, 0 still to do; 20 items (40 files: 20 RAW+JPEG pairs); cause: Photos didn't accept it; free space 44.5 GB
+2026-12-14T07:16:30Z  Speed: Card read 2.4 MB/s · Photos 0.14 s per item · verify 0.1 s
+2026-12-14T07:16:30Z  Deleted 40 files from D; 0 could not be deleted
+2026-12-14T07:16:48Z  Listed 10 files on M
+2026-12-14T07:16:48Z  Import started from M: 10 items to Photos library
+2026-12-14T07:16:48Z  Import method: pipelined; reserve 20.35 GB; 10 items, 900 KB
+2026-12-14T07:16:48Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:16:48Z  All files of this import are off the card; adding to Photos continues
+2026-12-14T07:16:48Z  Imported M_0001.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0002.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0003.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0004.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0005.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0001.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0002.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0003.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0004.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Imported M_0005.JPG (read back from Photos)
+2026-12-14T07:16:48Z  Import finished (pipelined): 10 imported.
+2026-12-14T07:16:48Z  Timing: wall 0.5 s; card 10 files, 900 KB in 0.0 s; Photos 10 items in 2 blocks, 0.4 s (0.04 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:16:48Z  Outcome finished: 10 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 10 items; free space 44.49 GB
+2026-12-14T07:16:48Z  Speed: Photos 0.04 s per item
+2026-12-14T07:17:02Z  Listed 54 files on C
+2026-12-14T07:17:02Z  Import started from C: 27 items to Photos library
+2026-12-14T07:17:02Z  Import method: pipelined; reserve 20.35 GB; 27 items, 532 KB
+2026-12-14T07:17:02Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:17:02Z  All files of this import are off the card; adding to Photos continues
+2026-12-14T07:17:02Z  Imported C_0001.JPG + C_0001.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0002.JPG + C_0002.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0003.JPG + C_0003.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0004.JPG + C_0004.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0005.JPG + C_0005.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0006.JPG + C_0006.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0007.JPG + C_0007.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0008.JPG + C_0008.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0009.JPG + C_0009.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0010.JPG + C_0010.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0011.JPG + C_0011.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0012.JPG + C_0012.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0013.JPG + C_0013.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0014.JPG + C_0014.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0015.JPG + C_0015.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0016.JPG + C_0016.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0017.JPG + C_0017.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0018.JPG + C_0018.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0019.JPG + C_0019.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0020.JPG + C_0020.DNG (read back from Photos)
+2026-12-14T07:17:03Z  Imported C_0021.JPG + C_0021.DNG (read back from Photos)
+2026-12-14T07:17:04Z  Imported C_0022.JPG + C_0022.DNG (read back from Photos)
+2026-12-14T07:17:04Z  Imported C_0023.JPG + C_0023.DNG (read back from Photos)
+2026-12-14T07:17:04Z  Imported C_0024.JPG + C_0024.DNG (read back from Photos)
+2026-12-14T07:17:04Z  Imported C_0025.JPG + C_0025.DNG (read back from Photos)
+2026-12-14T07:17:04Z  Imported C_0026.JPG + C_0026.DNG (read back from Photos)
+2026-12-14T07:17:04Z  Imported C_0027.JPG + C_0027.DNG (read back from Photos)
+2026-12-14T07:17:04Z  Import finished (pipelined): 27 imported (54 files: 27 RAW+JPEG pairs).
+2026-12-14T07:17:04Z  Timing: wall 1.3 s; card 54 files, 532 KB in 0.1 s (5.5 MB/s); Photos 27 items in 3 blocks, 1.3 s (0.05 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:17:04Z  Outcome finished: 27 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 27 items (54 files: 27 RAW+JPEG pairs); free space 44.48 GB
+2026-12-14T07:17:04Z  Speed: Card read 5.5 MB/s · Photos 0.05 s per item
+2026-12-14T07:17:23Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:18:04Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:18:40Z  Import started from CC: 21 items to Photos library
+2026-12-14T07:18:40Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-14T07:18:40Z  Imported CC_0007.JPG + CC_0007.DNG (read back from Photos)
+2026-12-14T07:18:40Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:40Z  Timing: wall 0.2 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.2 s (0.17 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0008.JPG + CC_0008.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0009.JPG + CC_0009.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0010.JPG + CC_0010.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.07 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0011.JPG + CC_0011.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0012.JPG + CC_0012.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0013.JPG + CC_0013.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0014.JPG + CC_0014.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.10 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0015.JPG + CC_0015.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0016.JPG + CC_0016.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.07 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0017.JPG + CC_0017.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:41Z  Imported CC_0018.JPG + CC_0018.DNG (read back from Photos)
+2026-12-14T07:18:41Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:41Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0019.JPG + CC_0019.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0020.JPG + CC_0020.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.08 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0021.JPG + CC_0021.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0022.JPG + CC_0022.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.09 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0023.JPG + CC_0023.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.12 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0024.JPG + CC_0024.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 19 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.10 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0025.JPG + CC_0025.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 20 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.10 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0026.JPG + CC_0026.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 21 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.10 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-14T07:18:42Z  Imported CC_0027.JPG + CC_0027.DNG (read back from Photos)
+2026-12-14T07:18:42Z  Import finished (oneAtATime): 1 imported (2 files: 1 RAW+JPEG pair).
+2026-12-14T07:18:42Z  Timing: wall 0.1 s; card 2 files, 20 KB in 0.0 s; Photos 1 items in 1 blocks, 0.1 s (0.07 s per item); duplicate check 0.0 s; verify Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
