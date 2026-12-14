@@ -211,6 +211,13 @@ protocol CullSource: AnyObject, Sendable {
     func close()
 }
 
+/// Sources whose items come without EXIF (Apple Photos) can read it for single shots on request, so the
+/// frames of a burst can be checked for the camera's drive mode (focus bracketing, Pro Capture...).
+protocol CullShotInfoProviding: AnyObject, Sendable {
+    /// Exposure, size and drive mode of `item`, read from what is on this device. nil when unavailable.
+    func shotInfo(for item: CullItem) async -> CullShotInfo?
+}
+
 // MARK: - Analysis result
 
 /// Rectangle in normalised image coordinates, origin top-left, 0...1.

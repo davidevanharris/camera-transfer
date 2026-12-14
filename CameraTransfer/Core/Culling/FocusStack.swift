@@ -3,11 +3,13 @@ import Foundation
 // Focus stacks / focus brackets. The frames of a stack are focused at different depths on purpose, so they
 // are not ranked like a burst. Detection uses documented metadata where it exists and an image heuristic
 // otherwise:
+// - Camera mode: Olympus / OM System cameras record focus bracketing in the maker note's DriveMode, and
+//   mark the in-camera stacked result ("focus-stacked from N images"). The app reads those bytes itself
+//   (`OlympusMakerNote`); these cameras write no EXIF SubjectDistance, so this is what identifies their
+//   stacks. ImageIO's own Olympus maker-note dictionary has no documented keys and is not used.
 // - Metadata: EXIF SubjectDistance (when the camera writes it) stepping monotonically with the same
 //   exposure (EXIF ExposureTime, FNumber, ISOSpeedRatings, FocalLength); the in-camera stacked result is
 //   recognised by its pixel size differing from the source frames (the camera crops it slightly).
-//   ImageIO exposes an Olympus maker-note dictionary, but Apple documents none of its keys, so the
-//   app does not read focus-bracketing / stacking flags from it (the keys it sees are only logged).
 // - Heuristic: a quick sequence with the same framing (feature prints and subject position) and the same
 //   exposure, whose sharpest region (3×3 grid of detail) moves steadily in one direction.
 
@@ -28,6 +30,8 @@ enum FocusStackOption: String, Codable, CaseIterable, Identifiable, Sendable {
 }
 
 enum FocusStackEvidence: String, Codable, Sendable {
+    /// The camera recorded focus bracketing / a focus-stacked result for these frames.
+    case cameraMode
     /// Focus distance in EXIF steps through the set.
     case metadata
     /// Same framing and exposure, the sharp region moves steadily: "Looks like a focus stack".
@@ -78,6 +82,7 @@ enum FocusStackDetector {
     /// Detects a focus stack among `frames` (one burst, any order). Nil when it does not look like one.
     static func detect(_ frames: [FocusStackFrame]) -> FocusStackSet? {
         let ordered = sorted(frames)
+        if let set = fromCameraMode(ordered) { return set }
         guard ordered.count >= 3 else { return nil }
         let (result, certain) = stackedResult(ordered)
         let sources = ordered.filter { $0.id != result }
@@ -87,6 +92,33 @@ enum FocusStackDetector {
         }
         guard sources.count >= 3, sameFraming(sources), focusTravels(sources) else { return nil }
         return FocusStackSet(sources: sources.map(\.id), result: result, resultCertain: certain, evidence: .heuristic)
+    }
+
+    /// What the camera recorded: the frames it took in focus bracketing are the sources, the frame it marked
+    /// as focus-stacked is the result. Frames of the burst taken in another mode are left out of the set.
+    /// When only the stacked result is marked (no bracketing flag on the others), the frames just before
+    /// it are its sources, as many as the camera says it stacked.
+    static func fromCameraMode(_ ordered: [FocusStackFrame]) -> FocusStackSet? {
+        let marked = ordered.last(where: { $0.shot?.drive?.stackedFrom != nil })
+        var sources = ordered.filter { $0.shot?.drive?.isFocusBracketSource == true && $0.id != marked?.id }
+        if sources.count < 2, let marked, let stacked = marked.shot?.drive?.stackedFrom {
+            let others = ordered.filter { $0.id != marked.id && $0.shot?.drive?.stackedFrom == nil }
+            guard others.count >= 2, others.count <= stacked, timesAreClose(others) else { return nil }
+            sources = others
+        }
+        guard sources.count >= 2 else { return nil }
+        var result = marked?.id
+        var certain = marked != nil
+        // No marked result: a single following frame the camera cropped is the stacked result.
+        if result == nil, let last = ordered.last, last.shot?.drive?.isFocusBracketSource != true,
+           ordered.filter({ $0.shot?.drive?.isFocusBracketSource != true }).count == 1 {
+            let (found, sure) = stackedResult(sources + [last])
+            if sure, found == last.id {
+                result = found
+                certain = true
+            }
+        }
+        return FocusStackSet(sources: sources.map(\.id), result: result, resultCertain: certain, evidence: .cameraMode)
     }
 
     /// The user's "Treat as focus stack": every frame is a source except a recognisable result.

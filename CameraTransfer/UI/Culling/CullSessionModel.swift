@@ -10,6 +10,8 @@ struct CullBurstState: Identifiable, Hashable {
     var isReady: Bool
     /// A focus stack (not ranked like a burst).
     var stack: FocusStackSet? = nil
+    /// "ProCap SH2 · 25 fps", "Focus stack · 15 images": what kind of sequence this is, when known.
+    var typeText: String? = nil
 
     var id: CullContentID { burst.id }
     var frameIDs: [CullContentID] { burst.frameIDs }
@@ -111,6 +113,10 @@ final class CullSessionModel {
 
     private(set) var source: CullSource?
     @ObservationIgnored private var itemIndex: [CullContentID: Int] = [:]
+    /// EXIF read after loading for items that came without it (Photos): only frames of bursts are read.
+    @ObservationIgnored private var lateShots: [CullContentID: CullShotInfo] = [:]
+    @ObservationIgnored private var lateShotsRequested: Set<CullContentID> = []
+    @ObservationIgnored private var lateShotTask: Task<Void, Never>?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var regroupScheduled = false
     @ObservationIgnored private let analyzer: FrameAnalyzing
@@ -332,6 +338,10 @@ final class CullSessionModel {
         runGeneration += 1
         finishBackgroundWork(.cancelled)
         itemIndex = [:]
+        lateShotTask?.cancel()
+        lateShotTask = nil
+        lateShots = [:]
+        lateShotsRequested = []
         analyses = [:]
         failures = [:]
         bursts = []
@@ -538,7 +548,8 @@ final class CullSessionModel {
         }
     }
 
-    /// Groups and ranks from what is known now. Cheap: no files are read.
+    /// Groups and ranks from what is known now. Cheap: no files are read here (for Photos, the EXIF of
+    /// burst frames is read in the background afterwards, see `readLateShots`).
     func regroup() {
         let frames = scopedItems.map(BurstFrame.init(item:))
         let analyses = self.analyses
@@ -549,7 +560,7 @@ final class CullSessionModel {
         let grouped = BurstEditor.apply(BurstGrouper.group(frames, config: config, distance: distance), edits: burstEdits)
         let failed = Set(failures.keys)
         var shots: [CullContentID: CullShotInfo] = [:]
-        for item in scopedItems { if let shot = item.shot { shots[item.id] = shot } }
+        for item in scopedItems { if let shot = item.shot ?? lateShots[item.id] { shots[item.id] = shot } }
         let intentional = burstEdits.intentionalBlur
         bursts = grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
@@ -564,17 +575,64 @@ final class CullSessionModel {
                 let option = burstEdits.stackOptions[burst.id] ?? CullPreferences.stackOption()
                 ranks = FocusStackRanking.apply(stack, option: option, ranks: ranks, analyses: analyses, failed: failed, config: config)
             }
-            return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack)
+            let typeFrames = burst.frameIDs.map { id -> BurstTypeFrame in
+                let item = self.item(id)
+                return BurstTypeFrame(time: item?.captureDate?.timeIntervalSince1970,
+                                      hasSubsecond: item?.hasSubsecond ?? false,
+                                      drive: shots[id]?.drive)
+            }
+            let typeText = stack != nil || burst.kind == .burst ? BurstType.describe(frames: typeFrames, stack: stack) : nil
+            return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack, typeText: typeText)
         }
+        readLateShots(for: grouped)
         selectedBurstID = CullSelection.resolve(selectedBurstID, bursts: bursts.map { ($0.id, $0.frameIDs) },
                                                 visible: Set(visibleBursts.map(\.id)))
+    }
+
+    /// Shots that came without EXIF (Photos): reads it for the frames of bursts, a few bytes per frame from
+    /// what is on this device, then regroups so the camera's drive mode (focus bracketing, Pro Capture)
+    /// is known. Each frame is asked for once.
+    private func readLateShots(for bursts: [Burst]) {
+        guard let provider = source as? CullShotInfoProviding else { return }
+        var wanted: [CullItem] = []
+        for burst in bursts where burst.count >= 2 {
+            for id in burst.frameIDs where !lateShotsRequested.contains(id) {
+                guard let item = item(id), item.shot == nil else { continue }
+                lateShotsRequested.insert(id)
+                wanted.append(item)
+            }
+        }
+        guard !wanted.isEmpty else { return }
+        let previous = lateShotTask
+        lateShotTask = Task { [weak self] in
+            await previous?.value
+            var found = 0
+            for (index, item) in wanted.enumerated() {
+                if Task.isCancelled { return }
+                if let shot = await provider.shotInfo(for: item) {
+                    guard let self, !Task.isCancelled else { return }
+                    self.lateShots[item.id] = shot
+                    found += 1
+                }
+                // Show what is known so far every so often, and at the end.
+                if found > 0, index % 40 == 39 || index == wanted.count - 1 {
+                    self?.scheduleRegroup()
+                    found = 0
+                }
+            }
+        }
+    }
+
+    /// EXIF of a frame: from the source, or read afterwards for Photos items.
+    func shotInfo(_ id: CullContentID) -> CullShotInfo? {
+        item(id)?.shot ?? lateShots[id]
     }
 
     private func stackFrame(_ id: CullContentID) -> FocusStackFrame {
         let analysis = analyses[id]
         return FocusStackFrame(id: id,
                                time: item(id)?.captureDate?.timeIntervalSince1970,
-                               shot: item(id)?.shot,
+                               shot: shotInfo(id),
                                focusGrid: analysis?.focusGrid,
                                subjectCentre: analysis.map { NormPoint(x: $0.subjectBox.midX, y: $0.subjectBox.midY) },
                                featurePrint: analysis?.featurePrint)

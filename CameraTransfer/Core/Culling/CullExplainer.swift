@@ -80,6 +80,7 @@ enum CullExplainer {
     static func stackExplanation(_ stack: CullStackWhy) -> String {
         let set: String
         switch stack.evidence {
+        case .cameraMode: set = "a focus stack of \(stack.count) frames (the camera recorded focus bracketing)"
         case .metadata: set = "a focus stack of \(stack.count) frames (focus distance steps in the metadata)"
         case .heuristic: set = "what looks like a focus stack of \(stack.count) frames"
         case .manual: set = "a focus stack of \(stack.count) frames (marked by you)"

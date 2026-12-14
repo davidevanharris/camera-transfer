@@ -603,7 +603,11 @@ struct CullBurstRow: View {
                 Text(burst.label)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if let stack = burst.stack {
+                if let type = burst.typeText {
+                    Label("Burst type: \(type)", systemImage: burst.stack == nil ? "camera" : "square.stack.3d.down.right")
+                        .font(.caption)
+                        .foregroundStyle(burst.stack == nil ? Color.secondary : Color.purple)
+                } else if let stack = burst.stack {
                     Label(stack.evidence == .heuristic ? "Looks like a focus stack · \(stack.count)" : "Focus stack · \(stack.count)",
                           systemImage: "square.stack.3d.down.right")
                         .font(.caption)

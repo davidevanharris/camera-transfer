@@ -3,8 +3,9 @@ import ImageIO
 
 /// Capture metadata needed before analysis (burst grouping and identity).
 struct CullCaptureMetadata: Codable, Hashable, Sendable {
-    /// 2: adds `shot` and `makerNoteKeys`; 3: adds `cameraMake`. Cached entries of other versions are read again.
-    static let currentVersion = 3
+    /// 2: adds `shot` and `makerNoteKeys`; 3: adds `cameraMake`; 4: adds `shot.drive` (drive mode from the
+    /// Olympus / OM System maker note). Cached entries of other versions are read again.
+    static let currentVersion = 4
 
     var version: Int? = CullCaptureMetadata.currentVersion
     var date: Date?
@@ -30,6 +31,8 @@ struct CullShotInfo: Codable, Hashable, Sendable {
     var subjectDistance: Double?
     var pixelWidth: Int?
     var pixelHeight: Int?
+    /// Drive mode the camera recorded (Olympus / OM System: sequential, Pro Capture, focus bracketing...).
+    var drive: CullDriveInfo?
 
     /// Same exposure settings (only the values both frames have are compared; nil when none can be).
     func sameExposure(as other: CullShotInfo) -> Bool? {
@@ -59,7 +62,29 @@ enum CullMetadataReader {
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any] else {
             return CullCaptureMetadata()
         }
-        return metadata(from: properties)
+        var result = metadata(from: properties)
+        if OlympusMakerNote.isLikelyMake(result.cameraMake) {
+            result.shot?.drive = OlympusMakerNote.driveInfo(url: url)
+        }
+        return result
+    }
+
+    /// Exposure, size and drive mode from the first bytes of a file (Photos resources are read this way,
+    /// without loading the whole original). nil when the bytes hold no readable metadata.
+    static func shot(fromHead head: Data) -> CullShotInfo? {
+        var shot: CullShotInfo?
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        let source = CGImageSourceCreateIncremental(options)
+        CGImageSourceUpdateData(source, head as CFData, false)
+        if CGImageSourceGetCount(source) > 0,
+           let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any] {
+            shot = metadata(from: properties).shot
+        }
+        if let drive = OlympusMakerNote.driveInfo(head: head) {
+            if shot == nil { shot = CullShotInfo() }
+            shot?.drive = drive
+        }
+        return shot
     }
 
     static func metadata(from properties: [CFString: Any]) -> CullCaptureMetadata {

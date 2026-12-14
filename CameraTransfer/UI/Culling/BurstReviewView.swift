@@ -334,6 +334,9 @@ struct BurstReviewView: View {
             if let format = model.item(id)?.format {
                 Text(format.detail)
             }
+            if let type = burst.typeText {
+                Text("Burst type: \(type)")
+            }
             if let blur = rank?.why.blur, let label = blur.label {
                 Label(label, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
                     .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
@@ -365,7 +368,8 @@ struct BurstReviewView: View {
     /// Focus stacks: what was detected, the choice for this stack, and a one-tap override.
     private func stackBar(burst: CullBurstState, stack: FocusStackSet) -> some View {
         HStack(spacing: 10) {
-            Label(stack.evidence == .heuristic ? "Looks like a focus stack (\(stack.count) frames)" : "Focus stack (\(stack.count) frames)",
+            Label(burst.typeText.map { "Burst type: \($0)" }
+                    ?? (stack.evidence == .heuristic ? "Looks like a focus stack (\(stack.count) frames)" : "Focus stack (\(stack.count) frames)"),
                   systemImage: "square.stack.3d.down.right")
                 .foregroundStyle(.purple)
             Spacer()
@@ -1025,6 +1029,18 @@ struct CullFrameDetailsView: View {
                         }
                         row("Format", item.format.detail)
                         row("Camera", item.cameraName ?? item.cameraKey)
+                        if let drive = model.shotInfo(id)?.drive {
+                            row("Drive mode", drive.name + (drive.shotNumber.map { ", shot \($0)" } ?? ""))
+                            if let stacked = drive.stackedFrom {
+                                row("In-camera composite", "Focus-stacked from \(stacked) images")
+                            }
+                            if let step = drive.focusStep {
+                                row("Focus bracketing step", "\(step)")
+                            }
+                            if let raw = drive.raw {
+                                row("Drive mode (as stored)", raw.map(String.init).joined(separator: " "))
+                            }
+                        }
                         row("Decision", model.decision(id).rawValue)
                     }
                     if let file = item.files.first {

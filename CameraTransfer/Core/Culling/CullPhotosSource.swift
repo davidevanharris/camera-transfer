@@ -276,6 +276,81 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
     func close() {}
 }
 
+extension PhotosCullSource: CullShotInfoProviding {
+    func shotInfo(for item: CullItem) async -> CullShotInfo? {
+        guard let asset = asset(for: item) else { return nil }
+        return await PhotosShotInfoReader.read(asset)
+    }
+}
+
+/// Reads the EXIF of an asset's original from the first bytes of a resource on this device (never the
+/// network), without loading the whole file: the JPEG half first (its EXIF is in the first 64 KB), then
+/// the RAW.
+enum PhotosShotInfoReader {
+    static let jpegHead = 256 * 1024
+    static let rawHead = 2 * 1024 * 1024
+
+    static func read(_ asset: PHAsset) async -> CullShotInfo? {
+        // Originals only: an edited rendition (.fullSizePhoto) has lost the maker note.
+        let originals = PHAssetResource.assetResources(for: asset).filter { $0.type == .photo || $0.type == .alternatePhoto }
+        let ordered = originals.filter { RawPairing.role(of: $0.originalFilename) != .raw }
+            + originals.filter { RawPairing.role(of: $0.originalFilename) == .raw }
+        var fallback: CullShotInfo?
+        for resource in ordered {
+            let limit = RawPairing.role(of: resource.originalFilename) == .raw ? rawHead : jpegHead
+            guard let head = await Self.head(of: resource, limit: limit),
+                  let shot = CullMetadataReader.shot(fromHead: head) else { continue }
+            if shot.drive != nil { return shot }
+            if fallback == nil { fallback = shot }
+        }
+        return fallback
+    }
+
+    /// Collects what arrives until `limit` bytes are in, then cancels the request.
+    private final class Collector: @unchecked Sendable {
+        private let lock = NSLock()
+        private var buffer = Data()
+        private var finished = false
+        var requestID: PHAssetResourceDataRequestID?
+
+        /// Appends a chunk; true once at least `limit` bytes are in.
+        func append(_ chunk: Data, limit: Int) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if !finished { buffer.append(chunk) }
+            return buffer.count >= limit
+        }
+
+        /// The collected bytes, once: nil on later calls.
+        func finish() -> Data? {
+            lock.lock()
+            defer { lock.unlock() }
+            if finished { return nil }
+            finished = true
+            return buffer
+        }
+    }
+
+    static func head(of resource: PHAssetResource, limit: Int) async -> Data? {
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = false
+        let collector = Collector()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
+            let manager = PHAssetResourceManager.default()
+            collector.requestID = manager.requestData(for: resource, options: options, dataReceivedHandler: { chunk in
+                guard collector.append(chunk, limit: limit) else { return }
+                // Enough: stop the transfer (also on a later chunk, if the first came before the id was set).
+                if let id = collector.requestID { manager.cancelDataRequest(id) }
+                if let data = collector.finish() { continuation.resume(returning: data) }
+            }, completionHandler: { _ in
+                // The whole (small) file arrived, the request failed, or it was cancelled above.
+                guard let data = collector.finish() else { return }
+                continuation.resume(returning: data.isEmpty ? nil : data)
+            })
+        }
+    }
+}
+
 /// Reads the JPEG (or HEIF) resource of an asset straight from this device, downsampled with ImageIO.
 /// For a RAW + JPEG asset this is the JPEG half, whichever resource Photos treats as the original.
 enum PhotosResourceImage {
