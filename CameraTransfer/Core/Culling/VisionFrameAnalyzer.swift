@@ -96,7 +96,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
         // Whole frame, and subject vs background at the same (lower) resolution.
         let full = NormRect(x: 0, y: 0, width: 1, height: 1)
-        if let frame = LumaRenderer.render(image, region: full, maxLongEdge: config.frameMeasureSize) {
+        let frameLuma = LumaRenderer.render(image, region: full, maxLongEdge: config.frameMeasureSize)
+        if let frame = frameLuma {
             let whole = FocusMeasure.measure(frame)
             analysis.frameSharpness = whole.sharpness
             analysis.focusGrid = FocusMeasure.grid(frame)
@@ -140,7 +141,13 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
         }
 
+        // What the photo shows, decided before any head / eye logic (see SubjectKind.swift).
+        analysis.kind = VisionFrameAnalyzer.subjectKind(handler: handler, faces: faceObservations,
+                                                         bodies: analysis.humanBodies ?? [], pose: pose, config: config)
+
         // Eye: face landmarks for people, pose eye joints for cats and dogs, else the dark-blob heuristic.
+        // All are measured and cached; `FrameAnalysis.gated(for:)` keeps only what the kind supports, so a
+        // blob on a flower or a berry is never used as an eye.
         if let face = faceObservations.max(by: { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height }) {
             analysis.eye = VisionFrameAnalyzer.faceEye(face, handler: handler, image: image)
         } else if let pose, let eye = VisionFrameAnalyzer.poseEye(pose, image: image, subjectBox: analysis.subjectBox) {
@@ -156,10 +163,10 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             let outside = FocusMeasure.measure(frame, weights: subjectMask.weights(width: frame.width, height: frame.height, inverted: true))
             backgroundAnisotropy = outside.anisotropy
         }
-        if analysis.subjectMethod != .centre || analysis.faceCount > 0,
-           let head = VisionFrameAnalyzer.headRegion(eye: analysis.eye, subjectBox: analysis.subjectBox, subjectCrop: subjectCrop, cropRegion: region) {
-            let headRegion = head.box.padded(by: 0.1)
-            if let headCrop = LumaRenderer.render(image, region: headRegion, maxLongEdge: config.workingSize) {
+        if analysis.subjectMethod != .centre || analysis.faceCount > 0 {
+            func measureRegions(_ head: (box: NormRect, source: CullHeadSource)) -> CullRegionSharpness? {
+                let headRegion = head.box.padded(by: 0.1)
+                guard let headCrop = LumaRenderer.render(image, region: headRegion, maxLongEdge: config.workingSize) else { return nil }
                 let headMeasure = FocusMeasure.measure(headCrop)
                 var regions = CullRegionSharpness(headBox: head.box, headSource: head.source, head: headMeasure.detail,
                                                   headAnisotropy: headMeasure.anisotropy, backgroundAnisotropy: backgroundAnisotropy)
@@ -172,8 +179,29 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                         regions.restAnisotropy = rest.anisotropy
                     }
                 }
-                analysis.regions = regions
+                return regions
             }
+            if let head = VisionFrameAnalyzer.headRegion(eye: analysis.eye, subjectBox: analysis.subjectBox, subjectCrop: subjectCrop, cropRegion: region) {
+                analysis.regions = measureRegions(head)
+            }
+            // The sharpest area of the subject, without any head: what plants and other kinds are judged on.
+            if analysis.regions?.headSource == .sharpestPatch {
+                analysis.areaRegions = analysis.regions
+            } else if let patch = VisionFrameAnalyzer.headRegion(eye: nil, subjectBox: analysis.subjectBox, subjectCrop: subjectCrop, cropRegion: region) {
+                analysis.areaRegions = measureRegions(patch)
+            }
+        }
+
+        // Whole-frame scene measures (landscape, architecture): Vision's horizon when it finds one, else
+        // the edge-based estimate; verticals, clipped sky, contrast and corner sharpness from the edges.
+        if let frame = frameLuma {
+            var scene = SceneGeometry.measure(frame, grid: analysis.focusGrid)
+            let horizon = VNDetectHorizonRequest()
+            if (try? handler.perform([horizon])) != nil, let found = horizon.results?.first {
+                scene.horizonTilt = Double(found.angle) * 180 / .pi
+                scene.horizonSource = "vision"
+            }
+            analysis.scene = scene
         }
 
         // Overall aesthetics (iOS 18+).
@@ -185,6 +213,34 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
         }
         return analysis
+    }
+
+    // MARK: Subject kind
+
+    /// Faces and bodies (already detected), Vision's cat / dog recogniser and pose, and Vision's image
+    /// classifier, combined by `SubjectKindClassifier`.
+    static func subjectKind(handler: VNImageRequestHandler, faces: [VNFaceObservation], bodies: [CullBody],
+                            pose: VNAnimalBodyPoseObservation?, config: CullConfig) -> SubjectKindEvidence {
+        var input = SubjectKindInputs()
+        input.faceAreas = faces.map { Double($0.boundingBox.width * $0.boundingBox.height) }
+        input.bodies = bodies.map { (area: $0.box.area, confidence: $0.confidence) }
+        var animal: Double? = pose.map { Double($0.confidence) }
+        let animals = VNRecognizeAnimalsRequest()
+        if (try? handler.perform([animals])) != nil, let found = animals.results {
+            if let best = found.map({ Double($0.confidence) }).max() { animal = max(animal ?? 0, best) }
+        }
+        input.animalDetector = animal
+        let classify = VNClassifyImageRequest()
+        if (try? handler.perform([classify])) != nil, let found = classify.results {
+            input.labels = found.filter { $0.confidence >= 0.05 }
+                .sorted { $0.confidence > $1.confidence }
+                .prefix(60)
+                .map { SubjectLabel(identifier: $0.identifier, confidence: Double($0.confidence)) }
+            input.classifierRan = true
+        } else {
+            input.classifierRan = false
+        }
+        return SubjectKindClassifier.decide(input, config: config.kinds)
     }
 
     // MARK: Head region

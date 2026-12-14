@@ -1031,6 +1031,9 @@ struct CullFrameDetailsView: View {
                         ProvenanceFileSection(url: file.url)
                     }
                 }
+                if let burst = model.burst(id) {
+                    CullSubjectKindSection(model: model, burst: burst, frameKind: model.analyses[id]?.kind)
+                }
                 if let rank {
                     Section("Suggestion") {
                         row("Suggestion", rank.suggestion.label)
@@ -1044,6 +1047,7 @@ struct CullFrameDetailsView: View {
                             Label(reason, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                         }
                     }
+                    if SubjectWords(model.burst(id)?.kind).allowsAnatomy {
                     Section {
                         row("Eye", rank.eye?.label ?? "No eye evidence")
                         if let eye = model.analyses[id]?.eye {
@@ -1065,6 +1069,7 @@ struct CullFrameDetailsView: View {
                         Text("Eye")
                     } footer: {
                         Text("Vision recognises eyes only for people (face landmarks) and cats and dogs (body pose). For birds and other animals the app looks for a dark, round spot with a catchlight; anything unclear is \"uncertain\" and does not change the ranking.")
+                    }
                     }
                 }
                 if let a = model.analyses[id] {
@@ -1094,6 +1099,21 @@ struct CullFrameDetailsView: View {
                         }
                         row("Analysed at", "\(a.workingLongEdge) px" + (a.lowConfidence ? " (small preview)" : ""))
                     }
+                    if let scene = a.scene {
+                        Section("Whole frame") {
+                            row("Horizon tilt", scene.horizonTilt.map { String(format: "%.1f° (%@)", $0, scene.horizonSource == "vision" ? "Vision" : "edges") } ?? "no clear horizon")
+                            row("Verticals lean", scene.verticalTilt.map { String(format: "%.1f°", $0) } ?? "not enough vertical lines")
+                            if let convergence = scene.verticalConvergence {
+                                row("Verticals converge", String(format: "%.1f°", convergence))
+                            }
+                            row("Clipped sky (top third)", String(format: "%.1f%%", scene.skyClipped * 100))
+                            row("Contrast range", String(format: "%.2f", scene.contrastRange))
+                            row("Whole-frame detail", String(format: "%.4f", scene.frameDetail))
+                            if let corners = scene.cornerToCentre {
+                                row("Corners vs centre", String(format: "%.2f", corners))
+                            }
+                        }
+                    }
                 } else if let failure = model.failures[id] {
                     Section("Not analysed") { Text(failure) }
                 }
@@ -1105,11 +1125,69 @@ struct CullFrameDetailsView: View {
     }
 
     private func row(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-            Spacer()
-            Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+        CullDetailRow(label: label, value: value)
+    }
+}
+
+/// A label and value side by side, stacked when large text does not fit on one line.
+struct CullDetailRow: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label)
+                Spacer()
+                Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                Text(value).foregroundStyle(.secondary)
+            }
         }
         .font(.callout)
+    }
+}
+
+/// "Looks like: plant / macro" with a one-tap correction ("Treat as") for the whole group, which re-ranks
+/// and re-words it.
+struct CullSubjectKindSection: View {
+    let model: CullSessionModel
+    let burst: CullBurstState
+    let frameKind: SubjectKindEvidence?
+
+    var body: some View {
+        let override = model.subjectKindOverride(burst)
+        Section {
+            CullDetailRow(label: "Looks like", value: lookLabel(override: override))
+            Menu {
+                Picker("Treat as", selection: Binding(get: { override }, set: { model.setSubjectKind($0, for: burst) })) {
+                    Text("Automatic (as detected)").tag(SubjectKind?.none)
+                    ForEach(SubjectKind.allCases.filter { $0 != .unknown }) { kind in
+                        Text(kind.menuTitle).tag(SubjectKind?.some(kind))
+                    }
+                }
+            } label: {
+                Label(override == nil ? "Treat as…" : "Treat as: \(override!.menuTitle)", systemImage: "tag")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let frameKind, !frameKind.labels.isEmpty {
+                CullDetailRow(label: "Classifier labels (this frame)",
+                              value: frameKind.labels.prefix(3).map { "\($0.identifier.replacingOccurrences(of: "_", with: " ")) \(Int(($0.confidence * 100).rounded()))%" }.joined(separator: ", "))
+            }
+        } header: {
+            Text("Subject")
+        } footer: {
+            Text("Decides the words and the measures used for this group: eyes and heads only for people and animals; the sharpest area and background blur for plants; horizon, sky and corners for landscapes; straight lines for buildings. Changing it re-ranks the group.")
+        }
+    }
+
+    private func lookLabel(override: SubjectKind?) -> String {
+        if let override { return "\(override.label) (your choice)" }
+        guard let kind = burst.kind else { return "not analysed yet" }
+        if kind.kind == .unknown { return "not sure" }
+        let noun = kind.kind == .plant && kind.noun == "flower" ? "flower / macro" : kind.kind.label
+        return "\(noun) (\(Int((kind.confidence * 100).rounded()))%, \(kind.source.label))"
     }
 }

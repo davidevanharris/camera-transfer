@@ -46,9 +46,15 @@ struct BestSignal: RawRepresentable, Hashable, Sendable, Comparable {
     static let steadiness = BestSignal(rawValue: "steadiness")
     /// Videos: sound level changes in the best stretch (voices, laughter); no speech recognition.
     static let liveliness = BestSignal(rawValue: "liveliness")
+    /// Landscape / architecture: how level the horizon or verticals are (−|tilt| in degrees).
+    static let level = BestSignal(rawValue: "level")
+    /// Learned aesthetic score of a bundled open model (see PhotoAssessors.swift); not for people.
+    static let learnedAesthetic = BestSignal(rawValue: "learnedAesthetic")
+    /// Learned technical quality (blur, noise, exposure as perceived) of a bundled open model.
+    static let learnedTechnical = BestSignal(rawValue: "learnedTechnical")
 
     static let builtIn: [BestSignal] = [.aesthetics, .sharpness, .eyesOpen, .smiles, .faceQuality, .subject, .exposure,
-                                        .framing, .steadiness, .liveliness]
+                                        .framing, .steadiness, .liveliness, .level, .learnedAesthetic, .learnedTechnical]
 
     var title: String {
         switch self {
@@ -62,6 +68,9 @@ struct BestSignal: RawRepresentable, Hashable, Sendable, Comparable {
         case .framing: return "Everyone whole in the frame"
         case .steadiness: return "Steady video"
         case .liveliness: return "Lively sound"
+        case .level: return "Level horizon / straight verticals"
+        case .learnedAesthetic: return "Overall appeal (on-device aesthetic model)"
+        case .learnedTechnical: return "Image quality (on-device quality model)"
         default: return rawValue
         }
     }
@@ -88,6 +97,11 @@ struct BestFacts: Hashable, Sendable {
     var facesCutOff = 0
     /// Videos: measured facts of the best stretch (nil for photos).
     var video: BestVideoFacts?
+    /// What the photo shows (nil: not classified) and the plant noun ("flower").
+    var kind: SubjectKind?
+    var noun: String?
+    /// Scenes: tilt in degrees when measured.
+    var tilt: Double?
 }
 
 /// What an assessor knows about one candidate. The built-in assessor works from the cached analysis.
@@ -98,6 +112,8 @@ struct BestFrameContext: Sendable {
     var eye: EyeState?
     /// Deliberate-blur judgement of the ranking (`CullWhy.blur`).
     var blur: CullBlurVerdict?
+    /// What the group shows (decides which head / eye evidence counts, and the words).
+    var kind: SubjectKindEvidence? = nil
 }
 
 /// Signals, an optional reason to leave the photo out, and facts for the reason text.
@@ -137,7 +153,12 @@ struct OnDeviceSignalsAssessor: PhotoAssessor {
 
     func assess(_ context: BestFrameContext, config: CullConfig) -> BestAssessment {
         var result = BestAssessment()
-        guard let analysis = context.analysis else { return result }
+        guard let raw = context.analysis else { return result }
+        // Head / eye evidence only where the kind supports it (no "eye" on a flower).
+        let analysis = raw.gated(for: context.kind, config: config.kinds)
+        let kind = context.kind?.kind
+        result.facts.kind = kind
+        result.facts.noun = context.kind?.noun
         if analysis.isUtility == true {
             result.exclusion = .utility
         }
@@ -150,8 +171,16 @@ struct OnDeviceSignalsAssessor: PhotoAssessor {
         if protected {
             result.facts.intentionalBlur = context.blur?.label
         } else {
-            result.signals[.sharpness] = CullBlurJudge.rankingSharpness(analysis, config: config.blur)
-            result.facts.headMeasured = CullBlurJudge.hasRankingHead(analysis, config: config.blur)
+            if let kind, kind.isScene, let scene = CullRanker.sceneSharpness(analysis, kind: kind, config: config.kinds) {
+                result.signals[.sharpness] = scene
+            } else {
+                result.signals[.sharpness] = CullBlurJudge.rankingSharpness(analysis, config: config.blur)
+                result.facts.headMeasured = CullBlurJudge.hasRankingHead(analysis, config: config.blur)
+            }
+        }
+        if let kind, kind.isScene, let tilt = CullRanker.tilt(analysis, kind: kind) {
+            result.signals[.level] = -abs(tilt)
+            result.facts.tilt = tilt
         }
         // Eyes: people's faces first, else the wildlife / pet eye decision of the ranking.
         let faces = analysis.faces ?? []
@@ -192,11 +221,13 @@ struct OnDeviceSignalsAssessor: PhotoAssessor {
                 break
             }
         }
-        // Subject present and whole.
-        let found = analysis.subjectMethod != .centre
-        result.facts.subjectFound = found
-        result.facts.subjectCutOff = found && analysis.subjectTouchesEdge
-        result.signals[.subject] = !found ? 0 : (analysis.subjectTouchesEdge ? 0.5 : 1)
+        // Subject present and whole (scenes have no single subject).
+        if !(kind?.isScene ?? false) {
+            let found = analysis.subjectMethod != .centre
+            result.facts.subjectFound = found
+            result.facts.subjectCutOff = found && analysis.subjectTouchesEdge
+            result.signals[.subject] = !found ? 0 : (analysis.subjectTouchesEdge ? 0.5 : 1)
+        }
         // Exposure: share not clipped.
         let clipped = min(1, max(0, analysis.clippedHighlights + analysis.clippedShadows))
         result.facts.clippedShare = clipped
@@ -277,6 +308,8 @@ struct BestGroup: Sendable {
     var bestID: CullContentID
     var isSimilarShots: Bool
     var ranks: [CullContentID: FrameRank]
+    /// What the group shows (your "Treat as" choice, else detected).
+    var kind: SubjectKindEvidence? = nil
 }
 
 /// Weights and list settings (Tuning > Best of the day). Few and named on purpose.
@@ -295,6 +328,13 @@ struct BestOfDaySettings: Codable, Equatable, Sendable {
     var livelinessWeight = 0.3
     /// Signals of plugged-in assessors.
     var otherWeight = 0.5
+    /// Landscape / architecture: level horizon or straight verticals.
+    var levelWeight = 0.3
+    /// Learned aesthetic score per kind (never used for people). Combined with, not replacing, Apple's
+    /// aesthetics score and the measured signals.
+    var modelWeights = BestKindWeights()
+    /// Learned technical quality (all photos).
+    var technicalWeight = 0.3
     /// Added to the score of photos you edited (scores are 0...1).
     var editedBoost = 0.03
     /// Suggestions (not counting photos already hearted, which are listed first).
@@ -331,8 +371,19 @@ struct BestOfDaySettings: Codable, Equatable, Sendable {
         case .framing: return framingWeight
         case .steadiness: return steadinessWeight
         case .liveliness: return livelinessWeight
+        case .level: return levelWeight
+        case .learnedAesthetic: return modelWeights.other
+        case .learnedTechnical: return technicalWeight
         default: return otherWeight
         }
+    }
+
+    /// The weight for a photo of this kind: the learned aesthetic score is weighted per kind and never
+    /// counts for people.
+    func weight(_ signal: BestSignal, kind: SubjectKind?, isPeople: Bool) -> Double {
+        guard signal == .learnedAesthetic else { return weight(signal) }
+        if isPeople || kind == .person { return 0 }
+        return modelWeights.weight(kind)
     }
 
     /// Sets Variety and the three values it stands for.
@@ -347,6 +398,27 @@ struct BestOfDaySettings: Codable, Equatable, Sendable {
     /// Videos allowed in a list of `listLength`.
     var maxVideos: Int {
         Int((Double(max(0, listLength)) * videoShare.share).rounded())
+    }
+}
+
+/// Learned aesthetic weight per kind of photo (Tuning > Best of the day > Assessment models).
+struct BestKindWeights: Codable, Equatable, Sendable {
+    var landscape = 0.5
+    var plant = 0.5
+    var architecture = 0.5
+    var animal = 0.4
+    /// Objects, unknown and unclassified photos.
+    var other = 0.3
+
+    func weight(_ kind: SubjectKind?) -> Double {
+        switch kind {
+        case .landscape?: return landscape
+        case .plant?: return plant
+        case .architecture?: return architecture
+        case .animal?: return animal
+        case .person?: return 0
+        case .object?, .unknown?, nil: return other
+        }
     }
 }
 
@@ -458,6 +530,9 @@ extension BestOfDaySettings {
         steadinessWeight = try c.decodeIfPresent(Double.self, forKey: .steadinessWeight) ?? steadinessWeight
         livelinessWeight = try c.decodeIfPresent(Double.self, forKey: .livelinessWeight) ?? livelinessWeight
         otherWeight = try c.decodeIfPresent(Double.self, forKey: .otherWeight) ?? otherWeight
+        levelWeight = try c.decodeIfPresent(Double.self, forKey: .levelWeight) ?? levelWeight
+        modelWeights = (try? c.decodeIfPresent(BestKindWeights.self, forKey: .modelWeights)) ?? modelWeights
+        technicalWeight = try c.decodeIfPresent(Double.self, forKey: .technicalWeight) ?? technicalWeight
         editedBoost = try c.decodeIfPresent(Double.self, forKey: .editedBoost) ?? editedBoost
         let savedLength = try c.decodeIfPresent(Int.self, forKey: .listLength)
         // The old default (20) becomes the new one (100); other saved lengths are kept.
@@ -536,7 +611,8 @@ enum BestOfDay {
                     continue
                 }
                 let rank = group.ranks[id]
-                let context = BestFrameContext(id: id, analysis: analyses[id], eye: rank?.eye, blur: rank?.why.blur)
+                let groupKind = group.kind ?? SubjectKindClassifier.burstKind(group.frameIDs.compactMap { analyses[$0]?.kind })
+                let context = BestFrameContext(id: id, analysis: analyses[id], eye: rank?.eye, blur: rank?.why.blur, kind: groupKind)
                 let assessment = BestAssessment.merged(assessors.map { $0.assess(context, config: config) })
                 if !user.pinned {
                     if analyses[id] == nil {
@@ -613,11 +689,12 @@ enum BestOfDay {
     }
 
     /// Weighted mean of the available normalised signals (0.5 with none), plus the edit boost.
-    static func score(_ normalised: [BestSignal: Double], user: BestUserState, settings: BestOfDaySettings) -> Double {
+    static func score(_ normalised: [BestSignal: Double], user: BestUserState, settings: BestOfDaySettings,
+                      kind: SubjectKind? = nil, isPeople: Bool = false) -> Double {
         var total = 0.0
         var weights = 0.0
         for (signal, value) in normalised {
-            let weight = max(0, settings.weight(signal))
+            let weight = max(0, settings.weight(signal, kind: kind, isPeople: isPeople))
             total += weight * value
             weights += weight
         }
@@ -629,7 +706,8 @@ enum BestOfDay {
         let normalised = normalise(candidates)
         return candidates.map { candidate in
             let values = normalised[candidate.id] ?? [:]
-            var value = score(values, user: candidate.user, settings: settings)
+            var value = score(values, user: candidate.user, settings: settings,
+                              kind: candidate.assessment.facts.kind, isPeople: candidate.isPeople)
             if let video = candidate.assessment.facts.video { value -= video.penalty }
             return BestScored(candidate: candidate, normalised: values, score: value)
         }
@@ -695,7 +773,11 @@ enum BestOfDayExplainer {
         case .aesthetics:
             return "Vision's aesthetics score is \(standing(value))."
         case .sharpness:
-            return (facts.headMeasured ? "Sharpness on the eye / head is " : "Subject sharpness is ") + "\(standing(value))."
+            let words = SubjectWords(kind: facts.kind, noun: facts.noun)
+            if facts.headMeasured && words.allowsAnatomy { return "Sharpness on the eye / head is \(standing(value))." }
+            if facts.kind?.isScene == true { return "Sharpness across the frame is \(standing(value))." }
+            if facts.kind == .plant { return "Sharpness on \(words.subject) is \(standing(value))." }
+            return "Subject sharpness is \(standing(value))."
         case .eyesOpen:
             guard facts.eyesOpen == true else { return nil }
             return facts.faces > 1 ? "Everyone's eyes are open." : "Eyes open."
@@ -707,7 +789,8 @@ enum BestOfDayExplainer {
             return "Vision's face capture quality is \(standing(value))."
         case .subject:
             guard facts.subjectFound && !facts.subjectCutOff else { return nil }
-            return "The subject is whole, not cut off by the frame."
+            let subject = SubjectWords(kind: facts.kind, noun: facts.noun).subject
+            return "\(subject.prefix(1).uppercased() + subject.dropFirst()) is whole, not cut off by the frame."
         case .exposure:
             guard let clipped = facts.clippedShare else { return nil }
             let percent = clipped * 100
@@ -717,6 +800,13 @@ enum BestOfDayExplainer {
             return facts.clearFaces > 1 ? "Everyone is whole in the frame." : "The face is not cut off by the frame."
         case .steadiness, .liveliness:
             return nil
+        case .level:
+            guard let tilt = facts.tilt, abs(tilt) <= 0.7 else { return nil }
+            return facts.kind == .architecture ? "Straight verticals." : "Level horizon."
+        case .learnedAesthetic:
+            return "Scored \(standing(value)) for overall appeal by the on-device aesthetic model."
+        case .learnedTechnical:
+            return "The on-device image-quality model rates it \(standing(value))."
         default:
             return "\(signal.title) is \(standing(value))."
         }
@@ -760,12 +850,14 @@ enum BestOfDayExplainer {
         if let people { lead.append(people) }
         if let group = groupSentence(candidate) { lead.append(group) }
         // Strongest measured signals: high standing, weighted (eyes and smiles are already said).
+        let kind = facts.kind
+        let isPeople = candidate.isPeople
         let strong = entry.normalised
-            .filter { $0.value >= 0.6 && settings.weight($0.key) > 0 }
+            .filter { $0.value >= 0.6 && settings.weight($0.key, kind: kind, isPeople: isPeople) > 0 }
             .filter { people == nil || ($0.key != .eyesOpen && $0.key != .smiles) }
             .sorted { lhs, rhs in
-                let l = lhs.value * settings.weight(lhs.key)
-                let r = rhs.value * settings.weight(rhs.key)
+                let l = lhs.value * settings.weight(lhs.key, kind: kind, isPeople: isPeople)
+                let r = rhs.value * settings.weight(rhs.key, kind: kind, isPeople: isPeople)
                 return l != r ? l > r : lhs.key < rhs.key
             }
             .compactMap { signalSentence($0.key, value: $0.value, facts: facts) }

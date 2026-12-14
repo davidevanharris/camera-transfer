@@ -10,6 +10,8 @@ struct CullBurstState: Identifiable, Hashable {
     var isReady: Bool
     /// A focus stack (not ranked like a burst).
     var stack: FocusStackSet? = nil
+    /// What the burst shows (your "Treat as" choice, else detected); nil before analysis.
+    var kind: SubjectKindEvidence? = nil
 
     var id: CullContentID { burst.id }
     var frameIDs: [CullContentID] { burst.frameIDs }
@@ -553,8 +555,10 @@ final class CullSessionModel {
         let intentional = burstEdits.intentionalBlur
         bursts = grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
+            let override = burstEdits.subjectKinds[burst.id]
             var ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed,
-                                        shots: shots, intentionalBlur: intentional, config: config)
+                                        shots: shots, intentionalBlur: intentional, kindOverride: override, config: config)
+            let kind = CullRanker.effectiveKind(burst.frameIDs.compactMap { analyses[$0] }, override: override)
             var stack: FocusStackSet?
             if burst.count >= 2, !burstEdits.forceNormal.contains(burst.id) {
                 let frames = burst.frameIDs.map { self.stackFrame($0) }
@@ -564,7 +568,7 @@ final class CullSessionModel {
                 let option = burstEdits.stackOptions[burst.id] ?? CullPreferences.stackOption()
                 ranks = FocusStackRanking.apply(stack, option: option, ranks: ranks, analyses: analyses, failed: failed, config: config)
             }
-            return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack)
+            return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack, kind: kind)
         }
         selectedBurstID = CullSelection.resolve(selectedBurstID, bursts: bursts.map { ($0.id, $0.frameIDs) },
                                                 visible: Set(visibleBursts.map(\.id)))
@@ -1000,6 +1004,18 @@ final class CullSessionModel {
         if value { setDecision(.keep, for: id) }
     }
 
+    /// "Treat as": the kind used for this burst's ranking and wording (nil = automatic). Undoable.
+    func setSubjectKind(_ kind: SubjectKind?, for burst: CullBurstState) {
+        var edits = burstEdits
+        edits.subjectKinds[burst.id] = kind
+        changeBurstEdits(edits)
+        appendLog("Treat as: \(kind?.label ?? "automatic") for the group starting with \(item(burst.id)?.name ?? "?")")
+    }
+
+    func subjectKindOverride(_ burst: CullBurstState) -> SubjectKind? {
+        burstEdits.subjectKinds[burst.id]
+    }
+
     func isBlurIntentional(_ id: CullContentID) -> Bool {
         burstEdits.intentionalBlur.contains(id)
     }
@@ -1094,5 +1110,9 @@ final class CullSessionModel {
         appendLog("Eye evidence: face \(eyeSources[.face] ?? 0), cat/dog pose \(eyeSources[.animalPose] ?? 0), blob heuristic \(eyeSources[.blob] ?? 0)")
         appendLog("Subject found by mask: \(methods[.foregroundMask] ?? 0), animal pose: \(methods[.animalPose] ?? 0), saliency: \(methods[.saliency] ?? 0), centre fallback: \(methods[.centre] ?? 0); small previews: \(low); with faces: \(faces); aesthetics scored: \(aesthetics)")
         appendLog("\(bursts.count) bursts (\(bursts.filter { $0.count > 1 }.count) with several frames)")
+        var kinds: [SubjectKind: Int] = [:]
+        for burst in bursts { if let kind = burst.kind?.kind { kinds[kind, default: 0] += 1 } }
+        appendLog("Groups by subject: " + SubjectKind.allCases.map { "\($0.label) \(kinds[$0] ?? 0)" }.joined(separator: ", ")
+                  + "; head / eye logic only for people and animals")
     }
 }

@@ -268,7 +268,8 @@ final class BestOfDayModel {
             if let camera = item.cameraName { cameras[item.id] = camera }
         }
         let groups = session.bursts.map { burst in
-            BestGroup(frameIDs: burst.frameIDs, bestID: burst.bestID, isSimilarShots: burst.isSimilarShots, ranks: burst.ranks)
+            BestGroup(frameIDs: burst.frameIDs, bestID: burst.bestID, isSimilarShots: burst.isSimilarShots, ranks: burst.ranks,
+                      kind: burst.kind)
         }
         let analyses = session.analyses
         let assessors = self.assessors
