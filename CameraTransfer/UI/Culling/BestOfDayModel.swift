@@ -1,53 +1,146 @@
 import SwiftUI
 import UIKit
 import Observation
+import AVFoundation
+
+/// The chip filter above the list.
+enum BestCategoryFilter: String, CaseIterable, Identifiable {
+    case all = "All"
+    case people = "People"
+    case notPeople = "Not People"
+    case videos = "Videos"
+
+    var id: String { rawValue }
+}
 
 /// "Best of the day": runs a culling session over one day (or a range, or one import) with single
-/// photos included, then ranks the day's photos for favouriting (see `BestOfDay`). Hearts go through the
-/// session, so they behave exactly like the hearts in the culling review (Photos Favorite right away;
-/// card shots become Favorites when imported). Nothing is rejected here.
+/// photos included, then ranks the day's photos and videos for favouriting (see `BestOfDay`). The list
+/// fills in while the analysis runs. Hearts go through the session, so they behave exactly like the
+/// hearts in the culling review (Photos Favorite right away; card shots become Favorites when imported).
+/// Nothing is rejected here, and originals are never changed: trimmed videos are new copies.
 @MainActor
 @Observable
 final class BestOfDayModel {
+    enum VideoScope {
+        case photos(CullPhotosScope)
+        case folder(URL, Date?)
+    }
+
+    enum TrimState: Equatable {
+        case working
+        case done([BestTrimResult])
+        case failed(String)
+    }
+
     let session: CullSessionModel
     private(set) var suggestions: [BestSuggestion] = []
+    /// "Only 31 people photos scored well enough; ..."
+    private(set) var notes: [String] = []
     /// "Not this one": taken off the list (nothing else happens to the photo).
     private(set) var dismissed: Set<CullContentID> = []
+    /// Look-alike swapped in by you: suggested id -> the alternative shown instead.
+    private(set) var swaps: [CullContentID: CullContentID] = [:]
     private(set) var excluded: [BestExclusion: Int] = [:]
     private(set) var candidateCount = 0
     private(set) var hasResults = false
+    private(set) var isRanking = false
+    var category = BestCategoryFilter.all
     var settings = BestOfDaySettings.load()
+
+    // Videos
+    private(set) var videos: [BestVideoItem] = []
+    private(set) var videoSummaries: [CullContentID: BestVideoSummary] = [:]
+    private(set) var videoAnalyses: [CullContentID: VideoAnalysis] = [:]
+    private(set) var videoDone = 0
+    private(set) var isAnalysingVideos = false
+    private(set) var videoFavorites: Set<CullContentID> = []
+    private(set) var trimStates: [CullContentID: TrimState] = [:]
+    var videoMessage: String?
 
     @ObservationIgnored private var photosInfo: [String: CullPhotosUserInfo] = [:]
     @ObservationIgnored let assessors: [PhotoAssessor] = [OnDeviceSignalsAssessor()]
     @ObservationIgnored private let feedImages = NSCache<NSString, UIImage>()
-    static let feedImageSize = 1400
+    @ObservationIgnored private let gridImages = NSCache<NSString, UIImage>()
+    @ObservationIgnored private var videoScope: VideoScope?
+    @ObservationIgnored private var videoTask: Task<Void, Never>?
+    @ObservationIgnored private var watchTask: Task<Void, Never>?
+    @ObservationIgnored private var rankAgain = false
+    @ObservationIgnored private var rankedAt = 0
+    @ObservationIgnored private var videoNotOnDevice = 0
+    @ObservationIgnored private var videoBackgroundWork: BackgroundWork?
+    @ObservationIgnored var videoAnalyzer: VideoAnalyzing = BestVideoAnalyzer()
+    @ObservationIgnored let videoCache = BestVideoCache.shared
+    @ObservationIgnored let trimmer = BestTrimmer(backend: AVBestTrimBackend())
+    static let feedImageSize = 1000
+    static let gridImageSize = 360
+    /// Longest time spent measuring one video.
+    static let videoBudget: TimeInterval = 20
 
     init(session: CullSessionModel? = nil) {
         let session = session ?? CullSessionModel()
         self.session = session
         session.forceShowSingles = true
         session.skipCameraChooser = true
-        feedImages.countLimit = 60
+        feedImages.countLimit = 40
+        gridImages.countLimit = 400
     }
 
+    // MARK: Lists
+
+    /// The list as shown: dismissed ones left out, swaps applied, the category chip applied.
     var visible: [BestSuggestion] {
-        suggestions.filter { !dismissed.contains($0.id) }
+        shown.filter { suggestion in
+            switch category {
+            case .all: return true
+            case .people: return suggestion.isPeople && suggestion.kind == .photo
+            case .notPeople: return !suggestion.isPeople && suggestion.kind == .photo
+            case .videos: return suggestion.kind == .video
+            }
+        }
     }
 
-    /// Suggestions not hearted yet (for "Favorite top N").
+    /// All suggestions not dismissed, swaps applied.
+    var shown: [BestSuggestion] {
+        suggestions.compactMap { suggestion in
+            guard !dismissed.contains(suggestion.id) else { return nil }
+            guard let replacement = swaps[suggestion.id] else { return suggestion }
+            let others = ([suggestion.id] + suggestion.similar).filter { $0 != replacement }
+            return BestSuggestion(id: replacement, position: suggestion.position, score: suggestion.score,
+                                  reason: "Your choice from \(suggestion.similar.count + 1) similar shots (the suggestion is under +\(others.count) similar).",
+                                  alreadyPinned: false, kind: suggestion.kind, isPeople: suggestion.isPeople, similar: others)
+        }
+    }
+
+    func count(_ filter: BestCategoryFilter) -> Int {
+        let list = shown
+        switch filter {
+        case .all: return list.count
+        case .people: return list.filter { $0.isPeople && $0.kind == .photo }.count
+        case .notPeople: return list.filter { !$0.isPeople && $0.kind == .photo }.count
+        case .videos: return list.filter { $0.kind == .video }.count
+        }
+    }
+
+    /// Suggestions that can be hearted and are not yet (for "Favorite the top N").
     var notYetFavorite: [BestSuggestion] {
-        visible.filter { !session.isFavorite($0.id) }
+        visible.filter { canFavorite($0.id) && !isFavorite($0.id) }
     }
 
-    var isRunning: Bool { session.isRunning }
+    var isRunning: Bool { session.isRunning || isAnalysingVideos }
+
+    /// "Analysed 1,240 of 2,657" while the photos are measured.
+    var photoProgress: (done: Int, total: Int)? {
+        session.phase == .analysing ? (session.progressDone, session.progressTotal) : nil
+    }
 
     // MARK: Starting
 
     func start(photos scope: CullPhotosScope) {
         reset()
         session.itemFilter = nil
+        videoScope = .photos(scope)
         session.start(PhotosCullSource(scope: scope, excludeFavorites: false))
+        watch()
     }
 
     /// A card or folder; `day` keeps only that calendar day (camera clock).
@@ -63,28 +156,90 @@ final class BestOfDayModel {
         } else {
             session.itemFilter = nil
         }
+        videoScope = .folder(folder, day)
         session.start(FileCullSource(folder: folder))
+        watch()
     }
 
     func close() {
+        stopVideos()
+        watchTask?.cancel()
+        watchTask = nil
         session.close()
         reset()
     }
 
+    /// Stops measuring (photos and videos); what is done stays in the list.
+    func stop() {
+        session.cancelAnalysis()
+        stopVideos()
+        Task { await rank() }
+    }
+
     private func reset() {
         suggestions = []
+        notes = []
         dismissed = []
+        swaps = [:]
         excluded = [:]
         candidateCount = 0
         hasResults = false
         photosInfo = [:]
+        videos = []
+        videoSummaries = [:]
+        videoAnalyses = [:]
+        videoDone = 0
+        videoFavorites = []
+        trimStates = [:]
+        videoMessage = nil
+        videoNotOnDevice = 0
+        rankedAt = 0
+        category = .all
         feedImages.removeAllObjects()
+        gridImages.removeAllObjects()
+    }
+
+    /// Re-ranks every couple of seconds while results come in, then starts the videos.
+    private func watch() {
+        watchTask?.cancel()
+        watchTask = Task { [weak self] in
+            var videosStarted = false
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                guard let self, !Task.isCancelled else { return }
+                let known = self.session.analyses.count + self.videoSummaries.count
+                if known != self.rankedAt && (self.session.phase == .analysing || self.session.phase == .finished || self.isAnalysingVideos) {
+                    await self.rank()
+                }
+                if self.session.phase == .finished && !videosStarted {
+                    videosStarted = true
+                    self.startVideos()
+                }
+                if videosStarted && !self.isAnalysingVideos && self.session.phase != .analysing && known == self.rankedAt {
+                    return
+                }
+            }
+        }
     }
 
     // MARK: Ranking
 
-    /// Ranks what is analysed so far (call again when the analysis finishes or settings change).
+    /// Ranks what is analysed so far (called while the analysis runs, when it finishes and when settings
+    /// change). The work runs off the main thread; overlapping calls are merged.
     func rank() async {
+        if isRanking {
+            rankAgain = true
+            return
+        }
+        isRanking = true
+        defer { isRanking = false }
+        repeat {
+            rankAgain = false
+            await rankOnce()
+        } while rankAgain
+    }
+
+    private func rankOnce() async {
         let items = session.items
         if session.sourceKind == .photos, photosInfo.isEmpty, !items.isEmpty {
             let identifiers = items.compactMap(\.assetIdentifier)
@@ -94,6 +249,7 @@ final class BestOfDayModel {
         }
         var users: [CullContentID: BestUserState] = [:]
         var dates: [CullContentID: Date] = [:]
+        var cameras: [CullContentID: String] = [:]
         for item in items {
             var user = BestUserState()
             if let identifier = item.assetIdentifier, let info = photosInfo[identifier] {
@@ -105,45 +261,215 @@ final class BestOfDayModel {
             user.rejected = session.decision(item.id) == .reject
             users[item.id] = user
             if let date = item.captureDate { dates[item.id] = date }
+            if let camera = item.cameraName { cameras[item.id] = camera }
         }
         let groups = session.bursts.map { burst in
             BestGroup(frameIDs: burst.frameIDs, bestID: burst.bestID, isSimilarShots: burst.isSimilarShots, ranks: burst.ranks)
         }
-        let built = BestOfDay.candidates(groups: groups, analyses: session.analyses, users: users, dates: dates,
-                                         assessors: assessors, config: session.config)
-        excluded = built.excluded
-        candidateCount = built.candidates.count
-        suggestions = BestOfDay.suggestions(built.candidates, settings: settings)
+        let analyses = session.analyses
+        let assessors = self.assessors
+        let config = session.config
+        let settings = self.settings
+        var videoCandidates: [BestCandidate] = []
+        var videoExcluded: [BestExclusion: Int] = [:]
+        if videoNotOnDevice > 0 { videoExcluded[.notOnDevice] = videoNotOnDevice }
+        if settings.videoShare != .none {
+            for video in videos {
+                guard let summary = videoSummaries[video.id] else { continue }
+                var user = BestUserState()
+                user.favorite = videoFavorites.contains(video.id)
+                if let candidate = BestOfDay.videoCandidate(id: video.id, time: video.date, summary: summary,
+                                                            featurePrint: videoAnalyses[video.id]?.featurePrint,
+                                                            user: user, camera: video.camera) {
+                    videoCandidates.append(candidate)
+                } else if let exclusion = summary.exclusion {
+                    videoExcluded[exclusion, default: 0] += 1
+                }
+            }
+        }
+        let known = analyses.count + videoSummaries.count
+        let finalUsers = users
+        let finalDates = dates
+        let finalCameras = cameras
+        let finalVideos = videoCandidates
+        let finalVideoExcluded = videoExcluded
+        let result = await Task.detached(priority: .userInitiated) { () -> (run: (suggestions: [BestSuggestion], notes: [String]), excluded: [BestExclusion: Int], count: Int) in
+            let built = BestOfDay.candidates(groups: groups, analyses: analyses, users: finalUsers, dates: finalDates,
+                                             assessors: assessors, config: config, cameras: finalCameras)
+            let all = built.candidates + finalVideos
+            var excluded = built.excluded
+            for (reason, count) in finalVideoExcluded { excluded[reason, default: 0] += count }
+            return (BestOfDay.run(all, settings: settings), excluded, all.count)
+        }.value
+        excluded = result.excluded
+        candidateCount = result.count
+        suggestions = result.run.suggestions
+        notes = result.run.notes
+        // A swap stays only while its suggestion is still listed.
+        swaps = swaps.filter { pair in suggestions.contains { $0.id == pair.key } }
         hasResults = true
-        session.appendLog("Best of the day: \(built.candidates.count) candidates, \(suggestions.count) listed (\(assessors.map(\.name).joined(separator: ", ")))")
+        rankedAt = known
+        if session.phase == .finished && !isAnalysingVideos {
+            session.appendLog("Best of the day: \(result.count) candidates, \(suggestions.count) listed (\(assessors.map(\.name).joined(separator: ", ")))")
+        }
     }
 
     func updateSettings(_ new: BestOfDaySettings) {
+        let videosWereOff = settings.videoShare == .none
         settings = new
         new.save()
         if hasResults { Task { await rank() } }
+        if videosWereOff && new.videoShare != .none && session.phase == .finished && !isAnalysingVideos && videos.isEmpty {
+            startVideos()
+        }
+    }
+
+    // MARK: Videos
+
+    private func startVideos() {
+        guard settings.videoShare != .none, let scope = videoScope, videoTask == nil else { return }
+        isAnalysingVideos = true
+        videoTask = Task { [weak self] in
+            let found: [BestVideoItem] = await Task.detached(priority: .userInitiated) { () -> [BestVideoItem] in
+                switch scope {
+                case .photos(let scope): return BestVideoLibrary.photosVideos(scope)
+                case .folder(let url, let day): return BestVideoLibrary.folderVideos(root: url, day: day)
+                }
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            self.videos = found
+            self.videoFavorites = Set(found.filter(\.favorite).map(\.id))
+            await self.analyseVideos(found)
+        }
+    }
+
+    private func analyseVideos(_ list: [BestVideoItem]) async {
+        defer {
+            isAnalysingVideos = false
+            videoTask = nil
+        }
+        guard !list.isEmpty else { return }
+        let work = BackgroundWork(kind: .cullingAnalysis)
+        work.onPause = { [weak self] in self?.stopVideos() }
+        work.begin(title: "Analysing videos", subtitle: "\(list.count) videos")
+        videoBackgroundWork = work
+        let analyzer = videoAnalyzer
+        let cache = videoCache
+        for (index, video) in list.enumerated() {
+            if Task.isCancelled { break }
+            if let cached = cache.analysis(forKey: video.cacheKey) {
+                store(cached, for: video)
+            } else {
+                let budget = BestOfDayModel.videoBudget
+                let outcome: Result<VideoAnalysis, Error> = await Task.detached(priority: .utility) { () -> Result<VideoAnalysis, Error> in
+                    do { return .success(try await analyzer.analyze(video, budget: budget)) } catch { return .failure(error) }
+                }.value
+                if Task.isCancelled { break }
+                switch outcome {
+                case .success(let analysis):
+                    if !analysis.incomplete { cache.store(analysis, forKey: video.cacheKey) }
+                    store(analysis, for: video)
+                case .failure(let error):
+                    if case .notOnDevice? = error as? BestVideoLibrary.LoadError { videoNotOnDevice += 1 }
+                    session.appendLog("Video not analysed: \(video.name): \(error.localizedDescription)")
+                }
+            }
+            videoDone = index + 1
+            work.report(done: index + 1, of: list.count, verb: "Analysed", subtitle: "Videos")
+        }
+        work.finish(Task.isCancelled ? .cancelled : .success)
+        videoBackgroundWork = nil
+        await rank()
+    }
+
+    private func store(_ analysis: VideoAnalysis, for video: BestVideoItem) {
+        videoAnalyses[video.id] = analysis
+        videoSummaries[video.id] = BestVideo.summarize(analysis)
+    }
+
+    func stopVideos() {
+        videoTask?.cancel()
+        videoTask = nil
+        isAnalysingVideos = false
+        videoBackgroundWork?.finish(.cancelled)
+        videoBackgroundWork = nil
+    }
+
+    func video(_ id: CullContentID) -> BestVideoItem? {
+        videos.first { $0.id == id }
     }
 
     // MARK: Actions
 
     func dismiss(_ id: CullContentID) {
-        dismissed.insert(id)
+        if let original = swaps.first(where: { $0.value == id })?.key {
+            dismissed.insert(original)
+        } else {
+            dismissed.insert(id)
+        }
     }
 
     func restoreDismissed() {
         dismissed = []
     }
 
-    /// Hearts the first `count` suggestions not hearted yet (one undoable step).
+    /// Shows `alternative` in place of the suggestion `id` (or back to the suggestion).
+    func swap(_ id: CullContentID, with alternative: CullContentID) {
+        let original = swaps.first(where: { $0.value == id })?.key ?? id
+        swaps[original] = alternative == original ? nil : alternative
+    }
+
+    func canFavorite(_ id: CullContentID) -> Bool {
+        if let video = self.video(id) { return video.isPhotosAsset }
+        return true
+    }
+
+    func isFavorite(_ id: CullContentID) -> Bool {
+        video(id) != nil ? videoFavorites.contains(id) : session.isFavorite(id)
+    }
+
+    func toggleFavorite(_ id: CullContentID) {
+        setFavorite(!isFavorite(id), for: [id])
+    }
+
+    /// Photos through the session (undoable); Photos videos straight into the library.
+    func setFavorite(_ value: Bool, for ids: [CullContentID]) {
+        let videoIDs = ids.filter { video($0) != nil }
+        let photoIDs = ids.filter { video($0) == nil }
+        if !photoIDs.isEmpty { session.setFavorite(value, for: photoIDs) }
+        let assets = videoIDs.compactMap { video($0)?.assetIdentifier }
+        guard !assets.isEmpty else { return }
+        let before = videoFavorites
+        for id in videoIDs where video(id)?.isPhotosAsset == true {
+            if value { videoFavorites.insert(id) } else { videoFavorites.remove(id) }
+        }
+        Task { [weak self] in
+            do {
+                try await CullPhotosUserState.setFavorite(value, identifiers: assets)
+            } catch {
+                self?.videoFavorites = before
+                self?.videoMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Hearts the first `count` suggestions not hearted yet.
     func favoriteTop(_ count: Int) {
         let ids = notYetFavorite.prefix(count).map(\.id)
-        session.setFavorite(true, for: ids)
+        setFavorite(true, for: ids)
         CullHeartFeedback.tapped(on: true)
+    }
+
+    /// "Favorite the top N" choices that make sense for this list.
+    var favoriteTopChoices: [Int] {
+        let available = notYetFavorite.count
+        let choices = [5, 10, 25, 50, 100, 200].filter { $0 < available }
+        return choices + (available > 0 ? [available] : [])
     }
 
     /// Hearted photos in the list, in list order (for sharing).
     var favoritesInList: [CullContentID] {
-        visible.map(\.id).filter { session.isFavorite($0) }
+        visible.map(\.id).filter { video($0) == nil && session.isFavorite($0) }
     }
 
     var excludedSummary: String? {
@@ -154,20 +480,88 @@ final class BestOfDayModel {
         return parts.isEmpty ? nil : "Left out: " + parts.joined(separator: ", ") + "."
     }
 
-    // MARK: Images
+    // MARK: Trimming
 
-    func cachedImage(_ id: CullContentID) -> UIImage? {
-        feedImages.object(forKey: id.rawValue as NSString)
+    /// Suggested videos in the list that have a best part to copy.
+    var trimmableVideos: [(video: BestVideoItem, summary: BestVideoSummary)] {
+        shown.compactMap { suggestion -> (video: BestVideoItem, summary: BestVideoSummary)? in
+            guard suggestion.kind == .video, let video = self.video(suggestion.id), let summary = videoSummaries[suggestion.id],
+                  !summary.facts.highlights.isEmpty, trimStates[suggestion.id] == nil else { return nil }
+            return (video: video, summary: summary)
+        }
     }
 
-    func image(_ id: CullContentID) async -> UIImage? {
-        if let cached = cachedImage(id) { return cached }
-        guard let item = session.item(id), let source = session.source else { return nil }
-        guard let loaded = try? await source.image(for: item, maxPixelSize: BestOfDayModel.feedImageSize, purpose: .analysis) else {
-            return nil
+    func makePlan(_ id: CullContentID, ranges: [VideoTimeRange]) async -> BestVideo.TrimPlan? {
+        guard let video = self.video(id), let analysis = videoAnalyses[id] else { return nil }
+        return await trimmer.plan(video, ranges: ranges, duration: analysis.duration)
+    }
+
+    /// Saves the planned copies of one video as NEW items. The original stays as it is.
+    func trim(_ id: CullContentID, plan: BestVideo.TrimPlan, favorite: Bool) async {
+        guard let video = self.video(id) else { return }
+        trimStates[id] = .working
+        do {
+            let results = try await trimmer.run(video, plan: plan, favorite: favorite && video.isPhotosAsset)
+            trimStates[id] = .done(results)
+            session.appendLog("Best of the day: \(results.count) trimmed copies of \(video.name)")
+        } catch {
+            trimStates[id] = .failed(error.localizedDescription)
         }
-        let image = UIImage(cgImage: loaded.image)
-        feedImages.setObject(image, forKey: id.rawValue as NSString)
+    }
+
+    /// Plans every suggested video's copies (for the confirmation's count and size).
+    func planAll() async -> [(id: CullContentID, plan: BestVideo.TrimPlan)] {
+        var plans: [(id: CullContentID, plan: BestVideo.TrimPlan)] = []
+        for entry in trimmableVideos {
+            if let plan = await makePlan(entry.video.id, ranges: entry.summary.facts.highlights) {
+                plans.append((entry.video.id, plan))
+            }
+        }
+        return plans
+    }
+
+    func trimAll(_ plans: [(id: CullContentID, plan: BestVideo.TrimPlan)], favorite: Bool) async {
+        for entry in plans {
+            if Task.isCancelled { break }
+            await trim(entry.id, plan: entry.plan, favorite: favorite)
+        }
+    }
+
+    // MARK: Images
+
+    func cachedImage(_ id: CullContentID, grid: Bool = false) -> UIImage? {
+        let key = id.rawValue as NSString
+        if grid { return gridImages.object(forKey: key) ?? feedImages.object(forKey: key) }
+        return feedImages.object(forKey: key)
+    }
+
+    /// A downsized preview (videos: the best frame). Returns nil when cancelled (scrolled away).
+    func image(_ id: CullContentID, grid: Bool = false) async -> UIImage? {
+        if let cached = cachedImage(id, grid: grid) { return cached }
+        let size = grid ? BestOfDayModel.gridImageSize : BestOfDayModel.feedImageSize
+        let image: UIImage?
+        if let video = self.video(id) {
+            image = await videoFrame(video, at: videoAnalyses[id]?.bestFrameTime ?? 0, size: size)
+        } else {
+            guard let item = session.item(id), let source = session.source else { return nil }
+            guard let loaded = try? await source.image(for: item, maxPixelSize: size, purpose: grid ? .thumbnail : .analysis) else {
+                return nil
+            }
+            image = UIImage(cgImage: loaded.image)
+        }
+        guard let image, !Task.isCancelled else { return image }
+        (grid ? gridImages : feedImages).setObject(image, forKey: id.rawValue as NSString)
         return image
+    }
+
+    private func videoFrame(_ video: BestVideoItem, at time: Double, size: Int) async -> UIImage? {
+        await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            guard let asset = try? await BestVideoLibrary.asset(for: video, allowNetwork: false) else { return nil }
+            let generator = AVAssetImageGenerator(asset: asset)
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: size, height: size)
+            guard let frame = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 600)) else { return nil }
+            return UIImage(cgImage: frame.image)
+        }.value
     }
 }
