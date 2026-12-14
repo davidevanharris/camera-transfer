@@ -34,7 +34,8 @@ final class FolderSourceRemovalTests: XCTestCase {
         try Data(repeating: 2, count: 100).write(to: file)
         defer { try? FileManager.default.removeItem(at: card) }
         let source = FolderImportSource(root: card)
-        let item = try XCTUnwrap(try await source.listItems(progress: { _ in }).first)
+        let listed = try await source.listItems(progress: { _ in })
+        let item = try XCTUnwrap(listed.first)
         try FileManager.default.removeItem(at: file)
         let target = FileManager.default.temporaryDirectory.appendingPathComponent("copy-\(UUID().uuidString).jpg")
         do {
