@@ -10,6 +10,8 @@ struct CullBurstState: Identifiable, Hashable {
     var isReady: Bool
     /// A focus stack (not ranked like a burst).
     var stack: FocusStackSet? = nil
+    /// What the burst shows (your "Treat as" choice, else detected); nil before analysis.
+    var kind: SubjectKindEvidence? = nil
 
     var id: CullContentID { burst.id }
     var frameIDs: [CullContentID] { burst.frameIDs }
@@ -276,6 +278,10 @@ final class CullSessionModel {
         zoom = .fit
         pausedInBackground = false
         appendLog("Opened \(newSource.title) (\(newSource.kind.rawValue))")
+        // Your taste: fitted in the background before the first ranking needs it.
+        TasteLearner.shared.refitInBackground { [weak self] in
+            Task { @MainActor in self?.regroup() }
+        }
         keepAwake(true)
         task = Task { [weak self] in
             await self?.load(newSource)
@@ -320,6 +326,7 @@ final class CullSessionModel {
 
     /// Ends the session (decisions stay saved).
     func close() {
+        if !analyses.isEmpty { TasteLearner.shared.refitInBackground() }
         task?.cancel()
         task = nil
         source?.close()
@@ -551,10 +558,14 @@ final class CullSessionModel {
         var shots: [CullContentID: CullShotInfo] = [:]
         for item in scopedItems { if let shot = item.shot { shots[item.id] = shot } }
         let intentional = burstEdits.intentionalBlur
+        let taste = TasteLearner.shared.active
         bursts = grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
+            let override = burstEdits.subjectKinds[burst.id]
             var ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed,
-                                        shots: shots, intentionalBlur: intentional, config: config)
+                                        shots: shots, intentionalBlur: intentional, kindOverride: override,
+                                        taste: taste, config: config)
+            let kind = CullRanker.effectiveKind(burst.frameIDs.compactMap { analyses[$0] }, override: override)
             var stack: FocusStackSet?
             if burst.count >= 2, !burstEdits.forceNormal.contains(burst.id) {
                 let frames = burst.frameIDs.map { self.stackFrame($0) }
@@ -564,7 +575,7 @@ final class CullSessionModel {
                 let option = burstEdits.stackOptions[burst.id] ?? CullPreferences.stackOption()
                 ranks = FocusStackRanking.apply(stack, option: option, ranks: ranks, analyses: analyses, failed: failed, config: config)
             }
-            return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack)
+            return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack, kind: kind)
         }
         selectedBurstID = CullSelection.resolve(selectedBurstID, bursts: bursts.map { ($0.id, $0.frameIDs) },
                                                 visible: Set(visibleBursts.map(\.id)))
@@ -623,6 +634,8 @@ final class CullSessionModel {
         guard before != changes else { return }
         history.record(.decisions(before: before, after: changes))
         applyDecisions(changes)
+        // Single choices teach your taste; bulk actions ("Reject the rest") do not.
+        if changes.count == 1, let change = changes.first { recordTaste(decision: change.value, for: change.key) }
     }
 
     private func applyDecisions(_ changes: [CullContentID: CullDecision]) {
@@ -641,7 +654,9 @@ final class CullSessionModel {
 
     /// The heart: favourite (and keep) or un-favourite one shot. Undoable.
     func toggleFavorite(_ id: CullContentID) {
+        let adding = !favorites.contains(id)
         record(CullFavoritePlanner.toggle(id, favorites: favorites, decisions: decisions))
+        if adding { recordFavoriteTaste(id) }
     }
 
     /// Hearts several shots at once ("Favorite top N"). Undoable as one step.
@@ -997,7 +1012,87 @@ final class CullSessionModel {
         var edits = burstEdits
         if value { edits.intentionalBlur.insert(id) } else { edits.intentionalBlur.remove(id) }
         changeBurstEdits(edits)
+        if value, let burst = burst(id),
+           let sharpest = burst.frameIDs.filter({ $0 != id }).min(by: { (burst.ranks[$0]?.sharpnessRank ?? .max) < (burst.ranks[$1]?.sharpnessRank ?? .max) }) {
+            recordPair(chosen: id, passed: sharpest, in: burst, decision: .blurIntentional)
+        }
         if value { setDecision(.keep, for: id) }
+    }
+
+    /// "Treat as": the kind used for this burst's ranking and wording (nil = automatic). Undoable.
+    func setSubjectKind(_ kind: SubjectKind?, for burst: CullBurstState) {
+        var edits = burstEdits
+        let detected = burst.kind?.source == .you ? nil : burst.kind?.kind
+        edits.subjectKinds[burst.id] = kind
+        changeBurstEdits(edits)
+        if let kind, TasteLearner.isEnabled() {
+            TasteStore.shared.append(TasteExample(id: UUID().uuidString, date: Date(), kind: kind, decision: .kindCorrected,
+                                                  weight: 0, chosen: [:], passed: [:], detectedKind: detected))
+            showTasteNoticeOnce()
+        }
+        appendLog("Treat as: \(kind?.label ?? "automatic") for the group starting with \(item(burst.id)?.name ?? "?")")
+    }
+
+    // MARK: Your taste (numbers only, in a local file; see Taste.swift)
+
+    /// The numbers recorded for a frame: its kind-gated features.
+    func tasteFeatures(_ id: CullContentID, in burst: CullBurstState) -> [String: Double]? {
+        guard let analysis = analyses[id] else { return nil }
+        let gated = analysis.gated(for: burst.kind, config: config.kinds)
+        return TasteFeature.extract(gated, eye: burst.ranks[id]?.eye, kind: burst.kind?.kind, config: config)
+    }
+
+    func recordPair(chosen: CullContentID, passed: CullContentID, in burst: CullBurstState, decision: TasteDecision) {
+        guard TasteLearner.isEnabled(), chosen != passed, let kind = burst.kind?.kind,
+              let a = tasteFeatures(chosen, in: burst), let b = tasteFeatures(passed, in: burst) else { return }
+        let difference = (burst.ranks[chosen]?.why.unlearnedScore ?? burst.ranks[chosen]?.score)
+            .flatMap { c in (burst.ranks[passed]?.why.unlearnedScore ?? burst.ranks[passed]?.score).map { c - $0 } }
+        TasteStore.shared.append(.pair(kind: kind, decision: decision, chosen: a, passed: b, scoreDifference: difference))
+        showTasteNoticeOnce()
+    }
+
+    /// The frame the app ranks highest after `id` among the burst's other frames (not rejected by you).
+    private func runnerUp(to id: CullContentID, in burst: CullBurstState) -> CullContentID? {
+        burst.frameIDs.filter { $0 != id && decision($0) != .reject && burst.ranks[$0] != nil }
+            .max { (burst.ranks[$0]?.score ?? -10) < (burst.ranks[$1]?.score ?? -10) }
+    }
+
+    private func recordTaste(decision: CullDecision, for id: CullContentID) {
+        guard let burst = burst(id), burst.count > 1, burst.isReady, burst.stack == nil,
+              let pick = burst.picks.first, let suggestion = burst.ranks[id]?.suggestion else { return }
+        let suggestedKeep = suggestion == .best || suggestion == .keep
+        switch decision {
+        case .keep where id != pick && suggestion != .best:
+            recordPair(chosen: id, passed: pick, in: burst, decision: .keptOverPick)
+        case .keep where id == pick:
+            if let other = runnerUp(to: id, in: burst) { recordPair(chosen: id, passed: other, in: burst, decision: .agreed) }
+        case .reject where id == pick:
+            if let other = runnerUp(to: id, in: burst) { recordPair(chosen: other, passed: id, in: burst, decision: .rejectedPick) }
+        case .reject where !suggestedKeep:
+            recordPair(chosen: pick, passed: id, in: burst, decision: .agreed)
+        default:
+            break
+        }
+    }
+
+    private func recordFavoriteTaste(_ id: CullContentID) {
+        guard let burst = burst(id), burst.count > 1, burst.isReady, burst.stack == nil, let pick = burst.picks.first else { return }
+        if id != pick {
+            recordPair(chosen: id, passed: pick, in: burst, decision: .favorite)
+        } else if let other = runnerUp(to: id, in: burst) {
+            recordPair(chosen: id, passed: other, in: burst, decision: .agreed)
+        }
+    }
+
+    private func showTasteNoticeOnce() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: TasteLearner.noticeKey) else { return }
+        defaults.set(true, forKey: TasteLearner.noticeKey)
+        message = "Your choices are now remembered on this device (numbers only) to learn your taste. Tuning > Your Taste shows what was learned and can reset it."
+    }
+
+    func subjectKindOverride(_ burst: CullBurstState) -> SubjectKind? {
+        burstEdits.subjectKinds[burst.id]
     }
 
     func isBlurIntentional(_ id: CullContentID) -> Bool {
@@ -1094,5 +1189,28 @@ final class CullSessionModel {
         appendLog("Eye evidence: face \(eyeSources[.face] ?? 0), cat/dog pose \(eyeSources[.animalPose] ?? 0), blob heuristic \(eyeSources[.blob] ?? 0)")
         appendLog("Subject found by mask: \(methods[.foregroundMask] ?? 0), animal pose: \(methods[.animalPose] ?? 0), saliency: \(methods[.saliency] ?? 0), centre fallback: \(methods[.centre] ?? 0); small previews: \(low); with faces: \(faces); aesthetics scored: \(aesthetics)")
         appendLog("\(bursts.count) bursts (\(bursts.filter { $0.count > 1 }.count) with several frames)")
+        var millis: [String: [Double]] = [:]
+        for analysis in analyses.values {
+            for (name, value) in analysis.assessorMillis ?? [:] { millis[name, default: []].append(value) }
+        }
+        if !millis.isEmpty {
+            appendLog("Analysis time per photo (mean ms): " + millis.keys.sorted().map { name in
+                let values = millis[name] ?? []
+                return String(format: "%@ %.0f (%d photos)", name, values.reduce(0, +) / Double(max(1, values.count)), values.count)
+            }.joined(separator: ", "))
+        }
+        let warm = AssessmentModels.shared.lastWarmUp
+        if !warm.isEmpty {
+            appendLog("Model warm-up: " + warm.keys.sorted().map { key in
+                (warm[key] ?? nil).map { String(format: "%@ %.0f ms", key, $0) } ?? "\(key) not available"
+            }.joined(separator: ", "))
+        }
+        for model in AssessmentModels.shared.models where !model.isAvailable || model.failure != nil {
+            appendLog("Assessment model \(model.info.title): \(model.failure ?? "not in this build"); its signal is left out")
+        }
+        var kinds: [SubjectKind: Int] = [:]
+        for burst in bursts { if let kind = burst.kind?.kind { kinds[kind, default: 0] += 1 } }
+        appendLog("Groups by subject: " + SubjectKind.allCases.map { "\($0.label) \(kinds[$0] ?? 0)" }.joined(separator: ", ")
+                  + "; head / eye logic only for people and animals")
     }
 }

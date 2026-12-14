@@ -101,19 +101,11 @@ final class RoundTwoSafetyTests: XCTestCase {
     func testWirelessLinesSayWhereFilesWent() {
         let folder = AppIdentity.filesPath(["Ricoh GR IV"], appName: "Sample App", device: "iPhone")
         XCTAssertEqual(folder, "Files \u{203A} On My iPhone \u{203A} Sample App \u{203A} Ricoh GR IV")
-        XCTAssertEqual(WirelessDestination.line(.photos, albumTitle: "Trip", folder: folder), "Saved to Photos, album \u{201C}Trip\u{201D}, and kept in this app")
-        XCTAssertEqual(WirelessDestination.line(.photos, albumTitle: nil, folder: folder), "Saved to Photos and kept in this app")
-        XCTAssertTrue(WirelessDestination.line(.appOnly, albumTitle: nil, folder: folder).hasSuffix("not in Photos"))
-
-        XCTAssertEqual(WirelessDestination.resultLine(saved: 18, requested: 18, cancelled: false, addedToPhotos: 18, notAdded: 0,
-                                                      albumTitle: nil, folder: folder),
-                       "Saved 18 items to Photos.")
-        let partial = WirelessDestination.resultLine(saved: 4, requested: 10, cancelled: true, addedToPhotos: 3, notAdded: 1,
-                                                     albumTitle: "Trip", folder: folder)
-        XCTAssertTrue(partial.hasPrefix("Stopped after 4 of 10 files."))
-        XCTAssertTrue(partial.contains("1 file stayed in this app only"))
-        XCTAssertTrue(WirelessDestination.resultLine(saved: 2, requested: 2, cancelled: false, addedToPhotos: nil, notAdded: 0,
-                                                     albumTitle: nil, folder: folder).hasSuffix("They are not in Photos."))
+        // Per kind: never "Saved to Photos" for videos that stay out.
+        XCTAssertEqual(WirelessDestination.line(.photos, camera: .ricoh, videosToPhotos: true, albumTitle: "Trip", addOnly: false),
+                       "Photos and videos \u{2192} Photos library, album \u{201C}Trip\u{201D}; a copy stays in this app")
+        XCTAssertTrue(WirelessDestination.line(.appOnly, camera: .ricoh, videosToPhotos: true, albumTitle: nil, addOnly: false)
+            .hasSuffix("not in Photos"))
     }
 
     // MARK: Apply preview

@@ -105,6 +105,17 @@ struct CullConfig: Codable, Equatable, Sendable {
 
     var blur = CullBlurConfig()
 
+    // MARK: Subject kinds (see SubjectKind.swift)
+
+    /// What decides person / animal / plant / landscape..., and the small per-kind ranking weights.
+    var kinds = SubjectKindConfig()
+
+    // MARK: Learned assessment models (see PhotoAssessors.swift)
+
+    /// Burst culling: the learned aesthetic score only breaks ties between frames whose ranking score is
+    /// within this of each other, and moves a frame by at most this much.
+    var modelTieBreak: Double = 0.02
+
     // MARK: Analysis
 
     var workingSize: Int = 2048

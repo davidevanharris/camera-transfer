@@ -110,21 +110,31 @@ final class AutoTransferCoordinator {
     @ObservationIgnored private var stopAfterCurrent = false
     @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private let background = BackgroundTaskBox()
+    @ObservationIgnored private let wireless: WirelessTransfer
+    @ObservationIgnored private let deliveries: AppFileDeliveries
+    /// This connection's results (one Import History entry per connection).
+    @ObservationIgnored private var session: WirelessSession?
+    /// Camera files that failed this connection (not retried every poll).
+    @ObservationIgnored private var failedKeys: [String: Int] = [:]
+    /// The last connection's result.
+    private(set) var lastSessionLine: String?
 
     private static let pollInterval: UInt64 = 3_000_000_000
     private static let maxConsecutiveFailures = 5
 
-    init(camera: CameraModel, store: LibraryStore = .shared) {
+    init(camera: CameraModel, store: LibraryStore = .shared, deliveries: AppFileDeliveries = .shared) {
         self.camera = camera
         self.store = store
+        self.deliveries = deliveries
+        self.wireless = WirelessTransfer(camera: camera, store: store, deliveries: deliveries)
     }
 
     var statusText: String {
         switch phase {
         case .idle: return "Auto-transfer idle."
         case .preparing(let step): return step
-        case .polling: return "Watching for new shots... (\(transferredCount) sent to Photos)"
-        case .transferring(let name): return "Sending \(name) to Photos..."
+        case .polling: return "Watching for new shots... (\(transferredCount) added to Photos)"
+        case .transferring(let name): return "Downloading \(name) and adding it to Photos..."
         case .paused(let reason): return reason
         case .failed(let message): return message
         case .stopped(let message): return message
@@ -162,10 +172,13 @@ final class AutoTransferCoordinator {
     }
 
     private func run() async {
+        session = WirelessSession(camera: camera, origin: .autoTransfer)
+        failedKeys = [:]
         defer {
             isRunning = false
             task = nil
             background.end()
+            recordSession()
         }
         guard let host = self.host else { return }
 
@@ -189,6 +202,9 @@ final class AutoTransferCoordinator {
 
         var info = try? await client.deviceInfo()
         if let info { host.autoTransferDidReadInfo(info) }
+        // Downloads of an earlier connection that never reached Photos are finished first.
+        let earlier = await wireless.finishPending()
+        session?.results.append(contentsOf: earlier)
         var failures = 0
         var cycle = 0
 
@@ -223,8 +239,11 @@ final class AutoTransferCoordinator {
                 // counter reset, or OM names repeating each year) is new (finding 13).
                 let baselineIndex = AutoTransferKeys.Index(baseline)
                 let downloadedIndex = AutoTransferKeys.Index(store.downloadedIDs(for: camera))
+                // Waiting for Photos (a copy is in this app) or failed twice this connection: not again.
+                let pendingKeys = deliveries.pendingKeys(camera: camera)
                 let fresh = list
                     .filter { $0.kind == .jpeg && !baselineIndex.isKnown($0) && !downloadedIndex.isKnown($0) }
+                    .filter { !pendingKeys.contains($0.id) && (failedKeys[AutoTransferKeys.key($0)] ?? 0) < 2 }
                     .sorted { lhs, rhs in
                         if let l = lhs.date, let r = rhs.date, l != r { return l < r }
                         return lhs.id < rhs.id
@@ -271,33 +290,43 @@ final class AutoTransferCoordinator {
         await host.autoTransferFinish(client: client)
     }
 
-    /// Downloads the full-size JPEG, adds it to Photos (add-only), and deletes the local copy unless
-    /// "Keep a copy in the app folder" is on. If adding to Photos fails, the file is kept.
+    /// Downloads the full-size JPEG, checks it, adds it to Photos and reads it back. Only a copy that
+    /// Photos confirmed is deleted from this app (unless "Keep a copy in the app folder" is on); a
+    /// file that did not reach Photos, or cannot be confirmed (add-only access), stays in this app.
     private func transfer(_ photo: RemotePhoto, with client: CameraClient) async throws {
         background.begin("CameraTransfer.\(camera.rawValue).\(photo.filename)")
         defer { background.end() }
 
-        // Never replaces a file kept earlier under the same name (a reused path is another shot,
-        // finding 13): it goes into a numbered folder, keeping its original name for Photos.
-        let destination = AutoTransferKeys.freeDestination(store.destination(for: photo, camera: camera))
-        try await client.download(photo, to: destination, progress: { _ in })
-        store.markDownloaded(photo.id, camera: camera)
-        store.markDownloaded(AutoTransferKeys.key(photo), camera: camera)
-        host?.autoTransferDidSave(photo)
-
-        do {
-            let result = try await PhotoExporter.export([destination], camera: camera)
-            if result.added > 0 && result.failures.isEmpty {
-                transferredCount += 1
-                if !AutoTransferSettings.keepCopy() {
-                    try? store.deleteFile(at: destination)
-                }
-            } else {
-                lastError = "Could not add \(photo.filename) to Photos (kept in the app folder): " + result.failures.joined(separator: "; ")
-            }
-        } catch {
-            lastError = "Could not add \(photo.filename) to Photos (kept in the app folder): \(CameraError.userMessage(for: error, baseURL: nil))"
+        let plan = WirelessPlan(destination: .photos, videosToPhotos: true)
+        let result = await wireless.transfer(WirelessUnit(primary: photo, raw: nil), plan: plan) { photo, destination in
+            try await client.download(photo, to: destination, progress: { _ in })
         }
+        session?.results.append(result)
+        switch result.outcome {
+        case .inPhotos(let check):
+            host?.autoTransferDidSave(photo)
+            transferredCount += 1
+            if check == .confirmed && !AutoTransferSettings.keepCopy() {
+                for url in result.localFiles { try? store.deleteFile(at: url) }
+            }
+        case .keptInApp:
+            host?.autoTransferDidSave(photo)
+        case .waitingForPhotos(let reason):
+            lastError = "\(photo.filename) is not in Photos yet (kept in this app): \(reason)"
+        case .downloadFailed(let reason):
+            failedKeys[AutoTransferKeys.key(photo), default: 0] += 1
+            lastError = "\(photo.filename): \(reason)"
+        case .cancelled:
+            throw CancellationError()
+        }
+    }
+
+    private func recordSession() {
+        guard var finished = session, finished.hasAnything else { return }
+        finished.endedAt = Date()
+        finished.record()
+        lastSessionLine = finished.line
+        session = nil
     }
 }
 

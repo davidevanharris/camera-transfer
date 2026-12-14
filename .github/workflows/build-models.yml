@@ -1,0 +1,33 @@
+name: Build assessment models
+# Downloads the pinned open-model weights from their official source, verifies SHA-256, converts them to
+# Core ML with coremltools and writes the parity references. Runs on Linux (no Xcode needed); the Core ML
+# outputs are compared with the references by the iOS unit tests (AssessmentModelTests).
+# Manual only. Results are pushed to the branch `model-build` (never to main) for review and merging.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned tools
+        run: pip install -r tools/models/requirements.txt
+      - name: Convert and write parity references
+        run: |
+          python tools/models/convert_nima.py \
+            --out CameraTransfer/Resources/Models \
+            --parity CameraTransferTests/ModelParity 2>&1 | grep -vE "Failed to load|oneDNN|cpu_feature|To enable"
+          du -sh CameraTransfer/Resources/Models/*.mlpackage
+      - name: Push to branch model-build
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B model-build
+          git add CameraTransfer/Resources/Models CameraTransferTests/ModelParity
+          git commit -m "Assessment models: converted by the Build assessment models workflow (run ${{ github.run_id }})" || echo "nothing changed"
+          git push origin model-build

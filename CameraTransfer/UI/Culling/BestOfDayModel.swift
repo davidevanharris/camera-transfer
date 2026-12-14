@@ -58,7 +58,7 @@ final class BestOfDayModel {
     var videoMessage: String?
 
     @ObservationIgnored private var photosInfo: [String: CullPhotosUserInfo] = [:]
-    @ObservationIgnored let assessors: [PhotoAssessor] = [OnDeviceSignalsAssessor()]
+    @ObservationIgnored let assessors: [PhotoAssessor] = [OnDeviceSignalsAssessor(), LearnedModelsAssessor()]
     @ObservationIgnored private let feedImages = NSCache<NSString, UIImage>()
     @ObservationIgnored private let gridImages = NSCache<NSString, UIImage>()
     @ObservationIgnored private var videoScope: VideoScope?
@@ -268,12 +268,14 @@ final class BestOfDayModel {
             if let camera = item.cameraName { cameras[item.id] = camera }
         }
         let groups = session.bursts.map { burst in
-            BestGroup(frameIDs: burst.frameIDs, bestID: burst.bestID, isSimilarShots: burst.isSimilarShots, ranks: burst.ranks)
+            BestGroup(frameIDs: burst.frameIDs, bestID: burst.bestID, isSimilarShots: burst.isSimilarShots, ranks: burst.ranks,
+                      kind: burst.kind)
         }
         let analyses = session.analyses
         let assessors = self.assessors
         let config = session.config
         let settings = self.settings
+        let taste = TasteLearner.shared.active
         var videoCandidates: [BestCandidate] = []
         var videoExcluded: [BestExclusion: Int] = [:]
         if videoNotOnDevice > 0 { videoExcluded[.notOnDevice] = videoNotOnDevice }
@@ -303,7 +305,7 @@ final class BestOfDayModel {
             let all = built.candidates + finalVideos
             var excluded = built.excluded
             for (reason, count) in finalVideoExcluded { excluded[reason, default: 0] += count }
-            return (BestOfDay.run(all, settings: settings), excluded, all.count)
+            return (BestOfDay.run(all, settings: settings, taste: taste), excluded, all.count)
         }.value
         excluded = result.excluded
         candidateCount = result.count
@@ -412,6 +414,7 @@ final class BestOfDayModel {
     // MARK: Actions
 
     func dismiss(_ id: CullContentID) {
+        recordDismissTaste(id)
         if let original = swaps.first(where: { $0.value == id })?.key {
             dismissed.insert(original)
         } else {
@@ -427,6 +430,23 @@ final class BestOfDayModel {
     func swap(_ id: CullContentID, with alternative: CullContentID) {
         let original = swaps.first(where: { $0.value == id })?.key ?? id
         swaps[original] = alternative == original ? nil : alternative
+        // Your taste: another frame of the same group chosen over the suggestion.
+        if alternative != id, let burst = session.burst(id), session.burst(alternative)?.id == burst.id {
+            session.recordPair(chosen: alternative, passed: id, in: burst, decision: .bestSwapped)
+        }
+    }
+
+    /// "Not this one": the next listed photo of the same kind counts as preferred over it.
+    private func recordDismissTaste(_ id: CullContentID) {
+        guard video(id) == nil, let burst = session.burst(id), let kind = burst.kind?.kind,
+              let index = suggestions.firstIndex(where: { $0.id == id }) else { return }
+        guard let next = suggestions[(index + 1)...].first(where: { candidate in
+            !dismissed.contains(candidate.id) && video(candidate.id) == nil && session.burst(candidate.id)?.kind?.kind == kind
+        }), let nextBurst = session.burst(next.id),
+              let chosen = session.tasteFeatures(next.id, in: nextBurst), let passed = session.tasteFeatures(id, in: burst),
+              TasteLearner.isEnabled() else { return }
+        let difference = next.score - (suggestions[index].score)
+        TasteStore.shared.append(.pair(kind: kind, decision: .bestDismissed, chosen: chosen, passed: passed, scoreDifference: difference))
     }
 
     func canFavorite(_ id: CullContentID) -> Bool {

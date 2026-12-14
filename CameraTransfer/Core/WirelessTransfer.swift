@@ -1,0 +1,629 @@
+import Foundation
+import ImageIO
+
+// Wi-Fi camera downloads (camera page and auto-transfer), one photo, JPEG+RAW pair or video at a time:
+// download -> check the bytes -> (destination Photos) add and read back -> only then mark the camera
+// file downloaded. A download meant for Photos is recorded as pending before the Photos add, so an
+// app that is suspended or ended in between finishes it on the next launch or connection. A file
+// that did not reach Photos stays in this app (never deleted) and is reported.
+
+// MARK: - Checking a downloaded file
+
+enum DownloadValidator {
+    /// Why a downloaded file cannot be the camera's original, or nil when it looks right: not empty,
+    /// the size the camera listed, the container its name says (magic bytes), and for JPEG and DNG a
+    /// file ImageIO can open.
+    static func problem(at url: URL, expected: RemotePhoto) -> String? {
+        let size = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value
+        guard let size else { return "the file was not saved." }
+        var header: [UInt8] = []
+        if let handle = try? FileHandle(forReadingFrom: url) {
+            header = [UInt8]((try? handle.read(upToCount: 32)) ?? Data())
+            try? handle.close()
+        }
+        if let problem = problem(header: header, size: size, expectedSize: expected.size, filename: expected.filename) {
+            return problem
+        }
+        return imageIOProblem(url, filename: expected.filename)
+    }
+
+    /// Pure, for tests.
+    static func problem(header: [UInt8], size: Int64, expectedSize: Int64?, filename: String) -> String? {
+        if size == 0 { return "the camera sent 0 bytes." }
+        if let expectedSize, expectedSize > 0, size != expectedSize {
+            return "the camera sent \(size) bytes, but listed the file as \(expectedSize) bytes."
+        }
+        let text = String(decoding: header.prefix(16), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if text.hasPrefix("<!doctype") || text.hasPrefix("<html") || text.hasPrefix("<?xml") || text.hasPrefix("{\"") {
+            return "the camera sent an error page instead of the file."
+        }
+        let ext = (filename as NSString).pathExtension.lowercased()
+        func starts(_ bytes: [UInt8]) -> Bool { header.count >= bytes.count && Array(header.prefix(bytes.count)) == bytes }
+        func box(at offset: Int) -> String? {
+            guard header.count >= offset + 4 else { return nil }
+            return String(decoding: header[offset..<(offset + 4)], as: UTF8.self)
+        }
+        switch ext {
+        case "jpg", "jpeg":
+            return starts([0xFF, 0xD8, 0xFF]) ? nil : "the file is not a JPEG image (wrong first bytes)."
+        case "dng", "arw", "nef", "tif", "tiff":
+            return starts([0x49, 0x49, 0x2A, 0x00]) || starts([0x4D, 0x4D, 0x00, 0x2A]) ? nil
+                : "the file is not a RAW (TIFF/DNG) image (wrong first bytes)."
+        case "orf":
+            return starts([0x49, 0x49, 0x52, 0x4F]) || starts([0x49, 0x49, 0x52, 0x53]) || starts([0x49, 0x49, 0x2A, 0x00]) ? nil
+                : "the file is not an ORF image (wrong first bytes)."
+        case "mp4", "mov", "cr3", "heic", "heif", "hif":
+            let atoms: Set<String> = ["ftyp", "moov", "mdat", "wide", "free", "skip", "pnot"]
+            return box(at: 4).map { atoms.contains($0) } == true ? nil : "the file is not a video/ISO media file (wrong first bytes)."
+        default:
+            return nil
+        }
+    }
+
+    /// JPEG and DNG must open in ImageIO (one image with pixel dimensions).
+    static func imageIOProblem(_ url: URL, filename: String) -> String? {
+        let ext = (filename as NSString).pathExtension.lowercased()
+        guard ["jpg", "jpeg", "dng"].contains(ext) else { return nil }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
+              ((properties[kCGImagePropertyPixelWidth as String] as? NSNumber)?.intValue ?? 0) > 0 else {
+            return "the file could not be opened as an image."
+        }
+        return nil
+    }
+}
+
+// MARK: - Units
+
+/// One thing that goes to Photos as one item: a photo, a JPEG with its RAW, or a video.
+struct WirelessUnit: Equatable, Sendable {
+    var primary: RemotePhoto
+    var raw: RemotePhoto?
+
+    var files: [RemotePhoto] { [primary] + (raw.map { [$0] } ?? []) }
+    var isVideo: Bool { primary.kind == .video }
+
+    static let photoLikeOther: Set<String> = ["heic", "heif", "hif", "png", "tif", "tiff"]
+
+    /// Photos takes it (photos, RAWs and videos; not sidecars or unknown files).
+    var photosCanTake: Bool {
+        switch primary.kind {
+        case .jpeg, .raw, .video: return true
+        case .other: return WirelessUnit.photoLikeOther.contains((primary.filename as NSString).pathExtension.lowercased())
+        }
+    }
+
+    /// Pairs a JPEG with the RAW of the same name in the same camera folder (both in `photos`), in
+    /// the order of `photos`.
+    static func group(_ photos: [RemotePhoto]) -> [WirelessUnit] {
+        func key(_ photo: RemotePhoto) -> String {
+            "\(photo.storage ?? "")|\(photo.folder)|\(RawPairing.stem(of: photo.filename))"
+        }
+        var rawByKey: [String: RemotePhoto] = [:]
+        var jpegKeys: Set<String> = []
+        for photo in photos {
+            if photo.kind == .raw, rawByKey[key(photo)] == nil { rawByKey[key(photo)] = photo }
+            if photo.kind == .jpeg { jpegKeys.insert(key(photo)) }
+        }
+        var used: Set<String> = []
+        var units: [WirelessUnit] = []
+        for photo in photos {
+            switch photo.kind {
+            case .jpeg:
+                let k = key(photo)
+                if !used.contains(k), let raw = rawByKey[k] {
+                    used.insert(k)
+                    units.append(WirelessUnit(primary: photo, raw: raw))
+                } else {
+                    units.append(WirelessUnit(primary: photo, raw: nil))
+                }
+            case .raw:
+                if !jpegKeys.contains(key(photo)) { units.append(WirelessUnit(primary: photo, raw: nil)) }
+            case .video, .other:
+                units.append(WirelessUnit(primary: photo, raw: nil))
+            }
+        }
+        return units
+    }
+}
+
+/// Where a session's downloads go, per kind.
+struct WirelessPlan: Equatable, Sendable {
+    var destination: WirelessDestination
+    /// Videos go to Photos too (DJI: the camera page setting; other cameras: always).
+    var videosToPhotos: Bool
+
+    func goesToPhotos(_ unit: WirelessUnit) -> Bool {
+        destination == .photos && unit.photosCanTake && (!unit.isVideo || videosToPhotos)
+    }
+
+    func keptReason(_ unit: WirelessUnit) -> WirelessUnitResult.KeptReason {
+        if destination == .appOnly { return .destinationIsApp }
+        if !unit.photosCanTake { return .notAPhotosFile }
+        return .videosStayInApp
+    }
+}
+
+// MARK: - Results
+
+struct WirelessUnitResult: Equatable, Sendable {
+    enum KeptReason: Equatable, Sendable {
+        case destinationIsApp
+        case videosStayInApp
+        case notAPhotosFile
+    }
+
+    enum Outcome: Equatable, Sendable {
+        /// Read back from Photos (`.confirmed`) or sent with add-only access (`.unconfirmed`).
+        case inPhotos(PhotosCheck)
+        /// Downloaded and meant to stay in this app.
+        case keptInApp(KeptReason)
+        /// Downloaded and kept in this app, not in Photos yet (pending: retried).
+        case waitingForPhotos(String)
+        /// Not downloaded (stays new on the camera).
+        case downloadFailed(String)
+        /// Stopped before it was done.
+        case cancelled
+    }
+
+    var name: String
+    var isVideo: Bool
+    var isPair: Bool
+    var localFiles: [URL]
+    var outcome: Outcome
+    var album: String?
+    var albumID: String?
+    var albumProblem: String?
+    var notInAlbumAsset: String?
+    /// A second problem (the RAW of a pair failed to download; the JPEG went on alone).
+    var note: String?
+    var captureDate: Date?
+
+    var fileCount: Int { isPair ? 2 : 1 }
+}
+
+// MARK: - Sending to Photos
+
+protocol WirelessPhotosSending {
+    func send(_ item: PhotoExporter.ExportItem, camera: CameraModel) async throws -> PhotoExportResult
+}
+
+struct LivePhotosSender: WirelessPhotosSending {
+    func send(_ item: PhotoExporter.ExportItem, camera: CameraModel) async throws -> PhotoExportResult {
+        try await PhotoExporter.export(items: [item], camera: camera)
+    }
+}
+
+// MARK: - The transfer
+
+final class WirelessTransfer: @unchecked Sendable {
+    typealias Downloader = (RemotePhoto, URL) async throws -> Void
+
+    let camera: CameraModel
+    let store: LibraryStore
+    let deliveries: AppFileDeliveries
+    let sender: WirelessPhotosSending
+    let validate: (URL, RemotePhoto) -> String?
+
+    init(camera: CameraModel, store: LibraryStore = .shared, deliveries: AppFileDeliveries = .shared,
+         sender: WirelessPhotosSending = LivePhotosSender(),
+         validate: @escaping (URL, RemotePhoto) -> String? = { DownloadValidator.problem(at: $0, expected: $1) }) {
+        self.camera = camera
+        self.store = store
+        self.deliveries = deliveries
+        self.sender = sender
+        self.validate = validate
+    }
+
+    // One delivery per pending item at a time, across every caller (launch, connection, button,
+    // auto-transfer): never two Photos adds of the same file.
+    private static let claimLock = NSLock()
+    nonisolated(unsafe) private static var claimed: Set<String> = []
+
+    static func claim(_ id: String) -> Bool {
+        claimLock.lock()
+        defer { claimLock.unlock() }
+        return claimed.insert(id).inserted
+    }
+
+    static func release(_ id: String) {
+        claimLock.lock()
+        claimed.remove(id)
+        claimLock.unlock()
+    }
+
+    static func isClaimed(_ id: String) -> Bool {
+        claimLock.lock()
+        defer { claimLock.unlock() }
+        return claimed.contains(id)
+    }
+
+    static func keys(_ photos: [RemotePhoto]) -> [String] {
+        photos.flatMap { [$0.id, AutoTransferKeys.key($0)] }
+    }
+
+    private static func isCancellation(_ error: Error) -> Bool {
+        Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    /// Downloads a unit, checks it, and delivers it to its destination. The camera files are marked
+    /// downloaded only when the destination has them (Photos: read back, or sent with add-only access).
+    func transfer(_ unit: WirelessUnit, plan: WirelessPlan, download: Downloader) async -> WirelessUnitResult {
+        var saved: [(RemotePhoto, URL)] = []
+        var note: String?
+        for file in unit.files {
+            if Task.isCancelled { break }
+            let destination = AutoTransferKeys.freeDestination(store.destination(for: file, camera: camera))
+            do {
+                try await download(file, destination)
+            } catch {
+                if WirelessTransfer.isCancellation(error) { break }
+                let message = "Download failed: " + CameraError.userMessage(for: error, baseURL: nil)
+                if saved.isEmpty {
+                    return result(unit, files: [], outcome: .downloadFailed(message))
+                }
+                note = "\(file.filename): \(message). The JPEG went on alone; the RAW stays new on the camera."
+                continue
+            }
+            if let problem = validate(destination, file) {
+                // Only the bytes this download just wrote are removed; the original is on the camera.
+                try? FileManager.default.removeItem(at: destination)
+                let message = "Download failed: \(problem)"
+                if saved.isEmpty {
+                    return result(unit, files: [], outcome: .downloadFailed(message))
+                }
+                note = "\(file.filename): \(message) The JPEG went on alone; the RAW stays new on the camera."
+                continue
+            }
+            saved.append((file, destination))
+        }
+        guard !saved.isEmpty else { return result(unit, files: [], outcome: .cancelled) }
+        // The primary must be there (a RAW alone is kept only with its JPEG).
+        guard saved[0].0 == unit.primary else { return result(unit, files: [], outcome: .cancelled) }
+        let remoteKeys = WirelessTransfer.keys(saved.map(\.0))
+        let urls = saved.map(\.1)
+        if !plan.goesToPhotos(unit) {
+            for key in remoteKeys { store.markDownloaded(key, camera: camera) }
+            deliveries.markDelivered(remoteKeys, camera: camera, as: .keptInApp)
+            var kept = result(unit, files: urls, outcome: .keptInApp(plan.keptReason(unit)))
+            kept.note = note
+            if Task.isCancelled && saved.count < unit.files.count { kept.outcome = .cancelled }
+            return kept
+        }
+        let pending = AppFileDeliveries.Pending(files: urls.compactMap(deliveries.relativePath), camera: camera.rawValue,
+                                                remoteKeys: remoteKeys, kind: unit.isVideo ? .video : .photo,
+                                                downloadedAt: Date())
+        guard pending.files.count == urls.count else {
+            return result(unit, files: urls, outcome: .waitingForPhotos("The file was saved outside this app's folder."))
+        }
+        // Recorded before the Photos add: if the app ends now, the next launch finishes it.
+        deliveries.addPending(pending)
+        if Task.isCancelled {
+            return result(unit, files: urls, outcome: .cancelled)
+        }
+        var delivered = await deliver(pending)
+        delivered.note = note ?? delivered.note
+        delivered.captureDate = unit.primary.date
+        return delivered
+    }
+
+    /// Adds a pending download to Photos and reads it back. On success the camera files are marked
+    /// downloaded and the pending record goes; otherwise the file stays in this app, still pending.
+    func deliver(_ pending: AppFileDeliveries.Pending) async -> WirelessUnitResult {
+        let urls = pending.files.map(deliveries.url(forRelativePath:))
+        let name = urls.first?.lastPathComponent ?? pending.id
+        var base = WirelessUnitResult(name: name, isVideo: pending.kind == .video, isPair: urls.count > 1,
+                                      localFiles: urls, outcome: .cancelled)
+        guard WirelessTransfer.claim(pending.id) else {
+            base.outcome = .waitingForPhotos("It is being added to Photos already.")
+            return base
+        }
+        defer { WirelessTransfer.release(pending.id) }
+        guard !urls.isEmpty, urls.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) else {
+            // The file was removed from this app (Files app or Delete): nothing to add. The camera
+            // file is not marked downloaded, so it is offered again.
+            deliveries.removePending(id: pending.id)
+            base.outcome = .downloadFailed("The downloaded file is no longer in this app; download it again from the camera.")
+            return base
+        }
+        let item = PhotoExporter.ExportItem(primary: urls[0], kind: pending.kind == .video ? .video : .photo,
+                                            alternateRAW: urls.count > 1 ? urls[1] : nil)
+        let result: PhotoExportResult
+        do {
+            result = try await sender.send(item, camera: pending.cameraModel ?? camera)
+        } catch {
+            let reason = CameraError.userMessage(for: error, baseURL: nil)
+            deliveries.updatePending(id: pending.id) { $0.attempts += 1; $0.lastError = reason }
+            base.outcome = .waitingForPhotos(reason)
+            return base
+        }
+        let check = result.checks[urls[0]] ?? .notKept(PhotosVerifier.notKeptReason)
+        switch check {
+        case .confirmed, .unconfirmed:
+            let model = pending.cameraModel ?? camera
+            for key in pending.remoteKeys { store.markDownloaded(key, camera: model) }
+            deliveries.markDelivered(pending.remoteKeys, camera: model,
+                                     as: check == .confirmed ? .photosConfirmed : .photosUnconfirmed)
+            deliveries.removePending(id: pending.id)
+            base.outcome = .inPhotos(check)
+            base.album = result.albumTitle
+            base.albumID = result.albumID
+            base.albumProblem = result.albumProblem
+            base.notInAlbumAsset = result.notInAlbum.first
+        case .notKept(let reason):
+            deliveries.updatePending(id: pending.id) { $0.attempts += 1; $0.lastError = reason }
+            base.outcome = .waitingForPhotos(reason)
+        }
+        return base
+    }
+
+    /// Finishes this camera's pending downloads (or every camera's when `allCameras`).
+    func finishPending(allCameras: Bool = false, maxAttempts: Int = 3) async -> [WirelessUnitResult] {
+        var results: [WirelessUnitResult] = []
+        for pending in deliveries.pending(camera: allCameras ? nil : camera)
+        where pending.attempts < maxAttempts && !WirelessTransfer.isClaimed(pending.id) {
+            if Task.isCancelled { break }
+            results.append(await deliver(pending))
+        }
+        return results
+    }
+
+    private func result(_ unit: WirelessUnit, files: [URL], outcome: WirelessUnitResult.Outcome) -> WirelessUnitResult {
+        WirelessUnitResult(name: unit.primary.filename, isVideo: unit.isVideo, isPair: unit.raw != nil && files.count > 1,
+                           localFiles: files, outcome: outcome, captureDate: unit.primary.date)
+    }
+}
+
+// MARK: - A session (one tap of Download, one auto-transfer connection, or finishing pending items)
+
+struct WirelessSession: Sendable {
+    enum Origin: String, Sendable {
+        case download
+        case autoTransfer
+        case finishing
+    }
+
+    let id: String
+    let camera: CameraModel
+    let origin: Origin
+    let startedAt: Date
+    var endedAt: Date?
+    var results: [WirelessUnitResult] = []
+    var requested = 0
+    var cancelled = false
+    /// The plan of the session (for the per-kind "went to" line).
+    var plan: WirelessPlan?
+
+    init(camera: CameraModel, origin: Origin, startedAt: Date = Date(), id: String = UUID().uuidString) {
+        self.id = id
+        self.camera = camera
+        self.origin = origin
+        self.startedAt = startedAt
+    }
+
+    private func count(_ match: (WirelessUnitResult) -> Bool) -> Int { results.filter(match).count }
+
+    private func isIn(_ r: WirelessUnitResult, _ check: PhotosCheck) -> Bool { r.outcome == .inPhotos(check) }
+
+    var photosConfirmed: Int { count { !$0.isVideo && isIn($0, .confirmed) } }
+    var videosConfirmed: Int { count { $0.isVideo && isIn($0, .confirmed) } }
+    var photosUnconfirmed: Int { count { !$0.isVideo && isIn($0, .unconfirmed) } }
+    var videosUnconfirmed: Int { count { $0.isVideo && isIn($0, .unconfirmed) } }
+    var inPhotos: Int { photosConfirmed + videosConfirmed + photosUnconfirmed + videosUnconfirmed }
+
+    func kept(_ reason: WirelessUnitResult.KeptReason, videos: Bool) -> Int {
+        count { $0.isVideo == videos && $0.outcome == .keptInApp(reason) }
+    }
+
+    var waiting: [WirelessUnitResult] {
+        results.filter { if case .waitingForPhotos = $0.outcome { return true } else { return false } }
+    }
+
+    var downloadFailures: [WirelessUnitResult] {
+        results.filter { if case .downloadFailed = $0.outcome { return true } else { return false } }
+    }
+
+    var stopped: Int { count { $0.outcome == .cancelled } + max(0, requested - results.count) }
+
+    /// Videos kept in this app because videos stay out of Photos (for "Add the 4 videos to Photos").
+    var videosKeptOut: [URL] {
+        results.filter { $0.isVideo && $0.outcome == .keptInApp(.videosStayInApp) }.flatMap(\.localFiles)
+    }
+
+    var albumTitle: String? { results.compactMap(\.album).first }
+    var albumID: String? { results.compactMap(\.albumID).first }
+    var albumProblem: String? { results.compactMap(\.albumProblem).last }
+    var notInAlbumAssets: [String] { results.compactMap(\.notInAlbumAsset) }
+
+    /// "18 photos added to Photos (album “X”) · 4 videos kept in this app"
+    var line: String {
+        var parts: [String] = []
+        let album = albumTitle.map { " (album \u{201C}\($0)\u{201D})" } ?? ""
+        if photosConfirmed > 0 { parts.append("\(PhotosWording.photos(photosConfirmed)) added to Photos\(album)") }
+        if videosConfirmed > 0 { parts.append("\(PhotosWording.videos(videosConfirmed)) added to Photos\(photosConfirmed > 0 ? "" : album)") }
+        if photosUnconfirmed > 0 { parts.append("\(PhotosWording.photos(photosUnconfirmed)) \(PhotosWording.addOnlyNote)") }
+        if videosUnconfirmed > 0 { parts.append("\(PhotosWording.videos(videosUnconfirmed)) \(PhotosWording.addOnlyNote)") }
+        let keptAppPhotos = kept(.destinationIsApp, videos: false)
+        let keptAppVideos = kept(.destinationIsApp, videos: true)
+        if keptAppPhotos > 0 { parts.append("\(PhotosWording.photos(keptAppPhotos)) kept in this app only (not in Photos)") }
+        if keptAppVideos > 0 { parts.append("\(PhotosWording.videos(keptAppVideos)) kept in this app only (not in Photos)") }
+        let keptVideos = kept(.videosStayInApp, videos: true)
+        if keptVideos > 0 { parts.append("\(PhotosWording.videos(keptVideos)) kept in this app") }
+        let other = kept(.notAPhotosFile, videos: false) + kept(.notAPhotosFile, videos: true)
+        if other > 0 { parts.append("\(PhotosWording.files(other)) kept in this app (Photos does not take them)") }
+        if !waiting.isEmpty {
+            parts.append("\(PhotosWording.items(waiting.count)) downloaded but not in Photos yet (kept in this app)")
+        }
+        if !downloadFailures.isEmpty {
+            parts.append("\(PhotosWording.items(downloadFailures.count)) not downloaded (still on the camera)")
+        }
+        if cancelled || stopped > 0 {
+            parts.append("stopped: \(PhotosWording.items(stopped)) not done")
+        }
+        if parts.isEmpty { return origin == .finishing ? "Nothing was waiting for Photos." : "Nothing was downloaded." }
+        var text = parts.joined(separator: " \u{00B7} ")
+        if let problem = albumProblem { text += ". " + problem }
+        return text
+    }
+
+    /// Item 8: "22 items (26 files: 4 RAW+JPEG pairs, 4 videos)"
+    var countsLine: String {
+        let done = results.filter { !$0.localFiles.isEmpty }
+        let files = done.reduce(0) { $0 + $1.localFiles.count }
+        let pairs = done.filter(\.isPair).count
+        let videos = done.filter(\.isVideo).count
+        return ImportCounts.line(items: done.count, files: files, pairs: pairs, videos: videos)
+    }
+
+    /// Per kind, where it went: "Photos → Photos library, album “X” · Videos → kept in this app".
+    var placementLine: String {
+        func place(videos: Bool) -> String? {
+            let mine = results.filter { $0.isVideo == videos && !$0.localFiles.isEmpty }
+            guard !mine.isEmpty else { return nil }
+            var places: [String] = []
+            if mine.contains(where: { if case .inPhotos = $0.outcome { return true } else { return false } }) {
+                places.append(PhotosWording.place(album: albumTitle))
+            }
+            if mine.contains(where: { if case .keptInApp = $0.outcome { return true } else { return false } }) {
+                places.append("kept in this app")
+            }
+            if mine.contains(where: { if case .waitingForPhotos = $0.outcome { return true } else { return false } }) {
+                places.append("kept in this app, not in Photos yet")
+            }
+            return (videos ? "Videos \u{2192} " : "Photos \u{2192} ") + places.joined(separator: "; ")
+        }
+        let lines = [place(videos: false), place(videos: true)].compactMap { $0 }
+        return lines.isEmpty ? "Nothing" : lines.joined(separator: " \u{00B7} ")
+    }
+
+    var sourceName: String {
+        switch origin {
+        case .download: return "\(camera.displayName) (Wi-Fi)"
+        case .autoTransfer: return "\(camera.displayName) (auto-transfer)"
+        case .finishing: return "\(camera.displayName) (finishing downloads)"
+        }
+    }
+
+    /// "Finishing 23 photos from DJI Osmo Action 6 that were downloaded but not yet added to Photos"
+    static func finishingLine(_ pending: [AppFileDeliveries.Pending], camera: CameraModel?) -> String {
+        let videos = pending.filter { $0.kind == .video }.count
+        let photos = pending.count - videos
+        var what: [String] = []
+        if photos > 0 { what.append(PhotosWording.photos(photos)) }
+        if videos > 0 { what.append(PhotosWording.videos(videos)) }
+        let from = camera.map { " from \($0.displayName)" } ?? ""
+        return "Finishing \(what.joined(separator: " and "))\(from) that were downloaded but not yet added to Photos"
+    }
+
+    var hasAnything: Bool { !results.isEmpty || cancelled }
+
+    /// The Import History entry.
+    func historyEntry(endedAt: Date = Date()) -> ImportHistoryEntry {
+        var problems: [ImportHistoryEntry.Problem] = []
+        for result in results {
+            switch result.outcome {
+            case .waitingForPhotos(let reason):
+                problems.append(.init(name: result.name, reason: "Not in Photos yet (kept in this app): \(reason)"))
+            case .downloadFailed(let reason):
+                problems.append(.init(name: result.name, reason: reason + " It is still on the camera."))
+            default:
+                break
+            }
+            if let note = result.note { problems.append(.init(name: result.name, reason: note)) }
+        }
+        let notDone = waiting.count + downloadFailures.count
+        let outcome: ImportHistoryEntry.Outcome = cancelled ? .stopped : (notDone > 0 ? .finishedWithProblems : .finished)
+        let keptAll = results.filter { if case .keptInApp = $0.outcome { return true } else { return false } }.count
+        var entry = ImportHistoryEntry(id: id, sourceName: sourceName, startedAt: startedAt, endedAt: endedAt,
+                                       outcome: outcome, destination: placementLine,
+                                       imported: inPhotos + keptAll, alreadyImported: 0, notImported: notDone,
+                                       remaining: 0, cause: nil, problems: problems)
+        entry.summaryLine = line
+        entry.countsLine = countsLine
+        entry.unconfirmed = photosUnconfirmed + videosUnconfirmed
+        entry.albumProblem = albumProblem
+        entry.origin = origin.rawValue
+        return entry
+    }
+
+    /// Lines for the import log.
+    var logLines: [String] {
+        var lines = ["\(sourceName): \(line) \u{2014} \(countsLine)"]
+        for result in results {
+            switch result.outcome {
+            case .inPhotos(let check): lines.append("  \(result.name): \(check == .confirmed ? "in Photos (read back)" : PhotosWording.addOnlyNote)")
+            case .keptInApp: lines.append("  \(result.name): kept in this app")
+            case .waitingForPhotos(let reason): lines.append("  \(result.name): not in Photos yet, kept in this app: \(reason)")
+            case .downloadFailed(let reason): lines.append("  \(result.name): \(reason)")
+            case .cancelled: lines.append("  \(result.name): stopped")
+            }
+        }
+        return lines
+    }
+
+    /// Records the session in Import History and the import log.
+    func record(history: ImportHistoryStore = .shared, log: ImportLog = .shared) {
+        guard hasAnything else { return }
+        history.record(historyEntry(endedAt: endedAt ?? Date()))
+        for line in logLines.prefix(400) { log.append(line) }
+        NotificationCenter.default.post(name: .importHistoryChanged, object: nil)
+    }
+}
+
+extension Notification.Name {
+    /// Import History or the app's files changed outside the importer (Wi-Fi downloads).
+    static let importHistoryChanged = Notification.Name("importHistoryChanged")
+}
+
+/// Item counts people can reconcile with the files they see.
+enum ImportCounts {
+    /// "22 items (26 files: 4 RAW+JPEG pairs, 4 videos)"; "3 items" when items and files agree and
+    /// nothing is a pair or a video.
+    static func line(items: Int, files: Int, pairs: Int, videos: Int) -> String {
+        let head = PhotosWording.items(items)
+        var details: [String] = []
+        if pairs > 0 { details.append(pairs == 1 ? "1 RAW+JPEG pair" : "\(pairs) RAW+JPEG pairs") }
+        if videos > 0 { details.append(PhotosWording.videos(videos)) }
+        if files == items && details.isEmpty { return head }
+        return "\(head) (\(PhotosWording.files(files))\(details.isEmpty ? "" : ": " + details.joined(separator: ", ")))"
+    }
+}
+
+// MARK: - Camera clock
+
+/// Capture dates that cannot be right for files just shot (years old, or in the future): Photos files
+/// them at that date, so they seem missing from the top of the library. Dates are never changed.
+enum CameraClockCheck {
+    struct Warning: Equatable, Sendable {
+        /// The day to look under in Photos.
+        var day: Date
+        var isFuture: Bool
+        var message: String
+    }
+
+    static func check(dates: [Date], now: Date = Date(), calendar: Calendar = .current) -> Warning? {
+        guard !dates.isEmpty else { return nil }
+        let future = dates.filter { $0 > now.addingTimeInterval(36 * 3600) }
+        let suspicious: [Date]
+        let isFuture: Bool
+        if !future.isEmpty {
+            suspicious = future
+            isFuture = true
+        } else if let newest = dates.max(), newest < now.addingTimeInterval(-2 * 365 * 24 * 3600) {
+            suspicious = dates
+            isFuture = false
+        } else {
+            return nil
+        }
+        var byDay: [Date: Int] = [:]
+        for date in suspicious { byDay[calendar.startOfDay(for: date), default: 0] += 1 }
+        guard let day = byDay.max(by: { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value })?.key else { return nil }
+        return Warning(day: day, isFuture: isFuture, message: message(day: day, isFuture: isFuture, timeZone: calendar.timeZone))
+    }
+
+    static func message(day: Date, isFuture: Bool, timeZone: TimeZone = .current) -> String {
+        let text = day.formatted(Date.FormatStyle(date: .long, time: .omitted, timeZone: timeZone))
+        let why = isFuture ? "dated in the future" : "dated years ago"
+        return "This camera's clock looks wrong (photos \(why), \(text)): they will appear at that date in Photos. Look under \(text), or in Recents or Recently Saved, which show them by date added. If they really were taken then, ignore this."
+    }
+}

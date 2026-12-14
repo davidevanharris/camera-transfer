@@ -11,6 +11,7 @@ struct ImportHomeView: View {
     @State private var showFolderPicker = false
     @State private var waitingForPickedSource = false
     @State private var showCameraDetails = false
+    @State private var browseAfterHelp = false
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
     @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -77,6 +78,23 @@ struct ImportHomeView: View {
             }
         } detail: {
             detail
+        }
+        .sheet(item: $app.noCardSourceFor, onDismiss: {
+            if browseAfterHelp {
+                browseAfterHelp = false
+                showFolderPicker = true
+            }
+        }) { camera in
+            NoCardSourceSheet(camera: camera,
+                              lookAgain: {
+                                  app.noCardSourceFor = nil
+                                  app.openImporter(for: camera)
+                              },
+                              browse: {
+                                  browseAfterHelp = true
+                                  app.noCardSourceFor = nil
+                              },
+                              cancel: { app.noCardSourceFor = nil })
         }
         .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
             importer.folderPicked(result)
@@ -226,5 +244,40 @@ struct ImportSourceRow: View {
         case "Card or drive": return "sdcard"
         default: return "camera"
         }
+    }
+}
+
+/// "Import from the card or USB" found nothing: what to connect, per camera, and Browse Files.
+struct NoCardSourceSheet: View {
+    let camera: CameraModel
+    let lookAgain: () -> Void
+    let browse: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.l) {
+                    Label("No card or camera found", systemImage: "cable.connector.slash")
+                        .font(.headline)
+                    Text(CardImportRouting.noneFoundMessage(camera: camera))
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Look Again", action: lookAgain)
+                        .buttonStyle(.dsPrimary)
+                    Button("Browse Files\u{2026}", action: browse)
+                        .buttonStyle(.dsSecondary)
+                }
+                .padding(Spacing.screen)
+            }
+            .navigationTitle("Import from Card or USB")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: cancel)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

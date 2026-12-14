@@ -26,7 +26,8 @@ enum CullExplainer {
     /// One or two sentences for a best pick or keep candidate.
     static func pickExplanation(_ why: CullWhy, suggestion: CullSuggestion) -> String {
         if let stack = why.stack { return stackExplanation(stack) }
-        let place = why.noSubject ? "in the centre of the frame (no subject was found)" : "on the subject"
+        let words = why.words
+        let place = why.noSubject ? "in the centre of the frame (no subject was found)" : words.place
         var first: String
         if why.burstSize <= 1 {
             first = "The only frame of this moment"
@@ -52,20 +53,28 @@ enum CullExplainer {
         case .closed?:
             first += ", although the eye looks closed"
         case .uncertain?, nil:
-            if why.burstSize <= 1 { first += ", and nothing in it measured as unusable" }
+            if why.kind?.cleanestSeparation == true {
+                first += ", with the cleanest background blur"
+            } else if why.burstSize <= 1 {
+                first += ", and nothing in it measured as unusable"
+            }
         }
         first += "."
 
         var second: String?
-        if let blur = why.blur, blur.kind != .headSoft, let sentence = blur.sentence {
+        if let taste = why.taste, suggestion == .best {
+            second = TasteText.reason(taste)
+        } else if let blur = why.blur, blur.kind != .headSoft, let sentence = blur.sentence {
             second = sentence
         } else if let people = why.people, let sentence = CullPeopleScoring.sentence(people) {
+            second = sentence
+        } else if let kind = why.kind, let sentence = kindSentence(kind) {
             second = sentence
         } else if why.similarSofter > 0 {
             second = why.similarSofter == 1 ? "One similar frame was slightly softer."
                 : "\(why.similarSofter) similar frames were slightly softer."
         } else if why.penalties.contains(.cutOff) {
-            second = "The subject touches the frame edge."
+            second = why.kind?.kind == .plant ? "The \(words.noun ?? "plant") touches the frame edge." : "The subject touches the frame edge."
         } else if why.penalties.contains(.motionBlur) {
             second = "It may show some motion blur."
         } else if suggestion == .keep {
@@ -74,6 +83,36 @@ enum CullExplainer {
             second = "Judged from a small preview, so check it at 100%."
         }
         return [first, second].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// Landscape and architecture: "Level horizon and no clipped sky; the others tilt slightly." Only from
+    /// measured facts; nil when nothing was measured.
+    static func kindSentence(_ why: CullKindWhy) -> String? {
+        switch why.kind {
+        case .landscape:
+            var parts: [String] = []
+            if why.level == true { parts.append("level horizon") }
+            if why.skyClean == true { parts.append("no clipped sky") }
+            guard !parts.isEmpty else { return nil }
+            var text = parts.joined(separator: " and ")
+            text = text.prefix(1).uppercased() + text.dropFirst()
+            if why.level == true, why.othersMeasured > 0, why.othersTilted == why.othersMeasured {
+                text += why.othersMeasured == 1 ? "; the other frame tilts slightly" : "; the others tilt slightly"
+            }
+            return text + "."
+        case .architecture:
+            if why.verticalsStraight == true {
+                var text = "Straight verticals"
+                if why.othersMeasured > 0, why.othersTilted == why.othersMeasured {
+                    text += why.othersMeasured == 1 ? "; the other frame leans slightly" : "; the others lean slightly"
+                }
+                return text + "."
+            }
+            if why.level == true { return "The building's lines are level." }
+            return nil
+        default:
+            return nil
+        }
     }
 
     /// One or two sentences for a kept frame of a focus stack: that it is a stack and which option applied.
@@ -119,7 +158,7 @@ enum CullExplainer {
         case .nearDuplicate, .soft:
             break
         }
-        if why.penalties.contains(.eyeClosed) {
+        if why.penalties.contains(.eyeClosed), why.words.allowsAnatomy {
             return "Eye closed."
         }
         if let people = why.people, people.faces >= 2, people.smilingEyesOpen < people.bestInBurst {
@@ -139,11 +178,27 @@ enum CullExplainer {
             return "No subject found."
         }
         if let blur = why.blur, blur.kind == .headSoft, let relative = why.relativeToPick, relative < 0.95 {
-            let part = blur.headSource == .sharpestPatch ? "Sharpest part of the subject" : "Head / eye region"
+            let part = blur.headSource == .sharpestPatch || !why.words.allowsAnatomy ? "Sharpest part of the subject" : "Head / eye region"
             return "\(part) softer than the pick (\(Int((relative * 100).rounded()))% of its sharpness)."
         }
         if why.penalties.contains(.motionBlur) {
             return "Possible motion blur."
+        }
+        if why.penalties.contains(.focusShifted) {
+            return "Focus landed on a different spot than in most frames of this burst."
+        }
+        if why.penalties.contains(.tilted), let tilt = why.kind?.tilt {
+            let what = why.kind?.kind == .architecture ? "Verticals lean" : "Horizon tilted"
+            return "\(what) by about \(String(format: "%.1f", abs(tilt)))°."
+        }
+        if why.penalties.contains(.convergingVerticals), let convergence = why.kind?.convergence {
+            return "Verticals converge by about \(String(format: "%.1f", convergence))° (camera tilted up or down)."
+        }
+        if why.penalties.contains(.skyClipped), let sky = why.kind?.skyClipped {
+            return "Part of the sky is clipped to white (\(max(1, Int((sky * 100).rounded())))% of the top third)."
+        }
+        if let relative = why.relativeToPick, relative < 0.95, why.kind?.kind.isScene == true {
+            return "Less sharp across the frame than the pick (\(Int((relative * 100).rounded()))% of its sharpness)."
         }
         if let relative = why.relativeToPick, relative < 0.95 {
             return "Softer than the pick (\(Int((relative * 100).rounded()))% of its sharpness)."

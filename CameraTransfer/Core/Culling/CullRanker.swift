@@ -9,9 +9,21 @@ enum CullPenalty: String, Hashable, Sendable, CaseIterable {
     case backgroundSharper
     case noSubject
     case smallPreview
+    /// Landscape / architecture: horizon or verticals tilted.
+    case tilted
+    /// Architecture: verticals converge (keystoning).
+    case convergingVerticals
+    /// Landscape: sky clipped to white.
+    case skyClipped
+    /// Plant / macro: the sharpest area is elsewhere than in most frames of the burst.
+    case focusShifted
 
     var text: String {
         switch self {
+        case .tilted: return "Tilted"
+        case .convergingVerticals: return "Verticals lean inwards"
+        case .skyClipped: return "Clipped highlights in the sky"
+        case .focusShifted: return "Focus on a different spot than in most frames"
         case .eyeClosed: return "Eye closed"
         case .motionBlur: return "Possible motion blur"
         case .clippedHighlights: return "Clipped highlights on the subject"
@@ -52,6 +64,42 @@ struct CullWhy: Hashable, Sendable {
     var stack: CullStackWhy?
     /// People in the frame (only when faces were found).
     var people: CullPeopleWhy?
+    /// What the burst shows and the kind-specific measures (nil: not classified, hand-made test data).
+    var kind: CullKindWhy?
+    /// Your taste moved this frame to the top (nil: it did not change the pick).
+    var taste: CullTasteWhy?
+    /// When your taste changed the group's pick: the pick without it (for Details).
+    var unlearnedPick: CullContentID?
+    /// The score before your taste was applied (nil when it was not applied).
+    var unlearnedScore: Double?
+
+    /// Words for the subject of this burst ("the flower", "across the frame").
+    var words: SubjectWords { SubjectWords(kind: kind?.kind, noun: kind?.noun) }
+}
+
+/// Kind-specific facts for the explanation, all measured (nil / false when not measured).
+struct CullKindWhy: Hashable, Sendable {
+    var kind: SubjectKind
+    var noun: String?
+    var source: SubjectKindSource
+    /// Plant / macro: the cleanest background blur (highest subject / background ratio) of the burst.
+    var cleanestSeparation = false
+    /// Plant / macro: sharpest area elsewhere than in most frames.
+    var focusShifted = false
+    /// Landscape / architecture: tilt in degrees (horizon, or verticals for architecture) and whether it
+    /// is within tolerance; how many other frames were measured and how many of them tilt.
+    var tilt: Double?
+    var level: Bool?
+    var othersMeasured = 0
+    var othersTilted = 0
+    /// Landscape: share of the sky clipped (nil when not a landscape or not measured).
+    var skyClipped: Double?
+    var skyClean: Bool?
+    /// Architecture: converging verticals in degrees and whether they are within tolerance.
+    var convergence: Double?
+    var verticalsStraight: Bool?
+    /// Landscape: the most contrast (least haze) in the burst.
+    var mostContrast = false
 }
 
 /// A frame's standing within its burst.
@@ -109,9 +157,17 @@ enum CullRanker {
                      failed: Set<CullContentID> = [],
                      shots: [CullContentID: CullShotInfo] = [:],
                      intentionalBlur: Set<CullContentID> = [],
+                     kindOverride: SubjectKind? = nil,
+                     taste: TasteModel? = nil,
                      config: CullConfig) -> [CullContentID: FrameRank] {
         var result: [CullContentID: FrameRank] = [:]
-        let analysed = frameIDs.compactMap { id in analyses[id].map { (id, $0) } }
+        let raw = frameIDs.compactMap { id in analyses[id].map { (id, $0) } }
+        // What the burst shows, decided before any head / eye logic; head / eye evidence the kind does not
+        // support is removed from the analyses (a dark berry is never an eye).
+        let burstKind = effectiveKind(raw.map { $0.1 }, override: kindOverride)
+        let analysed = raw.map { ($0.0, $0.1.gated(for: burstKind, config: config.kinds)) }
+        let kind = burstKind?.kind
+        let isScene = kind?.isScene ?? false
         for id in frameIDs where analyses[id] == nil {
             result[id] = FrameRank(score: -10, relativeSharpness: 0, sharpnessRank: frameIDs.count,
                                    suggestion: failed.contains(id) ? .failed : .pending,
@@ -120,8 +176,17 @@ enum CullRanker {
         guard !analysed.isEmpty else { return result }
 
         // Ranked on the head / eye region when one was measured (the whole subject in strict mode).
-        let rankSharpness = CullBlurJudge.rankingSharpness(Dictionary(analysed, uniquingKeysWith: { first, _ in first }),
+        var rankSharpness = CullBlurJudge.rankingSharpness(Dictionary(analysed, uniquingKeysWith: { first, _ in first }),
                                                            config: config.blur)
+        if isScene, let kind {
+            // Scenes are judged across the whole frame (landscapes: corners count too).
+            let scene = analysed.map { ($0.0, sceneSharpness($0.1, kind: kind, config: config.kinds)) }
+            if scene.allSatisfy({ $0.1 != nil }) {
+                for (id, value) in scene { rankSharpness[id] = value }
+            }
+        }
+        let kindFacts = kindMeasures(analysed, kind: burstKind, config: config.kinds)
+        let modelTieBreaks = modelTieBreak(analysed, kind: kind)
         let maxSharpness = rankSharpness.values.max() ?? 0
         let bestHead = analysed.compactMap { $0.1.regions?.head }.max()
         let maxArea = analysed.map { $0.1.subjectArea }.max() ?? 0
@@ -149,6 +214,7 @@ enum CullRanker {
                                                              burstBestHead: bestHead,
                                                              markedIntentional: intentionalBlur.contains(id)),
                                               config: config.blur)
+                .with(kind: kind)
             // Halving the sharpness costs 0.5.
             var score = 1 + 0.5 * log2(max(relative, 1.0 / 64))
 
@@ -168,19 +234,19 @@ enum CullRanker {
                 score -= min(0.3, motionExcess * 1.5)
                 penalties.append(.motionBlur)
             }
-            if analysis.clippedHighlights > config.clippedTolerance {
+            if !isScene, analysis.clippedHighlights > config.clippedTolerance {
                 score -= min(0.2, analysis.clippedHighlights - config.clippedTolerance)
                 penalties.append(.clippedHighlights)
             }
-            if analysis.subjectMethod != .centre && analysis.subjectTouchesEdge {
+            if !isScene, analysis.subjectMethod != .centre && analysis.subjectTouchesEdge {
                 score -= 0.08
                 penalties.append(.cutOff)
             }
-            if analysis.subjectMethod != .centre, let ratio = analysis.subjectToBackground, ratio < config.backgroundFocusRatio {
+            if !isScene, analysis.subjectMethod != .centre, let ratio = analysis.subjectToBackground, ratio < config.backgroundFocusRatio {
                 score -= 0.1
                 penalties.append(.backgroundSharper)
             }
-            if config.noSubjectPenaltyEnabled, analysed.count > 1, burstHasSubject, analysis.subjectMethod == .centre {
+            if !isScene, config.noSubjectPenaltyEnabled, analysed.count > 1, burstHasSubject, analysis.subjectMethod == .centre {
                 score -= config.noSubjectPenalty
                 penalties.append(.noSubject)
             }
@@ -193,10 +259,22 @@ enum CullRanker {
             if let bonus = people[id]?.bonus {
                 score += bonus
             }
+            if let facts = kindFacts[id] {
+                let adjust = kindAdjustment(facts.why, config: config.kinds)
+                score += adjust.score
+                penalties.append(contentsOf: adjust.penalties)
+            }
+            if relative >= 0.97, let tie = modelTieBreaks[id] {
+                // Learned aesthetic score: only between frames that are technically equal.
+                score += config.modelTieBreak * tie
+            }
             if analysis.lowConfidence {
                 penalties.append(.smallPreview)
             }
             var unusable = unusableReason(analysis, config: config)
+            if unusable == "No detail on the subject", isScene, sharpness >= config.unusableSharpness {
+                unusable = nil  // scenes are judged across the frame
+            }
             if unusable == "No detail on the subject", !config.blur.strictSharpness, sharpness >= config.unusableSharpness {
                 unusable = nil  // the head / eye region has detail
             }
@@ -271,7 +349,7 @@ enum CullRanker {
                               relativeSharpness: entry.relative,
                               eye: entry.eye,
                               duplicateOf: duplicateOf[entry.id],
-                              noSubject: entry.analysis.subjectMethod == .centre,
+                              noSubject: !isScene && entry.analysis.subjectMethod == .centre,
                               penalties: entry.penalties,
                               unusable: entry.unusable)
             if suggestion != .best, let bestPickSharpness, bestPickSharpness > 0 {
@@ -287,6 +365,7 @@ enum CullRanker {
             }
             why.people = people[entry.id]?.why
             why.blur = entry.blur.kind == .none ? nil : entry.blur
+            why.kind = kindFacts[entry.id]?.why ?? burstKind.map { CullKindWhy(kind: $0.kind, noun: $0.noun, source: $0.source) }
             result[entry.id] = FrameRank(score: entry.score,
                                          relativeSharpness: entry.relative,
                                          sharpnessRank: rankNumber,
@@ -294,6 +373,143 @@ enum CullRanker {
                                          eye: entry.eye,
                                          why: why)
         }
+        // Your taste: only reorders the frames already suggested as keepers (see TasteRanking).
+        if let kind, let model = taste?.kinds[kind] {
+            var features: [CullContentID: [String: Double]] = [:]
+            for (id, analysis) in analysed {
+                features[id] = TasteFeature.extract(analysis, eye: eyeStates[id], kind: kind, config: config)
+            }
+            result = TasteRanking.apply(result, features: features, sharpness: rankSharpness, kind: kind, model: model).ranks
+        }
         return result
+    }
+
+    // MARK: Subject kinds
+
+    /// The burst's kind: your "Treat as" choice, else the frames' evidence (nil when no frame has any).
+    static func effectiveKind(_ analyses: [FrameAnalysis], override: SubjectKind?) -> SubjectKindEvidence? {
+        let detected = SubjectKindClassifier.burstKind(analyses.compactMap(\.kind))
+        guard let override else { return detected }
+        var chosen = SubjectKindEvidence(kind: override, confidence: 1, source: .you)
+        if override == .plant {
+            chosen.noun = detected?.kind == .plant ? detected?.noun : SubjectKindClassifier.plantNoun(analyses.flatMap { $0.kind?.labels ?? [] })
+        }
+        return chosen
+    }
+
+    /// Landscape: whole-frame detail × (1 − w + w × min(1, corners / centre)); architecture: whole-frame
+    /// detail. nil without scene measures or detail.
+    static func sceneSharpness(_ analysis: FrameAnalysis, kind: SubjectKind, config: SubjectKindConfig) -> Double? {
+        guard let scene = analysis.scene, scene.frameDetail > 0 else { return nil }
+        guard kind == .landscape else { return scene.frameDetail }
+        let corners = min(1, max(0, scene.cornerToCentre ?? 1))
+        return scene.frameDetail * (1 - config.cornerWeight + config.cornerWeight * corners)
+    }
+
+    /// Tilt used for a kind: the horizon for landscapes; verticals (else the horizon) for architecture.
+    static func tilt(_ analysis: FrameAnalysis, kind: SubjectKind) -> Double? {
+        guard let scene = analysis.scene else { return nil }
+        switch kind {
+        case .landscape: return scene.horizonTilt
+        case .architecture: return scene.verticalTilt ?? scene.horizonTilt
+        default: return nil
+        }
+    }
+
+    /// Kind-specific facts per frame, relative to the burst.
+    static func kindMeasures(_ analysed: [(CullContentID, FrameAnalysis)], kind evidence: SubjectKindEvidence?,
+                             config: SubjectKindConfig) -> [CullContentID: (why: CullKindWhy, analysis: FrameAnalysis)] {
+        guard let evidence else { return [:] }
+        let kind = evidence.kind
+        var result: [CullContentID: (why: CullKindWhy, analysis: FrameAnalysis)] = [:]
+        let count = analysed.count
+        // Plants: cleanest separation and where focus landed.
+        let ratios = analysed.compactMap { $0.1.subjectMethod != .centre ? $0.1.subjectToBackground : nil }
+        let bestRatio = ratios.max()
+        let peaks: [CullContentID: Int] = Dictionary(analysed.compactMap { (id, analysis) -> (CullContentID, Int)? in
+            guard let grid = analysis.focusGrid, grid.count == 9,
+                  let best = grid.indices.max(by: { grid[$0] < grid[$1] }), grid[best] > 0 else { return nil }
+            return (id, best)
+        }, uniquingKeysWith: { first, _ in first })
+        var peakCounts: [Int: Int] = [:]
+        for cell in peaks.values { peakCounts[cell, default: 0] += 1 }
+        let modeCell = peakCounts.max { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }
+        // Scenes: tilt of every frame.
+        let tilts: [CullContentID: Double] = Dictionary(analysed.compactMap { (id, analysis) -> (CullContentID, Double)? in
+            tilt(analysis, kind: kind).map { (id, $0) }
+        }, uniquingKeysWith: { first, _ in first })
+        let bestContrast = analysed.compactMap { $0.1.scene?.contrastRange }.max()
+
+        for (id, analysis) in analysed {
+            var why = CullKindWhy(kind: kind, noun: evidence.noun, source: evidence.source)
+            switch kind {
+            case .plant:
+                if count > 1, let ratio = analysis.subjectToBackground, analysis.subjectMethod != .centre,
+                   let bestRatio, ratio >= bestRatio, ratio > 1, ratios.count > 1 {
+                    why.cleanestSeparation = true
+                }
+                if count >= 3, let cell = peaks[id], let mode = modeCell, mode.value * 2 >= count, cell != mode.key {
+                    why.focusShifted = true
+                }
+            case .landscape, .architecture:
+                if let t = tilts[id] {
+                    why.tilt = t
+                    why.level = abs(t) <= config.tiltTolerance
+                    let others = tilts.filter { $0.key != id }
+                    why.othersMeasured = others.count
+                    why.othersTilted = others.values.filter { abs($0) > config.tiltTolerance }.count
+                }
+                if kind == .landscape, let scene = analysis.scene {
+                    why.skyClipped = scene.skyClipped
+                    why.skyClean = scene.skyClipped <= config.skyClipTolerance
+                    if count > 1, let bestContrast, bestContrast > 0, scene.contrastRange >= bestContrast {
+                        why.mostContrast = true
+                    }
+                }
+                if kind == .architecture, let convergence = analysis.scene?.verticalConvergence {
+                    why.convergence = convergence
+                    why.verticalsStraight = convergence <= config.convergenceTolerance && (why.level ?? true)
+                }
+            default:
+                break
+            }
+            result[id] = (why, analysis)
+        }
+        return result
+    }
+
+    /// Score change and penalties from the kind-specific facts (weights in `SubjectKindConfig`).
+    static func kindAdjustment(_ why: CullKindWhy, config: SubjectKindConfig) -> (score: Double, penalties: [CullPenalty]) {
+        var score = 0.0
+        var penalties: [CullPenalty] = []
+        if why.cleanestSeparation { score += config.separationBonus }
+        if why.focusShifted {
+            score -= config.focusShiftPenalty
+            penalties.append(.focusShifted)
+        }
+        if let tilt = why.tilt, abs(tilt) > config.tiltTolerance {
+            score -= min(config.maxTiltPenalty, config.tiltPenaltyPerDegree * (abs(tilt) - config.tiltTolerance))
+            penalties.append(.tilted)
+        }
+        if let convergence = why.convergence, convergence > config.convergenceTolerance {
+            score -= min(config.maxConvergencePenalty, config.convergencePenaltyPerDegree * (convergence - config.convergenceTolerance))
+            penalties.append(.convergingVerticals)
+        }
+        if let sky = why.skyClipped, sky > config.skyClipTolerance {
+            score -= config.skyClipPenalty * min(1, (sky - config.skyClipTolerance) / 0.05)
+            penalties.append(.skyClipped)
+        }
+        if why.mostContrast { score += config.contrastBonus }
+        return (score, penalties)
+    }
+
+    /// The learned aesthetic score's rank within the burst (0...1), for frames that all have it; only for
+    /// kinds without people (faces rule people photos).
+    static func modelTieBreak(_ analysed: [(CullContentID, FrameAnalysis)], kind: SubjectKind?) -> [CullContentID: Double] {
+        guard analysed.count > 1, kind != .person else { return [:] }
+        let key = BestSignal.learnedAesthetic.rawValue
+        let values = analysed.compactMap { (id, analysis) -> (CullContentID, Double)? in analysis.modelScores?[key].map { (id, $0) } }
+        guard values.count == analysed.count else { return [:] }
+        return BestOfDay.rankNormalise(Dictionary(values, uniquingKeysWith: { first, _ in first }))
     }
 }

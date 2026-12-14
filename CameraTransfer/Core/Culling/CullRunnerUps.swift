@@ -23,6 +23,8 @@ struct CullRunnerUpFacts: Equatable, Sendable {
     var pickSmilingEyesOpen: Int?
     var cutOff: Bool = false
     var pickCutOff: Bool = false
+    /// Where sharpness was judged ("on the subject", "on the flower", "across the frame").
+    var place: String = "on the subject"
 }
 
 enum CullRunnerUpExplainer {
@@ -44,12 +46,12 @@ enum CullRunnerUpExplainer {
     }
 
     /// "slightly softer on the subject than the pick", "as sharp on the subject as the pick", ...
-    static func sharpnessPhrase(_ ratio: Double?) -> String? {
+    static func sharpnessPhrase(_ ratio: Double?, place: String = "on the subject") -> String? {
         guard let ratio, ratio.isFinite, ratio > 0 else { return nil }
-        if ratio >= 1.03 { return "sharper on the subject than the pick" }
-        if ratio >= 0.97 { return "as sharp on the subject as the pick" }
-        if ratio >= 0.85 { return "slightly softer on the subject than the pick" }
-        return "\(Int((ratio * 100).rounded()))% as sharp on the subject as the pick"
+        if ratio >= 1.03 { return "sharper \(place) than the pick" }
+        if ratio >= 0.97 { return "as sharp \(place) as the pick" }
+        if ratio >= 0.85 { return "slightly softer \(place) than the pick" }
+        return "\(Int((ratio * 100).rounded()))% as sharp \(place) as the pick"
     }
 
     /// What measurably sets the frame apart from the pick, as short phrases.
@@ -77,7 +79,7 @@ enum CullRunnerUpExplainer {
     /// One sentence (two for frames the user kept against the suggestion).
     static func explanation(_ facts: CullRunnerUpFacts, config: CullConfig, keptByUser: Bool = false) -> String {
         let prefix = keptByUser ? "Kept by you. " : ""
-        let sharpness = sharpnessPhrase(facts.sharpnessVsPick)
+        let sharpness = sharpnessPhrase(facts.sharpnessVsPick, place: facts.place)
         let differences = differences(facts, config: config)
         if !differences.isEmpty {
             let reasons = list(differences)
@@ -129,8 +131,16 @@ enum CullRunnerUpExplainer {
         facts.pickEye = ranks[pick]?.eye
         facts.smilingEyesOpen = ranks[id]?.why.people?.smilingEyesOpen
         facts.pickSmilingEyesOpen = ranks[pick]?.why.people?.smilingEyesOpen
-        facts.cutOff = mine?.subjectTouchesEdge ?? false
-        facts.pickCutOff = theirs?.subjectTouchesEdge ?? false
+        if let words = ranks[id]?.why.words { facts.place = words.place }
+        if ranks[id]?.why.kind?.kind.isScene == true {
+            // Scenes: whole-frame detail, and no subject to cut off.
+            if let a = mine?.scene?.frameDetail, let b = theirs?.scene?.frameDetail, a > 0, b > 0 {
+                facts.sharpnessVsPick = a / b
+            }
+        } else {
+            facts.cutOff = mine?.subjectTouchesEdge ?? false
+            facts.pickCutOff = theirs?.subjectTouchesEdge ?? false
+        }
         return facts
     }
 

@@ -169,7 +169,7 @@ struct ImportTabView: View {
         !model.isImporting && !model.otherUnfinishedSessions.isEmpty
     }
 
-    private var hasTopPanels: Bool { showsResumeBanners || model.message != nil || showsStatusPanel }
+    private var hasTopPanels: Bool { showsResumeBanners || model.message != nil || showsStatusPanel || model.clockWarning != nil }
 
     /// An import (or its result) with no card or camera open, for example files already copied off
     /// the card going on to Photos after a relaunch: only the progress, nothing about an empty grid.
@@ -192,6 +192,12 @@ struct ImportTabView: View {
             }
             if let message = model.message {
                 Banner(kind: .info, message: message, onDismiss: { model.message = nil })
+                    .padding(.horizontal, Spacing.screen)
+                    .padding(.bottom, Spacing.s)
+            }
+            if let warning = model.clockWarning {
+                Banner(kind: .warning, title: "Check the camera's clock", message: warning.message,
+                       onDismiss: { model.clockWarningDismissedFor = model.currentSourceID })
                     .padding(.horizontal, Spacing.screen)
                     .padding(.bottom, Spacing.s)
             }

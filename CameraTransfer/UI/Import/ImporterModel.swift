@@ -85,6 +85,7 @@ final class ImporterModel {
     @ObservationIgnored var extraProviders: [ImportedItemProvider] = []
     @ObservationIgnored private var scanToken = UUID()
     @ObservationIgnored private var enrichDone = 0
+    @ObservationIgnored private var cachedCheckerDestination: ImportDestinationKind?
     @ObservationIgnored private var cachedChecker: ImportedChecker? {
         didSet { if cachedChecker == nil { fieldJPEGProvider = nil } }
     }
@@ -518,9 +519,11 @@ final class ImporterModel {
     func invalidateChecker() { cachedChecker = nil }
 
     func checker() -> ImportedChecker {
-        if let cachedChecker { return cachedChecker }
+        if let cachedChecker, cachedCheckerDestination == options.destination { return cachedChecker }
+        cachedCheckerDestination = options.destination
         var providers: [ImportedItemProvider] = [
-            LedgerProvider(identities: ImportLedger.shared.identities()),
+            // Only what went to Photos counts for a Photos import (Files copies are never hidden).
+            LedgerProvider(identities: ImportLedger.shared.identities(forImportTo: options.destination)),
             LegacyCardImportProvider.loadAll(),
             PhotoLinkProvider(links: PhotoLinkStore.shared.allLinks())
         ]
@@ -945,7 +948,8 @@ final class ImporterModel {
     /// Writes the run's outcome to the history and the log, and opens the report when something
     /// went wrong (not when you stopped it, and not when iOS paused it: that resumes by itself).
     private func recordOutcome(state: ImportSessionState, summary: ImportRunSummary) {
-        let destination = ImportDestinationSummary.current(state.header.options)
+        // The album actually used, not the current setting.
+        let destination = ImportDestinationSummary.actual(state.header.options, summary: summary)
         var entry = ImportHistoryEntry(state: state, summary: summary, destination: destination,
                                        suspendedBySystem: summary.stopReason == .systemPaused)
         // The checks of what is already imported, made for this card before and during the import.
@@ -958,6 +962,8 @@ final class ImporterModel {
         ImportHistoryStore.shared.record(entry)
         history = ImportHistoryStore.shared.entries()
         var line = "Outcome \(entry.outcome.rawValue): \(entry.imported) imported to \(destination), \(entry.notImported) not imported, \(entry.remaining) still to do"
+        if let counts = summary.countsLine { line += "; \(counts)" }
+        if let problem = summary.albumProblem { line += "; \(problem)" }
         if let reason = entry.stopReason { line += "; \(reason.sentence)" }
         if let cause = entry.cause { line += "; cause: \(cause.title)" }
         if let free = ImportSpace.availableBytes() { line += "; free space \(ImportFormat.bytes(free))" }
@@ -984,6 +990,42 @@ final class ImporterModel {
         ImportHistoryStore.shared.record(entry)
         history = ImportHistoryStore.shared.entries()
         ImportLog.shared.append("Found an interrupted import from \(state.header.sourceName): \(entry.remaining) items still to do, \(state.stagedPendingIDs.count) of them already copied off the card")
+    }
+
+    /// Dismissed for this source.
+    var clockWarningDismissedFor: String?
+
+    /// The camera clock looks wrong for what is about to be imported (dates are never changed).
+    var clockWarning: CameraClockCheck.Warning? {
+        guard !isImporting, currentSource != nil, clockWarningDismissedFor != currentSourceID else { return nil }
+        // Card dates are the camera's naive clock, kept as UTC.
+        return CameraClockCheck.check(dates: visible.compactMap(\.captureDate), calendar: RawPairing.utcCalendar)
+    }
+
+    /// Reloads Import History (Wi-Fi sessions are recorded outside the importer).
+    func reloadHistory() {
+        history = ImportHistoryStore.shared.entries()
+    }
+
+    /// "Add them to the album": adds items already in Photos to the album they missed.
+    func addMissedToAlbum() {
+        guard let summary, !summary.notInAlbumAssets.isEmpty,
+              let albumID = summary.albumID ?? PhotoAlbums.storedAlbumID() else { return }
+        let assets = summary.notInAlbumAssets
+        Task { @MainActor in
+            do {
+                let added = try await PhotoAlbums.addExisting(assets, toAlbumID: albumID)
+                if var updated = self.summary {
+                    updated.notInAlbumAssets = []
+                    updated.albumProblem = added == assets.count ? nil
+                        : "\(assets.count - added) still not in the album. Add them in Photos."
+                    self.summary = updated
+                }
+                ImportLog.shared.append("Added \(added) of \(assets.count) items to the album on retry")
+            } catch {
+                self.message = "Could not add them to the album: \(error.localizedDescription)"
+            }
+        }
     }
 
     /// Resumes the import of a history entry (the interrupted session in the journal).

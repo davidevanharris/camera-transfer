@@ -14,6 +14,8 @@ struct BurstEdits: Codable, Equatable, Sendable {
     var stackOptions: [CullContentID: FocusStackOption] = [:]
     /// Frames whose blur the user marked as intentional (no blur-based rejection).
     var intentionalBlur: Set<CullContentID> = []
+    /// "Treat as" per group (by first frame): the subject kind you chose instead of the detected one.
+    var subjectKinds: [CullContentID: SubjectKind] = [:]
 
     /// Grouping is untouched (stack choices do not change grouping).
     var isEmpty: Bool { joinBefore.isEmpty && breakBefore.isEmpty }
@@ -21,7 +23,7 @@ struct BurstEdits: Codable, Equatable, Sendable {
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case joinBefore, breakBefore, forceStack, forceNormal, stackOptions, intentionalBlur
+        case joinBefore, breakBefore, forceStack, forceNormal, stackOptions, intentionalBlur, subjectKinds
     }
 
     init(from decoder: Decoder) throws {
@@ -32,6 +34,7 @@ struct BurstEdits: Codable, Equatable, Sendable {
         forceNormal = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .forceNormal) ?? []
         stackOptions = try container.decodeIfPresent([CullContentID: FocusStackOption].self, forKey: .stackOptions) ?? [:]
         intentionalBlur = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .intentionalBlur) ?? []
+        subjectKinds = (try? container.decodeIfPresent([CullContentID: SubjectKind].self, forKey: .subjectKinds)) ?? [:]
     }
 
     /// Marks a burst as a focus stack (`true`), a normal burst (`false`) or automatic (nil).

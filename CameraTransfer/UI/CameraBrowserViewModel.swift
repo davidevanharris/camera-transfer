@@ -55,6 +55,18 @@ final class CameraBrowserViewModel: AutoTransferHost {
     var totalCount = 0
     var downloadErrors: [String] = []
     var statusMessage: String?
+    /// What the current download is doing ("Downloading and adding to Photos").
+    var progressVerb = "Downloading"
+    /// Camera files downloaded into this app and not in Photos yet (pending; never "new").
+    var pendingKeys: Set<String> = []
+    var pendingCount = 0
+    var isFinishingPending = false
+    /// The last session's result, on screen until dismissed (also in Import History).
+    var lastSession: WirelessSession?
+    /// The kept-out videos of `lastSession` were added since.
+    var lastSessionVideosAdded = false
+    /// The camera's clock looks wrong for what was just downloaded.
+    var clockWarning: CameraClockCheck.Warning?
 
     let thumbnails = RemoteThumbnailLoader()
     let autoTransfer: AutoTransferCoordinator
@@ -68,12 +80,18 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// DJI: the camera asks the user to confirm pairing on its screen.
     var djiApprovalPending = false
     private let store: LibraryStore
+    @ObservationIgnored let transfer: WirelessTransfer
+    @ObservationIgnored private let deliveries: AppFileDeliveries
 
-    init(camera: CameraModel, store: LibraryStore = .shared) {
+    init(camera: CameraModel, store: LibraryStore = .shared, deliveries: AppFileDeliveries = .shared) {
         self.camera = camera
         self.store = store
+        self.deliveries = deliveries
+        self.transfer = WirelessTransfer(camera: camera, store: store, deliveries: deliveries)
         self.autoTransfer = AutoTransferCoordinator(camera: camera, store: store)
         self.downloadedIDs = store.downloadedIDs(for: camera)
+        self.pendingKeys = deliveries.pendingKeys(camera: camera)
+        self.pendingCount = deliveries.pending(camera: camera).count
         self.autoTransfer.host = self
         if camera == .ricoh {
             listenForRicohPowerOn()
@@ -102,12 +120,37 @@ final class CameraBrowserViewModel: AutoTransferHost {
         case .jpeg: return photos.filter { $0.kind == .jpeg }
         case .raw: return photos.filter { $0.kind == .raw }
         case .video: return photos.filter { $0.kind == .video }
-        case .newOnly: return photos.filter { !downloadedIDs.contains($0.id) }
+        case .newOnly: return newPhotos
         }
     }
 
+    /// Not downloaded yet (files downloaded but waiting for Photos are not new: they are finished
+    /// from this app's copy, never downloaded again).
     var newPhotos: [RemotePhoto] {
-        photos.filter { !downloadedIDs.contains($0.id) }
+        photos.filter { !downloadedIDs.contains($0.id) && !isWaitingForPhotos($0) }
+    }
+
+    func isWaitingForPhotos(_ photo: RemotePhoto) -> Bool {
+        pendingKeys.contains(photo.id) || pendingKeys.contains(AutoTransferKeys.key(photo))
+    }
+
+    /// What a tile says about a camera file.
+    func deliveryState(_ photo: RemotePhoto) -> RemoteDeliveryState {
+        if isWaitingForPhotos(photo) { return .waitingForPhotos }
+        guard downloadedIDs.contains(photo.id) else { return .new }
+        let key = AutoTransferKeys.key(photo)
+        switch deliveries.delivered(photo.id, camera: camera) ?? deliveries.delivered(key, camera: camera) {
+        case .photosConfirmed?: return .inPhotos
+        case .photosUnconfirmed?: return .sentToPhotos
+        case .keptInApp?: return .inThisApp
+        case nil: return .downloadedBefore
+        }
+    }
+
+    func refreshDeliveryState() {
+        downloadedIDs = store.downloadedIDs(for: camera)
+        pendingKeys = deliveries.pendingKeys(camera: camera)
+        pendingCount = deliveries.pending(camera: camera).count
     }
 
     var overallProgress: Double {
@@ -347,6 +390,78 @@ final class CameraBrowserViewModel: AutoTransferHost {
         connection = .connected(info.summary)
         appendLog("Connected: \(info.summary), \(list.count) files")
         startBatteryRefresh()
+        await reconcileDownloaded(list)
+        if pendingCount > 0 { finishPending(trigger: "connected") }
+    }
+
+    /// Camera files marked downloaded by an earlier version without a confirmed delivery (no copy in
+    /// this app, not found in Photos, not waiting) are offered again as new. Needs Photos read access
+    /// (without it, absence cannot be confirmed, so nothing changes).
+    private func reconcileDownloaded(_ list: [RemotePhoto]) async {
+        guard PhotoAccess.canReadOwnAssets else { return }
+        let store = self.store
+        let camera = self.camera
+        let deliveries = self.deliveries
+        let found: [RemotePhoto] = await Task.detached(priority: .utility) {
+            let knowledge = PhotosKnowledgeLoader.load(deliveries: deliveries)
+            let unconfirmed = DownloadReconciler.unconfirmed(
+                listed: list, downloaded: store.downloadedIDs(for: camera),
+                pendingKeys: deliveries.pendingKeys(camera: camera),
+                delivered: { deliveries.delivered($0, camera: camera) != nil },
+                hasLocalCopy: { store.hasLocalCopy(of: $0, camera: camera) },
+                inPhotos: { knowledge.cameraFileInPhotos(name: $0.filename, camera: camera, date: $0.date) })
+            if !unconfirmed.isEmpty {
+                store.unmarkDownloaded(Set(WirelessTransfer.keys(unconfirmed)), camera: camera)
+            }
+            return unconfirmed
+        }.value
+        guard !found.isEmpty else { return }
+        refreshDeliveryState()
+        let text = "\(PhotosWording.items(found.count)) marked downloaded before are neither in this app nor in Photos. They show as new again: download them to get them."
+        appendLog(text + " (" + found.prefix(20).map(\.filename).joined(separator: ", ") + ")")
+        ImportLog.shared.append("\(camera.displayName): " + text)
+        statusMessage = text
+    }
+
+    /// Adds files downloaded earlier but not in Photos yet (from this app's copies; no camera needed).
+    func finishPending(trigger: String, force: Bool = false) {
+        guard !isDownloading, !isFinishingPending else { return }
+        let waiting = deliveries.pending(camera: camera).filter { force || $0.attempts < 3 }
+        guard !waiting.isEmpty else { return }
+        isFinishingPending = true
+        let intro = WirelessSession.finishingLine(waiting, camera: camera)
+        statusMessage = intro + "\u{2026}"
+        appendLog(intro + " (\(trigger))")
+        Task {
+            var session = WirelessSession(camera: self.camera, origin: .finishing)
+            session.results = await self.transfer.finishPending(maxAttempts: force ? Int.max : 3)
+            session.endedAt = Date()
+            session.record()
+            self.lastSession = session
+            self.lastSessionVideosAdded = false
+            self.statusMessage = intro + ": " + session.line
+            self.refreshDeliveryState()
+            self.isFinishingPending = false
+        }
+    }
+
+    /// "Add the 4 videos to Photos" after a session that kept them in this app.
+    func addKeptVideosToPhotos() {
+        guard let session = lastSession, !session.videosKeptOut.isEmpty, !isDownloading else { return }
+        let urls = session.videosKeptOut
+        isFinishingPending = true
+        Task {
+            do {
+                let result = try await PhotoExporter.export(urls, camera: self.camera)
+                self.statusMessage = result.line
+                ImportLog.shared.append("\(self.camera.displayName): added kept videos: \(result.line)")
+                if result.failures.isEmpty { self.lastSessionVideosAdded = true }
+                self.downloadErrors.append(contentsOf: result.failures)
+            } catch {
+                self.statusMessage = CameraError.userMessage(for: error, baseURL: nil)
+            }
+            self.isFinishingPending = false
+        }
     }
 
     func disconnect() {
@@ -458,7 +573,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     func autoTransferDidSave(_ photo: RemotePhoto) {
-        downloadedIDs.insert(photo.id)
+        refreshDeliveryState()
     }
 
     // MARK: Camera battery
@@ -531,10 +646,12 @@ final class CameraBrowserViewModel: AutoTransferHost {
     // MARK: Downloads
 
     func downloadSelected() {
-        let chosen = photos.filter { selection.contains($0.id) }
+        let chosen = photos.filter { selection.contains($0.id) && !isWaitingForPhotos($0) }
         startDownloads(chosen)
     }
 
+    /// Downloads everything new; files downloaded before but not in Photos yet are finished from
+    /// this app's copies first (never skipped, never downloaded twice).
     func downloadAllNew() {
         startDownloads(newPhotos)
     }
@@ -544,7 +661,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     private func startDownloads(_ items: [RemotePhoto]) {
-        guard !isDownloading, !autoTransfer.isRunning, let client, !items.isEmpty else { return }
+        let hasPending = pendingCount > 0
+        guard !isDownloading, !isFinishingPending, !autoTransfer.isRunning, let client, !items.isEmpty || hasPending else { return }
         isDownloading = true
         totalCount = items.count
         completedCount = 0
@@ -552,89 +670,106 @@ final class CameraBrowserViewModel: AutoTransferHost {
         currentFileName = nil
         downloadErrors = []
         statusMessage = nil
+        lastSession = nil
+        lastSessionVideosAdded = false
+        clockWarning = nil
         thumbnails.isPaused = true
 
         let camera = self.camera
-        let store = self.store
-        let exportAfterDownload = WirelessDestination.current().destination == .photos
-        let albumTitle: String? = PhotoAlbums.isEnabled() && PhotoAccess.hasFullLibrary() ? PhotoAlbums.chosenTitle() : nil
-        let folderPath = AppIdentity.filesPath(camera.folderName)
-        // DJI videos follow the importer's video options (off by default; see ImportOptions).
-        let exportVideos = camera == .djiAction6 ? ImportOptions.load().addsWiFiVideosToPhotos : true
+        let plan = WirelessDestination.plan(for: camera)
+        let units = WirelessUnit.group(items)
+        let transfer = self.transfer
 
         downloadTask = Task {
-            var saved: [URL] = []
-            var wasCancelled = false
-            for photo in items {
+            var session = WirelessSession(camera: camera, origin: .download)
+            session.plan = plan
+            session.requested = units.count
+            if hasPending {
+                self.progressVerb = "Adding earlier downloads to Photos"
+                session.results.append(contentsOf: await transfer.finishPending())
+                session.requested += session.results.count
+                self.refreshDeliveryState()
+            }
+            for unit in units {
                 if Task.isCancelled {
-                    wasCancelled = true
+                    session.cancelled = true
                     break
                 }
-                self.currentFileName = photo.filename
+                self.currentFileName = unit.raw == nil ? unit.primary.filename : "\(unit.primary.filename) + RAW"
                 self.currentFileProgress = 0
-                // Never overwrites a file already kept under that name (finding 13).
-                let destination = AutoTransferKeys.freeDestination(store.destination(for: photo, camera: camera))
-                do {
+                self.progressVerb = WirelessDestination.progressVerb(destination: plan.destination, goesToPhotos: plan.goesToPhotos(unit))
+                let result = await transfer.transfer(unit, plan: plan) { photo, destination in
                     try await client.download(photo, to: destination, progress: { [weak self] fraction in
                         Task { @MainActor in
                             self?.currentFileProgress = fraction
                         }
                     })
-                    store.markDownloaded(photo.id, camera: camera)
-                    store.markDownloaded(AutoTransferKeys.key(photo), camera: camera)
-                    self.downloadedIDs.insert(photo.id)
-                    self.selection.remove(photo.id)
-                    saved.append(destination)
-                } catch {
-                    if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
-                        wasCancelled = true
-                        break
-                    }
-                    self.downloadErrors.append("\(photo.filename): \(CameraError.userMessage(for: error, baseURL: nil))")
                 }
-                self.completedCount += 1
+                session.results.append(result)
+                switch result.outcome {
+                case .downloadFailed(let reason):
+                    self.downloadErrors.append("\(result.name): \(reason)")
+                case .waitingForPhotos(let reason):
+                    self.downloadErrors.append("\(result.name): downloaded, but not in Photos yet (kept in this app): \(reason)")
+                case .inPhotos, .keptInApp:
+                    for file in unit.files { self.selection.remove(file.id) }
+                case .cancelled:
+                    session.cancelled = true
+                }
+                if let note = result.note { self.downloadErrors.append(note) }
+                self.refreshDeliveryState()
+                self.completedCount += unit.files.count
                 self.currentFileProgress = 0
+                if session.cancelled { break }
             }
-
-            var toExport = saved
-            var notAdded = 0
-            var videoNote = ""
-            if !exportVideos {
-                let videos = saved.filter { FileKind.classify(filename: $0.lastPathComponent) == .video }
-                toExport = saved.filter { FileKind.classify(filename: $0.lastPathComponent) != .video }
-                if exportAfterDownload && !videos.isEmpty {
-                    notAdded += videos.count
-                    videoNote = " Videos from this camera are added to Photos only if \u{201C}Add DJI Videos to Photos\u{201D} is on in the import options."
-                }
-            }
-            var added: Int? = nil
-            var exportError = ""
-            if exportAfterDownload {
-                added = 0
-                if !toExport.isEmpty {
-                    do {
-                        let result = try await PhotoExporter.export(toExport, camera: camera)
-                        added = result.added
-                        notAdded += result.failures.count
-                        self.downloadErrors.append(contentsOf: result.failures)
-                    } catch {
-                        notAdded += toExport.count
-                        exportError = " " + CameraError.userMessage(for: error, baseURL: nil)
-                    }
-                }
-            }
-            let message = WirelessDestination.resultLine(saved: saved.count, requested: items.count, cancelled: wasCancelled,
-                                                         addedToPhotos: added, notAdded: notAdded,
-                                                         albumTitle: albumTitle, folder: folderPath) + videoNote + exportError
-
-            self.statusMessage = message
+            session.endedAt = Date()
+            session.record()
+            self.lastSession = session
+            self.statusMessage = session.line
+            let dates = session.results.filter { !$0.localFiles.isEmpty }.compactMap(\.captureDate)
+            self.clockWarning = CameraClockCheck.check(dates: dates)
+            for line in session.logLines.prefix(200) { self.appendLog(line) }
             self.isDownloading = false
+            self.refreshDeliveryState()
             await self.refreshBatteryNow(reason: "after download")
             self.currentFileName = nil
             self.thumbnails.isPaused = false
             if self.selection.isEmpty {
                 self.isSelecting = false
             }
+        }
+    }
+}
+
+/// What a camera file's tile and preview say.
+enum RemoteDeliveryState: Equatable, Sendable {
+    case new
+    /// Downloaded into this app, not in Photos yet (it will be added from this app's copy).
+    case waitingForPhotos
+    /// Read back from Photos.
+    case inPhotos
+    /// Sent to Photos with add-only access (cannot be confirmed).
+    case sentToPhotos
+    /// Kept in this app (its destination).
+    case inThisApp
+    /// Marked downloaded by an earlier version (no record of where it went).
+    case downloadedBefore
+
+    var label: String {
+        switch self {
+        case .new: return "Not downloaded yet"
+        case .waitingForPhotos: return "Downloaded, not in Photos yet (kept in this app)"
+        case .inPhotos: return "In Photos"
+        case .sentToPhotos: return "Sent to Photos (cannot confirm with add-only access)"
+        case .inThisApp: return "Kept in this app"
+        case .downloadedBefore: return "Downloaded before"
+        }
+    }
+
+    var isDone: Bool {
+        switch self {
+        case .new, .waitingForPhotos: return false
+        default: return true
         }
     }
 }

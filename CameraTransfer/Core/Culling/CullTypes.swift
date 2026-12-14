@@ -266,8 +266,9 @@ enum SubjectMethod: String, Codable, Sendable {
 /// What the analyser measured for one frame. Cached on disk.
 struct FrameAnalysis: Codable, Hashable, Sendable {
     /// 2: texture-normalised subject sharpness, eye observation, animal-pose subject; 3: head / rest /
-    /// background regions (deliberate blur).
-    static let currentVersion = 3
+    /// background regions (deliberate blur); 4: subject kind, sharpest-area regions, scene measures and
+    /// learned assessment scores.
+    static let currentVersion = 4
 
     var version: Int = FrameAnalysis.currentVersion
     var subjectBox: NormRect = .centre
@@ -289,6 +290,19 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     var focusGrid: [Double]?
     /// Head / eye region vs the rest of the subject vs the background (nil when not measured).
     var regions: CullRegionSharpness?
+    /// The same with the sharpest 3×3 cell of the subject in place of a head (always a `.sharpestPatch`
+    /// region): used when the subject kind has no head (plants, scenes, objects).
+    var areaRegions: CullRegionSharpness?
+    /// What the photo shows (person, animal, plant...), decided before any head / eye logic. nil only for
+    /// hand-made analyses (tests); the analyser always sets it.
+    var kind: SubjectKindEvidence?
+    /// Whole-frame measures for landscapes and architecture (horizon, verticals, clipped sky, contrast).
+    var scene: SceneMeasures?
+    /// Scores of image-based assessors (learned models), by signal name; a missing key means the model
+    /// did not run (never a zero).
+    var modelScores: [String: Double]?
+    /// Milliseconds each image-based assessor took on this frame, by assessor name.
+    var assessorMillis: [String: Double]?
     /// People: every face found (empty / nil for wildlife).
     var faces: [CullFace]?
     /// People: bodies found by Vision's human rectangles (nil when not measured, e.g. older cached results).

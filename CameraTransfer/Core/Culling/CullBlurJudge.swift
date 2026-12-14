@@ -55,8 +55,20 @@ struct CullBlurVerdict: Hashable, Sendable {
     var certain: Bool
     var headSource: CullHeadSource?
     var exposureTime: Double?
+    /// What the burst shows (nil: not classified). Decides the words: no head, eye or wing for plants,
+    /// scenes or objects.
+    var subjectKind: SubjectKind? = nil
 
     static let none = CullBlurVerdict(kind: .none, certain: true)
+
+    func with(kind: SubjectKind?) -> CullBlurVerdict {
+        var copy = self
+        copy.subjectKind = kind
+        return copy
+    }
+
+    /// Head, eye and wing words are allowed.
+    private var anatomy: Bool { SubjectWords(kind: subjectKind).allowsAnatomy }
 
     /// Short label for badges; nil when there is nothing to say.
     var label: String? {
@@ -66,7 +78,7 @@ struct CullBlurVerdict: Hashable, Sendable {
         case .panning: return certain ? "Panning shot" : "Possibly a panning shot"
         case .longExposure: return "Long exposure"
         case .markedByYou: return "Blur intentional (you)"
-        case .headSoft: return "Head soft"
+        case .headSoft: return headSource == .sharpestPatch || !anatomy ? "Sharpest area soft" : "Head soft"
         }
     }
 
@@ -76,6 +88,9 @@ struct CullBlurVerdict: Hashable, Sendable {
         case .none:
             return nil
         case .partMotion:
+            if !anatomy {
+                return "The sharpest area is crisp and the rest of the subject shows motion blur, which may be intentional."
+            }
             if headSource == .sharpestPatch {
                 return "No head was found; the sharpest part of the subject is sharp and the rest shows motion blur, which may be intentional."
             }
@@ -92,7 +107,7 @@ struct CullBlurVerdict: Hashable, Sendable {
         case .markedByYou:
             return "You marked the blur as intentional, so blur does not count against it."
         case .headSoft:
-            return headSource == .sharpestPatch ? "Even the sharpest part of the subject is soft."
+            return headSource == .sharpestPatch || !anatomy ? "Even the sharpest part of the subject is soft."
                 : "The head / eye region is soft."
         }
     }

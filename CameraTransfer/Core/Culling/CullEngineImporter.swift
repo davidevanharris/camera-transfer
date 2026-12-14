@@ -139,7 +139,7 @@ final class CullEngineImporter: CullUnitImporting {
 /// when Full library access is on (the same checks the Import screen makes).
 enum CullImportDuplicates {
     static func checker(includeLibraryIndex: Bool) -> ImportedChecker {
-        var providers: [ImportedItemProvider] = [LedgerProvider(identities: ImportLedger.shared.identities())]
+        var providers: [ImportedItemProvider] = [LedgerProvider(identities: ImportLedger.shared.identities(forImportTo: .photos))]
         if includeLibraryIndex {
             let records = LibraryIndexStore.shared.records()
             if !records.isEmpty { providers.append(LibraryIndexProvider(records: records)) }

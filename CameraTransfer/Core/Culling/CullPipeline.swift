@@ -61,6 +61,8 @@ struct CullPipeline: Sendable {
             await deliver(CullAnalysisBatch(analyses: cached, failures: [], done: done, total: total, fromCache: true))
         }
         guard !remaining.isEmpty else { return }
+        // Load the learned models once before the first frame (their first prediction is slow).
+        _ = await Task.detached(priority: .utility) { AssessmentModels.shared.warmUp() }.value
 
         let source = self.source
         let analyzer = self.analyzer

@@ -59,33 +59,57 @@ enum WirelessDestination: String, Sendable {
         defaults.set(true, forKey: chosenKey)
     }
 
-    /// Pure, for tests: the line on the camera page.
-    static func line(_ destination: WirelessDestination, albumTitle: String?, folder: String) -> String {
+    // MARK: Videos (DJI Osmo Action 6)
+
+    static func videosKey(_ camera: CameraModel) -> String { "wirelessVideosToPhotos.\(camera.rawValue)" }
+
+    /// Pure: whether videos from a camera go to Photos; nil when the person has not been asked yet.
+    /// Only the DJI asks (its videos are large); the other cameras' videos follow the destination.
+    static func videosChoice(camera: CameraModel, stored: Bool?, legacyOption: Bool) -> Bool? {
+        guard camera == .djiAction6 else { return true }
+        if let stored { return stored }
+        return legacyOption ? true : nil
+    }
+
+    static func videosChoice(_ camera: CameraModel, _ defaults: UserDefaults = .standard) -> Bool? {
+        videosChoice(camera: camera, stored: defaults.object(forKey: videosKey(camera)) as? Bool,
+                     legacyOption: ImportOptions.load(defaults).addWiFiVideosToPhotos)
+    }
+
+    static func videosToPhotos(_ camera: CameraModel, _ defaults: UserDefaults = .standard) -> Bool {
+        videosChoice(camera, defaults) ?? false
+    }
+
+    static func setVideosToPhotos(_ on: Bool, camera: CameraModel, _ defaults: UserDefaults = .standard) {
+        defaults.set(on, forKey: videosKey(camera))
+    }
+
+    /// The plan for a download from `camera` now.
+    static func plan(for camera: CameraModel, _ defaults: UserDefaults = .standard) -> WirelessPlan {
+        WirelessPlan(destination: current(defaults).destination, videosToPhotos: videosToPhotos(camera, defaults))
+    }
+
+    // MARK: Wording
+
+    /// Pure, for tests: the line on the camera page, per kind ("Photos → Photos library, album “X”
+    /// · Videos → kept in this app only").
+    static func line(_ destination: WirelessDestination, camera: CameraModel, videosToPhotos: Bool,
+                     albumTitle: String?, addOnly: Bool) -> String {
         switch destination {
-        case .photos:
-            // Wi-Fi downloads also stay in the app's folder (CameraBrowserViewModel never removes them).
-            if let albumTitle { return "Saved to Photos, album \u{201C}\(albumTitle)\u{201D}, and kept in this app" }
-            return "Saved to Photos and kept in this app"
         case .appOnly:
-            return "Saved in this app only, not in Photos"
+            return "Photos and videos \u{2192} kept in this app only, not in Photos"
+        case .photos:
+            var place = PhotosWording.place(album: albumTitle)
+            if addOnly { place += " (add-only access: the app cannot confirm)" }
+            if videosToPhotos || camera != .djiAction6 {
+                return "Photos and videos \u{2192} \(place); a copy stays in this app"
+            }
+            return "Photos \u{2192} \(place) \u{00B7} Videos \u{2192} kept in this app only"
         }
     }
 
-    /// Pure, for tests: what happened after a download, saying where the files went.
-    /// `addedToPhotos` is nil when the destination is this app only; `notAdded` counts files that were
-    /// meant for Photos but stayed in the app (videos left out by an option, or failures).
-    static func resultLine(saved: Int, requested: Int, cancelled: Bool, addedToPhotos: Int?, notAdded: Int,
-                           albumTitle: String?, folder: String) -> String {
-        func files(_ n: Int) -> String { n == 1 ? "1 file" : "\(n) files" }
-        var parts: [String] = []
-        if cancelled { parts.append("Stopped after \(saved) of \(requested) files.") }
-        if let added = addedToPhotos {
-            let place = albumTitle.map { "Photos, album \u{201C}\($0)\u{201D}" } ?? "Photos"
-            parts.append("Saved \(added == 1 ? "1 item" : "\(added) items") to \(place).")
-            if notAdded > 0 { parts.append("\(files(notAdded)) stayed in this app only (\(folder)).") }
-        } else {
-            parts.append("Saved \(files(saved)) in this app only (\(folder)). They are not in Photos.")
-        }
-        return parts.joined(separator: " ")
+    /// What the progress row says for the file being downloaded.
+    static func progressVerb(destination: WirelessDestination, goesToPhotos: Bool) -> String {
+        destination == .photos && goesToPhotos ? "Downloading and adding to Photos" : "Downloading"
     }
 }
