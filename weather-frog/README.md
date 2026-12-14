@@ -1,9 +1,9 @@
 # Weather Frog
 
-An iPhone and iPad weather app starring eight Central American frog species, drawn in code and dressed for the weather. Each is shown with its common and Latin name; a different one appears each day.
+An iPhone and iPad weather app with a rotating cast of illustrated animals dressed for the weather. Two to four turn up each hour, each with its common and Latin name: glass frogs, sloths, koalas, pandas, capybaras, bats and snakes, plus a wildcard guest each day.
 
 ## What is in version 1
-- Illustrated sky with the frog reacting to ten kinds of weather, day and night
+- Illustrated sky and animals for ten kinds of weather, day and night (art in WeatherFrog/Animals: one WebP atlas per animal, 5 x 2 cells; animals.json lists the cast)
 - Current conditions, feels-like, high and low, and a one-line summary of what matters now
 - Rain timing for the next 2 hours in 15-minute steps
 - 24-hour strip with chance-of-rain chart; 14-day forecast with temperature range bars

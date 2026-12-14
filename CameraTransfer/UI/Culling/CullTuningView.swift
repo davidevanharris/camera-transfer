@@ -134,10 +134,10 @@ struct CullTuningView: View {
                     NavigationLink {
                         BestOfDaySettingsForm(settings: BestOfDaySettings.load()) { $0.save() }
                     } label: {
-                        Label("Best of the day: ranking weights", systemImage: "sparkles")
+                        Label("Best of the day: list options", systemImage: "sparkles")
                     }
                 } footer: {
-                    Text("The few named weights that rank the day's best photos (aesthetics, sharpness, eyes, people, subject, exposure), how many to list and how many per scene.")
+                    Text("How many to list, the share of people photos, how hard look-alikes are held back, how many videos, and the few named weights that rank the day's best photos and videos.")
                 }
                 Section {
                     Button("Reset to defaults") {

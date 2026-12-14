@@ -81,65 +81,56 @@ struct HomeView: View {
 
     private func header(place: Place, weather: Weather, mood: FrogMood) -> some View {
         let now = weather.current
-        let scene = ZStack(alignment: .top) {
-            SkyScene(species: model.frog, mood: mood, isDay: now.condition.isDay,
-                     dressed: model.dressFrog, groundLift: 64)
-                .frame(height: 560)
-                .onTapGesture { model.showNextFrog() }
-                .accessibilityHint("Shows the next frog")
-
-            VStack(spacing: 2) {
-                Button(action: openPlaces) {
-                    HStack(spacing: 6) {
-                        if place.isCurrentLocation {
-                            Image(systemName: "location.fill").font(.footnote)
+        // Follow the clock so the group changes on the hour.
+        return TimelineView(.everyMinute) { timeline in
+            VStack(spacing: 10) {
+                VStack(spacing: 18) {
+                    VStack(spacing: 2) {
+                        Button(action: openPlaces) {
+                            HStack(spacing: 6) {
+                                if place.isCurrentLocation {
+                                    Image(systemName: "location.fill").font(.footnote)
+                                }
+                                Text(place.name).font(.title2.weight(.semibold))
+                                Image(systemName: "chevron.down").font(.footnote.weight(.bold))
+                            }
                         }
-                        Text(place.name).font(.title2.weight(.semibold))
-                        Image(systemName: "chevron.down").font(.footnote.weight(.bold))
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Shows your places")
+
+                        Text(Fmt.temp(now.temperature))
+                            .font(.system(size: 84, weight: .thin, design: .rounded))
+                            .minimumScaleFactor(0.6)
+                            .lineLimit(1)
+                        Text(now.condition.title).font(.title3.weight(.medium))
+                        if let today = weather.today {
+                            Text("High \(Fmt.temp(today.high))  Low \(Fmt.temp(today.low))  Feels like \(Fmt.temp(now.feelsLike))")
+                                .font(.subheadline)
+                        }
                     }
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Shows your places")
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
 
-                Text(Fmt.temp(now.temperature))
-                    .font(.system(size: 84, weight: .thin, design: .rounded))
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                Text(now.condition.title).font(.title3.weight(.medium))
-                if let today = weather.today {
-                    Text("High \(Fmt.temp(today.high))  Low \(Fmt.temp(today.low))  Feels like \(Fmt.temp(now.feelsLike))")
-                        .font(.subheadline)
+                    AnimalGroup(animals: AnimalRoster.animals(at: timeline.date), mood: mood)
                 }
-            }
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
-            .padding(.top, 64)
-            .padding(.horizontal, 16)
-        }
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 1) {
-                Text(model.frog.common).font(.headline)
-                Text(model.frog.latin).font(.subheadline).italic()
-            }
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.45), radius: 5, y: 1)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 14)
-            .accessibilityElement(children: .combine)
-        }
-
-        return VStack(spacing: 10) {
-            scene
-            Text(FrogBrain.line(for: weather, units: model.units))
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.top, 64)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 22)
                 .frame(maxWidth: .infinity)
-                .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 18))
-                .padding(.horizontal, 16)
+                .background {
+                    SkyScene(mood: mood, isDay: now.condition.isDay)
+                }
+
+                Text(FrogBrain.line(for: weather, units: model.units))
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
+                    .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 18))
+                    .padding(.horizontal, 16)
+            }
         }
     }
 }

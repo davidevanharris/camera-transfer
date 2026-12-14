@@ -205,6 +205,10 @@ struct LibraryView: View {
                 }
             }
         }
+        // While selecting, the selection toolbar takes the place of the tab bar, as in Photos:
+        // the floating tab bar otherwise sits on top of Select all, Share and Delete.
+        .toolbar(model.isSelecting ? .hidden : .visible, for: .tabBar)
+        .animation(.default, value: model.isSelecting)
         .refreshable { await model.reload() }
         .task { await model.reload() }
         .onChange(of: refreshToken) { _, _ in

@@ -32,14 +32,10 @@ enum SkyPalette {
     }
 }
 
-/// The illustrated header: sky, sun or moon, clouds, falling rain or snow, and the frog on a lily pad.
+/// The illustrated backdrop: sky, sun or moon, clouds, a hill, and falling rain or snow.
 struct SkyScene: View {
-    var species: FrogSpecies
     var mood: FrogMood
     var isDay: Bool
-    var dressed: Bool
-    /// Room left under the lily pad for the frog's name.
-    var groundLift: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -54,46 +50,33 @@ struct SkyScene: View {
                         Circle().fill(Color(red: 1.0, green: 0.86, blue: 0.30))
                             .frame(width: 84, height: 84)
                             .shadow(color: .yellow.opacity(0.7), radius: 30)
-                            .position(x: w * 0.80, y: 64)
+                            .position(x: w * 0.82, y: 100)
                     }
                     if mood == .clearNight {
                         Stars().fill(.white.opacity(0.9))
                         Image(systemName: "moon.fill")
                             .font(.system(size: 54))
                             .foregroundStyle(Color(red: 0.98, green: 0.96, blue: 0.84))
-                            .position(x: w * 0.80, y: 64)
+                            .position(x: w * 0.82, y: 100)
                     }
                     if showsClouds {
-                        CloudShape().fill(cloudColor).frame(width: 150, height: 60).position(x: w * 0.24, y: 58)
-                        CloudShape().fill(cloudColor.opacity(0.85)).frame(width: 190, height: 74).position(x: w * 0.72, y: 86)
-                    }
-                    if mood == .sunny {
-                        CloudShape().fill(.white.opacity(0.85)).frame(width: 120, height: 46).position(x: w * 0.22, y: 70)
+                        CloudShape().fill(cloudColor).frame(width: 120, height: 50).position(x: w * 0.16, y: 210)
+                        CloudShape().fill(cloudColor.opacity(0.85)).frame(width: 130, height: 54).position(x: w * 0.86, y: 250)
                     }
                     if mood == .foggy {
                         ForEach(0..<4, id: \.self) { i in
                             Capsule().fill(.white.opacity(0.28))
                                 .frame(width: w * 0.9, height: 22)
-                                .position(x: w * (i % 2 == 0 ? 0.42 : 0.58), y: 70 + CGFloat(i) * 44)
+                                .position(x: w * (i % 2 == 0 ? 0.42 : 0.58), y: 280 + CGFloat(i) * 46)
                         }
                     }
+                    // Hill the animals stand on
+                    Ellipse()
+                        .fill(hillColor)
+                        .frame(width: w * 1.6, height: 360)
+                        .position(x: w / 2, y: max(geo.size.height - 60, 420))
                 }
             }
-
-            // Pond
-            Ellipse()
-                .fill(Color(red: 0.14, green: 0.42, blue: 0.56).opacity(0.75))
-                .frame(height: 90 + groundLift * 2)
-                .scaleEffect(x: 1.5)
-                .offset(y: 42 + groundLift)
-            // Lily pad
-            Ellipse()
-                .fill(Color(red: 0.30, green: 0.62, blue: 0.30))
-                .frame(width: 250, height: 50)
-                .offset(y: -6 - groundLift)
-
-            FrogView(species: species, mood: mood, dressed: dressed)
-                .offset(y: -22 - groundLift)
 
             if particleKind != .nothing {
                 Particles(kind: particleKind, animated: !reduceMotion)
@@ -101,6 +84,16 @@ struct SkyScene: View {
             }
         }
         .clipped()
+    }
+
+    private var hillColor: Color {
+        switch mood {
+        case .snowy: return Color(red: 0.93, green: 0.96, blue: 0.98)
+        case .clearNight: return Color(red: 0.12, green: 0.29, blue: 0.23)
+        case .hot: return Color(red: 0.73, green: 0.63, blue: 0.29)
+        case .rainy, .stormy: return Color(red: 0.25, green: 0.48, blue: 0.32)
+        default: return Color(red: 0.31, green: 0.60, blue: 0.33)
+        }
     }
 
     private var showsClouds: Bool {

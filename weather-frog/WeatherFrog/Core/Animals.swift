@@ -1,0 +1,102 @@
+import SwiftUI
+import UIKit
+
+/// One illustrated animal in the library. Each has a sprite atlas (5 x 2 cells, one per kind of weather).
+struct Animal: Codable, Identifiable, Equatable {
+    let id: String
+    let kind: String
+    let common: String
+    let latin: String
+
+    var isWildcard: Bool { kind == AnimalLibrary.wildcardKind }
+}
+
+enum AnimalLibrary {
+    static let wildcardKind = "Wildcard"
+    /// The regular cast. Each kind has several members that take turns.
+    static let kinds = ["Glass frog", "Sloth", "Koala", "Panda", "Capybara", "Bat", "Snake"]
+
+    /// Every animal listed in animals.json whose illustrations are in the app.
+    static let all: [Animal] = {
+        guard let url = Bundle.main.url(forResource: "animals", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let list = try? JSONDecoder().decode([Animal].self, from: data) else { return [] }
+        return list.filter { Bundle.main.url(forResource: $0.id, withExtension: "webp") != nil }
+    }()
+
+    static var illustrationCount: Int { all.count * FrogMood.spriteOrder.count }
+}
+
+extension FrogMood {
+    /// Order of the cells in every sprite atlas: left to right, top row then bottom row.
+    static let spriteOrder: [FrogMood] = [.sunny, .clearNight, .cloudy, .foggy, .rainy, .stormy, .snowy, .windy, .hot, .cold]
+}
+
+/// Decides which animals are out in a given hour: two to four different ones,
+/// the same for everyone during that hour, with a wildcard guest each day.
+enum AnimalRoster {
+    /// Small deterministic generator (mulberry32) so an hour always gives the same group.
+    struct Generator {
+        var state: UInt32
+        mutating func next() -> Double {
+            state = state &+ 0x6D2B79F5
+            var t = state
+            t = (t ^ (t >> 15)) &* (t | 1)
+            t ^= t &+ ((t ^ (t >> 7)) &* (t | 61))
+            return Double(t ^ (t >> 14)) / 4_294_967_296
+        }
+    }
+
+    static func animals(day: Int, hour: Int, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
+        guard !library.isEmpty else { return [] }
+        var random = Generator(state: UInt32(truncatingIfNeeded: day * 24 + hour + 7919))
+        let count = 2 + Int(random.next() * 3)
+        var result: [Animal] = []
+
+        let wildcards = library.filter(\.isWildcard)
+        if !wildcards.isEmpty {
+            let guest = wildcards[day % wildcards.count]
+            let chance = random.next()
+            if hour % 3 == day % 3 || chance < 0.25 {
+                result.append(guest)
+            }
+        }
+
+        var kinds = AnimalLibrary.kinds
+        for i in stride(from: kinds.count - 1, to: 0, by: -1) {
+            let j = Int(random.next() * Double(i + 1))
+            kinds.swapAt(i, j)
+        }
+        for kind in kinds where result.count < count {
+            let members = library.filter { $0.kind == kind }
+            guard !members.isEmpty, let kindIndex = AnimalLibrary.kinds.firstIndex(of: kind) else { continue }
+            result.append(members[(day + hour + kindIndex) % members.count])
+        }
+        return result
+    }
+
+    static func animals(at date: Date, calendar: Calendar = .current, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
+        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        let hour = calendar.component(.hour, from: date)
+        return animals(day: day, hour: hour, from: library)
+    }
+}
+
+/// Cuts single illustrations out of the bundled atlases and keeps them in memory.
+enum SpriteStore {
+    private static let cache = NSCache<NSString, UIImage>()
+
+    static func image(for animal: Animal, mood: FrogMood) -> UIImage? {
+        let index = FrogMood.spriteOrder.firstIndex(of: mood) ?? 0
+        let key = "\(animal.id)-\(index)" as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        guard let url = Bundle.main.url(forResource: animal.id, withExtension: "webp"),
+              let atlas = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
+        let cell = CGFloat(atlas.width) / 5
+        let rect = CGRect(x: CGFloat(index % 5) * cell, y: CGFloat(index / 5) * cell, width: cell, height: cell)
+        guard let cropped = atlas.cropping(to: rect) else { return nil }
+        let image = UIImage(cgImage: cropped)
+        cache.setObject(image, forKey: key)
+        return image
+    }
+}

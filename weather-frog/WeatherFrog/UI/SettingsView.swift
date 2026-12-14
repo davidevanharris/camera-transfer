@@ -17,23 +17,30 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle("Dress the frog for the weather",
-                           isOn: Binding(get: { model.dressFrog }, set: { model.setDressFrog($0) }))
-                } header: {
-                    Text("The frog")
-                } footer: {
-                    Text("Sunglasses in the sun, a rain hat in the rain, a wool hat and scarf in the snow.")
-                }
-
-                Section {
-                    frogRow(title: "A different frog each day", latin: nil, id: nil)
-                    ForEach(FrogSpecies.all) { species in
-                        frogRow(title: species.common, latin: species.latin, id: species.id)
+                    ForEach(AnimalLibrary.kinds + [AnimalLibrary.wildcardKind], id: \.self) { kind in
+                        let members = AnimalLibrary.all.filter { $0.kind == kind }
+                        if !members.isEmpty {
+                            DisclosureGroup(kind == AnimalLibrary.wildcardKind ? "Wildcard guests" : "\(kind)s") {
+                                ForEach(members) { animal in
+                                    HStack(spacing: 12) {
+                                        if let image = SpriteStore.image(for: animal, mood: .sunny) {
+                                            Image(uiImage: image).resizable().scaledToFit().frame(width: 56, height: 56)
+                                                .accessibilityHidden(true)
+                                        }
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(animal.common)
+                                            Text(animal.latin).font(.subheadline).italic().foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    .accessibilityElement(children: .combine)
+                                }
+                            }
+                        }
                     }
                 } header: {
-                    Text("Which frog")
+                    Text("The animals")
                 } footer: {
-                    Text("All eight are Central American species. Tap the frog on the forecast to see the next one.")
+                    Text("Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, plus a wildcard guest each day. \(AnimalLibrary.illustrationCount) illustrations so far.")
                 }
 
                 Section {
@@ -54,27 +61,5 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
         }
-    }
-
-    private func frogRow(title: String, latin: String?, id: String?) -> some View {
-        Button {
-            model.setFrogChoice(id)
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(.primary)
-                    if let latin {
-                        Text(latin).font(.subheadline).italic().foregroundStyle(.secondary)
-                    }
-                }
-                Spacer()
-                if model.frogChoice == id {
-                    Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.tint)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(model.frogChoice == id ? .isSelected : [])
     }
 }

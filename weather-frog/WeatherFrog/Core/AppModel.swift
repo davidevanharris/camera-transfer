@@ -12,9 +12,6 @@ final class AppModel {
     var isLoading = false
     var errorMessage: String?
     var units: Units = .imperial
-    var dressFrog = true
-    /// A species id, or nil for a different frog each day.
-    var frogChoice: String?
 
     private let defaults: UserDefaults
 
@@ -30,10 +27,6 @@ final class AppModel {
         } else {
             units = Locale.current.measurementSystem == .us ? .imperial : .metric
         }
-        if defaults.object(forKey: "dressFrog") != nil {
-            dressFrog = defaults.bool(forKey: "dressFrog")
-        }
-        frogChoice = defaults.string(forKey: "frogChoice")
     }
 
     var selectedPlace: Place? {
@@ -98,28 +91,6 @@ final class AppModel {
         defaults.set(newValue.rawValue, forKey: "units")
         weather = [:]
         Task { await refresh() }
-    }
-
-    func setDressFrog(_ newValue: Bool) {
-        dressFrog = newValue
-        defaults.set(newValue, forKey: "dressFrog")
-    }
-
-    var frog: FrogSpecies {
-        frogChoice.flatMap { FrogSpecies.named($0) } ?? FrogSpecies.daily(on: Date())
-    }
-
-    func setFrogChoice(_ id: String?) {
-        frogChoice = id
-        if let id {
-            defaults.set(id, forKey: "frogChoice")
-        } else {
-            defaults.removeObject(forKey: "frogChoice")
-        }
-    }
-
-    func showNextFrog() {
-        setFrogChoice(frog.next().id)
     }
 
     // MARK: Loading
