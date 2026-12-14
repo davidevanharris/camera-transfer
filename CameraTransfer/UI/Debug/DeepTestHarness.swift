@@ -261,7 +261,9 @@ enum DeepVerifier {
     static func verify(_ manifest: DeepCardManifest, expect: DeepExpectation, failures: [String]) -> (info: [String: Any], checks: [DeepCheck]) {
         var checks: [DeepCheck] = []
         var info: [String: Any] = [:]
+        let fetchStart = Date()
         let assets = DeepPhotos.all()
+        DeepTest.log("Photos: \(assets.count) assets and their resources read in \(Int(Date().timeIntervalSince(fetchStart))) s")
         var byName: [String: [DeepPhotos.Asset]] = [:]
         for asset in assets { byName[asset.primaryName, default: []].append(asset) }
         let album = DeepPhotos.albumAssetIDs(title: albumTitle)
@@ -668,10 +670,14 @@ final class DeepImportRunner {
                                     detail: "left \(remaining.sorted().prefix(6)); unexpected \(Array(remaining.symmetricDifference(expectedRemaining)).prefix(6))"))
         }
 
+        DeepTest.log("\(card): verifying")
         let after = DeepPhotos.count()
         result["assetsAfter"] = after
         result["assetsAdded"] = after - before
+        let verifyStart = Date()
         let verification = DeepVerifier.verify(manifest, expect: expect, failures: failureLines)
+        result["verifySeconds"] = Date().timeIntervalSince(verifyStart)
+        DeepTest.log("\(card): verified in \(Int(Date().timeIntervalSince(verifyStart))) s")
         result["verify"] = verification.info
         checks += verification.checks
         if let summary = model.summary {

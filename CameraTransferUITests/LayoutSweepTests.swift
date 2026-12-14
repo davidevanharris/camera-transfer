@@ -116,29 +116,38 @@ final class LayoutSweepTests: XCTestCase {
         return result
     }
 
-    func testSweep() throws {
+    // One test per configuration, so each one's findings reach the log as soon as it finishes.
+    func test1_xLarge() throws { try sweep("xLarge", dark: false, bold: false) }
+    func test2_xLargeDark() throws { try sweep("xLarge", dark: true, bold: false) }
+    func test3_Large() throws { try sweep("Large", dark: false, bold: false) }
+    func test4_AX1() throws { try sweep("AX1", dark: false, bold: false) }
+    func test5_xLargeBold() throws { try sweep("xLarge", dark: false, bold: true) }
+    func test6_xxLarge() throws { try sweep("xxLarge", dark: false, bold: false) }
+    func test7_AX3() throws { try sweep("AX3", dark: false, bold: false) }
+
+    private func sweep(_ size: String, dark: Bool, bold: Bool) throws {
+        let configs = configurations()
+        guard configs.contains(where: { $0.0 == size && $0.1 == dark && $0.2 == bold }) else {
+            throw XCTSkip("\(size) dark \(dark) bold \(bold) is not checked on \(Sweep.deviceName)")
+        }
         let wanted = Sweep.env("DEEP_SCENES").map { Set($0.split(separator: " ").map(String.init)) }
         let scenes = Sweep.scenes.filter { wanted?.contains($0.name) ?? true }
-        let configs = configurations()
-        emit(["START", Sweep.deviceName, Sweep.deviceClass, "\(configs.count) configs x \(scenes.count) scenes"])
         // Every scene in the owner's configuration (xLarge, standard iPhone); the key scenes in the
         // others. Apple's audit (slow) runs where it matters most; geometry and crash checks everywhere.
         let std = Sweep.deviceClass == "std"
         let fullConfigs = std ? Sweep.list("DEEP_FULL_CONFIGS", "xLarge") : []
         let auditConfigs = Sweep.list("DEEP_AUDIT_CONFIGS", "xLarge xLarge-dark AX3")
         let key = Set(Sweep.list("DEEP_KEY_SCENES", "cameras import import-scan import-result import-failure import-staged import-running import-queue cull-bursts cull-review cull-inspect cull-compare cull-apply settings safe-to-format backup long-import-scan long-import-staged"))
-        for (size, dark, bold) in configs {
-            let label = size + (dark ? "-dark" : "") + (bold ? "-bold" : "")
-            let list = fullConfigs.contains(label) || wanted != nil ? scenes : scenes.filter { key.contains($0.name) }
-            let audit = auditConfigs.contains(label) && Sweep.env("DEEP_AUDIT") != "0"
-            emit(["CONFIG", Sweep.deviceName, label, "\(list.count) scenes", audit ? "audit" : "no audit"])
-            for scene in list {
-                let started = Date()
-                let count = check(scene, size: size, dark: dark, bold: bold, label: label, audit: audit)
-                emit(["SCENE", Sweep.deviceName, label, scene.name, String(format: "%.1f", Date().timeIntervalSince(started)), "\(count)"])
-            }
+        let label = size + (dark ? "-dark" : "") + (bold ? "-bold" : "")
+        let list = fullConfigs.contains(label) || wanted != nil ? scenes : scenes.filter { key.contains($0.name) }
+        let audit = auditConfigs.contains(label) && Sweep.env("DEEP_AUDIT") != "0"
+        emit(["START", Sweep.deviceName, Sweep.deviceClass, "\(label): \(list.count) scenes, \(audit ? "audit" : "no audit")"])
+        for scene in list {
+            let started = Date()
+            let count = check(scene, size: size, dark: dark, bold: bold, label: label, audit: audit)
+            emit(["SCENE", Sweep.deviceName, label, scene.name, String(format: "%.1f", Date().timeIntervalSince(started)), "\(count)"])
         }
-        emit(["END", Sweep.deviceName])
+        emit(["END", Sweep.deviceName, label])
     }
 
     // MARK: One scene
