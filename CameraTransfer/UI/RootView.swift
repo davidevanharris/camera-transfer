@@ -46,6 +46,20 @@ struct RootView: View {
                     break
                 }
             }
+            .task { await app.startUp() }
+            .alert(app.notice?.title ?? "", isPresented: Binding(get: { app.notice != nil },
+                                                                 set: { if !$0 { app.notice = nil } }),
+                   presenting: app.notice) { notice in
+                if !notice.addFiles.isEmpty {
+                    Button("Add Them Now") { app.addRepairFiles(notice) }
+                    Button("Show Them") { app.showRepairFiles(notice) }
+                    Button("Not Now", role: .cancel) {}
+                } else {
+                    Button("OK", role: .cancel) {}
+                }
+            } message: { notice in
+                Text(notice.message)
+            }
             .onChange(of: autoMode) { oldMode, newMode in
                 guard !SampleMode.isActive else { return }
                 app.autoModeChanged(from: oldMode, to: newMode)

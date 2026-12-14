@@ -254,6 +254,53 @@ enum PhotoAlbums {
         return created
     }
 
+    /// The album an import should use, with the reason when the wanted album could not be used
+    /// (never silently: the summary says "Added to Photos, but not to album X").
+    struct Target: @unchecked Sendable {
+        var album: PHAssetCollection?
+        /// The album title wanted by the settings (nil: albums off or not available with this access).
+        var wantedTitle: String?
+        var problem: String?
+        /// The title actually used.
+        var usedTitle: String? { album == nil ? nil : (album?.localizedTitle ?? wantedTitle) }
+    }
+
+    static func resolveForImport(_ defaults: UserDefaults = .standard) async -> Target {
+        guard isEnabled(defaults), PhotoAccess.hasFullLibrary(defaults) else { return Target() }
+        let wanted = chosenTitle(defaults)
+        do {
+            if let album = try await resolveTarget(defaults) {
+                if !album.canPerform(.addContent) {
+                    return Target(album: nil, wantedTitle: wanted, problem: "Photos does not allow adding to that album.")
+                }
+                return Target(album: album, wantedTitle: wanted, problem: nil)
+            }
+            return Target(album: nil, wantedTitle: wanted, problem: "the album could not be found or created.")
+        } catch {
+            ImportLog.shared.append("Album \u{201C}\(wanted)\u{201D} could not be used: \(error.localizedDescription)")
+            return Target(album: nil, wantedTitle: wanted, problem: error.localizedDescription)
+        }
+    }
+
+    /// Adds items already in Photos to an album (the retry after "not added to album X").
+    static func addExisting(_ identifiers: [String], toAlbumID albumID: String) async throws -> Int {
+        guard !identifiers.isEmpty,
+              let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
+            throw PhotoExportError.albumUnavailable
+        }
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+        guard assets.count > 0 else { return 0 }
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetCollectionChangeRequest(for: album)?.addAssets(assets)
+        }
+        return LivePhotosReader().members(ofAlbum: albumID, among: identifiers).count
+    }
+
+    /// The album identifier for a title the settings use (for retries).
+    static func storedAlbumID(_ defaults: UserDefaults = .standard) -> String? {
+        defaults.string(forKey: SettingsKey.importAlbumIdentifier)
+    }
+
     /// Creates a new album by name (from the picker) and makes it the choice.
     static func create(title: String) async throws -> PhotoAlbumInfo? {
         guard PhotoAccess.hasFullLibrary() else { return nil }

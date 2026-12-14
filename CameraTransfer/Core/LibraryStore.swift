@@ -90,6 +90,32 @@ final class LibraryStore: @unchecked Sendable {
         saveIndexLocked(ids, camera: camera)
     }
 
+    /// Forgets that these camera files were downloaded (they had no confirmed delivery), so
+    /// "Download all new" offers them again.
+    func unmarkDownloaded(_ ids: Set<String>, camera: CameraModel) {
+        guard !ids.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var all = loadIndexLocked(camera)
+        all.subtract(ids)
+        indexCache[camera] = all
+        saveIndexLocked(all, camera: camera)
+    }
+
+    /// Whether the app still holds a copy of a camera file (at its path or a numbered sibling folder).
+    func hasLocalCopy(of photo: RemotePhoto, camera: CameraModel) -> Bool {
+        let target = self.destination(for: photo, camera: camera)
+        if fileManager.fileExists(atPath: target.path) { return true }
+        let folder = target.deletingLastPathComponent()
+        let parent = folder.deletingLastPathComponent()
+        for n in 2...9 {
+            let candidate = parent.appendingPathComponent("\(folder.lastPathComponent) (\(n))", isDirectory: true)
+                .appendingPathComponent(target.lastPathComponent)
+            if fileManager.fileExists(atPath: candidate.path) { return true }
+        }
+        return false
+    }
+
     func resetIndex(for camera: CameraModel) {
         lock.lock()
         defer { lock.unlock() }

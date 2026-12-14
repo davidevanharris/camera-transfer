@@ -18,6 +18,9 @@ struct CameraBrowserView: View {
     @State private var destination = WirelessDestination.current()
     @State private var askDestination = false
     @State private var pendingDownload: PendingDownload?
+    /// DJI: asks once whether its videos go to Photos too (they are large).
+    @State private var askVideos = false
+    @State private var videosToPhotos = false
     @State private var previewID: String?
     @AppStorage(SettingsKey.importAlbumTitle) private var storedAlbumTitle = ""
 
@@ -111,7 +114,18 @@ struct CameraBrowserView: View {
                 withAnimation { showInstructions = false }
             }
         }
-        .onAppear { destination = WirelessDestination.current() }
+        .onAppear {
+            destination = WirelessDestination.current()
+            videosToPhotos = WirelessDestination.videosToPhotos(model.camera)
+            model.refreshDeliveryState()
+        }
+        .confirmationDialog("Add videos from the \(model.camera.shortName) to Photos too?", isPresented: $askVideos, titleVisibility: .visible) {
+            Button("Add Videos to Photos") { answerVideos(true) }
+            Button("Keep Videos in This App") { answerVideos(false) }
+            Button("Cancel", role: .cancel) { pendingDownload = nil }
+        } message: {
+            Text("Photos always go to Photos. Videos from this camera are large: they can go to Photos too, or stay in this app (\(AppTab.onDevice.title) › \(model.camera.shortName)). You can change this in the destination menu at the bottom of this page.")
+        }
         .confirmationDialog("Where should photos from the camera go?", isPresented: $askDestination, titleVisibility: .visible) {
             Button("Save to Photos") { answer(.photos) }
             Button("Keep in This App Only") { answer(.appOnly) }
@@ -140,8 +154,8 @@ struct CameraBrowserView: View {
     }
 
     private var destinationText: String {
-        WirelessDestination.line(destination.destination, albumTitle: albumTitle,
-                                 folder: AppIdentity.filesPath(model.camera.folderName))
+        WirelessDestination.line(destination.destination, camera: model.camera, videosToPhotos: videosToPhotos,
+                                 albumTitle: albumTitle, addOnly: !PhotoAccess.canReadOwnAssets)
     }
 
     /// The one line that says where downloads go, and the place to change it.
@@ -151,13 +165,19 @@ struct CameraBrowserView: View {
                 Label("Save to Photos", systemImage: "photo.on.rectangle").tag(WirelessDestination.photos)
                 Label("Keep in This App Only", systemImage: "folder").tag(WirelessDestination.appOnly)
             }
+            if model.camera == .djiAction6 && destination.destination == .photos {
+                Toggle("Also Add Videos to Photos", isOn: Binding(get: { videosToPhotos }, set: { on in
+                    WirelessDestination.setVideosToPhotos(on, camera: model.camera)
+                    videosToPhotos = on
+                }))
+            }
         } label: {
             HStack(spacing: Spacing.xs) {
                 Image(systemName: destination.destination == .photos ? "photo.on.rectangle" : "folder")
                     .accessibilityHidden(true)
                 Text(destinationText)
-                    .lineLimit(2)
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption.weight(.semibold))
                     .accessibilityHidden(true)
@@ -178,16 +198,19 @@ struct CameraBrowserView: View {
 
     private func answer(_ value: WirelessDestination) {
         choose(value)
-        let pending = pendingDownload
-        pendingDownload = nil
-        switch pending {
-        case .allNew?: model.downloadAllNew()
-        case .selected?: model.downloadSelected()
-        case nil: break
-        }
+        guard let pending = pendingDownload else { return }
+        download(pending)
     }
 
-    /// Asks once (existing users) before the first download after this choice was added.
+    private func answerVideos(_ on: Bool) {
+        WirelessDestination.setVideosToPhotos(on, camera: model.camera)
+        videosToPhotos = on
+        guard let pending = pendingDownload else { return }
+        download(pending)
+    }
+
+    /// Asks once (existing users) before the first download after this choice was added, and (DJI)
+    /// once whether videos go to Photos, before the first download that includes a video.
     private func download(_ kind: PendingDownload) {
         destination = WirelessDestination.current()
         if destination.needsAsk {
@@ -195,6 +218,14 @@ struct CameraBrowserView: View {
             askDestination = true
             return
         }
+        let items = kind == .allNew ? model.newPhotos : model.photos.filter { model.selection.contains($0.id) }
+        if model.camera == .djiAction6, destination.destination == .photos,
+           WirelessDestination.videosChoice(model.camera) == nil, items.contains(where: { $0.kind == .video }) {
+            pendingDownload = kind
+            askVideos = true
+            return
+        }
+        pendingDownload = nil
         switch kind {
         case .allNew: model.downloadAllNew()
         case .selected: model.downloadSelected()
@@ -282,7 +313,7 @@ struct CameraBrowserView: View {
                 HStack(spacing: Spacing.m) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(description).font(.headline)
-                        Text(model.newPhotos.isEmpty ? "\(model.photos.count) files · all downloaded"
+                        Text(model.newPhotos.isEmpty ? "\(model.photos.count) files · none new"
                              : "\(model.photos.count) files · \(model.newPhotos.count) new")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -422,9 +453,26 @@ struct CameraBrowserView: View {
     private var photosSection: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             filterMenu
+            if model.pendingCount > 0 && !model.isFinishingPending && !model.isDownloading {
+                Banner(kind: .warning, title: "Not in Photos yet",
+                       message: "\(PhotosWording.items(model.pendingCount)) downloaded from this camera are kept in this app but are not in Photos yet.",
+                       actionTitle: "Add Them to Photos",
+                       action: { model.finishPending(trigger: "button", force: true) })
+            }
             if let message = model.statusMessage {
-                Banner(kind: model.downloadErrors.isEmpty ? .success : .warning, message: message,
-                       onDismiss: { model.statusMessage = nil })
+                Banner(kind: resultKind,
+                       title: model.lastSession.map { $0.countsLine },
+                       message: message,
+                       actionTitle: keptVideosTitle,
+                       action: keptVideosTitle == nil ? nil : { model.addKeptVideosToPhotos() },
+                       onDismiss: {
+                           model.statusMessage = nil
+                           model.lastSession = nil
+                       })
+            }
+            if let warning = model.clockWarning {
+                Banner(kind: .warning, title: "Check the camera's clock", message: warning.message,
+                       onDismiss: { model.clockWarning = nil })
             }
             if !model.downloadErrors.isEmpty {
                 errorList
@@ -433,9 +481,25 @@ struct CameraBrowserView: View {
         }
     }
 
+    private var resultKind: Banner.Kind {
+        if !model.downloadErrors.isEmpty { return .warning }
+        if let session = model.lastSession, !session.waiting.isEmpty || !session.downloadFailures.isEmpty || session.albumProblem != nil {
+            return .warning
+        }
+        return .success
+    }
+
+    /// "Add the 4 Videos to Photos" after a download that kept them in this app.
+    private var keptVideosTitle: String? {
+        guard let session = model.lastSession, !model.lastSessionVideosAdded, !model.isFinishingPending else { return nil }
+        let count = session.kept(.videosStayInApp, videos: true)
+        guard count > 0 else { return nil }
+        return count == 1 ? "Add the Video to Photos" : "Add the \(count) Videos to Photos"
+    }
+
     private var errorList: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Label("Some files weren't saved", systemImage: "exclamationmark.triangle.fill")
+            Label("Some files did not reach their destination", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.dsWarning)
             ForEach(Array(model.downloadErrors.prefix(10).enumerated()), id: \.offset) { _, error in
@@ -467,7 +531,7 @@ struct CameraBrowserView: View {
                                         loader: model.thumbnails,
                                         isSelecting: model.isSelecting,
                                         isSelected: model.selection.contains(photo.id),
-                                        isDownloaded: model.downloadedIDs.contains(photo.id))
+                                        state: model.deliveryState(photo))
                         .onTapGesture {
                             // As in Photos: a tap opens the photo; in Select mode it selects.
                             if model.isSelecting {
@@ -586,7 +650,7 @@ struct RemotePhotoPreview: View {
             TabView(selection: $currentID) {
                 ForEach(photos) { photo in
                     RemotePreviewPage(photo: photo, loader: model.thumbnails,
-                                      isDownloaded: model.downloadedIDs.contains(photo.id))
+                                      state: model.deliveryState(photo))
                         .tag(photo.id)
                 }
             }
@@ -611,7 +675,7 @@ struct RemotePhotoPreview: View {
 private struct RemotePreviewPage: View {
     let photo: RemotePhoto
     let loader: RemoteThumbnailLoader
-    let isDownloaded: Bool
+    let state: RemoteDeliveryState
     @State private var image: UIImage?
 
     var body: some View {
@@ -626,7 +690,8 @@ private struct RemotePreviewPage: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(spacing: 2) {
                 Text(photo.kind.label + (photo.date.map { " \u{00B7} " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""))
-                Text(isDownloaded ? "Downloaded before" : "Not downloaded yet")
+                Text(state.label)
+                    .multilineTextAlignment(.center)
                 Text("Preview image from the camera")
                     .foregroundStyle(Color.white.opacity(0.7))
             }
@@ -672,7 +737,7 @@ struct RemoteThumbnailCell: View {
     let loader: RemoteThumbnailLoader
     let isSelecting: Bool
     let isSelected: Bool
-    let isDownloaded: Bool
+    let state: RemoteDeliveryState
 
     @State private var image: UIImage?
 
@@ -716,7 +781,15 @@ struct RemoteThumbnailCell: View {
                         .foregroundStyle(Color.white, isSelected ? Color.accentColor : Color.black.opacity(0.2))
                         .shadow(color: .black.opacity(0.3), radius: 2)
                         .padding(5)
-                } else if isDownloaded {
+                } else if state == .waitingForPhotos {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(Color.white, Color.dsWarning)
+                        .symbolRenderingMode(.palette)
+                        .shadow(color: .black.opacity(0.4), radius: 2)
+                        .padding(5)
+                        .accessibilityHidden(true)
+                } else if state.isDone {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.footnote)
                         .foregroundStyle(.white)
@@ -727,7 +800,7 @@ struct RemoteThumbnailCell: View {
             }
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(photo.filename), \(photo.kind.label)\(isDownloaded ? ", downloaded" : "")")
+            .accessibilityLabel("\(photo.filename), \(photo.kind.label), \(state.label)")
             .accessibilityAddTraits(.isButton)
             .accessibilityAddTraits(isSelected ? AccessibilityTraits.isSelected : AccessibilityTraits())
             .task(id: photo.id) {
@@ -746,7 +819,9 @@ struct DownloadProgressPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ProgressRow(title: "\(WirelessDestination.current().destination == .photos ? "Importing" : "Downloading") \(min(model.completedCount + 1, model.totalCount)) of \(model.totalCount)",
+            ProgressRow(title: model.totalCount > 0
+                            ? "\(model.progressVerb) \(min(model.completedCount + 1, model.totalCount)) of \(model.totalCount)"
+                            : model.progressVerb,
                         detail: model.currentFileName.map { "\($0) · \(Int(model.currentFileProgress * 100))%" },
                         value: model.overallProgress,
                         onCancel: { model.cancelDownloads() })

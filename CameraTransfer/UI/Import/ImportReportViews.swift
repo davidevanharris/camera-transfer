@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 /// What happened in one import: imported (and where), not imported, the cause in one sentence,
 /// the next step, Resume, per-file details and a shareable report.
@@ -37,8 +38,21 @@ struct ImportReportView: View {
                 .padding(.vertical, Spacing.xs)
             }
             Section {
-                LabeledContent("Imported", value: "\(entry.imported)")
+                if let counts = entry.countsLine {
+                    LabeledContent("Imported", value: counts)
+                } else {
+                    LabeledContent("Imported", value: "\(entry.imported)")
+                }
                 DestinationLine(prefix: "Went to", text: entry.destination)
+                if let unconfirmed = entry.unconfirmed, unconfirmed > 0 {
+                    Text("\(unconfirmed) \(PhotosWording.addOnlyNote)")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let problem = entry.albumProblem {
+                    Text(problem).font(.footnote).foregroundStyle(Color.dsWarning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if entry.alreadyImported > 0 {
                     LabeledContent("Already imported before", value: "\(entry.alreadyImported)")
                 }
@@ -137,6 +151,7 @@ struct ImportHistoryView: View {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         HStack {
                             Text(entry.headline).font(.subheadline.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             if entry.outcome != .finished {
                                 StatusPill(text: entry.outcome == .interrupted ? "Interrupted" : (entry.cause?.title ?? "Problems"),
@@ -145,6 +160,10 @@ struct ImportHistoryView: View {
                         }
                         Text("\(entry.sourceName) · \(entry.endedAt.formatted(date: .abbreviated, time: .shortened))")
                             .font(.footnote).foregroundStyle(.secondary)
+                        if let counts = entry.countsLine {
+                            Text(counts).font(.footnote).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .padding(.vertical, Spacing.xxs)
                 }
@@ -152,6 +171,8 @@ struct ImportHistoryView: View {
         }
         .navigationTitle("Import history")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.reloadHistory() }
+        .onReceive(NotificationCenter.default.publisher(for: .importHistoryChanged)) { _ in model.reloadHistory() }
     }
 
     private func isCurrentSession(_ entry: ImportHistoryEntry) -> Bool {

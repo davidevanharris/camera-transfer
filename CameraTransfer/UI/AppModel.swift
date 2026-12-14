@@ -108,6 +108,87 @@ final class AppModel {
         CameraModel.wifiCameras.compactMap { browsers[$0] }
     }
 
+    // MARK: Start-up: finishing downloads, one-time check
+
+    /// An alert shown over the app (finished downloads, the one-time check).
+    struct Notice: Identifiable {
+        let id = UUID()
+        var title: String
+        var message: String
+        /// Files the one-time check offers to add to Photos.
+        var addFiles: [URL] = []
+        var camera: CameraModel?
+    }
+
+    var notice: Notice?
+    @ObservationIgnored private var startedUp = false
+
+    /// Once per launch: finishes downloads that never reached Photos (the app was suspended or
+    /// ended in between), then, once after updating, checks for files that were meant for Photos.
+    func startUp() async {
+        guard !startedUp, !SampleMode.isActive else { return }
+        startedUp = true
+        var lines: [String] = []
+        let waiting = AppFileDeliveries.shared.pending().filter { $0.attempts < 3 }
+        for camera in CameraModel.displayOrder {
+            let mine = waiting.filter { $0.camera == camera.rawValue }
+            guard !mine.isEmpty else { continue }
+            let intro = WirelessSession.finishingLine(mine, camera: camera)
+            ImportLog.shared.append(intro + " (app opened)")
+            var session = WirelessSession(camera: camera, origin: .finishing)
+            session.results = await (browsers[camera]?.transfer ?? WirelessTransfer(camera: camera)).finishPending()
+            session.endedAt = Date()
+            session.record()
+            browsers[camera]?.refreshDeliveryState()
+            if session.hasAnything { lines.append(intro + ": " + session.line + ".") }
+        }
+        var offer: Notice?
+        if !DeliveryRepair.isDone() {
+            let findings = await Task.detached(priority: .utility) { DeliveryRepair.scanAll() }.value
+            DeliveryRepair.markDone()
+            for finding in findings {
+                ImportLog.shared.append("One-time check: " + finding.message.replacingOccurrences(of: "\n\n", with: " "))
+            }
+            if !findings.isEmpty {
+                offer = Notice(title: "Downloads Not in Photos",
+                               message: findings.map(\.message).joined(separator: "\n\n"),
+                               addFiles: findings.flatMap(\.notAdded),
+                               camera: findings.first { !$0.notAdded.isEmpty }?.camera ?? findings.first?.camera)
+            }
+        }
+        if var offer {
+            if !lines.isEmpty { offer.message = lines.joined(separator: "\n") + "\n\n" + offer.message }
+            notice = offer
+        } else if !lines.isEmpty {
+            notice = Notice(title: "Finished Earlier Downloads", message: lines.joined(separator: "\n"))
+        }
+    }
+
+    /// "Add Them Now" in the one-time check.
+    func addRepairFiles(_ offer: Notice) {
+        let files = offer.addFiles
+        guard !files.isEmpty else { return }
+        Task {
+            do {
+                let result = try await PhotoExporter.export(files)
+                ImportLog.shared.append("One-time check, added: \(result.line)")
+                var text = result.line
+                if !result.failures.isEmpty { text += "\n" + result.failures.prefix(5).joined(separator: "\n") }
+                self.notice = Notice(title: "Added to Photos", message: text)
+            } catch {
+                self.notice = Notice(title: "Could Not Add to Photos", message: CameraError.userMessage(for: error, baseURL: nil))
+            }
+            NotificationCenter.default.post(name: .importHistoryChanged, object: nil)
+        }
+    }
+
+    /// "Show Them": the On iPhone tab, filtered to files only in this app.
+    func showRepairFiles(_ offer: Notice) {
+        if let camera = offer.camera { libraryModel.camera = camera }
+        libraryModel.filter = .onlyHere
+        selectedTab = .onDevice
+    }
+
     // MARK: App lifecycle
 
     func appBecameActive() {

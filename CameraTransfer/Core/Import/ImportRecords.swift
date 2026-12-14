@@ -144,6 +144,18 @@ final class ImportLedger: @unchecked Sendable {
         /// SHA-256 of the copy that went to the destination, when it was computed (always for RAW
         /// files): "Safe to format?" compares it with the card file (finding 11).
         var sha256: String? = nil
+        /// Photos: read back after adding (false: sent with add-only access; nil: older records).
+        var confirmed: Bool? = nil
+    }
+
+    /// Which recorded destinations count as "imported before" for an import to `destination`: a
+    /// Photos import only counts what went to Photos (items saved to Files are never hidden from it);
+    /// Share is never an import.
+    static func counts(_ entry: ImportDestinationKind, forImportTo destination: ImportDestinationKind) -> Bool {
+        switch destination {
+        case .photos: return entry == .photos
+        case .appFolder, .share: return entry == .photos || entry == .appFolder
+        }
     }
 
     let fileURL: URL
@@ -165,14 +177,25 @@ final class ImportLedger: @unchecked Sendable {
         return loadLocked()
     }
 
-    func identities() -> [ContentIdentity] { entries().map(\.identity) }
+    func identities() -> [ContentIdentity] { entries().filter { $0.destination != .share }.map(\.identity) }
+
+    /// Identities that count as imported for an import to `destination`.
+    func identities(forImportTo destination: ImportDestinationKind) -> [ContentIdentity] {
+        entries().filter { ImportLedger.counts($0.destination, forImportTo: destination) }.map(\.identity)
+    }
+
+    /// The duplicate index for an import to `destination` (Photos: Photos entries only).
+    func provider(forImportTo destination: ImportDestinationKind) -> LedgerProvider {
+        if destination == .photos { return LedgerProvider(identities: identities(forImportTo: .photos)) }
+        return provider()
+    }
 
     /// "Imported by this importer" index over the whole ledger (cached).
     func provider() -> LedgerProvider {
         lock.lock()
         defer { lock.unlock() }
         if let providerCache { return providerCache }
-        let built = LedgerProvider(identities: loadLocked().map(\.identity))
+        let built = LedgerProvider(identities: loadLocked().filter { $0.destination != .share }.map(\.identity))
         providerCache = built
         return built
     }
@@ -192,7 +215,7 @@ final class ImportLedger: @unchecked Sendable {
         try JSONLines.append(data, to: fileURL)
         all.append(contentsOf: newEntries)
         cache = all
-        providerCache?.add(newEntries.map(\.identity))
+        providerCache?.add(newEntries.filter { $0.destination != .share }.map(\.identity))
     }
 
     func reset() {

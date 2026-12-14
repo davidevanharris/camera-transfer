@@ -18,6 +18,21 @@ enum ImportDestinationSummary {
         }
     }
 
+    /// Pure, for tests: where a finished run's items actually went (the album used, not the setting).
+    static func actual(kind: ImportDestinationKind, summary: ImportRunSummary, keepCopy: Bool,
+                       fallback: String) -> String {
+        guard kind == .photos, summary.imported > 0 else { return fallback }
+        var text = line(kind: .photos, albumInEffect: summary.albumTitle != nil,
+                        albumTitle: summary.albumTitle ?? "", keepCopy: keepCopy)
+        if summary.unconfirmed > 0 { text += " (\(summary.unconfirmed) \(PhotosWording.addOnlyNote))" }
+        return text
+    }
+
+    /// The line for a finished run.
+    static func actual(_ options: ImportOptions, summary: ImportRunSummary) -> String {
+        actual(kind: options.destination, summary: summary, keepCopy: options.alsoKeepCopy, fallback: current(options))
+    }
+
     /// The line for the current settings.
     static func current(_ options: ImportOptions, defaults: UserDefaults = .standard) -> String {
         let inEffect = PhotoAlbums.isEnabled(defaults) && PhotoAccess.hasFullLibrary(defaults)
