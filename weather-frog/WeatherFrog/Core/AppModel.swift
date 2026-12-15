@@ -48,8 +48,10 @@ final class AppModel {
     var customActivities: [CustomActivity] = []
     /// Animals that have turned up so far.
     var seenAnimals: Set<String> = []
-    /// Stops the scene's movement (bobbing animals, falling rain).
+    /// Stops the scene's movement (moving animals, falling rain).
     var calmScene = false
+    /// How fast the animals move: 1 is the gentle default, 0.25 very slow, 3 lively.
+    var animationSpeed: Double = 1
     /// A notification each morning with the day's forecast for the first place in the list.
     var morningBriefing = false
 
@@ -74,6 +76,9 @@ final class AppModel {
         }
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
         calmScene = defaults.bool(forKey: "calmScene")
+        if defaults.object(forKey: "animationSpeed") != nil {
+            animationSpeed = min(max(defaults.double(forKey: "animationSpeed"), 0.25), 3)
+        }
         morningBriefing = defaults.bool(forKey: "morningBriefing")
         if let raw = defaults.string(forKey: "units"), let saved = Units(rawValue: raw) {
             units = saved
@@ -196,6 +201,11 @@ final class AppModel {
             favoriteActivities.append(activity.id)
         }
         defaults.set(favoriteActivities, forKey: "favoriteActivities")
+    }
+
+    func setAnimationSpeed(_ newValue: Double) {
+        animationSpeed = min(max(newValue, 0.25), 3)
+        defaults.set(animationSpeed, forKey: "animationSpeed")
     }
 
     func setCalmScene(_ newValue: Bool) {

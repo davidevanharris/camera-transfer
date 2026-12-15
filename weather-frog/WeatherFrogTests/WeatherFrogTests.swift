@@ -196,6 +196,44 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertFalse(WeatherService.couldBeInUS(latitude: -33.87, longitude: 151.21))  // Sydney
     }
 
+    func testAnimalMotion() {
+        let kinds = AnimalLibrary.kinds + [AnimalLibrary.wildcardKind]
+        // Subtle: at every moment, for every kind and weather, the movement stays small.
+        for kind in kinds {
+            for mood in FrogMood.spriteOrder {
+                for step in 0..<400 {
+                    let pose = AnimalMotion.pose(kind: kind, id: "\(kind)-1", mood: mood, time: Double(step) * 0.173)
+                    XCTAssertLessThanOrEqual(abs(pose.dx), 6, "\(kind) \(mood)")
+                    XCTAssertLessThanOrEqual(abs(pose.dy), 16, "\(kind) \(mood)")
+                    XCTAssertLessThanOrEqual(abs(pose.rotation), 9, "\(kind) \(mood)")
+                    XCTAssertLessThanOrEqual(abs(pose.scaleY - 1), 0.09, "\(kind) \(mood)")
+                    XCTAssertLessThanOrEqual(abs(pose.scaleX - 1), 0.05, "\(kind) \(mood)")
+                }
+            }
+        }
+        // Distinct: every kind has its own manner, and every weather changes it differently.
+        XCTAssertEqual(Set(kinds.map { "\(AnimalMotion.manner(for: $0))" }).count, kinds.count)
+        XCTAssertEqual(Set(FrogMood.spriteOrder.map { "\(AnimalMotion.weather(for: $0))" }).count, FrogMood.spriteOrder.count)
+        // Two animals of the same kind in the same weather still move differently, and each always the same way.
+        let one = AnimalMotion.pose(kind: "Sloth", id: "sloth-brown", mood: .rainy, time: 12.5)
+        let two = AnimalMotion.pose(kind: "Sloth", id: "sloth-pygmy", mood: .rainy, time: 12.5)
+        XCTAssertNotEqual(one, two)
+        XCTAssertEqual(one, AnimalMotion.pose(kind: "Sloth", id: "sloth-brown", mood: .rainy, time: 12.5))
+        // The same animal answers each weather differently.
+        let poses = FrogMood.spriteOrder.map { AnimalMotion.pose(kind: "Panda", id: "panda-giant", mood: $0, time: 3.3) }
+        for i in poses.indices {
+            for j in poses.indices where j > i {
+                XCTAssertNotEqual(poses[i], poses[j])
+            }
+        }
+        // Cold makes them tremble, wind makes them lean, a hot day slows them down.
+        XCTAssertGreaterThan(AnimalMotion.weather(for: .cold).shiver, 0)
+        XCTAssertGreaterThan(AnimalMotion.weather(for: .windy).lean, 0)
+        XCTAssertGreaterThan(AnimalMotion.weather(for: .hot).period, AnimalMotion.weather(for: .rainy).period)
+        XCTAssertEqual(SettingsView.speedName(1), "Gentle (the usual speed)")
+        XCTAssertEqual(SettingsView.speedName(3), "Fast")
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,
