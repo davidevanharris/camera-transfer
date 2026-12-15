@@ -89,6 +89,10 @@ enum PhotosAddedFinder {
         PhotosDateRangeReader.live([range], createdSince: since)
     }
 
+    static func stem(_ name: String) -> String {
+        (name as NSString).deletingPathExtension.uppercased()
+    }
+
     /// What one search saw (for the import log).
     struct Stats: Equatable, Sendable {
         var candidates = 0
@@ -149,7 +153,13 @@ enum PhotosAddedFinder {
                     || unit.otherSeconds.contains { ContentIdentity.timesAgree(created, $0, tolerance: 2) }
                 let addedNow = created >= sinceSecond && created <= nowSecond
                 guard sameTime || addedNow else { return false }
-                return unit.names.allSatisfy { record.filenames.contains($0) }
+                // The primary's name exactly; the RAW's by its name without extension too (Photos
+                // can report an alternate RAW resource under another extension: a DNG as .TIF in
+                // the simulator).
+                return unit.names.enumerated().allSatisfy { index, name in
+                    record.filenames.contains(name)
+                        || (index > 0 && record.filenames.contains { PhotosAddedFinder.stem($0) == PhotosAddedFinder.stem(name) })
+                }
             }
             if match == nil, let sample = named.first, (stats?.pointee.samples.count ?? 3) < 3 {
                 stats?.pointee.samples.append(describe(sample))

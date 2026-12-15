@@ -322,6 +322,11 @@ final class InFlightResumeTests: XCTestCase {
                     candidate("t", ["T.JPG"], created: date)]
         }
         XCTAssertEqual(found, ["pair": "p", "zoneShift": "z"])
+        // Photos may report the RAW under another extension (a DNG as .TIF in the simulator).
+        let renamed = PhotosAddedFinder.find([.init(unitID: "pair", names: ["R.JPG", "R.DNG"], captureDate: date)], since: since) { _, _ in
+            [candidate("r", ["R.JPG", "R.TIF"], created: date)]
+        }
+        XCTAssertEqual(renamed, ["pair": "r"])
         let range = try XCTUnwrap(askedRange)
         XCTAssertLessThanOrEqual(range.upperBound.timeIntervalSince(range.lowerBound), 3 * 3600 + 30 * 3600 + 1,
                                  "one read bounded by the units' capture times")
