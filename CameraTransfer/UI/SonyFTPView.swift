@@ -135,7 +135,7 @@ final class FTPServerController {
             server = newServer
             isRunning = true
             connectedClients = 0
-            UIApplication.shared.isIdleTimerDisabled = true
+            KeepAwake.begin(.sonyReceiver)
             append("Server starting on port \(port)...", isFile: false)
         } catch {
             errorMessage = "Could not start the FTP server: \(error.localizedDescription)"
@@ -147,7 +147,7 @@ final class FTPServerController {
         server = nil
         isRunning = false
         connectedClients = 0
-        UIApplication.shared.isIdleTimerDisabled = false
+        KeepAwake.end(.sonyReceiver)
     }
 
     func clearLog() {
@@ -170,7 +170,7 @@ final class FTPServerController {
             policyTask?.cancel()
             policyTask = nil
             connectedClients = 0
-            UIApplication.shared.isIdleTimerDisabled = false
+            KeepAwake.end(.sonyReceiver)
         case .clientConnected(let host):
             connectedClients += 1
             append("Camera connected from \(host).", isFile: false)

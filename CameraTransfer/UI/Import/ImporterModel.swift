@@ -747,6 +747,7 @@ final class ImporterModel {
     private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool,
                      stagedOnly: Bool = false, retryUncertain: Bool = false) {
         importRunning = true
+        KeepAwake.begin(.cardImport)
         phase = .importing
         session = state
         pendingResume = nil
@@ -806,6 +807,7 @@ final class ImporterModel {
                 onCardFinished: {
                     Task { @MainActor in self?.cardStageFinished() }
                 })
+            KeepAwake.end(.cardImport)
             guard let self else { return }
             ImportCardActivity.shared.setBusy(false)
             self.thumbnails.isPaused = false
