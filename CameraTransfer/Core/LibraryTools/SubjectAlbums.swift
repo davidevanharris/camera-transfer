@@ -232,29 +232,42 @@ struct LTSubjectCorrection: Codable, Hashable, Sendable {
 
 // MARK: - Adding to albums (additive, never duplicates)
 
-/// What the album code needs from Photos (PhotoKit in the app, a fake in tests).
+/// What the album code needs from Photos (PhotoKit in the app, a fake in tests). There is no way to
+/// delete a photo or an album here: Undo only takes the photos it added out of the album again.
 protocol LTAlbumWriting {
-    /// The album's identifier: found by title (inside `folder` when given), created when missing.
-    func findOrCreateAlbum(title: String, inFolder folder: String?) async throws -> String
+    /// The album's identifier when an album with this title exists (inside `folder` when given).
+    func findAlbum(title: String, inFolder folder: String?) async -> String?
+    /// Creates the album (and the folder when missing); returns its identifier.
+    func createAlbum(title: String, inFolder folder: String?) async throws -> String
     /// Of `identifiers`, those already in the album.
     func members(ofAlbum albumID: String, among identifiers: [String]) async -> Set<String>
     func add(_ identifiers: [String], toAlbum albumID: String) async throws
+    /// Takes photos out of an album (Undo). The photos stay in the library.
+    func remove(_ identifiers: [String], fromAlbum albumID: String) async throws
 }
 
 struct LTAlbumAddResult: Equatable, Sendable {
     var albumTitle: String
-    var added = 0
+    var albumID: String?
+    /// The album did not exist before.
+    var createdAlbum = false
+    /// The photos this run put in the album (not those that were there already): what Undo takes out.
+    var addedIDs: [String] = []
     var alreadyThere = 0
 
+    var added: Int { addedIDs.count }
+
+    /// "Added 46 photos to the album “Similar Photos to Review”."
     var line: String {
-        var text = "Added \(LTFormat.items(added)) to \u{201C}\(albumTitle)\u{201D}."
-        if alreadyThere > 0 { text += " \(LTFormat.count(alreadyThere)) were already there." }
+        var text = "Added \(LTFormat.photos(added)) to the album \u{201C}\(albumTitle)\u{201D}."
+        if alreadyThere > 0 { text += " \(LTFormat.count(alreadyThere)) were in it already." }
         return text
     }
 }
 
 enum LTAlbumAdder {
-    /// Adds the items that are not yet in the album, in chunks. Re-running adds nothing twice.
+    /// Adds the items that are not yet in the album, in chunks. Re-running adds nothing twice. The album
+    /// is created only when there is something to add.
     static func add(_ identifiers: [String], toAlbumTitled title: String, inFolder folder: String? = nil,
                     writer: LTAlbumWriting, chunkSize: Int = 400,
                     isCancelled: () -> Bool = { false },
@@ -263,7 +276,14 @@ enum LTAlbumAdder {
         let unique = identifiers.filter { seen.insert($0).inserted }
         var result = LTAlbumAddResult(albumTitle: title)
         guard !unique.isEmpty else { return result }
-        let albumID = try await writer.findOrCreateAlbum(title: title, inFolder: folder)
+        let albumID: String
+        if let found = await writer.findAlbum(title: title, inFolder: folder) {
+            albumID = found
+        } else {
+            albumID = try await writer.createAlbum(title: title, inFolder: folder)
+            result.createdAlbum = true
+        }
+        result.albumID = albumID
         var start = 0
         while start < unique.count {
             if isCancelled() { throw CancellationError() }
@@ -271,11 +291,27 @@ enum LTAlbumAdder {
             let existing = await writer.members(ofAlbum: albumID, among: chunk)
             let missing = chunk.filter { !existing.contains($0) }
             if !missing.isEmpty { try await writer.add(missing, toAlbum: albumID) }
-            result.added += missing.count
+            result.addedIDs.append(contentsOf: missing)
             result.alreadyThere += chunk.count - missing.count
             start += chunk.count
             progress(start, unique.count)
         }
         return result
+    }
+
+    /// Undo: takes exactly the photos a run added out of its album again.
+    static func undo(_ results: [LTAlbumAddResult], writer: LTAlbumWriting, chunkSize: Int = 400) async throws -> Int {
+        var removed = 0
+        for result in results {
+            guard let albumID = result.albumID, !result.addedIDs.isEmpty else { continue }
+            var start = 0
+            while start < result.addedIDs.count {
+                let chunk = Array(result.addedIDs[start..<min(start + max(1, chunkSize), result.addedIDs.count)])
+                try await writer.remove(chunk, fromAlbum: albumID)
+                removed += chunk.count
+                start += chunk.count
+            }
+        }
+        return removed
     }
 }

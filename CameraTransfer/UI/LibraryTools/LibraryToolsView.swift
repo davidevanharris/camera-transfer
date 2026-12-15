@@ -24,25 +24,25 @@ struct LibraryToolsView: View {
 
             Section {
                 NavigationLink {
-                    DuplicateFinderView()
+                    SimilarPhotosView()
                 } label: {
-                    LTToolRow(title: "Duplicates", subtitle: "Finds exact copies and look-alikes and suggests which to keep. Never deletes anything.",
+                    LTToolRow(title: "Similar Photos", subtitle: "Finds look-alikes and suggests a keeper. Never deletes.",
                               symbol: "square.on.square", tint: .orange)
                 }
                 NavigationLink {
-                    HealthCheckView()
+                    LibraryCheckView()
                 } label: {
-                    LTToolRow(title: "Health Check", subtitle: "Finds RAWs without a JPEG, split RAW+JPEG pairs, odd dates and more. Read-only.",
-                              symbol: "stethoscope", tint: .green)
+                    LTToolRow(title: "Library Check", subtitle: "Finds wrong dates, split RAW and JPEG pairs and photos only in this app.",
+                              symbol: "checkmark.seal", tint: .green)
                 }
                 NavigationLink {
                     SubjectAlbumsView()
                 } label: {
-                    LTToolRow(title: "Subject Albums", subtitle: "Sorts photos into albums such as Birds, Plants & Fungi and Landscapes. Only adds.",
+                    LTToolRow(title: "Subject Albums", subtitle: "Proposes albums such as Birds, Plants & Fungi and Landscapes.",
                               symbol: "square.grid.2x2", tint: .indigo)
                 }
             } footer: {
-                Text("Everything runs on this device, offline. Photos only in iCloud are skipped, never downloaded.")
+                Text("These work on your Photos library, on this device only. They can add photos to albums and never delete anything. Photos only in iCloud are skipped, never downloaded.")
             }
             .disabled(!full)
 

@@ -80,8 +80,8 @@ final class LibraryToolsDuplicateTests: XCTestCase {
         XCTAssertEqual(LTDuplicateFinder.keeper([plain, edited, withRAW, favorite])?.id, "raw")
         XCTAssertEqual(LTDuplicateFinder.keeper([plain, favorite, edited])?.id, "edited")
         XCTAssertEqual(LTDuplicateFinder.keeper([plain, favorite])?.id, "fav")
-        XCTAssertEqual(LTDuplicateFinder.keeperReason(big, others: [small]), "Highest resolution")
-        XCTAssertEqual(LTDuplicateFinder.keeperReason(withRAW, others: [plain]), "Has the RAW")
+        XCTAssertEqual(LTDuplicateFinder.keeperReason(big, others: [small]), "highest resolution")
+        XCTAssertEqual(LTDuplicateFinder.keeperReason(withRAW, others: [plain]), "has the RAW")
     }
 
     func testProtectedItemsAreNeverSuggested() throws {
@@ -126,6 +126,22 @@ final class LibraryToolsDuplicateTests: XCTestCase {
         XCTAssertEqual(alike.count, 1)
         // The exact group's keeper stands in for both copies.
         XCTAssertEqual(alike.first?.members.count, 2)
+    }
+
+    func testChoosingADifferentKeeper() throws {
+        let members = [photo("big", at: t2024, w: 6000, h: 4000), photo("mid", at: t2024 + 5), photo("fav", at: t2024 + 9, favorite: true)]
+        let suggested = try XCTUnwrap(LTDuplicateFinder.makeGroup(.lookAlike, members: members))
+        XCTAssertEqual(suggested.members.first, "big", "keeper first")
+        XCTAssertEqual(LTDuplicateFinder.keeperLine(suggested), "Suggested keeper: highest resolution.")
+        let chosen = try XCTUnwrap(LTDuplicateFinder.makeGroup(.lookAlike, members: members, keeperID: "mid"))
+        XCTAssertEqual(chosen.keeper, "mid")
+        XCTAssertEqual(chosen.members.first, "mid")
+        XCTAssertTrue(chosen.keeperChosen)
+        XCTAssertEqual(chosen.suggested, ["big"], "the favorite is still never suggested")
+        XCTAssertEqual(LTDuplicateFinder.keeperLine(chosen), "You chose this keeper.")
+        XCTAssertEqual(LTDuplicateFinder.otherWord(members[1], keeper: members[0], kind: .lookAlike), "Lower resolution")
+        XCTAssertEqual(LTDuplicateFinder.otherWord(members[2], keeper: members[0], kind: .lookAlike), "Kept: Favorite")
+        XCTAssertEqual(suggested.countLine, "3 similar \u{00B7} \(LTFormat.bytes(15_000_000))")
     }
 
     func testSummaryHonoursLeftOutItems() throws {
@@ -220,6 +236,21 @@ final class LibraryToolsHealthTests: XCTestCase {
         XCTAssertEqual(accumulator.report().items(.videosWithoutLocation).map(\.id), ["after"])
     }
 
+    func testWordingFromTheData() {
+        XCTAssertEqual(LTHealthCategory.badDates.title(9), "9 photos with a wrong date")
+        XCTAssertEqual(LTHealthCategory.badDates.title(1), "1 photo with a wrong date")
+        let items = [LTHealthItem(id: "a", assetIDs: ["a"], detail: "", created: nil),
+                     LTHealthItem(id: "b", assetIDs: ["b"], detail: "", created: t2024),
+                     LTHealthItem(id: "c", assetIDs: ["c"], detail: "", created: t2024)]
+        XCTAssertEqual(LTHealthCategory.badDates.explanation(items),
+                       "2 photos have a date in the future or a camera's reset date, and 1 has no date at all. They sort in the wrong place in Photos.")
+        for category in LTHealthCategory.allCases {
+            XCTAssertLessThan(category.screenTitle.count, 15, category.screenTitle)
+            XCTAssertTrue(category.fixInPhotos.contains("never edits"), category.rawValue)
+        }
+        XCTAssertNil(LTHealthCategory.onlyInApp.albumTitle)
+    }
+
     func testSharedAlbumItemsAreNotListed() {
         var accumulator = LTHealthAccumulator(now: t2024)
         accumulator.add(month: [photo("s", at: nil, shared: true), photo("mine", at: nil)])
@@ -286,11 +317,19 @@ private final class FakeAlbumLibrary: LTAlbumWriting, @unchecked Sendable {
     var albums: [String: Album] = [:]
     var addCalls = 0
 
-    func findOrCreateAlbum(title: String, inFolder folder: String?) async throws -> String {
-        if let found = albums.first(where: { $0.value.title == title && $0.value.folder == folder }) { return found.key }
+    func findAlbum(title: String, inFolder folder: String?) async -> String? {
+        albums.first(where: { $0.value.title == title && $0.value.folder == folder })?.key
+    }
+
+    func createAlbum(title: String, inFolder folder: String?) async throws -> String {
         let id = "album-\(albums.count + 1)"
         albums[id] = Album(title: title, folder: folder)
         return id
+    }
+
+    func remove(_ identifiers: [String], fromAlbum albumID: String) async throws {
+        let gone = Set(identifiers)
+        albums[albumID]?.members.removeAll { gone.contains($0) }
     }
 
     func members(ofAlbum albumID: String, among identifiers: [String]) async -> Set<String> {
@@ -327,9 +366,34 @@ final class LibraryToolsAlbumTests: XCTestCase {
         XCTAssertEqual(library.albums.values.first?.members.count, 1002)
     }
 
+    func testUndoTakesOutOnlyWhatThisRunAdded() async throws {
+        let library = FakeAlbumLibrary()
+        _ = try await LTAlbumAdder.add(["old-1", "old-2"], toAlbumTitled: LTAlbums.similarPhotos, writer: library)
+        let run = try await LTAlbumAdder.add(["old-1", "new-1", "new-2"], toAlbumTitled: LTAlbums.similarPhotos, writer: library)
+        XCTAssertFalse(run.createdAlbum)
+        XCTAssertEqual(run.addedIDs, ["new-1", "new-2"])
+        XCTAssertEqual(LTUndoWording.message([run], subjects: false),
+                       "Added 2 photos to the album \u{201C}Similar Photos to Review\u{201D}.")
+        let removed = try await LTAlbumAdder.undo([run], writer: library)
+        XCTAssertEqual(removed, 2)
+        XCTAssertEqual(Set(library.albums.values.first?.members ?? []), ["old-1", "old-2"])
+        XCTAssertEqual(LTUndoWording.undone(removed, results: [run]), "Undone. The 2 photos are out of the album again.")
+    }
+
+    func testSubjectAlbumWording() async throws {
+        let library = FakeAlbumLibrary()
+        let birds = try await LTAlbumAdder.add(["a", "b"], toAlbumTitled: LTSubject.birds.albumTitle, inFolder: LTSubject.folderTitle, writer: library)
+        let plants = try await LTAlbumAdder.add(["c"], toAlbumTitled: LTSubject.plantsFungi.albumTitle, inFolder: LTSubject.folderTitle, writer: library)
+        XCTAssertTrue(birds.createdAlbum)
+        XCTAssertEqual(LTUndoWording.message([birds, plants], subjects: true), "Created 2 albums with 3 photos.")
+        XCTAssertTrue(LTUndoWording.undone(3, results: [birds, plants]).hasSuffix("The new albums stay in Photos, empty."))
+        let again = try await LTAlbumAdder.add(["a", "d"], toAlbumTitled: LTSubject.birds.albumTitle, inFolder: LTSubject.folderTitle, writer: library)
+        XCTAssertEqual(LTUndoWording.message([again], subjects: true), "Added 1 photo to 1 album.")
+    }
+
     func testNothingToAddCreatesNoAlbum() async throws {
         let library = FakeAlbumLibrary()
-        let result = try await LTAlbumAdder.add([], toAlbumTitled: LTAlbums.possibleDuplicates, writer: library)
+        let result = try await LTAlbumAdder.add([], toAlbumTitled: LTAlbums.similarPhotos, writer: library)
         XCTAssertEqual(result.added, 0)
         XCTAssertTrue(library.albums.isEmpty)
     }

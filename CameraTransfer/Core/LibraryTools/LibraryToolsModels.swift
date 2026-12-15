@@ -265,11 +265,26 @@ enum LTScope: Hashable, Sendable {
 
 /// What a running tool reports.
 struct LTProgress: Equatable, Sendable {
+    /// The verb: "Checking", "Reading", "Adding".
     var title: String
     var done: Int = 0
     var total: Int = 0
+    /// What for: "for similar photos", "your library".
+    var purpose: String?
     /// "About 4 min left", "Paused while the phone cools down".
     var detail: String?
+
+    /// "Checking 4,210 of 12,480" (the verb alone before counts are known).
+    var line: String {
+        guard total > 1 else { return purpose.map { "\(title) \($0)" } ?? title }
+        return "\(title) \(LTFormat.count(min(done, total))) of \(LTFormat.count(total))"
+    }
+
+    /// "for similar photos · About 3 min left".
+    var subline: String? {
+        let parts = [total > 1 ? purpose : nil, detail].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
+    }
 
     var fraction: Double? {
         guard total > 0 else { return nil }
@@ -360,7 +375,7 @@ enum LTPacer {
     static func decide(thermal: Thermal, lowPower: Bool) -> Decision {
         switch thermal {
         case .critical:
-            return .wait(reason: "Paused while your iPhone cools down")
+            return .wait(reason: "Paused while this device cools down")
         case .serious:
             return .proceed(pause: lowPower ? 2 : 1)
         case .fair:
@@ -380,8 +395,8 @@ enum LTPacer {
 
     /// Words shown under the progress bar while the scan is slowed down (nil: full speed).
     static func note(thermal: Thermal, lowPower: Bool) -> String? {
-        if thermal == .critical { return "Paused while your iPhone cools down" }
-        if thermal == .serious { return "Going slowly: your iPhone is warm" }
+        if thermal == .critical { return "Paused while this device cools down" }
+        if thermal == .serious { return "Going slowly: this device is warm" }
         if lowPower { return "Going slowly: Low Power Mode is on" }
         return nil
     }

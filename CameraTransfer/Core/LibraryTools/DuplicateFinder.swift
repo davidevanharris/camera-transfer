@@ -47,8 +47,8 @@ struct LTDuplicateGroup: Identifiable, Hashable, Sendable {
 
         var title: String {
             switch self {
-            case .exact: return "Exact duplicates"
-            case .lookAlike: return "Look-alikes"
+            case .exact: return "Identical"
+            case .lookAlike: return "Similar"
             }
         }
     }
@@ -56,17 +56,29 @@ struct LTDuplicateGroup: Identifiable, Hashable, Sendable {
     var id: String
     var kind: Kind
     /// Members in time order.
+    /// Keeper first, then the others in time order.
     var members: [String]
     var keeper: String
-    /// Why the keeper was chosen ("Highest resolution").
+    /// Why the keeper was suggested ("highest resolution, has the RAW").
     var keeperReason: String
+    /// You picked the keeper yourself.
+    var keeperChosen = false
     /// Members that would go into "Possible Duplicates".
     var suggested: [String]
     /// Members kept because they are edited, favorites, shared or hidden.
     var protected: [String: [LTProtection]]
     /// File sizes of the suggested items (0 when unknown).
     var suggestedBytes: [String: Int64]
+    /// All members together.
+    var totalBytes: Int64 = 0
     var created: Int64?
+
+    /// "4 similar", "2 identical".
+    var countLine: String {
+        let word = kind == .exact ? "identical" : "similar"
+        let size = totalBytes > 0 ? " \u{00B7} \(LTFormat.bytes(totalBytes))" : ""
+        return "\(members.count) \(word)\(size)"
+    }
 
     /// Bytes the suggested items take (0 when sizes are unknown).
     var bytesFreed: Int64 { bytes(excluding: []) }
@@ -98,21 +110,41 @@ enum LTDuplicateFinder {
         return a.id < b.id
     }
 
-    /// Plain words for why the keeper won against the rest.
+    /// Plain words, only from what was measured, for why the keeper was suggested ("highest resolution").
     static func keeperReason(_ keeper: LTAsset, others: [LTAsset]) -> String {
-        guard !others.isEmpty else { return "Only item" }
-        if others.allSatisfy({ keeper.pixels > $0.pixels }) { return "Highest resolution" }
-        let samePixels = others.filter { $0.pixels == keeper.pixels }
-        if keeper.hasRAW && samePixels.contains(where: { !$0.hasRAW }) { return "Has the RAW" }
-        if keeper.edited && samePixels.contains(where: { !$0.edited }) { return "Edited" }
-        if keeper.favorite && samePixels.contains(where: { !$0.favorite }) { return "Favorite" }
-        if samePixels.contains(where: { keeper.bytes > $0.bytes }) { return "Largest file" }
-        return "Earliest copy"
+        guard !others.isEmpty else { return "the only one" }
+        var reasons: [String] = []
+        if others.allSatisfy({ keeper.pixels > $0.pixels }) {
+            reasons.append("highest resolution")
+        } else if others.allSatisfy({ keeper.pixels >= $0.pixels }) && others.contains(where: { keeper.pixels > $0.pixels }) {
+            reasons.append("high resolution")
+        }
+        if keeper.hasRAW && others.contains(where: { !$0.hasRAW }) { reasons.append("has the RAW") }
+        if keeper.edited && others.contains(where: { !$0.edited }) { reasons.append("edited") }
+        if keeper.favorite && others.contains(where: { !$0.favorite }) { reasons.append("a favorite") }
+        if reasons.isEmpty {
+            if others.allSatisfy({ keeper.bytes > $0.bytes }) { reasons.append("largest file") } else { reasons.append("earliest copy") }
+        }
+        return reasons.prefix(2).joined(separator: ", ")
+    }
+
+    /// "Suggested keeper: highest resolution, has the RAW."
+    static func keeperLine(_ group: LTDuplicateGroup) -> String {
+        group.keeperChosen ? "You chose this keeper." : "Suggested keeper: \(group.keeperReason)."
+    }
+
+    /// One word under each of the others, measured against the keeper.
+    static func otherWord(_ other: LTAsset, keeper: LTAsset, kind: LTDuplicateGroup.Kind) -> String {
+        if !other.protections.isEmpty { return "Kept: " + other.protections.map(\.label).joined(separator: ", ") }
+        if other.pixels < keeper.pixels { return "Lower resolution" }
+        if keeper.hasRAW && !other.hasRAW { return "No RAW" }
+        if other.bytes > 0 && other.bytes < keeper.bytes { return "Smaller file" }
+        return kind == .exact ? "Same picture" : "Looks the same"
     }
 
     /// A group from its members (nil when fewer than two). Protected members and the keeper are never
-    /// suggested.
-    static func makeGroup(_ kind: LTDuplicateGroup.Kind, members: [LTAsset]) -> LTDuplicateGroup? {
+    /// suggested. `keeperID`: your choice of keeper (when it is a member).
+    static func makeGroup(_ kind: LTDuplicateGroup.Kind, members: [LTAsset], keeperID: String? = nil) -> LTDuplicateGroup? {
         var unique: [String: LTAsset] = [:]
         for member in members { unique[member.id] = member }
         guard unique.count >= 2 else { return nil }
@@ -120,7 +152,8 @@ enum LTDuplicateFinder {
             let a = $0.created ?? Int64.max, b = $1.created ?? Int64.max
             return a != b ? a < b : $0.id < $1.id
         }
-        guard let keeper = keeper(sorted) else { return nil }
+        let chosen = keeperID.flatMap { id in sorted.first { $0.id == id } }
+        guard let keeper = chosen ?? LTDuplicateFinder.keeper(sorted) else { return nil }
         let others = sorted.filter { $0.id != keeper.id }
         var protected: [String: [LTProtection]] = [:]
         var suggested: [String] = []
@@ -134,9 +167,12 @@ enum LTDuplicateFinder {
             }
         }
         if keeper.isProtected { protected[keeper.id] = keeper.protections }
-        return LTDuplicateGroup(id: kind.rawValue + ":" + sorted[0].id, kind: kind, members: sorted.map(\.id),
+        // Keeper first, then the others in time order.
+        return LTDuplicateGroup(id: kind.rawValue + ":" + sorted[0].id, kind: kind, members: [keeper.id] + others.map(\.id),
                                 keeper: keeper.id, keeperReason: keeperReason(keeper, others: others),
+                                keeperChosen: chosen != nil && chosen?.id != LTDuplicateFinder.keeper(sorted)?.id,
                                 suggested: suggested, protected: protected, suggestedBytes: sizes,
+                                totalBytes: sorted.reduce(0) { $0 + max(0, $1.bytes) },
                                 created: sorted.first?.created)
     }
 

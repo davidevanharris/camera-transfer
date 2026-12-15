@@ -4,36 +4,57 @@ import Foundation
 // is "Add to Album" for each list.
 
 enum LTHealthCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case rawWithoutJPEG
-    case splitPairs
     case onlyInApp
+    case splitPairs
     case badDates
+    case rawWithoutJPEG
     case videosWithoutLocation
 
     var id: String { rawValue }
 
-    var title: String {
+    enum Group: String, CaseIterable, Sendable {
+        case needsYou = "Needs You"
+        case worthALook = "Worth a Look"
+    }
+
+    var group: Group {
         switch self {
-        case .rawWithoutJPEG: return "RAW Without a JPEG"
-        case .splitPairs: return "RAW and JPEG Split Apart"
-        case .onlyInApp: return "Only in This App"
-        case .badDates: return "Missing or Odd Dates"
-        case .videosWithoutLocation: return "Videos Without a Location"
+        case .onlyInApp, .splitPairs, .badDates: return .needsYou
+        case .rawWithoutJPEG, .videosWithoutLocation: return .worthALook
         }
     }
 
-    var explanation: String {
+    /// Row title with its count: "9 photos with a wrong date".
+    func title(_ count: Int) -> String {
+        let n = LTFormat.count(count)
         switch self {
-        case .rawWithoutJPEG:
-            return "RAW files in Photos with no JPEG or HEIC beside them. They look fine in Photos but some apps and shared albums cannot show them."
-        case .splitPairs:
-            return "A RAW and a JPEG of the same shot (same camera, same moment, same file name) that are two separate items in Photos instead of one RAW+JPEG item."
-        case .onlyInApp:
-            return "Files kept in this app that are not in your Photos library. Add them to Photos from the On iPhone tab."
-        case .badDates:
-            return "Items with no date, a date in the future, or a camera's reset date (such as 1 January 1970 or 2000). They sort in the wrong place in Photos."
-        case .videosWithoutLocation:
-            return "Videos with no location although photos taken just before or after them have one."
+        case .onlyInApp: return count == 1 ? "1 photo only in this app" : "\(n) photos only in this app"
+        case .splitPairs: return count == 1 ? "1 RAW and JPEG split in two" : "\(n) RAW and JPEG pairs split in two"
+        case .badDates: return count == 1 ? "1 photo with a wrong date" : "\(n) photos with a wrong date"
+        case .rawWithoutJPEG: return count == 1 ? "1 RAW without a JPEG" : "\(n) RAWs without a JPEG"
+        case .videosWithoutLocation: return count == 1 ? "1 video without a location" : "\(n) videos without a location"
+        }
+    }
+
+    /// The row's second line.
+    var subtitle: String {
+        switch self {
+        case .onlyInApp: return "Not in Photos yet"
+        case .splitPairs: return "Same shot, two separate items in Photos"
+        case .badDates: return "Camera clock was probably reset"
+        case .rawWithoutJPEG: return "Some apps and shared albums can't show them"
+        case .videosWithoutLocation: return "Photos taken just before or after have one"
+        }
+    }
+
+    /// Short screen title (under 15 characters).
+    var screenTitle: String {
+        switch self {
+        case .onlyInApp: return "Only in App"
+        case .splitPairs: return "Split Pairs"
+        case .badDates: return "Wrong Dates"
+        case .rawWithoutJPEG: return "RAW Only"
+        case .videosWithoutLocation: return "No Location"
         }
     }
 
@@ -47,14 +68,52 @@ enum LTHealthCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
+    /// One sentence built from the data.
+    func explanation(_ items: [LTHealthItem]) -> String {
+        let count = items.count
+        switch self {
+        case .onlyInApp:
+            return count == 1 ? "1 photo is kept in this app but is not in your Photos library." : "\(LTFormat.count(count)) photos are kept in this app but are not in your Photos library."
+        case .splitPairs:
+            return count == 1 ? "1 shot has its RAW and its JPEG as two separate items: same camera, same moment, same file name." : "\(LTFormat.count(count)) shots have their RAW and their JPEG as two separate items: same camera, same moment, same file name."
+        case .badDates:
+            let missing = items.filter { $0.created == nil }.count
+            let odd = count - missing
+            var parts: [String] = []
+            if odd > 0 { parts.append(odd == 1 ? "1 photo has a date in the future or a camera's reset date" : "\(LTFormat.count(odd)) photos have a date in the future or a camera's reset date") }
+            if missing > 0 { parts.append(missing == 1 ? "1 has no date at all" : "\(LTFormat.count(missing)) have no date at all") }
+            return parts.joined(separator: ", and ") + ". They sort in the wrong place in Photos."
+        case .rawWithoutJPEG:
+            return count == 1 ? "1 RAW file has no JPEG or HEIC beside it." : "\(LTFormat.count(count)) RAW files have no JPEG or HEIC beside them."
+        case .videosWithoutLocation:
+            return count == 1 ? "1 video has no location, though photos taken within half an hour of it do." : "\(LTFormat.count(count)) videos have no location, though photos taken within half an hour of them do."
+        }
+    }
+
+    /// How to fix it in Photos (this app never edits a photo).
+    var fixInPhotos: String {
+        switch self {
+        case .onlyInApp:
+            return "Add them to Photos from the On iPhone tab. This app never edits a photo."
+        case .splitPairs:
+            return "Both items stay in Photos. To have one RAW+JPEG item, import the pair again from the card, then delete the two old items in Photos if you want to. This app never edits a photo."
+        case .badDates:
+            return "In Photos, open the album, select the photos, then choose Adjust Date & Time. This app never edits a photo."
+        case .rawWithoutJPEG:
+            return "Nothing is wrong with them. If you shot RAW+JPEG, the JPEG may still be on the card. This app never edits a photo."
+        case .videosWithoutLocation:
+            return "In Photos, open the album, select the videos, then choose Adjust Location. This app never edits a photo."
+        }
+    }
+
     /// Album the "Add to Album" action uses (nil: the items are not in Photos).
     var albumTitle: String? {
         switch self {
-        case .rawWithoutJPEG: return "Check – RAW Without JPEG"
-        case .splitPairs: return "Check – Split RAW+JPEG"
+        case .rawWithoutJPEG: return "RAW Without JPEG"
+        case .splitPairs: return "Split RAW and JPEG"
         case .onlyInApp: return nil
-        case .badDates: return "Check – Missing or Odd Dates"
-        case .videosWithoutLocation: return "Check – Videos Without Location"
+        case .badDates: return "Wrong Date"
+        case .videosWithoutLocation: return "Videos Without Location"
         }
     }
 }
@@ -251,6 +310,7 @@ struct LTHealthAccumulator {
         report.lists[.videosWithoutLocation] = videosWithoutLocation
         report.lists[.onlyInApp] = onlyInApp
         report.scanned = scanned
+        report.checkedAt = Date()
         return report
     }
 }
@@ -262,4 +322,6 @@ struct LTHealthReport: Equatable, Sendable {
     func items(_ category: LTHealthCategory) -> [LTHealthItem] { lists[category] ?? [] }
     func count(_ category: LTHealthCategory) -> Int { items(category).count }
     var isClean: Bool { LTHealthCategory.allCases.allSatisfy { count($0) == 0 } }
+    var needsYou: Bool { LTHealthCategory.allCases.contains { $0.group == .needsYou && count($0) > 0 } }
+    var checkedAt: Date?
 }

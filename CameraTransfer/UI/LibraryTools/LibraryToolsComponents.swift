@@ -80,7 +80,7 @@ struct LTAccessCard: View {
 
 // MARK: - Progress
 
-/// The running job, with time remaining and Cancel.
+/// The running job: "Checking 4,210 of 12,480", "for similar photos · About 3 min left", and Stop.
 struct LTProgressSection: View {
     let model: LibraryToolsModel
     /// Only for these jobs (nil: any).
@@ -90,17 +90,80 @@ struct LTProgressSection: View {
         if let job = model.job, jobs?.contains(job) ?? true {
             let progress = model.progress ?? LTProgress(title: job.verb)
             Section {
-                ProgressRow(title: title(progress), detail: progress.detail, value: progress.fraction,
+                ProgressRow(title: progress.line, detail: progress.subline, value: progress.fraction,
                             cancelTitle: "Stop", onCancel: { model.cancel() })
             } footer: {
-                Text("Stopping keeps what was done so far; running it again continues from there.")
+                Text("Stop keeps what is already done. Checking again continues from there.")
             }
         }
     }
+}
 
-    private func title(_ progress: LTProgress) -> String {
-        guard progress.total > 1 else { return progress.title }
-        return "\(progress.title): \(LTFormat.count(progress.done)) of \(LTFormat.count(progress.total))"
+/// The bottom of a tool screen: the Undo banner after an album change, else one filled primary button.
+struct LTBottomBar: View {
+    let model: LibraryToolsModel
+    var primaryTitle: String?
+    var primaryEnabled = true
+    var primaryAction: () -> Void = {}
+
+    var body: some View {
+        VStack(spacing: Spacing.s) {
+            if let undo = model.undo, model.job == nil {
+                LTUndoBanner(text: undo.message, undo: { model.performUndo() })
+                    .task(id: undo.id) {
+                        let seconds: UInt64 = UIAccessibility.isVoiceOverRunning ? 30 : 8
+                        try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+                        model.dismissUndo(undo.id)
+                    }
+                    .onAppear {
+                        UIAccessibility.post(notification: .announcement, argument: undo.message + " Undo available.")
+                    }
+            } else if let notice = model.undoneNotice {
+                LTUndoBanner(text: notice, undo: nil)
+                    .task(id: notice) {
+                        try? await Task.sleep(nanoseconds: 4_000_000_000)
+                        model.clearUndoneNotice()
+                    }
+                    .onAppear { UIAccessibility.post(notification: .announcement, argument: notice) }
+            } else if let primaryTitle, model.job == nil {
+                Button(primaryTitle, action: primaryAction)
+                    .buttonStyle(.dsPrimary)
+                    .disabled(!primaryEnabled)
+            }
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.bottom, Spacing.s)
+        .frame(maxWidth: Spacing.readableWidth)
+        .animation(.default, value: model.undo?.id)
+    }
+}
+
+/// "Added 46 photos to the album “Similar Photos to Review”." with Undo.
+struct LTUndoBanner: View {
+    let text: String
+    let undo: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(Color.dsSuccess)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.footnote.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let undo {
+                Button("Undo", action: undo)
+                    .font(.body.weight(.semibold))
+                    .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+                    .keyboardShortcut("z", modifiers: .command)
+            }
+        }
+        .padding(.horizontal, Spacing.l)
+        .padding(.vertical, Spacing.s)
+        .frame(minHeight: 56)
+        .dsFloatingBar(cornerRadius: 28)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -133,17 +196,17 @@ struct LTMessageSection: View {
 // MARK: - Scope
 
 enum LTScopeChoice: String, CaseIterable, Identifiable {
-    case whole
-    case thisYear
-    case lastYear
     case last30Days
+    case thisYear
+    case whole
+    case lastYear
     case custom
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .whole: return "Whole Library"
+        case .whole: return "All Photos"
         case .thisYear: return "This Year"
         case .lastYear: return "Last Year"
         case .last30Days: return "Last 30 Days"
@@ -155,7 +218,7 @@ enum LTScopeChoice: String, CaseIterable, Identifiable {
     func scope(from: Date, to: Date, now: Date = Date(), calendar: Calendar = .current) -> (scope: LTScope, text: String) {
         switch self {
         case .whole:
-            return (.whole, "Your whole library")
+            return (.whole, "All photos")
         case .thisYear:
             let year = calendar.component(.year, from: now)
             let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) ?? now
@@ -184,7 +247,7 @@ struct LTScopeSection: View {
 
     var body: some View {
         Section {
-            Picker("Photos", selection: $choice) {
+            Picker("Photos to Check", selection: $choice) {
                 ForEach(LTScopeChoice.allCases) { Text($0.title).tag($0) }
             }
             if choice == .custom {
@@ -192,7 +255,7 @@ struct LTScopeSection: View {
                 DatePicker("To", selection: $to, displayedComponents: .date)
             }
         } header: {
-            Text("Which Photos")
+            Text("Photos to Check")
         } footer: {
             Text(footer)
         }
@@ -305,6 +368,13 @@ struct LTToolRow: View {
 }
 
 enum LTDates {
+    /// "Sat 12 Dec 2026, 14:02".
+    static func long(_ created: Int64?) -> String {
+        guard let created else { return "No date" }
+        return Date(timeIntervalSince1970: TimeInterval(created))
+            .formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year().hour().minute())
+    }
+
     static func text(_ created: Int64?) -> String {
         guard let created else { return "No date" }
         return Date(timeIntervalSince1970: TimeInterval(created)).formatted(date: .abbreviated, time: .shortened)

@@ -67,13 +67,22 @@ final class LTRunControl: @unchecked Sendable {
         if isCancelled { throw CancellationError() }
     }
 
-    /// A new step: the time-remaining estimate starts over.
-    func begin(_ title: String, total: Int) {
+    private var purpose: String?
+
+    /// A new step: the time-remaining estimate starts over. `purpose` is shown under the count.
+    func begin(_ title: String, purpose: String? = nil, total: Int) {
         lock.lock()
         estimator.reset()
         lastReport = .distantPast
+        self.purpose = purpose
         lock.unlock()
         progress(title, done: 0, total: total, force: true)
+    }
+
+    private var currentPurpose: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return purpose
     }
 
     /// Reports progress (at most four times a second unless `force`).
@@ -89,7 +98,7 @@ final class LTRunControl: @unchecked Sendable {
         if let note = LTPacer.note(thermal: thermal(), lowPower: lowPower()) {
             detail = detail.map { "\($0) \u{00B7} \(note)" } ?? note
         }
-        report(LTProgress(title: title, done: done, total: total, detail: detail))
+        report(LTProgress(title: title, done: done, total: total, purpose: currentPurpose, detail: detail))
     }
 
     /// Between chunks: waits while the device is hot, pauses briefly when it is warm or in Low Power Mode,
@@ -101,7 +110,7 @@ final class LTRunControl: @unchecked Sendable {
             let saving = lowPower()
             switch LTPacer.decide(thermal: heat, lowPower: saving) {
             case .wait(let reason):
-                report(LTProgress(title: title, done: done, total: total, detail: reason))
+                report(LTProgress(title: title, done: done, total: total, purpose: currentPurpose, detail: reason))
                 try sleep(3)
             case .proceed(let pause):
                 if pause > 0 { try sleep(pause) }
@@ -252,8 +261,8 @@ enum LTPhotoKit {
 // MARK: - Index updates
 
 enum LTIndexer {
-    static let readTitle = "Reading your library"
-    static let updateTitle = "Updating the library index"
+    static let readTitle = "Reading"
+    static let updateTitle = "Updating"
 
     /// Brings the index up to date: incremental when the saved change token still works, else a full pass
     /// in month order that resumes where an interrupted pass stopped. Runs on the calling (background)
@@ -286,7 +295,7 @@ enum LTIndexer {
         }
         let total = PHAsset.fetchAssets(with: LTPhotoKit.fetchOptions()).count
         var done = manifest.total
-        control.begin(readTitle, total: total)
+        control.begin(readTitle, purpose: "your library", total: total)
 
         let options = LTPhotoKit.fetchOptions()
         if let last = manifest.lastMonthDone, let next = LTShardKey.startOfNextMonth(after: last) {
@@ -367,7 +376,7 @@ enum LTIndexer {
         }
         touched.subtract(deleted)
         if !deleted.isEmpty || !touched.isEmpty {
-            control.begin(updateTitle, total: touched.count)
+            control.begin(updateTitle, purpose: "what changed in your library", total: touched.count)
             let old = store.remove(deleted.union(touched), dropAnalysisOf: deleted, manifest: &manifest)
             let ids = Array(touched)
             var fresh: [LTAsset] = []
@@ -409,8 +418,15 @@ enum LTAnalysisKind: Sendable {
 
     var title: String {
         switch self {
-        case .prints: return "Comparing photos"
-        case .subjects: return "Recognising subjects"
+        case .prints: return "Checking"
+        case .subjects: return "Looking at"
+        }
+    }
+
+    var purpose: String {
+        switch self {
+        case .prints: return "for similar photos"
+        case .subjects: return "photos for subjects"
         }
     }
 }
@@ -448,7 +464,7 @@ enum LTAnalyzer {
         let work = pending(kind, scope: scope, store: store)
         let total = work.reduce(0) { $0 + $1.ids.count }
         guard total > 0 else { return }
-        control.begin(kind.title, total: total)
+        control.begin(kind.title, purpose: kind.purpose, total: total)
         let config = CullConfig()
         var done = 0
         for (month, ids) in work {
@@ -599,8 +615,8 @@ enum LTCameraReader {
                         control: LTRunControl) throws -> [String: String] {
         let wanted = Array(pairs.prefix(maxPairs))
         guard !wanted.isEmpty else { return [:] }
-        let title = "Checking RAW and JPEG pairs"
-        control.begin(title, total: wanted.count)
+        let title = "Checking"
+        control.begin(title, purpose: "RAW and JPEG pairs", total: wanted.count)
         var result: [String: String] = [:]
         var index = 0
         while index < wanted.count {
@@ -623,48 +639,57 @@ enum LTCameraReader {
 // MARK: - Albums
 
 /// PhotoKit album writer: finds albums by title (inside a folder when asked), creates what is missing,
-/// and only ever adds. Needs Full library access.
+/// adds, and for Undo takes back out what it added. It never deletes a photo or an album. Needs Full
+/// library access.
 struct LTLiveAlbumWriter: LTAlbumWriting {
-    func findOrCreateAlbum(title: String, inFolder folder: String?) async throws -> String {
-        guard PhotoAccess.hasFullLibrary() else { throw LTError.noAccess }
+    func findAlbum(title: String, inFolder folder: String?) async -> String? {
+        guard PhotoAccess.hasFullLibrary() else { return nil }
+        var found: String?
         if let folder {
-            let list = try await findOrCreateFolder(folder)
-            var found: String?
+            guard let list = existingFolder(folder) else { return nil }
             PHCollection.fetchCollections(in: list, options: nil).enumerateObjects { collection, _, stop in
                 if let album = collection as? PHAssetCollection, album.localizedTitle == title {
                     found = album.localIdentifier
                     stop.pointee = true
                 }
             }
-            if let found { return found }
-            let box = CreatedAssetBox()
-            try await PHPhotoLibrary.shared().performChanges {
-                let request = PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: title)
-                let placeholder = request.placeholderForCreatedAssetCollection
-                box.localIdentifier = placeholder.localIdentifier
-                PHCollectionListChangeRequest(for: list)?.addChildCollections([placeholder] as NSArray)
-            }
-            guard let identifier = box.localIdentifier else { throw LTError.albumUnavailable }
-            return identifier
+            return found
         }
-        var found: String?
         PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil).enumerateObjects { album, _, stop in
             if album.localizedTitle == title && album.canPerform(.addContent) {
                 found = album.localIdentifier
                 stop.pointee = true
             }
         }
-        if let found { return found }
+        return found
+    }
+
+    func createAlbum(title: String, inFolder folder: String?) async throws -> String {
+        guard PhotoAccess.hasFullLibrary() else { throw LTError.noAccess }
+        let list: PHCollectionList?
+        if let folder {
+            if let existing = existingFolder(folder) {
+                list = existing
+            } else {
+                list = try await createFolder(folder)
+            }
+        } else {
+            list = nil
+        }
         let box = CreatedAssetBox()
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: title)
-            box.localIdentifier = request.placeholderForCreatedAssetCollection.localIdentifier
+            let placeholder = request.placeholderForCreatedAssetCollection
+            box.localIdentifier = placeholder.localIdentifier
+            if let list {
+                PHCollectionListChangeRequest(for: list)?.addChildCollections([placeholder] as NSArray)
+            }
         }
         guard let identifier = box.localIdentifier else { throw LTError.albumUnavailable }
         return identifier
     }
 
-    private func findOrCreateFolder(_ title: String) async throws -> PHCollectionList {
+    private func existingFolder(_ title: String) -> PHCollectionList? {
         var found: PHCollectionList?
         PHCollectionList.fetchTopLevelUserCollections(with: nil).enumerateObjects { collection, _, stop in
             if let list = collection as? PHCollectionList, list.localizedTitle == title {
@@ -672,7 +697,10 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
                 stop.pointee = true
             }
         }
-        if let found { return found }
+        return found
+    }
+
+    private func createFolder(_ title: String) async throws -> PHCollectionList {
         let box = CreatedAssetBox()
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHCollectionListChangeRequest.creationRequestForCollectionList(withTitle: title)
@@ -708,6 +736,18 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
         guard !assets.isEmpty else { return }
         try await PHPhotoLibrary.shared().performChanges {
             PHAssetCollectionChangeRequest(for: album)?.addAssets(assets as NSArray)
+        }
+    }
+
+    /// Undo of an add: the photos leave the album and stay in the library.
+    func remove(_ identifiers: [String], fromAlbum albumID: String) async throws {
+        guard let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
+            throw LTError.albumUnavailable
+        }
+        let assets = LTPhotoKit.assets(identifiers)
+        guard !assets.isEmpty else { return }
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetCollectionChangeRequest(for: album)?.removeAssets(assets as NSArray)
         }
     }
 }
