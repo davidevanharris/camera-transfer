@@ -84,6 +84,16 @@ platform :ios do
     # The app's ID exists (see register); the extension's is created on first use.
     ensure_bundle_id(LIVE_ACTIVITY_BUNDLE_ID, LIVE_ACTIVITY_NAME)
     repo = ENV.fetch("GITHUB_REPOSITORY")
+    # Signing files live in a PRIVATE repository, read with the MATCH_GIT_TOKEN secret (a token that can
+    # only reach that repository). Until that secret exists, the old public `certificates` branch of this
+    # repository is used, so uploads keep working during the move.
+    private_token = ENV["MATCH_GIT_TOKEN"].to_s
+    signing = if private_token.empty?
+      UI.important("MATCH_GIT_TOKEN is not set: using the certificates branch of this repository")
+      { url: "https://github.com/#{repo}.git", branch: "certificates", token: ENV.fetch("GITHUB_TOKEN") }
+    else
+      { url: "https://github.com/#{repo}-signing.git", branch: "main", token: private_token }
+    end
     without_account_details do
       match(
         type: "appstore",
@@ -92,9 +102,9 @@ platform :ios do
         readonly: readonly,
         force: force_profile,
         storage_mode: "git",
-        git_url: "https://github.com/#{repo}.git",
-        git_branch: "certificates",
-        git_basic_authorization: Base64.strict_encode64("x-access-token:#{ENV.fetch('GITHUB_TOKEN')}")
+        git_url: signing[:url],
+        git_branch: signing[:branch],
+        git_basic_authorization: Base64.strict_encode64("x-access-token:#{signing[:token]}")
       )
     end
     profiles = APP_IDENTIFIERS.map { |id| [id, ENV.fetch("sigh_#{id}_appstore_profile-name")] }.to_h
