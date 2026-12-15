@@ -402,34 +402,57 @@ struct CameraBrowserView: View {
 
     /// The answer first ("18 new of 30"), with the filter on demand, as in Photos.
     private var filterMenu: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(model.newPhotos.isEmpty ? "Nothing new" : "\(model.newPhotos.count) new")
-                .font(.headline)
-                .monospacedDigit()
-            Text("of \(model.photos.count) on the camera")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+        // One row when it fits; otherwise the count and "of 30 on the camera" wrap over the full width
+        // with the filter beneath (never "30 new of…").
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                filterCount(oneLine: true)
+                Spacer(minLength: Spacing.s)
+                filterPicker
+            }
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                filterCount(oneLine: false)
+                filterPicker
+            }
+        }
+    }
+
+    private func filterCount(oneLine: Bool) -> some View {
+        let headline = model.newPhotos.isEmpty ? "Nothing new" : "\(model.newPhotos.count) new"
+        let rest = "of \(model.photos.count) on the camera"
+        return Group {
+            if oneLine {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(headline).font(.headline).monospacedDigit()
+                    Text(rest).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                }
                 .lineLimit(1)
-                .layoutPriority(-1)
-            Spacer(minLength: Spacing.s)
-            Menu {
-                Picker("Show", selection: $model.filter) {
-                    ForEach(CameraBrowserViewModel.Filter.allCases) { filter in
-                        let number = count(filter)
-                        if number > 0 || filter == .all || filter == .newOnly {
-                            Text("\(title(filter)) (\(number))").tag(filter)
-                        }
+                .fixedSize()
+            } else {
+                (Text(headline).font(.headline) + Text(" ") + Text(rest).font(.subheadline).foregroundStyle(.secondary))
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var filterPicker: some View {
+        Menu {
+            Picker("Show", selection: $model.filter) {
+                ForEach(CameraBrowserViewModel.Filter.allCases) { filter in
+                    let number = count(filter)
+                    if number > 0 || filter == .all || filter == .newOnly {
+                        Text("\(title(filter)) (\(number))").tag(filter)
                     }
                 }
-            } label: {
-                Label(model.filter == .all ? "Filter" : title(model.filter),
-                      systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                    .font(.subheadline)
-                    .frame(minHeight: HitTarget.minimum)
             }
-            .accessibilityLabel(model.filter == .all ? "Filter" : "Filter: \(title(model.filter))")
+        } label: {
+            Label(model.filter == .all ? "Filter" : title(model.filter),
+                  systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                .font(.subheadline)
+                .frame(minHeight: HitTarget.minimum)
         }
+        .accessibilityLabel(model.filter == .all ? "Filter" : "Filter: \(title(model.filter))")
     }
 
     private var filterChips: some View {
