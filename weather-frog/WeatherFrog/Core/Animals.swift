@@ -24,6 +24,21 @@ enum AnimalLibrary {
         return list.filter { Bundle.main.url(forResource: $0.id, withExtension: "webp") != nil }
     }()
 
+    /// Section title for a kind. Some groups include close relatives, and say so.
+    static func title(for kind: String) -> String {
+        switch kind {
+        case "Glass frog": return "Glass frogs"
+        case "Sloth": return "Sloths"
+        case "Koala": return "Koalas"
+        case "Panda": return "Pandas and red pandas"
+        case "Capybara": return "Capybaras and relatives"
+        case "Bat": return "Bats"
+        case "Snake": return "Snakes"
+        case wildcardKind: return "Guests"
+        default: return kind
+        }
+    }
+
     static var illustrationCount: Int { all.count * FrogMood.spriteOrder.count }
 }
 
@@ -73,6 +88,12 @@ enum AnimalRoster {
             result.append(members[(day + hour + kindIndex) % members.count])
         }
         return result
+    }
+
+    /// Whether the scene is mirrored this hour, for variety.
+    static func isFlipped(at date: Date, calendar: Calendar = .current) -> Bool {
+        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        return (day + calendar.component(.hour, from: date)) % 2 == 1
     }
 
     static func animals(at date: Date, calendar: Calendar = .current, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
