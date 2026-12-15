@@ -1,0 +1,106 @@
+import Foundation
+import Observation
+import UIKit
+
+// App-wide Undo: a screen posts a reversible action ("Deleted 3 files") and the Undo banner at the
+// bottom offers to reverse it for a few seconds. One action at a time: posting a new one, or the time
+// running out, commits the previous one (its `commit` runs, for example to really remove held files).
+// Shake to undo is off app-wide (CameraTransferApp sets it); the banner, ⌘Z while it shows, and
+// VoiceOver's announcement are the ways in.
+//
+// Adopting it is one call after the change is made:
+//   UndoCenter.shared.post("Rejected 4 photos") { session.restore(previous) }
+
+struct UndoAction: Identifiable {
+    let id = UUID()
+    /// What happened, past tense: "Deleted 3 files", "Turned off Keep a Copy".
+    var title: String
+    /// Reverses the change.
+    var undo: @MainActor () -> Void
+    /// Runs once the action can no longer be undone (timeout or replaced). Optional.
+    var commit: (@MainActor () -> Void)?
+}
+
+@MainActor
+@Observable
+final class UndoCenter {
+    static let shared = UndoCenter()
+
+    /// How long the banner offers Undo.
+    static let standardDuration: TimeInterval = 6
+    /// With VoiceOver on, more time to reach the button after the announcement.
+    static let voiceOverDuration: TimeInterval = 20
+
+    /// The action the banner shows (nil: no banner).
+    private(set) var current: UndoAction?
+    /// The last outcome, for the banner's short confirmation ("Undone").
+    private(set) var lastUndoneTitle: String?
+
+    @ObservationIgnored var duration: () -> TimeInterval = {
+        UIAccessibility.isVoiceOverRunning ? UndoCenter.voiceOverDuration : UndoCenter.standardDuration
+    }
+    /// VoiceOver announcement (injectable for tests).
+    @ObservationIgnored var announce: (String) -> Void = { text in
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+    @ObservationIgnored private var timer: Task<Void, Never>?
+    /// Set while the timer is held (the banner has VoiceOver focus or a finger on it).
+    @ObservationIgnored private var holds = 0
+
+    init() {}
+
+    /// Offers Undo for a change that was just made.
+    func post(_ title: String, commit: (@MainActor () -> Void)? = nil, undo: @escaping @MainActor () -> Void) {
+        commitCurrent()
+        lastUndoneTitle = nil
+        current = UndoAction(title: title, undo: undo, commit: commit)
+        announce("\(title). Undo available.")
+        restartTimer()
+    }
+
+    /// Reverses the current action.
+    func undoCurrent() {
+        guard let action = current else { return }
+        timer?.cancel()
+        current = nil
+        action.undo()
+        lastUndoneTitle = action.title
+        announce("Undone: \(action.title)")
+    }
+
+    /// Hides the banner and keeps the change.
+    func dismiss() {
+        commitCurrent()
+    }
+
+    /// Time ran out (also called by tests).
+    func expire() {
+        commitCurrent()
+    }
+
+    /// Pauses the countdown while the banner is being used (VoiceOver focus, a finger on it).
+    func hold(_ holding: Bool) {
+        holds = max(0, holds + (holding ? 1 : -1))
+        if holds == 0, current != nil { restartTimer() } else { timer?.cancel() }
+    }
+
+    private func commitCurrent() {
+        timer?.cancel()
+        timer = nil
+        guard let action = current else { return }
+        current = nil
+        action.commit?()
+    }
+
+    private func restartTimer() {
+        timer?.cancel()
+        let seconds = duration()
+        guard seconds > 0 else { return }
+        let id = current?.id
+        timer = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled, let self, self.current?.id == id, self.holds == 0 else { return }
+            self.expire()
+        }
+    }
+}

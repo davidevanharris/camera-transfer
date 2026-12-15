@@ -81,6 +81,12 @@ final class AppModel {
     /// Settings is a sheet (a gear on each tab's root screen) with its own navigation path.
     var showSettings = false
     var settingsPath: [SettingsRoute] = []
+    /// App shell (UI/Shell): the keyboard shortcuts sheet, the first-launch welcome, the "What's new"
+    /// card, and a Home Screen quick action or App Shortcut for Cull to act on.
+    var showShortcuts = false
+    var showWelcome = false
+    var whatsNew: WhatsNewEntry?
+    var pendingCullAction: ShellQuickAction?
     /// DJI's official Bluetooth remote (R SDK); shared so a future Apple Watch target can use it too.
     let djiRemote: DJIRemoteController
 

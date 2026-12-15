@@ -1,0 +1,131 @@
+import Foundation
+
+/// Every setting people can look for, with a one-line explanation, for Settings' search field and its
+/// layout (which ones sit under Advanced). Pure (tested). Defaults and storage stay where they were.
+struct SettingsEntry: Identifiable, Equatable, Sendable {
+    enum Group: String, CaseIterable, Sendable {
+        case privacy = "Privacy"
+        case gettingPhotos = "Getting Photos In"
+        case cull = "Cull"
+        case cameras = "Cameras"
+        case help = "Help"
+        case advanced = "Advanced"
+    }
+
+    /// Where the setting lives.
+    enum Place: Equatable, Sendable {
+        /// A switch or picker shown on the Settings page itself (by id).
+        case inline
+        /// A page inside Settings.
+        case page(SettingsPage)
+    }
+
+    var id: String
+    var title: String
+    var explanation: String
+    var group: Group
+    var place: Place
+    /// Extra words people may search for.
+    var keywords: [String] = []
+}
+
+/// Settings pages a search result can open (mirrors `SettingsRoute` without the UI).
+enum SettingsPage: String, Sendable {
+    case privacy, photoSafety, photosAccess, rawPairing, culling, sonyReceiver, downloadHistory
+    case diagnostics, firmware, supportedCameras, advanced
+}
+
+enum SettingsCatalog {
+    static let wifiToPhotos = "wifiToPhotos"
+    static let autoTransfer = "autoTransfer"
+    static let unknownBattery = "unknownBattery"
+    static let keepCopy = "keepCopy"
+    static let welcome = "welcome"
+    static let shortcuts = "shortcuts"
+    static let appearance = "appearance"
+
+    static let entries: [SettingsEntry] = [
+        SettingsEntry(id: "privacy", title: "Privacy",
+                      explanation: "Works offline. Never uses the internet.",
+                      group: .privacy, place: .page(.privacy), keywords: ["offline", "internet", "network", "data"]),
+        SettingsEntry(id: "photoSafety", title: "What This App Can Do to Your Photos",
+                      explanation: "Adds only, unless you allow more. Never deletes without asking.",
+                      group: .privacy, place: .page(.photoSafety), keywords: ["delete", "safety", "permissions"]),
+        SettingsEntry(id: wifiToPhotos, title: "Save Wi-Fi Downloads to Photos",
+                      explanation: "Off: Wi-Fi downloads stay in this app until you add them.",
+                      group: .gettingPhotos, place: .inline, keywords: ["wifi", "download", "photos", "library"]),
+        SettingsEntry(id: autoTransfer, title: "Auto-transfer",
+                      explanation: "Adds each new shot's JPEG to Photos while this app is open.",
+                      group: .gettingPhotos, place: .inline, keywords: ["automatic", "battery", "jpeg", "wifi"]),
+        SettingsEntry(id: "photosAccess", title: "Photos Access and Album",
+                      explanation: "Add only, or full library access for albums and duplicate checks.",
+                      group: .gettingPhotos, place: .page(.photosAccess), keywords: ["album", "permission", "icloud", "library", "full access"]),
+        SettingsEntry(id: "rawPairing", title: "RAW Pairing",
+                      explanation: "Replace field JPEGs in Photos with RAW+JPEG pairs.",
+                      group: .cull, place: .page(.rawPairing), keywords: ["raw", "jpeg", "pair", "catch-up"]),
+        SettingsEntry(id: "culling", title: "Cull",
+                      explanation: "Ratings, iCloud originals, card deletion and the analysis cache.",
+                      group: .cull, place: .page(.culling), keywords: ["favorites", "ratings", "reject", "cache", "analysis"]),
+        SettingsEntry(id: "sonyReceiver", title: "Sony A7CR Receiver",
+                      explanation: "Port, user and password the camera sends photos to.",
+                      group: .cameras, place: .page(.sonyReceiver), keywords: ["ftp", "sony", "password", "port"]),
+        SettingsEntry(id: "supportedCameras", title: "Supported Cameras",
+                      explanation: "Which cameras work, and how each one connects.",
+                      group: .cameras, place: .page(.supportedCameras), keywords: ["ricoh", "om system", "dji", "sony"]),
+        SettingsEntry(id: "firmware", title: "Firmware",
+                      explanation: "Camera firmware versions this app was tested with.",
+                      group: .cameras, place: .page(.firmware), keywords: ["update", "version"]),
+        SettingsEntry(id: appearance, title: "Appearance",
+                      explanation: "Follow the system, or always light or dark. Cull's review stays dark.",
+                      group: .cull, place: .inline, keywords: ["dark mode", "light", "theme", "look", "colour", "color"]),
+        SettingsEntry(id: welcome, title: "Show the Welcome Again",
+                      explanation: "The three-screen tour: what the app does and what it can touch.",
+                      group: .help, place: .inline, keywords: ["intro", "tour", "onboarding", "permissions"]),
+        SettingsEntry(id: shortcuts, title: "Keyboard Shortcuts",
+                      explanation: "Keys for moving between tabs and for culling (iPad keyboard).",
+                      group: .help, place: .inline, keywords: ["keyboard", "keys", "command", "ipad"]),
+        SettingsEntry(id: unknownBattery, title: "Also When the Camera Battery Is Unknown",
+                      explanation: "Auto-transfer from the OM-3 and OM-5, which don't report their battery.",
+                      group: .advanced, place: .page(.advanced), keywords: ["battery", "om-3", "om-5", "auto-transfer"]),
+        SettingsEntry(id: keepCopy, title: "Keep a Copy in This App",
+                      explanation: "Auto-transfer keeps this app's file after the photo is in Photos.",
+                      group: .advanced, place: .page(.advanced), keywords: ["copy", "storage", "auto-transfer"]),
+        SettingsEntry(id: "downloadHistory", title: "Wi-Fi Download History",
+                      explanation: "Make a camera's files show as new again.",
+                      group: .advanced, place: .page(.downloadHistory), keywords: ["forget", "reset", "new"]),
+        SettingsEntry(id: "diagnostics", title: "Diagnostics",
+                      explanation: "Logs and connection details for troubleshooting.",
+                      group: .advanced, place: .page(.diagnostics), keywords: ["log", "debug", "troubleshoot", "support"])
+    ]
+
+    /// Entries matching every word of `query` in their title, explanation, group or keywords; best
+    /// matches (title starts with the query, then title contains it) first. Empty query: nothing.
+    static func search(_ query: String, in entries: [SettingsEntry] = entries) -> [SettingsEntry] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !trimmed.isEmpty else { return [] }
+        let words = trimmed.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        func haystack(_ entry: SettingsEntry) -> String {
+            ([entry.title, entry.explanation, entry.group.rawValue] + entry.keywords).joined(separator: " ").lowercased()
+        }
+        func rank(_ entry: SettingsEntry) -> Int {
+            let title = entry.title.lowercased()
+            if title.hasPrefix(trimmed) { return 0 }
+            if title.contains(trimmed) { return 1 }
+            if words.allSatisfy({ title.contains($0) }) { return 2 }
+            return 3
+        }
+        let found = entries.enumerated().filter { _, entry in
+            let text = haystack(entry)
+            return words.allSatisfy { text.contains($0) }
+        }
+        return found.sorted { lhs, rhs in
+            let (l, r) = (rank(lhs.element), rank(rhs.element))
+            return l != r ? l < r : lhs.offset < rhs.offset
+        }.map(\.element)
+    }
+
+    static func entry(_ id: String) -> SettingsEntry? { entries.first { $0.id == id } }
+
+    /// The one-line explanation shown under a setting.
+    static func explanation(_ id: String) -> String { entry(id)?.explanation ?? "" }
+}

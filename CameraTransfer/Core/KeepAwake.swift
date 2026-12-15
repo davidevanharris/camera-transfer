@@ -14,15 +14,21 @@ enum KeepAwake {
     /// Injectable for tests; the default changes the real idle timer.
     static var apply: (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }
 
+    /// Reports each reason to the activity pill (`ActivityCenter`).
+    static var reportsActivity = true
+
     static func begin(_ reason: Reason) {
         let wasEmpty = active.isEmpty
         active.insert(reason)
         if wasEmpty { apply(true) }
+        // The activity pill: "something of this kind is running" (richer reports replace it).
+        if reportsActivity { ActivityCenter.shared.update(ActivityKind.from(reason), source: .keepAwake) }
     }
 
     static func end(_ reason: Reason) {
         guard active.remove(reason) != nil else { return }
         if active.isEmpty { apply(false) }
+        if reportsActivity { ActivityCenter.shared.end(ActivityKind.from(reason), source: .keepAwake) }
     }
 
     static var isKeepingAwake: Bool { !active.isEmpty }

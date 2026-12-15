@@ -56,6 +56,9 @@ final class LibraryViewModel {
     var message: String?
     var isExporting = false
     var filter: LibraryPhotosFilter = .all
+    /// A problem in plain language (U14), with its retry.
+    var problem: PlainError?
+    @ObservationIgnored var retry: (() -> Void)?
 
     private let store: LibraryStore
 
@@ -112,20 +115,33 @@ final class LibraryViewModel {
         isLoading = false
     }
 
+    /// Deletes from this app with Undo: the files move to a holding folder at once and are removed for
+    /// good when the Undo offer ends (`UndoCenter`). Only files inside Documents are touched.
     func delete(_ toDelete: [LocalFile]) async {
-        var failures = 0
-        for file in toDelete {
-            do {
-                try store.delete(file)
-                LocalThumbnailCache.shared.remove(file.url)
-            } catch {
-                failures += 1
-            }
-        }
-        message = failures == 0 ? "Deleted \(toDelete.count) file(s)." : "Could not delete \(failures) file(s)."
+        let documents = store.documentsURL
+        let urls = toDelete.map(\.url)
+        let held = await Task.detached(priority: .userInitiated) {
+            HeldDeletion.hold(urls, documentsURL: documents)
+        }.value
+        for file in toDelete { LocalThumbnailCache.shared.remove(file.url) }
         selection = []
         isSelecting = false
+        if held.failures > 0 {
+            problem = PlainError.deleteFailed(failed: held.failures)
+            let failed = toDelete.filter { file in !held.moved.contains { $0.original == file.url } }
+            retry = { [weak self] in _ = Task { await self?.delete(failed) } }
+        }
         await reload()
+        guard held.heldCount > 0 else { return }
+        let count = held.heldCount
+        UndoCenter.shared.post(count == 1 ? "Deleted 1 file" : "Deleted \(count) files",
+                               commit: { _ = Task.detached(priority: .utility) { held.commit() } },
+                               undo: { [weak self] in
+                                   _ = Task {
+                                       _ = await Task.detached(priority: .userInitiated) { held.restore() }.value
+                                       await self?.reload()
+                                   }
+                               })
     }
 
     func exportToPhotos(_ toExport: [LocalFile]) async {
@@ -139,7 +155,8 @@ final class LibraryViewModel {
             message = text
             ImportLog.shared.append("\(AppTab.onDevice.title): \(text)")
         } catch {
-            message = CameraError.userMessage(for: error, baseURL: nil)
+            problem = PlainError.addToPhotosFailed(count: toExport.count, reason: CameraError.userMessage(for: error, baseURL: nil))
+            retry = { [weak self] in _ = Task { await self?.exportToPhotos(toExport) } }
         }
         selection = []
         isSelecting = false
@@ -157,6 +174,8 @@ struct LibraryView: View {
     /// For Import History.
     var importer: ImporterModel? = nil
     var openSettings: (() -> Void)? = nil
+    /// The empty state's one action: go to Import.
+    var openImport: (() -> Void)? = nil
 
     @State private var previewURL: URL?
     @State private var pendingDelete: [LocalFile] = []
@@ -178,10 +197,17 @@ struct LibraryView: View {
                 if let message = model.message {
                     Banner(kind: .info, message: message, onDismiss: { model.message = nil })
                 }
+                if let problem = model.problem {
+                    PlainErrorCard(error: problem,
+                                   primary: model.retry == nil ? nil : {
+                                       let retry = model.retry
+                                       model.problem = nil
+                                       retry?()
+                                   },
+                                   onDismiss: { model.problem = nil })
+                }
                 if model.files.isEmpty {
-                    EmptyStateView(symbol: "photo.on.rectangle.angled",
-                                   title: model.isLoading ? "Loading…" : (model.allFiles.isEmpty ? "No files from the \(model.camera.shortName) in this app" : "Nothing matches the filter"),
-                                   message: model.isLoading || !model.allFiles.isEmpty ? nil : "Files kept in this app appear here: Wi-Fi downloads (also those added to Photos, until you delete them here), copies you choose to keep, and photos the camera sends.")
+                    emptyState
                 } else {
                     LazyVGrid(columns: PhotoGridDensity.columns(level: density), spacing: PhotoGridDensity.spacing) {
                         ForEach(model.files) { file in
@@ -225,7 +251,7 @@ struct LibraryView: View {
                 VStack(spacing: Spacing.s) {
                     if let importer {
                         NavigationLink {
-                            ImportHistoryView(model: importer)
+                            HistoryTimelineView(openImport: openImport)
                         } label: {
                             NavigationRowLabel(title: "Import History",
                                                subtitle: importer.history.first.map { "Last: \($0.headline)" } ?? "Every import, with what went where",
@@ -319,7 +345,29 @@ struct LibraryView: View {
                 pendingDelete = []
             }
         } message: {
-            Text("They are deleted from this app. Copies on the camera and in Photos stay.")
+            Text("They are deleted from this app; you can undo for a few seconds. Copies on the camera and in Photos stay.")
+        }
+    }
+
+    /// Empty screens teach the one action to take (U15).
+    @ViewBuilder
+    private var emptyState: some View {
+        if model.isLoading {
+            EmptyStateView(symbol: "photo.on.rectangle.angled", title: "Loading\u{2026}")
+        } else if model.allFiles.isEmpty {
+            EmptyStateView(symbol: "photo.on.rectangle.angled",
+                           title: "No files from the \(model.camera.shortName) in this app",
+                           message: "Wi-Fi downloads, copies you choose to keep, and photos the camera sends appear here.") {
+                if let openImport {
+                    Button("Get Photos from a Camera", action: openImport)
+                        .buttonStyle(.ds(.primary))
+                }
+            }
+        } else {
+            EmptyStateView(symbol: "line.3.horizontal.decrease.circle", title: "Nothing matches the filter") {
+                Button("Show All") { model.filter = .all }
+                    .buttonStyle(.ds(.secondary))
+            }
         }
     }
 

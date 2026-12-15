@@ -31,6 +31,12 @@ enum SampleScreen: String, CaseIterable {
     case settings
     case privacy
     case diagnostics
+    // App shell (UI/Shell/ShellSamples.swift).
+    case welcome
+    case activityPill = "activity-pill"
+    case historyTimeline = "history-timeline"
+    case settingsSearch = "settings-search"
+    case whatsNew = "whats-new"
 }
 
 enum SampleMode {
@@ -195,6 +201,8 @@ enum SampleData {
         case .diagnostics:
             app.showSettings = true
             app.settingsPath = [.diagnostics]
+        case .welcome, .activityPill, .historyTimeline, .settingsSearch, .whatsNew:
+            ShellSamples.prepare(app, screen: screen)
         }
         return app
     }
@@ -268,7 +276,7 @@ enum SampleData {
     }
 
     /// Generated files in the Library folders (only adds missing sample files; never deletes).
-    private static func writeSampleLibrary() {
+    static func writeSampleLibrary() {
         let base = Date().addingTimeInterval(-5 * 3600)
         let plan: [(CameraModel, String, Int)] = [(.ricoh, "R00%04d.JPG", 18), (.sony, "DSC0%04d.JPG", 6), (.olympus, "P%07d.JPG", 9)]
         for (camera, pattern, count) in plan {
@@ -389,6 +397,10 @@ struct SampleScreenHost: View {
         case .rawPairing:
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
+            }
+        case .historyTimeline:
+            NavigationStack {
+                HistoryTimelineView(data: ShellSamples.history)
             }
         default:
             RootView(app: app)

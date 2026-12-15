@@ -1,0 +1,133 @@
+import XCTest
+@testable import CameraTransfer
+
+final class ShellHistoryAndSettingsTests: XCTestCase {
+    private var calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    private func entry(_ id: String, source: String, ended: String, destination: String = "Photos library",
+                       wireless: Bool = false) -> ImportHistoryEntry {
+        let formatter = ISO8601DateFormatter()
+        let end = formatter.date(from: ended)!
+        var entry = ImportHistoryEntry(id: id, sourceName: source, startedAt: end.addingTimeInterval(-600), endedAt: end,
+                                       outcome: .finished, destination: destination, imported: 5, alreadyImported: 1,
+                                       notImported: 0, remaining: 0, cause: nil, problems: [])
+        if wireless { entry.origin = "download" }
+        return entry
+    }
+
+    private var sample: [ImportHistoryEntry] {
+        [entry("1", source: "OM-3 card", ended: "2026-12-12T09:00:00Z", destination: "Photos library, album \u{201C}Coast Walk\u{201D}"),
+         entry("2", source: "GR IV", ended: "2026-12-12T18:30:00Z", wireless: true),
+         entry("3", source: "A7CR card", ended: "2026-12-10T20:00:00Z", destination: "Photos library, album \u{201C}Studio\u{201D}")]
+    }
+
+    func testGroupsByDayNewestFirst() {
+        let days = HistoryTimeline.group(sample, calendar: calendar)
+        XCTAssertEqual(days.count, 2)
+        XCTAssertEqual(days[0].entries.map(\.id), ["2", "1"], "newest first within the day")
+        XCTAssertEqual(days[1].entries.map(\.id), ["3"])
+        XCTAssertTrue(HistoryTimeline.group([], calendar: calendar).isEmpty)
+    }
+
+    func testDayTitles() {
+        let now = ISO8601DateFormatter().date(from: "2026-12-12T12:00:00Z")!
+        let days = HistoryTimeline.group(sample, calendar: calendar)
+        XCTAssertEqual(HistoryTimeline.dayTitle(days[0].date, now: now, calendar: calendar), "Today")
+        let yesterday = ISO8601DateFormatter().date(from: "2026-12-11T00:00:00Z")!
+        XCTAssertEqual(HistoryTimeline.dayTitle(yesterday, now: now, calendar: calendar), "Yesterday")
+    }
+
+    func testSearchByDateCameraAndAlbum() {
+        let locale = Locale(identifier: "en_US")
+        func ids(_ query: String) -> [String] {
+            HistoryTimeline.search(sample, query: query, calendar: calendar, locale: locale).map(\.id)
+        }
+        XCTAssertEqual(ids("coast"), ["1"], "album")
+        XCTAssertEqual(ids("gr iv"), ["2"], "camera")
+        XCTAssertEqual(ids("Ricoh"), ["2"], "camera's full name")
+        XCTAssertEqual(ids("2026-12-10"), ["3"], "ISO date")
+        XCTAssertEqual(ids("2026-12-12"), ["1", "2"], "a day")
+        XCTAssertEqual(ids("thursday"), ["3"], "weekday")
+        XCTAssertEqual(ids("wifi"), ["2"])
+        XCTAssertEqual(ids(""), ["1", "2", "3"])
+        XCTAssertEqual(ids("studio om-3"), [], "every word must match")
+        XCTAssertEqual(HistoryTimeline.album(of: sample[0]), "Coast Walk")
+        XCTAssertNil(HistoryTimeline.album(of: sample[1]))
+        XCTAssertEqual(HistoryTimeline.wentTo(sample[0]), "Album \u{201C}Coast Walk\u{201D}")
+        XCTAssertEqual(HistoryTimeline.camera(of: sample[2]), .sony)
+    }
+
+    func testItemsOfASessionByTime() {
+        let e = sample[0]
+        let ledger = [(date: e.startedAt.addingTimeInterval(10), identifier: "a"),
+                      (date: e.startedAt.addingTimeInterval(-3600), identifier: "old"),
+                      (date: e.endedAt.addingTimeInterval(5), identifier: "b")]
+        let ids = HistoryTimeline.assetIdentifiers(for: e, ledger: ledger, links: [(date: e.startedAt, identifier: "a")])
+        XCTAssertEqual(ids, ["a", "b"], "inside the session's time, no duplicates")
+    }
+
+    func testSettingsSearch() {
+        XCTAssertEqual(SettingsCatalog.search("").count, 0)
+        XCTAssertEqual(SettingsCatalog.search("keep a copy").first?.id, SettingsCatalog.keepCopy)
+        XCTAssertEqual(SettingsCatalog.search("Diag").first?.id, "diagnostics", "title prefix first")
+        XCTAssertTrue(SettingsCatalog.search("battery").contains { $0.id == SettingsCatalog.unknownBattery })
+        XCTAssertTrue(SettingsCatalog.search("dark mode").contains { $0.id == SettingsCatalog.appearance }, "keywords")
+        XCTAssertTrue(SettingsCatalog.search("ftp password").contains { $0.id == "sonyReceiver" })
+        XCTAssertTrue(SettingsCatalog.search("zzzz").isEmpty)
+    }
+
+    func testEverySettingHasAShortExplanationAndUniqueID() {
+        let ids = SettingsCatalog.entries.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        for entry in SettingsCatalog.entries {
+            XCTAssertFalse(entry.explanation.isEmpty, entry.id)
+            XCTAssertLessThanOrEqual(entry.explanation.count, 90, "one line: \(entry.id)")
+        }
+        let advanced = SettingsCatalog.entries.filter { $0.group == .advanced }.map(\.id)
+        XCTAssertEqual(Set(advanced), [SettingsCatalog.unknownBattery, SettingsCatalog.keepCopy, "downloadHistory", "diagnostics"])
+    }
+
+    func testWelcomeGateAndWhatsNew() throws {
+        let suite = "shell-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        WelcomeGate.prepare(defaults)
+        XCTAssertTrue(WelcomeGate.shouldShow(defaults), "new install")
+        WelcomeGate.markSeen(defaults)
+        XCTAssertFalse(WelcomeGate.shouldShow(defaults))
+
+        let old = try XCTUnwrap(UserDefaults(suiteName: suite + "-old"))
+        defer { old.removePersistentDomain(forName: suite + "-old") }
+        old.set("secret", forKey: SettingsKey.ftpPassword)
+        WelcomeGate.prepare(old)
+        XCTAssertFalse(WelcomeGate.shouldShow(old), "people who used the app before skip it")
+
+        let entries = [WhatsNewEntry(version: "1.0", title: "T", changes: ["a"], unverified: ["b"])]
+        XCTAssertNil(WhatsNew.entryToShow(entries: entries, build: "1.0 (1)", version: "1.0", isNewInstall: true, defaults: defaults))
+        XCTAssertNil(WhatsNew.entryToShow(entries: entries, build: "1.0 (1)", version: "1.0", isNewInstall: false, defaults: defaults),
+                     "same build")
+        XCTAssertEqual(WhatsNew.entryToShow(entries: entries, build: "1.0 (2)", version: "1.0", isNewInstall: false, defaults: defaults)?.title, "T")
+    }
+
+    /// docs/WHATS-NEW.json is the source; the bundled copy must match it and decode.
+    func testWhatsNewJSONIsBundledAndCurrent() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let docs = try Data(contentsOf: repo.appendingPathComponent("docs/WHATS-NEW.json"))
+        let bundled = try Data(contentsOf: repo.appendingPathComponent("CameraTransfer/Resources/WHATS-NEW.json"))
+        XCTAssertEqual(docs, bundled, "copy docs/WHATS-NEW.json to CameraTransfer/Resources/")
+        let entries = WhatsNew.decode(docs)
+        XCTAssertFalse(entries.isEmpty)
+        XCTAssertTrue(entries.allSatisfy { !$0.changes.isEmpty })
+    }
+
+    func testQuickActionTypesRoundTrip() {
+        for action in ShellQuickAction.allCases {
+            XCTAssertEqual(ShellQuickAction(type: action.type), action)
+        }
+        XCTAssertNil(ShellQuickAction(type: "other.importCard"))
+    }
+}
