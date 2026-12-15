@@ -105,23 +105,27 @@ struct AdaptiveActionRow: View {
                 }
                 .buttonStyle(.borderless)
             } else {
+                // In a quiet row the emphasized capsule hugs its label; in a bordered row every capsule
+                // fills its share of the width.
                 Button(role: item.isDestructive ? .destructive : nil, action: item.action) {
-                    label(item, iconOnly: iconOnly)
+                    label(item, iconOnly: iconOnly, fills: style == .bordered)
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
+                .frame(maxWidth: .infinity)
             }
         }
         .disabled(item.isDisabled)
         .accessibilityLabel(item.accessibilityLabel ?? item.title)
     }
 
-    private func label(_ item: RowAction, iconOnly: Bool) -> some View {
+    private func label(_ item: RowAction, iconOnly: Bool, fills: Bool = true) -> some View {
         Label(item.title, systemImage: item.symbol)
             .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
             .lineLimit(1)
             .fixedSize(horizontal: !iconOnly, vertical: false)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, fills ? 0 : Spacing.xs)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 44 : 32)
     }
 }
 

@@ -40,6 +40,8 @@ struct CullRootView: View {
             } else if model.hasSession {
                 ContentUnavailableView("Pick a burst", systemImage: "photo.stack",
                                        description: Text("Bursts appear in the list as soon as they are analysed."))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .cullWorkspace()
             } else {
                 ContentUnavailableView("Cull bursts", systemImage: "rectangle.stack.badge.minus",
                                        description: Text("Choose a card, a folder, photos in Photos or the photos kept in this app."))
@@ -493,6 +495,8 @@ struct CullBurstListView: View {
         .scrollContentBackground(.hidden)
         .cullWorkspace()
         .navigationTitle(model.sourceTitle)
+        // Inline: the bar's dark colour scheme does not reach a large title.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Close") { confirmClose = true }
@@ -660,10 +664,10 @@ struct CullBurstRow: View {
 
     /// A status in words with a tinted symbol: the colour is on the symbol only, so a long list stays calm.
     private func status(_ text: String, symbol: String, tint: Color) -> some View {
-        Label {
+        // Not a Label: in a list row a Label puts its icon in the row's icon column, off the text's line.
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
             Text(text).foregroundStyle(.secondary)
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(tint)
         }
         .font(.caption)
         .lineLimit(1)
