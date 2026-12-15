@@ -182,6 +182,8 @@ enum ImportSlotAction: Equatable {
     case done
     case openSettings
     case cull(photos: Int)
+    /// Finish screen: another card's import is waiting.
+    case resumeOther(card: String, sessionID: String)
 
     var label: String {
         switch self {
@@ -194,6 +196,7 @@ enum ImportSlotAction: Equatable {
         case .done: return "Done"
         case .openSettings: return "Open Settings"
         case .cull(let n): return n == 1 ? "Cull 1 Photo" : "Cull \(n.formatted()) Photos"
+        case .resumeOther(let card, _): return "Resume \(card)"
         }
     }
 
@@ -536,10 +539,14 @@ enum ImportRecentWording {
             .sorted { $0.endedAt > $1.endedAt }
     }
 
+    /// Items added today, over every import.
+    static func addedToday(_ history: [ImportHistoryEntry], now: Date, calendar: Calendar = .current) -> Int {
+        history.filter { calendar.isDate($0.endedAt, inSameDayAs: now) }.reduce(0) { $0 + $1.imported }
+    }
+
     /// "1,148 items added" for today (photos and videos are not told apart in the history).
     static func todayHeadline(_ history: [ImportHistoryEntry], now: Date, calendar: Calendar = .current) -> String? {
-        let today = history.filter { calendar.isDate($0.endedAt, inSameDayAs: now) }
-        let added = today.reduce(0) { $0 + $1.imported }
+        let added = addedToday(history, now: now, calendar: calendar)
         guard added > 0 else { return nil }
         return added == 1 ? "1 item added" : "\(added.formatted()) items added"
     }
@@ -555,5 +562,85 @@ enum ImportRecentWording {
             default: return .paused
             }
         }
+    }
+}
+
+// MARK: - Today's newest imported photos (the recap strip, spec 2.1)
+
+/// The Photos identifiers of the newest photos imported today (at most 12), for the strip at the
+/// head of Recent Imports. Only identifiers are kept, on this device.
+final class ImportRecentAssets {
+    static let shared = ImportRecentAssets()
+    static let key = "importer.recentAssets"
+
+    struct Day: Codable, Equatable {
+        var day: String
+        var identifiers: [String]
+    }
+
+    private let defaults: UserDefaults
+    private let calendar: Calendar
+
+    init(defaults: UserDefaults = .standard, calendar: Calendar = .current) {
+        self.defaults = defaults
+        self.calendar = calendar
+    }
+
+    private func dayKey(_ date: Date) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+    }
+
+    /// Today's identifiers, newest first.
+    func today(now: Date = Date()) -> [String] {
+        guard let data = defaults.data(forKey: Self.key),
+              let stored = try? JSONDecoder().decode(Day.self, from: data),
+              stored.day == dayKey(now) else { return [] }
+        return stored.identifiers
+    }
+
+    func add(_ identifiers: [String], now: Date = Date()) {
+        guard !identifiers.isEmpty else { return }
+        var list = today(now: now)
+        list.removeAll { identifiers.contains($0) }
+        list = Array((identifiers.reversed() + list).prefix(12))
+        if let data = try? JSONEncoder().encode(Day(day: dayKey(now), identifiers: list)) {
+            defaults.set(data, forKey: Self.key)
+        }
+    }
+
+    /// The assets a finished session added.
+    func record(_ state: ImportSessionState, now: Date = Date()) {
+        let identifiers = state.unitIDs.compactMap { id -> String? in
+            if case .done(let asset?) = state.status(of: id) { return asset }
+            return nil
+        }
+        add(Array(identifiers.suffix(12)), now: now)
+    }
+}
+
+// MARK: - Finish: Next Steps (spec 2.10)
+
+enum ImportNextStep: String, Hashable {
+    case backUpOriginals, checkBeforeFormatting
+
+    var title: String {
+        switch self {
+        case .backUpOriginals: return "Back Up Originals\u{2026}"
+        case .checkBeforeFormatting: return "Check Before Formatting"
+        }
+    }
+
+    var subtitle: String? {
+        switch self {
+        case .backUpOriginals: return "Copy the original files to a drive and verify them"
+        case .checkBeforeFormatting: return "Checks which files on the card were imported"
+        }
+    }
+
+    /// The steps that apply (Back Up Originals needs the card opened through Files; Match
+    /// Locations and Adjust Capture Time come with their own screens later).
+    static func steps(cardIsFolder: Bool) -> [ImportNextStep] {
+        cardIsFolder ? [.backUpOriginals, .checkBeforeFormatting] : [.checkBeforeFormatting]
     }
 }

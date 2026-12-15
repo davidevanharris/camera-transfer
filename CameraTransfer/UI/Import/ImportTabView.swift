@@ -47,6 +47,22 @@ struct ImportTabView: View {
                 }
                 .background(Color(uiColor: .systemBackground))
                 .modifier(ImportStatusConfirmations(model: model))
+                .onChange(of: model.statusBlock?.status) { _, status in
+                    // Haptics: success only for Done, warning for what needs the person; and the
+                    // change is announced (spec 1.2, 3).
+                    guard let status, let block = model.statusBlock else { return }
+                    switch status {
+                    case .done:
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    case .needsYou, .couldnt, .partlyDone:
+                        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    default:
+                        break
+                    }
+                    if [.needsYou, .couldnt, .partlyDone, .done, .paused].contains(status) {
+                        AccessibilityNotification.Announcement("\(block.word). \(block.title)").post()
+                    }
+                }
             .navigationTitle(model.displayName(for: model.currentSourceID) ?? "Import")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(.editor)
@@ -155,7 +171,12 @@ struct ImportTabView: View {
     /// The status and the counts, at the top of the one scrolling area.
     private func scrollHeader(showsCounts: Bool) -> some View {
         ImportScrollHeader(model: model, showsCounts: showsCounts, openCull: openCull, showFilter: { showFilter = true },
-                           onSlot: perform)
+                           onSlot: perform, onNextStep: { step in
+                               switch step {
+                               case .backUpOriginals: showBackup = true
+                               case .checkBeforeFormatting: showSafeToFormat = true
+                               }
+                           })
     }
 
     /// The one button's action (spec 1.5).
@@ -163,7 +184,11 @@ struct ImportTabView: View {
         switch action {
         case .pause: model.pause()
         case .resume, .importRemaining: model.resume()
-        case .resumeLater: leave?()
+        case .resumeLater:
+            // Leaves the screen and keeps the unfinished import; it is not continued by itself.
+            model.pause()
+            leave?()
+        case .resumeOther(_, let sessionID): model.resumeOther(sessionID: sessionID)
         case .readAgain: model.relist()
         case .tryAgain: model.retryFailed()
         case .done: model.done()

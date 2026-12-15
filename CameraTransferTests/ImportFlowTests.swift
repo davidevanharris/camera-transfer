@@ -348,4 +348,82 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(ImportRecentWording.status(history[2]), .partlyDone)
         XCTAssertEqual(ImportRecentWording.status(entry("E", daysAgo: 0, imported: 0, outcome: .finished)), .nothingNew)
     }
+
+    // MARK: Batch 2: notifications, finish, recap
+
+    private func content(_ input: ImportStatusInput) -> ImportNotificationContent? {
+        guard let block = ImportStatusWording.block(input) else { return nil }
+        return ImportNotificationWording.content(card: input.cardName, block: block, input: input)
+    }
+
+    func testNotificationsSayOnlyCardStatusAndAction() throws {
+        var done = input(.ended, added: 732)
+        done.newlyAdded = 732
+        XCTAssertEqual(content(done), ImportNotificationContent(
+            title: "Card A: Done", body: "732 photos added to Photos. All originals copied: you can remove the card."))
+
+        var gone = input(.ended, added: 120, total: 404)
+        gone.cardName = "Card B"
+        gone.pauseCause = .disconnected
+        gone.cardConnected = false
+        XCTAssertEqual(content(gone), ImportNotificationContent(
+            title: "Card B: Needs You",
+            body: "Card B was disconnected at 120 of 404. 120 photos are in Photos. Reconnect the card to import the remaining 284."))
+
+        var ios = input(.ended)
+        ios.pauseCause = .iOS
+        XCTAssertEqual(content(ios)?.body, "iOS paused the import at 298 of 732. Open the app to resume.")
+
+        var partly = input(.ended, added: 720)
+        partly.newlyAdded = 720
+        partly.failed = 12
+        XCTAssertEqual(content(partly)?.body, "720 of 732 photos added. 12 are still on the card. Open the app to try them again.")
+    }
+
+    func testNoNotificationForNothingNewStoppedOrYourOwnPause() {
+        var nothing = input(.ended, added: 10, total: 10)
+        nothing.newlyAdded = 0
+        XCTAssertNil(content(nothing), "Nothing New: no notification")
+        var mine = input(.ended)
+        mine.pauseCause = .you
+        XCTAssertNil(content(mine))
+        var ended = input(.ended)
+        ended.ended = true
+        XCTAssertNil(content(ended))
+        XCTAssertNil(content(input(.running)))
+    }
+
+    func testFinishButtonCanResumeAnotherCard() {
+        XCTAssertEqual(ImportSlotAction.resumeOther(card: "Action Card", sessionID: "s").label, "Resume Action Card")
+        XCTAssertFalse(ImportSlotAction.resumeOther(card: "Action Card", sessionID: "s").isSecondary)
+        XCTAssertEqual(ImportNextStep.steps(cardIsFolder: true), [.backUpOriginals, .checkBeforeFormatting])
+        XCTAssertEqual(ImportNextStep.steps(cardIsFolder: false), [.checkBeforeFormatting])
+    }
+
+    func testRecentAssetsAreTodaysNewestOnly() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "ImportFlowTests-\(UUID().uuidString)"))
+        let store = ImportRecentAssets(defaults: defaults)
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        store.add(["a", "b"], now: now)
+        store.add(["c"], now: now)
+        XCTAssertEqual(store.today(now: now), ["c", "b", "a"], "newest first")
+        XCTAssertEqual(store.today(now: now.addingTimeInterval(2 * 86_400)), [], "another day starts empty")
+        store.add((0..<20).map { "x\($0)" }, now: now)
+        XCTAssertEqual(store.today(now: now).count, 12)
+
+        let header = ImportSessionState.Header(sessionID: "s", sourceID: "card", sourceName: "Card A", options: ImportOptions(),
+                                               units: [["A.JPG"], ["B.JPG"]], unitNames: ["A", "B"], startedAt: now)
+        var state = ImportSessionState(header: header)
+        state.apply(.init(unitID: "A.JPG", status: .done(assetIdentifier: "asset-A")))
+        let fresh = ImportRecentAssets(defaults: try XCTUnwrap(UserDefaults(suiteName: "ImportFlowTests-\(UUID().uuidString)")))
+        fresh.record(state, now: now)
+        XCTAssertEqual(fresh.today(now: now), ["asset-A"])
+    }
+
+    func testAddedToday() {
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let entry = ImportHistoryEntry(id: "A", sourceName: "A", startedAt: now, endedAt: now, outcome: .finished, destination: "Photos",
+                                       imported: 7, alreadyImported: 0, notImported: 0, remaining: 0, cause: nil, problems: [])
+        XCTAssertEqual(ImportRecentWording.addedToday([entry, entry], now: now), 14)
+    }
 }

@@ -211,6 +211,8 @@ struct ImportScrollHeader: View {
     var showFilter: () -> Void
     /// The slot button's action (from AX3 the button is here, after the sentences).
     var onSlot: (ImportSlotAction) -> Void = { _ in }
+    /// A row of Next Steps on the finish screen.
+    var onNextStep: (ImportNextStep) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -219,7 +221,7 @@ struct ImportScrollHeader: View {
                 if typeSize >= .accessibility3 {
                     ImportStatusBlockView(block: block, details: ImportStatusDetails.binding(for: block, model: model))
                 }
-                ImportStateBody(model: model, block: block, openCull: openCull)
+                ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep)
                 if typeSize >= .accessibility3, let action = block.button {
                     ImportSlotButton(action: action, perform: onSlot)
                         .padding(.horizontal, Spacing.screen)
@@ -291,6 +293,7 @@ struct ImportStateBody: View {
     @Bindable var model: ImporterModel
     let block: ImportStatusBlock
     var openCull: (() -> Void)?
+    var onNextStep: (ImportNextStep) -> Void = { _ in }
     @State private var showsAllFailures = false
 
     var body: some View {
@@ -318,11 +321,8 @@ struct ImportStateBody: View {
                 .padding(.horizontal, Spacing.screen)
                 .accessibilityElement(children: .combine)
             }
-            if block.status == .done, let destination = doneDestination {
-                Text(destination)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Spacing.screen)
+            if block.status == .done {
+                finish
             }
             if block.status == .partlyDone, let summary = model.summary {
                 failuresList(summary)
@@ -359,6 +359,55 @@ struct ImportStateBody: View {
         }
         .padding(.bottom, Spacing.s)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// U3 (spec 2.10): where they are, a strip, the counts, Next Steps. Shown only for Done.
+    @ViewBuilder
+    private var finish: some View {
+        if let destination = doneDestination {
+            Text(destination)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Spacing.screen)
+        }
+        let added = model.addedUnits
+        if !added.isEmpty {
+            ImportStartStrip(model: model, units: added)
+        }
+        if let counts = finishCounts {
+            Text(counts)
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.screen)
+        }
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Next Steps")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.screen + Spacing.xs)
+            ImportList {
+                ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource).enumerated()),
+                        id: \.element) { index, step in
+                    if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                    Button {
+                        onNextStep(step)
+                    } label: {
+                        ImportChevronRow(label: step.title, footnote: step.subtitle)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// "828 files · 96 RAW + JPEG pairs".
+    private var finishCounts: String? {
+        guard let summary = model.summary, summary.importedFiles > 0 else { return nil }
+        var parts = [ImportCountWording.files(summary.importedFiles)]
+        if summary.importedPairs > 0 { parts.append("\(summary.importedPairs.formatted()) RAW + JPEG \(summary.importedPairs == 1 ? "pair" : "pairs")") }
+        if summary.importedVideos > 0 { parts.append(ImportCountWording.videos(summary.importedVideos)) }
+        return parts.joined(separator: " \u{00B7} ")
     }
 
     private var doneDestination: String? {

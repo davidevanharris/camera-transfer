@@ -322,6 +322,12 @@ struct ImportHomeView: View {
                     Text(headline).font(.headline).monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
+                let identifiers = ImportRecentAssets.shared.today()
+                if !identifiers.isEmpty, PhotoAccess.hasFullLibrary() {
+                    ImportRecentStrip(identifiers: identifiers,
+                                      addedToday: ImportRecentWording.addedToday(importer.history, now: Date()))
+                        .listRowInsets(EdgeInsets())
+                }
             }
             if recent.isEmpty {
                 Text("No imports today or yesterday.")

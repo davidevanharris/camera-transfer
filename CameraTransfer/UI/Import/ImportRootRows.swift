@@ -1,4 +1,5 @@
 import SwiftUI
+import Photos
 
 /// An In Progress row: name, then the status (icon, word) and the count.
 struct ImportProgressRow: View {
@@ -72,5 +73,67 @@ struct ImportStatusIcon: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Today's newest imported photos, full bleed, "+N" on the last (spec 2.1). Read from Photos only
+/// with Full library access; otherwise not shown.
+struct ImportRecentStrip: View {
+    let identifiers: [String]
+    /// Photos added today in all (for "+N").
+    let addedToday: Int
+
+    var body: some View {
+        let shown = Array(identifiers.prefix(5))
+        let more = max(0, addedToday - shown.count)
+        HStack(spacing: 2) {
+            ForEach(Array(shown.enumerated()), id: \.element) { index, identifier in
+                ImportAssetThumb(identifier: identifier)
+                    .overlay {
+                        if index == shown.count - 1, more > 0 {
+                            ZStack {
+                                Color.black.opacity(0.35)
+                                Text("+\(more.formatted())").font(.headline).monospacedDigit().foregroundStyle(.white)
+                            }
+                        }
+                    }
+            }
+        }
+        .frame(height: 70)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Photos imported today")
+    }
+}
+
+struct ImportAssetThumb: View {
+    let identifier: String
+    @State private var image: UIImage?
+
+    var body: some View {
+        Color.dsFill
+            .overlay {
+                if let image { Image(uiImage: image).resizable().scaledToFill() }
+            }
+            .frame(maxWidth: .infinity)
+            .clipped()
+            .task(id: identifier) { image = await ImportAssetThumb.load(identifier) }
+    }
+
+    static func load(_ identifier: String) async -> UIImage? {
+        guard PhotoAccess.hasFullLibrary(),
+              let asset = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject else { return nil }
+        let options = PHImageRequestOptions()
+        options.deliveryMode = .opportunistic
+        options.isNetworkAccessAllowed = false
+        return await withCheckedContinuation { continuation in
+            var resumed = false
+            PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: 240, height: 240),
+                                                  contentMode: .aspectFill, options: options) { image, info in
+                let degraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
+                guard !resumed, !degraded || image == nil else { return }
+                resumed = true
+                continuation.resume(returning: image)
+            }
+        }
     }
 }

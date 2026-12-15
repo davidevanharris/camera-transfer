@@ -155,6 +155,8 @@ final class ImporterModel {
     var lastRunSeconds: Double?
     /// Where running imports are reported outside their own screen (the shared ActivityCenter later).
     @ObservationIgnored var activityReporter: ActivityReporting = NoActivityReporter()
+    /// Local notifications when an import ends while the app is not in front (F1).
+    @ObservationIgnored var notifier: ImportNotifying = ImportNotifier.shared
     var asksToDeleteFromCard = false
     /// Resume was tapped while the card was still being read: it starts once it is.
     @ObservationIgnored private var resumeAfterListing: String?
@@ -417,6 +419,15 @@ final class ImporterModel {
             rememberedChoices = nil
         }
         currentSourceID = sourceID
+        // F1: the card of an unfinished import is back. Unless the person paused or ended it, check
+        // the card ("Checking Card A…") and then continue by itself.
+        if !isImporting, resumeAfterListing == nil,
+           let state = unfinishedSessions.first(where: { $0.header.sourceID == sourceID }),
+           marks.mark(for: state.header.sessionID) == nil, !SampleMode.isActive {
+            pendingResume = state
+            resumeAfterListing = state.header.sessionID
+            ImportLog.shared.append("Auto-resume: \(entry.name) is connected; checking it before continuing")
+        }
         list(entry.source)
         // Spec 2.4: the start sheet shows while the card is checked, once per connection, unless
         // the card has an unfinished import (that comes first) or an import is running.
@@ -720,6 +731,8 @@ final class ImporterModel {
     func startImport() {
         guard let source = currentSource else { return }
         rememberChoices()
+        // In context: the first time the person starts an import, iOS asks about notifications.
+        if !SampleMode.isActive { notifier.requestPermissionIfNeeded() }
         let units = plannedUnits
         guard !units.isEmpty else {
             message = "Nothing to import with the current selection and options."
@@ -932,6 +945,7 @@ final class ImporterModel {
             self.thumbnails.isPaused = false
             self.importRunning = false
             self.lastRunSeconds = self.runStartedAt.map { Date().timeIntervalSince($0) }
+            ImportRecentAssets.shared.record(finalState)
             self.activityReporter.end(id: finalState.header.sessionID)
             self.recordOutcome(state: finalState, summary: summary)
             background.finish(success: summary.isSuccess)
@@ -960,6 +974,7 @@ final class ImporterModel {
             }
             self.invalidateChecker()
             self.recomputeImported()
+            self.notifyIfInBackground(state: finalState, summary: summary)
             // "Delete After Verifying…" asks after the import, with the count (never silently).
             if finalState.header.options.deleteAfterImport, finalState.header.options.allowsDelete,
                summary.imported > 0, !self.deletableItems.isEmpty {
@@ -1525,6 +1540,30 @@ final class ImporterModel {
             return input
         }
         if let summary, let state = session, onThisCard(state) {
+            return endedInput(state: state, summary: summary, base: input)
+        }
+        if let pending = pendingResume, pending.header.sourceID == currentSourceID, currentSourceID != nil {
+            input.stage = .unfinished
+            input.total = pending.header.units.count
+            input.added = ImporterModel.addedCount(pending)
+            switch marks.mark(for: pending.header.sessionID) {
+            case .ended?: input.ended = true
+            case .paused?: input.pauseCause = .you
+            case nil:
+                let reason = history.first { $0.id == pending.header.sessionID }?.stopReason
+                input.pauseCause = ImportStatusWording.pauseCause(reason) ?? .appClosed
+            }
+            // The card is read and shows none of what is left: say so (Resume would add nothing).
+            if !input.ended, cardShowsNoneOf(pending) { input.pauseCause = .notListed }
+            return input
+        }
+        return input
+    }
+
+    /// The status of a finished run of `state` (also for its notification).
+    func endedInput(state: ImportSessionState, summary: ImportRunSummary, base: ImportStatusInput? = nil) -> ImportStatusInput {
+        var input = base ?? ImportStatusInput(cardName: displayName(for: state.header.sourceID) ?? state.header.sourceName)
+        do {
             input.stage = .ended
             input.total = state.header.units.count
             input.added = ImporterModel.addedCount(state)
@@ -1542,25 +1581,61 @@ final class ImporterModel {
                 input.pauseCause = .notListed
             }
             input.cardConnected = currentSource != nil && state.header.sourceID == currentSourceID
-            return input
-        }
-        if let pending = pendingResume, pending.header.sourceID == currentSourceID, currentSourceID != nil {
-            input.stage = .unfinished
-            input.total = pending.header.units.count
-            input.added = ImporterModel.addedCount(pending)
-            switch marks.mark(for: pending.header.sessionID) {
-            case .ended?: input.ended = true
-            case .paused?: input.pauseCause = .you
-            case nil:
-                let reason = history.first { $0.id == pending.header.sessionID }?.stopReason
-                input.pauseCause = ImportStatusWording.pauseCause(reason) ?? .appClosed
-            }
-            return input
         }
         return input
     }
 
-    var statusBlock: ImportStatusBlock? { ImportStatusWording.block(statusInput) }
+    /// The block of the open card; after a run that added something, the button is the first that
+    /// applies of: Resume {other card} (another import is paused or needs a card) > Cull {n} Photos.
+    var statusBlock: ImportStatusBlock? {
+        guard var block = ImportStatusWording.block(statusInput) else { return nil }
+        if block.status == .done, let other = resumableOtherSession {
+            block.button = .resumeOther(card: displayName(for: other.header.sourceID) ?? other.header.sourceName,
+                                        sessionID: other.header.sessionID)
+        }
+        return block
+    }
+
+    /// Another card's unfinished import that can go on now (its card is connected, or its files are
+    /// already copied), not paused or ended by the person.
+    var resumableOtherSession: ImportSessionState? {
+        _ = marksVersion
+        return unfinishedSessions.first { state in
+            state.header.sessionID != session?.header.sessionID
+                && marks.mark(for: state.header.sessionID) == nil
+                && (sources.contains { $0.id == state.header.sourceID } || !state.stagedAwaitingIDs.isEmpty)
+        }
+    }
+
+    /// F1: a notification when an import ends while the app is not in front (none for Nothing New,
+    /// Stopped or a pause the person chose).
+    private func notifyIfInBackground(state: ImportSessionState, summary: ImportRunSummary) {
+        guard !SampleMode.isActive, UIApplication.shared.applicationState != .active else { return }
+        let input = endedInput(state: state, summary: summary)
+        guard let block = ImportStatusWording.block(input),
+              let content = ImportNotificationWording.content(card: input.cardName, block: block, input: input) else { return }
+        notifier.send(content, id: state.header.sessionID, urgent: block.status == .needsYou)
+    }
+
+    /// Resumes another card's import from the finish screen.
+    func resumeOther(sessionID: String) {
+        guard let state = unfinishedSessions.first(where: { $0.header.sessionID == sessionID }) else { return }
+        done()
+        if sources.contains(where: { $0.id == state.header.sourceID }), currentSourceID != state.header.sourceID {
+            select(state.header.sourceID)
+        }
+        resume(state)
+    }
+
+    /// Photos of the last run that are on the open card's listing (for the finish strip), newest last.
+    var addedUnits: [ImportUnit] {
+        guard let state = session, state.header.sourceID == currentSourceID else { return [] }
+        return state.header.units.compactMap { ids -> ImportUnit? in
+            guard case .done = state.status(of: ids.joined(separator: "+")) else { return nil }
+            let found = ids.compactMap { itemByID[$0] }
+            return found.count == ids.count ? ImportUnit(items: found) : nil
+        }
+    }
 
     // MARK: Screenshot mode
 
