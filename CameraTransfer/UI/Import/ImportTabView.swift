@@ -21,6 +21,7 @@ struct ImportTabView: View {
     @State private var showCullImport = false
     @State private var showSafeToFormat = false
     @State private var showBackup = false
+    @State private var showCardStatus = false
     @State private var showRename = false
 
     /// The picked card folder, if the current source is one (the cull-and-import flow starts there).
@@ -91,6 +92,22 @@ struct ImportTabView: View {
             }
             .sheet(isPresented: $showFilter) {
                 ImportFilterSheet(model: model)
+            }
+            .sheet(isPresented: $showCardStatus) {
+                if let source = model.currentSource {
+                    NavigationStack {
+                        CardStatusView(model: model, source: source, onCheckBeforeFormatting: {
+                            showCardStatus = false
+                            Task {
+                                try? await Task.sleep(nanoseconds: 600_000_000)
+                                showSafeToFormat = true
+                            }
+                        })
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showCardStatus = false } }
+                        }
+                    }
+                }
             }
             .sheet(isPresented: $showSafeToFormat) {
                 if let source = model.currentSource {
@@ -561,6 +578,8 @@ struct ImportTabView: View {
                         Button { showSafeToFormat = true } label: { Label("Check Before Formatting", systemImage: "checkmark.shield") }
                             // Only on a completely read listing (finding 10).
                             .disabled(!model.canUseCardTools)
+                        Button { showCardStatus = true } label: { Label("Card Status", systemImage: "sdcard") }
+                            .disabled(model.isScanning)
                     }
                     Section {
                         Button { showRename = true } label: { Label("Rename Card\u{2026}", systemImage: "pencil") }

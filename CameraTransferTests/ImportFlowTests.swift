@@ -426,4 +426,21 @@ final class ImportFlowTests: XCTestCase {
                                        imported: 7, alreadyImported: 0, notImported: 0, remaining: 0, cause: nil, problems: [])
         XCTAssertEqual(ImportRecentWording.addedToday([entry, entry], now: now), 14)
     }
+
+    // MARK: Batch 3: Card Status
+
+    func testCardStatusCountsPhotosPairsVideosAndFiles() {
+        let items = [ImporterTests.item("100/A.JPG", size: 8), ImporterTests.item("100/A.ORF", size: 20),
+                     ImporterTests.item("100/B.JPG", size: 8), ImporterTests.item("100/C.MOV", size: 100)]
+        let facts = CardStatusFacts.make(items: items)
+        XCTAssertEqual(facts.photos, 2, "a RAW + JPEG pair is one photo")
+        XCTAssertEqual(facts.pairs, 1)
+        XCTAssertEqual(facts.videos, 1)
+        XCTAssertEqual(facts.files, 4)
+        XCTAssertEqual(facts.averagePhotoBytes, 18)
+        XCTAssertEqual(CardStatusFacts.roomLeft(free: 1_300 * 18 + 5, averagePhotoBytes: 18), "About 1,300 photos")
+        XCTAssertEqual(CardStatusFacts.roomLeft(free: 1_337 * 18, averagePhotoBytes: 18), "About 1,300 photos", "rounded down")
+        XCTAssertEqual(CardStatusFacts.roomLeft(free: 5, averagePhotoBytes: 18), "No room for another photo")
+        XCTAssertNil(CardStatusFacts.roomLeft(free: 5, averagePhotoBytes: nil))
+    }
 }
