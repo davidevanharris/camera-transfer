@@ -1213,6 +1213,7 @@ struct BurstReviewView: View {
     }
 
     private func goToNextBurst() {
+        model.finishBurstIfStarted(burstID)
         if let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1) {
             model.selectedBurstID = next
         }

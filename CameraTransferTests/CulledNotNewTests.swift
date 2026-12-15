@@ -277,4 +277,11 @@ final class CulledNotNewTests: XCTestCase {
         XCTAssertTrue(ReviewPairRule.rejectedCameraFiles([noDate], index: index).isEmpty, "without a capture time: new")
         XCTAssertTrue(ReviewPairRule.rejectedCameraFiles([reused], index: index).isEmpty, "reused name after a format: new")
     }
+
+    func testLeavingABurstFinishesItOnlyWhenSomethingWasDecided() {
+        XCTAssertFalse(CullReviewedEarlier.wasStarted(decisions: []))
+        XCTAssertFalse(CullReviewedEarlier.wasStarted(decisions: [.undecided, .undecided]), "only looked at: stays new")
+        XCTAssertTrue(CullReviewedEarlier.wasStarted(decisions: [.undecided, .keep, .undecided]))
+        XCTAssertTrue(CullReviewedEarlier.wasStarted(decisions: [.reject]))
+    }
 }

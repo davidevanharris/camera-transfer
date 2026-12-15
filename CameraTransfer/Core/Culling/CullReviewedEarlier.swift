@@ -4,6 +4,12 @@ import Foundation
 /// files somewhere else): kept, rejected, or left undecided in a burst the person finished. When the
 /// same source is opened again their bursts are "Reviewed earlier", not offered as new to review.
 enum CullReviewedEarlier {
+    /// Leaving a burst counts as finishing it only when something in it was decided: a burst that was
+    /// only looked at stays new.
+    static func wasStarted(decisions: [CullDecision]) -> Bool {
+        decisions.contains { $0 != .undecided }
+    }
+
     /// Ids of the shots of `items` decided on before this session: a decision Cull still holds for the
     /// shot, or the per-file record (any of its files; Photos shots by asset, else by their files' name
     /// and capture time).

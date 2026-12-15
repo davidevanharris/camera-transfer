@@ -1345,4 +1345,12 @@ extension CullSessionModel {
         guard !undecided.isEmpty, let history = decisionStore.reviewHistory else { return }
         history.recordReviewed(undecided.flatMap { item($0)?.memberIDs ?? [$0] })
     }
+
+    /// Leaving a burst for the next one: it counts as finished only if at least one of its frames
+    /// was decided. A burst that was only looked at stays new.
+    func finishBurstIfStarted(_ id: CullContentID?) {
+        guard let id, let burst = burst(id) else { return }
+        guard CullReviewedEarlier.wasStarted(decisions: burst.frameIDs.map { decision($0) }) else { return }
+        finishBurst(burst)
+    }
 }
