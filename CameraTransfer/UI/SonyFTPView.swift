@@ -335,10 +335,10 @@ struct SonyFTPView: View {
                 Banner(kind: .error, message: error)
             }
             if controller.isRunning {
-                HStack(spacing: Spacing.xl) {
-                    figure("\(controller.connectedClients)", "connected")
-                    figure("\(controller.receivedCount)", "received")
-                    figure(ByteCountFormatter.string(fromByteCount: controller.receivedBytes, countStyle: .file), "in total")
+                // Side by side when they fit; stacked at large text (never a word broken mid-word).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.xl) { figures }
+                    VStack(alignment: .leading, spacing: Spacing.s) { figures }
                 }
             }
             Footnote("Keep this app open while the camera sends. The screen stays on while receiving.")
@@ -346,10 +346,17 @@ struct SonyFTPView: View {
         .dsCard()
     }
 
+    @ViewBuilder
+    private var figures: some View {
+        figure("\(controller.connectedClients)", "connected")
+        figure("\(controller.receivedCount)", "received")
+        figure(ByteCountFormatter.string(fromByteCount: controller.receivedBytes, countStyle: .file), "in total")
+    }
+
     private func figure(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.dsFigure)
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(value).font(.dsFigure).lineLimit(1).fixedSize()
+            Text(label).font(.footnote).foregroundStyle(.secondary).lineLimit(1).fixedSize()
         }
         .accessibilityElement(children: .combine)
     }
