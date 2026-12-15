@@ -1,0 +1,207 @@
+{
+  "assetsAdded" : 1,
+  "assetsAfter" : 7,
+  "assetsBefore" : 6,
+  "card" : "A",
+  "checks" : [
+    {
+      "detail" : "phase browsing, 608 items, 608 shown, message: -",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "1\/304 found; missing e.g. [\"DCIM\/100DEEP\/IMG_0002.JPG\", \"DCIM\/100DEEP\/IMG_0003.JPG\", \"DCIM\/100DEEP\/IMG_0004.JPG\", \"DCIM\/100DEEP\/IMG_0005.JPG\", \"DCIM\/100DEEP\/IMG_0006.JPG\"]",
+      "name" : "every unit in Photos",
+      "ok" : false
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "silently dropped: [\"SOLO_0001.DNG\", \"ZERO_0001.JPG\", \"TRUNC_0001.JPG\", \"JUNK_0001.JPG\"]",
+      "name" : "damaged files imported or reported per file",
+      "ok" : false
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "2 distinct files recorded, 604 expected; 2 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : false
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "606 staged files, 606 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "incomplete: 307 to do, 307 staged",
+      "name" : "journal finished",
+      "ok" : false
+    }
+  ],
+  "expect" : "all",
+  "failedChecks" : 4,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-15T07:48:35Z  Listed 608 files on A",
+    "2026-12-15T07:48:35Z  Checking 608 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T07:48:35Z  Checked 608 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T07:48:36Z  Checking 608 files against Photos (2 date ranges, 9 days)",
+    "2026-12-15T07:48:36Z  Checked 608 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T07:48:37Z  Import started from A: 308 items to Photos library",
+    "2026-12-15T07:48:37Z  Import method: pipelined; reserve 20.35 GB; 308 items, 4.6 MB",
+    "2026-12-15T07:48:37Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-15T07:48:39Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-15T07:48:49Z  Still waiting for Photos after 11 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:49:09Z  Still waiting for Photos after 31 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:50:09Z  Still waiting for Photos after 92 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:51:09Z  Still waiting for Photos after 152 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:52:10Z  Still waiting for Photos after 212 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:53:11Z  Still waiting for Photos after 273 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:54:11Z  Still waiting for Photos after 333 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:55:11Z  Still waiting for Photos after 393 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:56:14Z  Still waiting for Photos after 456 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:57:20Z  Still waiting for Photos after 522 s: reading back a Photos block of 1 items",
+    "2026-12-15T07:58:09Z  Reading back a Photos block of 1 items took 571.55 s: read+resources(1) 1 ids, 1 found 571.50 s; album 1 ids, 1 found 0.03 s"
+  ],
+  "journalAtLaunch" : "none",
+  "label" : "A-full",
+  "listing" : "phase browsing, 608 items, 608 shown, message: -",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "",
+  "run" : {
+    "causeSummary" : "",
+    "ended" : false,
+    "historyHeadline" : "",
+    "historyOutcome" : "",
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 308,
+    "saidAllOffCard" : true,
+    "seconds" : 420.15628409385681,
+    "started" : true,
+    "stopSentence" : "",
+    "summary" : {
+      "none" : true
+    }
+  },
+  "seconds" : 577.08882796764374,
+  "stagingAtLaunch" : 0,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 1,
+    "journal" : "incomplete: 307 to do, 307 staged",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 2,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+      "DCIM\/100DEEP\/IMG_0002.JPG",
+      "DCIM\/100DEEP\/IMG_0003.JPG",
+      "DCIM\/100DEEP\/IMG_0004.JPG",
+      "DCIM\/100DEEP\/IMG_0005.JPG",
+      "DCIM\/100DEEP\/IMG_0006.JPG",
+      "DCIM\/100DEEP\/IMG_0007.JPG",
+      "DCIM\/100DEEP\/IMG_0008.JPG",
+      "DCIM\/100DEEP\/IMG_0009.JPG",
+      "DCIM\/100DEEP\/IMG_0010.JPG",
+      "DCIM\/100DEEP\/IMG_0011.JPG",
+      "DCIM\/100DEEP\/IMG_0012.JPG",
+      "DCIM\/100DEEP\/IMG_0013.JPG",
+      "DCIM\/100DEEP\/IMG_0014.JPG",
+      "DCIM\/100DEEP\/IMG_0015.JPG",
+      "DCIM\/100DEEP\/IMG_0016.JPG",
+      "DCIM\/100DEEP\/IMG_0017.JPG",
+      "DCIM\/100DEEP\/IMG_0018.JPG",
+      "DCIM\/100DEEP\/IMG_0019.JPG",
+      "DCIM\/100DEEP\/IMG_0020.JPG",
+      "DCIM\/100DEEP\/IMG_0021.JPG",
+      "DCIM\/100DEEP\/IMG_0022.JPG",
+      "DCIM\/100DEEP\/IMG_0023.JPG",
+      "DCIM\/100DEEP\/IMG_0024.JPG",
+      "DCIM\/100DEEP\/IMG_0025.JPG",
+      "DCIM\/100DEEP\/IMG_0026.JPG",
+      "DCIM\/100DEEP\/IMG_0027.JPG",
+      "DCIM\/100DEEP\/IMG_0028.JPG",
+      "DCIM\/100DEEP\/IMG_0029.JPG",
+      "DCIM\/100DEEP\/IMG_0030.JPG",
+      "DCIM\/100DEEP\/IMG_0031.JPG"
+    ],
+    "missingCount" : 303,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 7,
+    "problemFiles" : [
+      "SOLO_0001.DNG: SILENT",
+      "ZERO_0001.JPG: SILENT",
+      "TRUNC_0001.JPG: SILENT",
+      "JUNK_0001.JPG: SILENT"
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/135\/IMG_0136.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/135\/IMG_0136.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/307\/JUNK_0001.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/61\/IMG_0062.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/61\/IMG_0062.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/95\/IMG_0096.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/95\/IMG_0096.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/300\/SOLO_0002.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/132\/IMG_0133.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/132\/IMG_0133.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/59\/IMG_0060.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/59\/IMG_0060.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/92\/IMG_0093.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/92\/IMG_0093.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/66\/IMG_0067.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/66\/IMG_0067.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/104\/IMG_0105.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/104\/IMG_0105.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/50\/IMG_0051.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/50\/IMG_0051.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/68\/IMG_0069.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/68\/IMG_0069.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/103\/IMG_0104.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/103\/IMG_0104.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/57\/IMG_0058.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/57\/IMG_0058.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/168\/IMG_0019.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/168\/IMG_0019.JPG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/157\/IMG_0008.DNG",
+      "\/2AA881FA-0317-43B5-9836-77A2ABA84063\/157\/IMG_0008.JPG"
+    ],
+    "units" : 304
+  },
+  "verifySeconds" : 152.39001703262329
+}
