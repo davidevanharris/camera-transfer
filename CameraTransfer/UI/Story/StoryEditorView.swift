@@ -64,6 +64,7 @@ struct StoryEditorWorkspace: View {
     @State private var showVersions = false
     @State private var showClips = false
     @State private var showSave = false
+    @State private var editorProject: StoryEditorProject?
 
     var body: some View {
         NavigationStack {
@@ -105,6 +106,9 @@ struct StoryEditorWorkspace: View {
         .sheet(isPresented: $showVersions) { StoryVersionsSheet(model: model) }
         .sheet(isPresented: $showClips) { StoryClipsSheet(model: model) }
         .sheet(isPresented: $showSave) { StorySaveSheet(model: model) }
+        .fullScreenCover(item: $editorProject) { project in
+            VideoEditorScreen(projectID: project.id)
+        }
         .onAppear {
             if typeSize.isAccessibilitySize { model.listMode = true }
         }
@@ -120,6 +124,9 @@ struct StoryEditorWorkspace: View {
             .keyboardShortcut("z", modifiers: .command)
             .accessibilityLabel("Undo")
             Menu {
+                Button {
+                    if let id = model.openInVideoEditor() { editorProject = StoryEditorProject(id: id) }
+                } label: { Label("Open in Video Editor", systemImage: "timeline.selection") }
                 Button { showClips = true } label: { Label("Clips in This Story\u{2026}", systemImage: "film.stack") }
                 Toggle(isOn: $model.subtitlesOn) { Label("Subtitles", systemImage: "captions.bubble") }
                 Picker(selection: Binding(get: { model.transition }, set: { model.setTransition($0) })) {
@@ -988,4 +995,9 @@ struct StorySaveSheet: View {
                 .padding(Spacing.l)
         }
     }
+}
+
+/// A saved video editor project to open.
+struct StoryEditorProject: Identifiable {
+    let id: UUID
 }

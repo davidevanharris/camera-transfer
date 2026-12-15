@@ -197,3 +197,28 @@ final class WildlifeLogTests: XCTestCase {
         XCTAssertNil(store.all()["b1"])
     }
 }
+
+final class StoryToVideoEditorTests: XCTestCase {
+    @MainActor
+    func testTheWorkingVersionBecomesAnEditorCutWithCaptions() {
+        let (inputs, candidates) = StoryFixtures.day()
+        let plan = StoryPlanner.plan(candidates, settings: StoryPlannerSettings(target: 60))
+        let words = Dictionary(uniqueKeysWithValues: inputs.map { ($0.video.id, $0.transcript?.words ?? []) })
+        let cut = StoryEditorModel.editorCut(plan: plan, videos: inputs.map(\.video), words: words)
+        XCTAssertEqual(cut.clips.count, plan.items.count)
+        XCTAssertEqual(cut.clips.first?.start, plan.items.first?.range.start)
+        XCTAssertEqual(cut.clips.first?.end, plan.items.first?.range.end)
+        XCTAssertEqual(cut.clips.first?.label, "Moment 1")
+        let spoken = plan.items.enumerated().filter { $0.element.kind == .speech }.map(\.offset)
+        XCTAssertEqual(Set(cut.captions.map(\.clipIndex)), Set(spoken))
+        for caption in cut.captions {
+            let item = plan.items[caption.clipIndex]
+            XCTAssertGreaterThanOrEqual(caption.start, item.range.start - 0.01)
+            XCTAssertLessThanOrEqual(caption.end, item.range.end + 0.01)
+            XCTAssertFalse(caption.text.isEmpty)
+        }
+        // The fixtures have no Photos identifier or file, so the editor would leave these clips out.
+        let project = EditorProjectImport.makeProject(title: "Story: test", clips: cut.clips, captions: cut.captions, origin: "Story Edit")
+        XCTAssertTrue(project.clips.isEmpty)
+    }
+}
