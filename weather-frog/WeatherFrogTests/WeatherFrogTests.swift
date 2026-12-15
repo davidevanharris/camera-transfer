@@ -164,6 +164,19 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertFalse(Fmt.longDay(start, in: TimeZone(secondsFromGMT: 0)!).isEmpty)
     }
 
+    func testCustomActivity() {
+        XCTAssertEqual(CustomActivity.fahrenheit(20, from: .metric), 68)
+        XCTAssertEqual(CustomActivity.fahrenheit(68, from: .imperial), 68)
+        let skate = CustomActivity(id: "custom-1", name: "Skateboarding", low: 50, high: 85, rain: 1.0, daylightOnly: true).activity
+        XCTAssertEqual(skate.name, "Skateboarding")
+        XCTAssertGreaterThanOrEqual(ActivityPlanner.score(skate, hour: hour(0, feels: 68), units: .imperial).score, 85)
+        XCTAssertEqual(ActivityPlanner.score(skate, hour: hour(0, feels: 68, isDay: false), units: .imperial).limit, "After dark")
+        XCTAssertLessThan(ActivityPlanner.score(skate, hour: hour(0, feels: 68, pop: 90), units: .imperial).score, 20)
+        // A range typed backwards still works.
+        let odd = CustomActivity(id: "custom-2", name: "Odd", low: 80, high: 60, rain: 0.3, daylightOnly: false).activity
+        XCTAssertEqual(odd.comfort, 60...80)
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,
@@ -182,7 +195,7 @@ final class WeatherFrogTests: XCTestCase {
         let run = activity("run")
         XCTAssertGreaterThanOrEqual(ActivityPlanner.score(run, hour: hour(0, feels: 48), units: .imperial).score, 90)
         XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, code: 95), units: .imperial).score, 0)
-        XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, isDay: false), units: .imperial).limit, "Dark")
+        XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, isDay: false), units: .imperial).limit, "After dark")
         // A run on a mild 62°F day is fine: how warm running makes you changes clothing, not the score.
         XCTAssertGreaterThanOrEqual(ActivityPlanner.score(run, hour: hour(0, feels: 62), units: .imperial).score, 85)
         let hot = ActivityPlanner.score(run, hour: hour(0, feels: 88), units: .imperial)
@@ -239,12 +252,12 @@ final class WeatherFrogTests: XCTestCase {
         let walk = activity("walk")
         let cold = ActivityPlanner.outfit(for: walk, hour: hour(0, feels: 28, pop: 80, wind: 22, code: 63), units: .imperial)
         XCTAssertTrue(cold.contains("Warm coat, hat and gloves"))
-        XCTAssertTrue(cold.contains("Waterproof jacket and shoes that can get wet"))
-        XCTAssertTrue(cold.contains("Windproof outer layer"))
+        XCTAssertTrue(cold.contains("Rain jacket and shoes that can get wet"))
+        XCTAssertTrue(cold.contains("Windproof jacket"))
         let sunny = ActivityPlanner.outfit(for: activity("beach"), hour: hour(0, feels: 84, uv: 9), units: .imperial)
         XCTAssertTrue(sunny.contains("Light, breathable top and shorts"))
         XCTAssertTrue(sunny.contains("Sunscreen, sunglasses and a hat"))
-        XCTAssertTrue(sunny.contains("Swimwear and a towel"))
+        XCTAssertTrue(sunny.contains("Swimsuit and towel"))
         // Running feels warmer than walking in the same air.
         XCTAssertNotEqual(ActivityPlanner.outfit(for: activity("run"), hour: hour(0, feels: 40), units: .imperial).first,
                           ActivityPlanner.outfit(for: walk, hour: hour(0, feels: 40), units: .imperial).first)

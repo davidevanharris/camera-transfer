@@ -38,7 +38,7 @@ struct Activity: Identifiable, Equatable {
         Activity("walk", "Walk", "figure.walk", comfort: 45...78, maxWind: 22, rain: 0.7, exertion: 4),
         Activity("run", "Run", "figure.run", comfort: 38...65, maxWind: 20, rain: 0.5, exertion: 15),
         Activity("hike", "Hike", "figure.hiking", comfort: 45...75, maxWind: 20, rain: 0.8, exertion: 8,
-                 extras: ["Sturdy shoes", "A spare layer and water in your pack"]),
+                 extras: ["Sturdy shoes", "A spare layer and water"]),
         Activity("bike", "Bike ride", "bicycle", comfort: 50...80, maxWind: 15, rain: 0.9, exertion: 6,
                  extras: ["Helmet"]),
         Activity("dog", "Dog walk", "pawprint.fill", comfort: 40...78, maxWind: 25, rain: 0.6, light: .any, exertion: 3),
@@ -47,11 +47,11 @@ struct Activity: Identifiable, Equatable {
                  extras: ["A blanket to sit on"]),
         Activity("dining", "Eat outside", "fork.knife", comfort: 62...84, maxWind: 12, rain: 1.0, light: .any, exertion: -4),
         Activity("bbq", "Barbecue", "flame.fill", comfort: 58...88, maxWind: 15, rain: 0.9, light: .any),
-        Activity("beach", "Beach", "beach.umbrella.fill", comfort: 74...92, maxWind: 15, rain: 1.0,
-                 extras: ["Swimwear and a towel", "Shade and plenty of water"]),
-        Activity("swim", "Outdoor swim", "figure.pool.swim", comfort: 76...95, maxWind: 18, rain: 0.6,
-                 extras: ["Swimwear and a towel"]),
-        Activity("paddle", "Kayak or paddle", "sailboat.fill", comfort: 65...88, maxWind: 10, rain: 0.8, exertion: 4,
+        Activity("beach", "Beach day", "beach.umbrella.fill", comfort: 74...92, maxWind: 15, rain: 1.0,
+                 extras: ["Swimsuit and towel", "Shade and water"]),
+        Activity("swim", "Outdoor pool", "figure.pool.swim", comfort: 76...95, maxWind: 18, rain: 0.6,
+                 extras: ["Swimsuit and towel"]),
+        Activity("paddle", "Kayak or paddleboard", "sailboat.fill", comfort: 65...88, maxWind: 10, rain: 0.8, exertion: 4,
                  extras: ["Life jacket", "Quick-drying layers"]),
         Activity("fishing", "Fishing", "fish.fill", comfort: 50...82, maxWind: 14, rain: 0.5, exertion: -4,
                  extras: ["A hat"]),
@@ -61,21 +61,44 @@ struct Activity: Identifiable, Equatable {
                  extras: ["Work gloves"]),
         Activity("golf", "Golf", "figure.golf", comfort: 55...84, maxWind: 14, rain: 0.9, exertion: 2),
         Activity("tennis", "Tennis or pickleball", "tennis.racket", comfort: 50...80, maxWind: 12, rain: 1.0, exertion: 10),
-        Activity("teamsport", "Field sports", "soccerball", comfort: 45...78, maxWind: 20, rain: 0.6, exertion: 12),
+        Activity("teamsport", "Soccer and field sports", "soccerball", comfort: 45...78, maxWind: 20, rain: 0.6, exertion: 12),
         Activity("ski", "Ski or snowboard", "figure.skiing.downhill", comfort: 10...36, maxWind: 22, rain: 0.2, exertion: 8,
-                 extras: ["Goggles", "Waterproof ski layers and gloves"]),
+                 extras: ["Goggles", "Waterproof ski jacket, pants and gloves"]),
         Activity("sled", "Sledding and snow play", "snowflake", comfort: 15...36, maxWind: 18, rain: 0.2, exertion: 5,
-                 extras: ["Waterproof trousers, gloves and boots"]),
+                 extras: ["Snow pants, gloves and boots"]),
         Activity("birds", "Birdwatching", "binoculars.fill", comfort: 45...80, maxWind: 14, rain: 0.8, exertion: -3,
                  extras: ["Binoculars"]),
         Activity("photo", "Photography", "camera.fill", comfort: 40...82, maxWind: 20, rain: 0.7, light: .any, exertion: -2),
         Activity("stars", "Stargazing", "sparkles", comfort: 45...80, maxWind: 15, rain: 1.0, light: .dark, exertion: -8,
-                 clearSky: true, extras: ["One more warm layer than you think: you'll be sitting still"]),
-        Activity("camp", "Camping evening", "tent.fill", comfort: 50...78, maxWind: 14, rain: 0.9, light: .any, exertion: -4,
+                 clearSky: true, extras: ["One more warm layer than you think. You'll be sitting still."]),
+        Activity("camp", "Evening at camp", "tent.fill", comfort: 50...78, maxWind: 14, rain: 0.9, light: .any, exertion: -4,
                  extras: ["A warm layer for after dark"]),
         Activity("laundry", "Dry laundry outside", "tshirt.fill", comfort: 55...100, maxWind: 25, rain: 1.0),
         Activity("carwash", "Wash the car", "car.fill", comfort: 50...85, maxWind: 20, rain: 1.0),
     ]
+}
+
+/// An activity the person described themselves. Temperatures are kept in °F whatever units they typed in.
+struct CustomActivity: Codable, Identifiable, Equatable {
+    var id: String
+    var name: String
+    /// Comfortable feels-like range in °F.
+    var low: Double
+    var high: Double
+    /// 0.3 = rain matters a little, 0.6 = somewhat, 1.0 = a lot.
+    var rain: Double
+    var daylightOnly: Bool
+
+    var activity: Activity {
+        let lower = min(low, high)
+        let upper = max(max(low, high), lower + 1)
+        return Activity(id, name, "star.circle.fill", comfort: lower...upper, rain: rain, light: daylightOnly ? .day : .any)
+    }
+
+    /// Degrees typed in the person's units, stored as °F.
+    static func fahrenheit(_ value: Double, from units: Units) -> Double {
+        units == .imperial ? value : (value * 9 / 5 + 32).rounded()
+    }
 }
 
 enum ActivityPlanner {
@@ -123,9 +146,9 @@ enum ActivityPlanner {
         }
         switch activity.light {
         case .day where !isDay:
-            return HourScore(time: hour.time, score: 0, limit: "Dark")
+            return HourScore(time: hour.time, score: 0, limit: "After dark")
         case .dark where isDay:
-            return HourScore(time: hour.time, score: 0, limit: "Still light")
+            return HourScore(time: hour.time, score: 0, limit: "Before dark")
         default:
             break
         }
@@ -149,7 +172,7 @@ enum ActivityPlanner {
         let amount = units == .imperial ? hour.precipitation : hour.precipitation / 25.4
         if amount > 0.02 { wet = max(wet, 0.8) }
         if kind == .snow && snowSport { wet *= 0.3 }
-        let wetLabel = kind == .snow ? "Snow" : (hour.precipProbability >= 50 || amount > 0.02 ? "Rain likely" : "Chance of rain")
+        let wetLabel = kind == .snow ? "Snow" : (hour.precipProbability >= 60 || amount > 0.02 ? "Rain likely" : "Chance of rain")
         factors.append((1 - wet * activity.rainSensitivity, wetLabel))
 
         // Wind: fine up to 60% of the limit, hopeless at 160%.
@@ -164,13 +187,13 @@ enum ActivityPlanner {
             case .partlyCloudy: sky = 0.65
             default: sky = 0.15
             }
-            factors.append((sky, "Cloudy"))
+            factors.append((sky, "Too cloudy"))
         }
         if kind == .fog {
             factors.append((0.7, "Fog"))
         }
         if isDay, activity.light != .dark, hour.uvIndex >= 8 {
-            factors.append((hour.uvIndex >= 10 ? 0.8 : 0.9, "Very strong sun"))
+            factors.append((hour.uvIndex >= 10 ? 0.8 : 0.9, "Strong sun"))
         }
 
         let product = factors.reduce(1.0) { $0 * $1.0 }
@@ -235,22 +258,22 @@ enum ActivityPlanner {
 
         switch feels {
         case 80...: items.append("Light, breathable top and shorts")
-        case 65...: items.append("T-shirt with shorts or light trousers")
-        case 50...: items.append("Long sleeves or a light layer you can take off")
+        case 65...: items.append("T-shirt with shorts or light pants")
+        case 50...: items.append("Long sleeves or a light layer")
         case 38...: items.append("Jacket or fleece over a base layer")
         case 25...: items.append("Warm coat, hat and gloves")
         default: items.append("Insulated coat, thermal layers, hat, gloves and warm boots")
         }
 
         if kind == .snow {
-            items.append("Waterproof boots and outer layer")
+            items.append("Waterproof boots and jacket")
         } else if hour.precipProbability >= 70 || kind == .rain {
-            items.append("Waterproof jacket and shoes that can get wet")
+            items.append("Rain jacket and shoes that can get wet")
         } else if hour.precipProbability >= 40 || kind == .drizzle {
-            items.append("A light waterproof, just in case")
+            items.append("A light rain jacket, just in case")
         }
         if wind >= 18 {
-            items.append("Windproof outer layer")
+            items.append("Windproof jacket")
         }
         if hour.condition.isDay {
             if hour.uvIndex >= 6 {
@@ -262,7 +285,7 @@ enum ActivityPlanner {
             items.append("A light or something reflective")
         }
         if activity.id == "bike", feels < 50 {
-            items.append("Gloves")
+            items.append("Warm gloves")
         }
         items.append(contentsOf: activity.extras)
         return items

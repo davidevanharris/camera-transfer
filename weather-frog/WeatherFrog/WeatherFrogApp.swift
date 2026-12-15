@@ -3,7 +3,8 @@ import SwiftUI
 @main
 struct WeatherFrogApp: App {
     @State private var model = AppModel()
-    @State private var tab = 0
+    /// Screenshot runs can open on another tab with the launch argument "-startTab 1".
+    @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
     @Environment(\.scenePhase) private var scenePhase
     private let location = LocationManager()
 

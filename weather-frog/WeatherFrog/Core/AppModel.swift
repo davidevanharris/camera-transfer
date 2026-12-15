@@ -14,6 +14,8 @@ final class AppModel {
     var units: Units = .imperial
     /// Activities pinned to the forecast screen.
     var favoriteActivities: [String] = ["walk", "run", "bike"]
+    /// Activities the person added themselves.
+    var customActivities: [CustomActivity] = []
     /// Animals that have turned up so far.
     var seenAnimals: Set<String> = []
     /// Stops the scene's movement (bobbing animals, falling rain).
@@ -32,6 +34,10 @@ final class AppModel {
         selectedID = defaults.string(forKey: "selectedID") ?? places.first?.id
         if let saved = defaults.stringArray(forKey: "favoriteActivities") {
             favoriteActivities = saved
+        }
+        if let data = defaults.data(forKey: "customActivities"),
+           let saved = try? JSONDecoder().decode([CustomActivity].self, from: data) {
+            customActivities = saved
         }
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
         calmScene = defaults.bool(forKey: "calmScene")
@@ -105,6 +111,36 @@ final class AppModel {
         defaults.set(newValue.rawValue, forKey: "units")
         weather = [:]
         Task { await refresh() }
+    }
+
+    /// The built-in activities followed by the person's own.
+    var allActivities: [Activity] {
+        Activity.all + customActivities.map(\.activity)
+    }
+
+    func isCustom(_ activity: Activity) -> Bool {
+        customActivities.contains { $0.id == activity.id }
+    }
+
+    func addCustomActivity(name: String, low: Double, high: Double, rain: Double, daylightOnly: Bool) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        customActivities.append(CustomActivity(id: "custom-\(UUID().uuidString)", name: String(trimmed.prefix(40)),
+                                               low: low, high: high, rain: rain, daylightOnly: daylightOnly))
+        saveCustomActivities()
+    }
+
+    func removeCustomActivity(id: String) {
+        customActivities.removeAll { $0.id == id }
+        favoriteActivities.removeAll { $0 == id }
+        defaults.set(favoriteActivities, forKey: "favoriteActivities")
+        saveCustomActivities()
+    }
+
+    private func saveCustomActivities() {
+        if let data = try? JSONEncoder().encode(customActivities) {
+            defaults.set(data, forKey: "customActivities")
+        }
     }
 
     func isFavorite(_ activity: Activity) -> Bool {
