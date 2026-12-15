@@ -76,12 +76,15 @@ final class ImportPipelineTests: XCTestCase {
     }
 
     private func makeEngine(_ source: ImportSource, _ destination: ImportDestination, free: Int64? = nil) -> ImportEngine {
-        ImportEngine(source: source, destination: destination,
-                     journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
-                     ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
-                     log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
-                     stagingRoot: directory.appendingPathComponent("staging"),
-                     freeSpace: { free })
+        let engine = ImportEngine(source: source, destination: destination,
+                                  journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                  ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                  log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                  stagingRoot: directory.appendingPathComponent("staging"),
+                                  freeSpace: { free })
+        // A change the app ended in is looked for again briefly (seconds in the app).
+        engine.inFlightRecheckDelays = [0.01, 0.01]
+        return engine
     }
 
     private func run(_ engine: ImportEngine, _ state: ImportSessionState, _ units: [ImportUnit],
