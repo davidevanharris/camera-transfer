@@ -2,6 +2,7 @@ import Foundation
 import ImageIO
 import AVFoundation
 import CoreGraphics
+import CryptoKit
 
 /// Result of deleting files from a source.
 struct ImportDeleteReport: Equatable, Sendable {
@@ -53,6 +54,10 @@ protocol ImportSource: AnyObject {
     /// Copies the original, unchanged, to `destination` (a file URL). Must react to task cancellation
     /// promptly, also in the middle of a large file, and leave no partial file behind.
     func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws
+    /// `copyOriginal`, and the SHA-256 of the bytes written, computed while copying (one read of
+    /// the file instead of a copy and a second full read). nil: this source cannot (the engine then
+    /// hashes the copy afterwards).
+    func copyOriginalHashing(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws -> String?
     func delete(_ items: [ImportItem]) async -> ImportDeleteReport
     /// The identity of the card now connected (volume UUID or a fingerprint), read fresh; nil when
     /// the source cannot tell (cameras over USB). Delete-from-card requires it to match the one
@@ -62,6 +67,11 @@ protocol ImportSource: AnyObject {
 
 extension ImportSource {
     var volumeIdentity: String? { nil }
+
+    func copyOriginalHashing(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws -> String? {
+        try await copyOriginal(item, to: destination, progress: progress)
+        return nil
+    }
 
     /// Default: no streaming; the whole list is handed over once it is complete.
     func listItems(progress: @escaping (Int) -> Void, found: @escaping ([ImportItem]) -> Void) async throws -> [ImportItem] {
@@ -138,6 +148,16 @@ enum ChunkedFileCopier {
                      chunkSize: Int = 8 * 1024 * 1024,
                      isCancelled: () -> Bool = { Task.isCancelled },
                      progress: (Int64) -> Void = { _ in }) throws {
+        _ = try copy(from: source, to: destination, expectedSize: expectedSize, chunkSize: chunkSize,
+                     hashing: false, isCancelled: isCancelled, progress: progress)
+    }
+
+    /// The copy, and with `hashing` the SHA-256 (hex) of exactly the bytes written, chunk by chunk.
+    static func copy(from source: URL, to destination: URL, expectedSize: Int64?,
+                     chunkSize: Int = 8 * 1024 * 1024, hashing: Bool,
+                     isCancelled: () -> Bool = { Task.isCancelled },
+                     progress: (Int64) -> Void = { _ in }) throws -> String? {
+        var hasher: SHA256? = hashing ? SHA256() : nil
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         let part = destination.deletingLastPathComponent().appendingPathComponent("." + destination.lastPathComponent + ".part")
@@ -157,6 +177,7 @@ enum ChunkedFileCopier {
                 let chunk = try autoreleasepool { try input.read(upToCount: chunkSize) }
                 guard let chunk, !chunk.isEmpty else { break }
                 try output.write(contentsOf: chunk)
+                hasher?.update(data: chunk)
                 written += Int64(chunk.count)
                 progress(written)
             }
@@ -174,6 +195,7 @@ enum ChunkedFileCopier {
         }
         try fileManager.moveItem(at: part, to: destination)
         succeeded = true
+        return hasher.map { $0.finalize().map { String(format: "%02x", $0) }.joined() }
     }
 }
 
@@ -310,14 +332,22 @@ final class FolderImportSource: ImportSource {
     }
 
     func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        _ = try await copy(item, to: destination, hashing: false, progress: progress)
+    }
+
+    func copyOriginalHashing(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws -> String? {
+        try await copy(item, to: destination, hashing: true, progress: progress)
+    }
+
+    private func copy(_ item: ImportItem, to destination: URL, hashing: Bool, progress: @escaping (Int64) -> Void) async throws -> String? {
         let source = try url(for: item)
         let size = item.size
         let task = Task.detached(priority: .userInitiated) {
-            try ChunkedFileCopier.copy(from: source, to: destination, expectedSize: size,
+            try ChunkedFileCopier.copy(from: source, to: destination, expectedSize: size, hashing: hashing,
                                        isCancelled: { Task.isCancelled }, progress: progress)
         }
         do {
-            try await withTaskCancellationHandler {
+            return try await withTaskCancellationHandler {
                 try await task.value
             } onCancel: {
                 task.cancel()

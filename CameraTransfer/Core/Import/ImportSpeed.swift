@@ -66,6 +66,10 @@ struct ImportTimings: Codable, Equatable, Sendable {
     /// history written by older versions still decodes.
     var readBackSeconds: Double?
     var readBackItems: Int?
+    /// Hashing RAW copies after the copy (only for sources that cannot hash while copying).
+    var fingerprintSeconds: Double?
+    /// Recording delivered items (ledger, journal, staged copies removed).
+    var recordingSeconds: Double?
     /// Adding to Photos waited for files from the card.
     var photosWaitingSeconds: Double = 0
     /// Reading the card waited for space or for Photos to catch up.
@@ -87,6 +91,14 @@ struct ImportTimings: Codable, Equatable, Sendable {
         photosItems += max(0, items)
         photosBlocks += 1
         photosSeconds += max(0, seconds)
+    }
+
+    mutating func addRecording(seconds: Double) {
+        recordingSeconds = (recordingSeconds ?? 0) + max(0, seconds)
+    }
+
+    mutating func addFingerprint(seconds: Double) {
+        fingerprintSeconds = (fingerprintSeconds ?? 0) + max(0, seconds)
     }
 
     mutating func addReadBack(items: Int, seconds: Double) {
@@ -115,6 +127,8 @@ struct ImportTimings: Codable, Equatable, Sendable {
         duplicateCheckSeconds += other.duplicateCheckSeconds
         verifySeconds += other.verifySeconds
         verifyBytes += other.verifyBytes
+        if let seconds = other.fingerprintSeconds { addFingerprint(seconds: seconds) }
+        if let seconds = other.recordingSeconds { addRecording(seconds: seconds) }
         if other.readBackItems != nil || other.readBackSeconds != nil {
             addReadBack(items: other.readBackItems ?? 0, seconds: other.readBackSeconds ?? 0)
         }
@@ -155,6 +169,8 @@ struct ImportTimings: Codable, Equatable, Sendable {
             + (photosSecondsPerItem.map { String(format: " (%.2f s per item)", $0) } ?? "")
             + "; duplicate check \(ImportDurationText.short(duplicateCheckSeconds))"
             + (readBackSecondsPerItem.map { "; read back from Photos \(readBackItems ?? 0) items in \(ImportDurationText.short(readBackSeconds ?? 0))" + String(format: " (%.2f s per item)", $0) } ?? "")
+            + (recordingSeconds.map { "; recording \(ImportDurationText.short($0))" } ?? "")
+            + (fingerprintSeconds.map { "; RAW checksums after copy \(ImportDurationText.short($0))" } ?? "")
             + "; checksum \(ImportFormat.bytes(verifyBytes)) in \(ImportDurationText.short(verifySeconds))"
             + "; Photos waited \(ImportDurationText.short(photosWaitingSeconds)); card waited \(ImportDurationText.short(cardWaitingSeconds))"
     }
