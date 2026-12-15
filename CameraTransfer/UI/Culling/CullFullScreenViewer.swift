@@ -42,6 +42,8 @@ struct CullFullScreenViewer: View {
     @State private var areaVerdict: CullFocusVerdict.Result?
     @State private var checkCrop: UIImage?
     @State private var showSharpnessList = false
+    /// The photo editor for the steered photo (Photos items and files kept in this app only).
+    @State private var editing: PhotoEditSource?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
@@ -100,6 +102,9 @@ struct CullFullScreenViewer: View {
             }
         }
         .task(id: focusTaskKey) { await updateFocusCheck() }
+        .fullScreenCover(item: $editing) { source in
+            PhotoEditorView(source: source) { editing = nil }
+        }
         .sheet(isPresented: $showSharpnessList) {
             CullSharpnessList(model: model, frames: frames, current: panes.activeID) { id in
                 panes.show(id)
@@ -462,6 +467,20 @@ struct CullFullScreenViewer: View {
             } else {
                 if !focusCheckOn { zoomCapsule }
                 focusCheckButton(iconOnly: iconOnlyFocus)
+                if let source = model.editSource(for: panes.activeID) {
+                    Button {
+                        editing = source
+                    } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .overPhotoBackground(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.white)
+                    .accessibilityLabel("Edit")
+                    .accessibilityHint("Opens the photo editor. Edits are saved as you choose there; this photo's Keep or Reject stays.")
+                }
             }
             // Close is top-right in workspaces too (design rules §10).
             Button {

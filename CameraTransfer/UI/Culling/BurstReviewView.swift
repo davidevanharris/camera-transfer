@@ -33,6 +33,8 @@ struct BurstReviewView: View {
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var clipBurst: GroupCompositeTarget?
     @State private var confirmDeleteBurst = false
+    /// The photo editor (non-destructive; opens Photos items and files kept in this app).
+    @State private var editing: PhotoEditSource?
     @State private var showKeys = false
     /// Full-screen viewer (one photo, or two with Compare 2) and the panes it opens with.
     @State private var showFullScreen = false
@@ -124,6 +126,9 @@ struct BurstReviewView: View {
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, _ in keyFocus = true }
                 .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
+                .fullScreenCover(item: $editing) { source in
+                    PhotoEditorView(source: source) { editing = nil }
+                }
                 .fullScreenCover(isPresented: $showFullScreen) {
                     if let start = fullScreenStart {
                         CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
@@ -311,6 +316,13 @@ struct BurstReviewView: View {
             Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
             Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
             Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
+            if let source = model.editSource(for: id) {
+                Button {
+                    editing = source
+                } label: {
+                    Label("Edit", systemImage: "slider.horizontal.3")
+                }
+            }
             blurButton(id)
             findInPhotosButtons(id)
         }
