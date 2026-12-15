@@ -317,13 +317,14 @@ enum ActivityPlanner {
             if lengthA != lengthB { return lengthA > lengthB }
             return a.offset < b.offset
         }
-        return ranked.prefix(limit).map(\.element)
+        return ranked.prefix(limit).map { $0.element }
     }
 
     /// How good tonight looks for seeing stars: cloud first, then how bright the moon is.
     /// Returns nil when the feed has no cloud cover or there are too few dark hours ahead.
     static func stargazing(hours: [HourPoint], moonLit: Double) -> (rating: String, reason: String)? {
-        let dark = hours.filter { !$0.condition.isDay }
+        // Tonight only: the first unbroken run of dark hours, so two nights are never mixed.
+        let dark = Array(hours.drop(while: { $0.condition.isDay }).prefix(while: { !$0.condition.isDay }))
         let cover = dark.compactMap(\.cloudCover)
         guard cover.count >= 3 else { return nil }
         let cloud = cover.reduce(0, +) / Double(cover.count)

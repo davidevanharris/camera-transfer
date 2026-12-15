@@ -157,6 +157,8 @@ struct HomeView: View {
                 .padding(.vertical, 8)
         }
         .padding(.horizontal, 16)
+        // Chart axes show the place's own time, not the phone's.
+        .environment(\.timeZone, weather.timeZone)
     }
 
     private func header(place: Place, weather: Weather, mood: FrogMood, preview: HourPoint?) -> some View {
@@ -535,7 +537,8 @@ struct DayDetailView: View {
     var body: some View {
         let zone = weather.timeZone
         let calendar = ActivityPlanner.calendar(for: weather)
-        let hours = weather.hourly.filter { calendar.isDate($0.time, inSameDayAs: day.date) }
+        let cutoff = weather.current.time.addingTimeInterval(-3600)
+        let hours = weather.hourly.filter { $0.time > cutoff && calendar.isDate($0.time, inSameDayAs: day.date) }
         let picks = ActivityPlanner.best(on: day.date, weather: weather, units: units)
         NavigationStack {
             List {
@@ -557,13 +560,19 @@ struct DayDetailView: View {
                 if !picks.isEmpty {
                     Section {
                         ForEach(picks) { pick in
-                            HStack(spacing: 10) {
-                                Label(pick.activity.name, systemImage: pick.activity.symbol)
-                                Spacer(minLength: 8)
-                                Text("\(Fmt.hour(pick.window.start, in: zone)) to \(Fmt.hour(pick.window.end, in: zone))")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                RatingBadge(score: pick.window.score)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 10) {
+                                    Label(pick.activity.name, systemImage: pick.activity.symbol)
+                                    Spacer(minLength: 8)
+                                    Text("\(Fmt.hour(pick.window.start, in: zone)) to \(Fmt.hour(pick.window.end, in: zone))")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                    RatingBadge(score: pick.window.score)
+                                }
+                                // What the forecast cannot tell us (water temperature, snow conditions and so on).
+                                if let caveat = ActivityPlanner.caveat(for: pick.activity) {
+                                    Text(caveat).font(.footnote).foregroundStyle(.secondary)
+                                }
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -647,7 +656,7 @@ struct WearNowCard: View {
     var body: some View {
         if let shown = hour ?? weather.upcomingHours.first, let walk = Activity.all.first(where: { $0.id == "walk" }) {
             let items = ActivityPlanner.outfit(for: walk, hour: shown, units: units)
-            let title = hour == nil ? "What to wear now" : "What to wear at \(Fmt.hour(shown.time, in: weather.timeZone))"
+            let title = hour == nil ? "What to wear now" : "What to wear at \(Fmt.hour(shown.time, in: weather.timeZone)) \(Fmt.dayPart(shown.time, in: weather.timeZone).lowercased())"
             Card(title: title, symbol: "tshirt") {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(items.enumerated()), id: \.offset) { _, item in
