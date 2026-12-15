@@ -89,6 +89,27 @@ enum PhotoEditRenderer {
         return image
     }
 
+    /// The mask of a local group, tinted red and put through the same geometry as the photo, for
+    /// showing where the group applies. Nil for the global group or a mask with nothing in it.
+    static func maskOverlay(_ document: PhotoEditDocument, groupIndex: Int, source: CIImage, options: PhotoEditRenderOptions) -> CIImage? {
+        guard groupIndex > 0, groupIndex < document.groups.count, let mask = document.groups[groupIndex].mask else { return nil }
+        var globalOnly = document
+        globalOnly.groups = [document.groups[0]]
+        globalOnly.layers = []
+        let reference = renderUntilGeometry(globalOnly, source: source, options: options)
+        guard let m = PhotoEditMaskRenderer.render(mask, size: reference.extent.size, reference: reference, options: options) else { return nil }
+        let tinted = m.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputAVector": CIVector(x: 0.55, y: 0, z: 0, w: 0),
+            "inputBiasVector": CIVector(x: 1, y: 0.2, z: 0.2, w: 0)
+        ]).cropped(to: reference.extent)
+        var o = options
+        o.includeFinishing = false
+        return finish(tinted, document: document, options: o)
+    }
+
     // MARK: Helpers
 
     static func atOrigin(_ image: CIImage) -> CIImage {

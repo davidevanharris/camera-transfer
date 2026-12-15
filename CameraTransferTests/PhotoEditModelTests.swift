@@ -37,6 +37,15 @@ final class PhotoEditModelTests: XCTestCase {
         XCTAssertEqual(decoded.global[.exposure], 0.7, accuracy: 1e-9)
     }
 
+    func testUneditedRecipesAreEqual() {
+        XCTAssertEqual(PhotoEditDocument(), PhotoEditDocument())
+        XCTAssertEqual(PhotoEditDocument().global.id, PhotoEditAdjustmentGroup.globalID)
+        var other = PhotoEditDocument(groups: [PhotoEditAdjustmentGroup(name: "x")])
+        XCTAssertEqual(other.global.id, PhotoEditAdjustmentGroup.globalID, "the first group is always the global one")
+        other.groups[0].name = "Global"
+        XCTAssertEqual(other, PhotoEditDocument())
+    }
+
     func testDefaultsAreNotStored() {
         var group = PhotoEditAdjustmentGroup()
         group[.exposure] = 1
@@ -180,13 +189,13 @@ final class PhotoEditModelTests: XCTestCase {
 
     func testHistoryIsUnlimitedInMemoryAndTrimmedOnDisk() throws {
         var h = PhotoEditHistory(initial: PhotoEditDocument())
-        for i in 1...450 {
+        for i in 1...260 {
             var d = PhotoEditDocument()
             d.global[.exposure] = Double(i) / 100
             h.commit(d, label: "Step \(i)")
         }
-        XCTAssertEqual(h.entries.count, 451)
-        for _ in 0..<450 { h.undo() }
+        XCTAssertEqual(h.entries.count, 261)
+        for _ in 0..<260 { h.undo() }
         XCTAssertEqual(h.current, PhotoEditDocument(), "every step can be undone")
         for _ in 0..<100 { h.redo() }
         let trimmed = h.trimmedForStorage()

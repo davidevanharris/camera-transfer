@@ -1,0 +1,141 @@
+import Foundation
+import CoreImage
+import CoreGraphics
+import Vision
+
+// Automatic straightening and perspective. Both are estimates and the UI says what they were
+// based on:
+// - Straighten: Vision's horizon detection (VNDetectHorizonRequest).
+// - Perspective: the app's own line analysis: edges that should be vertical (or horizontal) are
+//   found from image gradients, and how much they lean in proportion to their distance from the
+//   centre gives the keystone correction. Photos without clear straight lines give no result.
+
+enum PhotoEditAutoGeometry {
+    struct Result: Equatable, Sendable {
+        var value: Double
+        /// Edge samples (or 1 for Vision) the estimate rests on.
+        var evidence: Int
+    }
+
+    // MARK: Horizon (Vision)
+
+    /// Degrees for `PhotoEditGeometry.straighten` that level the horizon Vision finds, or nil.
+    static func straightenDegrees(for image: CGImage) -> Double? {
+        let request = VNDetectHorizonRequest()
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        do {
+            try handler.perform([request])
+        } catch {
+            return nil
+        }
+        guard let horizon = request.results?.first else { return nil }
+        // Vision gives the horizon's angle counter-clockwise from horizontal; straightening turns the
+        // picture the other way (positive straighten = clockwise).
+        let degrees = Double(horizon.angle) * 180 / .pi
+        guard abs(degrees) < 45 else { return nil }
+        return degrees
+    }
+
+    // MARK: Lines
+
+    /// Grey values (0...1), rows top to bottom, of `image` scaled to at most `maxSide`.
+    static func grey(_ image: CIImage, context: CIContext, maxSide: CGFloat = 480) -> (values: [Float], width: Int, height: Int)? {
+        let fitted = PhotoEditRenderService.fit(image, longEdge: maxSide)
+        let e = fitted.extent.integral
+        let w = Int(e.width), h = Int(e.height)
+        guard w >= 16, h >= 16, let space = CGColorSpace(name: CGColorSpace.linearGray) else { return nil }
+        var values = [Float](repeating: 0, count: w * h)
+        values.withUnsafeMutableBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            context.render(fitted, toBitmap: base, rowBytes: w * 4, bounds: e, format: .Rf, colorSpace: space)
+        }
+        return (values, w, h)
+    }
+
+    /// Keystone corrections from straight edges in a grey image (rows top to bottom).
+    /// `vertical` and `horizontal` are values for `PhotoEditGeometry.perspectiveVertical` /
+    /// `perspectiveHorizontal`, nil when too few clear edges were found.
+    static func perspective(grey: [Float], width: Int, height: Int, minimumEvidence: Int = 150) -> (vertical: Result?, horizontal: Result?) {
+        guard width >= 16, height >= 16, grey.count == width * height else { return (nil, nil) }
+        var magnitudes: [Float] = []
+        magnitudes.reserveCapacity(width * height / 4)
+        struct Sample { var u: Double; var f: Double; var slope: Double; var weight: Double; var vertical: Bool }
+        var samples: [Sample] = []
+        let cx = Double(width - 1) / 2, cy = Double(height - 1) / 2
+        func at(_ x: Int, _ y: Int) -> Float { grey[y * width + x] }
+        var gradients: [(x: Int, y: Int, gx: Float, gy: Float, m: Float)] = []
+        for y in 1..<(height - 1) {
+            for x in 1..<(width - 1) {
+                // Sobel, with y pointing up (rows run downwards, so the sign of gy is flipped).
+                let gx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1))
+                let gyDown = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1))
+                let gy = -gyDown
+                let m = (gx * gx + gy * gy).squareRoot()
+                if m > 0.05 {
+                    gradients.append((x, y, gx, gy, m))
+                    magnitudes.append(m)
+                }
+            }
+        }
+        guard magnitudes.count > minimumEvidence else { return (nil, nil) }
+        // Keep the strongest quarter of edges.
+        let threshold = magnitudes.sorted()[magnitudes.count * 3 / 4]
+        for g in gradients where g.m >= threshold {
+            let xUp = Double(g.x) - cx
+            let yUp = cy - Double(g.y)
+            if abs(g.gx) > 3 * abs(g.gy) {
+                // A near-vertical edge: its direction is (-gy, gx); lean dx/dy = -gy / gx.
+                let lean = -Double(g.gy) / Double(g.gx)
+                if abs(xUp) > 0.12 * Double(width) {
+                    // f: height of the pixel above the bottom row, 0...1.
+                    samples.append(Sample(u: xUp, f: Double(height - 1 - g.y) / Double(height - 1), slope: lean, weight: Double(g.m), vertical: true))
+                }
+            } else if abs(g.gy) > 3 * abs(g.gx) {
+                // A near-horizontal edge: slope dy/dx = -gx / gy.
+                let slope = -Double(g.gx) / Double(g.gy)
+                if abs(yUp) > 0.12 * Double(height) {
+                    // f: distance of the pixel from the left column, 0...1.
+                    samples.append(Sample(u: yUp, f: Double(g.x) / Double(width - 1), slope: slope, weight: Double(g.m), vertical: false))
+                }
+            }
+        }
+        // A line whose offset from the centre is u0 at the bottom (left) and u0 (1 - k) at the top
+        // (right) has, at a pixel a fraction f of the way along, offset u = u0 (1 - k f) and lean
+        // -k u0 / L. So k = r L / (1 + r L f) with r = -lean / u. The robust estimate is the
+        // weighted median of k over all edge pixels.
+        func estimate(_ list: [Sample], length: Double) -> (Double, Int)? {
+            guard list.count >= minimumEvidence else { return nil }
+            let ks = list.compactMap { s -> (k: Double, weight: Double)? in
+                let r = -s.slope / s.u
+                let denominator = 1 + r * length * s.f
+                guard abs(denominator) > 0.2 else { return nil }
+                let k = r * length / denominator
+                return abs(k) < 0.9 ? (k, s.weight) : nil
+            }.sorted { $0.k < $1.k }
+            guard ks.count >= minimumEvidence else { return nil }
+            let total = ks.reduce(0) { $0 + $1.weight }
+            var running = 0.0
+            for item in ks {
+                running += item.weight
+                if running >= total / 2 { return (item.k, ks.count) }
+            }
+            return nil
+        }
+        /// The slider value that makes lines converging by k parallel: widen the narrow end by
+        /// 1 / (1 - k) (k > 0) or the other end by 1 - k (k < 0); the quad widens each side by
+        /// 0.3 x value / 100 of the frame.
+        func sliderValue(_ k: Double) -> Double {
+            let widening = k >= 0 ? k / (1 - k) : k
+            return min(max(widening / 0.6 * 100, -100), 100)
+        }
+        var vertical: Result?
+        if let found = estimate(samples.filter { $0.vertical }, length: Double(height - 1)) {
+            vertical = Result(value: sliderValue(found.0), evidence: found.1)
+        }
+        var horizontal: Result?
+        if let found = estimate(samples.filter { !$0.vertical }, length: Double(width - 1)) {
+            horizontal = Result(value: sliderValue(found.0), evidence: found.1)
+        }
+        return (vertical, horizontal)
+    }
+}

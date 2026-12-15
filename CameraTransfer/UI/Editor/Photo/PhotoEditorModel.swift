@@ -36,6 +36,8 @@ final class PhotoEditorModel {
     enum CanvasTool: Equatable {
         case none
         case whiteBalancePicker
+        /// Picks the hue of the selected colour-range mask.
+        case maskColorPicker
     }
 
     let source: PhotoEditSource
@@ -43,7 +45,8 @@ final class PhotoEditorModel {
     private(set) var loadState: LoadState = .loading
 
     /// The recipe on screen (includes a slider being dragged).
-    private(set) var document = PhotoEditDocument()
+    /// Set only through the editing methods (they keep history and the preview in step).
+    var document = PhotoEditDocument()
     private(set) var history = PhotoEditHistory(initial: PhotoEditDocument())
     private(set) var versions: [PhotoEditNamedVersion] = []
     private(set) var saves: [PhotoEditSaveEvent] = []
@@ -76,6 +79,30 @@ final class PhotoEditorModel {
     /// Increases with every new preview (views watch it to refresh zoomed detail).
     private(set) var renderGeneration = 0
 
+    // Masks
+    var selectedComponentID: UUID?
+    var showMaskOverlay = true
+    private(set) var maskOverlay: CGImage?
+    var brush = PhotoEditBrushSettings()
+    /// Touches on the photo paint the selected brush component.
+    var isPainting = false
+    /// Masks Vision found (and the sky estimate), on the proxy.
+    var aiMasks: [PhotoEditAIMaskKind: CIImage] = [:]
+    /// What happened when looking for each AI mask ("Finding…", "Vision found no subject").
+    var aiStatus: [PhotoEditAIMaskKind: String] = [:]
+    @ObservationIgnored var aiTasks: Set<PhotoEditAIMaskKind> = []
+
+    // Retouching and layers
+    var retouchTool: PhotoEditRetouchOperation.Kind = .heal
+    /// Fraction of the photo's longer side.
+    var retouchRadius = 0.02
+    var retouchFeather = 0.5
+    var selectedRetouchID: UUID?
+    var selectedLayerID: UUID?
+    /// Image layers (and their cut-outs) by file name.
+    var layerImages: [String: CIImage] = [:]
+    @ObservationIgnored var aiTasksLayer: Set<String> = []
+
     // Messages and saving
     var message: String?
     var messageIsError = false
@@ -96,9 +123,9 @@ final class PhotoEditorModel {
         updateClippingOverlay()
     }
 
-    private let store: PhotoEditStore
+    let store: PhotoEditStore
     private let service = PhotoEditRenderService.shared
-    @ObservationIgnored private var base: CIImage?
+    @ObservationIgnored private(set) var base: CIImage?
     @ObservationIgnored private var baseDevelop: PhotoEditRAWDevelop?
     @ObservationIgnored private var baseIsDraft = false
     @ObservationIgnored private var lastBitmap: PhotoEditBitmap?
@@ -131,9 +158,58 @@ final class PhotoEditorModel {
     var toolSections: [PhotoEditSection] {
         var list: [PhotoEditSection] = []
         if isRAW { list.append(.rawDevelop) }
-        list += [.light, .color, .curve, .hsl, .grading, .blackWhite, .levels]
+        list += [.light, .color, .curve, .hsl, .grading, .blackWhite, .levels, .local, .detail, .effects, .optics, .geometry, .retouch, .layers]
         return list
     }
+
+    /// The section changes something in the selected group (or the photo's geometry or RAW develop).
+    func isEdited(_ section: PhotoEditSection) -> Bool {
+        switch section {
+        case .rawDevelop: return !document.develop.isDefault
+        case .geometry: return !document.geometry.isIdentity
+        case .local: return document.groups.count > 1
+        case .retouch: return !document.retouch.isEmpty
+        case .layers: return !document.layers.isEmpty
+        default: return !group.isIdentity(in: section)
+        }
+    }
+
+    /// The crop tool is open: the preview shows the whole frame with the crop drawn on it.
+    var isCropping: Bool { section == .geometry }
+
+    func select(_ newSection: PhotoEditSection) {
+        let wasCropping = isCropping
+        let hadOverlay = wantsMaskOverlay
+        section = newSection
+        canvasTool = .none
+        if newSection != .local { isPainting = false }
+        // Lens corrections, vignette, grain, crop and RAW apply to the whole photo only.
+        if groupIndex > 0 && newSection != .local && !PhotoEditSection.localSections.contains(newSection) {
+            groupIndex = 0
+            show("\(newSection.longTitle) applies to the whole photo, so the mask was left.", error: false)
+        }
+        if wasCropping != isCropping || hadOverlay != wantsMaskOverlay { requestRender(interactive: false) }
+    }
+
+    /// The last shown bitmap (for picking colours and choosing spot sources).
+    var lastBitmapForAnalysis: PhotoEditBitmap? { lastBitmap }
+
+    /// The proxy before adjustments, for Vision and the sky estimate (original's coordinates).
+    var analysisSource: CIImage? { base.map { PhotoEditRenderService.fit($0, longEdge: 1536) } }
+
+    /// The colour shown at a normalised point of the preview (gamma-encoded Display P3, 0...1).
+    func previewColor(at p: PhotoEditPoint) -> SIMD3<Float>? {
+        guard let bitmap = lastBitmap, (0...1).contains(p.x), (0...1).contains(p.y) else { return nil }
+        let x = min(bitmap.width - 1, max(0, Int(p.x * Double(bitmap.width))))
+        let y = min(bitmap.height - 1, max(0, Int(p.y * Double(bitmap.height))))
+        let i = (y * bitmap.width + x) * 4
+        return bitmap.pixels.withUnsafeBytes { raw in
+            SIMD3(Float(raw[i]) / 255, Float(raw[i + 1]) / 255, Float(raw[i + 2]) / 255)
+        }
+    }
+
+    /// Pixel size of the frame the crop is drawn in (after turns).
+    var frameSize: CGSize { PhotoEditGeometryMath.turnedSize(fullSize, quarterTurns: document.geometry.quarterTurns) }
 
     // MARK: Opening
 
@@ -182,7 +258,9 @@ final class PhotoEditorModel {
             } else {
                 originalBase = base
             }
+            loadLayerImages()
             requestRender(interactive: false)
+            prepareAIMasks()
         } catch {
             loadState = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
         }
@@ -256,6 +334,10 @@ final class PhotoEditorModel {
             commitDevelop("Reset RAW")
             return
         }
+        if section == .geometry {
+            resetGeometry()
+            return
+        }
         document.groups[groupIndex].reset(section)
         commit("Reset \(section.title)")
     }
@@ -293,6 +375,94 @@ final class PhotoEditorModel {
         schedulePersist()
         requestRender(interactive: false)
         if developChanged { requestBase(draft: false) }
+    }
+
+    // MARK: Geometry
+
+    /// A live geometry change; `render` false for crop moves (the crop tool draws the crop itself).
+    func setGeometryLive(render: Bool = true, _ change: (inout PhotoEditGeometry) -> Void) {
+        change(&document.geometry)
+        if render { requestRender(interactive: true) }
+    }
+
+    func rotate(clockwise: Bool) {
+        document.geometry = PhotoEditCropMath.turned(document.geometry, clockwise: clockwise)
+        commit(clockwise ? "Rotate Right" : "Rotate Left")
+    }
+
+    func flip(horizontal: Bool) {
+        document.geometry = PhotoEditCropMath.flipped(document.geometry, horizontal: horizontal)
+        commit(horizontal ? "Flip Horizontal" : "Flip Vertical")
+    }
+
+    func setAspect(_ aspect: PhotoEditAspect) {
+        document.geometry.aspect = aspect
+        if let ratio = aspect.ratio(frame: frameSize) {
+            document.geometry.crop = document.geometry.crop.isFull
+                ? PhotoEditGeometryMath.centredCrop(ratio: ratio, frame: frameSize)
+                : PhotoEditGeometryMath.fit(document.geometry.crop, ratio: ratio, frame: frameSize)
+        }
+        commit("Aspect \(aspect.title)")
+    }
+
+    func resetGeometry() {
+        document.geometry = PhotoEditGeometry()
+        commit("Reset Crop and Geometry")
+    }
+
+    var isAnalysing = false
+
+    /// The base turned and flipped (and with perspective when asked), for analysis.
+    private func orientedForAnalysis(includePerspective: Bool) -> CIImage? {
+        guard let base else { return nil }
+        var g = document.geometry
+        g.straighten = 0
+        g.crop = .full
+        if !includePerspective {
+            g.perspectiveVertical = 0
+            g.perspectiveHorizontal = 0
+        }
+        return PhotoEditRenderer.applyGeometry(PhotoEditRenderService.fit(base, longEdge: 1024), geometry: g, includeCrop: false)
+    }
+
+    /// Levels the horizon Vision finds.
+    func autoStraighten() async {
+        guard let image = orientedForAnalysis(includePerspective: true) else { return }
+        isAnalysing = true
+        defer { isAnalysing = false }
+        let service = self.service
+        let degrees = await Task.detached(priority: .userInitiated) { () -> Double? in
+            guard let cg = service.bitmap(image, measure: false)?.image else { return nil }
+            return PhotoEditAutoGeometry.straightenDegrees(for: cg)
+        }.value
+        guard let degrees else {
+            show("Vision found no horizon in this photo. Straighten by hand with the slider.", error: false)
+            return
+        }
+        document.geometry.straighten = (degrees * 10).rounded() / 10
+        commit("Auto Straighten")
+        show(String(format: "Straightened by %.1f\u{00B0} to the horizon Vision found. Check it; the slider fine-tunes it.", degrees), error: false)
+    }
+
+    /// Corrects converging lines from the photo's straight edges (the app's own line analysis).
+    func autoPerspective() async {
+        guard let image = orientedForAnalysis(includePerspective: false) else { return }
+        isAnalysing = true
+        defer { isAnalysing = false }
+        let context = service.context
+        let result = await Task.detached(priority: .userInitiated) { () -> (vertical: PhotoEditAutoGeometry.Result?, horizontal: PhotoEditAutoGeometry.Result?) in
+            guard let grey = PhotoEditAutoGeometry.grey(image, context: context) else { return (nil, nil) }
+            return PhotoEditAutoGeometry.perspective(grey: grey.values, width: grey.width, height: grey.height)
+        }.value
+        guard result.vertical != nil || result.horizontal != nil else {
+            show("No clear straight lines were found, so nothing was changed. Use the Vertical and Horizontal sliders.", error: false)
+            return
+        }
+        // Small estimates are noise: only clear convergence is corrected.
+        if let v = result.vertical, abs(v.value) >= 3 { document.geometry.perspectiveVertical = v.value.rounded() }
+        if let h = result.horizontal, abs(h.value) >= 3 { document.geometry.perspectiveHorizontal = h.value.rounded() }
+        commit("Auto Perspective")
+        show("Perspective estimated from straight edges in the photo (vertical \(Int(document.geometry.perspectiveVertical)), horizontal \(Int(document.geometry.perspectiveHorizontal))). It is an estimate: check the lines.", error: false)
     }
 
     // MARK: Versions, copy and paste, presets
@@ -381,7 +551,10 @@ final class PhotoEditorModel {
     // MARK: Saving
 
     func renderOptions(quality: PhotoEditRenderOptions.Quality) -> PhotoEditRenderOptions {
-        PhotoEditRenderOptions(quality: quality, fullSize: fullSize)
+        var options = PhotoEditRenderOptions(quality: quality, fullSize: fullSize)
+        options.aiMasks = aiMasks
+        options.layerImages = layerImages
+        return options
     }
 
     func saveAsNewPhoto(export: PhotoEditExportOptions) async {
@@ -512,16 +685,25 @@ final class PhotoEditorModel {
         let document = self.document
         let target = min(max(displayLongEdge, 600), Self.proxyLongEdge) * (interactive ? 0.66 : 1)
         var options = PhotoEditRenderOptions(quality: interactive ? .interactive : .final, fullSize: original.fullSize)
-        options.includeFinishing = true
+        options.includeCrop = !isCropping
+        options.includeFinishing = !isCropping
+        options.aiMasks = aiMasks
+        options.layerImages = layerImages
+        let overlayGroup = wantsMaskOverlay ? groupIndex : nil
         let service = self.service
         isRendering = true
         renderTask = Task { [weak self] in
-            let bitmap = await Task.detached(priority: .userInitiated) { () -> PhotoEditBitmap? in
+            let (bitmap, overlay) = await Task.detached(priority: .userInitiated) { () -> (PhotoEditBitmap?, CGImage?) in
                 let source = PhotoEditRenderService.fit(base, longEdge: target)
                 let image = PhotoEditRenderer.render(document, source: source, options: options)
-                return service.bitmap(image)
+                var overlay: CGImage?
+                if let overlayGroup, let mask = PhotoEditRenderer.maskOverlay(document, groupIndex: overlayGroup, source: source, options: options) {
+                    overlay = service.bitmap(mask, measure: false)?.image
+                }
+                return (service.bitmap(image), overlay)
             }.value
             guard let self else { return }
+            self.maskOverlay = overlay
             if let bitmap {
                 self.preview = bitmap.image
                 self.previewSize = CGSize(width: bitmap.width, height: bitmap.height)
@@ -575,7 +757,9 @@ final class PhotoEditorModel {
         guard let original, pixels.width >= 1, pixels.height >= 1 else { return }
         let document = self.document
         let service = self.service
-        let options = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
+        var options = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
+        options.aiMasks = aiMasks
+        options.layerImages = layerImages
         tileTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
             guard !Task.isCancelled else { return }

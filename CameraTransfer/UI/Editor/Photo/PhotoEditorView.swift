@@ -228,8 +228,17 @@ struct PhotoEditorView: View {
                 sectionHeader
                     .padding(.horizontal, Spacing.l)
                     .padding(.top, Spacing.s)
-                PhotoEditorSectionPanel(model: model, section: model.section, layout: .compact)
-                    .padding(.vertical, Spacing.xs)
+                if [.local, .retouch, .layers].contains(model.section) {
+                    // Masks list several controls: they scroll inside the control area.
+                    ScrollView {
+                        PhotoEditorSectionPanel(model: model, section: model.section, layout: .compact)
+                            .padding(.vertical, Spacing.xs)
+                    }
+                    .frame(maxHeight: 280)
+                } else {
+                    PhotoEditorSectionPanel(model: model, section: model.section, layout: .compact)
+                        .padding(.vertical, Spacing.xs)
+                }
             }
             toolStrip
         }
@@ -242,7 +251,7 @@ struct PhotoEditorView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
             Spacer()
-            if !model.group.isIdentity(in: model.section) || (model.section == .rawDevelop && !model.document.develop.isDefault) {
+            if model.isEdited(model.section) && model.section != .geometry {
                 Button("Reset") { model.resetSection(model.section) }
                     .font(.footnote)
                     .accessibilityLabel("Reset \(model.section.longTitle)")
@@ -264,10 +273,9 @@ struct PhotoEditorView: View {
 
     private func toolButton(_ section: PhotoEditSection) -> some View {
         let isOn = model.section == section
-        let edited = section == .rawDevelop ? !model.document.develop.isDefault : !model.group.isIdentity(in: section)
+        let edited = model.isEdited(section)
         return Button {
-            model.section = section
-            model.canvasTool = .none
+            model.select(section)
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: section.symbol)
@@ -303,7 +311,7 @@ struct PhotoEditorView: View {
             Button("Clipping") { model.setShowClipping(!model.showClipping) }.keyboardShortcut("j", modifiers: [])
             Button("Close") { close() }.keyboardShortcut(.escape, modifiers: [])
             ForEach(Array(model.toolSections.prefix(9).enumerated()), id: \.offset) { index, section in
-                Button(section.title) { model.section = section }
+                Button(section.title) { model.select(section) }
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
             }
         }
@@ -345,8 +353,7 @@ struct PhotoEditorInspector: View {
                     ForEach(model.toolSections) { section in
                         let isOn = model.section == section
                         Button {
-                            model.section = section
-                            model.canvasTool = .none
+                            model.select(section)
                         } label: {
                             VStack(spacing: 2) {
                                 Image(systemName: section.symbol)
@@ -365,7 +372,7 @@ struct PhotoEditorInspector: View {
                     Spacer()
                     Button("Reset") { model.resetSection(model.section) }
                         .font(.footnote)
-                        .disabled(model.section == .rawDevelop ? model.document.develop.isDefault : model.group.isIdentity(in: model.section))
+                        .disabled(!model.isEdited(model.section))
                 }
                 PhotoEditorSectionPanel(model: model, section: model.section, layout: .list)
                 Divider()

@@ -19,6 +19,12 @@ struct PhotoEditorCanvas: View {
 
     private var showsOriginal: Bool { holding || compareHeld || model.showingOriginal }
 
+    /// Zoom, pan, double-tap and hold-to-compare (off while cropping, painting or picking a colour).
+    private var gesturesOn: Bool { model.canvasTool == .none && !model.isCropping && !model.isPainting && model.section != .retouch }
+
+    /// Coordinate space of the canvas, for handles drawn over the photo.
+    static let space = "PhotoEditorCanvas"
+
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
@@ -51,6 +57,15 @@ struct PhotoEditorCanvas: View {
                         .position(x: frame.midX, y: frame.midY)
                         .allowsHitTesting(false)
                 }
+                if model.wantsMaskOverlay && !showsOriginal, let overlay = model.maskOverlay {
+                    Image(decorative: overlay, scale: 1)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: frame.width, height: frame.height)
+                        .position(x: frame.midX, y: frame.midY)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
                 if model.splitCompare && !showsOriginal, let original = model.originalPreview {
                     splitOverlay(original: original, frame: frame)
                 }
@@ -67,16 +82,60 @@ struct PhotoEditorCanvas: View {
                 }
             }
             .clipped()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Photo")
+            .accessibilityValue(showsOriginal ? "Showing the original" : (model.hasChanges ? "Edited" : "No changes"))
+            .accessibilityAddTraits(.isImage)
+            .accessibilityAction(named: model.showingOriginal ? "Show Edited" : "Show Original") {
+                model.showingOriginal.toggle()
+            }
+            .accessibilityAction(named: zoom > 1.01 ? "Fit to Screen" : "Zoom to 100 Percent") {
+                toggleZoom(fit: fitRect(content: model.previewSize, in: bounds))
+            }
             .contentShape(Rectangle())
-            .gesture(model.canvasTool == .none ? zoomAndPan(fit: fit, bounds: size) : nil)
-            .simultaneousGesture(model.canvasTool == .none ? holdToCompare : nil)
+            .gesture(gesturesOn ? zoomAndPan(fit: fit, bounds: size) : nil)
+            .simultaneousGesture(gesturesOn ? holdToCompare : nil)
             .onTapGesture(count: 2) {
-                guard model.canvasTool == .none else { return }
+                guard gesturesOn else { return }
                 toggleZoom(fit: fit)
             }
             .overlay {
-                if model.canvasTool == .whiteBalancePicker {
+                if model.isCropping && !showsOriginal {
+                    PhotoEditorCropOverlay(model: model, frame: frame)
+                } else if model.section == .local && model.groupIndex > 0 && !showsOriginal {
+                    PhotoEditorMaskOverlay(model: model, frame: frame)
+                } else if model.section == .retouch && !showsOriginal {
+                    PhotoEditorRetouchOverlay(model: model, frame: frame)
+                } else if model.section == .layers && !showsOriginal {
+                    PhotoEditorLayerOverlay(model: model, frame: frame)
+                } else if model.canvasTool == .whiteBalancePicker {
                     pickerLayer(frame: frame)
+                }
+            }
+            .coordinateSpace(name: Self.space)
+            .overlay(alignment: .bottom) {
+                if !showsOriginal, let group = model.localGroup {
+                    Button {
+                        model.selectGroup(0)
+                    } label: {
+                        Label("Editing \u{201C}\(group.name)\u{201D} \u{00B7} Done", systemImage: "circle.bottomrighthalf.pattern.checkered")
+                            .font(.footnote.weight(.semibold))
+                            .padding(.horizontal, Spacing.m)
+                            .padding(.vertical, Spacing.xs)
+                            .overPhotoBackground(Capsule())
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, Spacing.s)
+                    .accessibilityLabel("Editing mask \(group.name)")
+                    .accessibilityHint("Returns to adjusting the whole photo.")
+                }
+            }
+            .onChange(of: model.isCropping) { _, cropping in
+                if cropping {
+                    zoom = 1
+                    offset = .zero
+                    model.clearDetail()
                 }
             }
             .onAppear { updateBounds(size) }
@@ -84,16 +143,6 @@ struct PhotoEditorCanvas: View {
             .onChange(of: model.renderGeneration) { _, _ in requestDetailIfNeeded(fit: fit, bounds: size) }
             .onChange(of: zoom) { _, _ in requestDetailIfNeeded(fit: fit, bounds: size) }
             .onChange(of: offset) { _, _ in requestDetailIfNeeded(fit: fit, bounds: size) }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Photo")
-        .accessibilityValue(showsOriginal ? "Showing the original" : (model.hasChanges ? "Edited" : "No changes"))
-        .accessibilityAddTraits(.isImage)
-        .accessibilityAction(named: model.showingOriginal ? "Show Edited" : "Show Original") {
-            model.showingOriginal.toggle()
-        }
-        .accessibilityAction(named: zoom > 1.01 ? "Fit to Screen" : "Zoom to 100 Percent") {
-            toggleZoom(fit: fitRect(content: model.previewSize, in: bounds))
         }
     }
 

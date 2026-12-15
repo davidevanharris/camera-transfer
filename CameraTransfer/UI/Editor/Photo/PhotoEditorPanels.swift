@@ -22,6 +22,12 @@ struct PhotoEditorSectionPanel: View {
         case .blackWhite: blackWhitePanel
         case .levels: levelsPanel
         case .color: colorPanel
+        case .geometry: PhotoEditorGeometryPanel(model: model, layout: layout)
+        case .local: PhotoEditorMasksPanel(model: model, layout: layout)
+        case .retouch: PhotoEditorRetouchPanel(model: model, layout: layout)
+        case .layers: PhotoEditorLayersPanel(model: model, layout: layout)
+        case .detail: detailPanel
+        case .optics: opticsPanel
         default: sliders(PhotoEditParams.specs(in: section))
         }
     }
@@ -61,6 +67,32 @@ struct PhotoEditorSectionPanel: View {
     private func selectedSpec(in specs: [PhotoEditParamSpec]) -> PhotoEditParamSpec {
         if let param = model.selectedParam[section], let spec = specs.first(where: { $0.param == param }) { return spec }
         return specs[0]
+    }
+
+    // MARK: Detail and optics
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, layout == .compact ? Spacing.l : 0)
+    }
+
+    private var detailPanel: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            sliders(PhotoEditParams.specs(in: .detail))
+            note("The preview is reduced to the screen; pinch to 100% to judge sharpening and noise reduction on the full-resolution photo.")
+        }
+    }
+
+    private var opticsPanel: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            sliders(PhotoEditParams.specs(in: .optics))
+            note(model.isRAW
+                 ? "Manual corrections. The RAW tool has the lens profile correction iOS offers for this camera."
+                 : "Manual corrections: there are no lens profiles for JPEG and HEIC files. Distortion is an approximate radial correction.")
+        }
     }
 
     // MARK: Color

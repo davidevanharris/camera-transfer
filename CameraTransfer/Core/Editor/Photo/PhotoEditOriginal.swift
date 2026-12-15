@@ -2,6 +2,7 @@ import Foundation
 import CoreImage
 import ImageIO
 import Photos
+import UniformTypeIdentifiers
 
 // Opening the photo to edit: a file kept in this app, or a Photos item. The original is only ever
 // read. RAW files are developed with the system's RAW decoder (CIRAWFilter) when it supports the
@@ -39,7 +40,7 @@ enum PhotoEditOpenError: LocalizedError, Equatable {
         case .notInLibrary:
             return "The photo is no longer in Photos."
         case .inICloudOnly:
-            return "The full-size original of this photo is in iCloud, not on this device. This app works offline and does not download it. Open the photo in Photos once so it is stored on the device, then try again."
+            return "The full-size original of this photo is in iCloud, not on this device, and downloading originals from iCloud is off in this app's settings (it works offline). Open the photo in Photos once so it is stored on the device, or allow iCloud originals in Settings, then try again."
         case .notAPhoto:
             return "Only photos can be edited here."
         }
@@ -172,7 +173,8 @@ final class PhotoEditOriginal: @unchecked Sendable {
 
     static func contentEditingInput(for asset: PHAsset) async throws -> PHContentEditingInput {
         let options = PHContentEditingInputRequestOptions()
-        options.isNetworkAccessAllowed = false
+        // Offline unless the user allowed iCloud originals in the app's settings.
+        options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
         options.canHandleAdjustmentData = { PhotoEditPhotosFormat.canHandle($0) }
         return try await withCheckedThrowingContinuation { continuation in
             asset.requestContentEditingInput(with: options) { input, info in
@@ -212,6 +214,23 @@ final class PhotoEditOriginal: @unchecked Sendable {
             try PhotoEditOriginal.openFile(url, source: source, sourceID: .photos(localIdentifier: id), linkedAsset: id,
                          otherAppEdit: otherApp, recipeFromPhotos: recipe)
         }.value
+    }
+
+    /// The current image data of a Photos item (for image layers), offline unless iCloud originals
+    /// are allowed. Returns the data and a file extension.
+    static func imageData(forAsset id: String) async -> (Data, String)? {
+        guard let asset = try? fetchAsset(id) else { return nil }
+        let options = PHImageRequestOptions()
+        options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
+        options.deliveryMode = .highQualityFormat
+        options.version = .current
+        return await withCheckedContinuation { continuation in
+            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, uti, _, _ in
+                guard let data else { return continuation.resume(returning: nil) }
+                let ext = uti.flatMap { UTType($0)?.preferredFilenameExtension } ?? "heic"
+                continuation.resume(returning: (data, ext))
+            }
+        }
     }
 
     // MARK: Images

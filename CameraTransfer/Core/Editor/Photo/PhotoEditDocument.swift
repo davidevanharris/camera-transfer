@@ -176,6 +176,14 @@ struct PhotoEditAdjustmentGroup: Codable, Hashable, Sendable, Identifiable {
     /// Where the group applies; nil means everywhere.
     var mask: PhotoEditMask?
 
+    /// The global group's fixed identity (it is always first; a fixed id keeps two unedited
+    /// recipes equal).
+    static let globalID = UUID(uuidString: "00000000-0000-4000-8000-0000000000A1")!
+
+    static func makeGlobal() -> PhotoEditAdjustmentGroup {
+        PhotoEditAdjustmentGroup(id: globalID, name: "Global")
+    }
+
     init(id: UUID = UUID(), name: String = "Global", isEnabled: Bool = true, opacity: Double = 1,
          values: [String: Double] = [:], curves: PhotoEditCurves = PhotoEditCurves(), mask: PhotoEditMask? = nil) {
         self.id = id
@@ -415,11 +423,13 @@ struct PhotoEditDocument: Codable, Hashable, Sendable {
     var modified: Date
 
     init(schema: Int = PhotoEditDocument.currentSchema, develop: PhotoEditRAWDevelop = PhotoEditRAWDevelop(),
-         groups: [PhotoEditAdjustmentGroup] = [PhotoEditAdjustmentGroup()], geometry: PhotoEditGeometry = PhotoEditGeometry(),
+         groups: [PhotoEditAdjustmentGroup] = [PhotoEditAdjustmentGroup.makeGlobal()], geometry: PhotoEditGeometry = PhotoEditGeometry(),
          retouch: [PhotoEditRetouchOperation] = [], layers: [PhotoEditLayer] = [], modified: Date = Date(timeIntervalSince1970: 0)) {
         self.schema = schema
         self.develop = develop
-        self.groups = groups.isEmpty ? [PhotoEditAdjustmentGroup()] : groups
+        var stack = groups.isEmpty ? [PhotoEditAdjustmentGroup.makeGlobal()] : groups
+        stack[0].id = PhotoEditAdjustmentGroup.globalID
+        self.groups = stack
         self.geometry = geometry
         self.retouch = retouch
         self.layers = layers
@@ -437,7 +447,7 @@ struct PhotoEditDocument: Codable, Hashable, Sendable {
         self.schema = schema
         develop = try c.decodeIfPresent(PhotoEditRAWDevelop.self, forKey: .develop) ?? PhotoEditRAWDevelop()
         let groups = try c.decodeIfPresent([PhotoEditAdjustmentGroup].self, forKey: .groups) ?? []
-        self.groups = groups.isEmpty ? [PhotoEditAdjustmentGroup()] : groups
+        self.groups = groups.isEmpty ? [PhotoEditAdjustmentGroup.makeGlobal()] : groups
         geometry = try c.decodeIfPresent(PhotoEditGeometry.self, forKey: .geometry) ?? PhotoEditGeometry()
         retouch = try c.decodeIfPresent([PhotoEditRetouchOperation].self, forKey: .retouch) ?? []
         layers = try c.decodeIfPresent([PhotoEditLayer].self, forKey: .layers) ?? []
@@ -448,8 +458,9 @@ struct PhotoEditDocument: Codable, Hashable, Sendable {
     /// Brings an older recipe up to `currentSchema`. Schema 1 is the first; nothing to do yet.
     static func migrate(_ document: inout PhotoEditDocument) {
         if document.schema < 1 { document.schema = 1 }
-        // The global group never carries a mask.
+        // The global group never carries a mask and always has the global identity.
         if document.groups[0].mask != nil { document.groups[0].mask = nil }
+        document.groups[0].id = PhotoEditAdjustmentGroup.globalID
         document.schema = currentSchema
     }
 
