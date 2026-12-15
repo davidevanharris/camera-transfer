@@ -279,6 +279,9 @@ struct ImportRunSummary: Equatable, Sendable {
     /// card's listing did not have them (it listed nothing or only part of its files, for example
     /// right after the phone was unlocked). They stay to do.
     var leftOnCard = 0
+    /// Items whose copy stopped because the card or camera went away: still to do (Resume), not
+    /// failed, and counted once (in what is left), not also as failures.
+    var leftByDisconnect: [ImportFailure] = []
     /// Of `imported`, items sent to Photos with add-only access (cannot be read back).
     var unconfirmed = 0
     /// Files, RAW+JPEG pairs and videos among `imported` (for counts people can reconcile).
@@ -312,6 +315,7 @@ struct ImportRunSummary: Equatable, Sendable {
         if !skippedForSpace.isEmpty { parts.append("\(skippedForSpace.count) skipped (not enough space)") }
         if !failed.isEmpty { parts.append("\(failed.count) failed") }
         if leftOnCard > 0 { parts.append("\(leftOnCard) still on the card") }
+        if !leftByDisconnect.isEmpty { parts.append("\(leftByDisconnect.count) still to do (the card was disconnected)") }
         if deletedFromSource > 0 { parts.append("\(deletedFromSource) deleted from the card") }
         if !deleteFailures.isEmpty { parts.append("\(deleteFailures.count) could not be deleted") }
         var text = parts.joined(separator: ", ") + "."
@@ -332,7 +336,7 @@ struct ImportRunSummary: Equatable, Sendable {
     /// (it was shown as one after a resume whose card listed none of the files still to do).
     var isSuccess: Bool {
         stopReason == nil && stopCause == nil && !cancelled && failed.isEmpty && skippedForSpace.isEmpty
-            && leftOnCard == 0 && (imported > 0 || skippedAlreadyImported > 0)
+            && leftOnCard == 0 && leftByDisconnect.isEmpty && (imported > 0 || skippedAlreadyImported > 0)
     }
 
     /// The main cause to report: why it stopped, else the most common per-item cause.
@@ -340,7 +344,10 @@ struct ImportRunSummary: Equatable, Sendable {
         if let stopCause { return stopCause }
         if !skippedForSpace.isEmpty { return skippedForSpace[0].cause ?? .storageFull(needed: nil, free: nil) }
         let causes = failed.compactMap(\.cause)
-        guard !causes.isEmpty else { return cancelled ? .cancelled : nil }
+        guard !causes.isEmpty else {
+            if !leftByDisconnect.isEmpty { return .sourceDisconnected }
+            return cancelled ? .cancelled : nil
+        }
         var counts: [String: (Int, ImportFailureCause)] = [:]
         for cause in causes {
             let key = cause.title
@@ -1295,8 +1302,8 @@ final class ImportEngine {
             // Left to do (not marked failed), so Resume picks it up when the source is back.
             let stop = box.sync { box -> Bool in
                 box.disconnectsInARow += 1
-                box.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
-                                                        cause: cause, detail: detail, phase: phase))
+                box.summary.leftByDisconnect.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                                  cause: cause, detail: detail, phase: phase))
                 if box.disconnectsInARow >= 3 {
                     box.summary.stopCause = .sourceDisconnected
                     box.stopCard = true

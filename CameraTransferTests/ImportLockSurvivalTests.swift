@@ -575,7 +575,7 @@ final class ImportLockSurvivalTests: XCTestCase {
         if remaining > 0 {
             XCTAssertFalse(summary.isSuccess, "\(context): \(remaining) not done, but it looks like a success: \(summary.line)", file: file, line: line)
             if summary.failed.isEmpty && summary.skippedForSpace.isEmpty {
-                XCTAssertTrue(summary.stopReason != nil || summary.leftOnCard > 0,
+                XCTAssertTrue(summary.stopReason != nil || summary.leftOnCard > 0 || !summary.leftByDisconnect.isEmpty,
                               "\(context): \(remaining) still to do and the summary does not say why: \(summary.line)", file: file, line: line)
             }
         } else {
@@ -757,7 +757,8 @@ final class ImportLockSurvivalTests: XCTestCase {
             checkCounts(first, context)
             let summary = try XCTUnwrap(first.summary)
             XCTAssertEqual(summary.imported, 5, context)
-            XCTAssertEqual(summary.failed.map(\.cause), [.sourceDisconnected], context)
+            XCTAssertEqual(summary.leftByDisconnect.map(\.cause), [.sourceDisconnected], context)
+            XCTAssertTrue(summary.failed.isEmpty, "\(context): left to do, counted once (not also failed)")
             XCTAssertFalse(summary.isSuccess, context)
             XCTAssertEqual(first.state.remaining(includingFailed: false), [units[2].id], "\(context): left to do, not failed")
             XCTAssertEqual(first.state.status(of: units[2].id), .pending, context)
