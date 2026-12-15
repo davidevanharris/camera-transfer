@@ -560,3 +560,22 @@ final class StoryAudioAndTimelineTests: XCTestCase {
         XCTAssertTrue(scores.windows.allSatisfy { $0.start >= 0 && $0.end <= 60 })
     }
 }
+
+final class StoryPlatformTests: XCTestCase {
+    /// Apple Intelligence is the main path: the Foundation Models code must be compiled in, not skipped.
+    func testFoundationModelsAreCompiledIn() {
+        #if canImport(FoundationModels)
+        XCTAssertTrue(true)
+        #else
+        XCTFail("FoundationModels is not in this SDK: Story Edit would always use the built-in rules")
+        #endif
+    }
+
+    func testSpeechUsageStringSaysOnDevice() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("CameraTransfer/Info.plist")
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
+        let text = try XCTUnwrap(plist["NSSpeechRecognitionUsageDescription"] as? String)
+        XCTAssertTrue(text.contains("on this device"))
+    }
+}
