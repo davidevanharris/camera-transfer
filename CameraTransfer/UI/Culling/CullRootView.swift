@@ -35,7 +35,7 @@ struct CullRootView: View {
         NavigationSplitView(columnVisibility: $columns) {
             Group {
                 if model.hasSession {
-                    CullBurstListView(model: model)
+                    CullBurstListView(model: model, usesThumbBar: sizeClass == .compact)
                 } else {
                     CullSourceChooserView(model: model, importer: importer, openSettings: openSettings, app: app)
                 }
@@ -47,6 +47,8 @@ struct CullRootView: View {
             } else if model.hasSession {
                 ContentUnavailableView("Pick a burst", systemImage: "photo.stack",
                                        description: Text("Bursts appear in the list as soon as they are analysed."))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .cullWorkspace()
             } else {
                 ContentUnavailableView("Cull bursts", systemImage: "rectangle.stack.badge.minus",
                                        description: Text("Choose a card, a folder, photos in Photos or the photos kept in this app."))
@@ -468,7 +470,9 @@ struct CullBurstListView: View {
     @State private var showWeeklyPicks = false
     @State private var confirmStopAnalysis = false
     @State private var clipBurst: GroupCompositeTarget?
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// A phone-width window: Review and Finish sit at the bottom in thumb reach. Decided by the window,
+    /// not by this list's own size class, which is compact inside an iPad's sidebar too.
+    var usesThumbBar = false
 
     var body: some View {
         List(selection: $model.selectedBurstID) {
@@ -544,7 +548,12 @@ struct CullBurstListView: View {
             }
         }
         .listStyle(.insetGrouped)
+        // The burst list is part of the dark, neutral Cull workspace, like the review beside it.
+        .scrollContentBackground(.hidden)
+        .cullWorkspace()
         .navigationTitle(model.sourceTitle)
+        // Inline: the bar's dark colour scheme does not reach a large title.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Close") { confirmClose = true }
@@ -578,7 +587,7 @@ struct CullBurstListView: View {
                     Label("More", systemImage: "ellipsis.circle")
                 }
                 // On a phone, Finish sits at the bottom in thumb reach instead.
-                if sizeClass != .compact {
+                if !usesThumbBar {
                     Button("Finish\u{2026}") {
                         showActions = true
                     }
@@ -588,7 +597,7 @@ struct CullBurstListView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if sizeClass == .compact {
+            if usesThumbBar {
                 thumbBar
             }
         }
@@ -698,8 +707,15 @@ struct CullProgressHeader: View {
                     .font(.footnote)
                 }
                 let needs = model.visibleBursts.filter { model.needsReview($0) }.count
-                Text(needs == 0 ? "Every burst is reviewed" : "\(needs) of \(model.visibleBursts.count) bursts to review")
+                let all = model.visibleBursts.count
+                Text(needs == 0 ? "Every burst is reviewed" : "\(needs) of \(all) bursts to review")
                     .font(.headline)
+                if all > 0 {
+                    ProgressView(value: Double(all - needs), total: Double(all))
+                        .accessibilityLabel("Bursts reviewed")
+                        .accessibilityValue("\(all - needs) of \(all)")
+                        .padding(.vertical, Spacing.xxs)
+                }
                 let totals = model.totals
                 Text("\(totals.keep) kept \u{00B7} \(totals.reject) rejected \u{00B7} \(totals.undecided) not reviewed")
                     .font(.subheadline)
@@ -725,11 +741,12 @@ struct CullBurstRow: View {
 
     var body: some View {
         let counts = model.counts(burst)
-        HStack(spacing: 10) {
-            HStack(spacing: 2) {
+        HStack(spacing: Spacing.m) {
+            HStack(spacing: 3) {
                 ForEach(Array(thumbIDs.enumerated()), id: \.offset) { _, id in
-                    CullThumbnail(model: model, id: id, size: 60)
+                    CullThumbnail(model: model, id: id, size: 56, showsFormat: false)
                         .overlay(CullDecisionBorder(decision: model.decision(id), lineWidth: 2))
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -746,13 +763,13 @@ struct CullBurstRow: View {
                 statusLine(counts: counts)
                 if burst.isReady, let caption = model.caption(for: burst.bestID) {
                     Text(caption)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
                 }
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.xs)
         .opacity(burst.count > 1 && model.isFullyRejected(burst) ? 0.6 : 1)
         .accessibilityElement(children: .combine)
     }
@@ -770,20 +787,25 @@ struct CullBurstRow: View {
     @ViewBuilder
     private func statusLine(counts: (kept: Int, rejected: Int)) -> some View {
         if burst.count > 1 && model.isFullyRejected(burst) {
-            Label("Whole burst rejected", systemImage: "xmark.square.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.red)
+            status("Whole burst rejected", symbol: "xmark.circle.fill", tint: .red)
         } else if !burst.isReady {
-            Label("Analysing", systemImage: "hourglass").font(.caption).foregroundStyle(.secondary)
+            status("Analysing", symbol: "hourglass", tint: .secondary)
         } else if model.needsReview(burst) {
-            Label("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
-                  systemImage: "circle.dashed")
-                .font(.caption)
-                .foregroundStyle(.orange)
+            status("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
+                   symbol: "circle.dashed", tint: .orange)
         } else {
-            Label("Reviewed \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected", systemImage: "checkmark.circle")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            status("Reviewed \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected", symbol: "checkmark.circle.fill", tint: .green)
         }
+    }
+
+    /// A status in words with a tinted symbol: the colour is on the symbol only, so a long list stays calm.
+    private func status(_ text: String, symbol: String, tint: Color) -> some View {
+        // Not a Label: in a list row a Label puts its icon in the row's icon column, off the text's line.
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
+            Text(text).foregroundStyle(.secondary)
+        }
+        .font(.caption)
+        .lineLimit(1)
     }
 }

@@ -89,6 +89,10 @@ struct ZoomableImageView: UIViewRepresentable {
     var nextImage: UIImage? = nil
     var canGoPrevious = true
     var canGoNext = true
+    /// Where Keep / Reject moves to when that is not simply the next frame (the next undecided one):
+    /// the image shown as the decided photo flies off. Used only when `usesImageAfterDecision` is set.
+    var imageAfterDecision: UIImage? = nil
+    var usesImageAfterDecision = false
     /// Set by a button: plays the same animation as the swipe (keep / reject then calls `onSwipe`).
     var request: CullSwipeRequest? = nil
 
@@ -411,9 +415,13 @@ struct ZoomableImageView: UIViewRepresentable {
             }
         }
 
-        private func animate(duration: TimeInterval = 0.26, _ animations: @escaping () -> Void,
+        /// `initialVelocity` is relative to the distance still to travel (1 = that distance in a second),
+        /// so a slide carries on at the speed the finger left it instead of restarting from rest.
+        private func animate(duration: TimeInterval = 0.26, initialVelocity: CGVector = .zero, _ animations: @escaping () -> Void,
                              completion: @escaping () -> Void = {}) {
-            let animator = UIViewPropertyAnimator(duration: duration, dampingRatio: 0.92, animations: animations)
+            let timing = UISpringTimingParameters(dampingRatio: 0.92, initialVelocity: initialVelocity)
+            let animator = UIViewPropertyAnimator(duration: duration, timingParameters: timing)
+            animator.addAnimations(animations)
             animator.isInterruptible = true
             animator.addCompletion { _ in completion() }
             self.animator = animator
@@ -445,6 +453,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 return
             }
             let neighbour = outcome == .next ? parent.nextImage : (outcome == .previous ? parent.previousImage : nil)
+            let afterDecision = parent.usesImageAfterDecision ? parent.imageAfterDecision : parent.nextImage
             let callback = parent.onSwipe
             if reduceMotion || ((outcome == .next || outcome == .previous) && neighbour == nil) {
                 // Quick cross-fade (Reduce Motion, or no neighbour image to slide in).
@@ -453,7 +462,7 @@ struct ZoomableImageView: UIViewRepresentable {
                     container.setOffset(.zero)
                     container.badge.alpha = 0
                 }, completion: { [weak self] in
-                    self?.showIncoming(neighbour ?? (outcome == .keep || outcome == .reject ? parent.nextImage : nil))
+                    self?.showIncoming(neighbour ?? (outcome == .keep || outcome == .reject ? afterDecision : nil))
                     callback?(swipe)
                     self?.animate(duration: 0.14, { container.scrollView.alpha = 1 })
                 })
@@ -462,7 +471,10 @@ struct ZoomableImageView: UIViewRepresentable {
             switch outcome {
             case .next, .previous:
                 let target = CGPoint(x: (outcome == .next ? -1 : 1) * (size.width + ZoomContainerView.gap), y: 0)
-                animate({ container.setOffset(target) }, completion: { [weak self] in
+                // Carry the finger's speed into the slide (capped, so a hard flick does not overshoot).
+                let remaining = target.x - container.scrollView.transform.tx
+                let relative = abs(remaining) > 1 ? min(5, max(0, velocity.x / remaining)) : 0
+                animate(duration: 0.3, initialVelocity: CGVector(dx: relative, dy: 0), { container.setOffset(target) }, completion: { [weak self] in
                     self?.showIncoming(neighbour)
                     container.setOffset(.zero)
                     callback?(swipe)
@@ -477,7 +489,7 @@ struct ZoomableImageView: UIViewRepresentable {
                     container.setOffset(.zero)
                     container.badge.transform = .identity
                     container.scrollView.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
-                    self?.showIncoming(parent.nextImage)
+                    self?.showIncoming(afterDecision)
                     callback?(swipe)
                     self?.animate(duration: 0.22, {
                         container.scrollView.alpha = 1
