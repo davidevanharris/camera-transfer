@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The one app-wide activity indicator: a capsule above the tab bar with what is running, a one-line
-/// status and progress. One activity: a tap opens its screen. Several: "2 running", and a tap opens a
-/// small list to pick from.
 /// What the pill's import controls do: the same `ImporterModel` actions the Import screen uses.
 struct ActivityImportActions {
     var pause: () -> Void
@@ -53,6 +50,10 @@ struct ActivityControlsView: View {
     }
 }
 
+/// The one app-wide activity indicator: a capsule above the tab bar with what is running, a one-line
+/// status and progress. One activity: a tap opens its screen. Several: "2 running", and a tap opens a
+/// small list to pick from.
+/// An import (the importer's own report) also gets Pause or Resume as a direct button and End Import… in a menu.
 struct ActivityPill: View {
     let items: [ActivityItem]
     let open: (ActivityPlace) -> Void
