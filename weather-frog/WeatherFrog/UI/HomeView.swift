@@ -50,6 +50,20 @@ struct HomeView: View {
         }
     }
 
+    /// One Forecast card by name. The order comes from Settings.
+    @ViewBuilder
+    private func card(_ id: String, weather: Weather) -> some View {
+        switch id {
+        case "activities": FavoritesCard(weather: weather, openPlan: openPlan)
+        case "wear": WearNowCard(weather: weather, units: model.units, hour: previewHour(weather))
+        case "rain": NextHoursRainCard(weather: weather, units: model.units)
+        case "hourly": HourlyCard(weather: weather, selected: $previewTime)
+        case "daily": DailyCard(weather: weather, units: model.units)
+        case "details": DetailGrid(weather: weather, units: model.units)
+        default: EmptyView()
+        }
+    }
+
     /// The forecast hour the person tapped, while it is still in the list.
     private func previewHour(_ weather: Weather) -> HourPoint? {
         guard let time = previewTime else { return nil }
@@ -133,12 +147,9 @@ struct HomeView: View {
                 Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
                     .buttonStyle(.plain)
             }
-            FavoritesCard(weather: weather, openPlan: openPlan)
-            WearNowCard(weather: weather, units: model.units, hour: previewHour(weather))
-            NextHoursRainCard(weather: weather, units: model.units)
-            HourlyCard(weather: weather, selected: $previewTime)
-            DailyCard(weather: weather, units: model.units)
-            DetailGrid(weather: weather, units: model.units)
+            ForEach(model.cardOrder, id: \.self) { id in
+                card(id, weather: weather)
+            }
             Text("Updated \(Fmt.time(weather.fetchedAt, in: .current)). Data: Open-Meteo (CC BY 4.0), RainViewer and the US National Weather Service. Official alerts are available for US places only.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))

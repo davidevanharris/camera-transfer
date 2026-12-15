@@ -28,6 +28,34 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    ForEach(model.cardOrder, id: \.self) { id in
+                        HStack {
+                            Text(AppModel.cardTitle(id))
+                            Spacer()
+                            Button {
+                                model.moveCard(id, by: -1)
+                            } label: {
+                                Image(systemName: "arrow.up").frame(width: 44, height: 36)
+                            }
+                            .disabled(model.cardOrder.first == id)
+                            .accessibilityLabel("Move \(AppModel.cardTitle(id)) up")
+                            Button {
+                                model.moveCard(id, by: 1)
+                            } label: {
+                                Image(systemName: "arrow.down").frame(width: 44, height: 36)
+                            }
+                            .disabled(model.cardOrder.last == id)
+                            .accessibilityLabel("Move \(AppModel.cardTitle(id)) down")
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                } header: {
+                    Text("Forecast order")
+                } footer: {
+                    Text("The order of the cards under the animals.")
+                }
+
+                Section {
                     Toggle("Keep the scene still",
                            isOn: Binding(get: { model.calmScene }, set: { model.setCalmScene($0) }))
                 } footer: {

@@ -14,6 +14,8 @@ final class AppModel {
     var units: Units = .imperial
     /// Activities pinned to the forecast screen.
     var favoriteActivities: [String] = ["walk", "run", "bike"]
+    /// The order of the cards on the Forecast screen.
+    var cardOrder: [String] = AppModel.defaultCardOrder
     /// Activities the person added themselves.
     var customActivities: [CustomActivity] = []
     /// Animals that have turned up so far.
@@ -22,6 +24,31 @@ final class AppModel {
     var calmScene = false
     /// A notification each morning with the day's forecast for the first place in the list.
     var morningBriefing = false
+
+    nonisolated static let defaultCardOrder = ["activities", "wear", "rain", "hourly", "daily", "details"]
+
+    nonisolated static func cardTitle(_ id: String) -> String {
+        switch id {
+        case "activities": return "Good times today"
+        case "wear": return "What to wear"
+        case "rain": return "Next 2 hours"
+        case "hourly": return "Hourly"
+        case "daily": return "14 days"
+        default: return "Details"
+        }
+    }
+
+    /// A saved order with unknown names dropped, repeats removed and any new cards added at the end.
+    nonisolated static func normalizedCardOrder(_ saved: [String]) -> [String] {
+        var result: [String] = []
+        for id in saved where defaultCardOrder.contains(id) && !result.contains(id) {
+            result.append(id)
+        }
+        for id in defaultCardOrder where !result.contains(id) {
+            result.append(id)
+        }
+        return result
+    }
 
     private let defaults: UserDefaults
 
@@ -34,6 +61,9 @@ final class AppModel {
         selectedID = defaults.string(forKey: "selectedID") ?? places.first?.id
         if let saved = defaults.stringArray(forKey: "favoriteActivities") {
             favoriteActivities = saved
+        }
+        if let saved = defaults.stringArray(forKey: "cardOrder") {
+            cardOrder = Self.normalizedCardOrder(saved)
         }
         if let data = defaults.data(forKey: "customActivities"),
            let saved = try? JSONDecoder().decode([CustomActivity].self, from: data) {
@@ -111,6 +141,15 @@ final class AppModel {
         defaults.set(newValue.rawValue, forKey: "units")
         weather = [:]
         Task { await refresh() }
+    }
+
+    /// Moves a Forecast card one place up (-1) or down (+1).
+    func moveCard(_ id: String, by offset: Int) {
+        guard let index = cardOrder.firstIndex(of: id) else { return }
+        let target = index + offset
+        guard cardOrder.indices.contains(target) else { return }
+        cardOrder.swapAt(index, target)
+        defaults.set(cardOrder, forKey: "cardOrder")
     }
 
     /// The built-in activities followed by the person's own.
