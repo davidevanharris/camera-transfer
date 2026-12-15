@@ -204,7 +204,6 @@ struct CullTuningView: View {
 struct CullSettingsSection: View {
     @AppStorage(SettingsKey.cullAllowICloudDownload) private var allowICloud = false
     @AppStorage(SettingsKey.cullRatePicks) private var ratePicks = true
-    @AppStorage(SettingsKey.cullAllowCardDelete) private var allowCardDelete = false
     @State private var message: String?
     @State private var confirmForget = false
     @State private var decisionCount = 0
@@ -214,7 +213,6 @@ struct CullSettingsSection: View {
     var body: some View {
         Section {
             Toggle("Let Photos Download iCloud Originals", isOn: $allowICloud)
-            Toggle("Offer to Delete Rejects from Cards", isOn: $allowCardDelete)
             Toggle("Set Favorites and Star Ratings When Applying", isOn: $ratePicks)
             if !CullPhotosActions.ratingsAvailable {
                 Text("Star ratings need iOS 27; on this system only the Favorite is set.")

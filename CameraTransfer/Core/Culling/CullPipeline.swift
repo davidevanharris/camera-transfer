@@ -62,7 +62,7 @@ struct CullPipeline: Sendable {
         }
         guard !remaining.isEmpty else { return }
         // Load the learned models once before the first frame (their first prediction is slow).
-        _ = await Task.detached(priority: .utility) { AssessmentModels.shared.warmUp() }.value
+        _ = await CullBlockingWork.perform(.analysis) { AssessmentModels.shared.warmUp() }
 
         let source = self.source
         let analyzer = self.analyzer
@@ -76,7 +76,9 @@ struct CullPipeline: Sendable {
             do {
                 let image = try await source.image(for: item, maxPixelSize: config.workingSize, purpose: .analysis)
                 if Task.isCancelled { return (item.id, .failure(CancellationError())) }
-                let analysis = try analyzer.analyze(image, config: config)
+                // Vision and Core ML run on Dispatch threads, so the cooperative pool stays free for
+                // the photos on screen.
+                let analysis = try await CullBlockingWork.run(.analysis) { try analyzer.analyze(image, config: config) }
                 cache.store(analysis, forKey: item.analysisKey)
                 return (item.id, .success(analysis))
             } catch {

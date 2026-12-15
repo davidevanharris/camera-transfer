@@ -11,14 +11,17 @@ struct ImportTabView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openURL) private var openURL
+    /// Leaves the card's screen (Resume Later).
+    var leave: (() -> Void)? = nil
     @State private var showFolderPicker = false
-    @State private var showConfirm = false
     @State private var showFilter = false
     @State private var showLog = false
     @State private var showHistory = false
     @State private var showCullImport = false
     @State private var showSafeToFormat = false
     @State private var showBackup = false
+    @State private var showCardStatus = false
     @State private var showRename = false
 
     /// The picked card folder, if the current source is one (the cull-and-import flow starts there).
@@ -28,30 +31,45 @@ struct ImportTabView: View {
 
     var body: some View {
         Group {
-            // One scroll view for the whole screen: the status card and the counts scroll with the
-            // grid (as its header), so they are never cut off at any text size. While an import runs,
-            // only its compact progress (one line, a bar, time left, Stop) stays pinned at the top.
+            // One scroll view for the whole screen: the status block (pinned up to AX2), its sentences
+            // and the counts scroll with the grid (as its header), so nothing is ever cut off. One
+            // button in the bottom slot (in the scroll view from AX3).
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if model.isImporting {
-                        ImportPinnedProgress(model: model)
+                    if let block = model.statusBlock, dynamicTypeSize < .accessibility3 {
+                        ImportPinnedStatus(model: model, block: block)
+                    }
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if let action = model.statusBlock?.button, dynamicTypeSize < .accessibility3 {
+                        ImportSlotBar(action: action, perform: perform)
                     }
                 }
                 .background(Color(uiColor: .systemBackground))
                 .modifier(ImportStatusConfirmations(model: model))
+                .onChange(of: model.statusBlock?.status) { _, status in
+                    // Haptics: success only for Done, warning for what needs the person; and the
+                    // change is announced (spec 1.2, 3).
+                    guard let status, let block = model.statusBlock else { return }
+                    switch status {
+                    case .done:
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    case .needsYou, .couldnt, .partlyDone:
+                        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    default:
+                        break
+                    }
+                    if [.needsYou, .couldnt, .partlyDone, .done, .paused].contains(status) {
+                        AccessibilityNotification.Announcement("\(block.word). \(block.title)").post()
+                    }
+                }
             .navigationTitle(model.displayName(for: model.currentSourceID) ?? "Import")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(.editor)
             .toolbar { toolbar }
             .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
                 model.folderPicked(result)
-            }
-            .sheet(isPresented: $showConfirm) {
-                ImportConfirmSheet(model: model) { model.startImport() }
-                    .onAppear {
-                        if let id = model.currentSourceID { model.optionsShownFor.insert(id) }
-                    }
             }
             .sheet(item: $model.report) { entry in
                 NavigationStack {
@@ -74,6 +92,22 @@ struct ImportTabView: View {
             }
             .sheet(isPresented: $showFilter) {
                 ImportFilterSheet(model: model)
+            }
+            .sheet(isPresented: $showCardStatus) {
+                if let source = model.currentSource {
+                    NavigationStack {
+                        CardStatusView(model: model, source: source, onCheckBeforeFormatting: {
+                            showCardStatus = false
+                            Task {
+                                try? await Task.sleep(nanoseconds: 600_000_000)
+                                showSafeToFormat = true
+                            }
+                        })
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showCardStatus = false } }
+                        }
+                    }
+                }
             }
             .sheet(isPresented: $showSafeToFormat) {
                 if let source = model.currentSource {
@@ -133,13 +167,6 @@ struct ImportTabView: View {
         }
         .onAppear {
             model.start()
-            if model.opensOptionsOnAppear {
-                model.opensOptionsOnAppear = false
-                Task {
-                    try? await Task.sleep(nanoseconds: 2_500_000_000)
-                    showConfirm = true
-                }
-            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.appBecameActive() }
@@ -160,7 +187,39 @@ struct ImportTabView: View {
 
     /// The status and the counts, at the top of the one scrolling area.
     private func scrollHeader(showsCounts: Bool) -> some View {
-        ImportScrollHeader(model: model, showsCounts: showsCounts, openCull: openCull, showFilter: { showFilter = true })
+        ImportScrollHeader(model: model, showsCounts: showsCounts, openCull: openCull, showFilter: { showFilter = true },
+                           onSlot: perform, onNextStep: { step in
+                               switch step {
+                               case .backUpOriginals: showBackup = true
+                               case .checkBeforeFormatting: showSafeToFormat = true
+                               }
+                           })
+    }
+
+    /// The one button's action (spec 1.5).
+    private func perform(_ action: ImportSlotAction) {
+        switch action {
+        case .pause: model.pause()
+        case .resume, .importRemaining: model.resume()
+        case .resumeLater:
+            // Leaves the screen and keeps the unfinished import; it is not continued by itself.
+            model.pause()
+            leave?()
+        case .resumeOther(_, let sessionID): model.resumeOther(sessionID: sessionID)
+        case .readAgain: model.relist()
+        case .tryAgain: model.retryFailed()
+        case .done: model.done()
+        case .openSettings:
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        case .cull:
+            model.done()
+            openCull?()
+        }
+    }
+
+    /// Opens the start sheet for the open card (its options, then Import).
+    private func showStartSheet() {
+        model.startSheetSourceID = model.currentSourceID
     }
 
     /// Below the progress when no card or camera is open.
@@ -319,7 +378,7 @@ struct ImportTabView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // No Import bar when the card shows nothing to import (the empty state says what to do).
-            if !(model.items.isEmpty && !model.isScanning) {
+            if model.statusBlock == nil, !(model.items.isEmpty && !model.isScanning) {
                 bottomBar
             }
         }
@@ -336,6 +395,8 @@ struct ImportTabView: View {
         }()
         let status = ImportEmptyWording.status(sourceName: name, listFailure: model.listFailure,
                                                found: model.items.count, expectedOnCard: expected)
+        // When the status block already says it (could not read, Nothing New), no second message.
+        if model.statusBlock == nil {
         EmptyStateView(symbol: status.symbol, title: status.title, message: status.message) {
             switch status.action {
             case .readAgain:
@@ -354,6 +415,7 @@ struct ImportTabView: View {
             case .none:
                 EmptyView()
             }
+        }
         }
     }
 
@@ -379,7 +441,7 @@ struct ImportTabView: View {
             // While an import runs its destination is in Details: the bar stays small.
             if !model.isImporting {
                 Button {
-                    showConfirm = true
+                    showStartSheet()
                 } label: {
                     HStack(spacing: Spacing.xs) {
                         Image(systemName: "arrow.down.to.line.compact").accessibilityHidden(true)
@@ -454,7 +516,7 @@ struct ImportTabView: View {
         let blocked = ImportButtonWording.blockedReason(isImporting: model.isImporting, wouldQueue: model.importWouldQueue,
                                                         isScanning: model.isScanning, nothingShown: model.visible.isEmpty)
         Button {
-            if model.needsOptionsFirst { showConfirm = true } else { model.startImport() }
+            if model.needsOptionsFirst { showStartSheet() } else { model.startImport() }
         } label: {
             let more = model.needsOptionsFirst ? "\u{2026}" : ""
             let verb = model.importWouldQueue ? "Queue" : "Import"
@@ -480,32 +542,67 @@ struct ImportTabView: View {
                 .fontWeight(model.isSelecting ? .semibold : .regular)
             }
             Menu {
-                Button { showCullImport = true } label: { Label("Cull Before Importing\u{2026}", systemImage: "rectangle.stack.badge.minus") }
-                    .disabled(model.isImporting)
-                Button { model.relist() } label: { Label("Read Again", systemImage: "arrow.clockwise") }
-                    .disabled(!model.canOpenAnotherSource || model.currentSource == nil)
-                Button { showFolderPicker = true } label: { Label("Browse Files\u{2026}", systemImage: "folder") }
-                    .disabled(!model.canOpenAnotherSource)
+                // Spec 1.6: the import first, then the card's tools.
+                if model.isImporting || model.endableSession != nil {
+                    Section {
+                        if model.isImporting, let openCull {
+                            Button { openCull() } label: { Label("Cull While Importing", systemImage: "rectangle.stack.badge.minus") }
+                        }
+                        if model.endableSession != nil {
+                            Button { model.asksToEnd = true } label: { Label("End Import\u{2026}", systemImage: "stop.fill") }
+                        }
+                        if !model.isImporting, model.pendingResume != nil {
+                            Button(role: .destructive) { model.asksToDiscard = true } label: {
+                                Label("Discard Unfinished Import\u{2026}", systemImage: "trash")
+                            }
+                        }
+                    }
+                } else if model.currentSource != nil {
+                    Section {
+                        Button { model.isSelecting = true; model.selectionVersion += 1 } label: {
+                            Label("Select Photos\u{2026}", systemImage: "checkmark.circle")
+                        }
+                        Button { showStartSheet() } label: { Label("Import Options", systemImage: "slider.horizontal.3") }
+                        Button { showCullImport = true } label: { Label("Cull Before Importing\u{2026}", systemImage: "rectangle.stack.badge.minus") }
+                    }
+                }
                 if model.currentSource != nil {
                     Section {
-                        Button { showSafeToFormat = true } label: { Label("Safe to Format?\u{2026}", systemImage: "checkmark.shield") }
-                            // Only on a completely read listing (finding 10).
-                            .disabled(!model.canUseCardTools)
                         if currentFolder != nil {
-                            Button { showBackup = true } label: { Label("Back Up to a Drive\u{2026}", systemImage: "externaldrive.badge.checkmark") }
+                            Button { showBackup = true } label: { Label("Back Up Originals\u{2026}", systemImage: "externaldrive") }
                                 .disabled(model.isImporting)
                         } else {
                             Button { showFolderPicker = true } label: { Label("Back Up: Open the Card in Files\u{2026}", systemImage: "externaldrive") }
                                 .disabled(model.isImporting)
                         }
+                        Button { showSafeToFormat = true } label: { Label("Check Before Formatting", systemImage: "checkmark.shield") }
+                            // Only on a completely read listing (finding 10).
+                            .disabled(!model.canUseCardTools)
+                        Button { showCardStatus = true } label: { Label("Card Status", systemImage: "sdcard") }
+                            .disabled(model.isScanning)
+                    }
+                    Section {
                         Button { showRename = true } label: { Label("Rename Card\u{2026}", systemImage: "pencil") }
                             // Renaming remounts the card: never while it is being read (finding 18).
                             .disabled(!model.canUseCardTools)
+                        Button { model.relist() } label: { Label("Read Card Again", systemImage: "arrow.clockwise") }
+                            .disabled(!model.canOpenAnotherSource)
                     }
                 }
-                Section {
-                    Button { showHistory = true } label: { Label("Import History", systemImage: "clock.arrow.circlepath") }
-                    Button { showLog = true } label: { Label("Import Log", systemImage: "doc.text") }
+                if let state = model.session ?? model.pendingResume, !model.isImporting, !state.stagedFailedIDs.isEmpty {
+                    Section {
+                        Button { model.keepFailedInAppFolder(state) } label: {
+                            Label("Save \(state.stagedFailedIDs.count) Not Added to Files", systemImage: "folder")
+                        }
+                    }
+                }
+                if let session = model.session, !model.isImporting, session.header.options.deleteAfterImport,
+                   session.header.options.allowsDelete, model.deleteReport == nil, !model.deletableItems.isEmpty {
+                    Section {
+                        Button(role: .destructive) { model.asksToDeleteFromCard = true } label: {
+                            Label("Delete \(ImportCountWording.files(model.deletableItems.count)) from the Card\u{2026}", systemImage: "trash")
+                        }
+                    }
                 }
             } label: {
                 Label("More", systemImage: "ellipsis.circle")

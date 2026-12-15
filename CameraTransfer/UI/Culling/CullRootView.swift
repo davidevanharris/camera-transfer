@@ -148,6 +148,7 @@ struct CullSourceChooserView: View {
                 burstSources
             case .best:
                 bestOfDay
+                StoryEditEntrySection()
             }
             if let message = model.message {
                 Section {
@@ -421,6 +422,9 @@ struct CullBurstListView: View {
     @State private var showActions = false
     @State private var confirmClose = false
     @State private var quickReview = false
+    @State private var showWeeklyPicks = false
+    @State private var clipBurst: GroupCompositeTarget?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         List(selection: $model.selectedBurstID) {
@@ -448,7 +452,7 @@ struct CullBurstListView: View {
                                 .tint(.red)
                             }
                         }
-                        .contextMenu {
+                        .cullQuickLook(model: model, id: burst.bestID) {
                             if burst.count > 1 {
                                 Button(role: .destructive) {
                                     model.rejectWholeBurst(burst)
@@ -463,6 +467,13 @@ struct CullBurstListView: View {
                                 Label("Accept Suggestions", systemImage: "wand.and.stars")
                             }
                             .disabled(!burst.isReady)
+                            if burst.count > 1 {
+                                Button {
+                                    clipBurst = GroupCompositeTarget(id: burst.id)
+                                } label: {
+                                    Label("Burst to Video\u{2026}", systemImage: "film.stack")
+                                }
+                            }
                         }
                 }
             } header: {
@@ -503,6 +514,11 @@ struct CullBurstListView: View {
                     }
                     .disabled(model.visibleBursts.isEmpty)
                     Button {
+                        showWeeklyPicks = true
+                    } label: {
+                        Label("Family Picks\u{2026}", systemImage: "person.2")
+                    }
+                    Button {
                         showTuning = true
                     } label: {
                         Label("Tuning\u{2026}", systemImage: "slider.horizontal.3")
@@ -510,12 +526,26 @@ struct CullBurstListView: View {
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
                 }
-                Button("Finish\u{2026}") {
-                    showActions = true
+                // On a phone, Finish sits at the bottom in thumb reach instead.
+                if sizeClass != .compact {
+                    Button("Finish\u{2026}") {
+                        showActions = true
+                    }
+                    .fontWeight(.semibold)
+                    .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
                 }
-                .fontWeight(.semibold)
-                .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if sizeClass == .compact {
+                thumbBar
+            }
+        }
+        .sheet(isPresented: $showWeeklyPicks) {
+            CullWeeklyPicksView(model: model)
+        }
+        .sheet(item: $clipBurst) { target in
+            BurstVideoSheet(model: model, burstID: target.id)
         }
         .confirmationDialog("Close \(model.sourceTitle)?", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Close") { model.close() }
@@ -533,6 +563,38 @@ struct CullBurstListView: View {
                 CullQuickReviewView(model: model, onClose: { quickReview = false })
             }
         }
+    }
+
+    /// iPhone: the two main actions at the bottom of the screen, in thumb reach.
+    private var thumbBar: some View {
+        HStack(spacing: 10) {
+            Button {
+                if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
+                    model.selectedBurstID = next
+                }
+            } label: {
+                Label("Review", systemImage: "play.fill")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(model.visibleBursts.isEmpty)
+            .accessibilityHint("Opens the next burst that needs review.")
+            Button {
+                showActions = true
+            } label: {
+                Text("Finish\u{2026}")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(.bar)
     }
 }
 

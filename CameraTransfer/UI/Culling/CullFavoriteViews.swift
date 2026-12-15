@@ -61,10 +61,7 @@ struct CullHeartBadge: View {
 enum CullHeartFeedback {
     @MainActor
     static func tapped(on: Bool) {
-        if on {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        } else {
-            UISelectionFeedbackGenerator().selectionChanged()
-        }
+        // A decision haptic (design spec v2: five kinds).
+        CullHaptics.favorite(on: on)
     }
 }

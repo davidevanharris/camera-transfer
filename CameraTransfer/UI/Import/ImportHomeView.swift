@@ -12,6 +12,10 @@ struct ImportHomeView: View {
     @State private var waitingForPickedSource = false
     @State private var showCameraDetails = false
     @State private var browseAfterHelp = false
+    @State private var showHistory = false
+    @State private var showLog = false
+    @State private var report: ImportHistoryEntry?
+    @State private var camerasOpen = false
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
     @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -33,46 +37,43 @@ struct ImportHomeView: View {
                         Text("iOS asks once whether this app may read a connected card or camera. After that they appear here by themselves.")
                     }
                 }
+                // Spec 2.1: In Progress, Connected, Recent Imports, always in this order.
+                inProgressSection
                 connectedSection
-                Section {
-                    ForEach(cameras) { camera in
-                        NavigationLink(value: ImportRoute.camera(camera)) {
-                            CameraCard(camera: camera, status: status(for: camera))
-                        }
-                    }
-                } header: {
-                    Text("Your Cameras")
-                }
-                Section {
+                recentSection
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let action = rootAction {
                     Button {
-                        showFolderPicker = true
+                        perform(action)
                     } label: {
-                        Label("Browse Files\u{2026}", systemImage: "folder")
-                            .frame(minHeight: HitTarget.minimum)
+                        Text(action.label)
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                            .padding(.horizontal, 20)
+                            .background(Color.accentColor, in: Capsule())
+                            .contentShape(Capsule())
                     }
-                    .disabled(!importer.canOpenAnotherSource)
-                    if let name = importer.rememberedFolderName, !importer.sources.contains(where: { $0.name == name }) {
-                        Button {
-                            importer.useRememberedFolder()
-                            waitingForPickedSource = true
-                        } label: {
-                            Label("Open \u{201C}\(name)\u{201D} Again", systemImage: "clock.arrow.circlepath")
-                                .frame(minHeight: HitTarget.minimum)
-                        }
-                        .disabled(!importer.canOpenAnotherSource)
-                    }
-                } footer: {
-                    Text("A card reader or a camera on a cable appears at the top by itself. Anything in the Files app works too.")
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, Spacing.screen)
+                    .padding(.top, 6)
+                    .padding(.bottom, Spacing.s)
+                    .background(Color(uiColor: .systemGroupedBackground))
                 }
             }
             .navigationTitle("Import")
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        app.showSettings = true
+                    Menu {
+                        Button { showHistory = true } label: { Label("History", systemImage: "clock.arrow.circlepath") }
+                        Button { showLog = true } label: { Label("Import Log", systemImage: "doc.text") }
+                        Button { app.showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                     } label: {
-                        Label("Settings", systemImage: "gearshape")
+                        Label("More", systemImage: "ellipsis.circle")
                     }
                 }
             }
@@ -99,6 +100,43 @@ struct ImportHomeView: View {
         .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
             importer.folderPicked(result)
             waitingForPickedSource = true
+        }
+        .sheet(item: Binding(get: { importer.startSheetSourceID.map(StartSheetTarget.init) },
+                             set: { importer.startSheetSourceID = $0?.id })) { target in
+            ImportStartSheet(model: importer, sourceID: target.id,
+                             onSelectPhotos: {
+                                 app.importRoute = .source(target.id)
+                                 importer.isSelecting = true
+                                 importer.selectionVersion += 1
+                             },
+                             onStarted: { app.importRoute = .source(target.id) })
+        }
+        .sheet(isPresented: $showHistory) {
+            NavigationStack {
+                ImportHistoryView(model: importer)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showHistory = false } }
+                    }
+            }
+        }
+        .sheet(isPresented: $showLog) {
+            NavigationStack {
+                ScrollView {
+                    DebugLogView(lines: ImportLog.shared.lines(), title: "Import log", onClear: { ImportLog.shared.clear() })
+                        .padding()
+                }
+                .navigationTitle("Import log")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showLog = false } } }
+            }
+        }
+        .sheet(item: $report) { entry in
+            NavigationStack {
+                ImportReportView(entry: entry, onResume: { importer.resumeFromHistory(entry) })
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { report = nil } }
+                    }
+            }
         }
         .onAppear {
             importer.start()
@@ -142,26 +180,211 @@ struct ImportHomeView: View {
         return CameraModel.displayOrder.filter { !connected.contains($0) }
     }
 
+    private struct StartSheetTarget: Identifiable {
+        let id: String
+    }
+
+    /// Running, paused, needs-you and queued imports (spec 2.1).
+    @ViewBuilder
+    private var inProgressSection: some View {
+        let rows = inProgressRows
+        Section {
+            if rows.isEmpty {
+                Text("Nothing in progress.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(rows) { row in
+                if row.canOpen {
+                    NavigationLink(value: ImportRoute.source(row.sourceID)) {
+                        ImportProgressRow(row: row)
+                    }
+                } else {
+                    ImportProgressRow(row: row)
+                }
+            }
+        } header: {
+            Text("In Progress")
+        }
+    }
+
+    private var inProgressRows: [ImportInProgressRow] {
+        _ = importer.marksVersion
+        var rows: [ImportInProgressRow] = []
+        var seen = Set<String>()
+        if importer.isImporting, let state = importer.session {
+            seen.insert(state.header.sessionID)
+            let block = ImportStatusWording.block(runningInput(state))
+            rows.append(ImportInProgressRow(id: state.header.sessionID, sourceID: state.header.sourceID,
+                                            name: importer.displayName(for: state.header.sourceID) ?? state.header.sourceName,
+                                            status: .running, word: "Importing",
+                                            detail: block?.count ?? "",
+                                            canOpen: isConnected(state.header.sourceID)))
+        }
+        for state in importer.unfinishedSessions where !seen.contains(state.header.sessionID) {
+            let added = ImporterModel.addedCount(state)
+            let total = state.header.units.count
+            let ended = importer.marks.mark(for: state.header.sessionID) == .ended
+            rows.append(ImportInProgressRow(id: state.header.sessionID, sourceID: state.header.sourceID,
+                                            name: importer.displayName(for: state.header.sourceID) ?? state.header.sourceName,
+                                            status: ended ? .stopped : .paused, word: ended ? "Stopped" : "Paused",
+                                            detail: "\(added.formatted()) of \(ImportCountWording.photos(total))",
+                                            canOpen: isConnected(state.header.sourceID)))
+        }
+        for queued in importer.queuedImports {
+            rows.append(ImportInProgressRow(id: queued.id.uuidString, sourceID: queued.source.id, name: queued.sourceName,
+                                            status: .paused, word: "Waiting",
+                                            detail: ImportCountWording.photos(queued.units.count),
+                                            canOpen: isConnected(queued.source.id)))
+        }
+        return rows
+    }
+
+    private func runningInput(_ state: ImportSessionState) -> ImportStatusInput {
+        var input = importer.statusInput
+        if input.stage != .running {
+            input = ImportStatusInput(cardName: state.header.sourceName, stage: .running, total: importer.runSessionTotal,
+                                      added: min(importer.runSessionTotal, importer.runBaseline + importer.progress.deliveredUnits),
+                                      copied: min(importer.runSessionTotal, importer.runBaseline + importer.progress.cardUnitsDone),
+                                      cardFinished: importer.cardFinished, stagedOnly: importer.addingStagedOnly)
+        }
+        return input
+    }
+
+    private func isConnected(_ sourceID: String) -> Bool {
+        importer.sources.contains { $0.id == sourceID }
+    }
+
     @ViewBuilder
     private var connectedSection: some View {
         let live = connectedCameras
-        if !importer.sources.isEmpty || !live.isEmpty {
-            Section {
-                ForEach(importer.sources) { entry in
-                    NavigationLink(value: ImportRoute.source(entry.id)) {
-                        ImportSourceRow(entry: entry,
-                                        detail: entry.id == importer.currentSourceID ? sourceDetail : entry.kindLabel,
-                                        nickname: importer.cardNames[entry.id])
-                    }
+        Section {
+            if importer.sources.isEmpty && live.isEmpty {
+                Text("Connect a card or camera.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(importer.sources) { entry in
+                NavigationLink(value: ImportRoute.source(entry.id)) {
+                    ImportSourceRow(entry: entry,
+                                    detail: entry.id == importer.currentSourceID ? sourceDetail : entry.kindLabel,
+                                    nickname: importer.cardNames[entry.id])
                 }
-                ForEach(live) { camera in
+            }
+            ForEach(live) { camera in
+                NavigationLink(value: ImportRoute.camera(camera)) {
+                    CameraCard(camera: camera, status: status(for: camera))
+                }
+            }
+            Button {
+                showFolderPicker = true
+            } label: {
+                Label("Browse Files\u{2026}", systemImage: "folder")
+                    .frame(minHeight: HitTarget.minimum)
+            }
+            .disabled(!importer.canOpenAnotherSource)
+            if let name = importer.rememberedFolderName, !importer.sources.contains(where: { $0.name == name }) {
+                Button {
+                    importer.useRememberedFolder()
+                    waitingForPickedSource = true
+                } label: {
+                    Label("Open \u{201C}\(name)\u{201D} Again", systemImage: "clock.arrow.circlepath")
+                        .frame(minHeight: HitTarget.minimum)
+                }
+                .disabled(!importer.canOpenAnotherSource)
+            }
+            // DESIGN-RULES 9: "Your Cameras" (remembered, not connected) is a row at the end of Connected.
+            DisclosureGroup(isExpanded: $camerasOpen) {
+                ForEach(cameras) { camera in
                     NavigationLink(value: ImportRoute.camera(camera)) {
                         CameraCard(camera: camera, status: status(for: camera))
                     }
                 }
-            } header: {
-                Text("Connected")
+            } label: {
+                Label("Your Cameras", systemImage: "camera")
+                    .frame(minHeight: HitTarget.minimum)
             }
+        } header: {
+            Text("Connected")
+        } footer: {
+            Text("A card reader or a camera on a cable appears here by itself. Anything in the Files app works too.")
+        }
+    }
+
+    /// Today's and yesterday's imports, headed by today's total (spec 2.1).
+    @ViewBuilder
+    private var recentSection: some View {
+        let recent = ImportRecentWording.recent(importer.history, now: Date())
+        Section {
+            if let headline = ImportRecentWording.todayHeadline(importer.history, now: Date()) {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Today").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(headline).font(.headline).monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+                let identifiers = ImportRecentAssets.shared.today()
+                if !identifiers.isEmpty, PhotoAccess.hasFullLibrary() {
+                    ImportRecentStrip(identifiers: identifiers,
+                                      addedToday: ImportRecentWording.addedToday(importer.history, now: Date()))
+                        .listRowInsets(EdgeInsets())
+                }
+            }
+            if recent.isEmpty {
+                Text("No imports today or yesterday.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(recent) { entry in
+                Button {
+                    report = entry
+                } label: {
+                    ImportRecentRow(entry: entry)
+                }
+                .buttonStyle(.plain)
+            }
+        } header: {
+            HStack {
+                Text("Recent Imports")
+                Spacer()
+                Button("History") { showHistory = true }
+                    .font(.subheadline)
+                    .textCase(nil)
+            }
+        }
+    }
+
+    // MARK: Root button (spec 2.1)
+
+    private var rootAction: ImportRootAction? {
+        _ = importer.marksVersion
+        let resumable = importer.unfinishedSessions.first { state in
+            importer.marks.mark(for: state.header.sessionID) != .ended
+                && (isConnected(state.header.sourceID) || !state.stagedAwaitingIDs.isEmpty)
+        }
+        let single = importer.sources.count == 1 ? importer.sources.first : nil
+        let newPhotos = single.flatMap { entry -> Int? in
+            guard entry.id == importer.currentSourceID, !importer.isScanning else { return nil }
+            let count = importer.plannedUnits.count
+            return count > 0 ? count : nil
+        }
+        return ImportRootAction.choose(isImporting: importer.isImporting,
+                                       resumable: resumable.map { (card: importer.displayName(for: $0.header.sourceID) ?? $0.header.sourceName,
+                                                                                  sessionID: $0.header.sessionID) },
+                                       newPhotos: newPhotos)
+    }
+
+    private func perform(_ action: ImportRootAction) {
+        switch action {
+        case .resume(_, let sessionID):
+            guard let state = importer.unfinishedSessions.first(where: { $0.header.sessionID == sessionID }) else { return }
+            let sourceID = state.header.sourceID
+            if isConnected(sourceID) {
+                if importer.currentSourceID != sourceID { importer.select(sourceID) }
+                app.importRoute = .source(sourceID)
+            }
+            importer.resume(state)
+        case .importNew:
+            importer.startSheetSourceID = importer.currentSourceID
         }
     }
 
@@ -192,7 +415,7 @@ struct ImportHomeView: View {
         case .source(let id)?:
             NavigationStack {
                 if importer.sources.contains(where: { $0.id == id }) || importer.currentSourceID == id {
-                    ImportTabView(model: importer, openCull: { app.selectedTab = .cull })
+                    ImportTabView(model: importer, openCull: { app.selectedTab = .cull }, leave: { app.importRoute = nil })
                 } else {
                     EmptyStateView(symbol: "sdcard",
                                    title: "Not connected any more",
