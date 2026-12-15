@@ -518,7 +518,8 @@ final class ImportPipelineTests: XCTestCase {
         XCTAssertEqual(summary.imported, 2, "the import carries on")
         XCTAssertNil(summary.stopReason)
         XCTAssertFalse(summary.cancelled)
-        XCTAssertEqual(summary.failed.first?.cause, .sourceDisconnected)
+        XCTAssertEqual(summary.leftByDisconnect.first?.cause, .sourceDisconnected)
+        XCTAssertTrue(summary.failed.isEmpty, "left to do, not failed")
         XCTAssertEqual(final.remaining(includingFailed: false), [units[1].id], "left to do for Resume")
     }
 

@@ -310,6 +310,8 @@ enum PhotoExporter {
         // The read-back: one fetch for the block (plus, only for items not visible yet, one fetch per
         // bounded re-check), and one for album membership. Never on the main actor.
         let verifyStart = Date()
+        let timed = TimedPhotosReader(reader)
+        let reader: PhotosAssetReading = timed
         outcome.checks = await PhotosVerifier.confirm(expectations, reader: reader, delays: recheckDelays)
         let kept = entries.filter { outcome.checks[$0.id]?.reachedPhotos == true }
         let keptAssets = kept.compactMap { identifiers[$0.id] }
@@ -339,8 +341,9 @@ enum PhotoExporter {
                                                               reason: target.problem ?? "the album could not be used.")
         }
         outcome.verifySeconds = Date().timeIntervalSince(verifyStart)
-        if outcome.verifySeconds >= 2 {
-            ImportLog.shared.append(String(format: "Reading back a Photos block of %d items took %.1f s", entries.count, outcome.verifySeconds))
+        if outcome.verifySeconds >= 0.5 {
+            ImportLog.shared.append("Reading back a Photos block of \(entries.count) items took "
+                                    + String(format: "%.2f s: ", outcome.verifySeconds) + timed.summary)
         }
         if let problem = outcome.albumProblem { ImportLog.shared.append(problem) }
         for (id, check) in outcome.checks {
@@ -374,5 +377,44 @@ enum PhotoExporter {
     static func assetExists(_ identifier: String) -> Bool? {
         guard PhotoAccess.canReadOwnAssets else { return nil }
         return PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).count > 0
+    }
+}
+
+/// Times each read of a read-back (for the import log when a block's read-back is slow).
+final class TimedPhotosReader: PhotosAssetReading, @unchecked Sendable {
+    private let base: PhotosAssetReading
+    private let lock = NSLock()
+    private var reads: [(what: String, count: Int, found: Int, seconds: Double)] = []
+
+    init(_ base: PhotosAssetReading) { self.base = base }
+
+    var canRead: Bool { base.canRead }
+
+    func read(_ identifiers: [String], listResourcesOf: Set<String>) -> [String: PhotosAssetSnapshot] {
+        let start = Date()
+        let result = base.read(identifiers, listResourcesOf: listResourcesOf)
+        note(listResourcesOf.isEmpty ? "read" : "read+resources(\(listResourcesOf.count))", identifiers.count, result.count, start)
+        return result
+    }
+
+    func members(ofAlbum albumID: String, among identifiers: [String]) -> Set<String> {
+        let start = Date()
+        let result = base.members(ofAlbum: albumID, among: identifiers)
+        note("album", identifiers.count, result.count, start)
+        return result
+    }
+
+    private func note(_ what: String, _ count: Int, _ found: Int, _ start: Date) {
+        lock.lock()
+        reads.append((what, count, found, Date().timeIntervalSince(start)))
+        lock.unlock()
+    }
+
+    /// "read+resources(18) 20 ids, 20 found 0.31 s; read 2 ids, 2 found 0.01 s; album ..."
+    var summary: String {
+        lock.lock()
+        defer { lock.unlock() }
+        return reads.map { "\($0.what) \($0.count) ids, \($0.found) found " + String(format: "%.2f s", $0.seconds) }
+            .joined(separator: "; ")
     }
 }

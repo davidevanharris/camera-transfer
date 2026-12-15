@@ -34,6 +34,34 @@ enum ImportCardStage {
     }
 }
 
+// MARK: - Units for a resume
+
+enum ImportResumeUnits {
+    /// The session's units for a run: from the card's listing when the open card is the session's
+    /// and lists every file of the unit, else from the unit's staged copy (no card needed). `unlisted`
+    /// are the units still to do that neither provides: the card is not open, or it listed nothing or
+    /// only part of its files (as it can right after the phone was unlocked). The engine reports
+    /// those as still on the card (`unlistedStayOnCard`) instead of dropping them.
+    static func build(state: ImportSessionState, listed: [String: ImportItem], cardIsOpen: Bool,
+                      includeFailed: Bool = false) -> (units: [ImportUnit], unlisted: [String]) {
+        let remaining = Set(state.remaining(includingFailed: includeFailed))
+        var units: [ImportUnit] = []
+        var unlisted: [String] = []
+        for ids in state.header.units {
+            let unitID = ids.joined(separator: "+")
+            let found = ids.compactMap { listed[$0] }
+            if cardIsOpen && found.count == ids.count {
+                units.append(ImportUnit(items: found))
+            } else if let staged = state.stagedRecords[unitID] {
+                units.append(staged.unit)
+            } else if remaining.contains(unitID) {
+                unlisted.append(unitID)
+            }
+        }
+        return (units, unlisted)
+    }
+}
+
 // MARK: - Unfinished sessions (findings 2 and 3)
 
 enum ImportSessionWording {

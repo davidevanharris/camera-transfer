@@ -557,9 +557,10 @@ final class ImportJournal: @unchecked Sendable {
         try JSONLines.append(data, to: folder.appendingPathComponent("events.jsonl"))
     }
 
-    /// Appends several units' statuses in ONE write, synced to storage (F_FULLFSYNC) before it
-    /// returns: a Photos change block's identifiers are all on disk before Photos commits it.
-    func record(events: [ImportSessionState.Event], sessionID: String? = nil) throws {
+    /// Appends several units' statuses in ONE write, synced to storage before it returns (with
+    /// `fullSync` also the storage's own cache, F_FULLFSYNC): a Photos change block's identifiers
+    /// are all on disk before Photos commits it.
+    func record(events: [ImportSessionState.Event], sessionID: String? = nil, fullSync: Bool = true) throws {
         guard !events.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
@@ -575,7 +576,7 @@ final class ImportJournal: @unchecked Sendable {
             data.append(try ImportJournal.encoder.encode(event))
             data.append(0x0A)
         }
-        try JSONLines.append(data, to: folder.appendingPathComponent("events.jsonl"), fullSync: true)
+        try JSONLines.append(data, to: folder.appendingPathComponent("events.jsonl"), fullSync: fullSync)
     }
 
     /// The newest session (by start time), finished or not.

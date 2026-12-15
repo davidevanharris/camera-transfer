@@ -12,25 +12,56 @@ final class LibraryLookupTests: XCTestCase {
 
     // MARK: Date-bounded lookup for one card
 
-    func testTheCardIsCheckedWithOneFetchBoundedByItsDates() {
+    func testTheCardIsCheckedWithOneFetchBoundedByItsDays() {
         let first = Date(timeIntervalSince1970: 1_700_000_000)
-        let last = first.addingTimeInterval(3 * 86_400)
+        let last = first.addingTimeInterval(1 * 86_400)
         let items = [item("IMG_0001.JPG", captured: first), item("IMG_0002.JPG", captured: last),
                      item("IMG_0003.JPG", captured: nil, modified: first.addingTimeInterval(3600))]
-        var fetches: [ClosedRange<Date>] = []
+        var fetches: [[ClosedRange<Date>]] = []
         let library = [
             LibraryAssetRecord(id: "in", filenames: ["IMG_0001.JPG"], created: Int64(first.timeIntervalSince1970), width: 0, height: 0),
             LibraryAssetRecord(id: "otherName", filenames: ["IMG_9999.JPG"], created: Int64(last.timeIntervalSince1970), width: 0, height: 0)
         ]
-        let provider = CardLibraryLookup.provider(for: items) { range in
-            fetches.append(range)
+        let provider = CardLibraryLookup.provider(for: items) { ranges, _ in
+            fetches.append(ranges)
             return library
         }
         XCTAssertEqual(fetches.count, 1, "one fetch for the whole card")
-        XCTAssertEqual(fetches.first?.lowerBound, first.addingTimeInterval(-86_400), "a day before the first capture")
-        XCTAssertEqual(fetches.first?.upperBound, last.addingTimeInterval(86_400), "a day after the last")
+        let ranges = fetches[0]
+        XCTAssertEqual(ranges.count, 1, "days next to each other are one range")
+        XCTAssertTrue(ranges[0].contains(first.addingTimeInterval(-20 * 3600)), "a day wider before")
+        XCTAssertTrue(ranges[0].contains(last.addingTimeInterval(20 * 3600)), "a day wider after")
+        XCTAssertLessThanOrEqual(ranges[0].upperBound.timeIntervalSince(ranges[0].lowerBound), 5 * 86_400)
         XCTAssertEqual(provider.importedReason(for: items[0]), .inPhotosLibrary)
         XCTAssertNil(provider.importedReason(for: items[1]))
+    }
+
+    func testTwoTripsMonthsApartAreTwoShortRangesNotTheMonthsBetween() {
+        let spring = Date(timeIntervalSince1970: 1_700_000_000)
+        let autumn = spring.addingTimeInterval(180 * 86_400)
+        let items = [item("A.JPG", captured: spring), item("B.JPG", captured: spring.addingTimeInterval(3_600)),
+                     item("C.JPG", captured: autumn)]
+        let ranges = CardLibraryLookup.ranges(for: items)
+        XCTAssertEqual(ranges.count, 2)
+        let days = ranges.reduce(0.0) { $0 + $1.upperBound.timeIntervalSince($1.lowerBound) } / 86_400
+        XCTAssertLessThanOrEqual(days, 8, "a few days read, not six months")
+        XCTAssertFalse(ranges.contains { $0.contains(spring.addingTimeInterval(90 * 86_400)) })
+    }
+
+    func testManyScatteredDaysStayFewRanges() {
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+        let items = (0..<200).map { item("D\($0).JPG", captured: base.addingTimeInterval(Double($0) * 5 * 86_400)) }
+        XCTAssertLessThanOrEqual(CardLibraryLookup.ranges(for: items).count, 40)
+    }
+
+    func testOnlyItemsWhoseTimeCanMatchAreReadFurther() {
+        let captured = Date(timeIntervalSince1970: 1_700_000_000)
+        let keep = CardLibraryLookup.timeFilter(for: [item("A.JPG", captured: captured)])
+        XCTAssertTrue(keep(captured))
+        XCTAssertTrue(keep(captured.addingTimeInterval(-9 * 3600)), "time zone: whole hours apart")
+        XCTAssertTrue(keep(captured.addingTimeInterval(2)), "rounding")
+        XCTAssertFalse(keep(captured.addingTimeInterval(125)), "another photo of that day")
+        XCTAssertFalse(keep(nil))
     }
 
     func testAShiftedTimeZoneIsInsideTheRange() {
@@ -38,8 +69,9 @@ final class LibraryLookupTests: XCTestCase {
         let items = [item("A.JPG", captured: captured)]
         // Photos' instant differs from the zone-less EXIF time by whole hours (up to 14).
         let shifted = captured.addingTimeInterval(-9 * 3600)
-        let provider = CardLibraryLookup.provider(for: items) { range in
-            XCTAssertTrue(range.contains(shifted))
+        let provider = CardLibraryLookup.provider(for: items) { ranges, keep in
+            XCTAssertTrue(ranges.contains { $0.contains(shifted) })
+            XCTAssertTrue(keep(shifted))
             return [LibraryAssetRecord(id: "a", filenames: ["A.JPG"], created: Int64(shifted.timeIntervalSince1970), width: 0, height: 0)]
         }
         XCTAssertEqual(provider.importedReason(for: items[0]), .inPhotosLibrary)
@@ -48,7 +80,7 @@ final class LibraryLookupTests: XCTestCase {
     func testNoDatesNoFetch() {
         var fetched = false
         let items = [item("A.JPG", captured: nil)]
-        let provider = CardLibraryLookup.provider(for: items) { _ in fetched = true; return [] }
+        let provider = CardLibraryLookup.provider(for: items) { _, _ in fetched = true; return [] }
         XCTAssertFalse(fetched)
         XCTAssertTrue(provider.isEmpty)
         XCTAssertEqual(CardLibraryLookup.undated(items), 1, "said, not silently treated as new")

@@ -125,6 +125,6 @@ if has cull; then
 fi
 cp "$RES/harness-log.txt" "$OUT/harness-log.txt" 2> /dev/null
 # The app's own import log (generated test data only) for the steps that went wrong.
-tail -400 "$DATA/Library/Application Support/Importer/import-log.txt" > "$OUT/import-log.txt" 2> /dev/null
+tail -6000 "$DATA/Library/Application Support/Importer/import-log.txt" > "$OUT/import-log.txt" 2> /dev/null
 xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
 exit 0

@@ -166,7 +166,7 @@ final class ImporterModel {
     var cardLibraryCheckPending = false
     @ObservationIgnored private var cardLibraryProvider = LibraryIndexProvider(records: [])
     @ObservationIgnored private var cardLibraryTask: Task<Void, Never>?
-    @ObservationIgnored private var cardLibraryRange: ClosedRange<Date>?
+    @ObservationIgnored private var cardLibraryRanges: [ClosedRange<Date>]?
     @ObservationIgnored private var startAfterCardCheck = false
     @ObservationIgnored private var cardCheckGeneration = 0
     /// Longest Import waits for the card's Photos check before going on without it (and saying so).
@@ -446,7 +446,7 @@ final class ImporterModel {
         cardLibraryTask?.cancel()
         cardLibraryTask = nil
         cardCheckGeneration += 1
-        cardLibraryRange = nil
+        cardLibraryRanges = nil
         cardLibraryProvider = LibraryIndexProvider(records: [])
         cardLibraryCheckPending = PhotoAccess.hasFullLibrary()
         phase = .listing("Reading \(source.displayName)...")
@@ -750,6 +750,11 @@ final class ImporterModel {
             message = "Connect the card or camera of the interrupted import first."
             return
         }
+        if isScanning, state.header.sourceID == currentSourceID {
+            // Its files are not all listed yet: resuming now would leave out every file not listed.
+            message = "Still reading \(state.header.sourceName). Tap Resume once its files are listed."
+            return
+        }
         guard let source = currentSource, state.header.sourceID == source.id else {
             if !state.stagedAwaitingIDs.isEmpty {
                 continueStaged(state)
@@ -799,12 +804,9 @@ final class ImporterModel {
     /// The session's units: from the current listing, and from the staged records for units whose
     /// files are already copied (also when the card is not connected).
     private func units(for state: ImportSessionState) -> [ImportUnit] {
-        state.header.units.compactMap { ids in
-            let unitID = ids.joined(separator: "+")
-            let found = ids.compactMap { itemByID[$0] }
-            if found.count == ids.count, state.header.sourceID == currentSourceID { return ImportUnit(items: found) }
-            return state.stagedRecords[unitID]?.unit
-        }
+        // Units the listing does not have and no staged copy covers are passed on as missing: the
+        // engine reports them as still on the card (`unlistedStayOnCard`), never as a finished import.
+        ImportResumeUnits.build(state: state, listed: itemByID, cardIsOpen: state.header.sourceID == currentSourceID).units
     }
 
     private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool,
@@ -862,6 +864,7 @@ final class ImporterModel {
             let (summary, finalState) = await engine.run(
                 state: state, units: units, includeFailed: includeFailed,
                 mode: plan.mode, reserve: plan.reserve, stagedOnly: stagedOnly, retryUncertain: retryUncertain,
+                unlistedStayOnCard: true,
                 isCancelled: { flag.isSet },
                 stopRequest: { flag.stopRequest },
                 onProgress: { snapshot, _ in
@@ -878,7 +881,7 @@ final class ImporterModel {
             self.importRunning = false
             PhotosImportActivity.shared.end()
             self.recordOutcome(state: finalState, summary: summary)
-            background.finish(success: summary.stopReason == nil && summary.failed.isEmpty)
+            background.finish(success: summary.isSuccess)
             self.session = finalState
             self.summary = summary
             self.eta = nil
@@ -1277,13 +1280,13 @@ final class ImporterModel {
             return
         }
         let snapshot = items
-        guard let range = CardLibraryLookup.range(for: snapshot) else {
+        let ranges = CardLibraryLookup.ranges(for: snapshot)
+        guard !ranges.isEmpty else {
             cardLibraryCheckPending = false
             recomputeImported()
             return
         }
-        if let done = cardLibraryRange, done.lowerBound <= range.lowerBound, done.upperBound >= range.upperBound,
-           cardLibraryTask == nil {
+        if let done = cardLibraryRanges, done == ranges, cardLibraryTask == nil {
             return
         }
         cardLibraryTask?.cancel()
@@ -1292,25 +1295,27 @@ final class ImporterModel {
         let generation = cardCheckGeneration
         let started = Date()
         let undated = CardLibraryLookup.undated(snapshot)
-        ImportLog.shared.append("Checking \(snapshot.count) files against Photos (\(range.lowerBound.formatted(date: .abbreviated, time: .omitted)) to \(range.upperBound.formatted(date: .abbreviated, time: .omitted)))")
+        let keep = CardLibraryLookup.timeFilter(for: snapshot)
+        let days = ranges.reduce(0) { $0 + Int($1.upperBound.timeIntervalSince($1.lowerBound) / 86_400) }
+        ImportLog.shared.append("Checking \(snapshot.count) files against Photos (\(ranges.count) date ranges, \(days) days)")
         cardLibraryTask = Task { [weak self] in
             // PhotoKit blocks: on its own queue, never a Swift concurrency thread that the import
             // and the library walk also need.
             let records = await withCheckedContinuation { continuation in
                 CardLibraryLookup.queue.async {
-                    continuation.resume(returning: CardLibraryLookup.live(range))
+                    continuation.resume(returning: CardLibraryLookup.live(ranges, keep: keep))
                 }
             }
             // Only the newest check decides (an older one that ends late changes nothing).
             guard let self, self.cardCheckGeneration == generation else { return }
             self.cardLibraryProvider = LibraryIndexProvider(records: records)
-            self.cardLibraryRange = range
+            self.cardLibraryRanges = ranges
             self.cardLibraryCheckPending = false
             self.cardLibraryTask = nil
             self.invalidateChecker()
             self.recomputeImported()
             let seconds = Date().timeIntervalSince(started)
-            ImportLog.shared.append("Checked \(snapshot.count) files against Photos: \(records.count) Photos items in the card's dates, \(ImportDurationText.short(seconds))"
+            ImportLog.shared.append("Checked \(snapshot.count) files against Photos: \(records.count) Photos items at the card's times, \(ImportDurationText.short(seconds))"
                                     + (undated > 0 ? "; \(undated) items have no date and could not be checked against the library" : ""))
             if undated > 0 && self.message == nil {
                 self.message = "\(undated == 1 ? "1 item" : "\(undated) items") could not be checked against your Photos library (no date)."
