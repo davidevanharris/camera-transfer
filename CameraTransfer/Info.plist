@@ -28,6 +28,10 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Story Edit and video captions turn what is said in your videos into text. Recognition happens on this device only; audio is never sent anywhere, and the text stays in this app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The video editor records a voice-over with the microphone when you tap Record. The recording stays in this app, in the project, until you delete it.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

@@ -1,0 +1,195 @@
+import ActivityKit
+import SwiftUI
+import WidgetKit
+
+/// Lock Screen banner and Dynamic Island for `ImportActivityAttributes`.
+struct ImportLiveActivityWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: ImportActivityAttributes.self) { context in
+            ImportLockScreenView(context: context)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    ImportSymbol(context: context)
+                        .font(.title2)
+                        .padding(.leading, 4)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    ImportTrailingText(context: context)
+                        .font(.headline)
+                        .padding(.trailing, 4)
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    Text(context.state.title)
+                        .font(.headline)
+                        .lineLimit(1)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ImportProgressBar(context: context)
+                        ImportDetailLine(context: context)
+                            .font(.caption)
+                    }
+                    .padding(.horizontal, 4)
+                }
+            } compactLeading: {
+                ImportSymbol(context: context)
+            } compactTrailing: {
+                ImportCompactTrailing(context: context)
+            } minimal: {
+                ImportMinimal(context: context)
+            }
+            .keylineTint(ImportStyle.tint(context))
+        }
+    }
+}
+
+enum ImportStyle {
+    static func tint(_ context: ActivityViewContext<ImportActivityAttributes>) -> Color {
+        if context.isStale && !context.state.state.isFinal { return .orange }
+        switch context.state.state {
+        case .running: return .blue
+        case .paused: return .orange
+        case .needsYou: return .yellow
+        case .done: return .green
+        case .stopped: return .gray
+        }
+    }
+
+    static func symbol(_ context: ActivityViewContext<ImportActivityAttributes>) -> String {
+        if context.isStale && !context.state.state.isFinal { return "pause.circle.fill" }
+        return context.state.state.symbolName ?? context.attributes.kind.symbolName
+    }
+
+    /// What the line under the bar says.
+    static func detail(_ context: ActivityViewContext<ImportActivityAttributes>) -> String {
+        let state = context.state
+        if context.isStale && !state.state.isFinal {
+            return "Paused \u{00B7} open Photo Super App to continue"
+        }
+        if !state.phase.isEmpty { return state.phase }
+        if let count = state.countLine { return count }
+        return state.state.label
+    }
+}
+
+struct ImportSymbol: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+
+    var body: some View {
+        Image(systemName: ImportStyle.symbol(context))
+            .foregroundStyle(ImportStyle.tint(context))
+    }
+}
+
+/// Percent while running, otherwise the state ("Done", "Paused").
+struct ImportTrailingText: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+
+    var body: some View {
+        let state = context.state
+        if state.state == .running && !context.isStale, let percent = state.percentText {
+            Text(percent).monospacedDigit()
+        } else if context.isStale && !state.state.isFinal {
+            Text(ImportActivityAttributes.RunState.paused.label)
+        } else {
+            Text(state.state.label)
+        }
+    }
+}
+
+struct ImportCompactTrailing: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+
+    var body: some View {
+        let state = context.state
+        if state.state == .running && !context.isStale, let percent = state.percentText {
+            Text(percent)
+                .monospacedDigit()
+                .foregroundStyle(ImportStyle.tint(context))
+        } else if let symbol = state.state.symbolName {
+            Image(systemName: symbol).foregroundStyle(ImportStyle.tint(context))
+        } else {
+            Image(systemName: "pause.circle.fill").foregroundStyle(ImportStyle.tint(context))
+        }
+    }
+}
+
+struct ImportMinimal: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+
+    var body: some View {
+        if let progress = context.state.progress, context.state.state == .running {
+            ProgressView(value: progress)
+                .progressViewStyle(.circular)
+                .tint(ImportStyle.tint(context))
+        } else {
+            ImportSymbol(context: context)
+        }
+    }
+}
+
+struct ImportProgressBar: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+
+    var body: some View {
+        if let progress = context.state.progress {
+            ProgressView(value: progress)
+                .progressViewStyle(.linear)
+                .tint(ImportStyle.tint(context))
+        }
+    }
+}
+
+/// "120 of 800 · About 14 min left" and, when an estimate exists, a countdown.
+struct ImportDetailLine: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+
+    var body: some View {
+        let now = Date()
+        HStack(spacing: 6) {
+            Text(ImportStyle.detail(context))
+                .lineLimit(1)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            if !context.isStale, context.state.showsCountdown(now: now), let end = context.state.estimatedEnd {
+                Text(timerInterval: now...end, countsDown: true)
+                    .monospacedDigit()
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 70, alignment: .trailing)
+                    .foregroundStyle(.secondary)
+            } else if let count = context.state.countLine, !ImportStyle.detail(context).contains(count) {
+                Text(count)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct ImportLockScreenView: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ImportSymbol(context: context)
+                .font(.title2)
+                .frame(width: 30)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(context.state.title)
+                        .font(.headline)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    ImportTrailingText(context: context)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ImportStyle.tint(context))
+                }
+                ImportProgressBar(context: context)
+                ImportDetailLine(context: context)
+                    .font(.subheadline)
+            }
+        }
+        .padding(16)
+    }
+}

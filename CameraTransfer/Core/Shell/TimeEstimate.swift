@@ -1,0 +1,91 @@
+import Foundation
+
+/// A time-left estimate people can trust: "Estimating…" until the rate has settled, then one rounded
+/// figure that does not jump around. Feed it progress as it comes (`add`), read `text`.
+///
+/// Adopting it (Import, Cull): keep one per job, call `add(done:total:at:)` with each progress report
+/// (bytes or items), show `TimeEstimateText(estimate:)` or `estimate.text`.
+struct TimeEstimate: Equatable, Sendable {
+    /// Before this much time has passed, no figure is shown.
+    var minimumElapsed: TimeInterval = 5
+    /// Samples needed before a figure is shown.
+    var minimumSamples = 4
+    /// The projected finish may move at most this much (fraction of the time left) between the last
+    /// samples for the rate to count as settled.
+    var settleTolerance = 0.25
+    /// Smoothing of the rate (0...1, higher follows changes faster).
+    var smoothing = 0.3
+
+    private(set) var startedAt: Date?
+    private(set) var lastSample: (date: Date, done: Double)?
+    private(set) var rate: Double?
+    private(set) var samples = 0
+    private(set) var remaining: Double = 0
+    private var recentFinishes: [Date] = []
+    /// The figure last shown, in seconds (kept while new figures round to the same text).
+    private(set) var shownSeconds: TimeInterval?
+
+    init() {}
+
+    static func == (lhs: TimeEstimate, rhs: TimeEstimate) -> Bool {
+        lhs.samples == rhs.samples && lhs.shownSeconds == rhs.shownSeconds && lhs.rate == rhs.rate
+    }
+
+    mutating func add(done: Double, total: Double, at now: Date) {
+        guard total > 0, done.isFinite, total.isFinite else { return }
+        remaining = max(0, total - done)
+        if startedAt == nil { startedAt = now }
+        defer { lastSample = (now, done) }
+        guard let last = lastSample else { return }
+        let dt = now.timeIntervalSince(last.date)
+        guard dt > 0.05 else { return }
+        let instant = max(0, done - last.done) / dt
+        rate = rate.map { $0 + smoothing * (instant - $0) } ?? instant
+        samples += 1
+        if let rate, rate > 0 {
+            recentFinishes.append(now.addingTimeInterval(remaining / rate))
+            if recentFinishes.count > 3 { recentFinishes.removeFirst() }
+        }
+        if let seconds = settledSeconds(now: now) {
+            if let shown = shownSeconds {
+                // Count the shown figure down; replace it only when the fresh one is clearly different,
+                // so the figure does not flicker.
+                let counted = max(0, shown - dt)
+                shownSeconds = abs(counted - seconds) > max(20, seconds * 0.15) ? seconds : counted
+            } else {
+                shownSeconds = seconds
+            }
+        } else if let shown = shownSeconds {
+            shownSeconds = max(0, shown - dt)
+        }
+    }
+
+    /// Whether the rate has settled enough to show a figure.
+    var isSettled: Bool { shownSeconds != nil }
+
+    /// "Estimating…" or "About 4 min left".
+    var text: String {
+        guard let shownSeconds else { return "Estimating\u{2026}" }
+        return TimeEstimate.text(seconds: shownSeconds)
+    }
+
+    private func settledSeconds(now: Date) -> TimeInterval? {
+        guard let startedAt, now.timeIntervalSince(startedAt) >= minimumElapsed, samples >= minimumSamples,
+              let rate, rate > 0, recentFinishes.count == 3 else { return nil }
+        let left = remaining / rate
+        let spread = (recentFinishes.max() ?? now).timeIntervalSince(recentFinishes.min() ?? now)
+        guard spread <= max(5, left * settleTolerance) else { return nil }
+        return left
+    }
+
+    /// One rounded figure.
+    static func text(seconds: TimeInterval) -> String {
+        guard seconds.isFinite else { return "Estimating\u{2026}" }
+        if seconds < 60 { return "Less than a minute left" }
+        let minutes = Int((seconds / 60).rounded())
+        if minutes < 60 { return "About \(minutes) min left" }
+        let hours = minutes / 60
+        let rest = (minutes % 60) / 5 * 5
+        return rest == 0 ? "About \(hours) h left" : "About \(hours) h \(rest) min left"
+    }
+}

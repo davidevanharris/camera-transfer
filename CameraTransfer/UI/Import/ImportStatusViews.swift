@@ -1,0 +1,776 @@
+import SwiftUI
+
+// The Import screen's status (Import spec v2, 1.2 to 1.5): an unboxed status block (status word,
+// step, title, count, one bar, one line), up to three plain sentences, lists, then the photos. One
+// scroll view for the whole screen; the block is pinned up to AX2 and scrolls from AX3. One button
+// in the bottom slot (in the scroll view from AX3).
+
+// MARK: - Status block
+
+struct ImportStatusBlockView: View {
+    let block: ImportStatusBlock
+    /// Details disclosure (running and done); nil hides it.
+    var details: Binding<Bool>?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            statusLine
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                    title.fixedSize()
+                    Spacer(minLength: Spacing.s)
+                    count
+                }
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    title.fixedSize(horizontal: false, vertical: true)
+                    count
+                }
+            }
+            .padding(.top, Spacing.xxs)
+            if let fraction = block.fraction {
+                ImportStatusBar(fraction: fraction, color: StatusStyle.color(block.status))
+                    .padding(.top, 9)
+            }
+            if block.line != nil || details != nil {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                    if let line = block.line {
+                        Text(line)
+                            .font(.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: Spacing.s)
+                    if let details {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.2)) { details.wrappedValue.toggle() }
+                        } label: {
+                            HStack(spacing: Spacing.xxs) {
+                                Text("Details")
+                                Image(systemName: details.wrappedValue ? "chevron.up" : "chevron.down")
+                                    .font(.footnote.weight(.semibold))
+                            }
+                            .font(.footnote)
+                            .frame(minHeight: HitTarget.minimum)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityValue(details.wrappedValue ? "Expanded" : "Collapsed")
+                        .keyboardShortcut(.space, modifiers: [])
+                    }
+                }
+                .padding(.top, Spacing.xxs)
+            }
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.top, Spacing.xs)
+        .padding(.bottom, details == nil && block.line == nil ? 10 : 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var statusLine: some View {
+        HStack(spacing: Spacing.xs) {
+            StatusLabel(kind: block.status, text: block.word,
+                        progress: block.status == .running ? block.fraction : nil,
+                        font: .subheadline.weight(.semibold))
+            if let step = block.step {
+                Text("\u{00B7} \(step)").font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(block.accessibilityLabel)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    private var title: some View {
+        Text(block.title)
+            .font(.title3.weight(.semibold))
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var count: some View {
+        if let count = block.count {
+            Text(count)
+                .font(.headline)
+                .monospacedDigit()
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// One bar, 5 pt, the status colour on a grey track.
+struct ImportStatusBar: View {
+    let fraction: Double
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color(uiColor: .systemFill))
+                Capsule().fill(color).frame(width: max(0, min(1, fraction)) * geometry.size.width)
+            }
+        }
+        .frame(height: 5)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The pinned form of the block (up to AX2): on the bar background, with one hairline.
+struct ImportPinnedStatus: View {
+    @Bindable var model: ImporterModel
+    let block: ImportStatusBlock
+
+    var body: some View {
+        ImportStatusBlockView(block: block, details: ImportStatusDetails.binding(for: block, model: model))
+            .padding(.bottom, Spacing.xs)
+            .background(.bar)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Color.dsSeparator).frame(height: 0.5)
+            }
+    }
+}
+
+enum ImportStatusDetails {
+    /// Details exist while running and after a run that added something.
+    @MainActor
+    static func binding(for block: ImportStatusBlock, model: ImporterModel) -> Binding<Bool>? {
+        guard block.status == .running || block.status == .done else { return nil }
+        return Binding(get: { model.showsRunDetails }, set: { model.showsRunDetails = $0 })
+    }
+}
+
+// MARK: - The one button
+
+struct ImportSlotButton: View {
+    let action: ImportSlotAction
+    let perform: (ImportSlotAction) -> Void
+
+    var body: some View {
+        Button {
+            perform(action)
+        } label: {
+            HStack(spacing: Spacing.s) {
+                if let symbol = action.symbol {
+                    Image(systemName: symbol).accessibilityHidden(true)
+                }
+                Text(action.label)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .padding(.horizontal, 20)
+            .foregroundStyle(action.isSecondary ? Color.primary : Color.white)
+            .background(action.isSecondary ? Color.dsFill : Color.accentColor, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        // iPad keyboard (spec 2.17): Return is the button, Command-Period is Pause.
+        .keyboardShortcut(action == .pause ? KeyboardShortcut(".", modifiers: .command) : .defaultAction)
+    }
+}
+
+/// The bottom slot: the button above the tab bar, content scrolling under a soft edge (with a text
+/// button under it when the state has a second choice, such as Resume Later).
+struct ImportSlotBar: View {
+    let action: ImportSlotAction
+    var secondary: ImportSlotAction? = nil
+    let perform: (ImportSlotAction) -> Void
+
+    var body: some View {
+        ImportSlotStack(action: action, secondary: secondary, perform: perform)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.top, 6)
+            .padding(.bottom, Spacing.s)
+            .dsReadableWidth()
+            .background(alignment: .top) {
+                LinearGradient(colors: [Color(uiColor: .systemBackground).opacity(0), Color(uiColor: .systemBackground)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 22)
+                    .offset(y: -22)
+                    .allowsHitTesting(false)
+            }
+            .background(Color(uiColor: .systemBackground))
+    }
+}
+
+/// The button, and an optional text button under it.
+struct ImportSlotStack: View {
+    let action: ImportSlotAction
+    var secondary: ImportSlotAction?
+    let perform: (ImportSlotAction) -> Void
+
+    var body: some View {
+        VStack(spacing: Spacing.xs) {
+            ImportSlotButton(action: action, perform: perform)
+            if let secondary {
+                Button(secondary.label) { perform(secondary) }
+                    .font(.body)
+                    .frame(minHeight: HitTarget.minimum)
+            }
+        }
+    }
+}
+
+// MARK: - The scrolling header: status (from AX3), sentences, lists, then counts
+
+struct ImportScrollHeader: View {
+    @Bindable var model: ImporterModel
+    /// Show the counts line (a card is open and has files).
+    var showsCounts: Bool
+    var openCull: (() -> Void)?
+    var showFilter: () -> Void
+    /// The slot button's action (from AX3 the button is here, after the sentences).
+    var onSlot: (ImportSlotAction) -> Void = { _ in }
+    /// A row of Next Steps on the finish screen.
+    var onNextStep: (ImportNextStep) -> Void = { _ in }
+    /// False when an iPad inspector shows the status beside the grid.
+    var showsState = true
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            if !showsState {
+                EmptyView()
+            } else if let block = model.statusBlock {
+                if typeSize >= .accessibility3 {
+                    ImportStatusBlockView(block: block, details: ImportStatusDetails.binding(for: block, model: model))
+                }
+                ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep)
+                if typeSize >= .accessibility3, let action = block.button {
+                    ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot)
+                        .padding(.horizontal, Spacing.screen)
+                }
+            } else {
+                ImportNoticeView(model: model)
+            }
+            if showsCounts && (model.statusBlock == nil || model.statusBlock?.status == .paused) {
+                countsHeader
+            }
+        }
+        .padding(.top, Spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Running counts, and the reading progress while the card is still being read. Wraps; never cut.
+    private var countsHeader: some View {
+        HStack(alignment: .center, spacing: Spacing.s) {
+            if model.isScanning {
+                ProgressView().controlSize(.small)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.scanCounts.headline(isScanning: model.isScanning))
+                    .font(.headline.monospacedDigit())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.numericText())
+                Text(([model.scanCounts.detail] + (scanDetail.map { [$0] } ?? [])).joined(separator: " \u{00B7} "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(minHeight: HitTarget.minimum)
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: Spacing.s)
+            Button(action: showFilter) {
+                Label("Filter", systemImage: model.filter == ImportFilter() ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+            }
+            .accessibilityLabel(model.filter == ImportFilter() ? "Filter" : "Filter, on")
+        }
+        .padding(.leading, Spacing.screen)
+        .padding(.trailing, Spacing.s)
+        .padding(.bottom, Spacing.xs)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var scanDetail: String? {
+        var parts: [String] = []
+        if case .listing(let text) = model.phase { parts.append(text) }
+        if model.visible.count != model.items.count {
+            parts.append("\(model.visible.count) shown")
+        }
+        if let progress = model.enrichProgress {
+            parts.append("reading dates \(progress.done) of \(progress.total)")
+        }
+        if let index = model.libraryIndexProgress, index.total > 0 {
+            parts.append("checking Photos \(index.done) of \(index.total)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
+    }
+}
+
+// MARK: - Under the block: sentences and lists
+
+struct ImportStateBody: View {
+    @Bindable var model: ImporterModel
+    let block: ImportStatusBlock
+    var openCull: (() -> Void)?
+    var onNextStep: (ImportNextStep) -> Void = { _ in }
+    /// The iPad inspector keeps Details open.
+    var alwaysShowsDetails = false
+    @State private var showsAllFailures = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            if model.showsRunDetails || alwaysShowsDetails, block.status == .running || block.status == .done {
+                detailsList
+            }
+            if let line = block.cardDoneLine {
+                Label {
+                    Text(line).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(StatusStyle.green)
+                }
+                .font(.body)
+                .padding(.horizontal, Spacing.screen)
+            }
+            if !block.sentences.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(block.sentences.enumerated()), id: \.offset) { _, sentence in
+                        Text(sentence)
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, Spacing.screen)
+                .accessibilityElement(children: .combine)
+            }
+            ForEach(Array(block.lists.enumerated()), id: \.offset) { _, list in
+                ImportFigureListView(list: list)
+            }
+            if block.status == .done {
+                finish
+            }
+            if block.status == .partlyDone, let summary = model.summary {
+                failuresList(summary)
+            }
+            if let summary = model.summary, let problem = summary.albumProblem {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    Text(problem).font(.body).fixedSize(horizontal: false, vertical: true)
+                    if !summary.notInAlbumAssets.isEmpty {
+                        Button("Add Them to the Album") { model.addMissedToAlbum() }
+                            .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    }
+                }
+                .padding(.horizontal, Spacing.screen)
+            }
+            if let checking = model.deleteChecking {
+                Text("Checking each file on the card before deleting it: \(checking.done) of \(checking.total)\u{2026}")
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Spacing.screen)
+            }
+            if let report = model.deleteReport {
+                Text("Deleted \(ImportCountWording.files(report.deleted.count)) from the card." + (report.failed.isEmpty ? "" : " \(report.failed.count) could not be deleted."))
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Spacing.screen)
+            }
+            if let message = model.message {
+                messageLine(message)
+            }
+            if !model.queuedImports.isEmpty {
+                ImportQueueRows(model: model)
+                    .padding(.horizontal, Spacing.screen)
+            }
+        }
+        .padding(.bottom, Spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// U3 (spec 2.10): where they are, a strip, the counts, Next Steps. Shown only for Done.
+    @ViewBuilder
+    private var finish: some View {
+        if let destination = doneDestination {
+            Text(destination)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Spacing.screen)
+        }
+        let added = model.addedUnits
+        if !added.isEmpty {
+            ImportStartStrip(model: model, units: added)
+        }
+        if let counts = finishCounts {
+            Text(counts)
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.screen)
+        }
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Next Steps")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.screen + Spacing.xs)
+            ImportList {
+                ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource,
+                                                    canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty).enumerated()),
+                        id: \.element) { index, step in
+                    if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                    Button {
+                        onNextStep(step)
+                    } label: {
+                        ImportChevronRow(label: step.title, footnote: step.subtitle)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// "828 files · 96 RAW + JPEG pairs".
+    private var finishCounts: String? {
+        guard let summary = model.summary, summary.importedFiles > 0 else { return nil }
+        var parts = [ImportCountWording.files(summary.importedFiles)]
+        if summary.importedPairs > 0 { parts.append("\(summary.importedPairs.formatted()) RAW + JPEG \(summary.importedPairs == 1 ? "pair" : "pairs")") }
+        if summary.importedVideos > 0 { parts.append(ImportCountWording.videos(summary.importedVideos)) }
+        return parts.joined(separator: " \u{00B7} ")
+    }
+
+    private var doneDestination: String? {
+        guard let summary = model.summary, summary.imported > 0 else { return nil }
+        if let album = summary.albumTitle { return "They are in Photos, in the album \(album)." }
+        return (model.session?.header.options.destination ?? .photos) == .photos ? "They are in Photos." : nil
+    }
+
+    /// Details (spec 2.5): both counts, size, speed, current file, album, Cull While Importing.
+    private var detailsList: some View {
+        let p = model.progress
+        let total = model.runSessionTotal
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
+            VStack(spacing: 0) {
+                // Spec 1.4: Details counts files ("474 of 828 files"); the status counts photos.
+                ImportFigureRow(label: "Copied from Card",
+                                value: model.runFilesTotal > 0
+                                    ? "\(min(model.runFilesTotal, model.runFilesBaseline + p.cardFilesDone).formatted()) of \(ImportCountWording.files(model.runFilesTotal))"
+                                    : "\(min(total, model.runBaseline + p.cardUnitsDone).formatted()) of \(ImportCountWording.photos(total))")
+                Divider().padding(.leading, Spacing.screen)
+                ImportFigureRow(label: "Added to Photos",
+                                value: "\(min(total, model.runBaseline + p.deliveredUnits).formatted()) of \(ImportCountWording.photos(total))")
+                Divider().padding(.leading, Spacing.screen)
+                ImportFigureRow(label: "Size", value: ImportPinnedWording.bytes(done: p.bytesDone, total: p.bytesTotal))
+                if let speed = model.eta?.speed {
+                    Divider().padding(.leading, Spacing.screen)
+                    ImportFigureRow(label: "Speed", value: speed)
+                }
+                if !p.currentName.isEmpty, model.isImporting {
+                    Divider().padding(.leading, Spacing.screen)
+                    ImportFigureRow(label: "Current File", value: p.currentName)
+                }
+                Divider().padding(.leading, Spacing.screen)
+                ImportFigureRow(label: "Going To",
+                                value: ImportDestinationSummary.current(model.session?.header.options ?? model.options))
+                if let openCull, model.isImporting {
+                    Divider().padding(.leading, Spacing.screen)
+                    Button(action: openCull) {
+                        HStack {
+                            Text("Cull While Importing").foregroundStyle(Color.accentColor)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.accentColor)
+                        }
+                        .font(.body)
+                        .padding(.horizontal, Spacing.screen)
+                        .frame(minHeight: HitTarget.minimum)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.horizontal, Spacing.screen)
+            if model.isImporting {
+                Text(model.cardFinished || model.addingStagedOnly
+                     ? "Everything is off the card. The screen stays on during the import."
+                     : "Keep the card connected until step 1 is finished. The screen stays on during the import.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Spacing.screen + Spacing.xs)
+                if let note = model.pipelineNote {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Spacing.screen + Spacing.xs)
+                }
+            }
+        }
+    }
+
+    /// Partly Done: the photos not added, with their reason (spec 2.8).
+    private func failuresList(_ summary: ImportRunSummary) -> some View {
+        let failures = summary.skippedForSpace + summary.failed
+        let shown = showsAllFailures ? failures : Array(failures.prefix(3))
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Not Added")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.screen + Spacing.xs)
+            VStack(spacing: 0) {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, failure in
+                    if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                    ImportFigureRow(label: failure.name, value: failure.reason)
+                }
+                if failures.count > shown.count {
+                    Divider().padding(.leading, Spacing.screen)
+                    Button("Show All \(failures.count.formatted())") { showsAllFailures = true }
+                        .font(.body)
+                        .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+                        .padding(.horizontal, Spacing.screen)
+                }
+            }
+            .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.horizontal, Spacing.screen)
+            if model.uncertainFailedCount > 0 {
+                Text("\(model.uncertainFailedCount) may already be in Photos (the app ended while adding them). Try Again leaves them alone; check Photos first.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Spacing.screen + Spacing.xs)
+            }
+        }
+    }
+
+    private func messageLine(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: Spacing.s) {
+            Image(systemName: "info.circle.fill").foregroundStyle(StatusStyle.grey).accessibilityHidden(true)
+            Text(message)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                model.message = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, -Spacing.m)
+            .accessibilityLabel("Dismiss")
+        }
+        .padding(.horizontal, Spacing.screen)
+    }
+}
+
+/// A figure row: label leading, value trailing; label above value from AX1 (spec 2.18).
+struct ImportFigureRow: View {
+    let label: String
+    let value: String
+    var footnote: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.importFiguresStacked) private var forcedStacked
+
+    var body: some View {
+        let stacked = typeSize >= .accessibility1 || forcedStacked
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.m))
+        layout {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(label).font(.body).fixedSize(horizontal: false, vertical: true)
+                if let footnote {
+                    Text(footnote).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if !stacked { Spacer(minLength: Spacing.s) }
+            Text(value)
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(stacked ? .leading : .trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.vertical, 11)
+        .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Notices when no status block shows
+
+/// Imports waiting in line, other cards' unfinished imports, a message or the clock warning. One at a
+/// time (ImportTopStatus decides).
+struct ImportNoticeView: View {
+    @Bindable var model: ImporterModel
+
+    var body: some View {
+        let kind = ImportTopStatus.choose(.init(
+            hasQueue: !model.queuedImports.isEmpty,
+            otherUnfinished: model.otherUnfinishedSessions.count,
+            hasMessage: model.message != nil,
+            hasClockWarning: model.clockWarning != nil))
+        Group {
+            switch kind {
+            case .queue:
+                ImportQueueRows(model: model)
+            case .otherUnfinished:
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    ForEach(model.otherUnfinishedSessions, id: \.header.sessionID) { resume in
+                        Banner(kind: .warning, title: "Import unfinished",
+                               message: ImportSessionWording.interruptedMessage(resume),
+                               actionTitle: "Resume", action: { model.resume(resume) })
+                    }
+                }
+            case .message:
+                if let message = model.message {
+                    Banner(kind: .info, message: message, onDismiss: { model.message = nil })
+                }
+            case .clockWarning:
+                if let warning = model.clockWarning {
+                    Banner(kind: .warning, title: "Check the camera\u{2019}s clock", message: warning.message,
+                           onDismiss: { model.clockWarningDismissedFor = model.currentSourceID })
+                }
+            default:
+                EmptyView()
+            }
+        }
+        .padding(.horizontal, Spacing.screen)
+        .dsReadableWidth()
+    }
+}
+
+/// Imports of other cards waiting in line, each with Remove (and Start when nothing runs).
+struct ImportQueueRows: View {
+    @Bindable var model: ImporterModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            ForEach(Array(model.queuedImports.enumerated()), id: \.element.id) { index, queued in
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Image(systemName: "clock").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text(ImportQueuePolicy.waitingLine(sourceName: queued.sourceName, items: queued.units.count, position: index))
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: Spacing.xs)
+                    Button("Remove") { model.removeQueued(queued.id) }
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                        .fixedSize()
+                        .accessibilityLabel("Remove \(queued.sourceName) from the queue")
+                }
+            }
+            if !model.isImporting {
+                Button("Start Waiting Imports") { model.startNextQueued() }
+                    .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+            }
+        }
+    }
+}
+
+// MARK: - Confirmations (attached to the screen, never to the hosted header)
+
+struct ImportStatusConfirmations: ViewModifier {
+    @Bindable var model: ImporterModel
+
+    func body(content: Content) -> some View {
+        let counts = model.endCounts
+        let cardName = model.endableSession.map { model.displayName(for: $0.header.sourceID) ?? $0.header.sourceName } ?? "the card"
+        content
+            .confirmationDialog("Discard the unfinished import?", isPresented: $model.asksToDiscard, titleVisibility: .visible) {
+                Button(model.pendingResume.map(ImportSessionWording.discardButtonTitle) ?? "Discard Unfinished Import", role: .destructive) {
+                    model.discardUnfinished()
+                }
+                Button("Keep It", role: .cancel) {}
+            } message: {
+                Text(model.pendingResume.map(ImportSessionWording.discardMessage) ?? "")
+            }
+            .alert(ImportEndWording.title, isPresented: $model.asksToEnd) {
+                // Not red: ending keeps everything (red is only for deletion and failure).
+                Button("End Import") { model.endImport() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(ImportEndWording.message(added: counts.added, left: counts.left, cardName: cardName))
+            }
+            .alert("Delete \(model.deletableItems.count) files from the card?", isPresented: $model.asksToDeleteFromCard) {
+                Button("Delete \(model.deletableItems.count) Files", role: .destructive) { model.deleteFromSource() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card"))
+            }
+    }
+}
+
+/// A titled list of figures (storage, why nothing was imported, the two cards).
+struct ImportFigureListView: View {
+    let list: ImportFigureList
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(list.title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.screen + Spacing.xs)
+            ImportList {
+                ForEach(Array(list.rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                    HStack(spacing: 0) {
+                        if row.flagged {
+                            Image(systemName: StatusKind.needsYou.symbol)
+                                .foregroundStyle(StatusStyle.color(.needsYou))
+                                .padding(.leading, Spacing.screen)
+                                .accessibilityLabel("Needs You")
+                        }
+                        ImportFigureRow(label: row.label, value: row.value, footnote: row.footnote)
+                            .fontWeight(row.bold ? .semibold : nil)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct ImportFiguresStackedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Figure rows put the label above the value (narrow columns such as the iPad inspector).
+    var importFiguresStacked: Bool {
+        get { self[ImportFiguresStackedKey.self] }
+        set { self[ImportFiguresStackedKey.self] = newValue }
+    }
+}
+
+/// iPad (spec 2.17): the status block, its sentences and Details (always open) in a trailing column,
+/// with the button at its bottom edge.
+struct ImportStatusInspector: View {
+    @Bindable var model: ImporterModel
+    let block: ImportStatusBlock
+    var openCull: (() -> Void)?
+    let onSlot: (ImportSlotAction) -> Void
+    var onNextStep: (ImportNextStep) -> Void = { _ in }
+
+    var body: some View {
+        GeometryReader { geometry in
+            content.environment(\.importFiguresStacked, geometry.size.width < 400)
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    ImportStatusBlockView(block: block, details: nil)
+                    ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep,
+                                    alwaysShowsDetails: true)
+                }
+                .padding(.top, Spacing.m)
+            }
+            if let action = block.button {
+                ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot)
+                    .padding(Spacing.screen)
+            }
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+}

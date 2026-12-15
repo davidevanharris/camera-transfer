@@ -101,5 +101,15 @@ struct CameraTransferShortcuts: AppShortcutsProvider {
                     phrases: ["Show camera battery in \(.applicationName)", "Camera battery in \(.applicationName)"],
                     shortTitle: "Camera Battery",
                     systemImageName: "battery.75percent")
+        // App shell quick actions (UI/Shell/ShellAppIntents.swift).
+        AppShortcut(intent: ImportCardIntent(),
+                    phrases: ["Import card in \(.applicationName)", "Import a card with \(.applicationName)"],
+                    shortTitle: "Import Card", systemImageName: "sdcard")
+        AppShortcut(intent: CullLatestIntent(),
+                    phrases: ["Cull latest in \(.applicationName)", "Cull my latest photos in \(.applicationName)"],
+                    shortTitle: "Cull Latest", systemImageName: "rectangle.stack.badge.minus")
+        AppShortcut(intent: BestOfTodayIntent(),
+                    phrases: ["Best of today in \(.applicationName)", "Show today's best in \(.applicationName)"],
+                    shortTitle: "Best of Today", systemImageName: "star")
     }
 }

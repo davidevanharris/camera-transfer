@@ -17,7 +17,7 @@ enum WeatherService {
         return URLSession(configuration: config)
     }()
 
-    private static func get<T: Decodable>(_ type: T.Type, _ base: String, _ query: [String: String]) async throws -> T {
+    private static func getData(_ base: String, _ query: [String: String]) async throws -> Data {
         guard var components = URLComponents(string: base) else { throw ServiceError.badResponse }
         components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
         guard let url = components.url else { throw ServiceError.badResponse }
@@ -25,20 +25,26 @@ enum WeatherService {
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw ServiceError.badResponse
         }
-        return try JSONDecoder().decode(T.self, from: data)
+        return data
+    }
+
+    private static func get<T: Decodable>(_ type: T.Type, _ base: String, _ query: [String: String]) async throws -> T {
+        try JSONDecoder().decode(T.self, from: try await getData(base, query))
     }
 
     // MARK: Forecast
 
     static func weather(for place: Place, units: Units) async throws -> Weather {
-        async let forecastTask = get(OMForecast.self, "https://api.open-meteo.com/v1/forecast", [
+        async let forecastTask = getData("https://api.open-meteo.com/v1/forecast", [
             "latitude": String(place.latitude),
             "longitude": String(place.longitude),
             "current": "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
             "minutely_15": "precipitation",
             "forecast_minutely_15": "8",
-            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day",
-            "daily": "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max",
+            "past_minutely_15": "0",
+            "past_days": "1",
+            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day,snowfall,cloud_cover",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,snowfall_sum",
             "timezone": "auto",
             "timeformat": "unixtime",
             "forecast_days": "14",
@@ -49,10 +55,33 @@ enum WeatherService {
         async let airTask = airQuality(for: place)
         async let alertsTask = alerts(for: place)
 
-        let forecast = try await forecastTask
+        let data = try await forecastTask
+        let forecast = try JSONDecoder().decode(OMForecast.self, from: data)
         let air = await airTask
         let alerts = await alertsTask
+        try? data.write(to: cacheURL(for: place, units: units), options: .atomic)
         return forecast.toWeather(air: air, alerts: alerts)
+    }
+
+    // MARK: Saved copy for offline use
+
+    private static func cacheURL(for place: Place, units: Units) -> URL {
+        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let safe = place.id.replacingOccurrences(of: "/", with: "-")
+        return folder.appendingPathComponent("forecast-\(safe)-\(units.rawValue).json")
+    }
+
+    /// The last forecast fetched for this place, if one was saved in the past two days.
+    static func cachedWeather(for place: Place, units: Units) -> Weather? {
+        let url = cacheURL(for: place, units: units)
+        guard let data = try? Data(contentsOf: url),
+              let forecast = try? JSONDecoder().decode(OMForecast.self, from: data),
+              let saved = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+              Date().timeIntervalSince(saved) < 48 * 3600 else { return nil }
+        var weather = forecast.toWeather(air: nil, alerts: [], now: Date())
+        weather.fetchedAt = saved
+        weather.isCached = true
+        return weather
     }
 
     private static func airQuality(for place: Place) async -> AirQuality? {
@@ -68,8 +97,21 @@ enum WeatherService {
                           ragweedPollen: current.ragweed_pollen)
     }
 
+    /// A generous box test for the United States and its territories. It errs on the side of asking.
+    static func couldBeInUS(latitude: Double, longitude: Double) -> Bool {
+        // The 50 states, Puerto Rico and the US Virgin Islands.
+        if (17...72).contains(latitude) && (-180 ... -64).contains(longitude) { return true }
+        // The far Aleutians, Guam and the Northern Marianas, American Samoa.
+        if (50...56).contains(latitude) && (170...180).contains(longitude) { return true }
+        if (13...21).contains(latitude) && (144...147).contains(longitude) { return true }
+        if (-15 ... -10).contains(latitude) && (-172 ... -168).contains(longitude) { return true }
+        return false
+    }
+
     /// Official alerts. The National Weather Service only covers the United States.
     private static func alerts(for place: Place) async -> [WeatherAlert] {
+        // Only ask the US service about places it could cover, so other places are never sent to it.
+        guard couldBeInUS(latitude: place.latitude, longitude: place.longitude) else { return [] }
         let point = String(format: "%.4f,%.4f", place.latitude, place.longitude)
         guard let response = try? await get(NWSAlerts.self, "https://api.weather.gov/alerts/active", ["point": point]) else {
             return []
@@ -154,6 +196,8 @@ struct OMForecast: Decodable {
         let visibility: [Double?]
         let dew_point_2m: [Double?]
         let is_day: [Double?]
+        let snowfall: [Double?]?
+        let cloud_cover: [Double?]?
     }
     struct Daily: Decodable {
         let time: [Double]
@@ -166,6 +210,7 @@ struct OMForecast: Decodable {
         let precipitation_sum: [Double?]
         let precipitation_probability_max: [Double?]
         let wind_speed_10m_max: [Double?]
+        let snowfall_sum: [Double?]?
     }
 
     let utc_offset_seconds: Int
@@ -175,7 +220,7 @@ struct OMForecast: Decodable {
     let hourly: Hourly
     let daily: Daily
 
-    func toWeather(air: AirQuality?, alerts: [WeatherAlert]) -> Weather {
+    func toWeather(air: AirQuality?, alerts: [WeatherAlert], now clock: Date? = nil) -> Weather {
         func value(_ array: [Double?], _ index: Int) -> Double {
             index < array.count ? (array[index] ?? 0) : 0
         }
@@ -184,7 +229,7 @@ struct OMForecast: Decodable {
         let zone = timezone.flatMap { TimeZone(identifier: $0) }
             ?? TimeZone(secondsFromGMT: utc_offset_seconds) ?? .current
 
-        let now = CurrentWeather(
+        var now = CurrentWeather(
             time: date(current.time),
             temperature: current.temperature_2m ?? 0,
             feelsLike: current.apparent_temperature ?? current.temperature_2m ?? 0,
@@ -218,7 +263,9 @@ struct OMForecast: Decodable {
                 windGusts: value(hourly.wind_gusts_10m, i),
                 uvIndex: value(hourly.uv_index, i),
                 visibilityMeters: value(hourly.visibility, i),
-                dewPoint: value(hourly.dew_point_2m, i)
+                dewPoint: value(hourly.dew_point_2m, i),
+                snowfall: value(hourly.snowfall ?? [], i),
+                cloudCover: hourly.cloud_cover.flatMap { i < $0.count ? $0[i] : nil }
             ))
         }
 
@@ -234,12 +281,35 @@ struct OMForecast: Decodable {
                 uvMax: value(daily.uv_index_max, i),
                 precipSum: value(daily.precipitation_sum, i),
                 precipProbability: value(daily.precipitation_probability_max, i),
-                windMax: value(daily.wind_speed_10m_max, i)
+                windMax: value(daily.wind_speed_10m_max, i),
+                snowSum: value(daily.snowfall_sum ?? [], i)
             ))
         }
 
-        return Weather(current: now, minutely: minutes, hourly: hours, daily: days,
-                       timeZone: zone, air: air, alerts: alerts, fetchedAt: Date())
+        // Reading a saved copy later: move "now" to the forecast hour that matches the clock.
+        if let clock, clock.timeIntervalSince(now.time) > 1800,
+           let match = hours.last(where: { $0.time <= clock }) {
+            now.time = clock
+            now.temperature = match.temperature
+            now.feelsLike = match.feelsLike
+            now.condition = match.condition
+            now.windSpeed = match.windSpeed
+            now.windGusts = match.windGusts
+            now.precipitation = match.precipitation
+        }
+
+        // The feed can start a day early (past_days): keep the next two hours of 15-minute steps,
+        // and split yesterday off from today onwards.
+        let upcomingMinutes = Array(minutes.filter { $0.time >= now.time.addingTimeInterval(-900) }.prefix(8))
+        var todayIndex = 0
+        for (i, day) in days.enumerated() where day.date <= now.time {
+            todayIndex = i
+        }
+        let yesterday = todayIndex > 0 ? days[todayIndex - 1] : nil
+        let fromToday = Array(days[min(todayIndex, max(days.count - 1, 0))...])
+
+        return Weather(current: now, minutely: upcomingMinutes, hourly: hours, daily: fromToday,
+                       timeZone: zone, air: air, alerts: alerts, fetchedAt: Date(), yesterday: yesterday)
     }
 }
 

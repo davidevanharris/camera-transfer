@@ -1,0 +1,85 @@
+import Foundation
+import UserNotifications
+import UIKit
+
+// F1 notifications (Import spec v2, 2.11): sent only when the app is not in front, local only (no
+// network). Lock Screen content is limited to the card, the status, progress and the action needed:
+// no album names, no file names. Nothing New gets no notification. Permission is asked in context
+// (when the person starts an import the first time), never at launch.
+
+struct ImportNotificationContent: Equatable {
+    var title: String
+    var body: String
+}
+
+enum ImportNotificationWording {
+    /// The notification for a status block, or nil when there is none to send (running, Nothing
+    /// New, Stopped, a pause the person chose, Preparing).
+    static func content(card: String, block: ImportStatusBlock, input: ImportStatusInput) -> ImportNotificationContent? {
+        let left = max(0, input.total - input.added)
+        let at = "\(input.added.formatted()) of \(input.total.formatted())"
+        let safe = "\(ImportCountWording.photos(input.added).capitalizedFirst) \(input.added == 1 ? "is" : "are") in Photos."
+        switch block.status {
+        case .done:
+            return ImportNotificationContent(title: "\(card): Done",
+                                             body: "\(ImportCountWording.photos(input.newlyAdded).capitalizedFirst) added to Photos. All originals copied: you can remove the card.")
+        case .partlyDone:
+            return ImportNotificationContent(title: "\(card): Partly Done",
+                                             body: "\(input.added.formatted()) of \(ImportCountWording.photos(input.total)) added. \(input.failed.formatted()) \(input.failed == 1 ? "is" : "are") still on the card. Open the app to try \(input.failed == 1 ? "it" : "them") again.")
+        case .paused:
+            // The person's own pause needs no notification.
+            guard input.pauseCause == .iOS || input.pauseCause == .appClosed else { return nil }
+            return ImportNotificationContent(title: "\(card): Paused",
+                                             body: "iOS paused the import at \(at). Open the app to resume.")
+        case .needsYou:
+            switch input.pauseCause {
+            case .disconnected?:
+                return ImportNotificationContent(title: "\(card): Needs You",
+                                                 body: "\(card) was disconnected at \(at). \(safe) Reconnect the card to import the remaining \(left.formatted()).")
+            case .storage?:
+                return ImportNotificationContent(title: "\(card): Needs You",
+                                                 body: "This iPhone is out of space at \(at). \(safe) Free up space, then open the app.")
+            default:
+                return ImportNotificationContent(title: "\(card): Needs You",
+                                                 body: "The import stopped at \(at). \(safe) Open the app to see what it needs.")
+            }
+        case .couldnt:
+            return ImportNotificationContent(title: "\(card): \(block.word)", body: "Open the app to try again.")
+        case .preparing, .waiting, .running, .nothingNew, .stopped:
+            return nil
+        }
+    }
+}
+
+/// Sends local notifications (UNUserNotificationCenter); a protocol so tests can record them.
+protocol ImportNotifying: AnyObject {
+    func requestPermissionIfNeeded()
+    func send(_ content: ImportNotificationContent, id: String, urgent: Bool)
+}
+
+final class ImportNotifier: ImportNotifying {
+    static let shared = ImportNotifier()
+
+    func requestPermissionIfNeeded() {
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            guard settings.authorizationStatus == .notDetermined else { return }
+            center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                ImportLog.shared.append("Notifications for imports: \(granted ? "allowed" : "not allowed")")
+            }
+        }
+    }
+
+    func send(_ content: ImportNotificationContent, id: String, urgent: Bool) {
+        let note = UNMutableNotificationContent()
+        note.title = content.title
+        note.body = content.body
+        note.sound = .default
+        // Time Sensitive needs its capability; without it iOS delivers the notification as Active.
+        note.interruptionLevel = urgent ? .timeSensitive : .active
+        let request = UNNotificationRequest(identifier: "import-" + id, content: note, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error { ImportLog.shared.append("Notification not sent: \(error.localizedDescription)") }
+        }
+    }
+}

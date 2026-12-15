@@ -151,7 +151,7 @@ The **Import** tab is the one importer for everything that comes in by cable. Th
 - A summary (imported, already imported, skipped for space, failed, deleted from the card) and a persistent import log (menu > Import log, Share import log).
 - Imported photos are filed under a camera when the EXIF model is one of the app's cameras (OM-3, OM-5, GR IV, A7CR, Osmo Action 6), so the Library and RAW catch-up keep working; otherwise under "Other camera".
 
-Limits: the importer is **untested on real devices and cards**. ImageCaptureCore on iOS documents no file-size or count limits, but its behaviour with each camera's USB modes is unknown (see "Status and known unknowns"). No custom Live Activity (that needs an app extension); the system's own progress display is used. Albums: see below.
+Limits: the importer is **untested on real devices and cards**. ImageCaptureCore on iOS documents no file-size or count limits, but its behaviour with each camera's USB modes is unknown (see "Status and known unknowns"). Progress also shows as a **Live Activity** on the Lock Screen and in the Dynamic Island (iPhone; title, count or percent, phase, time left, and Paused / Needs you / Done), drawn by the small CameraTransferLiveActivity widget extension. It is updated only by the app on the device (no push, no network), at most every few seconds; when iOS suspends the app it reads "Paused". If Live Activities are switched off in Settings, nothing changes otherwise. On iOS/iPadOS 26 the system's own background-task progress can appear beside it. Albums: see below.
 
 ### Sony A7CR (FTP)
 

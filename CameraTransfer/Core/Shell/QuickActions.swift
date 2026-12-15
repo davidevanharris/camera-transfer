@@ -1,0 +1,105 @@
+import Foundation
+import Observation
+import UIKit
+
+/// Home Screen quick actions and App Shortcuts. Each one lands in `ShellRouter.shared.pending`; the
+/// root view hands it to `AppModel.perform(_:)`, which does the routing.
+enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
+    case importCard
+    case cullLatest
+    case bestOfToday
+    case history
+
+    var id: String { rawValue }
+
+    /// UIApplicationShortcutItem type.
+    var type: String { "shell." + rawValue }
+
+    init?(type: String) {
+        guard type.hasPrefix("shell."), let action = ShellQuickAction(rawValue: String(type.dropFirst("shell.".count))) else {
+            return nil
+        }
+        self = action
+    }
+
+    var title: String {
+        switch self {
+        case .importCard: return "Import Card"
+        case .cullLatest: return "Cull Latest"
+        case .bestOfToday: return "Best of Today"
+        case .history: return "History"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .importCard: return "From a card reader or a camera on a cable"
+        case .cullLatest: return "The most recent photos"
+        case .bestOfToday: return "Today's best frames"
+        case .history: return "What happened and where it went"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .importCard: return "sdcard"
+        case .cullLatest: return "rectangle.stack.badge.minus"
+        case .bestOfToday: return "star"
+        case .history: return "clock.arrow.circlepath"
+        }
+    }
+
+    var shortcutItem: UIApplicationShortcutItem {
+        UIApplicationShortcutItem(type: type, localizedTitle: title, localizedSubtitle: subtitle,
+                                  icon: UIApplicationShortcutIcon(systemImageName: symbol), userInfo: nil)
+    }
+}
+
+@MainActor
+@Observable
+final class ShellRouter {
+    static let shared = ShellRouter()
+    /// The action waiting for the root view (set by a quick action or an App Shortcut).
+    var pending: ShellQuickAction?
+
+    /// Installs the Home Screen quick actions.
+    static func installQuickActions() {
+        UIApplication.shared.shortcutItems = ShellQuickAction.allCases.map(\.shortcutItem)
+    }
+
+    /// Returns whether the item was one of ours.
+    @discardableResult
+    func handle(_ item: UIApplicationShortcutItem) -> Bool {
+        guard let action = ShellQuickAction(type: item.type) else { return false }
+        pending = action
+        return true
+    }
+}
+
+/// Receives quick actions (at launch and while running) for the SwiftUI app.
+final class ShellAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Undo is the banner (and ⌘Z), never a shake.
+        application.applicationSupportsShakeToEdit = false
+        return true
+    }
+
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if let item = options.shortcutItem {
+            MainActor.assumeIsolated { _ = ShellRouter.shared.handle(item) }
+        }
+        let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = ShellSceneDelegate.self
+        return configuration
+    }
+}
+
+final class ShellSceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
+                     completionHandler: @escaping (Bool) -> Void) {
+        let handled = MainActor.assumeIsolated { ShellRouter.shared.handle(shortcutItem) }
+        completionHandler(handled)
+    }
+}

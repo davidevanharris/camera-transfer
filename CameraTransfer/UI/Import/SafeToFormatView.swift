@@ -24,7 +24,7 @@ struct SafeToFormatView: View {
                 resultSections(report)
             } else {
                 Section {
-                    Text("Checks each file on \(source.displayName) for a verified copy: in Photos (imported by this app and still there), in this app\u{2019}s folder, or on a drive you backed up to with Back Up to a Drive.")
+                    Text("Checks each file on \(source.displayName) for a verified copy: in Photos (imported by this app and still there), in this app\u{2019}s folder, or on a drive you backed up to with Back Up Originals. This app never formats your card.")
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if folderRoot != nil {
@@ -59,7 +59,7 @@ struct SafeToFormatView: View {
                 }
             }
         }
-        .navigationTitle("Safe to Format?")
+        .navigationTitle("Check Before Formatting")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             cancel.stop(.user)
@@ -69,7 +69,7 @@ struct SafeToFormatView: View {
 
     @ViewBuilder
     private func resultSections(_ report: SafeToFormatReport) -> some View {
-        let tone: StatusTone = report.verdict == .safe ? .success : .warning
+        let status: StatusKind = report.verdict == .safe ? .done : (report.verdict == .notSafe ? .needsYou : .nothingNew)
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Label {
@@ -77,8 +77,7 @@ struct SafeToFormatView: View {
                         .font(.title3.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: report.verdict == .safe ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(tone.color)
+                    ImportStatusIcon(status: status)
                 }
                 Text(SafeToFormatWording.explanation(report, coversWholeCard: coversWholeCard))
                     .fixedSize(horizontal: false, vertical: true)

@@ -99,6 +99,7 @@ struct AssessmentLabRow: View {
             HStack(alignment: .top, spacing: 10) {
                 CullThumbnail(model: model, id: id, size: 88)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .cullQuickLook(model: model, id: id)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.item(id)?.name ?? "").font(.headline)
                     Text(kindText).font(.subheadline).foregroundStyle(.secondary)
