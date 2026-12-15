@@ -233,8 +233,8 @@ struct LTSubjectCorrection: Codable, Hashable, Sendable {
 // MARK: - Adding to albums (additive, never duplicates)
 
 /// What the album code needs from Photos (PhotoKit in the app, a fake in tests). There is no way to
-/// delete a photo here: Undo takes the photos it added out of the album again, and removes the album
-/// itself only when that add created it and nothing is left in it.
+/// delete a photo here: Undo takes the photos it added out of the album again. Removing an album that
+/// the add created and that is empty is asked of the writer, which does not do it yet (owner decision).
 protocol LTAlbumWriting {
     /// The album's identifier when an album with this title exists (inside `folder` when given).
     func findAlbum(title: String, inFolder folder: String?) async -> String?

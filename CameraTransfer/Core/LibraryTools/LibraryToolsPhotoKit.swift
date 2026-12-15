@@ -752,18 +752,9 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
         }
     }
 
-    /// Undo of an add that created the album: removes the album only when it is empty right now. The
-    /// photos are never touched (removing an album leaves its photos in the library).
+    /// Undo of an add that created the album. Not switched on: this app does not delete albums in Photos,
+    /// and the safety page says nothing about doing so. The empty album stays until the owner decides.
     func removeAlbumIfEmpty(_ albumID: String) async throws -> Bool {
-        guard let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
-            return false
-        }
-        guard album.canPerform(.delete), PHAsset.fetchAssets(in: album, options: LTPhotoKit.fetchOptions()).count == 0 else {
-            return false
-        }
-        try await PHPhotoLibrary.shared().performChanges {
-            PHAssetCollectionChangeRequest.deleteAssetCollections([album] as NSArray)
-        }
-        return true
+        false
     }
 }
