@@ -3,7 +3,8 @@ import SwiftUI
 @main
 struct WeatherFrogApp: App {
     @State private var model = AppModel()
-    @State private var tab = 0
+    /// Screenshot runs can open on another tab with the launch argument "-startTab 1".
+    @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
     @Environment(\.scenePhase) private var scenePhase
     private let location = LocationManager()
 
@@ -17,14 +18,11 @@ struct WeatherFrogApp: App {
                     .tabItem { Label("Plan", systemImage: "figure.hiking") }
                     .tag(1)
                 RadarView()
-                    .tabItem { Label("Radar", systemImage: "dot.radiowaves.left.and.right") }
+                    .tabItem { Label("Radar", systemImage: "map.fill") }
                     .tag(2)
                 PlacesView(onSelect: { tab = 0 })
-                    .tabItem { Label("Places", systemImage: "list.bullet") }
+                    .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
                     .tag(3)
-                SettingsView()
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
-                    .tag(4)
             }
             .environment(model)
             .task {

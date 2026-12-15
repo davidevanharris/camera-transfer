@@ -7,10 +7,17 @@ struct AnimalSprite: View {
     var mood: FrogMood
     var size: CGFloat
     var delay: Double = 0
+    /// Opens this animal's card.
+    var onSelect: (Animal) -> Void = { _ in }
 
     @State private var bobbing = false
+    /// 0 = on the horizon, 1 = right in front. Far animals are hazier.
+    var depth: CGFloat = 1
+
     @State private var hopping = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.palette) private var palette
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         Group {
@@ -24,16 +31,27 @@ struct AnimalSprite: View {
             }
         }
         .frame(width: size, height: size)
-        .shadow(color: .black.opacity(0.28), radius: 4, y: 5)
+        // Distance haze: far animals take on a little of the horizon colour.
+        .saturation(1 - 0.3 * (1 - depth))
+        .brightness(0.05 * (1 - depth))
+        .background(alignment: .bottom) {
+            // Contact shadow, so the animal stands on the ground.
+            Ellipse()
+                .fill(.black.opacity(0.12 + 0.10 * depth))
+                .frame(width: size * 0.62, height: size * 0.09)
+                .blur(radius: 3)
+                .offset(y: 2)
+        }
         .offset(y: (bobbing ? -4 : 0) + (hopping ? -26 : 0))
         .rotationEffect(.degrees(bobbing ? -1 : 0))
         .contentShape(Rectangle())
         .onTapGesture { hop() }
         .accessibilityElement()
-        .accessibilityLabel("\(animal.common), \(animal.latin)\(animal.isWildcard ? ", today's wildcard" : "")")
+        .accessibilityLabel("\(animal.common), \(animal.latin), \(mood.pose)\(animal.isWildcard ? ", today's guest" : "")")
         .accessibilityAddTraits(.isImage)
+        .accessibilityAction(named: "Show animal card") { onSelect(animal) }
         .onAppear {
-            guard !reduceMotion else { return }
+            guard !reduceMotion, !model.calmScene else { return }
             withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true).delay(delay)) {
                 bobbing = true
             }
@@ -60,17 +78,16 @@ struct NameTag: View {
             Text(animal.common).font((near ? Font.subheadline : Font.footnote).weight(.semibold))
             Text(animal.latin).font(near ? .footnote : .caption).italic()
             if animal.isWildcard {
-                Text("Today's wildcard")
+                Label("Today's guest", systemImage: "star.fill")
                     .font(.caption2.weight(.bold))
-                    .textCase(.uppercase)
                     .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.29))
             }
         }
         .multilineTextAlignment(.center)
         .foregroundStyle(.white)
         .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 11))
+        .padding(.vertical, 4)
+        .background(Color(hex: 0x0A140E).opacity(0.62), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityHidden(true)
     }
@@ -112,10 +129,22 @@ struct HillShape: Shape {
 
 /// The hour's animals in one landscape under one horizon: the first stands closest, the last furthest away.
 struct LandscapeView: View {
+    @Environment(\.palette) private var palette
     var animals: [Animal]
     var mood: FrogMood
     /// Mirrors the arrangement so it varies from hour to hour.
     var flipped: Bool = false
+    /// Opens an animal's card when its name is tapped.
+    var onSelect: (Animal) -> Void = { _ in }
+
+    /// One sentence describing the whole scene, for VoiceOver.
+    static func summary(of animals: [Animal], mood: FrogMood) -> String {
+        guard !animals.isEmpty else { return "An empty landscape." }
+        let all = animals.map(\.common)
+        let names = all.count == 1 ? all[0] : all.dropLast().joined(separator: ", ") + " and " + (all.last ?? "")
+        let count = animals.count == 1 ? "One animal" : "\(animals.count) animals"
+        return "\(count): \(names), \(mood.pose)."
+    }
 
     struct Slot {
         /// 0 to 1 across the scene.
@@ -129,12 +158,12 @@ struct LandscapeView: View {
     static func slots(for count: Int) -> [Slot] {
         switch count {
         case ...2:
-            return [Slot(x: 0.30, depth: 1, size: 158), Slot(x: 0.70, depth: 0.34, size: 98)]
+            return [Slot(x: 0.30, depth: 1, size: 158), Slot(x: 0.72, depth: 0.42, size: 104)]
         case 3:
-            return [Slot(x: 0.27, depth: 1, size: 150), Slot(x: 0.74, depth: 0.55, size: 110), Slot(x: 0.42, depth: 0.12, size: 72)]
+            return [Slot(x: 0.26, depth: 1, size: 150), Slot(x: 0.74, depth: 0.62, size: 116), Slot(x: 0.46, depth: 0.18, size: 74)]
         default:
-            return [Slot(x: 0.25, depth: 1, size: 150), Slot(x: 0.76, depth: 0.66, size: 120),
-                    Slot(x: 0.36, depth: 0.30, size: 86), Slot(x: 0.74, depth: 0.08, size: 64)]
+            return [Slot(x: 0.24, depth: 1, size: 150), Slot(x: 0.77, depth: 0.70, size: 122),
+                    Slot(x: 0.38, depth: 0.34, size: 88), Slot(x: 0.70, depth: 0.10, size: 64)]
         }
     }
 
@@ -151,7 +180,7 @@ struct LandscapeView: View {
             let scale = min(width / 430, 1.5)
             let slots = Self.slots(for: animals.count)
             let placed = animals.prefix(slots.count).enumerated().map { Placed(animal: $1, slot: slots[$0], order: $0) }
-            let colors = groundColors
+            let colors = palette.ground
 
             ZStack {
                 HillShape.far.fill(colors[0])
@@ -161,17 +190,29 @@ struct LandscapeView: View {
                 // Furthest first, so nearer animals overlap them.
                 ForEach(placed.reversed()) { item in
                     let size = item.slot.size * scale
-                    AnimalSprite(animal: item.animal, mood: mood, size: size, delay: Double(item.order) * 0.7)
+                    AnimalSprite(animal: item.animal, mood: mood, size: size, delay: Double(item.order) * 0.7,
+                                 onSelect: onSelect, depth: item.slot.depth)
                         .position(x: x(item.slot, width), y: baseline(item.slot, scale) - size / 2)
                 }
                 ForEach(placed) { item in
-                    NameTag(animal: item.animal, near: item.slot.depth > 0.5)
-                        .frame(width: item.slot.depth > 0.5 ? 176 : 150, height: 64, alignment: .top)
-                        .position(x: x(item.slot, width), y: baseline(item.slot, scale) + 34)
+                    let tagWidth: CGFloat = item.slot.depth > 0.5 ? 176 : 150
+                    // Keep the whole tag inside the scene on narrow phones.
+                    let tagX = min(max(x(item.slot, width), tagWidth / 2 + 4), width - tagWidth / 2 - 4)
+                    Button { onSelect(item.animal) } label: {
+                        NameTag(animal: item.animal, near: item.slot.depth > 0.5)
+                            .frame(width: tagWidth, height: 64, alignment: .top)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    // VoiceOver reaches the card through the animal itself.
+                    .accessibilityHidden(true)
+                    .position(x: tagX, y: baseline(item.slot, scale) + 36)
                 }
             }
             .animation(.easeInOut(duration: 0.4), value: animals)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Self.summary(of: animals, mood: mood))
         .aspectRatio(430.0 / 432.0, contentMode: .fit)
         .frame(maxHeight: 648)
     }
@@ -183,17 +224,78 @@ struct LandscapeView: View {
     private func baseline(_ slot: Slot, _ scale: CGFloat) -> CGFloat {
         (10 + slot.depth * 335) * scale
     }
+}
 
-    /// Far, middle and near ground.
-    private var groundColors: [Color] {
-        switch mood {
-        case .snowy: return [Color(hex: 0xDFE9F3), Color(hex: 0xEAF1F8), Color(hex: 0xF6F9FC)]
-        case .clearNight: return [Color(hex: 0x2C5A52), Color(hex: 0x234E42), Color(hex: 0x1A4034)]
-        case .hot: return [Color(hex: 0xD6C27A), Color(hex: 0xC7B05C), Color(hex: 0xB59A44)]
-        case .stormy: return [Color(hex: 0x5C8A6A), Color(hex: 0x4A7C5C), Color(hex: 0x3A6C4C)]
-        case .rainy: return [Color(hex: 0x6C9A78), Color(hex: 0x55886A), Color(hex: 0x44785A)]
-        case .foggy: return [Color(hex: 0xA9BDB0), Color(hex: 0x8FAE98), Color(hex: 0x789F84)]
-        default: return [Color(hex: 0x8CC48C), Color(hex: 0x68B06C), Color(hex: 0x4F9A55)]
+/// Everything about one animal: both names, its ten weather outfits, and a checked fact when there is one.
+struct AnimalCardView: View {
+    var animal: Animal
+    var mood: FrogMood
+    @Environment(\.dismiss) private var dismiss
+
+    private let columns = [GridItem(.adaptive(minimum: 96), spacing: 12)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    if let image = SpriteStore.image(for: animal, mood: mood) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(maxWidth: 240)
+                            .accessibilityLabel("\(animal.common), \(mood.pose)")
+                    }
+                    VStack(spacing: 4) {
+                        Text(animal.common).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+                        Text(animal.latin).font(.title3).italic().foregroundStyle(.secondary)
+                        Text(animal.isWildcard ? "Today's guest" : AnimalLibrary.title(for: animal.kind))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+
+                    if let fact = AnimalFacts.all[animal.id] {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if let home = fact.home, !home.isEmpty {
+                                Label(home, systemImage: "globe.americas").font(.subheadline.weight(.semibold))
+                            }
+                            Text(fact.fact)
+                            if let source = fact.source, !source.isEmpty {
+                                Text("Source: \(source)").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Outfits for every weather").font(.headline)
+                        LazyVGrid(columns: columns, spacing: 12) {
+                            ForEach(FrogMood.spriteOrder, id: \.self) { outfit in
+                                VStack(spacing: 4) {
+                                    if let image = SpriteStore.image(for: animal, mood: outfit) {
+                                        Image(uiImage: image).resizable().scaledToFit().frame(width: 88, height: 88)
+                                    }
+                                    Text(outfit.outfitTitle).font(.footnote.weight(.semibold))
+                                }
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("\(outfit.outfitTitle): \(outfit.pose)")
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding()
+            }
+            .navigationTitle(animal.common)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
     }
 }

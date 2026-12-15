@@ -1,12 +1,12 @@
 import UIKit
 
 /// Keeps the screen from auto-locking while long work runs (imports, wireless downloads, the
-/// Sony receiver). iOS suspends the app soon after the screen locks, which stops an import, so
+/// Sony receiver, finding and saving video clips). iOS suspends the app soon after the screen locks, which stops an import, so
 /// the idle timer is switched off for as long as at least one reason is active.
 @MainActor
 enum KeepAwake {
     enum Reason: String, CaseIterable {
-        case cardImport, cullImport, wirelessDownload, sonyReceiver, backup, libraryTools
+        case cardImport, cullImport, wirelessDownload, sonyReceiver, backup, libraryTools, clipFinder
     }
 
     private(set) static var active: Set<Reason> = []
