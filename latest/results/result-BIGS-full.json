@@ -1,6 +1,6 @@
 {
-  "assetsAdded" : 1,
-  "assetsAfter" : 1212,
+  "assetsAdded" : 40,
+  "assetsAfter" : 1251,
   "assetsBefore" : 1211,
   "card" : "BIGS",
   "checks" : [
@@ -10,9 +10,14 @@
       "ok" : true
     },
     {
-      "detail" : "1\/40 found; missing e.g. [\"DCIM\/100DEEP\/BIGS_0002.JPG\", \"DCIM\/100DEEP\/BIGS_0003.JPG\", \"DCIM\/100DEEP\/BIGS_0004.JPG\", \"DCIM\/100DEEP\/BIGS_0005.JPG\", \"DCIM\/100DEEP\/BIGS_0006.JPG\"]",
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    {
+      "detail" : "40\/40 found",
       "name" : "every unit in Photos",
-      "ok" : false
+      "ok" : true
     },
     {
       "detail" : "ok",
@@ -50,56 +55,61 @@
       "ok" : true
     },
     {
-      "detail" : "complete, 0 staged",
+      "detail" : "none",
       "name" : "journal finished",
+      "ok" : true
+    },
+    {
+      "detail" : "Card read 233 MB\/s · Photos 0.12 s per item · verify 0.02 s per item",
+      "name" : "timing line in the report",
       "ok" : true
     }
   ],
   "expect" : "all",
-  "failedChecks" : 1,
+  "failedChecks" : 0,
   "fault" : "",
   "freeSpace" : "",
   "importLogTail" : [
-    "2026-12-15T06:41:54Z  Imported BIGS_0004.JPG + BIGS_0004.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0005.JPG + BIGS_0005.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0006.JPG + BIGS_0006.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0007.JPG + BIGS_0007.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0008.JPG + BIGS_0008.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0009.JPG + BIGS_0009.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0010.JPG + BIGS_0010.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0011.JPG + BIGS_0011.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0012.JPG + BIGS_0012.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0013.JPG + BIGS_0013.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0014.JPG + BIGS_0014.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0015.JPG + BIGS_0015.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0016.JPG + BIGS_0016.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0017.JPG + BIGS_0017.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0018.JPG + BIGS_0018.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0019.JPG + BIGS_0019.DNG (read back from Photos)",
-    "2026-12-15T06:41:54Z  Imported BIGS_0020.JPG + BIGS_0020.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Reading back a Photos block of 19 items took 1.90 s: read+resources(19) 19 ids, 19 found 1.88 s; album 19 ids, 19 found 0.02 s",
-    "2026-12-15T06:41:56Z  Imported BIGS_0021.JPG + BIGS_0021.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0022.JPG + BIGS_0022.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0023.JPG + BIGS_0023.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0024.JPG + BIGS_0024.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0025.JPG + BIGS_0025.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0026.JPG + BIGS_0026.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0027.JPG + BIGS_0027.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0028.JPG + BIGS_0028.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0029.JPG + BIGS_0029.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0030.JPG + BIGS_0030.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0031.JPG + BIGS_0031.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0032.JPG + BIGS_0032.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0033.JPG + BIGS_0033.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0034.JPG + BIGS_0034.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0035.JPG + BIGS_0035.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0036.JPG + BIGS_0036.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0037.JPG + BIGS_0037.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0038.JPG + BIGS_0038.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0039.JPG + BIGS_0039.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Imported BIGS_0040.JPG + BIGS_0040.DNG (read back from Photos)",
-    "2026-12-15T06:41:56Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).",
-    "2026-12-15T06:41:56Z  Timing: wall 9 min; card 80 files, 1 GB in 4.4 s (230 MB\/s); Photos 40 items in 4 blocks, 9 min (13.52 s per item); duplicate check 0.0 s; read back from Photos 40 items in 9 min (13.44 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 0.1 s; card waited 0.0 s"
+    "2026-12-15T07:20:12Z  Imported BIGS_0006.JPG + BIGS_0006.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0007.JPG + BIGS_0007.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0008.JPG + BIGS_0008.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0009.JPG + BIGS_0009.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0010.JPG + BIGS_0010.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0011.JPG + BIGS_0011.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0012.JPG + BIGS_0012.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0013.JPG + BIGS_0013.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0014.JPG + BIGS_0014.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0015.JPG + BIGS_0015.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0016.JPG + BIGS_0016.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0017.JPG + BIGS_0017.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0018.JPG + BIGS_0018.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0019.JPG + BIGS_0019.DNG (read back from Photos)",
+    "2026-12-15T07:20:12Z  Imported BIGS_0020.JPG + BIGS_0020.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Checked the RAW files of 20 items added earlier: 0.32 s: read+resources(20) 20 ids, 20 found 0.32 s",
+    "2026-12-15T07:20:14Z  Imported BIGS_0021.JPG + BIGS_0021.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0022.JPG + BIGS_0022.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0023.JPG + BIGS_0023.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0024.JPG + BIGS_0024.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0025.JPG + BIGS_0025.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0026.JPG + BIGS_0026.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0027.JPG + BIGS_0027.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0028.JPG + BIGS_0028.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0029.JPG + BIGS_0029.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0030.JPG + BIGS_0030.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0031.JPG + BIGS_0031.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0032.JPG + BIGS_0032.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0033.JPG + BIGS_0033.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0034.JPG + BIGS_0034.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0035.JPG + BIGS_0035.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0036.JPG + BIGS_0036.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0037.JPG + BIGS_0037.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0038.JPG + BIGS_0038.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0039.JPG + BIGS_0039.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Imported BIGS_0040.JPG + BIGS_0040.DNG (read back from Photos)",
+    "2026-12-15T07:20:14Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).",
+    "2026-12-15T07:20:14Z  Timing: wall 6.8 s; card 80 files, 1 GB in 4.3 s (233 MB\/s); Photos 40 items in 5 blocks, 4.7 s (0.12 s per item); duplicate check 0.0 s; read back from Photos 40 items in 0.8 s (0.02 s per item); recording 0.3 s; checksum Zero KB in 0.0 s; Photos waited 0.1 s; card waited 0.0 s",
+    "2026-12-15T07:20:14Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 40.32 GB",
+    "2026-12-15T07:20:14Z  Speed: Card read 233 MB\/s · Photos 0.12 s per item · duplicate check 0.1 s · verify 0.02 s per item"
   ],
   "journalAtLaunch" : "none",
   "label" : "BIGS-full",
@@ -107,22 +117,54 @@
   "photosAccess" : "Full Access",
   "resumingAfter" : "",
   "run" : {
+    "cardFinishedCheck" : {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
     "causeSummary" : "",
-    "ended" : false,
-    "historyHeadline" : "Imported 300",
+    "ended" : true,
+    "historyHeadline" : "Imported 40",
     "historyOutcome" : "finished",
+    "notCopiedOffCard" : 0,
     "path" : "new import",
     "pipelineNote" : "",
     "plannedUnits" : 40,
     "saidAllOffCard" : true,
-    "seconds" : 420.10211098194122,
+    "seconds" : 6.963932991027832,
     "started" : true,
     "stopSentence" : "",
     "summary" : {
-      "none" : true
+      "cancelled" : false,
+      "cardBytes" : 1000614065,
+      "cardFinished" : true,
+      "cardSeconds" : 4.2921140193939209,
+      "failed" : [
+
+      ],
+      "failedCount" : 0,
+      "imported" : 40,
+      "leftOnCard" : 0,
+      "line" : "40 imported (80 files: 40 RAW+JPEG pairs).",
+      "mode" : "pipelined",
+      "photosBlocks" : 5,
+      "photosItems" : 40,
+      "photosSeconds" : 4.7473950386047363,
+      "readBackItems" : 40,
+      "readBackSeconds" : 0.82058882713317871,
+      "skippedAlreadyImported" : 0,
+      "skippedForSpace" : [
+
+      ],
+      "skippedForSpaceCount" : 0,
+      "stopCause" : "",
+      "stopReason" : "",
+      "timingLine" : "Card read 233 MB\/s · Photos 0.12 s per item · verify 0.02 s per item",
+      "timingLog" : "Timing: wall 6.8 s; card 80 files, 1 GB in 4.3 s (233 MB\/s); Photos 40 items in 5 blocks, 4.7 s (0.12 s per item); duplicate check 0.0 s; read back from Photos 40 items in 0.8 s (0.02 s per item); recording 0.3 s; checksum Zero KB in 0.0 s; Photos waited 0.1 s; card waited 0.0 s",
+      "wallSeconds" : 6.8425350189208984
     }
   },
-  "seconds" : 563.79433596134186,
+  "seconds" : 25.482702016830444,
   "stagingAtLaunch" : 3,
   "step" : "import",
   "verify" : {
@@ -131,8 +173,8 @@
     "duplicates" : [
 
     ],
-    "found" : 1,
-    "journal" : "complete, 0 staged",
+    "found" : 40,
+    "journal" : "none",
     "ledgerDangling" : 0,
     "ledgerEntries" : 80,
     "ledgerRepeated" : [
@@ -140,40 +182,11 @@
     ],
     "ledgerRepeatedCount" : 0,
     "missing" : [
-      "DCIM\/100DEEP\/BIGS_0002.JPG",
-      "DCIM\/100DEEP\/BIGS_0003.JPG",
-      "DCIM\/100DEEP\/BIGS_0004.JPG",
-      "DCIM\/100DEEP\/BIGS_0005.JPG",
-      "DCIM\/100DEEP\/BIGS_0006.JPG",
-      "DCIM\/100DEEP\/BIGS_0007.JPG",
-      "DCIM\/100DEEP\/BIGS_0008.JPG",
-      "DCIM\/100DEEP\/BIGS_0009.JPG",
-      "DCIM\/100DEEP\/BIGS_0010.JPG",
-      "DCIM\/100DEEP\/BIGS_0011.JPG",
-      "DCIM\/100DEEP\/BIGS_0012.JPG",
-      "DCIM\/100DEEP\/BIGS_0013.JPG",
-      "DCIM\/100DEEP\/BIGS_0014.JPG",
-      "DCIM\/100DEEP\/BIGS_0015.JPG",
-      "DCIM\/100DEEP\/BIGS_0016.JPG",
-      "DCIM\/100DEEP\/BIGS_0017.JPG",
-      "DCIM\/100DEEP\/BIGS_0018.JPG",
-      "DCIM\/100DEEP\/BIGS_0019.JPG",
-      "DCIM\/100DEEP\/BIGS_0020.JPG",
-      "DCIM\/100DEEP\/BIGS_0021.JPG",
-      "DCIM\/100DEEP\/BIGS_0022.JPG",
-      "DCIM\/100DEEP\/BIGS_0023.JPG",
-      "DCIM\/100DEEP\/BIGS_0024.JPG",
-      "DCIM\/100DEEP\/BIGS_0025.JPG",
-      "DCIM\/100DEEP\/BIGS_0026.JPG",
-      "DCIM\/100DEEP\/BIGS_0027.JPG",
-      "DCIM\/100DEEP\/BIGS_0028.JPG",
-      "DCIM\/100DEEP\/BIGS_0029.JPG",
-      "DCIM\/100DEEP\/BIGS_0030.JPG",
-      "DCIM\/100DEEP\/BIGS_0031.JPG"
+
     ],
-    "missingCount" : 39,
+    "missingCount" : 0,
     "notInAlbumCount" : 0,
-    "photosAssetsTotal" : 1212,
+    "photosAssetsTotal" : 1251,
     "problemFiles" : [
 
     ],
@@ -182,11 +195,11 @@
 
     ],
     "stagingFiles" : [
-      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/307\/JUNK_0001.JPG",
-      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/306\/ZERO_0001.JPG",
-      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/305\/SOLO_0001.DNG"
+      "\/ABF16434-EC4C-4D0C-AF15-91F062B3F287\/307\/JUNK_0001.JPG",
+      "\/ABF16434-EC4C-4D0C-AF15-91F062B3F287\/306\/ZERO_0001.JPG",
+      "\/ABF16434-EC4C-4D0C-AF15-91F062B3F287\/305\/SOLO_0001.DNG"
     ],
     "units" : 40
   },
-  "verifySeconds" : 141.43574702739716
+  "verifySeconds" : 14.856036067008972
 }

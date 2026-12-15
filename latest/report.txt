@@ -1,36 +1,35 @@
 == Import and cull, end to end (real ImporterModel/ImportEngine/PhotoKit in the simulator)
 Steps (label | outcome | seconds):
-  prepare|done|32
-  A-full|done|33
-  B20-full|done|33
-  B40-full|done|41
-  B80-full|done|44
-  BIGS-full|done|571
-  BIGP-full|done|35
-  A-again|done|31
+  prepare|done|28
+  A-full|done|34
+  B20-full|done|509
+  B40-full|done|47
+  B80-full|done|38
+  BIGS-full|done|31
+  BIGP-full|done|33
+  A-again|done|33
   K1-kill|killed-at-staged:12|8
-  K1-resume|done|38
-  K2-kill|killed-at-willCommit:2|9
-  K2-resume|done|54
-  K3-kill|killed-at-afterCommit:2|9
-  K3-resume|done|45
-  K4-kill|killed-at-cardFinished:1|7
-  K4-resume|done|46
-  K5-kill|terminated-after-40-units|5
-  K5-resume|done|48
-  K6-kill|killed-at-cardFinished:1|9
-  K6-resume|done|52
-  K7-kill|killed-at-afterCommit:2|12
-  K7-resume|done|50
-  K8-kill|killed-at-afterCommit:2|8
-  K8-resume|done|54
-  V-vanish|done|30
+  K1-resume|done|29
+  K2-kill|killed-at-willCommit:2|8
+  K2-resume|done|71
+  K3-kill|killed-at-afterCommit:2|10
+  K3-resume|done|46
+  K4-kill|killed-at-cardFinished:1|8
+  K4-resume|done|48
+  K5-kill|terminated-after-40-units|7
+  K5-resume|done|49
+  K6-kill|killed-at-cardFinished:1|10
+  K6-resume|done|50
+  K7-kill|killed-at-afterCommit:2|8
+  K7-resume|done|55
+  K8-kill|killed-at-afterCommit:2|9
+  K8-resume|done|75
+  V-vanish|done|34
 
 -- A-again
    journalAtLaunch: A: 3 to retry, 3 staged
    stagingAtLaunch: 3
-   run: new import, started, 0.5 s; summary: 0 imported, 3 failed.
-     timing: Card read 0.2 MB/s
+   run: new import, started, 0.4 s; summary: 0 imported, 3 failed.
      failed: SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
@@ -56,9 +55,9 @@ Steps (label | outcome | seconds):
    ok    timing line in the report
 -- A-full
    journalAtLaunch: none
-   run: new import, started, 15.0 s; summary: 305 imported (605 files: 300 RAW+JPEG pairs, 3 videos), 3 failed.
-     timing: Card read 4.0 MB/s · Photos 0.05 s per item · verify 0.01 s per item
-     throughput: 20.4 items/s, 4.0 MB/s card read, 20 Photos blocks in 14.4 s, mode pipelined
+   run: new import, started, 17.6 s; summary: 305 imported (605 files: 300 RAW+JPEG pairs, 3 videos), 3 failed.
+     timing: Card read 3.2 MB/s · Photos 0.04 s per item · verify 0.01 s per item
+     throughput: 17.4 items/s, 3.2 MB/s card read, 20 Photos blocks in 11.7 s, mode pipelined
      failed: SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
      failed: JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)
@@ -84,29 +83,25 @@ Steps (label | outcome | seconds):
 -- B20-full
    journalAtLaunch: none
    stagingAtLaunch: 3
-   run: new import, started, 14.3 s; summary: 300 imported (600 files: 300 RAW+JPEG pairs).
-     timing: Card read 4.4 MB/s · Photos 0.05 s per item · verify 0.01 s per item
-     throughput: 21.1 items/s, 4.4 MB/s card read, 16 Photos blocks in 13.8 s, mode pipelined
-   Photos: 300/300 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 600 entries (0 repeated, 0 dangling); staging 3; journal none
-   assets added to Photos by this step: 300
+   run: new import, started, 420.2 s; summary: -
+   Photos: 1/300 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 482 entries (0 repeated, 0 dangling); staging 30; journal incomplete: 20 to do, 20 staged
+   assets added to Photos by this step: 1
    ok    card listed
-   ok    never says all files are off the card when some were not copied
-   ok    every unit in Photos
+   FAIL  every unit in Photos: 1/300 found; missing e.g. ["DCIM/100DEEP/B20_0002.JPG", "DCIM/100DEEP/B20_0003.JPG", "DCIM/100DEEP/B20_0004.JPG", "DCIM/100DEEP/B20_0005.JPG", "DCIM/100DEEP/B20_0006.JPG"]
    ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
    ok    sidecars and litter ignored
-   ok    ledger: one entry per imported file
+   FAIL  ledger: one entry per imported file: 482 distinct files recorded, 600 expected; 482 entries
    ok    ledger entries point at existing assets
    ok    no orphaned staged files
-   ok    journal finished
-   ok    timing line in the report
+   FAIL  journal finished: incomplete: 20 to do, 20 staged
 -- B40-full
    journalAtLaunch: none
    stagingAtLaunch: 3
-   run: new import, started, 16.1 s; summary: 300 imported (600 files: 300 RAW+JPEG pairs).
-     timing: Card read 2.9 MB/s · Photos 0.05 s per item · verify 0.01 s per item
-     throughput: 18.8 items/s, 2.9 MB/s card read, 9 Photos blocks in 15.5 s, mode pipelined
+   run: new import, started, 17.6 s; summary: 300 imported (600 files: 300 RAW+JPEG pairs).
+     timing: Card read 2.9 MB/s · Photos 0.04 s per item · verify 0.01 s per item
+     throughput: 17.2 items/s, 2.9 MB/s card read, 9 Photos blocks in 11.5 s, mode pipelined
    Photos: 300/300 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 600 entries (0 repeated, 0 dangling); staging 3; journal none
    assets added to Photos by this step: 300
    ok    card listed
@@ -124,9 +119,9 @@ Steps (label | outcome | seconds):
 -- B80-full
    journalAtLaunch: none
    stagingAtLaunch: 3
-   run: new import, started, 16.9 s; summary: 300 imported (600 files: 300 RAW+JPEG pairs).
-     timing: Card read 3.4 MB/s · Photos 0.05 s per item · verify 0.02 s per item
-     throughput: 17.9 items/s, 3.4 MB/s card read, 6 Photos blocks in 16.2 s, mode pipelined
+   run: new import, started, 16.0 s; summary: 300 imported (600 files: 300 RAW+JPEG pairs).
+     timing: Card read 3.2 MB/s · Photos 0.03 s per item · verify 0.01 s per item
+     throughput: 19.0 items/s, 3.2 MB/s card read, 6 Photos blocks in 10.1 s, mode pipelined
    Photos: 300/300 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 600 entries (0 repeated, 0 dangling); staging 3; journal none
    assets added to Photos by this step: 300
    ok    card listed
@@ -144,9 +139,9 @@ Steps (label | outcome | seconds):
 -- BIGP-full
    journalAtLaunch: none
    stagingAtLaunch: 3
-   run: new import, started, 5.5 s; summary: 40 imported (80 files: 40 RAW+JPEG pairs).
-     timing: Card read 325 MB/s · Photos 0.12 s per item · verify 0.03 s per item
-     throughput: 7.6 items/s, 324.7 MB/s card read, 11 Photos blocks in 4.6 s, mode pipelined
+   run: new import, started, 6.7 s; summary: 40 imported (80 files: 40 RAW+JPEG pairs).
+     timing: Card read 369 MB/s · Photos 0.11 s per item · verify 0.03 s per item
+     throughput: 6.1 items/s, 369.1 MB/s card read, 16 Photos blocks in 4.5 s, mode pipelined
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 3; journal none
    assets added to Photos by this step: 40
    ok    card listed
@@ -164,11 +159,14 @@ Steps (label | outcome | seconds):
 -- BIGS-full
    journalAtLaunch: none
    stagingAtLaunch: 3
-   run: new import, started, 420.1 s; summary: -
-   Photos: 1/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 3; journal complete, 0 staged
-   assets added to Photos by this step: 1
+   run: new import, started, 7.0 s; summary: 40 imported (80 files: 40 RAW+JPEG pairs).
+     timing: Card read 233 MB/s · Photos 0.12 s per item · verify 0.02 s per item
+     throughput: 5.8 items/s, 233.1 MB/s card read, 5 Photos blocks in 4.7 s, mode pipelined
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 3; journal none
+   assets added to Photos by this step: 40
    ok    card listed
-   FAIL  every unit in Photos: 1/40 found; missing e.g. ["DCIM/100DEEP/BIGS_0002.JPG", "DCIM/100DEEP/BIGS_0003.JPG", "DCIM/100DEEP/BIGS_0004.JPG", "DCIM/100DEEP/BIGS_0005.JPG", "DCIM/100DEEP/BIGS_0006.JPG"]
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
    ok    RAW+JPEG pairs are one asset with the RAW as alternate
    ok    imports are in the album
    ok    nothing imported twice
@@ -177,14 +175,15 @@ Steps (label | outcome | seconds):
    ok    ledger entries point at existing assets
    ok    no orphaned staged files
    ok    journal finished
+   ok    timing line in the report
 -- K1-resume
    resumingAfter: staged:12
-   journalAtLaunch: K1: 40 to retry, 13 staged
-   stagingAtLaunch: 32
+   journalAtLaunch: K1: 40 to retry, 12 staged
+   stagingAtLaunch: 30
    continuedStagedAtLaunch: True
-   run: resume (27 to do, 0 staged), started, 1.5 s; summary: 27 imported (54 files: 27 RAW+JPEG pairs).
-     timing: Card read 4.1 MB/s · Photos 0.05 s per item · verify 0.01 s per item
-     throughput: 19.5 items/s, 4.1 MB/s card read, 3 Photos blocks in 1.3 s, mode pipelined
+   run: resume (28 to do, 0 staged), started, 2.7 s; summary: 28 imported (56 files: 28 RAW+JPEG pairs).
+     timing: Card read 4.0 MB/s · Photos 0.04 s per item · verify 0.02 s per item
+     throughput: 10.9 items/s, 4.0 MB/s card read, 3 Photos blocks in 1.0 s, mode pipelined
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 39
    ok    card listed
@@ -222,7 +221,7 @@ Steps (label | outcome | seconds):
    journalAtLaunch: K3: 39 to retry, 39 staged
    stagingAtLaunch: 84
    continuedStagedAtLaunch: True
-   run: new import, not started (Nothing to import with the current selection and options.), 20.1 s; summary: -
+   run: new import, not started (Nothing to import with the current selection and options.), 20.0 s; summary: -
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 19
    ok    card listed
@@ -237,8 +236,8 @@ Steps (label | outcome | seconds):
    ok    journal finished
 -- K4-resume
    resumingAfter: cardFinished:1
-   journalAtLaunch: K4: 39 to retry, 39 staged
-   stagingAtLaunch: 84
+   journalAtLaunch: K4: 40 to retry, 40 staged
+   stagingAtLaunch: 86
    continuedStagedAtLaunch: True
    run: new import, not started (Nothing to import with the current selection and options.), 20.1 s; summary: -
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
@@ -257,9 +256,9 @@ Steps (label | outcome | seconds):
    journalAtLaunch: K5: 39 to retry, 39 staged
    stagingAtLaunch: 84
    continuedStagedAtLaunch: True
-   run: new import, not started (Nothing to import with the current selection and options.), 20.0 s; summary: -
+   run: new import, not started (Nothing to import with the current selection and options.), 20.1 s; summary: -
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
-   assets added to Photos by this step: 19
+   assets added to Photos by this step: 0
    ok    card listed
    ok    every unit in Photos
    ok    RAW+JPEG pairs are one asset with the RAW as alternate
@@ -272,8 +271,8 @@ Steps (label | outcome | seconds):
    ok    journal finished
 -- K6-resume
    resumingAfter: cardFinished:1
-   journalAtLaunch: K6: 40 to retry, 40 staged
-   stagingAtLaunch: 86
+   journalAtLaunch: K6: 39 to retry, 39 staged
+   stagingAtLaunch: 84
    continuedStagedAtLaunch: True
    run: new import, not started (Nothing to import with the current selection and options.), 20.1 s; summary: -
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
@@ -311,7 +310,7 @@ Steps (label | outcome | seconds):
    journalAtLaunch: K8: 39 to retry, 39 staged
    stagingAtLaunch: 84
    continuedStagedAtLaunch: True
-   run: new import, not started (Nothing to import with the current selection and options.), 20.0 s; summary: -
+   run: new import, not started (Nothing to import with the current selection and options.), 20.1 s; summary: -
    Photos: 40/40 units found, 20 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 39
    ok    card listed
@@ -327,13 +326,13 @@ Steps (label | outcome | seconds):
 -- V-vanish
    journalAtLaunch: none
    stagingAtLaunch: 6
-   run: new import, started, 0.9 s; summary: 10 imported (20 files: 10 RAW+JPEG pairs), 3 still to do (the card was disconnected). Stopped: the card was disconnected.
+   run: new import, started, 1.9 s; summary: 10 imported (20 files: 10 RAW+JPEG pairs), 3 still to do (the card was disconnected). Stopped: the card was disconnected.
      stop: reason sourceDisconnected, cause Disconnected; Stopped: the card was disconnected.
-     timing: Card read 2.9 MB/s · Photos 0.08 s per item · verify 0.02 s per item
-     throughput: 12.3 items/s, 2.9 MB/s card read, 2 Photos blocks in 0.8 s, mode pipelined
-   resume: resume (30 to do, 0 staged), started, 1.7 s; summary: 30 imported (60 files: 30 RAW+JPEG pairs).
-     timing: Card read 3.7 MB/s · Photos 0.05 s per item · verify 0.01 s per item
-     throughput: 18.4 items/s, 3.7 MB/s card read, 3 Photos blocks in 1.6 s, mode pipelined
+     timing: Card read 2.4 MB/s · Photos 0.06 s per item · verify 0.02 s per item
+     throughput: 5.6 items/s, 2.4 MB/s card read, 2 Photos blocks in 0.6 s, mode pipelined
+   resume: resume (30 to do, 0 staged), started, 2.9 s; summary: 30 imported (60 files: 30 RAW+JPEG pairs).
+     timing: Card read 2.9 MB/s · Photos 0.04 s per item · verify 0.02 s per item
+     throughput: 10.7 items/s, 2.9 MB/s card read, 3 Photos blocks in 1.3 s, mode pipelined
    Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 6; journal none
    assets added to Photos by this step: 40
    ok    card listed
@@ -351,7 +350,7 @@ Steps (label | outcome | seconds):
    ok    journal finished
    ok    timing line in the report
 -- prepare
-   Photos access Full Access, 6 assets before; cards written in 21 s
+   Photos access Full Access, 6 assets before; cards written in 20 s
    card A    304 units  613 files  4634663 bytes, videos 3, DNG decodes: False
    card B20  300 units  600 files  4588643 bytes, videos 0, DNG decodes: False
    card B40  300 units  600 files  4588643 bytes, videos 0, DNG decodes: False
@@ -374,6 +373,8 @@ Steps (label | outcome | seconds):
    card M     10 units   10 files   900000 bytes, videos 0, DNG decodes: False
    card V     40 units   80 files   611505 bytes, videos 0, DNG decodes: False
 
-== Unexpected failures: 2
-  BIGS-full: every unit in Photos: 1/40 found; missing e.g. ["DCIM/100DEEP/BIGS_0002.JPG", "DCIM/100DEEP/BIGS_0003.JPG", "DCIM/100DEEP/BIGS_0004.JPG", "DCIM/100DEEP/BIGS_0005.JPG", "DCIM/100DEEP/BIGS_0006.JPG"]
+== Unexpected failures: 4
+  B20-full: every unit in Photos: 1/300 found; missing e.g. ["DCIM/100DEEP/B20_0002.JPG", "DCIM/100DEEP/B20_0003.JPG", "DCIM/100DEEP/B20_0004.JPG", "DCIM/100DEEP/B20_0005.JPG", "DCIM/100DEEP/B20_0006.JPG"]
+  B20-full: ledger: one entry per imported file: 482 distinct files recorded, 600 expected; 482 entries
+  B20-full: journal finished: incomplete: 20 to do, 20 staged
   K8-resume: nothing imported twice: 20 duplicated, e.g. ["DCIM/100DEEP/K8_0002.JPG x2", "DCIM/100DEEP/K8_0003.JPG x2", "DCIM/100DEEP/K8_0004.JPG x2", "DCIM/100DEEP/K8_0005.JPG x2", "DCIM/100DEEP/K8_0006.JPG x2"]

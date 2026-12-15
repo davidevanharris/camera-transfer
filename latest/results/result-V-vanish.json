@@ -70,7 +70,7 @@
       "ok" : true
     },
     {
-      "detail" : "Card read 3.7 MB\/s · Photos 0.05 s per item · verify 0.01 s per item",
+      "detail" : "Card read 2.9 MB\/s · Photos 0.04 s per item · verify 0.02 s per item",
       "name" : "timing line in the report",
       "ok" : true
     }
@@ -80,46 +80,46 @@
   "fault" : "staged:10:vanish",
   "freeSpace" : "",
   "importLogTail" : [
-    "2026-12-15T06:52:00Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s",
-    "2026-12-15T06:52:00Z  Checking 80 files against Photos (2 date ranges, 6 days)",
-    "2026-12-15T06:52:00Z  Checked 80 files against Photos: 10 Photos items at the card's times, 0.1 s",
-    "2026-12-15T06:52:00Z  Import method: pipelined; reserve 20.35 GB; 30 items, 458 KB",
-    "2026-12-15T06:52:00Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
-    "2026-12-15T06:52:01Z  Imported V_0011.JPG + V_0011.DNG (read back from Photos)",
-    "2026-12-15T06:52:01Z  All files of this import are off the card; adding to Photos continues",
-    "2026-12-15T06:52:02Z  Imported V_0012.JPG + V_0012.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0013.JPG + V_0013.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0014.JPG + V_0014.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0015.JPG + V_0015.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0016.JPG + V_0016.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0017.JPG + V_0017.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0018.JPG + V_0018.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0019.JPG + V_0019.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0020.JPG + V_0020.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0021.JPG + V_0021.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0022.JPG + V_0022.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0023.JPG + V_0023.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0024.JPG + V_0024.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0025.JPG + V_0025.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0026.JPG + V_0026.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0027.JPG + V_0027.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0028.JPG + V_0028.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0029.JPG + V_0029.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0030.JPG + V_0030.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0031.JPG + V_0031.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0032.JPG + V_0032.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0033.JPG + V_0033.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0034.JPG + V_0034.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0035.JPG + V_0035.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0036.JPG + V_0036.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0037.JPG + V_0037.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0038.JPG + V_0038.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0039.JPG + V_0039.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Imported V_0040.JPG + V_0040.DNG (read back from Photos)",
-    "2026-12-15T06:52:02Z  Import finished (pipelined): 30 imported (60 files: 30 RAW+JPEG pairs).",
-    "2026-12-15T06:52:02Z  Timing: wall 1.6 s; card 60 files, 458 KB in 0.1 s (3.7 MB\/s); Photos 30 items in 3 blocks, 1.6 s (0.05 s per item); duplicate check 0.0 s; read back from Photos 30 items in 0.4 s (0.01 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
-    "2026-12-15T06:52:02Z  Outcome finished: 30 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 30 items (60 files: 30 RAW+JPEG pairs); free space 40.33 GB",
-    "2026-12-15T06:52:02Z  Speed: Card read 3.7 MB\/s · Photos 0.05 s per item · duplicate check 0.1 s · verify 0.01 s per item"
+    "2026-12-15T07:30:48Z  Checked 80 files against Photos: 10 Photos items at the card's times, 0.1 s",
+    "2026-12-15T07:30:48Z  Import method: pipelined; reserve 20.35 GB; 30 items, 458 KB",
+    "2026-12-15T07:30:48Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-15T07:30:48Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-15T07:30:48Z  Imported V_0011.JPG + V_0011.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Checked the RAW files of 9 items added earlier: 0.17 s: read+resources(9) 9 ids, 9 found 0.17 s",
+    "2026-12-15T07:30:50Z  Imported V_0012.JPG + V_0012.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Imported V_0013.JPG + V_0013.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Imported V_0014.JPG + V_0014.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Imported V_0015.JPG + V_0015.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Imported V_0016.JPG + V_0016.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Imported V_0017.JPG + V_0017.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Imported V_0018.JPG + V_0018.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Imported V_0019.JPG + V_0019.DNG (read back from Photos)",
+    "2026-12-15T07:30:50Z  Imported V_0020.JPG + V_0020.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Checked the RAW files of 20 items added earlier: 0.22 s: read+resources(20) 20 ids, 20 found 0.22 s",
+    "2026-12-15T07:30:51Z  Imported V_0021.JPG + V_0021.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0022.JPG + V_0022.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0023.JPG + V_0023.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0024.JPG + V_0024.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0025.JPG + V_0025.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0026.JPG + V_0026.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0027.JPG + V_0027.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0028.JPG + V_0028.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0029.JPG + V_0029.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0030.JPG + V_0030.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0031.JPG + V_0031.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0032.JPG + V_0032.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0033.JPG + V_0033.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0034.JPG + V_0034.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0035.JPG + V_0035.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0036.JPG + V_0036.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0037.JPG + V_0037.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0038.JPG + V_0038.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0039.JPG + V_0039.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Imported V_0040.JPG + V_0040.DNG (read back from Photos)",
+    "2026-12-15T07:30:51Z  Import finished (pipelined): 30 imported (60 files: 30 RAW+JPEG pairs).",
+    "2026-12-15T07:30:51Z  Timing: wall 2.8 s; card 60 files, 458 KB in 0.2 s (2.9 MB\/s); Photos 30 items in 3 blocks, 1.3 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 30 items in 0.5 s (0.02 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-15T07:30:51Z  Outcome finished: 30 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 30 items (60 files: 30 RAW+JPEG pairs); free space 39.18 GB",
+    "2026-12-15T07:30:51Z  Speed: Card read 2.9 MB\/s · Photos 0.04 s per item · duplicate check 0.1 s · verify 0.02 s per item"
   ],
   "journalAtLaunch" : "none",
   "label" : "V-vanish",
@@ -141,14 +141,14 @@
     "pipelineNote" : "",
     "plannedUnits" : 30,
     "saidAllOffCard" : true,
-    "seconds" : 1.7160959243774414,
+    "seconds" : 2.8852800130844116,
     "started" : true,
     "stopSentence" : "",
     "summary" : {
       "cancelled" : false,
       "cardBytes" : 457952,
       "cardFinished" : true,
-      "cardSeconds" : 0.12400162220001221,
+      "cardSeconds" : 0.16055810451507568,
       "failed" : [
 
       ],
@@ -159,9 +159,9 @@
       "mode" : "pipelined",
       "photosBlocks" : 3,
       "photosItems" : 30,
-      "photosSeconds" : 1.5897219181060791,
+      "photosSeconds" : 1.2748109102249146,
       "readBackItems" : 30,
-      "readBackSeconds" : 0.39860796928405762,
+      "readBackSeconds" : 0.48191189765930176,
       "skippedAlreadyImported" : 0,
       "skippedForSpace" : [
 
@@ -169,9 +169,9 @@
       "skippedForSpaceCount" : 0,
       "stopCause" : "",
       "stopReason" : "",
-      "timingLine" : "Card read 3.7 MB\/s · Photos 0.05 s per item · verify 0.01 s per item",
-      "timingLog" : "Timing: wall 1.6 s; card 60 files, 458 KB in 0.1 s (3.7 MB\/s); Photos 30 items in 3 blocks, 1.6 s (0.05 s per item); duplicate check 0.0 s; read back from Photos 30 items in 0.4 s (0.01 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
-      "wallSeconds" : 1.6346269845962524
+      "timingLine" : "Card read 2.9 MB\/s · Photos 0.04 s per item · verify 0.02 s per item",
+      "timingLog" : "Timing: wall 2.8 s; card 60 files, 458 KB in 0.2 s (2.9 MB\/s); Photos 30 items in 3 blocks, 1.3 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 30 items in 0.5 s (0.02 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+      "wallSeconds" : 2.8061380386352539
     }
   },
   "resumingAfter" : "",
@@ -190,14 +190,14 @@
     "pipelineNote" : "",
     "plannedUnits" : 40,
     "saidAllOffCard" : false,
-    "seconds" : 0.92585694789886475,
+    "seconds" : 1.9360200166702271,
     "started" : true,
     "stopSentence" : "Stopped: the card was disconnected.",
     "summary" : {
       "cancelled" : false,
       "cardBytes" : 153553,
       "cardFinished" : false,
-      "cardSeconds" : 0.053049802780151367,
+      "cardSeconds" : 0.063102960586547852,
       "failed" : [
 
       ],
@@ -208,9 +208,9 @@
       "mode" : "pipelined",
       "photosBlocks" : 2,
       "photosItems" : 10,
-      "photosSeconds" : 0.7724449634552002,
+      "photosSeconds" : 0.58253097534179688,
       "readBackItems" : 10,
-      "readBackSeconds" : 0.20336997509002686,
+      "readBackSeconds" : 0.16768801212310791,
       "skippedAlreadyImported" : 0,
       "skippedForSpace" : [
 
@@ -218,12 +218,12 @@
       "skippedForSpaceCount" : 0,
       "stopCause" : "Disconnected",
       "stopReason" : "sourceDisconnected",
-      "timingLine" : "Card read 2.9 MB\/s · Photos 0.08 s per item · verify 0.02 s per item",
-      "timingLog" : "Timing: wall 0.8 s; card 20 files, 154 KB in 0.1 s (2.9 MB\/s); Photos 10 items in 2 blocks, 0.8 s (0.08 s per item); duplicate check 0.0 s; read back from Photos 10 items in 0.2 s (0.02 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
-      "wallSeconds" : 0.81457805633544922
+      "timingLine" : "Card read 2.4 MB\/s · Photos 0.06 s per item · verify 0.02 s per item",
+      "timingLog" : "Timing: wall 1.8 s; card 20 files, 154 KB in 0.1 s (2.4 MB\/s); Photos 10 items in 2 blocks, 0.6 s (0.06 s per item); duplicate check 0.0 s; read back from Photos 10 items in 0.2 s (0.02 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+      "wallSeconds" : 1.8004380464553833
     }
   },
-  "seconds" : 23.552083015441895,
+  "seconds" : 27.661321997642517,
   "stagingAtLaunch" : 6,
   "step" : "import",
   "verify" : {
@@ -254,14 +254,14 @@
 
     ],
     "stagingFiles" : [
-      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/0\/SOLO_0001.DNG",
-      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/1\/ZERO_0001.JPG",
-      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/2\/JUNK_0001.JPG",
-      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/307\/JUNK_0001.JPG",
-      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/306\/ZERO_0001.JPG",
-      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/305\/SOLO_0001.DNG"
+      "\/AADB5F78-87D7-4D9A-BECA-66613BD36A27\/0\/SOLO_0001.DNG",
+      "\/AADB5F78-87D7-4D9A-BECA-66613BD36A27\/1\/ZERO_0001.JPG",
+      "\/AADB5F78-87D7-4D9A-BECA-66613BD36A27\/2\/JUNK_0001.JPG",
+      "\/ABF16434-EC4C-4D0C-AF15-91F062B3F287\/307\/JUNK_0001.JPG",
+      "\/ABF16434-EC4C-4D0C-AF15-91F062B3F287\/306\/ZERO_0001.JPG",
+      "\/ABF16434-EC4C-4D0C-AF15-91F062B3F287\/305\/SOLO_0001.DNG"
     ],
     "units" : 40
   },
-  "verifySeconds" : 19.660506963729858
+  "verifySeconds" : 21.425107955932617
 }
