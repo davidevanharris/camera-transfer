@@ -214,7 +214,7 @@ struct StorySearchView: View {
         let text = NSMutableAttributedString(string: match.sentence)
         for range in match.highlights where range.location + range.length <= text.length {
             text.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: range)
-            text.addAttribute(.font, value: UIFont.preferredFont(forTextStyle: .subheadline).withBold(), range: range)
+            text.addAttribute(.font, value: UIFont.preferredFont(forTextStyle: .subheadline).storyBold(), range: range)
         }
         var result = (try? AttributedString(text, including: \.uiKit)) ?? AttributedString(match.sentence)
         result = AttributedString("\u{201C}") + result + AttributedString("\u{201D}")
@@ -252,7 +252,7 @@ struct StorySearchView: View {
 }
 
 private extension UIFont {
-    func withBold() -> UIFont {
+    func storyBold() -> UIFont {
         guard let descriptor = fontDescriptor.withSymbolicTraits(.traitBold) else { return self }
         return UIFont(descriptor: descriptor, size: 0)
     }

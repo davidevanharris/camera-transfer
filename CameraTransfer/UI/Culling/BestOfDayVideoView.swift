@@ -3,8 +3,8 @@ import AVKit
 import AVFoundation
 import UIKit
 
-/// A suggested video: player, the interest curve with the suggested part(s), and saving the best part
-/// as a NEW trimmed copy. The original stays as it is.
+/// A suggested video: player, its reason, and the clip finder (suggested clips to save as NEW copies).
+/// The original stays as it is.
 struct BestOfDayVideoDetail: View {
     let model: BestOfDayModel
     let id: CullContentID
@@ -13,15 +13,9 @@ struct BestOfDayVideoDetail: View {
     @Environment(\.openURL) private var openURL
     @State private var player: AVPlayer?
     @State private var loadError: String?
-    @State private var adjusting = false
-    @State private var range = VideoTimeRange(start: 0, end: 0)
-    @State private var favorite = false
-    @State private var confirmPlan: BestVideo.TrimPlan?
-    @State private var planning = false
+    @State private var clips: ClipFinderModel?
 
     private var video: BestVideoItem? { model.video(id) }
-    private var summary: BestVideoSummary? { model.videoSummaries[id] }
-    private var duration: Double { model.videoAnalyses[id]?.duration ?? video?.duration ?? 0 }
     private var suggestion: BestSuggestion? { model.shown.first { $0.id == id } }
 
     var body: some View {
@@ -34,13 +28,8 @@ struct BestOfDayVideoDetail: View {
                             .font(.subheadline)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let summary {
-                        BestInterestScrubber(curve: summary.curve, duration: duration,
-                                             highlights: adjusting ? [] : summary.facts.highlights,
-                                             range: $range, adjustable: adjusting) { time in
-                            player?.seek(to: CMTime(seconds: time, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
-                        }
-                        trimCard(summary)
+                    if let clips {
+                        ClipFinderPanel(model: clips, player: player)
                     }
                     status
                 }
@@ -54,35 +43,29 @@ struct BestOfDayVideoDetail: View {
                     BestHeartButton(model: model, id: id, size: 36)
                 }
             }
-            .confirmationDialog(confirmTitle, isPresented: Binding(get: { confirmPlan != nil }, set: { if !$0 { confirmPlan = nil } }),
-                                titleVisibility: .visible) {
-                if let plan = confirmPlan {
-                    Button(plan.pieces.count == 1 ? "Save Copy" : "Save \(plan.pieces.count) Copies") {
-                        let chosen = plan
-                        let asFavorite = favorite
-                        Task { await model.trim(id, plan: chosen, favorite: asFavorite) }
-                        adjusting = false
-                    }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(confirmMessage)
-            }
         }
         .task {
-            if let best = summary?.facts.best { range = best } else { range = VideoTimeRange(start: 0, end: duration) }
-            guard let video, player == nil else { return }
+            guard let video else { return }
+            if clips == nil {
+                let finder = model.clipFinder(for: video)
+                clips = finder
+                finder.start()
+            }
+            guard player == nil else { return }
             do {
                 let asset = try await BestVideoLibrary.asset(for: video, allowNetwork: false)
                 player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
-                if let best = summary?.facts.best {
+                if let best = model.videoSummaries[id]?.facts.best {
                     _ = await player?.seek(to: CMTime(seconds: best.start, preferredTimescale: 600))
                 }
             } catch {
                 loadError = error.localizedDescription
             }
         }
-        .onDisappear { player?.pause() }
+        .onDisappear {
+            player?.pause()
+            clips?.removeTemporaryFiles()
+        }
     }
 
     @ViewBuilder
@@ -101,108 +84,9 @@ struct BestOfDayVideoDetail: View {
         }
     }
 
-    // MARK: Trim card
-
-    @ViewBuilder
-    private func trimCard(_ summary: BestVideoSummary) -> some View {
-        let highlights = summary.facts.highlights
-        VStack(alignment: .leading, spacing: Spacing.m) {
-            if highlights.isEmpty && !adjusting {
-                Text("This clip is short or good all the way through, so there is no part to cut out. You can still choose a part yourself.")
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if !adjusting {
-                Text(recommendation(highlights))
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text("Drag the handles to choose the part, then save it as a new video.")
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("\(clock(range.start)) to \(clock(range.end)) (\(BestVideoText.seconds(range.duration)))")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-            Text("The original stays as it is. Copies are not re-encoded where possible, so a copy can only start on a keyframe: it may begin up to a second or two earlier than shown, never later.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if video?.isPhotosAsset == true {
-                Toggle("Mark the Copy as a Favorite", isOn: $favorite)
-            }
-            if adjusting {
-                Button {
-                    planAndConfirm([range])
-                } label: {
-                    Label("Save This Part", systemImage: "scissors")
-                }
-                .buttonStyle(.dsPrimary)
-                .disabled(range.duration < 1 || isWorking)
-                Button("Cancel") {
-                    adjusting = false
-                    if let best = summary.facts.best { range = best }
-                }
-                .buttonStyle(.dsSecondary)
-            } else {
-                if !highlights.isEmpty {
-                    Button {
-                        planAndConfirm(highlights)
-                    } label: {
-                        Label("Trim Automatically", systemImage: "wand.and.stars")
-                    }
-                    .buttonStyle(.dsPrimary)
-                    .disabled(isWorking)
-                }
-                Button {
-                    adjusting = true
-                } label: {
-                    Label("Adjust\u{2026}", systemImage: "slider.horizontal.below.rectangle")
-                }
-                .buttonStyle(DSButtonStyle(kind: highlights.isEmpty ? .primary : .secondary))
-                .disabled(isWorking)
-            }
-        }
-        .dsCard()
-        .overlay {
-            if planning { ProgressView() }
-        }
-    }
-
-    private func recommendation(_ highlights: [VideoTimeRange]) -> String {
-        if highlights.count == 1, let only = highlights.first {
-            return "Recommended: save a trimmed copy of the best \(BestVideoText.seconds(only.duration))."
-        }
-        let lengths = highlights.map { BestVideoText.duration($0.duration) }.joined(separator: ", ")
-        return "Recommended: save trimmed copies of the \(highlights.count) best parts (\(lengths))."
-    }
-
-    private var isWorking: Bool { model.trimStates[id] == .working || planning }
-
-    private func planAndConfirm(_ ranges: [VideoTimeRange]) {
-        planning = true
-        Task {
-            confirmPlan = await model.makePlan(id, ranges: ranges)
-            planning = false
-        }
-    }
-
-    private var confirmTitle: String {
-        let count = confirmPlan?.pieces.count ?? 1
-        return count == 1 ? "Save a Trimmed Copy?" : "Save \(count) Trimmed Copies?"
-    }
-
-    private var confirmMessage: String {
-        guard let plan = confirmPlan else { return "" }
-        let size = plan.estimatedBytes > 0 ? " About \(ByteCountFormatter.string(fromByteCount: plan.estimatedBytes, countStyle: .file))." : ""
-        let widened = plan.pieces.map(\.widenedBy).max() ?? 0
-        let widenText = widened >= 0.05 ? String(format: " It starts %.1f s earlier, on a keyframe.", widened) : ""
-        let place = video?.isPhotosAsset == true ? "It is added to Photos next to the original, in the same albums." : "It is saved in the app's Best Parts folder."
-        let parts = plan.pieces.map { "\(clock($0.range.start))–\(clock($0.range.end))" }.joined(separator: ", ")
-        return "\(parts).\(widenText)\(size) \(place) The original stays as it is."
-    }
-
     // MARK: Status
 
+    /// Copies made from the results list ("Trim all").
     @ViewBuilder
     private var status: some View {
         switch model.trimStates[id] {
@@ -222,11 +106,6 @@ struct BestOfDayVideoDetail: View {
         case nil:
             EmptyView()
         }
-    }
-
-    private func clock(_ seconds: Double) -> String {
-        let total = max(0, Int(seconds.rounded()))
-        return String(format: "%d:%02d", total / 60, total % 60)
     }
 }
 

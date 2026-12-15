@@ -200,6 +200,12 @@ final class FTPServerController {
     /// Auto mode: add a received JPEG to Photos (add-only); delete the local copy unless "keep a copy" is on.
     private func addToPhotos(_ url: URL) {
         Task {
+            // An upload the camera ended early (it slept, the Wi-Fi dropped) can still look complete
+            // to FTP: such a file stays in the app folder and never goes to Photos.
+            if let problem = DownloadValidator.problem(at: url, expected: RemotePhoto(folder: "", filename: url.lastPathComponent)) {
+                self.append("\(url.lastPathComponent) kept in the app folder, not added to Photos: \(problem)", isFile: false)
+                return
+            }
             do {
                 let result = try await PhotoExporter.export([url], camera: .sony)
                 if result.confirmed > 0 && result.failures.isEmpty {

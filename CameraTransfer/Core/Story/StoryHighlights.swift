@@ -60,7 +60,8 @@ struct StoryBestOfDayScorer: StoryHighlightScoring {
     }
 }
 
-/// The scorer Story Edit uses.
+/// The scorer Story Edit uses: the clip finder's highlights (one video analysis engine for Find
+/// Highlights, Search Videos and Story). The Best of the Day stand-in stays for tests and comparison.
 enum StoryDefaultScorer {
-    static func make() -> StoryHighlightScoring { StoryBestOfDayScorer() }
+    static func make() -> StoryHighlightScoring { StoryClipFinderScorer() }
 }

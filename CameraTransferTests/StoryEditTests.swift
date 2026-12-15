@@ -763,3 +763,22 @@ final class StoryHandEditTests: XCTestCase {
         XCTAssertFalse(StorySaveEstimate.isOutOfSpace(NSError(domain: NSCocoaErrorDomain, code: 4)))
     }
 }
+
+final class StoryClipFinderScorerTests: XCTestCase {
+    func testClipFinderHighlightsBecomeStoryWindows() {
+        let analysis = ClipAnalysis(duration: 30)
+        var people = ClipFacts()
+        people.isPeople = true
+        people.steady = true
+        let suggestions = [
+            ClipSuggestion(id: 1, range: VideoTimeRange(start: 18, end: 24), score: 0.8, facts: people, reason: "x"),
+            ClipSuggestion(id: 2, range: VideoTimeRange(start: 2, end: 6), score: 0.6, facts: ClipFacts(), reason: "y")
+        ]
+        let scores = StoryClipFinderScorer.scores(analysis: analysis, suggestions: suggestions)
+        XCTAssertEqual(scores.curve.count, 30)
+        XCTAssertTrue(scores.curve.allSatisfy { $0 >= 0 && $0 <= 1 })
+        XCTAssertEqual(scores.windows, [VideoTimeRange(start: 2, end: 6), VideoTimeRange(start: 18, end: 24)])
+        XCTAssertEqual(scores.tags, ["faces", "steady"])
+        XCTAssertTrue(StoryDefaultScorer.make() is StoryClipFinderScorer)
+    }
+}

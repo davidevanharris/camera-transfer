@@ -74,7 +74,8 @@ enum DeliveryRepair {
                      destination: WirelessDestination, videosToPhotos: Bool,
                      downloadedIDs: Set<String>) -> DeliveryRepairFinding {
         var finding = DeliveryRepairFinding(camera: camera, photosChecked: knowledge.existingAssets != nil)
-        let pendingFiles = Set(deliveries.pending().flatMap(\.files))
+        // Waiting for Photos, or part of an item not downloaded whole yet: that item finishes them.
+        let pendingFiles = Set(deliveries.pending().flatMap(\.files)).union(deliveries.partialPaths())
         if destination == .photos {
             var candidates: [URL] = []
             for file in files {
