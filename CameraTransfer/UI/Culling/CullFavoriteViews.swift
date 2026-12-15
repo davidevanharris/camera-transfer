@@ -18,7 +18,7 @@ struct CullHeartButton: View {
                 .font(.system(size: size * 0.45, weight: .semibold))
                 .foregroundStyle(on ? Color.pink : Color.white)
                 .frame(width: size, height: size)
-                .background(.black.opacity(0.45), in: Circle())
+                .overPhotoBackground(Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

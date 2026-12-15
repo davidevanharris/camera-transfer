@@ -76,15 +76,16 @@ struct BurstReviewView: View {
                         if let stack = burst.stack {
                             stackBar(burst: burst, stack: stack)
                         }
-                        controlBar(burst: burst, width: geometry.size.width)
+                        inspectorBar(burst: burst, wide: wide)
                         if let notice = model.reviewNotice {
                             Text(notice)
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal)
+                                .padding(.horizontal, Spacing.l)
+                                .padding(.bottom, Spacing.xs)
                         }
-                        filmstrip(burst: burst, thumbSize: wide ? 84 : 60)
+                        filmstrip(burst: burst, thumbSize: wide ? 72 : 56)
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
                 }
@@ -152,10 +153,17 @@ struct BurstReviewView: View {
         return text
     }
 
+    /// The bar's title is short (HIG): the time of the burst. What kind of group it is and how many
+    /// frames it has are on the line under the photo.
     private func title(_ burst: CullBurstState) -> String {
-        let time = model.item(burst.id)?.captureDate.map { $0.formatted(date: .omitted, time: .standard) } ?? ""
-        if let stack = burst.stack { return "Focus stack · \(stack.count) frames \(time)" }
-        return "\(burst.label) \(time)"
+        if let time = model.item(burst.id)?.captureDate.map({ $0.formatted(date: .omitted, time: .standard) }) { return time }
+        return burst.stack == nil ? "Burst" : "Focus stack"
+    }
+
+    /// "Similar shots · 81", "Focus stack · 15 frames".
+    private func groupLabel(_ burst: CullBurstState) -> String {
+        if let stack = burst.stack { return "Focus stack · \(stack.count) frames" }
+        return burst.label
     }
 
     // MARK: Image area
@@ -225,31 +233,34 @@ struct BurstReviewView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            paneBadge(id: id, burst: burst, label: label, image: image)
-                .padding(6)
-            VStack(alignment: .trailing, spacing: 6) {
-                if let format = model.item(id)?.format {
-                    CullFormatBadge(format: format, compact: paneIDs.count > 2)
+            // One photo: nothing covers it (its facts are on the line below, Favorite is beside Keep).
+            // Compare: each pane says which frame it is, and has its own Favorite and reason.
+            if label != nil {
+                paneChip(id: id, burst: burst, label: label)
+                    .padding(Spacing.s)
+                VStack(alignment: .trailing, spacing: 6) {
+                    if let format = model.item(id)?.format {
+                        CullFormatBadge(format: format, compact: paneIDs.count > 2)
+                    }
+                    CullHeartButton(model: model, id: id, size: paneIDs.count > 2 ? 34 : 44)
                 }
-                CullHeartButton(model: model, id: id, size: paneIDs.count > 2 ? 34 : 44)
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .topTrailing)
-            if showWhy, let caption = model.caption(for: id) {
-                VStack {
-                    Spacer()
+                .padding(Spacing.s)
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
+                if showWhy, let caption = model.caption(for: id) {
                     Text(caption)
                         .font(paneIDs.count > 2 ? .caption2 : .caption)
                         .lineLimit(paneIDs.count > 2 ? 2 : 3)
                         .multilineTextAlignment(.leading)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.black.opacity(0.55))
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .overPhotoBackground(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                         .foregroundStyle(.white)
+                        .padding(Spacing.s)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                         .accessibilityLabel("Why: \(caption)")
+                        .allowsHitTesting(false)
                 }
-                .allowsHitTesting(false)
             }
         }
         .overlay(CullDecisionBorder(decision: model.decision(id)))
@@ -319,56 +330,26 @@ struct BurstReviewView: View {
         }
     }
 
-    private func paneBadge(id: CullContentID, burst: CullBurstState, label: String?, image: CullDisplayImage?) -> some View {
+    /// Compare panes: which frame this is and its mark, on one line.
+    private func paneChip(id: CullContentID, burst: CullBurstState, label: String?) -> some View {
         let rank = burst.ranks[id]
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                if let label { Text(label).bold() }
-                Text(model.item(id)?.name ?? "")
-                let mark = model.mark(id)
-                if mark.isUserDecision, let symbol = mark.symbol {
-                    Image(systemName: symbol).foregroundStyle(CullStyle.tint(mark))
-                    Text(mark.label)
-                }
-                if let rank {
-                    if !mark.isUserDecision {
-                        Image(systemName: CullStyle.symbol(rank.suggestion)).foregroundStyle(CullStyle.tint(rank.suggestion))
-                    }
-                    Text(mark.isUserDecision ? "(suggested: \(rank.suggestion.label.lowercased()))" : rank.suggestion.label)
-                    if rank.suggestion != .pending && rank.suggestion != .failed {
-                        Text("· sharpness #\(rank.sharpnessRank) (\(Int((rank.relativeSharpness * 100).rounded()))%)")
-                    }
-                }
+        let mark = model.mark(id)
+        return HStack(spacing: 4) {
+            if let label { Text(label).bold() }
+            Text(model.item(id)?.name ?? "")
+            if let symbol = mark.symbol {
+                Image(systemName: symbol).foregroundStyle(CullStyle.tint(mark))
             }
-            if let stack = burst.stack, stack.result == id {
-                Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
-                    .foregroundStyle(.purple)
-            }
-            if let format = model.item(id)?.format {
-                Text(format.detail)
-            }
-            if let blur = rank?.why.blur, let label = blur.label {
-                Label(label, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
-                    .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
-            }
-            if let eye = rank?.eye {
-                Label(eye.label, systemImage: CullStyle.symbol(eye))
-                    .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
-            }
-            if let note = image?.note {
-                Text(note).foregroundStyle(.orange)
-            } else if image?.lowConfidence == true || model.analyses[id]?.lowConfidence == true {
-                Text("Judged from a small preview: lower confidence").foregroundStyle(.orange)
+            if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
+                Text("#\(rank.sharpnessRank)").monospacedDigit()
             }
         }
         .font(.caption)
-        // Over the photo: one line per fact (truncated, never broken mid-word), capped in size so the
-        // photo stays visible; the full text is in Details and in VoiceOver.
         .lineLimit(1)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .overPhotoBackground(Capsule())
         .foregroundStyle(.white)
         .allowsHitTesting(false)
     }
@@ -399,17 +380,134 @@ struct BurstReviewView: View {
             }
             Button("Treat as normal burst") { model.setStack(false, for: burst) }
                 .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
         }
-        .font(.caption)
-        .padding(.horizontal)
-        .padding(.vertical, 4)
-        .background(Color.purple.opacity(0.08))
+        .font(.footnote)
+        .padding(.horizontal, Spacing.l)
+        .padding(.top, Spacing.s)
     }
 
-    /// View tools (100%, Compare, Peaking, Details): labelled when they fit, icons or one "View" menu
-    /// when the width or the text size leaves no room (never labels broken mid-word).
-    private func controlBar(burst: CullBurstState, width: CGFloat) -> some View {
-        VStack(spacing: 4) {
+    /// Under the photo: what the current frame is and why it is ranked that way, with the view tools
+    /// (100%, Compare, Peaking, Details) as one group of icons beside it. On a narrow screen the tools
+    /// sit on their own line.
+    private func inspectorBar(burst: CullBurstState, wide: Bool) -> some View {
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.m))
+                          : AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+        return layout {
+            frameSummary(burst: burst)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            viewTools(burst: burst)
+                .frame(maxWidth: wide ? nil : .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, Spacing.l)
+        .padding(.vertical, Spacing.s)
+        .sheet(isPresented: $showDetails) {
+            if let current {
+                CullFrameDetailsView(model: model, id: current, rank: burst.ranks[current])
+                    .presentationDetents([.medium, .large])
+            }
+        }
+    }
+
+    /// The current frame in words: name and mark, position and sharpness, anything notable (blur, eyes,
+    /// a small preview), and the reason. Capped in size so the photo keeps its share of the screen; the
+    /// full text is in Details and in VoiceOver.
+    @ViewBuilder
+    private func frameSummary(burst: CullBurstState) -> some View {
+        if let id = current {
+            let rank = burst.ranks[id]
+            let mark = model.mark(id)
+            let image = images[id] ?? model.images.cachedDisplay(id)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                HStack(spacing: 6) {
+                    Text(model.item(id)?.name ?? "Photo")
+                        .font(.subheadline.weight(.semibold))
+                    if let symbol = mark.symbol {
+                        Image(systemName: symbol)
+                            .font(.subheadline)
+                            .foregroundStyle(CullStyle.tint(mark))
+                            .accessibilityHidden(true)
+                    }
+                    Text(markText(mark: mark, rank: rank))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                Text(factsLine(id: id, burst: burst, rank: rank))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                frameFlags(id: id, burst: burst, rank: rank, image: image)
+                if showWhy, let caption = model.caption(for: id) {
+                    Text(caption)
+                        .font(.footnote)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .padding(.top, Spacing.xxs)
+                        .accessibilityLabel("Why: \(caption)")
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// "Keep candidate", or "Kept by you (suggested: near duplicate)".
+    private func markText(mark: CullFrameMark, rank: FrameRank?) -> String {
+        guard let rank else { return mark.isUserDecision ? mark.label : "" }
+        return mark.isUserDecision ? "\(mark.label) (suggested: \(rank.suggestion.label.lowercased()))" : rank.suggestion.label
+    }
+
+    /// "Frame 12 of 81 · Sharpness #45 (64% of the sharpest) · RAW (ORF) + JPEG · Similar shots · 81".
+    private func factsLine(id: CullContentID, burst: CullBurstState, rank: FrameRank?) -> String {
+        var parts: [String] = []
+        if burst.count > 1, let index = burst.frameIDs.firstIndex(of: id) {
+            parts.append("Frame \(index + 1) of \(burst.count)")
+        }
+        if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
+            parts.append("Sharpness #\(rank.sharpnessRank) (\(Int((rank.relativeSharpness * 100).rounded()))%)")
+        }
+        if let format = model.item(id)?.format { parts.append(format.detail) }
+        if burst.count > 1 { parts.append(groupLabel(burst)) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Things worth a second look, each with a symbol and words (never colour alone).
+    @ViewBuilder
+    private func frameFlags(id: CullContentID, burst: CullBurstState, rank: FrameRank?, image: CullDisplayImage?) -> some View {
+        let stackResult = burst.stack.map { $0.result == id } ?? false
+        let blurLabel = rank?.why.blur?.label
+        let note = image?.note ?? ((image?.lowConfidence == true || model.analyses[id]?.lowConfidence == true)
+                                   ? "Judged from a small preview: lower confidence" : nil)
+        if stackResult || blurLabel != nil || rank?.eye != nil || note != nil {
+            HStack(spacing: Spacing.m) {
+                if stackResult, let stack = burst.stack {
+                    Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
+                        .foregroundStyle(.purple)
+                }
+                if let blur = rank?.why.blur, let blurLabel {
+                    Label(blurLabel, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
+                        .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
+                }
+                if let eye = rank?.eye {
+                    Label(eye.label, systemImage: CullStyle.symbol(eye))
+                        .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
+                }
+                if let note {
+                    Label(note, systemImage: "exclamationmark.circle")
+                        .foregroundStyle(.orange)
+                }
+            }
+            .font(.footnote)
+            .lineLimit(1)
+        }
+    }
+
+    /// The view tools as one capsule of icons, like a segmented group in a system toolbar. A tool that
+    /// is on gets a white pill behind a dark symbol (and the selected trait), not only a colour.
+    private func viewTools(burst: CullBurstState) -> some View {
+        HStack(spacing: Spacing.s) {
             if compareMode {
                 Menu {
                     ForEach(burst.frameIDs.filter { $0 != current }, id: \.self) { id in
@@ -425,37 +523,54 @@ struct BurstReviewView: View {
                         .disabled(!compareIDs.contains(id) && compareIDs.count >= 3)
                     }
                 } label: {
-                    Label("Frames to Compare", systemImage: "square.grid.2x2")
-                        .frame(minHeight: 44)
+                    Label("Frames", systemImage: "square.grid.2x2")
+                        .font(.subheadline)
+                        .padding(.horizontal, Spacing.m)
+                        .frame(minHeight: HitTarget.minimum)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
                 }
+                .accessibilityLabel("Frames to compare")
             }
-            AdaptiveActionRow(actions: [
-                RowAction(id: "zoom", title: model.zoom.isZoomed ? "Fit" : "100%",
-                          symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "plus.magnifyingglass",
-                          accessibilityLabel: model.zoom.isZoomed ? "Fit" : "Zoom to 100%") { toggleDetail() },
-                RowAction(id: "compare", title: compareMode ? "Single" : "Compare",
-                          symbol: compareMode ? "rectangle" : "rectangle.split.2x2",
-                          isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) },
-                RowAction(id: "peaking", title: showPeaking ? "Peaking On" : "Peaking", symbol: "scope",
-                          accessibilityLabel: showPeaking ? "Focus peaking, on" : "Focus peaking") { showPeaking.toggle() },
-                RowAction(id: "details", title: "Details", symbol: "info.circle") { showDetails = true }
-            ], width: width - 32, menuTitle: "View", menuSymbol: "eye")
-        }
-        .font(.subheadline)
-        .padding(.horizontal)
-        .padding(.vertical, 4)
-        .sheet(isPresented: $showDetails) {
-            if let current {
-                CullFrameDetailsView(model: model, id: current, rank: burst.ranks[current])
-                    .presentationDetents([.medium, .large])
+            HStack(spacing: 0) {
+                toolButton(model.zoom.isZoomed ? "Fit" : "Zoom to 100%",
+                           symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "plus.magnifyingglass",
+                           isOn: model.zoom.isZoomed) { toggleDetail() }
+                toolButton(compareMode ? "Single Photo" : "Compare", symbol: "rectangle.split.2x1",
+                           isOn: compareMode, isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) }
+                toolButton("Focus Peaking", symbol: "scope", isOn: showPeaking) { showPeaking.toggle() }
+                toolButton("Details", symbol: "info.circle", isOn: false) { showDetails = true }
             }
+            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
         }
+    }
+
+    private func toolButton(_ title: String, symbol: String, isOn: Bool, isDisabled: Bool = false,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.medium))
+                .foregroundStyle(isOn ? Color.black : Color.primary)
+                .frame(width: 48, height: HitTarget.minimum)
+                .background {
+                    if isOn { Capsule().fill(Color.white).padding(4) }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .opacity(isDisabled ? 0.35 : 1)
+        .disabled(isDisabled)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer()
+        .help(title)
     }
 
     private func filmstrip(burst: CullBurstState, thumbSize: CGFloat) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 6) {
+                LazyHStack(spacing: 0) {
                     ForEach(burst.frameIDs, id: \.self) { id in
                         filmstripCell(id: id, burst: burst, size: thumbSize)
                             .id(id)
@@ -475,22 +590,22 @@ struct BurstReviewView: View {
                             }
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
+                .padding(.horizontal, Spacing.m)
+                .padding(.vertical, Spacing.xs)
             }
-            .frame(height: thumbSize + 14)
+            .frame(height: thumbSize + 16)
             .onChange(of: current) { _, id in
                 if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
             }
         }
-        .background(CullWorkspace.panel)
-        .overlay(alignment: .top) { CullWorkspace.hairline.frame(height: 0.5) }
     }
 
     private func filmstripCell(id: CullContentID, burst: CullBurstState, size: CGFloat) -> some View {
         let rank = burst.ranks[id]
         let decision = model.decision(id)
-        return CullThumbnail(model: model, id: id, size: size)
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        // The format is on the line under the photo, not repeated on every frame of the strip.
+        return CullThumbnail(model: model, id: id, size: size, showsFormat: false)
             .overlay(alignment: .topTrailing) {
                 if let rank {
                     // Your decision replaces the suggestion's mark (filled = yours, outlined = suggestion).
@@ -527,22 +642,26 @@ struct BurstReviewView: View {
                         .padding(2)
                 }
             }
+            .overlay(CullDecisionBorder(decision: decision, lineWidth: 2))
+            .clipShape(shape)
+            .opacity(decision == .reject ? 0.55 : 1)
+            // The current frame: a white ring around it, clear of the photo and of the decision colour.
+            .padding(3)
             .overlay {
                 if id == current {
-                    Rectangle().strokeBorder(Color.accentColor, lineWidth: 3)
-                } else {
-                    CullDecisionBorder(decision: decision, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white, lineWidth: 2)
                 }
             }
-            .opacity(decision == .reject ? 0.55 : 1)
+            .contentShape(Rectangle())
+            .accessibilityAddTraits(id == current ? .isSelected : [])
             .accessibilityLabel("\(model.item(id)?.name ?? ""), \(model.item(id)?.format.accessibilityLabel ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
     }
 
     /// Primary decisions stay large in the thumb zone at every size; the secondary burst actions adapt
     /// (labelled, icons only, or one "Burst Actions" menu).
     private func decisionBar(burst: CullBurstState, width: CGFloat) -> some View {
-        VStack(spacing: 8) {
-            DecisionRow(width: width - 32,
+        VStack(spacing: Spacing.xs) {
+            DecisionRow(width: width - 32 - 12,
                         canUndo: model.canUndo,
                         isFavorite: current.map { model.isFavorite($0) } == true,
                         onUndo: { model.undo(); toast = nil },
@@ -555,6 +674,9 @@ struct BurstReviewView: View {
                                 CullHeartFeedback.tapped(on: on)
                             }
                         })
+                // One floating group for the four decisions (glass on iOS 26 and later).
+                .padding(6)
+                .dsFloatingBar(cornerRadius: 40)
             AdaptiveActionRow(actions: [
                 RowAction(id: "unmark", title: HardwareKeyboard.title("Unmark", shortcut: "U", keyboard: showsKeyHints),
                           symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
@@ -563,6 +685,7 @@ struct BurstReviewView: View {
                 },
                 RowAction(id: "accept", title: burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions",
                           symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
+                          isEmphasized: true,
                           accessibilityLabel: "Accept suggestions for this burst") {
                     model.acceptSuggestions(burst)
                     goToNextBurst()
@@ -574,29 +697,21 @@ struct BurstReviewView: View {
                     goToNextBurst()
                 },
                 RowAction(id: "next", title: "Next Burst", symbol: "forward.end") { goToNextBurst() }
-            ], width: width - 32, menuTitle: "Burst Actions", menuSymbol: "rectangle.stack", allowsIconsOnly: false)
+            ], width: min(width - 32, 760), menuTitle: "Burst Actions", menuSymbol: "rectangle.stack", allowsIconsOnly: false,
+               style: .quiet)
             .font(.subheadline)
+            .frame(maxWidth: 760)
             if !burst.isReady {
                 Text("Still analysing this burst. Suggestions may change.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-    }
-
-    private func bigButton(_ title: String, symbol: String, color: Color, shortcut: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
-                Image(systemName: symbol).font(.title2.bold())
-                Text(HardwareKeyboard.title(title, shortcut: shortcut, keyboard: showsKeyHints)).font(.caption)
-            }
-            .frame(maxWidth: .infinity, minHeight: 54)
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(color)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Spacing.l)
+        .padding(.top, Spacing.xs)
+        .padding(.bottom, Spacing.s)
     }
 
     @ToolbarContentBuilder
@@ -973,9 +1088,11 @@ struct BurstReviewView: View {
                 .font(.subheadline.bold())
                 .frame(minWidth: 44, minHeight: 44)
             }
-            .padding(.horizontal, 14)
-            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-            .padding(10)
+            .padding(.leading, Spacing.l)
+            .padding(.trailing, Spacing.s)
+            .frame(maxWidth: 420)
+            .dsFloatingBar(cornerRadius: 22)
+            .padding(Spacing.m)
             .motionAwareTransition()
         }
     }

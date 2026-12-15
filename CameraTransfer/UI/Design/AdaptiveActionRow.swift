@@ -7,6 +7,8 @@ struct RowAction: Identifiable {
     let symbol: String
     var isDestructive = false
     var isDisabled = false
+    /// In a quiet row: the one action that gets a filled capsule (the fastest way through the task).
+    var isEmphasized = false
     /// Spoken label when only the icon shows (defaults to the title).
     var accessibilityLabel: String? = nil
     let action: () -> Void
@@ -43,6 +45,14 @@ struct AdaptiveActionRow: View {
     var menuSymbol = "ellipsis.circle"
     /// Icons alone only where every symbol is standard (zoom, compare, info); otherwise a menu.
     var allowsIconsOnly = true
+    var style: Style = .bordered
+
+    enum Style {
+        /// Every action in a grey capsule (one-handed review, where each is a thumb target).
+        case bordered
+        /// Plain text buttons, as in a system toolbar; only an emphasized action gets a capsule.
+        case quiet
+    }
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -83,20 +93,35 @@ struct AdaptiveActionRow: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
         }
     }
 
     private func button(_ item: RowAction, iconOnly: Bool) -> some View {
-        Button(role: item.isDestructive ? .destructive : nil, action: item.action) {
-            Label(item.title, systemImage: item.symbol)
-                .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
-                .lineLimit(1)
-                .fixedSize(horizontal: !iconOnly, vertical: false)
-                .frame(maxWidth: .infinity, minHeight: 44)
+        Group {
+            if style == .quiet && !item.isEmphasized {
+                Button(role: item.isDestructive ? .destructive : nil, action: item.action) {
+                    label(item, iconOnly: iconOnly).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+            } else {
+                Button(role: item.isDestructive ? .destructive : nil, action: item.action) {
+                    label(item, iconOnly: iconOnly)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+            }
         }
-        .buttonStyle(.bordered)
         .disabled(item.isDisabled)
         .accessibilityLabel(item.accessibilityLabel ?? item.title)
+    }
+
+    private func label(_ item: RowAction, iconOnly: Bool) -> some View {
+        Label(item.title, systemImage: item.symbol)
+            .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
+            .lineLimit(1)
+            .fixedSize(horizontal: !iconOnly, vertical: false)
+            .frame(maxWidth: .infinity, minHeight: 44)
     }
 }
 
@@ -117,12 +142,16 @@ struct AdaptiveLabelStyle: LabelStyle {
 }
 
 /// The primary decisions, always large and in the thumb zone: Undo and Favorite as round icon buttons,
-/// Reject and Keep as wide buttons with their label when it fits on one line, otherwise a large symbol.
+/// Reject and Keep as wide capsules with their label when it fits on one line, otherwise a large symbol.
+/// Keep is the one filled button (the primary action, trailing); Reject is neutral with a red symbol, so
+/// a destructive action never looks like the default. The row never grows wider than `maxWidth`, so on
+/// an iPad it stays a compact group in the centre instead of two slabs across the screen.
 struct DecisionRow: View {
     let width: CGFloat
     let canUndo: Bool
     let isFavorite: Bool
     var height: CGFloat = 54
+    var maxWidth: CGFloat = 520
     let onUndo: () -> Void
     let onReject: () -> Void
     let onKeep: () -> Void
@@ -131,18 +160,21 @@ struct DecisionRow: View {
 
     var body: some View {
         let scale = ControlLayout.textScale(sizeIndex: typeSize.layoutIndex)
-        let round = CGFloat(min(64, max(50, 44 * scale)))
+        let side = CGFloat(min(64, max(Double(max(height, 44)), 44 * scale)))
         let spacing: CGFloat = 8
-        let available = Double(width - round * 2 - spacing * 3)
+        let rowWidth = min(width, maxWidth)
+        let available = Double(rowWidth - side * 2 - spacing * 3)
         let labelled = ControlLayout.arrangement(titles: ["Reject", "Keep"], available: available, sizeIndex: typeSize.layoutIndex) == .labelled
         HStack(spacing: spacing) {
-            roundButton(symbol: "arrow.uturn.backward", label: "Undo", size: round, tint: canUndo ? .accentColor : .secondary, action: onUndo)
+            roundButton(symbol: "arrow.uturn.backward", label: "Undo", size: side, tint: .primary, action: onUndo)
                 .disabled(!canUndo)
-            wideButton("Reject", symbol: "xmark", color: .red, labelled: labelled, action: onReject)
-            wideButton("Keep", symbol: "checkmark", color: .green, labelled: labelled, action: onKeep)
+                .opacity(canUndo ? 1 : 0.4)
+            wideButton("Reject", symbol: "xmark", prominent: false, labelled: labelled, height: side, action: onReject)
+            wideButton("Keep", symbol: "checkmark", prominent: true, labelled: labelled, height: side, action: onKeep)
             roundButton(symbol: isFavorite ? "heart.fill" : "heart", label: isFavorite ? "Remove Favorite" : "Favorite",
-                        size: round, tint: .pink, action: onFavorite)
+                        size: side, tint: isFavorite ? .pink : .primary, action: onFavorite)
         }
+        .frame(maxWidth: maxWidth)
     }
 
     private func roundButton(symbol: String, label: String, size: CGFloat, tint: Color, action: @escaping () -> Void) -> some View {
@@ -151,24 +183,53 @@ struct DecisionRow: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(tint)
                 .frame(width: size, height: size)
-                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
-                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DecisionButtonStyle(fill: Color(uiColor: .tertiarySystemFill)))
         .accessibilityLabel(label)
     }
 
-    private func wideButton(_ title: String, symbol: String, color: Color, labelled: Bool, action: @escaping () -> Void) -> some View {
+    private func wideButton(_ title: String, symbol: String, prominent: Bool, labelled: Bool, height: CGFloat,
+                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol)
-                .labelStyle(AdaptiveLabelStyle(iconOnly: !labelled))
-                .font(labelled ? .headline : .title2.weight(.bold))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: max(height, 44))
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font((labelled ? Font.headline : Font.title2).weight(.bold))
+                    .foregroundStyle(prominent ? Color.white : Color.red)
+                if labelled {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(prominent ? Color.white : Color.primary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: height)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(color)
+        .buttonStyle(DecisionButtonStyle(fill: prominent ? Color.green : Color(uiColor: .tertiarySystemFill)))
         .accessibilityLabel(title)
         .accessibilityHint(title == "Keep" ? "Or swipe up on the photo." : "Or swipe down on the photo.")
+    }
+}
+
+/// A capsule with a fill and a press state (dims and shrinks a little; no shrink with Reduce Motion).
+struct DecisionButtonStyle: ButtonStyle {
+    let fill: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        DecisionButtonBody(configuration: configuration, fill: fill)
+    }
+}
+
+private struct DecisionButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let fill: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        configuration.label
+            .background(fill, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
