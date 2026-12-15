@@ -73,6 +73,7 @@ final class BestOfDayModel {
     @ObservationIgnored var videoAnalyzer: VideoAnalyzing = BestVideoAnalyzer()
     @ObservationIgnored let videoCache = BestVideoCache.shared
     @ObservationIgnored let trimmer = BestTrimmer(backend: AVBestTrimBackend())
+    @ObservationIgnored private var clipFinders: [CullContentID: ClipFinderModel] = [:]
     static let feedImageSize = 1000
     static let gridImageSize = 360
     /// Longest time spent measuring one video.
@@ -194,6 +195,8 @@ final class BestOfDayModel {
         videoDone = 0
         videoFavorites = []
         trimStates = [:]
+        for finder in clipFinders.values { finder.shutDown() }
+        clipFinders = [:]
         videoMessage = nil
         videoNotOnDevice = 0
         stoppedByUser = false
@@ -409,6 +412,15 @@ final class BestOfDayModel {
 
     func video(_ id: CullContentID) -> BestVideoItem? {
         videos.first { $0.id == id }
+    }
+
+    /// The clip finder of a video (kept while this list is open, so its analysis goes on when the video's
+    /// screen is closed and is there when it is opened again).
+    func clipFinder(for video: BestVideoItem) -> ClipFinderModel {
+        if let existing = clipFinders[video.id] { return existing }
+        let finder = ClipFinderModel(video: video)
+        clipFinders[video.id] = finder
+        return finder
     }
 
     // MARK: Actions
