@@ -1,1 +1,159 @@
-== Unexpected failures: 0
+== Import and cull, end to end (real ImporterModel/ImportEngine/PhotoKit in the simulator)
+Steps (label | outcome | seconds):
+  prepare|done|32
+  K1-kill|killed-at-staged:12|20
+  K1-resume|timeout|615
+  K2-kill|killed-at-willCommit:2|38
+  K2-resume|done|338
+  K3-kill|killed-at-afterCommit:2|14
+  K3-resume|done|33
+  K4-kill|killed-at-cardFinished:1|10
+  K4-resume|done|16
+  K5-kill|terminated-after-40-units|8
+  K5-resume|done|33
+  K6-kill|killed-at-cardFinished:1|9
+  K6-resume|done|32
+  K7-kill|killed-at-afterCommit:2|8
+  K7-resume|done|42
+  K8-kill|killed-at-afterCommit:2|9
+
+-- K2-resume
+   resumingAfter: willCommit:2
+   journalAtLaunch: K2: 39 to retry, 40 staged
+   stagingAtLaunch: 240
+   continuedStagedAtLaunch: True
+   run: resume (20 to do, 40 staged), started, 1.1 s; summary: 0 imported, 40 pairs: RAW check pending.
+     timing: Photos 0.05 s per item · verify 0.00 s per item · Photos waited for the card 5 min
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 0 entries (0 repeated, 0 dangling); staging 30; journal complete, 40 staged
+   assets added to Photos by this step: 39
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- K3-resume
+   resumingAfter: afterCommit:2
+   journalAtLaunch: K3: 38 to retry, 39 staged
+   stagingAtLaunch: 238
+   continuedStagedAtLaunch: True
+   run: new import, not started (Nothing to import with the current selection and options.), 20.1 s; summary: -
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 30; journal none
+   assets added to Photos by this step: 19
+   ok    card listed
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+-- K4-resume
+   resumingAfter: cardFinished:1
+   journalAtLaunch: none
+   stagingAtLaunch: 160
+   continuedStagedAtLaunch: True
+   run: new import, started, 3.0 s; summary: 40 imported (80 files: 40 RAW+JPEG pairs).
+     timing: Card read 3.1 MB/s · Photos 0.04 s per item · verify 0.07 s per item
+     throughput: 13.7 items/s, 3.1 MB/s card read, 3 Photos blocks in 1.4 s, mode pipelined
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 30; journal none
+   assets added to Photos by this step: 40
+   ok    card listed
+   ok    never says all files are off the card when some were not copied
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+   ok    timing line in the report
+-- K5-resume
+   journalAtLaunch: K5: 39 to retry, 40 staged
+   stagingAtLaunch: 80
+   continuedStagedAtLaunch: True
+   run: new import, not started (Nothing to import with the current selection and options.), 20.0 s; summary: -
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 0; journal none
+   assets added to Photos by this step: 20
+   ok    card listed
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+-- K6-resume
+   resumingAfter: cardFinished:1
+   journalAtLaunch: K6: 39 to retry, 40 staged
+   stagingAtLaunch: 80
+   continuedStagedAtLaunch: True
+   run: new import, not started (Nothing to import with the current selection and options.), 20.1 s; summary: -
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 0; journal none
+   assets added to Photos by this step: 19
+   ok    card listed
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+-- K7-resume
+   resumingAfter: afterCommit:2
+   journalAtLaunch: K7: 36 to retry, 39 staged
+   stagingAtLaunch: 78
+   continuedStagedAtLaunch: True
+   run: new import, not started (Nothing to import with the current selection and options.), 20.1 s; summary: -
+   Photos: 40/40 units found, 0 duplicated, 0 resource problems, 0 not in album; ledger 80 entries (0 repeated, 0 dangling); staging 0; journal none
+   assets added to Photos by this step: 19
+   ok    card listed
+   ok    every unit in Photos
+   ok    RAW+JPEG pairs are one asset with the RAW as alternate
+   ok    imports are in the album
+   ok    nothing imported twice
+   ok    sidecars and litter ignored
+   ok    ledger: one entry per imported file
+   ok    ledger entries point at existing assets
+   ok    no orphaned staged files
+   ok    journal finished
+-- prepare
+   Photos access Full Access, 6 assets before; cards written in 20 s
+   card A    304 units  613 files  4634663 bytes, videos 3, DNG decodes: False
+   card B20  300 units  600 files  4588643 bytes, videos 0, DNG decodes: False
+   card B40  300 units  600 files  4588643 bytes, videos 0, DNG decodes: False
+   card B80  300 units  600 files  4588643 bytes, videos 0, DNG decodes: False
+   card BIGP   40 units   80 files 1000614065 bytes, videos 0, DNG decodes: False
+   card BIGS   40 units   80 files 1000614065 bytes, videos 0, DNG decodes: False
+   card C     27 units   54 files   531733 bytes, videos 0, DNG decodes: False
+   card CC    27 units   54 files   531733 bytes, videos 0, DNG decodes: False
+   card D     20 units   42 files   310149 bytes, videos 0, DNG decodes: False
+   card K1    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K2    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K3    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K4    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K5    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K6    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K7    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card K8    40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+   card L1     8 units   16 files   122704 bytes, videos 0, DNG decodes: False
+   card L2    12 units   24 files   182773 bytes, videos 0, DNG decodes: False
+   card M     10 units   10 files   900000 bytes, videos 0, DNG decodes: False
+   card V     40 units   80 files   611505 bytes, videos 0, DNG decodes: False
+
+== Unexpected failures: 1
+  import step K1-resume: timeout

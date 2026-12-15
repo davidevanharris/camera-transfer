@@ -1,0 +1,16 @@
+prepare|done|32
+K1-kill|killed-at-staged:12|20
+K1-resume|timeout|615
+K2-kill|killed-at-willCommit:2|38
+K2-resume|done|338
+K3-kill|killed-at-afterCommit:2|14
+K3-resume|done|33
+K4-kill|killed-at-cardFinished:1|10
+K4-resume|done|16
+K5-kill|terminated-after-40-units|8
+K5-resume|done|33
+K6-kill|killed-at-cardFinished:1|9
+K6-resume|done|32
+K7-kill|killed-at-afterCommit:2|8
+K7-resume|done|42
+K8-kill|killed-at-afterCommit:2|9
