@@ -48,7 +48,8 @@ protocol ImportDestination: AnyObject {
     /// Items added to the destination since `since` that are these units (same original file name
     /// and capture time; for a RAW+JPEG pair also the RAW's name), with one read: unit id -> asset.
     /// For units journaled inside a change whose identifier was not found (nil: cannot tell).
-    func findAdded(_ units: [ImportUnit], since: Date) -> [String: String]?
+    /// `excluding`: assets already recorded as other items of this import (never taken).
+    func findAdded(_ units: [ImportUnit], since: Date, excluding: Set<String>) -> [String: String]?
 }
 
 extension ImportDestination {
@@ -74,7 +75,7 @@ extension ImportDestination {
         return found
     }
 
-    func findAdded(_ units: [ImportUnit], since: Date) -> [String: String]? { [:] }
+    func findAdded(_ units: [ImportUnit], since: Date, excluding: Set<String>) -> [String: String]? { [:] }
 }
 
 enum ImportDeliveryError: LocalizedError, Equatable {
@@ -158,10 +159,10 @@ final class PhotosImportDestination: ImportDestination {
         return reader.existing(identifiers)
     }
 
-    func findAdded(_ units: [ImportUnit], since: Date) -> [String: String]? {
+    func findAdded(_ units: [ImportUnit], since: Date, excluding: Set<String>) -> [String: String]? {
         guard reader.canRead else { return nil }
         var stats = PhotosAddedFinder.Stats()
-        let found = PhotosAddedFinder.find(units.map { PhotosAddedFinder.Wanted($0) }, since: since,
+        let found = PhotosAddedFinder.find(units.map { PhotosAddedFinder.Wanted($0) }, since: since, excluding: excluding,
                                            candidates: PhotosAddedFinder.liveCandidates, stats: &stats)
         ImportLog.shared.append("Looked for \(units.count) items by name and capture time: \(stats.candidates) Photos items in their dates, "
                                 + "\(stats.sameName) with the same name, \(stats.matched) the same item (\(stats.matchedOlder) changed before this import began)")
@@ -1212,7 +1213,15 @@ final class ImportEngine {
         // One read for all of them: the same file (name and capture time) added since the session
         // began is the item the ended app added, under an identifier the journal does not hold.
         let since = context.sessionStart.addingTimeInterval(-60)
-        let matches = destination.findAdded(unresolved.map(\.unit), since: since) ?? [:]
+        // Assets this import already recorded for other items (a card can hold the same file name
+        // in two folders) are never taken for these.
+        let recorded = box.sync { box -> Set<String> in
+            Set(box.state.statuses.values.compactMap { status -> String? in
+                if case .done(let asset?) = status { return asset }
+                return nil
+            })
+        }
+        let matches = destination.findAdded(unresolved.map(\.unit), since: since, excluding: recorded) ?? [:]
         var reAdd: [(index: Int, unit: ImportUnit)] = []
         for entry in unresolved {
             let bytesBefore = box.sync { $0.snapshot.cardBytesDone }

@@ -67,16 +67,16 @@ final class LateCommitPhotos: ImportDestination {
         return Set(identifiers.filter { library[$0].map { $0.visibleAt <= now } ?? false })
     }
 
-    func findAdded(_ units: [ImportUnit], since: Date) -> [String: String]? {
+    func findAdded(_ units: [ImportUnit], since: Date, excluding: Set<String>) -> [String: String]? {
         guard canRead else { return nil }
         lock.lock()
         findReads += 1
         let now = Date()
         let visible = library.filter { $0.value.visibleAt <= now }
         lock.unlock()
-        return PhotosAddedFinder.find(units.map { PhotosAddedFinder.Wanted($0) }, since: since) { range, _ in
+        return PhotosAddedFinder.find(units.map { PhotosAddedFinder.Wanted($0) }, since: since, excluding: excluding) { range, since in
             visible.compactMap { id, asset -> PhotosDateRangeReader.Candidate? in
-                guard let created = asset.created, range.contains(created) else { return nil }
+                guard let created = asset.created, range.contains(created) || created >= since else { return nil }
                 return PhotosDateRangeReader.Candidate(
                     record: LibraryAssetRecord(id: id, filenames: asset.names,
                                                created: Int64(created.timeIntervalSince1970.rounded(.down)), width: 0, height: 0),
@@ -185,6 +185,46 @@ final class InFlightResumeTests: XCTestCase {
         XCTAssertEqual(photos.added.filter { $0 == units[1].id }.count, 1, "same name, other time: another photo, so B is added")
         XCTAssertEqual(summary.imported, 3)
         XCTAssertEqual(photos.findReads, 1, "one read for every unit still in doubt")
+    }
+
+    func testAnItemPhotosDatedWhenItWasAddedIsMatchedByNameInsideTheImport() async throws {
+        // Like the simulator: Photos found no date it uses in the file and dated the item "now".
+        let source = makeSource(["A.JPG", "B.JPG"])
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let photos = LateCommitPhotos()
+        let engine = makeEngine(source, photos)
+        _ = try engine.begin(units: units, options: ImportOptions())
+        try journalInFlight(engine, [(units[0].id, "journaled-A")])
+        photos.put("dated-now-A", names: ["A.JPG"], created: Date())
+        let reloaded = try XCTUnwrap(engine.journal.load())
+        let (_, final) = await run(makeEngine(source, photos), reloaded, units)
+        XCTAssertFalse(photos.added.contains(units[0].id))
+        XCTAssertEqual(final.status(of: units[0].id), .done(assetIdentifier: "dated-now-A"))
+    }
+
+    func testTheSameNameInAnotherFolderIsNotTakenForTheItemInFlight() async throws {
+        // Two folders with IMG_0001.JPG: the first was added (recorded), the second was in the
+        // ended change, which Photos never committed. Its name matches the first one's asset.
+        var items: [ImportItem] = []
+        var files: [String: Data] = [:]
+        for (index, folder) in ["100", "101"].enumerated() {
+            let item = ImportItem(id: "DCIM/\(folder)/IMG_0001.JPG", filename: "IMG_0001.JPG", relativePath: "DCIM/\(folder)/IMG_0001.JPG",
+                                  kind: .photo, size: 300, captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 60)))
+            items.append(item)
+            files[item.id] = Data(repeating: UInt8(index + 1), count: 300)
+        }
+        let source = InMemoryImportSource(items: items, files: files)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let photos = LateCommitPhotos()
+        let engine = makeEngine(source, photos)
+        _ = try engine.begin(units: units, options: ImportOptions())
+        photos.put("first", names: ["IMG_0001.JPG"], created: Date())
+        try engine.journal.record(.init(unitID: units[0].id, status: .done(assetIdentifier: "first")))
+        try journalInFlight(engine, [(units[1].id, "never")])
+        let reloaded = try XCTUnwrap(engine.journal.load())
+        let (_, final) = await run(makeEngine(source, photos), reloaded, units)
+        XCTAssertEqual(photos.added, [units[1].id], "the second one is added, not taken for the first one's asset")
+        XCTAssertNotEqual(final.status(of: units[1].id), .done(assetIdentifier: "first"))
     }
 
     func testNeverCommittedIsAddedOnceAfterABoundedWait() async throws {

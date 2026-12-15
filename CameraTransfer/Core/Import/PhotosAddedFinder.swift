@@ -13,13 +13,18 @@ enum PhotosDateRangeReader {
         var modified: Date?
     }
 
-    /// The live reader: `creationDate` in `range`, `modifiedSince` (when given) checked on each.
+    /// The live reader: `creationDate` in any of `ranges` (or, with `createdSince`, after it), one
+    /// fetch; `keep` (when given) skips candidates before their resources are listed (the slow part).
     /// `isCancelled` is asked between pages of 200 assets.
-    static func live(_ range: ClosedRange<Date>, modifiedSince: Date?, isCancelled: () -> Bool = { false }) -> [Candidate] {
-        guard PhotoAccess.canReadOwnAssets else { return [] }
+    static func live(_ ranges: [ClosedRange<Date>], createdSince: Date? = nil,
+                     keep: ((Date?) -> Bool)? = nil, isCancelled: () -> Bool = { false }) -> [Candidate] {
+        guard PhotoAccess.canReadOwnAssets, !ranges.isEmpty || createdSince != nil else { return [] }
+        var parts: [NSPredicate] = ranges.map {
+            NSPredicate(format: "creationDate >= %@ AND creationDate <= %@", $0.lowerBound as NSDate, $0.upperBound as NSDate)
+        }
+        if let createdSince { parts.append(NSPredicate(format: "creationDate >= %@", createdSince as NSDate)) }
         let options = PHFetchOptions()
-        options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate <= %@",
-                                        range.lowerBound as NSDate, range.upperBound as NSDate)
+        options.predicate = parts.count == 1 ? parts[0] : NSCompoundPredicate(orPredicateWithSubpredicates: parts)
         options.includeHiddenAssets = true
         options.wantsIncrementalChangeDetails = false
         options.includeAssetSourceTypes = [.typeUserLibrary, .typeCloudShared, .typeiTunesSynced]
@@ -32,7 +37,7 @@ enum PhotosDateRangeReader {
             autoreleasepool {
                 for position in index..<end {
                     let asset = assets.object(at: position)
-                    if let modifiedSince, let modified = asset.modificationDate, modified < modifiedSince { continue }
+                    if let keep, !keep(asset.creationDate) { continue }
                     result.append(Candidate(record: LibraryIndexStore.record(for: asset), modified: asset.modificationDate))
                 }
             }
@@ -76,7 +81,7 @@ enum PhotosAddedFinder {
     }
 
     static func liveCandidates(_ range: ClosedRange<Date>, since: Date) -> [PhotosDateRangeReader.Candidate] {
-        PhotosDateRangeReader.live(range, modifiedSince: nil)
+        PhotosDateRangeReader.live([range], createdSince: since)
     }
 
     /// What one search saw (for the import log).
@@ -87,17 +92,19 @@ enum PhotosAddedFinder {
         var matchedOlder = 0
     }
 
-    /// Unit id -> asset, with ONE read of candidates (`candidates(range, since)`): an asset whose
-    /// original file names include every name of the unit (a pair's RAW too) and whose creation date
-    /// agrees with the capture time. Assets changed since `since` (the session) are taken first;
+    /// Unit id -> asset, with ONE read of candidates (`candidates(range, since)`: creation date in
+    /// the units' capture span or after `since`): an asset whose original file names include every
+    /// name of the unit (a pair's RAW too) and whose creation date agrees with the capture time or
+    /// falls inside this import (`since` to now: Photos dates an item it cannot read a date from
+    /// when it is added). Assets changed since `since` (the session) are taken first;
     /// an older one with the same names and capture time is the same photo already in Photos, so it
     /// is taken too rather than adding a second copy. Each asset matches one unit at most.
-    static func find(_ wanted: [Wanted], since: Date,
+    static func find(_ wanted: [Wanted], since: Date, excluding: Set<String> = [],
                      candidates: (ClosedRange<Date>, Date) -> [PhotosDateRangeReader.Candidate]) -> [String: String] {
-        find(wanted, since: since, candidates: candidates, stats: nil)
+        find(wanted, since: since, excluding: excluding, candidates: candidates, stats: nil)
     }
 
-    static func find(_ wanted: [Wanted], since: Date,
+    static func find(_ wanted: [Wanted], since: Date, excluding: Set<String>,
                      candidates: (ClosedRange<Date>, Date) -> [PhotosDateRangeReader.Candidate],
                      stats: UnsafeMutablePointer<Stats>?) -> [String: String] {
         let dated = wanted.filter { $0.captureSecond != nil && !$0.names.isEmpty }
@@ -109,16 +116,22 @@ enum PhotosAddedFinder {
         for candidate in found {
             for name in Set(candidate.record.filenames) { byName[name, default: []].append(candidate) }
         }
-        var used: Set<String> = []
+        var used: Set<String> = excluding
         var result: [String: String] = [:]
+        let sinceSecond = Int64(since.timeIntervalSince1970.rounded(.down))
+        let nowSecond = Int64(Date().timeIntervalSince1970.rounded(.up)) + 60
         for unit in dated {
             guard let second = unit.captureSecond, let first = unit.names.first else { continue }
             let named = byName[first] ?? []
             if !named.isEmpty { stats?.pointee.sameName += 1 }
             let match = named.first { candidate in
                 let record = candidate.record
-                guard !used.contains(record.id), let created = record.created,
-                      ContentIdentity.timesAgree(created, second, tolerance: 2) else { return false }
+                guard !used.contains(record.id), let created = record.created else { return false }
+                // The capture time, or, where Photos dated the item when it was added (no date it
+                // could read in the file), a creation date inside this import's own time.
+                let sameTime = ContentIdentity.timesAgree(created, second, tolerance: 2)
+                let addedNow = created >= sinceSecond && created <= nowSecond
+                guard sameTime || addedNow else { return false }
                 return unit.names.allSatisfy { record.filenames.contains($0) }
             }
             if let match {

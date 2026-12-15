@@ -166,7 +166,7 @@ final class ImporterModel {
     var cardLibraryCheckPending = false
     @ObservationIgnored private var cardLibraryProvider = LibraryIndexProvider(records: [])
     @ObservationIgnored private var cardLibraryTask: Task<Void, Never>?
-    @ObservationIgnored private var cardLibraryRange: ClosedRange<Date>?
+    @ObservationIgnored private var cardLibraryRanges: [ClosedRange<Date>]?
     @ObservationIgnored private var startAfterCardCheck = false
     @ObservationIgnored private var cardCheckGeneration = 0
     /// Longest Import waits for the card's Photos check before going on without it (and saying so).
@@ -446,7 +446,7 @@ final class ImporterModel {
         cardLibraryTask?.cancel()
         cardLibraryTask = nil
         cardCheckGeneration += 1
-        cardLibraryRange = nil
+        cardLibraryRanges = nil
         cardLibraryProvider = LibraryIndexProvider(records: [])
         cardLibraryCheckPending = PhotoAccess.hasFullLibrary()
         phase = .listing("Reading \(source.displayName)...")
@@ -1278,13 +1278,13 @@ final class ImporterModel {
             return
         }
         let snapshot = items
-        guard let range = CardLibraryLookup.range(for: snapshot) else {
+        let ranges = CardLibraryLookup.ranges(for: snapshot)
+        guard !ranges.isEmpty else {
             cardLibraryCheckPending = false
             recomputeImported()
             return
         }
-        if let done = cardLibraryRange, done.lowerBound <= range.lowerBound, done.upperBound >= range.upperBound,
-           cardLibraryTask == nil {
+        if let done = cardLibraryRanges, done == ranges, cardLibraryTask == nil {
             return
         }
         cardLibraryTask?.cancel()
@@ -1293,25 +1293,27 @@ final class ImporterModel {
         let generation = cardCheckGeneration
         let started = Date()
         let undated = CardLibraryLookup.undated(snapshot)
-        ImportLog.shared.append("Checking \(snapshot.count) files against Photos (\(range.lowerBound.formatted(date: .abbreviated, time: .omitted)) to \(range.upperBound.formatted(date: .abbreviated, time: .omitted)))")
+        let keep = CardLibraryLookup.timeFilter(for: snapshot)
+        let days = ranges.reduce(0) { $0 + Int($1.upperBound.timeIntervalSince($1.lowerBound) / 86_400) }
+        ImportLog.shared.append("Checking \(snapshot.count) files against Photos (\(ranges.count) date ranges, \(days) days)")
         cardLibraryTask = Task { [weak self] in
             // PhotoKit blocks: on its own queue, never a Swift concurrency thread that the import
             // and the library walk also need.
             let records = await withCheckedContinuation { continuation in
                 CardLibraryLookup.queue.async {
-                    continuation.resume(returning: CardLibraryLookup.live(range))
+                    continuation.resume(returning: CardLibraryLookup.live(ranges, keep: keep))
                 }
             }
             // Only the newest check decides (an older one that ends late changes nothing).
             guard let self, self.cardCheckGeneration == generation else { return }
             self.cardLibraryProvider = LibraryIndexProvider(records: records)
-            self.cardLibraryRange = range
+            self.cardLibraryRanges = ranges
             self.cardLibraryCheckPending = false
             self.cardLibraryTask = nil
             self.invalidateChecker()
             self.recomputeImported()
             let seconds = Date().timeIntervalSince(started)
-            ImportLog.shared.append("Checked \(snapshot.count) files against Photos: \(records.count) Photos items in the card's dates, \(ImportDurationText.short(seconds))"
+            ImportLog.shared.append("Checked \(snapshot.count) files against Photos: \(records.count) Photos items at the card's times, \(ImportDurationText.short(seconds))"
                                     + (undated > 0 ? "; \(undated) items have no date and could not be checked against the library" : ""))
             if undated > 0 && self.message == nil {
                 self.message = "\(undated == 1 ? "1 item" : "\(undated) items") could not be checked against your Photos library (no date)."

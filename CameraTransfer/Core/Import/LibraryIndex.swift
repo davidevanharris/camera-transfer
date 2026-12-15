@@ -252,16 +252,41 @@ enum LibraryIndexPaging {
     }
 }
 
-/// The "already in Photos" check of one card: only the Photos items whose capture dates fall in
-/// the card's span (plus a day on each side, for time zones), read with one date-bounded fetch,
-/// instead of a walk of the whole library.
+/// The "already in Photos" check of one card: only the Photos items whose capture dates fall on
+/// the card's days (plus a day on each side, for time zones), read with one date-bounded fetch, and
+/// of those only the ones whose time can match an item have their file names read. Never a walk of
+/// the whole library.
 enum CardLibraryLookup {
     /// PhotoKit reads of the card check run here (they block).
     static let queue = DispatchQueue(label: "card-library-lookup", qos: .userInitiated)
 
-    /// The span of the items' capture (else modification) dates, a day wider on each side.
-    static func range(for items: [ImportItem]) -> ClosedRange<Date>? {
-        PhotosDateRangeReader.range(of: items.compactMap { $0.captureDate ?? $0.modified }, margin: 86_400)
+    static func dates(of items: [ImportItem]) -> [Date] {
+        items.compactMap { $0.captureDate ?? $0.modified }
+    }
+
+    /// The card's days as few ranges: days less than three apart are joined; each range is a day
+    /// wider on each side. A card with photos from two trips months apart gives two short ranges,
+    /// not the months between them.
+    static func ranges(for items: [ImportItem], maxRanges: Int = 40) -> [ClosedRange<Date>] {
+        let days = Set(dates(of: items).map { Int64(($0.timeIntervalSince1970 / 86_400).rounded(.down)) }).sorted()
+        guard !days.isEmpty else { return [] }
+        var gap: Int64 = 3
+        var spans: [(Int64, Int64)] = []
+        while true {
+            spans = []
+            for day in days {
+                if let last = spans.last, day - last.1 < gap {
+                    spans[spans.count - 1].1 = day
+                } else {
+                    spans.append((day, day))
+                }
+            }
+            if spans.count <= maxRanges { break }
+            gap *= 2
+        }
+        return spans.map { span in
+            Date(timeIntervalSince1970: Double(span.0 - 1) * 86_400)...Date(timeIntervalSince1970: Double(span.1 + 2) * 86_400)
+        }
     }
 
     /// Items with no date at all cannot be matched against the library.
@@ -269,14 +294,32 @@ enum CardLibraryLookup {
         items.filter { $0.captureDate == nil && $0.modified == nil }.count
     }
 
-    /// The provider for `items`, from `fetch(range)` (PhotoKit in the app, a fake in tests).
-    static func provider(for items: [ImportItem],
-                         fetch: (ClosedRange<Date>) -> [LibraryAssetRecord]) -> LibraryIndexProvider {
-        guard let range = range(for: items) else { return LibraryIndexProvider(records: []) }
-        return LibraryIndexProvider(records: fetch(range))
+    /// Whether a Photos creation date can match one of the items (the same second, or whole hours
+    /// apart up to 14, as `ContentIdentity.timesAgree` accepts): only those are read further.
+    static func timeFilter(for items: [ImportItem]) -> (Date?) -> Bool {
+        let seconds = Set(dates(of: items).map { Int64($0.timeIntervalSince1970.rounded(.down)) })
+        return { created in
+            guard let created else { return false }
+            let second = Int64(created.timeIntervalSince1970.rounded(.down))
+            for hours in -14...14 {
+                for drift in -2...2 where seconds.contains(second + Int64(hours) * 3600 + Int64(drift)) {
+                    return true
+                }
+            }
+            return false
+        }
     }
 
-    static func live(_ range: ClosedRange<Date>, isCancelled: () -> Bool = { false }) -> [LibraryAssetRecord] {
-        PhotosDateRangeReader.live(range, modifiedSince: nil, isCancelled: isCancelled).map(\.record)
+    /// The provider for `items`, from `fetch(ranges, keep)` (PhotoKit in the app, a fake in tests).
+    static func provider(for items: [ImportItem],
+                         fetch: ([ClosedRange<Date>], (Date?) -> Bool) -> [LibraryAssetRecord]) -> LibraryIndexProvider {
+        let ranges = ranges(for: items)
+        guard !ranges.isEmpty else { return LibraryIndexProvider(records: []) }
+        return LibraryIndexProvider(records: fetch(ranges, timeFilter(for: items)))
+    }
+
+    static func live(_ ranges: [ClosedRange<Date>], keep: @escaping (Date?) -> Bool,
+                     isCancelled: () -> Bool = { false }) -> [LibraryAssetRecord] {
+        PhotosDateRangeReader.live(ranges, keep: keep, isCancelled: isCancelled).map(\.record)
     }
 }
