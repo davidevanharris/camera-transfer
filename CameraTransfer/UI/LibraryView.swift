@@ -184,15 +184,12 @@ struct LibraryView: View {
     @State private var showDeleteConfirmation = false
     @State private var showBackup = false
     @State private var confirmAddOnlyHere = false
-<<<<<<< HEAD
     /// The photo open in the editor.
     @State private var editingFile: LocalFile?
     /// Photos chosen for batch editing and export.
     @State private var batchEditURLs: [URL] = []
     @State private var showBatchEdit = false
-=======
     @State private var editorFile: LocalFile?
->>>>>>> origin/main
 
     @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
@@ -238,17 +235,14 @@ struct LibraryView: View {
                                     }
                                 }
                                 .contextMenu {
-<<<<<<< HEAD
-                                    if file.kind != .video {
+                                    if file.kind == .video {
+                                        Button { editorFile = file } label: { Label("Edit Video", systemImage: "film") }
+                                    } else {
                                         Button {
                                             editingFile = file
                                         } label: {
                                             Label("Edit", systemImage: "slider.horizontal.3")
                                         }
-=======
-                                    if file.kind == .video {
-                                        Button { editorFile = file } label: { Label("Edit Video", systemImage: "film") }
->>>>>>> origin/main
                                     }
                                     ShareLink(item: file.url) {
                                         Label("Share", systemImage: "square.and.arrow.up")
@@ -359,16 +353,13 @@ struct LibraryView: View {
             Task { await model.reload() }
         }
         .quickLookPreview($previewURL)
-<<<<<<< HEAD
         .fullScreenCover(item: $editingFile) { file in
             PhotoEditorView(source: .file(file.url)) { editingFile = nil }
         }
         .sheet(isPresented: $showBatchEdit) {
             PhotoEditBatchView(urls: batchEditURLs) { showBatchEdit = false }
         }
-=======
         .fullScreenCover(item: $editorFile) { file in VideoEditorScreen(newProjectFrom: file.url) }
->>>>>>> origin/main
         .sheet(isPresented: $showBackup) {
             NavigationStack {
                 BackupToDriveView(source: BackupSourceDescription(name: AppTab.onDevice.title,
