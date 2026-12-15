@@ -142,9 +142,13 @@ struct PhotoEditorView: View {
             .disabled(model.isSaving || model.loadState != .ready)
         }
         .font(.title3)
+        .lineLimit(1)
         .padding(.horizontal, Spacing.s)
         .frame(minHeight: 52)
         .background(CullWorkspace.surface)
+        // A fixed bar: its words stop growing at the largest standard size so they never wrap
+        // into the photo; the tool controls below keep scaling.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     /// Press and hold shows the original; VoiceOver users get a toggle.
@@ -275,6 +279,7 @@ struct PhotoEditorView: View {
             .padding(.horizontal, Spacing.s)
         }
         .padding(.vertical, Spacing.xs)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func toolButton(_ section: PhotoEditSection) -> some View {
