@@ -255,6 +255,31 @@ final class ClipFinderTests: XCTestCase {
                        "no speech: the boundary stays")
     }
 
+    func testMovingOutOfAWordNeverCrossesASceneChange() {
+        // Quiet and wordless 8.5–9.0, speech from 9.0; a scene change at 9.2.
+        let count = 60
+        let speech = (0..<count).map { index -> Double in Double(index) * 0.5 >= 9 && Double(index) * 0.5 < 14 ? 0.9 : 0 }
+        let fine = (0..<300).map { index -> Double in Double(index) * 0.1 >= 9 && Double(index) * 0.1 < 14 ? 0.8 : 0.05 }
+        let options = ClipFinderOptions()
+        let free = timeline([Double](repeating: 0.5, count: count), speech: speech, fine: fine)
+        XCTAssertLessThan(ClipWindows.snapOutOfSpeech(10, isStart: true, other: 25, timeline: free, options: options), 9,
+                          "without a scene change the start moves into the pause")
+        let withCut = timeline([Double](repeating: 0.5, count: count), speech: speech, fine: fine, cuts: [9.2])
+        XCTAssertGreaterThanOrEqual(ClipWindows.snapOutOfSpeech(10, isStart: true, other: 25, timeline: withCut, options: options), 9.2,
+                                    "but not across the scene change")
+        let snapped = ClipWindows.snap(VideoTimeRange(start: 10, end: 25), timeline: withCut, options: options)
+        XCTAssertGreaterThanOrEqual(snapped.start, 9.5 - 1e-9)
+    }
+
+    func testRoundingNeverBringsABoundaryBackNearACut() {
+        for cut in stride(from: 8.9, to: 9.0, by: 0.003125) {
+            let start = ClipWindows.clearOfCuts(cut + 0.1, isStart: true, cuts: [cut], margin: 0.3, duration: 60)
+            XCTAssertGreaterThanOrEqual(start - cut, 0.3 - 1e-9, "cut \(cut)")
+            let end = ClipWindows.clearOfCuts(cut - 0.1, isStart: false, cuts: [cut], margin: 0.3, duration: 60)
+            XCTAssertGreaterThanOrEqual(cut - end, 0.3 - 1e-9, "cut \(cut)")
+        }
+    }
+
     func testBoundariesKeepClearOfSceneChanges() {
         XCTAssertEqual(ClipWindows.clearOfCuts(10.0, isStart: true, cuts: [10.1], margin: 0.3, duration: 60), 10.4, accuracy: 1e-9)
         XCTAssertEqual(ClipWindows.clearOfCuts(20.2, isStart: false, cuts: [20.0], margin: 0.3, duration: 60), 19.7, accuracy: 1e-9)

@@ -195,11 +195,6 @@ final class ClipPipelineTests: XCTestCase {
 
     // MARK: Synthetic video
 
-    private final class Counter: @unchecked Sendable {
-        var value = 0
-        var finished = false
-    }
-
     private func makeVideo(at url: URL) async throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -240,65 +235,67 @@ final class ClipPipelineTests: XCTestCase {
         XCTAssertTrue(writer.startWriting(), "\(String(describing: writer.error))")
         writer.startSession(atSourceTime: .zero)
 
+        // One loop in time order (the input that is behind goes next), so neither input waits for the
+        // other to catch up.
         let totalFrames = Int(fps) * seconds
         let cutFrame = Int(cutAt * Double(fps))
-        let frameCounter = Counter()
         let sampleRate = 44_100
         let chunk = 4_410
         let totalSamples = sampleRate * seconds
-        let audioCounter = Counter()
         let format = try makeAudioFormat(sampleRate: sampleRate)
-        let frameWidth = width, frameHeight = height, frameRate = fps, cutTime = cutAt
-
-        let group = DispatchGroup()
-        group.enter()
-        group.enter()
-        video.requestMediaDataWhenReady(on: DispatchQueue(label: "synthetic.video")) {
-            while video.isReadyForMoreMediaData && !frameCounter.finished {
-                let index = frameCounter.value
-                if index >= totalFrames {
-                    frameCounter.finished = true
-                    video.markAsFinished()
-                    group.leave()
-                    return
-                }
-                if let buffer = Self.pixelBuffer(index: index, cutFrame: cutFrame, width: frameWidth, height: frameHeight) {
-                    adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: frameRate))
-                }
-                frameCounter.value += 1
+        var frame = 0
+        var sample = 0
+        let deadline = Date().addingTimeInterval(180)
+        while (frame < totalFrames || sample < totalSamples) && writer.status == .writing && Date() < deadline {
+            let videoTime = Double(frame) / Double(fps)
+            let audioTime = Double(sample) / Double(sampleRate)
+            let videoFirst = frame < totalFrames && (sample >= totalSamples || videoTime <= audioTime)
+            if videoFirst && video.isReadyForMoreMediaData {
+                appendFrame(&frame, cutFrame: cutFrame, adaptor: adaptor)
+            } else if !videoFirst && sample < totalSamples && audio.isReadyForMoreMediaData {
+                appendAudio(&sample, chunk: chunk, total: totalSamples, sampleRate: sampleRate, format: format, input: audio)
+            } else if frame < totalFrames && video.isReadyForMoreMediaData {
+                appendFrame(&frame, cutFrame: cutFrame, adaptor: adaptor)
+            } else if sample < totalSamples && audio.isReadyForMoreMediaData {
+                appendAudio(&sample, chunk: chunk, total: totalSamples, sampleRate: sampleRate, format: format, input: audio)
+            } else {
+                usleep(1_000)
             }
         }
-        audio.requestMediaDataWhenReady(on: DispatchQueue(label: "synthetic.audio")) {
-            while audio.isReadyForMoreMediaData && !audioCounter.finished {
-                let start = audioCounter.value
-                if start >= totalSamples {
-                    audioCounter.finished = true
-                    audio.markAsFinished()
-                    group.leave()
-                    return
-                }
-                let count = min(chunk, totalSamples - start)
-                let samples: [Int16] = (0..<count).map { offset in
-                    let t = Double(start + offset) / Double(sampleRate)
-                    guard t >= cutTime else { return 0 }
-                    return Int16(12_000 * sin(2 * Double.pi * 440 * t))
-                }
-                if let buffer = Self.audioBuffer(samples, start: start, sampleRate: sampleRate, format: format) {
-                    audio.append(buffer)
-                }
-                audioCounter.value += count
-            }
-        }
-        let waited = await Task.detached { group.wait(timeout: .now() + 300) }.value
-        XCTAssertEqual(waited, .success, "the synthetic video was written in time")
+        XCTAssertEqual(frame, totalFrames, "every frame written in time (\(String(describing: writer.error)))")
+        XCTAssertEqual(sample, totalSamples, "all sound written in time")
+        video.markAsFinished()
+        audio.markAsFinished()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             writer.finishWriting { continuation.resume() }
         }
         XCTAssertEqual(writer.status, .completed, "\(String(describing: writer.error))")
     }
 
-    /// Before the cut a flat grey frame; after it a grey-level checkerboard moving 1 pixel per frame (a
-    /// slow pan), never clipped to black or white.
+    private func appendFrame(_ frame: inout Int, cutFrame: Int, adaptor: AVAssetWriterInputPixelBufferAdaptor) {
+        if let buffer = Self.pixelBuffer(index: frame, cutFrame: cutFrame, width: width, height: height) {
+            adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: fps))
+        }
+        frame += 1
+    }
+
+    private func appendAudio(_ sample: inout Int, chunk: Int, total: Int, sampleRate: Int, format: CMAudioFormatDescription,
+                             input: AVAssetWriterInput) {
+        let count = min(chunk, total - sample)
+        let start = sample
+        let values: [Int16] = (0..<count).map { offset in
+            let t = Double(start + offset) / Double(sampleRate)
+            guard t >= cutAt else { return 0 }
+            return Int16(12_000 * sin(2 * Double.pi * 440 * t))
+        }
+        if let buffer = Self.audioBuffer(values, start: start, sampleRate: sampleRate, format: format) {
+            input.append(buffer)
+        }
+        sample += count
+    }
+
+    /// Before the cut a flat grey frame; after it a fixed random pattern of grey blocks moving 1 pixel per
+    /// frame (a slow pan; not periodic, so registration has one answer), never clipped to black or white.
     private static func pixelBuffer(index: Int, cutFrame: Int, width: Int, height: Int) -> CVPixelBuffer? {
         var buffer: CVPixelBuffer?
         let attributes = [kCVPixelBufferCGImageCompatibilityKey as String: true,
@@ -317,8 +314,9 @@ final class ClipPipelineTests: XCTestCase {
                 if index < cutFrame {
                     value = 90
                 } else {
-                    let cell = (((x + shift) / 12) + (y / 12)) % 2
-                    value = cell == 0 ? 60 : 200
+                    var hash = UInt32((x + shift) / 8) &* 374_761_393 &+ UInt32(y / 8) &* 668_265_263
+                    hash = (hash ^ (hash >> 13)) &* 1_274_126_177
+                    value = (hash >> 16) & 1 == 0 ? 60 : 200
                 }
                 let offset = y * rowBytes + x * 4
                 pixels[offset] = value

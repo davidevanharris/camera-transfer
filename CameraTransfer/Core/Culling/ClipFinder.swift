@@ -522,20 +522,26 @@ enum ClipWindows {
     }
 
     /// Moves a boundary out of a scene change's margin: a start goes just after the change, an end just
-    /// before it (the clip never shows a flash of the other scene).
+    /// before it (the clip never shows a flash of the other scene). Moved boundaries are rounded to the
+    /// millisecond away from the change, so rounding never brings them back inside the margin.
     static func clearOfCuts(_ t: Double, isStart: Bool, cuts: [Double], margin: Double, duration: Double) -> Double {
         var value = t
         // Two cuts closer together than the margin: repeat a few times.
         for _ in 0..<4 {
             guard let cut = nearCut(value, cuts: cuts, margin: margin) else { break }
-            value = isStart ? cut + margin : cut - margin
+            value = isStart ? ceil3(cut + margin) : floor3(cut - margin)
         }
         return min(duration, max(0, value))
     }
 
+    /// Millisecond rounding up / down (ignoring floating-point dust below a microsecond).
+    static func ceil3(_ value: Double) -> Double { ((value * 1000) - 1e-6).rounded(.up) / 1000 }
+    static func floor3(_ value: Double) -> Double { ((value * 1000) + 1e-6).rounded(.down) / 1000 }
+
     /// Moves a boundary that falls in speech to the quietest moment within `speechSearch` seconds
-    /// (preferring moments without speech and close to where it was), keeping the clip's length within
-    /// `minLength * 0.8 ... maxLength + speechSearch`. Boundaries outside speech stay.
+    /// (preferring moments without speech and close to where it was), never across a scene change,
+    /// keeping the clip's length within `minLength * 0.8 ... maxLength + speechSearch`. Boundaries outside
+    /// speech stay.
     static func snapOutOfSpeech(_ t: Double, isStart: Bool, other: Double, timeline: ClipTimeline,
                                 options: ClipFinderOptions) -> Double {
         guard inSpeech(t, timeline: timeline, options: options) else { return t }
@@ -549,6 +555,8 @@ enum ClipWindows {
             let candidate = t + offset
             offset += fine
             guard candidate >= 0, candidate <= timeline.duration else { continue }
+            // Never across a scene change (that would bring in a moment of the other scene).
+            guard !timeline.sceneCuts.contains(where: { ($0 - t) * ($0 - candidate) < 0 }) else { continue }
             let length = isStart ? other - candidate : candidate - other
             guard length >= minLength - 1e-9, length <= maxLength + 1e-9 else { continue }
             let speech = timeline.speech(at: candidate)
@@ -562,15 +570,16 @@ enum ClipWindows {
         return best
     }
 
-    /// Both ends: out of words, then clear of scene changes.
+    /// Both ends: out of words, rounded to the millisecond, then clear of scene changes.
     static func snap(_ range: VideoTimeRange, timeline: ClipTimeline, options: ClipFinderOptions) -> VideoTimeRange {
         var start = range.start
         var end = range.end
         if start > 0 { start = snapOutOfSpeech(start, isStart: true, other: end, timeline: timeline, options: options) }
         if end < timeline.duration { end = snapOutOfSpeech(end, isStart: false, other: start, timeline: timeline, options: options) }
-        start = clearOfCuts(start, isStart: true, cuts: timeline.sceneCuts, margin: options.sceneMargin, duration: timeline.duration)
-        end = clearOfCuts(end, isStart: false, cuts: timeline.sceneCuts, margin: options.sceneMargin, duration: timeline.duration)
-        return VideoTimeRange(start: round3(start), end: round3(max(start, end)))
+        start = clearOfCuts(round3(start), isStart: true, cuts: timeline.sceneCuts, margin: options.sceneMargin, duration: timeline.duration)
+        end = clearOfCuts(min(timeline.duration, round3(end)), isStart: false, cuts: timeline.sceneCuts, margin: options.sceneMargin,
+                          duration: timeline.duration)
+        return VideoTimeRange(start: start, end: max(start, end))
     }
 
     /// In time order, a later clip never starts before the earlier one ends (after snapping), and is
