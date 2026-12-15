@@ -301,6 +301,8 @@ extension ActivityKind {
         case .backup: return .backup
         case .clipFinder: return .videoAnalysis
         case .storyEdit: return .videoAnalysis
+        case .libraryTools: return .cullAnalysis
+        case .videoExport: return .videoAnalysis
         }
     }
 
@@ -314,6 +316,7 @@ extension ActivityKind {
         case .rawPairing: return .rawPairing
         case .cullingAnalysis: return .cullAnalysis
         case .verifiedBackup: return .backup
+        case .videoExport: return .videoAnalysis
         case .storyEdit: return .videoAnalysis
         }
     }
