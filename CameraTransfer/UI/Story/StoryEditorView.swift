@@ -660,7 +660,8 @@ struct StoryRefineSheet: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+              BottomActionBar {
                 Button {
                     typing = false
                     let request = draft
@@ -680,7 +681,7 @@ struct StoryRefineSheet: View {
                 }
                 .buttonStyle(StoryButtonStyle(primary: true))
                 .disabled(draft.isEmpty || task != nil)
-                .padding(Spacing.l)
+              }
             }
         }
         .presentationDetents([.medium, .large])
