@@ -343,8 +343,8 @@ struct ImportStatusPanel: View {
                     Footnote(note)
                 }
                 Footnote(model.cardFinished
-                         ? "You can leave the app: adding to Photos continues in the background where iOS allows, and carries on here otherwise."
-                         : "You can leave the app: the import continues in the background where iOS allows, and carries on here otherwise. Keep the card or cable connected until the files are copied.")
+                         ? "The screen stays on while this runs. If you lock the phone or switch apps, iOS may pause the import; it carries on by itself when you come back."
+                         : "The screen stays on while this runs. If you lock the phone or switch apps, iOS may pause the import; it carries on by itself when you come back. Keep the card or cable connected until the files are copied.")
             } else if let summary = model.summary {
                 HStack(alignment: .firstTextBaseline) {
                     Label(summary.line, systemImage: summary.failed.isEmpty && summary.skippedForSpace.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")

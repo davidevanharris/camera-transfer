@@ -664,6 +664,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         let hasPending = pendingCount > 0
         guard !isDownloading, !isFinishingPending, !autoTransfer.isRunning, let client, !items.isEmpty || hasPending else { return }
         isDownloading = true
+        KeepAwake.begin(.wirelessDownload)
         totalCount = items.count
         completedCount = 0
         currentFileProgress = 0
@@ -730,6 +731,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
             self.clockWarning = CameraClockCheck.check(dates: dates)
             for line in session.logLines.prefix(200) { self.appendLog(line) }
             self.isDownloading = false
+            KeepAwake.end(.wirelessDownload)
             self.refreshDeliveryState()
             await self.refreshBatteryNow(reason: "after download")
             self.currentFileName = nil

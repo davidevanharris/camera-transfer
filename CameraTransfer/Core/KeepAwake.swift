@@ -1,0 +1,29 @@
+import UIKit
+
+/// Keeps the screen from auto-locking while long work runs (imports, wireless downloads, the
+/// Sony receiver). iOS suspends the app soon after the screen locks, which stops an import, so
+/// the idle timer is switched off for as long as at least one reason is active.
+@MainActor
+enum KeepAwake {
+    enum Reason: String, CaseIterable {
+        case cardImport, cullImport, wirelessDownload, sonyReceiver, backup
+    }
+
+    private(set) static var active: Set<Reason> = []
+
+    /// Injectable for tests; the default changes the real idle timer.
+    static var apply: (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }
+
+    static func begin(_ reason: Reason) {
+        let wasEmpty = active.isEmpty
+        active.insert(reason)
+        if wasEmpty { apply(true) }
+    }
+
+    static func end(_ reason: Reason) {
+        guard active.remove(reason) != nil else { return }
+        if active.isEmpty { apply(false) }
+    }
+
+    static var isKeepingAwake: Bool { !active.isEmpty }
+}

@@ -256,6 +256,9 @@ enum LibraryIndexPaging {
 /// the card's span (plus a day on each side, for time zones), read with one date-bounded fetch,
 /// instead of a walk of the whole library.
 enum CardLibraryLookup {
+    /// PhotoKit reads of the card check run here (they block).
+    static let queue = DispatchQueue(label: "card-library-lookup", qos: .userInitiated)
+
     /// The span of the items' capture (else modification) dates, a day wider on each side.
     static func range(for items: [ImportItem]) -> ClosedRange<Date>? {
         PhotosDateRangeReader.range(of: items.compactMap { $0.captureDate ?? $0.modified }, margin: 86_400)
