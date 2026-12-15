@@ -64,6 +64,9 @@ struct CullRootView: View {
                 model.start(FileCullSource(folder: folder))
             }
         }
+        // With a source open, Cull is a workspace with its own bottom controls: the shell's slot row
+        // (activity pill, Undo message) steps aside, and the reviews show the Undo message themselves.
+        .shellImmersive(model.hasSession)
         .onAppear { perform(app?.pendingCullAction) }
         .onChange(of: app?.pendingCullAction) { _, action in perform(action) }
         .fullScreenCover(isPresented: $showBestOfToday) {
@@ -238,7 +241,7 @@ struct CullSourceChooserView: View {
                 }
                 .navigationTitle("Cull Log")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showLog = false } } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { showLog = false } } }
             }
         }
         .fullScreenCover(isPresented: $showCullImport) {

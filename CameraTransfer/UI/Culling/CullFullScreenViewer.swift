@@ -685,10 +685,12 @@ struct CullFullScreenViewer: View {
         return VStack(spacing: 8) {
             if focusCheckOn && !panes.isComparing {
                 focusPanel(id)
-            } else {
+            } else if !panes.isComparing {
                 infoLine(id)
                 filmstrip
             }
+            // Compare 2 keeps the panel short so pane B stays visible on a small iPhone: the frames
+            // are chosen with the A / B menus on the panes.
             if panes.isComparing {
                 compareDecisions
                     .padding(.horizontal, 12)
@@ -719,6 +721,11 @@ struct CullFullScreenViewer: View {
                 HStack(spacing: 8) { compareButtons }
                 VStack(spacing: 8) { compareButtons }
             }
+            Text(compareScopeText)
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.85))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button {
                     undo()
@@ -727,11 +734,6 @@ struct CullFullScreenViewer: View {
                         .frame(minHeight: 44)
                 }
                 .disabled(!model.canUndo)
-                Spacer()
-                Text(compareScopeText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
                 Spacer()
                 Button {
                     decideCompare(.keepBoth)

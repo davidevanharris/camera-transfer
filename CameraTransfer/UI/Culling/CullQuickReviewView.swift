@@ -97,7 +97,7 @@ struct CullQuickReviewView: View {
                 .navigationTitle("Bursts")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { showList = false } }
+                    ToolbarItem(placement: .topBarTrailing) { CloseButton { showList = false } }
                 }
             }
             .presentationDetents([.medium, .large])
@@ -226,13 +226,11 @@ struct CullQuickReviewView: View {
             }
             .padding(8)
             .allowsHitTesting(false)
-            // Presented on its own (a full-screen cover hides the tab's slot): the shell's Undo message here.
-            if onClose != nil {
-                VStack {
-                    Spacer()
-                    UndoBanner(center: UndoCenter.shared, commandZ: false)
-                        .padding(.bottom, 10)
-                }
+            // Cull is immersive (and a full-screen cover hides the tab's slot): the Undo message shows here.
+            VStack {
+                Spacer()
+                UndoBanner(center: UndoCenter.shared, commandZ: false)
+                    .padding(.bottom, 10)
             }
         }
         .overlay(CullDecisionBorder(decision: model.decision(id)))

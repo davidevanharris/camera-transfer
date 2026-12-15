@@ -100,8 +100,8 @@ struct BurstVideoSheet: View {
             .navigationTitle("Burst to Video")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
+                ToolbarItem(placement: .topBarTrailing) {
+                    CloseButton {
                         task?.cancel()
                         dismiss()
                     }

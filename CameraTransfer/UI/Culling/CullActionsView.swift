@@ -97,8 +97,8 @@ struct CullActionsView: View {
             .navigationTitle("Finish")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.disabled(busy)
+                ToolbarItem(placement: .topBarTrailing) {
+                    CloseButton { dismiss() }.disabled(busy)
                 }
             }
             .interactiveDismissDisabled(busy)

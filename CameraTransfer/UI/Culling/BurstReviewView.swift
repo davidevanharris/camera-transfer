@@ -81,7 +81,11 @@ struct BurstReviewView: View {
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
                             .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex))
-                            .overlay(alignment: .bottom) { toastView }
+                            // Cull is immersive (the shell's slot steps aside): the Undo message shows here.
+                            .overlay(alignment: .bottom) {
+                                UndoBanner(center: UndoCenter.shared, commandZ: false)
+                                    .padding(.bottom, 8)
+                            }
                             .overlay(alignment: .top) {
                                 if let focusNote {
                                     Text(focusNote)
@@ -899,7 +903,7 @@ struct BurstReviewView: View {
                     Button {
                         showKeys = true
                     } label: {
-                        Label("Keyboard shortcuts", systemImage: "keyboard")
+                        Label("Keyboard Shortcuts", systemImage: "keyboard")
                     }
                 }
             } label: {
