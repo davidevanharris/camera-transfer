@@ -1,0 +1,462 @@
+import SwiftUI
+import Photos
+
+/// The start sheet (Import spec v2, 2.2 to 2.4): shown when a connected card has been checked and
+/// has new photos. One tap imports them with the choices last used with this card; Options shows
+/// those choices; Select Photos… opens the grid. While the card is still being checked, it says so.
+struct ImportStartSheet: View {
+    @Bindable var model: ImporterModel
+    let sourceID: String
+    /// Opens the card's grid with Select on.
+    var onSelectPhotos: () -> Void
+    /// The import started: show the card's screen.
+    var onStarted: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var optionsOpen = false
+    @State private var showAlbum = false
+    // Read so the album row follows album and access changes.
+    @AppStorage(SettingsKey.importAlbumEnabled) private var albumEnabled = true
+    @AppStorage(SettingsKey.importAlbumTitle) private var albumTitle = ""
+    @AppStorage(SettingsKey.photoAccessMode) private var accessMode = PhotoAccessMode.addOnly.rawValue
+
+    private var isChecking: Bool { model.currentSourceID != sourceID || model.isScanning }
+    private var cardName: String { model.displayName(for: sourceID) ?? "Card" }
+    private var units: [ImportUnit] { model.plannedUnits }
+
+    private var facts: ImportStartFacts {
+        let units = self.units
+        let estimate = ImportSpace.estimate(units: units, available: ImportSpace.availableBytes(),
+                                            destination: model.options.destination, keepCopy: model.options.alsoKeepCopy)
+        return ImportStartFacts.make(unitSizes: units.map { ($0.totalSize, $0.isVideo) },
+                                     needed: estimate.needed, available: estimate.available)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    header
+                    if typeSize >= .accessibility3 {
+                        // From AX3 the button comes directly under the header (spec 2.18).
+                        slot
+                    }
+                    if isChecking {
+                        checking
+                    } else {
+                        ImportStartStrip(model: model, units: units)
+                        choices
+                        figures
+                    }
+                }
+                .padding(.bottom, Spacing.l)
+            }
+            .background(Color.dsBackground)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if typeSize < .accessibility3 {
+                    slot
+                        .padding(.top, 6)
+                        .background(Color.dsBackground)
+                }
+            }
+            .navigationDestination(isPresented: $showAlbum) {
+                ImportAlbumChoiceScreen(model: model)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .presentationDetents(optionsOpen ? Set<PresentationDetent>([.large]) : Set<PresentationDetent>([.medium, .large]))
+        .presentationDragIndicator(.visible)
+        .accessibilityLabel(isChecking ? "\(cardName), checking" : "\(cardName), \(ImportCountWording.photosAndVideos(photos: facts.photos, videos: facts.videos)) new")
+    }
+
+    // MARK: Parts
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(cardName)
+                    .font(.title2.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Spacing.s)
+            Button {
+                close()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                    .background(Color.dsFill, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close")
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.top, Spacing.l)
+    }
+
+    private var subtitle: String {
+        let camera = model.currentSourceID == sourceID ? model.currentCameraModel : nil
+        guard !isChecking else { return camera ?? "Checking\u{2026}" }
+        let new = "\(ImportCountWording.photosAndVideos(photos: facts.photos, videos: facts.videos)) new"
+        return [camera, new].compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
+
+    /// Spec 2.4: while the card is read.
+    private var checking: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack(spacing: Spacing.xs) {
+                ProgressView().controlSize(.small)
+                Text("Checking \(cardName)\u{2026}").font(.subheadline.weight(.semibold))
+            }
+            .padding(.horizontal, Spacing.screen)
+            .accessibilityElement(children: .combine)
+            ImportList {
+                ImportFigureRow(label: "Found So Far", value: ImportCountWording.files(model.scanCounts.found))
+                Divider().padding(.leading, Spacing.screen)
+                ImportFigureRow(label: "New So Far", value: ImportCountWording.files(model.scanCounts.new))
+            }
+        }
+    }
+
+    private var choices: some View {
+        let remembered = model.rememberedChoices
+        let provenance = ImportOptionsWording.provenance(current: model.currentChoices, remembered: remembered)
+        let warning = carriedOverWarning
+        return VStack(alignment: .leading, spacing: Spacing.s) {
+            ImportList {
+                if model.options.destination == .photos {
+                    Button {
+                        showAlbum = true
+                    } label: {
+                        ImportChevronRow(label: "Album", value: albumValue)
+                    }
+                    .buttonStyle(.plain)
+                    Divider().padding(.leading, Spacing.screen)
+                }
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { optionsOpen.toggle() }
+                } label: {
+                    if optionsOpen {
+                        ImportChevronRow(label: "Options", value: provenance.label, chevron: "chevron.up", bold: true)
+                    } else {
+                        ImportChevronRow(label: "Options", value: nil,
+                                         footnote: ImportOptionsWording.summary(model.options, newOnly: model.filter.notYetImported),
+                                         chevron: "chevron.down", warns: warning != nil)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(optionsOpen ? "Expanded" : "Collapsed")
+                if optionsOpen {
+                    optionRows
+                }
+            }
+            if optionsOpen {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    if let warning {
+                        Label {
+                            Text(warning).fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(ImportStatusStyle.color(.amber))
+                        }
+                        .font(.subheadline)
+                    }
+                    Text(remembered == nil
+                         ? "Deleting originals from the card is never remembered. It is off until you turn it on for one import."
+                         : "These are the options last used with \(cardName). Deleting originals from the card is never remembered. It is off until you turn it on for one import.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, Spacing.screen + Spacing.xs)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var optionRows: some View {
+        Divider().padding(.leading, Spacing.screen)
+        ImportPickerRow(label: "Import", selection: Binding(
+            get: { model.filter.notYetImported },
+            set: { model.filter.notYetImported = $0; model.optionsTouched = true }),
+                        values: [(true, "New Photos Only"), (false, "All Photos")])
+        Divider().padding(.leading, Spacing.screen)
+        ImportPickerRow(label: "RAW + JPEG", selection: Binding(
+            get: { ImportRawChoice(model.options) },
+            set: { ImportOptionsWording.apply($0, to: &model.options); model.optionsTouched = true }),
+                        values: ImportRawChoice.allCases.map { ($0, $0.label) })
+        Divider().padding(.leading, Spacing.screen)
+        Toggle(isOn: Binding(
+            get: { ImportOptionsWording.includesVideos(model.options) },
+            set: { ImportOptionsWording.setVideos($0, in: &model.options); model.optionsTouched = true })) {
+            Text("Include Videos").font(.body)
+        }
+        .disabled(ImportRawChoice(model.options) == .jpegOnly || ImportRawChoice(model.options) == .rawOnly)
+        .padding(.horizontal, Spacing.screen)
+        .frame(minHeight: HitTarget.minimum)
+        if model.options.allowsDelete {
+            Divider().padding(.leading, Spacing.screen)
+            ImportPickerRow(label: "Originals After Import", selection: Binding(
+                get: { model.options.deleteAfterImport },
+                set: { model.options.deleteAfterImport = $0; model.optionsTouched = true }),
+                            values: [(false, "Keep on Card"), (true, "Delete After Verifying\u{2026}")])
+        }
+        Divider().padding(.leading, Spacing.screen)
+        ImportPickerRow(label: "Add To", selection: Binding(
+            get: { model.options.destination },
+            set: { model.options.destination = $0; model.optionsTouched = true }),
+                        values: [(.photos, "Photos"), (.appFolder, "This App\u{2019}s Folder"), (.share, "Share Sheet")])
+    }
+
+    private var figures: some View {
+        let facts = self.facts
+        let alreadyInPhotos = model.alreadyInPhotosCount
+        return ImportList {
+            ImportFigureRow(label: "Already in Photos", value: ImportCountWording.photos(alreadyInPhotos))
+            Divider().padding(.leading, Spacing.screen)
+            if facts.spaceIsShort {
+                ImportFigureRow(label: "Available Storage",
+                                value: "\(facts.available.map(ImportFormat.bytes) ?? "Unknown") \u{00B7} needs \(ImportFormat.bytes(facts.bytesNeeded))",
+                                footnote: "Not everything fits on this iPhone.")
+            } else {
+                ImportFigureRow(label: "Available Storage", value: facts.available.map(ImportFormat.bytes) ?? "Unknown",
+                                footnote: "This import needs about \(ImportFormat.bytes(facts.bytesNeeded))")
+            }
+        }
+    }
+
+    private var slot: some View {
+        let facts = self.facts
+        return VStack(spacing: Spacing.xs) {
+            if isChecking {
+                Text("Checking Card\u{2026}")
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(Color.dsFill, in: Capsule())
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Import is possible once the card has been checked.")
+            } else if let label = facts.buttonLabel {
+                Button {
+                    start(facts)
+                } label: {
+                    Text(label)
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .padding(.horizontal, 20)
+                        .background(Color.accentColor, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Imports the new photos with the options shown.")
+            }
+            Button("Select Photos\u{2026}") {
+                dismiss()
+                onSelectPhotos()
+            }
+            .font(.body)
+            .frame(minHeight: HitTarget.minimum)
+            .disabled(isChecking)
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.bottom, Spacing.xs)
+    }
+
+    // MARK: Values
+
+    private var albumValue: String {
+        _ = (albumEnabled, albumTitle, accessMode)
+        let inEffect = PhotoAlbums.isEnabled() && PhotoAccess.hasFullLibrary()
+        return inEffect ? PhotoAlbums.chosenTitle() : "None"
+    }
+
+    private var carriedOverWarning: String? {
+        let files = model.items
+        return ImportOptionsWording.carriedOverWarning(model.options, remembered: model.rememberedChoices != nil,
+                                                       rawFiles: files.filter { $0.kind == .raw }.count,
+                                                       jpegFiles: files.filter(\.isJPEG).count,
+                                                       videos: files.filter { $0.kind == .video }.count)
+    }
+
+    private func start(_ facts: ImportStartFacts) {
+        if let fit = facts.photosThatFit {
+            // Only what fits, in import order.
+            model.setSelection(Set(units.prefix(fit).flatMap(\.items).map(\.id)))
+        } else {
+            model.setSelection([])
+        }
+        if let id = model.currentSourceID { model.optionsShownFor.insert(id) }
+        model.startSheetSourceID = nil
+        model.startImport()
+        dismiss()
+        onStarted()
+    }
+
+    private func close() {
+        model.startSheetSourceID = nil
+        dismiss()
+    }
+}
+
+/// The 5 newest new photos, full bleed, "+727" on the last (spec 2.2).
+struct ImportStartStrip: View {
+    let model: ImporterModel
+    let units: [ImportUnit]
+
+    var body: some View {
+        let newest = Array(units.suffix(5).reversed())
+        let more = units.count - newest.count
+        HStack(spacing: 2) {
+            ForEach(Array(newest.enumerated()), id: \.element.id) { index, unit in
+                ImportStripThumb(model: model, item: unit.primary)
+                    .overlay {
+                        if index == newest.count - 1, more > 0 {
+                            ZStack {
+                                Color.black.opacity(0.35)
+                                Text("+\(more.formatted())")
+                                    .font(.headline)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                    }
+            }
+        }
+        .frame(height: 76)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("The newest new photos")
+    }
+}
+
+struct ImportStripThumb: View {
+    let model: ImporterModel
+    let item: ImportItem
+    @State private var image: UIImage?
+
+    var body: some View {
+        Color.dsFill
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .clipped()
+            .task(id: item.id) {
+                if let cached = model.thumbnails.cached(item, size: 200) {
+                    image = cached
+                } else {
+                    image = await model.thumbnails.image(for: item, size: 200)
+                }
+            }
+    }
+}
+
+/// An inset grouped list section (system look, without a List so it sits in one scroll view).
+struct ImportList<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+        }
+        .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, Spacing.screen)
+    }
+}
+
+struct ImportChevronRow: View {
+    let label: String
+    var value: String?
+    var footnote: String?
+    var chevron = "chevron.right"
+    var bold = false
+    var warns = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(label).font(bold ? .body.weight(.semibold) : .body)
+                if let footnote {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xxs) {
+                        if warns {
+                            Image(systemName: "exclamationmark.circle.fill")
+                                .foregroundStyle(ImportStatusStyle.color(.amber))
+                                .accessibilityLabel("Check")
+                        }
+                        Text(footnote)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: Spacing.s)
+            if let value {
+                Text(value).font(.body).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing)
+            }
+            Image(systemName: chevron).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.vertical, 11)
+        .frame(minHeight: HitTarget.minimum)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A row whose value is chosen from a menu.
+struct ImportPickerRow<Value: Hashable>: View {
+    let label: String
+    @Binding var selection: Value
+    let values: [(Value, String)]
+
+    var body: some View {
+        Menu {
+            Picker(label, selection: $selection) {
+                ForEach(values.indices, id: \.self) { index in
+                    Text(values[index].1).tag(values[index].0)
+                }
+            }
+        } label: {
+            ImportChevronRow(label: label, value: values.first { $0.0 == selection }?.1, chevron: "chevron.up.chevron.down")
+                .foregroundStyle(.primary)
+        }
+    }
+}
+
+/// Album choice inside the start sheet: the existing album rows (access, on/off, the picker).
+struct ImportAlbumChoiceScreen: View {
+    @Bindable var model: ImporterModel
+    @State private var showPicker = false
+    @AppStorage(SettingsKey.importAlbumTitle) private var albumTitle = ""
+
+    var body: some View {
+        Form {
+            Section {
+                AlbumChoiceRows(importer: model, showPicker: $showPicker)
+            } footer: {
+                Text("New photos from this card go into this album. It is remembered for this card.")
+            }
+        }
+        .navigationTitle("Album")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .navigationDestination(isPresented: $showPicker) {
+            PhotoAlbumPicker { title in
+                albumTitle = title
+                model.optionsTouched = true
+            }
+        }
+        .onDisappear { model.optionsTouched = true }
+    }
+}
