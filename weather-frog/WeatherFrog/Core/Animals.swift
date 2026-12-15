@@ -24,12 +24,77 @@ enum AnimalLibrary {
         return list.filter { Bundle.main.url(forResource: $0.id, withExtension: "webp") != nil }
     }()
 
+    /// Section title for a kind. Some groups include close relatives, and say so.
+    static func title(for kind: String) -> String {
+        switch kind {
+        case "Glass frog": return "Glass frogs"
+        case "Sloth": return "Sloths"
+        case "Koala": return "Koalas"
+        case "Panda": return "Pandas and red pandas"
+        case "Capybara": return "Capybaras and relatives"
+        case "Bat": return "Bats"
+        case "Snake": return "Snakes"
+        case wildcardKind: return "Guests"
+        default: return kind
+        }
+    }
+
     static var illustrationCount: Int { all.count * FrogMood.spriteOrder.count }
 }
 
 extension FrogMood {
     /// Order of the cells in every sprite atlas: left to right, top row then bottom row.
     static let spriteOrder: [FrogMood] = [.sunny, .clearNight, .cloudy, .foggy, .rainy, .stormy, .snowy, .windy, .hot, .cold]
+}
+
+extension FrogMood {
+    /// What the animals are doing in this weather's illustration, for VoiceOver.
+    var pose: String {
+        switch self {
+        case .sunny: return "relaxing in sunglasses with a drink"
+        case .clearNight: return "in pajamas with a telescope"
+        case .cloudy: return "reading with a warm drink"
+        case .foggy: return "holding a lantern"
+        case .rainy: return "in a raincoat and boots, splashing"
+        case .stormy: return "sheltering under a big leaf"
+        case .snowy: return "in a hat and scarf, building a snowman"
+        case .windy: return "flying a kite"
+        case .hot: return "in a sun hat with an ice pop and a fan"
+        case .cold: return "in earmuffs and a scarf with a warm drink"
+        }
+    }
+
+    /// Short name of the weather an outfit is for.
+    var outfitTitle: String {
+        switch self {
+        case .sunny: return "Sunny"
+        case .clearNight: return "Clear night"
+        case .cloudy: return "Cloudy"
+        case .foggy: return "Fog"
+        case .rainy: return "Rain"
+        case .stormy: return "Storm"
+        case .snowy: return "Snow"
+        case .windy: return "Wind"
+        case .hot: return "Heat"
+        case .cold: return "Cold"
+        }
+    }
+}
+
+/// A checked fact about an animal, with where it came from. Loaded from facts.json when the app includes it.
+struct AnimalFact: Codable, Equatable {
+    let fact: String
+    let home: String?
+    let source: String?
+}
+
+enum AnimalFacts {
+    static let all: [String: AnimalFact] = {
+        guard let url = Bundle.main.url(forResource: "facts", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let facts = try? JSONDecoder().decode([String: AnimalFact].self, from: data) else { return [:] }
+        return facts
+    }()
 }
 
 /// Decides which animals are out in a given hour: two to four different ones,
@@ -75,14 +140,20 @@ enum AnimalRoster {
         return result
     }
 
+    /// Days since 1 January 1970 in local time. The web and Android app count the same way, so every version shows the same animals.
+    static func dayNumber(for date: Date, calendar: Calendar = .current) -> Int {
+        let offset = Double(calendar.timeZone.secondsFromGMT(for: date))
+        return Int(((date.timeIntervalSince1970 + offset) / 86_400).rounded(.down))
+    }
+
     /// Whether the scene is mirrored this hour, for variety.
     static func isFlipped(at date: Date, calendar: Calendar = .current) -> Bool {
-        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        let day = dayNumber(for: date, calendar: calendar)
         return (day + calendar.component(.hour, from: date)) % 2 == 1
     }
 
     static func animals(at date: Date, calendar: Calendar = .current, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
-        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        let day = dayNumber(for: date, calendar: calendar)
         let hour = calendar.component(.hour, from: date)
         return animals(day: day, hour: hour, from: library)
     }

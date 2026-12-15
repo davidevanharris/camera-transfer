@@ -5,6 +5,7 @@ struct PlacesView: View {
     @State private var query = ""
     @State private var results: [Place] = []
     @State private var searching = false
+    @State private var showingSettings = false
     var onSelect: () -> Void
 
     var body: some View {
@@ -58,9 +59,20 @@ struct PlacesView: View {
             .navigationTitle("Places")
             .searchable(text: $query, prompt: "Search for a city")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("Settings")
+                }
                 if !model.places.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { EditButton() }
                 }
+            }
+            .sheet(isPresented: $showingSettings) {
+                SettingsView(showsDone: true)
             }
             .task(id: query) {
                 let text = query.trimmingCharacters(in: .whitespaces)

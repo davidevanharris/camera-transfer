@@ -90,6 +90,112 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertTrue(AnimalRoster.animals(day: 1, hour: 1, from: []).isEmpty)
     }
 
+    /// The web and Android app must show the same animals as the iPhone app in the same hour.
+    func testRosterMatchesWebApp() throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let morning = Date(timeIntervalSince1970: 20_802 * 86_400 + 9 * 3_600)
+        XCTAssertEqual(AnimalRoster.dayNumber(for: morning, calendar: utc), 20_802)
+        var west = utc
+        west.timeZone = TimeZone(secondsFromGMT: -8 * 3_600)!
+        let earlyUTC = Date(timeIntervalSince1970: 20_802 * 86_400 + 3 * 3_600)
+        XCTAssertEqual(AnimalRoster.dayNumber(for: earlyUTC, calendar: west), 20_801, "local day, not UTC day")
+
+        let library = AnimalLibrary.all
+        try XCTSkipIf(library.count != 35, "the full illustration library is not in this test bundle")
+        // Reference picks computed with the web app's roster(day, hour).
+        let expected: [(Int, Int, [String])] = [
+            (20_802, 9, ["hourglass", "snake-emerald"]),
+            (20_802, 14, ["hourglass", "koala-qld"]),
+            (20_803, 0, ["koala-vic", "capy-mara", "sloth-brown", "panda-red"]),
+            (20_810, 23, ["golfodulcean", "capy-lesser", "sloth-pygmy"]),
+            (20_900, 6, ["hourglass", "capy-rockcavy", "panda-qinling"])
+        ]
+        for (day, hour, ids) in expected {
+            XCTAssertEqual(AnimalRoster.animals(day: day, hour: hour, from: library).map(\.id), ids, "day \(day) hour \(hour)")
+        }
+    }
+
+    func testSceneSummaryAndWording() {
+        let frog = Animal(id: "a", kind: "Glass frog", common: "Emerald glass frog", latin: "Espadarana prosoblepon")
+        let koala = Animal(id: "b", kind: "Koala", common: "Koala", latin: "Phascolarctos cinereus")
+        XCTAssertEqual(LandscapeView.summary(of: [frog, koala], mood: .windy),
+                       "2 animals: Emerald glass frog and Koala, flying a kite.")
+        XCTAssertEqual(LandscapeView.summary(of: [], mood: .sunny), "An empty landscape.")
+        for mood in FrogMood.spriteOrder {
+            XCTAssertFalse(mood.pose.isEmpty)
+            XCTAssertFalse(mood.outfitTitle.isEmpty)
+        }
+        XCTAssertEqual(Fmt.compassWord(45), "northeast")
+        XCTAssertEqual(Fmt.compassWord(350), "north")
+        XCTAssertEqual(Condition(code: 3, isDay: true).title, "Cloudy")
+    }
+
+    func testBestActivitiesAndStargazing() {
+        // One day starting at local midnight: mild and dry from 9 AM to 5 PM, far too cold otherwise.
+        var hours: [HourPoint] = []
+        for i in 0..<24 {
+            hours.append(hour(i, feels: (9...16).contains(i) ? 64 : -30, isDay: (7...17).contains(i)))
+        }
+        let start = hours[0].time
+        let current = CurrentWeather(time: start, temperature: 20, feelsLike: 20, humidity: 50, precipitation: 0,
+                                     condition: Condition(code: 0, isDay: false), cloudCover: 0, pressureHPa: 1015,
+                                     windSpeed: 3, windDirection: 0, windGusts: 3)
+        let weather = Weather(current: current, minutely: [], hourly: hours, daily: [],
+                              timeZone: TimeZone(secondsFromGMT: -28_800)!, air: nil, alerts: [], fetchedAt: start)
+        let picks = ActivityPlanner.best(on: start, weather: weather, units: .imperial)
+        XCTAssertEqual(picks.count, 3)
+        XCTAssertTrue(picks.allSatisfy { $0.window.start >= hours[9].time && $0.window.end <= hours[16].time.addingTimeInterval(3600) })
+        XCTAssertTrue(zip(picks, picks.dropFirst()).allSatisfy { $0.window.score >= $1.window.score }, "best first")
+        XCTAssertTrue(ActivityPlanner.best(on: start.addingTimeInterval(5 * 86_400), weather: weather, units: .imperial).isEmpty)
+
+        func night(_ cloud: Double?) -> [HourPoint] {
+            (0..<6).map { i in
+                var h = hour(i, isDay: false)
+                h.cloudCover = cloud
+                return h
+            }
+        }
+        XCTAssertNil(ActivityPlanner.stargazing(hours: night(nil), moonLit: 0.1), "no cloud data, no verdict")
+        XCTAssertEqual(ActivityPlanner.stargazing(hours: night(5), moonLit: 0.1)?.rating, "Good")
+        XCTAssertEqual(ActivityPlanner.stargazing(hours: night(5), moonLit: 0.9)?.rating, "Fair")
+        XCTAssertEqual(ActivityPlanner.stargazing(hours: night(40), moonLit: 0.1)?.rating, "Fair")
+        XCTAssertEqual(ActivityPlanner.stargazing(hours: night(90), moonLit: 0.1)?.rating, "Poor")
+        XCTAssertFalse(Fmt.longDay(start, in: TimeZone(secondsFromGMT: 0)!).isEmpty)
+    }
+
+    func testCustomActivity() {
+        XCTAssertEqual(CustomActivity.fahrenheit(20, from: .metric), 68)
+        XCTAssertEqual(CustomActivity.fahrenheit(68, from: .imperial), 68)
+        let skate = CustomActivity(id: "custom-1", name: "Skateboarding", low: 50, high: 85, rain: 1.0, daylightOnly: true).activity
+        XCTAssertEqual(skate.name, "Skateboarding")
+        XCTAssertGreaterThanOrEqual(ActivityPlanner.score(skate, hour: hour(0, feels: 68), units: .imperial).score, 85)
+        XCTAssertEqual(ActivityPlanner.score(skate, hour: hour(0, feels: 68, isDay: false), units: .imperial).limit, "After dark")
+        XCTAssertLessThan(ActivityPlanner.score(skate, hour: hour(0, feels: 68, pop: 90), units: .imperial).score, 20)
+        // A range typed backwards still works.
+        let odd = CustomActivity(id: "custom-2", name: "Odd", low: 80, high: 60, rain: 0.3, daylightOnly: false).activity
+        XCTAssertEqual(odd.comfort, 60...80)
+    }
+
+    func testCardOrder() {
+        XCTAssertEqual(ForecastCards.normalized([]), ForecastCards.defaultOrder)
+        XCTAssertEqual(ForecastCards.normalized(["daily", "nonsense", "daily", "wear"]),
+                       ["daily", "wear", "activities", "rain", "hourly", "details"])
+        for id in ForecastCards.defaultOrder {
+            XCTAssertFalse(ForecastCards.title(id).isEmpty)
+        }
+    }
+
+    func testAlertsOnlyAskedForUSPlaces() {
+        XCTAssertTrue(WeatherService.couldBeInUS(latitude: 39.74, longitude: -104.99))   // Denver
+        XCTAssertTrue(WeatherService.couldBeInUS(latitude: 21.31, longitude: -157.86))   // Honolulu
+        XCTAssertTrue(WeatherService.couldBeInUS(latitude: 18.47, longitude: -66.11))    // San Juan
+        XCTAssertTrue(WeatherService.couldBeInUS(latitude: 13.44, longitude: 144.79))    // Guam
+        XCTAssertFalse(WeatherService.couldBeInUS(latitude: 38.72, longitude: -9.14))    // Lisbon
+        XCTAssertFalse(WeatherService.couldBeInUS(latitude: 35.68, longitude: 139.69))   // Tokyo
+        XCTAssertFalse(WeatherService.couldBeInUS(latitude: -33.87, longitude: 151.21))  // Sydney
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,
@@ -108,7 +214,9 @@ final class WeatherFrogTests: XCTestCase {
         let run = activity("run")
         XCTAssertGreaterThanOrEqual(ActivityPlanner.score(run, hour: hour(0, feels: 48), units: .imperial).score, 90)
         XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, code: 95), units: .imperial).score, 0)
-        XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, isDay: false), units: .imperial).limit, "Dark")
+        XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, isDay: false), units: .imperial).limit, "After dark")
+        // A run on a mild 62°F day is fine: how warm running makes you changes clothing, not the score.
+        XCTAssertGreaterThanOrEqual(ActivityPlanner.score(run, hour: hour(0, feels: 62), units: .imperial).score, 85)
         let hot = ActivityPlanner.score(run, hour: hour(0, feels: 88), units: .imperial)
         XCTAssertLessThan(hot.score, 30)
         XCTAssertEqual(hot.limit, "Too hot")
@@ -144,7 +252,18 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(windows[2].score, 95)
         XCTAssertEqual(ActivityPlanner.windows(from: scores, limit: 1).first?.score, 95)
         XCTAssertTrue(ActivityPlanner.windows(from: [item(0, 10), item(1, 40)]).isEmpty)
-        XCTAssertEqual(ActivityPlanner.rating(82), "Great")
+        // With a calendar, a good stretch stops at midnight (hour 16 here is midnight in UTC-8... the day changes after item 15).
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: -28_800)!
+        let overnight = (20..<28).map { item($0, 90) }
+        let split = ActivityPlanner.windows(from: overnight, calendar: calendar)
+        XCTAssertEqual(split.count, 2)
+        XCTAssertEqual(split[0].end, split[1].start)
+        XCTAssertEqual(ActivityPlanner.windows(from: overnight).count, 1)
+        XCTAssertNotNil(ActivityPlanner.caveat(for: Activity.all.first { $0.id == "ski" }!))
+        XCTAssertNil(ActivityPlanner.caveat(for: Activity.all.first { $0.id == "walk" }!))
+        XCTAssertEqual(ActivityPlanner.rating(90), "Great")
+        XCTAssertEqual(ActivityPlanner.rating(82), "Good")
         XCTAssertEqual(ActivityPlanner.rating(50), "Fair")
     }
 
@@ -152,12 +271,12 @@ final class WeatherFrogTests: XCTestCase {
         let walk = activity("walk")
         let cold = ActivityPlanner.outfit(for: walk, hour: hour(0, feels: 28, pop: 80, wind: 22, code: 63), units: .imperial)
         XCTAssertTrue(cold.contains("Warm coat, hat and gloves"))
-        XCTAssertTrue(cold.contains("Waterproof jacket and shoes that can get wet"))
-        XCTAssertTrue(cold.contains("Windproof outer layer"))
+        XCTAssertTrue(cold.contains("Rain jacket and shoes that can get wet"))
+        XCTAssertTrue(cold.contains("Windproof jacket"))
         let sunny = ActivityPlanner.outfit(for: activity("beach"), hour: hour(0, feels: 84, uv: 9), units: .imperial)
         XCTAssertTrue(sunny.contains("Light, breathable top and shorts"))
         XCTAssertTrue(sunny.contains("Sunscreen, sunglasses and a hat"))
-        XCTAssertTrue(sunny.contains("Swimwear and a towel"))
+        XCTAssertTrue(sunny.contains("Swimsuit and towel"))
         // Running feels warmer than walking in the same air.
         XCTAssertNotEqual(ActivityPlanner.outfit(for: activity("run"), hour: hour(0, feels: 40), units: .imperial).first,
                           ActivityPlanner.outfit(for: walk, hour: hour(0, feels: 40), units: .imperial).first)
@@ -208,6 +327,21 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertTrue(FrogBrain.line(for: decoded, units: .metric).contains("8° warmer than yesterday"))
         XCTAssertEqual(Fmt.windWord(10, units: .imperial), "Gentle breeze")
         XCTAssertEqual(Fmt.windWord(10, units: .metric), "Light breeze")
+    }
+
+    func testBriefingAndHourMood() {
+        let day = DayPoint(date: Date(timeIntervalSince1970: 1_800_000_000), condition: Condition(code: 61, isDay: true),
+                           high: 61.4, low: 48.2, sunrise: Date(), sunset: Date(), uvMax: 3, precipSum: 0.2,
+                           precipProbability: 70, windMax: 10)
+        XCTAssertEqual(Briefing.text(for: day, units: .imperial), "Light rain. High 61°, low 48°. Rain likely (70%).")
+        var snowy = day
+        snowy.snowSum = 2
+        XCTAssertTrue(Briefing.text(for: snowy, units: .metric).contains("Snow: 2.0 cm."))
+
+        XCTAssertEqual(FrogBrain.mood(for: hour(0, feels: 60, code: 73), units: .imperial), .snowy)
+        XCTAssertEqual(FrogBrain.mood(for: hour(0, feels: 60, isDay: false), units: .imperial), .clearNight)
+        let zone = TimeZone(secondsFromGMT: 0)!
+        XCTAssertTrue(FrogBrain.line(for: hour(0, feels: 60, pop: 40, code: 61), in: zone).hasSuffix("light rain, 40% chance of rain."))
     }
 
     func testLandscapeSlots() {

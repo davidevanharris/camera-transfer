@@ -299,6 +299,7 @@ extension ActivityKind {
         case .wirelessDownload: return .wifiDownload
         case .sonyReceiver: return .sonyReceiver
         case .backup: return .backup
+        case .clipFinder: return .videoAnalysis
         }
     }
 

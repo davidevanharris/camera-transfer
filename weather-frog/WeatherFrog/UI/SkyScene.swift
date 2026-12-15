@@ -1,34 +1,67 @@
 import SwiftUI
 
-/// Sky colours for a mood, shared by the scene and the screen background.
-enum SkyPalette {
-    static func colors(for mood: FrogMood, isDay: Bool) -> [Color] {
+/// Every colour a weather mood needs, chosen so white text on cards has a contrast of at least 4.5 to 1.
+struct MoodPalette: Equatable {
+    /// Sky from the top, through the middle, to the horizon.
+    var sky: [Color]
+    /// Ground from the far ridge to the foreground.
+    var ground: [Color]
+    /// The surface the cards sit on.
+    var sheet: Color
+    var card: Color
+    var secondary: Color
+
+    private init(_ sky: [UInt32], _ ground: [UInt32], sheet: UInt32, card: UInt32, secondary: UInt32, dim: Double = 0) {
+        // `dim` blends towards a night blue for cloudy, rainy or snowy nights.
+        func color(_ hex: UInt32, _ night: UInt32) -> Color {
+            func channel(_ shift: UInt32) -> Double {
+                let a = Double((hex >> shift) & 0xFF), b = Double((night >> shift) & 0xFF)
+                return (a + (b - a) * dim) / 255
+            }
+            return Color(red: channel(16), green: channel(8), blue: channel(0))
+        }
+        self.sky = sky.map { color($0, 0x0B1030) }
+        self.ground = ground.map { color($0, 0x183A33) }
+        self.sheet = color(sheet, 0x0F2724)
+        self.card = color(card, 0x1B2250)
+        self.secondary = Color(hex: secondary)
+    }
+
+    static func make(_ mood: FrogMood, isDay: Bool) -> MoodPalette {
+        let dim: Double = isDay ? 0 : 0.6
         switch mood {
         case .sunny:
-            return [Color(red: 0.25, green: 0.60, blue: 0.95), Color(red: 0.62, green: 0.84, blue: 0.98)]
-        case .hot:
-            return [Color(red: 0.96, green: 0.58, blue: 0.26), Color(red: 0.99, green: 0.82, blue: 0.48)]
+            return MoodPalette([0x2C7BD6, 0x5AA6EC, 0xA9DAF7], [0xA8D49A, 0x7DBB6E, 0x569E4F], sheet: 0x2F5F3A, card: 0x1F5F9E, secondary: 0xCFE6FA)
         case .clearNight:
-            return [Color(red: 0.05, green: 0.07, blue: 0.20), Color(red: 0.16, green: 0.20, blue: 0.42)]
-        case .cloudy, .windy, .cold:
-            return isDay
-                ? [Color(red: 0.42, green: 0.52, blue: 0.64), Color(red: 0.68, green: 0.75, blue: 0.82)]
-                : [Color(red: 0.10, green: 0.13, blue: 0.22), Color(red: 0.24, green: 0.28, blue: 0.38)]
+            return MoodPalette([0x0B1030, 0x18204A, 0x2E3A72], [0x2F5A58, 0x234A44, 0x183A33], sheet: 0x0F2724, card: 0x1B2250, secondary: 0xC9CDF0)
+        case .cloudy:
+            return MoodPalette([0x5A7190, 0x7F93AC, 0xB7C5D4], [0x9DBE9E, 0x7CA67F, 0x5C8D62], sheet: 0x31503A, card: 0x3E5068, secondary: 0xD5DEE8, dim: dim)
         case .foggy:
-            return isDay
-                ? [Color(red: 0.58, green: 0.63, blue: 0.68), Color(red: 0.78, green: 0.81, blue: 0.84)]
-                : [Color(red: 0.16, green: 0.18, blue: 0.24), Color(red: 0.30, green: 0.33, blue: 0.38)]
+            return MoodPalette([0x7D8A97, 0x9CA7B2, 0xCBD2D8], [0xC2CCC6, 0x9FB3A6, 0x7E9A87], sheet: 0x3E5248, card: 0x4A5560, secondary: 0xDCE1E6, dim: dim)
         case .rainy:
-            return isDay
-                ? [Color(red: 0.26, green: 0.36, blue: 0.50), Color(red: 0.46, green: 0.56, blue: 0.68)]
-                : [Color(red: 0.07, green: 0.10, blue: 0.18), Color(red: 0.18, green: 0.24, blue: 0.34)]
+            return MoodPalette([0x34496A, 0x4F6687, 0x7F93AE], [0x7EA18A, 0x5F8A6E, 0x46745A], sheet: 0x24402F, card: 0x2B3D57, secondary: 0xC8D6E8, dim: dim)
         case .stormy:
-            return [Color(red: 0.12, green: 0.13, blue: 0.22), Color(red: 0.30, green: 0.31, blue: 0.42)]
+            return MoodPalette([0x15162A, 0x2A2C45, 0x4D4F6B], [0x5C7D6B, 0x45695A, 0x33574A], sheet: 0x1A2C26, card: 0x1E1F33, secondary: 0xC9CAE0)
         case .snowy:
-            return isDay
-                ? [Color(red: 0.52, green: 0.64, blue: 0.78), Color(red: 0.82, green: 0.88, blue: 0.94)]
-                : [Color(red: 0.12, green: 0.16, blue: 0.28), Color(red: 0.30, green: 0.36, blue: 0.50)]
+            return MoodPalette([0x5F7FA6, 0x8EA9C9, 0xD4E2F0], [0xE6EEF6, 0xEEF3F9, 0xF8FAFD], sheet: 0x3D5A7D, card: 0x3D5A7D, secondary: 0xD6E3F2, dim: dim * 0.6)
+        case .windy:
+            return MoodPalette([0x4E6F96, 0x7C9BBE, 0xBFD3E6], [0xA3C88F, 0x7FB06C, 0x5B9550], sheet: 0x2F553A, card: 0x3E5068, secondary: 0xD5DEE8, dim: dim)
+        case .hot:
+            return MoodPalette([0xC8641E, 0xE8893A, 0xFBC879], [0xE2C27C, 0xCDA65A, 0xB08840], sheet: 0x5A3A1A, card: 0x8A4317, secondary: 0xFBE3CF)
+        case .cold:
+            return MoodPalette([0x4F6C8E, 0x7D97B5, 0xC8D8E8], [0xB9C9BE, 0x96AE9F, 0x748F7F], sheet: 0x34506E, card: 0x34506E, secondary: 0xD3E1F0, dim: dim)
         }
+    }
+}
+
+private struct PaletteKey: EnvironmentKey {
+    static let defaultValue = MoodPalette.make(.sunny, isDay: true)
+}
+
+extension EnvironmentValues {
+    var palette: MoodPalette {
+        get { self[PaletteKey.self] }
+        set { self[PaletteKey.self] = newValue }
     }
 }
 
@@ -36,12 +69,14 @@ enum SkyPalette {
 struct SkyScene: View {
     var mood: FrogMood
     var isDay: Bool
+    /// The person asked for a still scene.
+    var still: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            LinearGradient(colors: SkyPalette.colors(for: mood, isDay: isDay), startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: MoodPalette.make(mood, isDay: isDay).sky, startPoint: .top, endPoint: .bottom)
 
             GeometryReader { geo in
                 let w = geo.size.width
@@ -74,7 +109,7 @@ struct SkyScene: View {
             }
 
             if particleKind != .nothing {
-                Particles(kind: particleKind, animated: !reduceMotion)
+                Particles(kind: particleKind, animated: !reduceMotion && !still)
                     .allowsHitTesting(false)
             }
         }
