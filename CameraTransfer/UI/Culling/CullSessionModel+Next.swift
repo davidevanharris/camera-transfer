@@ -65,4 +65,47 @@ extension CullSessionModel {
         let start = now.addingTimeInterval(-Double(days) * 86_400)
         return scopedItems.filter { item in item.captureDate.map { $0 >= start && $0 <= now } ?? false }.count
     }
+
+    /// What the photo on screen was decoded from, for Focus Check's source line.
+    func focusSource(for id: CullContentID, display: CullDisplayImage?) -> CullFocusVerdict.Source {
+        if display?.lowConfidence == true { return .preview }
+        guard let item = item(id) else { return .jpeg }
+        if item.files.isEmpty { return .photos }
+        return item.primaryFile?.role == .raw ? .raw : .jpeg
+    }
+
+    /// Focus Check's verdict for the area the analysis examined.
+    func focusVerdict(for id: CullContentID, display: CullDisplayImage?) -> CullFocusVerdict.Result {
+        let burst = burst(id)
+        let rank = burst?.ranks[id]
+        let analysis = analyses[id]
+        let kind = burst?.kind ?? analysis?.kind
+        let penalties = rank?.why.penalties ?? []
+        let blurKind = rank?.why.blur?.kind
+        let intended: Bool = {
+            switch blurKind {
+            case .partMotion?, .panning?, .longExposure?, .markedByYou?: return true
+            default: return false
+            }
+        }()
+        let inputs = CullFocusVerdict.Inputs(
+            subjectFound: analysis.map { $0.subjectMethod != .centre } ?? false && !(rank?.why.noSubject ?? false),
+            relativeSharpness: rank?.relativeSharpness ?? 1,
+            sharpnessRank: rank?.sharpnessRank ?? 1,
+            burstSize: burst?.count ?? 1,
+            motionBlur: penalties.contains(.motionBlur),
+            backgroundSharper: penalties.contains(.backgroundSharper),
+            focusShifted: penalties.contains(.focusShifted),
+            intendedBlur: intended,
+            isAnimal: kind?.kind == .animal,
+            eyeOpen: rank?.eye == .open,
+            source: focusSource(for: id, display: display))
+        return CullFocusVerdict.subject(inputs)
+    }
+
+    /// Where Follow Subject centres a pane: the detected subject, or nil.
+    func subjectPoint(for id: CullContentID) -> CGPoint? {
+        guard let analysis = analyses[id], analysis.subjectMethod != .centre else { return nil }
+        return focusCheck(for: id).point
+    }
 }

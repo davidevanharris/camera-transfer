@@ -14,6 +14,8 @@ struct CullWeeklyPicksView: View {
     @State private var shareTarget: CullShareTarget?
     @State private var loaded = false
     @State private var weekTotal = 0
+    @State private var looking: CullLookTarget?
+    @State private var viewing: GroupCompositeTarget?
 
     private var chosen: [CullContentID] { picks.filter { !leftOut.contains($0) } }
 
@@ -78,6 +80,19 @@ struct CullWeeklyPicksView: View {
             .sheet(item: $shareTarget) { target in
                 CullSharedAlbumSheet(model: model, ids: target.ids)
             }
+            .sheet(item: $looking) { target in
+                CullLookView(model: model, target: target) { id in
+                    looking = nil
+                    viewing = GroupCompositeTarget(id: id)
+                }
+            }
+            .fullScreenCover(item: $viewing) { target in
+                if let burst = model.burst(target.id) {
+                    CullFullScreenViewer(model: model, burstID: burst.id, start: CullFullScreenPanes(single: target.id)) { _ in
+                        viewing = nil
+                    }
+                }
+            }
             .task {
                 let now = Date()
                 picks = CullWeeklyPicks.select(model.weeklyPickCandidates(), now: now)
@@ -109,7 +124,11 @@ struct CullWeeklyPicksView: View {
         }
         .buttonStyle(.plain)
         .cullQuickLook(model: model, id: id)
+        .overlay(alignment: .topLeading) {
+            CullLookButton { looking = CullLookTarget(id: id, among: picks) }
+        }
         .accessibilityLabel("\(model.item(id)?.name ?? "Photo"), \(included ? "included" : "left out")")
+        .accessibilityAction(named: "Look") { looking = CullLookTarget(id: id, among: picks) }
         .accessibilityHint(included ? "Leaves it out." : "Puts it back in.")
     }
 }
