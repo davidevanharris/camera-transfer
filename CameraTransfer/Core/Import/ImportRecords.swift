@@ -263,7 +263,9 @@ enum ImportPaths {
 /// Append-only JSON-lines helpers. A torn last line (crash mid-write) is ignored when reading.
 enum JSONLines {
     /// `sync`: flush to storage before returning (the journal and ledger; not the diagnostic log).
-    static func append(_ data: Data, to url: URL, sync: Bool = true) throws {
+    /// `fullSync`: also ask the storage to flush its own cache (F_FULLFSYNC), for records that
+    /// must survive the device losing power right after.
+    static func append(_ data: Data, to url: URL, sync: Bool = true, fullSync: Bool = false) throws {
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if !fileManager.fileExists(atPath: url.path) {
@@ -282,6 +284,7 @@ enum JSONLines {
         }
         try handle.write(contentsOf: data)
         if sync { try handle.synchronize() }
+        if fullSync { _ = fcntl(handle.fileDescriptor, F_FULLFSYNC) }
     }
 
     static func read(_ url: URL) -> [Data] {
@@ -303,11 +306,15 @@ enum ImportUnitStatus: Codable, Equatable, Sendable {
     /// Handed to Photos in a change that may or may not have been committed (the app ended in
     /// between). Resume checks whether the asset exists before adding it again.
     case delivering(assetIdentifier: String?)
+    /// In Photos (found under the identifier, right media type); a RAW+JPEG pair whose RAW is not
+    /// checked yet. Not imported (never offered for deletion from the card), never added again;
+    /// its staged copy stays until the check passes.
+    case rawCheckPending(assetIdentifier: String)
 
     var isFinished: Bool {
         switch self {
         case .done, .alreadyImported: return true
-        case .pending, .skippedForSpace, .failed, .staged, .delivering: return false
+        case .pending, .skippedForSpace, .failed, .staged, .delivering, .rawCheckPending: return false
         }
     }
 }
@@ -408,11 +415,11 @@ struct ImportSessionState: Codable, Equatable, Sendable {
             }
             stagedRecords[event.unitID] = nil
         case .alreadyImported: stagedRecords[event.unitID] = nil
-        case .pending, .skippedForSpace, .failed: break
+        case .pending, .skippedForSpace, .failed, .rawCheckPending: break
         case .delivering: mayAlreadyBeInDestination.insert(event.unitID)
         }
         switch event.status {
-        case .staged, .done, .alreadyImported, .pending: mayAlreadyBeInDestination.remove(event.unitID)
+        case .staged, .done, .alreadyImported, .pending, .rawCheckPending: mayAlreadyBeInDestination.remove(event.unitID)
         case .delivering, .failed, .skippedForSpace: break
         }
         statuses[event.unitID] = event.status
@@ -432,12 +439,17 @@ struct ImportSessionState: Codable, Equatable, Sendable {
             switch status(of: id) {
             case .pending, .staged, .delivering: return true
             case .failed, .skippedForSpace: return includingFailed
-            case .done, .alreadyImported: return false
+            case .done, .alreadyImported, .rawCheckPending: return false
             }
         }
     }
 
     var isComplete: Bool { remaining(includingFailed: false).isEmpty }
+
+    /// Pairs in Photos whose RAW check is still to be done (`rawCheckPending`).
+    var rawCheckPendingIDs: [String] {
+        unitIDs.filter { if case .rawCheckPending = status(of: $0) { return true } else { return false } }
+    }
 
     /// Whether the session's record may be forgotten: nothing left to do and no copy kept in the
     /// staging folder (a unit Photos rejected keeps its only copy there; finding 2).
@@ -552,6 +564,28 @@ final class ImportJournal: @unchecked Sendable {
         var data = try ImportJournal.encoder.encode(event)
         data.append(0x0A)
         try JSONLines.append(data, to: folder.appendingPathComponent("events.jsonl"))
+    }
+
+    /// Appends several units' statuses in ONE write, synced to storage before it returns (with
+    /// `fullSync` also the storage's own cache, F_FULLFSYNC): a Photos change block's identifiers
+    /// are all on disk before Photos commits it.
+    func record(events: [ImportSessionState.Event], sessionID: String? = nil, fullSync: Bool = true) throws {
+        guard !events.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        guard let id = sessionID ?? lastBegunID ?? newestIDLocked() else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        let folder = sessionDirectory(id)
+        guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("header.json").path) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        var data = Data()
+        for event in events {
+            data.append(try ImportJournal.encoder.encode(event))
+            data.append(0x0A)
+        }
+        try JSONLines.append(data, to: folder.appendingPathComponent("events.jsonl"), fullSync: fullSync)
     }
 
     /// The newest session (by start time), finished or not.
