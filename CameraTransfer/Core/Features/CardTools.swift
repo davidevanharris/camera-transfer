@@ -149,9 +149,19 @@ enum SafeToFormatWording {
     ///   false when only photos and videos could be listed (a card or camera read directly).
     static func headline(_ report: SafeToFormatReport, coversWholeCard: Bool) -> String {
         switch report.verdict {
+        // Never an unconditional "safe to format" (DESIGN-RULES 5): say what was verified.
         case .nothingChecked: return "Nothing was checked"
-        case .notSafe: return "Not safe to format"
-        case .safe: return coversWholeCard ? "Safe to format" : "Every listed photo and video has a verified copy"
+        case .notSafe:
+            let n = report.unverified.count
+            if n == 0 && report.listingProblems > 0 {
+                return "Keep this card for now: \(report.listingProblems) could not be read"
+            }
+            return "Keep this card for now: \(n) without a verified copy"
+        case .safe:
+            guard coversWholeCard else { return "Every listed photo and video has a verified copy" }
+            let inTwo = !report.files.isEmpty && report.files.allSatisfy { $0.verifiedLocations.count >= 2 }
+            return inTwo ? "All \(report.totalFiles) originals verified in two places"
+                         : "All \(report.totalFiles) originals have a verified copy"
         }
     }
 
@@ -168,7 +178,9 @@ enum SafeToFormatWording {
             return "\(n) \(n == 1 ? "file has" : "files have") no verified copy (\(ImportFormat.bytes(report.unverifiedBytes))). Formatting the card would lose \(n == 1 ? "it" : "them")."
         case .safe:
             if coversWholeCard {
-                return "All \(report.totalFiles) files on the card have a verified copy."
+                let places = CopyLocation.allCases.filter { report.count(in: $0) > 0 }.map(\.label)
+                let whereText = places.isEmpty ? "" : " Copies were found in " + places.joined(separator: ", ") + "."
+                return "Every file on the card, including files from earlier imports, was compared with a copy it has.\(whereText) This app never formats your card."
             }
             return "All \(report.totalFiles) photos and videos listed have a verified copy. Not checked: shots culling set aside in the _Rejected folder, and other files on the card (settings, sidecar files). This is not a verdict on the whole card: to check every file, open the card with Browse Files."
         }
