@@ -62,6 +62,8 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
     private weak var topHeaderCell: UICollectionViewCell?
     private var topHeaderHeight: CGFloat = 120
     private var heightUpdateScheduled = false
+    /// The person has scrolled the grid (else it stays at the top, where the status is).
+    private var userScrolled = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -207,9 +209,20 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
     private func rebuildLayout() {
         guard isViewLoaded else { return }
         let zoom = appliedZoom >= 0 ? appliedZoom : (model?.zoomLevel ?? 1)
+        let top = -collectionView.adjustedContentInset.top
+        let atTop = !userScrolled || collectionView.contentOffset.y <= top + 1
         UIView.performWithoutAnimation {
             collectionView.setCollectionViewLayout(makeLayout(zoom: zoom), animated: false)
+            collectionView.layoutIfNeeded()
+            // A new layout keeps the first photo in place; at the top, the status stays in view.
+            if atTop {
+                collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: -collectionView.adjustedContentInset.top), animated: false)
+            }
         }
+    }
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        userScrolled = true
     }
 
     func sync(contentVersion: Int, selectionVersion: Int, zoom: Int, selecting: Bool, reasonsCount: Int, focused: String?) {
