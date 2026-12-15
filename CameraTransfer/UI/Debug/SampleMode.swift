@@ -184,6 +184,8 @@ enum SampleData {
         defaults.set(true, forKey: SettingsKey.exportAfterDownload)
         defaults.set(true, forKey: WirelessDestination.chosenKey)
         defaults.set(screen == .cullInspect, forKey: "cullInspectOnPhone")
+        // Story Edit's list (story-home) comes after the intro; story-intro shows the intro itself.
+        defaults.set(screen != .storyIntro, forKey: "storyIntroSeen")
         defaults.removeObject(forKey: SettingsKey.importFolderBookmark)
         defaults.removeObject(forKey: SettingsKey.rawPairingFolderBookmark)
         for camera in CameraModel.allCases {
@@ -408,6 +410,7 @@ enum SampleData {
                                                   bytesTotal: 38_940_000_000, currentName: "IMG_5590.JPG")
             progress.mode = .pipelined
             progress.cardUnitsDone = 732
+            progress.cardFilesDone = 732
             progress.deliveredUnits = 590
             let eta = ImportETA(photosLine: "In Photos in about 2 min", overallLine: "About 2 min left",
                                 photosSecondsLeft: 100)

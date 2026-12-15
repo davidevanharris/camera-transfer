@@ -22,6 +22,12 @@ on:
       screens:
         description: "quick set: scenes"
         default: "cull-inspect cull-review cull-bursts cameras import-scan"
+      full:
+        description: "sweep set: devices that get the scenes above (others get 'recheck'); empty = all"
+        default: ""
+      recheck:
+        description: "sweep set: scenes for the devices not listed in 'full'"
+        default: ""
   push:
     branches: [design, round2]
 permissions:
@@ -321,6 +327,8 @@ jobs:
       DEV: ${{ matrix.device }}
       SIZES: ${{ inputs.sizes }}
       SCREENS_IN: ${{ inputs.screens }}
+      FULL: ${{ inputs.full }}
+      RECHECK: ${{ inputs.recheck }}
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode
@@ -352,6 +360,7 @@ jobs:
           else
             SCREENS="$SCREENS_IN"
           fi
+          if [ -n "$FULL" ] && ! echo " $FULL " | grep -q " $DEV "; then SCREENS="$RECHECK"; fi
           echo "Scenes ($(echo $SCREENS | wc -w)): $SCREENS"
           LAND="video-editor cull-full cull-full-compare cull-review cull-inspect import-running story-editor"
           RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")

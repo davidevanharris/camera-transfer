@@ -112,7 +112,8 @@ enum ImportSamples {
             }
         case .importPreview:
             SampleSheetHost(fullScreen: true, base: RootView(app: app)) {
-                if let first = importer.items.first {
+                // The first photo the grid shows (the preview pages through the visible items).
+                if let first = importer.visible.first {
                     ImportPreviewScreen(model: importer, currentID: first.id)
                 }
             }
