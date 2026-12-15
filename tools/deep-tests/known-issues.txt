@@ -1,0 +1,3 @@
+# Known issues: failed deep-test checks that are reported but do not fail the run.
+# Format: text the failure contains | note (who owns the fix). Matching is case-insensitive.
+# (The safety findings of the independent review are fixed on main; their checks are real assertions.)

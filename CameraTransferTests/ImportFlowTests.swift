@@ -545,4 +545,24 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.button, .openSettings)
         XCTAssertEqual(block.lists.first?.rows.filter(\.flagged).map(\.label), ["Can\u{2019}t Be Read", "Couldn\u{2019}t Check"])
     }
+
+    func testDoneWithPairsWhoseRAWCheckIsPending() throws {
+        var ended = ImportStatusInput(cardName: "Card A")
+        ended.stage = .ended
+        ended.total = 40
+        ended.added = 40
+        ended.newlyAdded = 28
+        ended.rawCheckPending = 12
+        let block = try XCTUnwrap(ImportStatusWording.block(ended))
+        XCTAssertEqual(block.word, "Done")
+        XCTAssertEqual(block.title, "40 photos added")
+        XCTAssertEqual(block.sentences.first, "12 pairs: RAW check pending")
+        XCTAssertTrue(block.sentences.last?.contains("Check Before Formatting does not count them as verified") == true)
+
+        var running = ImportStatusInput(cardName: "Card A")
+        running.stage = .running
+        running.total = 40
+        running.rawCheckPending = 1
+        XCTAssertEqual(ImportStatusWording.block(running)?.sentences, ["Checking RAWs: 1 pair"])
+    }
 }

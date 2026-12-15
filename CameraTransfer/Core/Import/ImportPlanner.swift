@@ -294,6 +294,7 @@ enum ImportSpace {
     }
 
     static func availableBytes() -> Int64? {
+        if let forced = ImportTestHooks.freeSpaceOverride { return forced }
         let home = URL(fileURLWithPath: NSHomeDirectory())
         guard let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
               let capacity = values.volumeAvailableCapacityForImportantUsage else {

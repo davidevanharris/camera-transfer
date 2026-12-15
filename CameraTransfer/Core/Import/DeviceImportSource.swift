@@ -95,7 +95,15 @@ final class DeviceBrowserService: NSObject, ICDeviceBrowserDelegate {
 
 /// A camera or card found by ImageCaptureCore.
 final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
-    let device: ICCameraDevice
+    /// The device object. After the phone sleeps and wakes, ImageCaptureCore can hand the same card
+    /// back as a new object: the source then adopts it (`adoptReturnedDevice`) and lists it again.
+    private var currentDevice: ICCameraDevice
+    var device: ICCameraDevice {
+        lock.lock()
+        defer { lock.unlock() }
+        return currentDevice
+    }
+    private var relisting: Task<Void, Error>?
     let id: String
     let displayName: String
     let kindLabel: String
@@ -103,8 +111,12 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     private let lock = NSLock()
     private var catalogComplete = false
 
+    static func sourceID(of device: ICCameraDevice) -> String {
+        "device:" + (device.uuidString ?? device.name ?? "device")
+    }
+
     init(device: ICCameraDevice) {
-        self.device = device
+        self.currentDevice = device
         // serialNumberString and persistentIDString are unavailable on iOS.
         let stable = device.uuidString ?? device.name ?? "device"
         id = "device:" + stable
@@ -207,6 +219,19 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         }
         let rest = collect()
         if !rest.isEmpty { found(rest) }
+        // Right after a wake the catalogue can report 100% before it holds any file: look again a
+        // few times before taking an empty card as empty.
+        var retries = 0
+        while items.isEmpty && retries < 5 {
+            try Task.checkCancellation()
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+            retries += 1
+            let late = collect()
+            if !late.isEmpty {
+                ImportLog.shared.append("\(displayName): the listing was empty at first; \(late.count) files after \(retries) s")
+                found(late)
+            }
+        }
         progress(items.count)
         return items
     }
@@ -265,8 +290,75 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         return metadata
     }
 
+    /// Whether the card is connected, and whether it came back as a new object (adopted here).
+    private func adoptReturnedDevice() async -> (connected: Bool, changed: Bool) {
+        let sourceID = id
+        // The browser's list lives on the main thread.
+        let match: ICCameraDevice? = await withCheckedContinuation { continuation in
+            DispatchQueue.main.async {
+                continuation.resume(returning: DeviceBrowserService.shared.cameras.first { DeviceImportSource.sourceID(of: $0) == sourceID })
+            }
+        }
+        guard let match else { return (false, false) }
+        lock.lock()
+        let changed = match !== currentDevice
+        if changed {
+            currentDevice = match
+            catalogComplete = false
+        }
+        lock.unlock()
+        if changed { ImportLog.shared.append("\(displayName) came back as a new device object; reading its files again") }
+        return (true, changed)
+    }
+
+    /// Lists the card again (once at a time; callers wait for the same listing).
+    private func relist() async throws {
+        lock.lock()
+        let task: Task<Void, Error>
+        if let running = relisting {
+            task = running
+        } else {
+            task = Task { _ = try await self.listItems(progress: { _ in }) }
+            relisting = task
+        }
+        lock.unlock()
+        defer {
+            lock.lock()
+            relisting = nil
+            lock.unlock()
+        }
+        try await task.value
+    }
+
+    /// The card's file for an item; when the listing no longer has it (the card came back as a new
+    /// object, or was listed before it was ready), the card is listed again once.
+    private func resolveFile(for item: ImportItem) async throws -> ICCameraFile {
+        if let file = try? self.file(for: item) { return file }
+        let (connected, _) = await adoptReturnedDevice()
+        guard connected else { throw ImportSourceError.notAvailable(displayName) }
+        try await relist()
+        return try self.file(for: item)
+    }
+
     func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
-        let file = try self.file(for: item)
+        let file = try await resolveFile(for: item)
+        do {
+            try await download(file, item: item, to: destination, progress: progress)
+        } catch let error where error is CancellationError {
+            throw error
+        } catch {
+            // After a wake the old object's downloads fail: if the card is still there as a new
+            // object, list it again and try once more; if it is gone, the item stays to do.
+            let (connected, changed) = await adoptReturnedDevice()
+            guard connected else { throw ImportSourceError.notAvailable(displayName) }
+            guard changed else { throw error }
+            try await relist()
+            try await download(try self.file(for: item), item: item, to: destination, progress: progress)
+        }
+    }
+
+    private func download(_ file: ICCameraFile, item: ImportItem, to destination: URL,
+                          progress: @escaping (Int64) -> Void) async throws {
         let fileManager = FileManager.default
         let directory = destination.deletingLastPathComponent()
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
