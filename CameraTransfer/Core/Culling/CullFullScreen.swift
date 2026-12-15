@@ -191,6 +191,10 @@ enum CullFullScreenCommand: Equatable, Sendable {
     case action(CullKeyAction)
     /// Compare 2: 1 = Keep A Only, 2 = Keep B Only, B = Keep Both.
     case compare(CullCompareChoice)
+    /// F: Focus Check on or off (design spec v2 keys).
+    case focusCheck
+    /// L: Linked Zoom on or off in Compare 2.
+    case linkedZoom
 
     static func command(for key: CullKey, modifiers: CullKeyModifiers = []) -> CullFullScreenCommand? {
         if case .character(let character) = key, modifiers.isEmpty {
@@ -198,6 +202,8 @@ enum CullFullScreenCommand: Equatable, Sendable {
             case "1": return .compare(.keepAOnly)
             case "2": return .compare(.keepBOnly)
             case "b": return .compare(.keepBoth)
+            case "f": return .focusCheck
+            case "l": return .linkedZoom
             default: break
             }
         }
@@ -250,5 +256,34 @@ extension ZoomMath {
         let width = min(1, viewport.width / content.width)
         let height = min(1, viewport.height / content.height)
         return CGRect(x: x, y: y, width: width, height: height)
+    }
+}
+
+/// Compare 2's Linked Zoom (design spec v2, screen 17): Same Position (default), Follow Subject (each
+/// pane centres on its own detected subject at the same magnification; only when both have one), Off.
+enum CullLinkedZoom: String, CaseIterable, Identifiable, Sendable {
+    case samePosition
+    case followSubject
+    case off
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .samePosition: return "Same Position"
+        case .followSubject: return "Follow Subject"
+        case .off: return "Off"
+        }
+    }
+
+    static func available(subjectInBoth: Bool) -> [CullLinkedZoom] {
+        subjectInBoth ? [.samePosition, .followSubject, .off] : [.samePosition, .off]
+    }
+
+    /// "Linked Zoom · 200%", "Linked Zoom · Fit", "Zoom Not Linked". `scale` is points per image pixel.
+    static func capsule(_ mode: CullLinkedZoom, scale: CGFloat?) -> String {
+        guard mode != .off else { return "Zoom Not Linked" }
+        guard let scale else { return "Linked Zoom \u{00B7} Fit" }
+        return "Linked Zoom \u{00B7} \(Int((scale * 100).rounded()))%"
     }
 }

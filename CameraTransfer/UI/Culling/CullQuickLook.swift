@@ -112,3 +112,147 @@ extension View {
         }
     }
 }
+
+/// Which photo the pinned Quick Look shows, among which (the grid it was opened from).
+struct CullLookTarget: Identifiable, Equatable {
+    let id: CullContentID
+    let among: [CullContentID]
+}
+
+/// Quick Look, pinned (design spec v2, screen 15): opened with a tile's Look button. Close, Previous,
+/// Next and Open Full Screen; looking never changes a decision.
+struct CullLookView: View {
+    let model: CullSessionModel
+    let among: [CullContentID]
+    let onOpenFullScreen: (CullContentID) -> Void
+
+    @State private var current: CullContentID
+    @State private var image: UIImage?
+    @Environment(\.dismiss) private var dismiss
+
+    init(model: CullSessionModel, target: CullLookTarget, onOpenFullScreen: @escaping (CullContentID) -> Void) {
+        self.model = model
+        self.among = target.among.isEmpty ? [target.id] : target.among
+        self.onOpenFullScreen = onOpenFullScreen
+        _current = State(initialValue: target.id)
+    }
+
+    private var index: Int { among.firstIndex(of: current) ?? 0 }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text(position)
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                Spacer()
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel("Close")
+            }
+            ZStack {
+                Color.black
+                if let image = image ?? model.images.cachedThumbnail(current) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .accessibilityLabel(model.item(current)?.name ?? "Photo")
+                } else {
+                    ProgressView().tint(.white)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+            .frame(maxHeight: .infinity)
+            Text(CullQuickLookText.lines(item: model.item(current), decision: model.decision(current),
+                                         rank: model.burst(current)?.ranks[current], position: nil,
+                                         namesEye: model.burst(current)?.kind?.kind == .animal).joined(separator: " \u{00B7} "))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            HStack(spacing: 12) {
+                Button {
+                    move(-1)
+                } label: {
+                    Label("Previous", systemImage: "chevron.left")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .disabled(index == 0)
+                Button {
+                    move(1)
+                } label: {
+                    Label("Next", systemImage: "chevron.right")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .disabled(index >= among.count - 1)
+            }
+            .buttonStyle(.bordered)
+            Button {
+                onOpenFullScreen(current)
+            } label: {
+                Label("Open Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            Text("Looking does not change any decision.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .padding()
+        .environment(\.colorScheme, .dark)
+        .background(CullWorkspace.surface.ignoresSafeArea())
+        .task(id: current) { await load() }
+    }
+
+    private var position: String {
+        let item = model.item(current)?.name ?? ""
+        return among.count > 1 ? "\(index + 1) of \(among.count) \u{00B7} \(item)" : item
+    }
+
+    private func move(_ offset: Int) {
+        let target = index + offset
+        guard among.indices.contains(target) else { return }
+        current = among[target]
+        CullHaptics.play(.detent)
+    }
+
+    private func load() async {
+        if let cached = model.images.cachedDisplay(current) {
+            image = cached.image
+            return
+        }
+        image = nil
+        guard let item = model.item(current), let source = model.source else { return }
+        let id = current
+        if let display = await model.images.display(for: item, source: source), id == current {
+            image = display.image
+        }
+    }
+}
+
+/// The Look button on a grid tile (44 pt, top-leading).
+struct CullLookButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus.magnifyingglass")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(.black.opacity(0.55), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Look")
+    }
+}

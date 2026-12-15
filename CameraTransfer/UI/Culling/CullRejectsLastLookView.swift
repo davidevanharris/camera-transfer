@@ -24,6 +24,7 @@ struct CullRejectsLastLookView: View {
 
     @State private var entries: [CullRejectsReview.Entry] = []
     @State private var viewing: GroupCompositeTarget?
+    @State private var looking: CullLookTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var rescued: Int { entries.filter { model.decision($0.id) != .reject }.count }
@@ -52,6 +53,12 @@ struct CullRejectsLastLookView: View {
             }
             .task {
                 entries = model.rejectsForLastLook()
+            }
+            .sheet(item: $looking) { target in
+                CullLookView(model: model, target: target) { id in
+                    looking = nil
+                    viewing = GroupCompositeTarget(id: id)
+                }
             }
             .fullScreenCover(item: $viewing) { target in
                 if let burst = model.burst(target.id) {
@@ -140,7 +147,11 @@ struct CullRejectsLastLookView: View {
         }
         .buttonStyle(.plain)
         .cullQuickLook(model: model, id: entry.id)
+        .overlay(alignment: .topLeading) {
+            CullLookButton { looking = CullLookTarget(id: entry.id, among: entries.map(\.id)) }
+        }
         .accessibilityLabel("\(model.item(entry.id)?.name ?? "Photo"), \(kept ? "Kept" : "Rejected")")
+        .accessibilityAction(named: "Look") { looking = CullLookTarget(id: entry.id, among: entries.map(\.id)) }
         .accessibilityHint("Opens it full screen, with Keep and Reject.")
         .accessibilityAction(named: kept ? "Reject" : "Keep") { toggle(entry.id) }
     }
