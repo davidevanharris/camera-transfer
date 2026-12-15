@@ -966,7 +966,6 @@ final class ImporterModel {
             // Only RAW checks left (no item to add, none failed): nothing to resume.
             let onlyRAWChecks = finalState.isComplete && finalState.stagedFailedIDs.isEmpty
             self.pendingResume = finalState.canBeForgotten || onlyRAWChecks ? nil : finalState
-            }
             if let source = self.currentSource, source.id == finalState.header.sourceID {
                 self.currentVolumeSnapshot = source.volumeIdentity
             }
