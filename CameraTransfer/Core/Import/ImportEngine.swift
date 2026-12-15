@@ -328,6 +328,8 @@ struct ImportProgressSnapshot: Equatable, Sendable {
     var currentName = ""
     /// Reading the card: units and bytes handled so far (copied, skipped or failed).
     var cardUnitsDone = 0
+    /// Files of those units (a RAW + JPEG pair is 2 files), for Details ("474 of 828 files").
+    var cardFilesDone = 0
     var cardBytesDone: Int64 = 0
     var cardFinished = false
     /// Card reading ended (whether or not every file was copied).
@@ -875,6 +877,7 @@ final class ImportEngine {
     private func finishCard(_ unit: ImportUnit, bytesBefore: Int64, context: RunContext) {
         context.box.sync { box in
             box.snapshot.cardUnitsDone += 1
+            box.snapshot.cardFilesDone += unit.items.count
             box.snapshot.cardBytesDone = bytesBefore + unit.totalSize
         }
     }

@@ -22,17 +22,17 @@ enum ActivityBridge {
             let fraction = progress.bytesTotal > 0
                 ? Double(progress.bytesDone) / Double(progress.bytesTotal)
                 : (progress.unitsTotal > 0 ? Double(progress.unitsDone) / Double(progress.unitsTotal) : nil)
-            if progress.cardStageEnded && progress.unitsTotal > 0 && progress.deliveredUnits < progress.unitsTotal {
-                // The card is read; what is left is adding the copies to Photos.
-                add(.addingToPhotos,
-                    title: StatusWording.progress(verb: "Adding to Photos", done: progress.deliveredUnits, total: progress.unitsTotal),
-                    detail: name.map { "From \($0)" }, progress: fraction, place: place)
-            } else {
-                add(.cardImport,
-                    title: StatusWording.progress(verb: "Importing", done: progress.unitsDone, total: progress.unitsTotal),
-                    detail: name.map { "From \($0)" } ?? (progress.currentName.isEmpty ? nil : progress.currentName),
-                    progress: fraction, place: place)
-            }
+            // The same step and count as the card's own screen (DESIGN-RULES 9): "Importing 412 of 732 ·
+            // step 1 of 2"; step 2 is adding to Photos.
+            let block = importer.isImporting ? importer.runningBlock : nil
+            let title = block.map { block in
+                ["Importing" + (block.count.map { " \($0)" } ?? ""), block.step?.lowercased()].compactMap { $0 }
+                    .joined(separator: " \u{00B7} ")
+            } ?? StatusWording.progress(verb: "Importing", done: progress.unitsDone, total: progress.unitsTotal)
+            let stepTwo = block?.step == "Step 2 of 2"
+            add(stepTwo ? .addingToPhotos : .cardImport, title: title,
+                detail: name.map { "From \($0)" } ?? (progress.currentName.isEmpty ? nil : progress.currentName),
+                progress: block?.fraction ?? fraction, place: place)
         }
 
         // Wi-Fi downloads, one per camera.

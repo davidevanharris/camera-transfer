@@ -4,106 +4,11 @@ import SwiftUI
 // one status block (status word, step, title, count, bar, one line), up to three sentences in a fixed
 // order (what happened, what is safe, what to do) and one button. Every rule has a unit test.
 
-// MARK: - Status model (DESIGN-RULES section 2)
+// MARK: - Status model
 
-/// One status model for every long operation. Colour is on the icon only; the word is always shown.
-enum ImportOperationStatus: String, Equatable, CaseIterable {
-    case preparing, running, paused, needsYou, couldnt, partlyDone, done, nothingNew, stopped
-
-    /// The word, unless a state names its own ("Couldn't Read Card A", "Backing Up").
-    var defaultWord: String {
-        switch self {
-        case .preparing: return "Preparing"
-        case .running: return "Importing"
-        case .paused: return "Paused"
-        case .needsYou: return "Needs You"
-        case .couldnt: return "Couldn\u{2019}t Finish"
-        case .partlyDone: return "Partly Done"
-        case .done: return "Done"
-        case .nothingNew: return "Nothing New"
-        case .stopped: return "Stopped"
-        }
-    }
-
-    /// SF Symbol; nil for statuses drawn as a progress indicator (preparing, running).
-    var symbol: String? {
-        switch self {
-        case .preparing, .running: return nil
-        case .paused: return "pause.circle.fill"
-        case .needsYou: return "exclamationmark.circle.fill"
-        case .couldnt: return "xmark.circle.fill"
-        case .partlyDone: return "circle.lefthalf.filled"
-        case .done: return "checkmark.circle.fill"
-        case .nothingNew: return "info.circle.fill"
-        case .stopped: return "stop.circle.fill"
-        }
-    }
-
-    enum Tint: Equatable { case accent, green, amber, red, grey }
-
-    /// DESIGN-RULES 9: Needs You and Partly Done amber; Paused, Stopped, Nothing New grey; Couldn't red.
-    var tint: Tint {
-        switch self {
-        case .preparing, .running: return .accent
-        case .done: return .green
-        case .needsYou, .partlyDone: return .amber
-        case .couldnt: return .red
-        case .paused, .stopped, .nothingNew: return .grey
-        }
-    }
-}
-
-/// Where the status colours come from. The shared `StatusStyle` (branch app-shell) can replace
-/// `ImportStatusStyle` by conforming to this protocol.
-protocol OperationStatusStyling {
-    static func color(_ tint: ImportOperationStatus.Tint) -> Color
-}
-
-enum ImportStatusStyle: OperationStatusStyling {
-    static func color(_ tint: ImportOperationStatus.Tint) -> Color {
-        switch tint {
-        case .accent: return .accentColor
-        case .green: return Color(light: 0x248A3D, dark: 0x30D158)
-        case .amber: return Color(light: 0xB86A00, dark: 0xFF9F0A)
-        case .red: return Color(light: 0xD92D20, dark: 0xFF453A)
-        case .grey: return Color(light: 0x6E6E73, dark: 0x98989F)
-        }
-    }
-}
-
-extension Color {
-    /// A colour with a light and a dark value (hex RGB).
-    init(light: UInt32, dark: UInt32) {
-        func rgb(_ hex: UInt32) -> UIColor {
-            UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                    blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-        }
-        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) })
-    }
-}
-
-/// Where a running operation is reported outside its own screen (the activity pill, a Live Activity).
-/// The shared `ActivityCenter` (branch app-shell) can conform; until then nothing listens.
-protocol ActivityReporting: AnyObject {
-    func report(_ activity: ActivitySnapshot)
-    func end(id: String)
-}
-
-struct ActivitySnapshot: Equatable {
-    var id: String
-    var title: String
-    var status: ImportOperationStatus
-    var word: String
-    var step: String?
-    var count: String?
-    var fraction: Double?
-    var line: String?
-}
-
-final class NoActivityReporter: ActivityReporting {
-    func report(_ activity: ActivitySnapshot) {}
-    func end(id: String) {}
-}
+// The shell's `StatusKind` (docs/STATUS-LANGUAGE.md) is the one status model; colours and symbols come
+// from `StatusStyle` / `StatusLabel`. Running work is reported to `ActivityCenter` by `ActivityBridge`,
+// which reads `ImporterModel.statusBlock` (the pill carries the same step and count as the screen).
 
 // MARK: - Counting words (spec 1.4)
 
@@ -143,22 +48,6 @@ enum ImportCountWording {
 // MARK: - Time left (spec 2.16)
 
 enum ImportTimeLeft {
-    /// The one time line while running. `seconds` is the estimate for both steps together (nil while
-    /// unknown); `elapsed` the run's age; `done` photos handled so far.
-    static func line(seconds: Double?, elapsed: Double, done: Int) -> String {
-        guard elapsed >= 15, done >= 10, let seconds, seconds.isFinite, seconds >= 0 else { return "Estimating\u{2026}" }
-        if seconds < 60 { return "Less than 1 min left" }
-        let minutes = Int((seconds / 60).rounded(.up))
-        if minutes < 20 { return "About \(minutes) min left" }
-        if minutes <= 60 {
-            let stepped = Int((Double(minutes) / 5).rounded(.up)) * 5
-            return stepped >= 60 ? "About 1 hr left" : "About \(stepped) min left"
-        }
-        let stepped = Int((Double(minutes) / 10).rounded(.up)) * 10
-        let hours = stepped / 60, rest = stepped % 60
-        return rest == 0 ? "About \(hours) hr left" : "About \(hours) hr \(rest) min left"
-    }
-
     /// "Took 11 min" (at least 1 min; hours as "1 hr 5 min").
     static func took(seconds: Double) -> String {
         let minutes = max(1, Int((seconds / 60).rounded()))
@@ -184,6 +73,8 @@ enum ImportSlotAction: Equatable {
     case cull(photos: Int)
     /// Finish screen: another card's import is waiting.
     case resumeOther(card: String, sessionID: String)
+    /// Different card connected: start a new import from this one.
+    case openThisCard(String)
 
     var label: String {
         switch self {
@@ -197,6 +88,7 @@ enum ImportSlotAction: Equatable {
         case .openSettings: return "Open Settings"
         case .cull(let n): return n == 1 ? "Cull 1 Photo" : "Cull \(n.formatted()) Photos"
         case .resumeOther(let card, _): return "Resume \(card)"
+        case .openThisCard(let card): return "Open \(card)"
         }
     }
 
@@ -218,7 +110,7 @@ enum ImportSlotAction: Equatable {
 }
 
 struct ImportStatusBlock: Equatable {
-    var status: ImportOperationStatus
+    var status: StatusKind
     var word: String
     var step: String?
     var title: String
@@ -231,11 +123,47 @@ struct ImportStatusBlock: Equatable {
     /// What happened, what is safe, what to do (each optional, in that order).
     var sentences: [String]
     var button: ImportSlotAction?
+    /// A plain text button under the button (Different Card: "Resume Later").
+    var secondaryButton: ImportSlotAction? = nil
+    /// Figures under the sentences (spec 2.7, 2.9: storage, why nothing was imported, the cards).
+    var lists: [ImportFigureList] = []
 
     /// One VoiceOver element: "Importing, step 1 of 2, Reading Card A, 412 of 732, About 6 min left".
     var accessibilityLabel: String {
         ([word] + [step, title, count, line].compactMap { $0 }).joined(separator: ", ")
     }
+}
+
+/// A titled list of figures under the status (label, value, optional footnote; flagged rows carry the
+/// Needs You icon).
+struct ImportFigureList: Equatable {
+    struct Row: Equatable {
+        var label: String
+        var value: String
+        var footnote: String? = nil
+        var flagged = false
+        var bold = false
+    }
+
+    var title: String
+    var rows: [Row]
+}
+
+/// Why nothing (or not everything) on the card was imported (spec 2.9), counted when the import starts.
+struct ImportExclusions: Equatable {
+    var alreadyInPhotos = 0
+    /// Videos left out because Include Videos is off.
+    var videosNotIncluded = 0
+    /// RAW files left out by JPEG Only (files).
+    var rawNotIncluded = 0
+    /// JPEG files left out by RAW Only (files).
+    var jpegNotIncluded = 0
+    /// Photos whose presence in Photos could not be checked (limited library access).
+    var couldntCheck = 0
+    /// Files on the card that could not be read.
+    var unreadable = 0
+
+    var unresolved: Int { couldntCheck + unreadable }
 }
 
 /// Everything the block depends on, as plain values (built by the model; tests build it directly).
@@ -265,6 +193,9 @@ struct ImportStatusInput: Equatable {
     var added = 0
     /// Photos copied off the card (step 1).
     var copied = 0
+    /// Files of the session and files copied off the card (Details counts files: a pair is 2).
+    var filesTotal = 0
+    var filesCopied = 0
     /// Every original of this import is off the card.
     var cardFinished = false
     /// The run only adds files already copied off the card (no card needed).
@@ -284,6 +215,19 @@ struct ImportStatusInput: Equatable {
     var listFailure: String?
     /// The session's card is the one connected now.
     var cardConnected = true
+    /// Why things were left out (Nothing New and its Needs You form).
+    var exclusions: ImportExclusions?
+    /// Not Enough Storage figures: what the photos left need, and working space.
+    var storageRemaining: Int64?
+    var storageWorking: Int64?
+    /// Another card's unfinished import waits while this card is connected (spec 2.7, `14`).
+    var otherCard: OtherCard?
+
+    struct OtherCard: Equatable {
+        var name: String
+        var added: Int
+        var left: Int
+    }
 }
 
 enum ImportStatusWording {
@@ -293,18 +237,28 @@ enum ImportStatusWording {
         let fraction = input.total > 0 ? Double(input.added) / Double(input.total) : nil
         let safe = "\(ImportCountWording.photos(input.added).capitalizedFirst) \(input.added == 1 ? "is" : "are") in Photos. The other \(left.formatted()) \(left == 1 ? "is" : "are") still on \(card)."
 
-        if let failure = input.listFailure, input.stage != .running {
+        if input.listFailure != nil, input.stage != .running {
             return ImportStatusBlock(status: .couldnt, word: "Couldn\u{2019}t Read \(card)", step: nil,
                                      title: "The card stopped responding", count: nil, fraction: nil, line: nil,
                                      cardDoneLine: nil,
-                                     sentences: [readFailureSentence(failure),
-                                                 "Nothing on the card or in Photos was changed.",
-                                                 "Disconnect the reader, connect it again, then tap Try Again."],
+                                     sentences: { let error = PlainError.couldntReadCard(card)
+                                                  return [error.whatHappened, error.whatIsSafe, error.whatToDo] }(),
                                      button: .readAgain)
         }
 
         switch input.stage {
         case .idle:
+            if let other = input.otherCard {
+                return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil, title: "Different card connected",
+                                         count: nil, fraction: nil, line: nil, cardDoneLine: nil,
+                                         sentences: ["This is \(card). The unfinished import is from \(other.name).",
+                                                     "\(ImportCountWording.photos(other.added).capitalizedFirst) from \(other.name) \(other.added == 1 ? "is" : "are") in Photos. Nothing on \(card) was changed.",
+                                                     "Connect \(other.name) to import its remaining \(other.left.formatted()), or tap Open \(card) to start a new import."],
+                                         button: .openThisCard(card), secondaryButton: .resumeLater,
+                                         lists: [ImportFigureList(title: "Cards", rows: [
+                                            .init(label: other.name, value: "\(ImportCountWording.photos(other.left)) left", footnote: "Not connected"),
+                                            .init(label: card, value: "", footnote: "Connected")])])
+            }
             return nil
 
         case .checking:
@@ -361,13 +315,26 @@ enum ImportStatusWording {
                                          button: input.cardConnected ? .resume : .resumeLater)
             case .storage(let needed, let free):
                 var toFree = "Free up space on this iPhone, then tap Resume."
-                if let needed, let free, needed > free {
-                    toFree = "Free up at least \(ImportFormat.bytes(needed - free)) on this iPhone, then tap Resume."
+                var lists: [ImportFigureList] = []
+                let need = needed ?? input.storageRemaining.map { $0 + (input.storageWorking ?? 0) }
+                if let need, let free, need > free {
+                    toFree = "Free up at least \(ImportFormat.bytes(need - free)) on this iPhone, then tap Resume."
+                    var rows: [ImportFigureList.Row] = []
+                    if let remaining = input.storageRemaining {
+                        rows.append(.init(label: "Remaining \(left.formatted()) \(left == 1 ? "Photo" : "Photos")", value: ImportFormat.bytes(remaining)))
+                    }
+                    if let working = input.storageWorking, working > 0 {
+                        rows.append(.init(label: "Working Space", value: ImportFormat.bytes(working),
+                                          footnote: "Used while photos are added, then freed"))
+                    }
+                    rows.append(.init(label: "Available Storage", value: ImportFormat.bytes(free)))
+                    rows.append(.init(label: "Free Up at Least", value: ImportFormat.bytes(need - free), bold: true))
+                    lists = [ImportFigureList(title: "Storage on This iPhone", rows: rows)]
                 }
                 return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil, title: "Not enough storage", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
                                          sentences: ["The import stopped at \(at).", safe, toFree],
-                                         button: .resume)
+                                         button: .resume, lists: lists)
             case .photosAccess:
                 return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil, title: "Allow access to Photos", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
@@ -425,14 +392,53 @@ enum ImportStatusWording {
                                      cardDoneLine: "All originals copied. You can remove the card.",
                                      sentences: [], button: .cull(photos: input.newlyAdded))
         }
+        let exclusions = input.exclusions ?? ImportExclusions(alreadyInPhotos: input.alreadyInPhotos)
+        let why = whyNothing(exclusions)
+        if exclusions.unresolved > 0 {
+            // Anything the app could not resolve turns the result into Needs You (spec 2.9, `19`).
+            var reasons: [String] = []
+            if exclusions.couldntCheck > 0 {
+                reasons.append("This app can see only part of your Photos library, so it could not tell whether \(ImportCountWording.photos(exclusions.couldntCheck)) \(exclusions.couldntCheck == 1 ? "is" : "are") already there.")
+            }
+            if exclusions.unreadable > 0 {
+                reasons.append("\(ImportCountWording.files(exclusions.unreadable).capitalizedFirst) on the card can\u{2019}t be read.")
+            }
+            let next = exclusions.couldntCheck > 0
+                ? "Allow access to all photos in Settings, then check the card again."
+                : "Disconnect the reader, connect it again, then check the card again."
+            return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
+                                     title: "Nothing added, \(exclusions.unresolved.formatted()) not checked", count: nil,
+                                     fraction: nil, line: nil, cardDoneLine: nil,
+                                     sentences: ["Nothing was added to Photos.", reasons.joined(separator: " "), next],
+                                     button: exclusions.couldntCheck > 0 ? .openSettings : .readAgain,
+                                     lists: why.rows.isEmpty ? [] : [ImportFigureList(title: "What Happened to Each Group", rows: why.rows)])
+        }
         return ImportStatusBlock(status: .nothingNew, word: "Nothing New", step: nil, title: "Nothing new on \(card)", count: nil,
                                  fraction: nil, line: nil, cardDoneLine: nil,
-                                 sentences: ["Nothing was added to Photos."], button: .done)
+                                 sentences: ["Nothing was added to Photos."], button: .done,
+                                 lists: why.rows.isEmpty ? [] : [why])
     }
 
-    private static func readFailureSentence(_ failure: String) -> String {
-        "It stopped while it was being checked. No photos were imported."
+    /// "Why Nothing Was Imported": one row per group with a count above 0 (spec 2.9).
+    static func whyNothing(_ e: ImportExclusions) -> ImportFigureList {
+        var rows: [ImportFigureList.Row] = []
+        if e.alreadyInPhotos > 0 { rows.append(.init(label: "Already in Photos", value: ImportCountWording.photos(e.alreadyInPhotos))) }
+        if e.videosNotIncluded > 0 {
+            rows.append(.init(label: "Videos Not Included", value: ImportCountWording.videos(e.videosNotIncluded), footnote: "Include Videos is off"))
+        }
+        if e.rawNotIncluded > 0 {
+            rows.append(.init(label: "RAW Not Included", value: ImportCountWording.files(e.rawNotIncluded), footnote: "RAW + JPEG is set to JPEG Only"))
+        }
+        if e.jpegNotIncluded > 0 {
+            rows.append(.init(label: "JPEG Not Included", value: ImportCountWording.files(e.jpegNotIncluded), footnote: "RAW + JPEG is set to RAW Only"))
+        }
+        if e.unreadable > 0 { rows.append(.init(label: "Can\u{2019}t Be Read", value: ImportCountWording.files(e.unreadable), flagged: true)) }
+        if e.couldntCheck > 0 {
+            rows.append(.init(label: "Couldn\u{2019}t Check", value: ImportCountWording.photos(e.couldntCheck), footnote: "Photos access is limited", flagged: true))
+        }
+        return ImportFigureList(title: "Why Nothing Was Imported", rows: rows)
     }
+
 
     /// The pause cause of a finished run (nil: it did not pause).
     static func pauseCause(_ reason: ImportStopReason?, needed: Int64? = nil, free: Int64? = nil) -> ImportStatusInput.PauseCause? {
@@ -504,7 +510,7 @@ struct ImportInProgressRow: Identifiable, Equatable {
     var id: String
     var sourceID: String
     var name: String
-    var status: ImportOperationStatus
+    var status: StatusKind
     var word: String
     var detail: String
     /// The card is connected (its screen can be opened).
@@ -549,19 +555,6 @@ enum ImportRecentWording {
         let added = addedToday(history, now: now, calendar: calendar)
         guard added > 0 else { return nil }
         return added == 1 ? "1 item added" : "\(added.formatted()) items added"
-    }
-
-    /// The status of a past import, in the status model's words.
-    static func status(_ entry: ImportHistoryEntry) -> ImportOperationStatus {
-        switch entry.outcome {
-        case .finished: return entry.imported > 0 ? .done : .nothingNew
-        case .finishedWithProblems: return entry.imported > 0 ? .partlyDone : .needsYou
-        case .stopped, .interrupted:
-            switch entry.stopReason {
-            case .sourceDisconnected?, .storageFull?, .photosAccess?, .folderAccess?: return .needsYou
-            default: return .paused
-            }
-        }
     }
 }
 
@@ -622,12 +615,14 @@ final class ImportRecentAssets {
 // MARK: - Finish: Next Steps (spec 2.10)
 
 enum ImportNextStep: String, Hashable {
-    case backUpOriginals, checkBeforeFormatting
+    case backUpOriginals, checkBeforeFormatting, matchLocations, adjustCaptureTime
 
     var title: String {
         switch self {
         case .backUpOriginals: return "Back Up Originals\u{2026}"
         case .checkBeforeFormatting: return "Check Before Formatting"
+        case .matchLocations: return "Match Locations"
+        case .adjustCaptureTime: return "Adjust Capture Time"
         }
     }
 
@@ -635,12 +630,26 @@ enum ImportNextStep: String, Hashable {
         switch self {
         case .backUpOriginals: return "Copy the original files to a drive and verify them"
         case .checkBeforeFormatting: return "Checks which files on the card were imported"
+        case .matchLocations: return "From photos taken with this iPhone at about the same time"
+        case .adjustCaptureTime: return "Shift the capture time saved in Photos"
         }
     }
 
-    /// The steps that apply (Back Up Originals needs the card opened through Files; Match
-    /// Locations and Adjust Capture Time come with their own screens later).
-    static func steps(cardIsFolder: Bool) -> [ImportNextStep] {
-        cardIsFolder ? [.backUpOriginals, .checkBeforeFormatting] : [.checkBeforeFormatting]
+    /// The steps that apply: Back Up Originals needs the card opened through Files; Match Locations
+    /// and Adjust Capture Time need the photos' identifiers in Photos (Full library access).
+    static func steps(cardIsFolder: Bool, canEditPhotos: Bool = false) -> [ImportNextStep] {
+        var steps: [ImportNextStep] = cardIsFolder ? [.backUpOriginals, .checkBeforeFormatting] : [.checkBeforeFormatting]
+        if canEditPhotos { steps += [.matchLocations, .adjustCaptureTime] }
+        return steps
+    }
+}
+
+extension PlainError {
+    /// The card stopped responding while it was read (spec 2.8).
+    static func couldntReadCard(_ card: String) -> PlainError {
+        PlainError(whatHappened: "It stopped while it was being checked. No photos were imported.",
+                   whatIsSafe: "Nothing on the card or in Photos was changed.",
+                   whatToDo: "Disconnect the reader, connect it again, then tap Try Again.",
+                   primaryTitle: "Try Again")
     }
 }
