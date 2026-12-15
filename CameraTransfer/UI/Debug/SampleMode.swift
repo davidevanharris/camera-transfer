@@ -62,7 +62,7 @@ enum SampleScreen: String, CaseIterable {
     /// An import adding files already copied off a card, with no card open (after a relaunch).
     case importStaged = "import-staged"
     /// An import running from an open card, grid below.
-    case importRunning = "import-running"
+    case importRunningGrid = "import-running-grid"
     /// An import adding to Photos while another card is open and a third waits in line.
     case importQueue = "import-queue"
 }
@@ -325,7 +325,7 @@ enum SampleData {
             app.importRoute = .source("sample-gone")
             app.importer.session = sampleState(sourceID: "sample-gone", sourceName: SampleMode.long ? SampleMode.longCardName : "SD_CARD")
             app.importer.showSampleImport(stagedOnly: true, done: 16, total: SampleMode.long ? 13_420 : 1_342)
-        case .importRunning:
+        case .importRunningGrid:
             app.selectedTab = .importer
             let source = SampleScanSource()
             app.importer.useExtraSource(source)
