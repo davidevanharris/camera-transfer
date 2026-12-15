@@ -19,9 +19,12 @@ extension CameraHTTP {
     /// to a ranged request restarts the file. Retries with a 0.75 s x attempts pause, gives up after 5
     /// attempts in a row without progress or 20 resumes (osmo-sync section 6). The ".part" file is kept
     /// when it fails, so a later attempt resumes it; it is renamed into place when complete.
+    /// `identity` names the camera file (path, size and date): a ".part" left by a different file at
+    /// the same path (the camera reused the name) is started again instead of being resumed.
     func downloadResumable(from url: URL,
                            to destination: URL,
                            expectedSize: Int64?,
+                           identity: String? = nil,
                            log: (@Sendable (String) -> Void)? = nil,
                            progress: @escaping @Sendable (Double) -> Void) async throws {
         // Offline gate first: throws before anything is sent or created on disk.
@@ -30,6 +33,9 @@ extension CameraHTTP {
         let directory = destination.deletingLastPathComponent()
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         let partURL = directory.appendingPathComponent("." + destination.lastPathComponent + ".part")
+        if let identity, PartFileIdentity.prepare(part: partURL, identity: identity) {
+            log?("A partial download of \(destination.lastPathComponent) was of a different file: starting it again")
+        }
 
         func partSize() -> Int64 {
             let attributes = try? fileManager.attributesOfItem(atPath: partURL.path)
@@ -72,7 +78,29 @@ extension CameraHTTP {
             let message = String(cString: strerror(errno))
             throw CameraError.badResponse("could not save file (\(message))")
         }
+        if identity != nil { try? fileManager.removeItem(at: PartFileIdentity.url(for: partURL)) }
         progress(1.0)
+    }
+}
+
+/// Which camera file a resumable ".part" belongs to, kept in a hidden file beside it.
+enum PartFileIdentity {
+    static func url(for part: URL) -> URL {
+        part.deletingLastPathComponent().appendingPathComponent(part.lastPathComponent + ".id")
+    }
+
+    /// Before a download: removes a ".part" that belongs to another file (or to no recorded file)
+    /// and records `identity` for it. True when a ".part" was removed.
+    @discardableResult
+    static func prepare(part: URL, identity: String) -> Bool {
+        let fileManager = FileManager.default
+        let idURL = url(for: part)
+        let recorded = try? String(contentsOf: idURL, encoding: .utf8)
+        guard recorded != identity else { return false }
+        let existed = fileManager.fileExists(atPath: part.path)
+        if existed { try? fileManager.removeItem(at: part) }
+        try? identity.write(to: idURL, atomically: true, encoding: .utf8)
+        return existed
     }
 }
 

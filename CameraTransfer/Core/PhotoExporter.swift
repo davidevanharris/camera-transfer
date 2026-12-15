@@ -158,10 +158,12 @@ enum PhotoExporter {
 
     /// Adds prepared items (the wireless path pairs JPEG and RAW itself) in blocks of up to 20 per
     /// Photos change, one read-back per block. A block that fails is retried one item at a time so
-    /// each failure is attributed to its own item.
+    /// each failure is attributed to its own item. `willCommit` receives primary file path -> new
+    /// asset identifier inside each change, before Photos commits it.
     static func export(items: [ExportItem], camera: CameraModel? = nil, linkStore: PhotoLinkStore = .shared,
                        records: AppFileDeliveries = .shared,
-                       reader: PhotosAssetReading = LivePhotosReader()) async throws -> PhotoExportResult {
+                       reader: PhotosAssetReading = LivePhotosReader(),
+                       willCommit: @escaping ([String: String]) -> Void = { _ in }) async throws -> PhotoExportResult {
         if !PhotoAccess.canReadOwnAssets {
             guard await requestAddOnlyAccess() else {
                 throw PhotoExportError.accessDenied
@@ -176,7 +178,7 @@ enum PhotoExporter {
             start += 20
             do {
                 let outcome = try await addBatch(chunk.map { entry(for: $0, camera: camera) }, album: target,
-                                                 willCommit: { _ in }, linkStore: linkStore, reader: reader)
+                                                 willCommit: willCommit, linkStore: linkStore, reader: reader)
                 merge(outcome, items: chunk, into: &result, records: records)
             } catch {
                 if chunk.count == 1 {
@@ -187,7 +189,7 @@ enum PhotoExporter {
                 for item in chunk {
                     do {
                         let outcome = try await addBatch([entry(for: item, camera: camera)], album: target,
-                                                         willCommit: { _ in }, linkStore: linkStore, reader: reader)
+                                                         willCommit: willCommit, linkStore: linkStore, reader: reader)
                         merge(outcome, items: [item], into: &result, records: records)
                     } catch {
                         result.failures.append("\(item.primary.lastPathComponent): \(error.localizedDescription)")
