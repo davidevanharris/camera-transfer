@@ -1,0 +1,198 @@
+{
+  "assetsAdded" : 19,
+  "assetsAfter" : 1571,
+  "assetsBefore" : 1552,
+  "card" : "K7",
+  "checks" : [
+    {
+      "detail" : "phase browsing, 80 items, 0 shown, message: -",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "40\/40 found",
+      "name" : "every unit in Photos",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "80 distinct files recorded, 80 expected; 80 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : true
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "6 staged files, 6 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "none",
+      "name" : "journal finished",
+      "ok" : true
+    }
+  ],
+  "continuedStagedAtLaunch" : true,
+  "expect" : "all",
+  "failedChecks" : 0,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-15T06:50:08Z  Imported K7_0006.JPG + K7_0006.DNG",
+    "2026-12-15T06:50:08Z  K7_0007.JPG + K7_0007.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0007.JPG + K7_0007.DNG",
+    "2026-12-15T06:50:08Z  K7_0008.JPG + K7_0008.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0008.JPG + K7_0008.DNG",
+    "2026-12-15T06:50:08Z  K7_0009.JPG + K7_0009.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0009.JPG + K7_0009.DNG",
+    "2026-12-15T06:50:08Z  K7_0010.JPG + K7_0010.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0010.JPG + K7_0010.DNG",
+    "2026-12-15T06:50:08Z  K7_0011.JPG + K7_0011.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0011.JPG + K7_0011.DNG",
+    "2026-12-15T06:50:08Z  K7_0012.JPG + K7_0012.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0012.JPG + K7_0012.DNG",
+    "2026-12-15T06:50:08Z  K7_0013.JPG + K7_0013.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0013.JPG + K7_0013.DNG",
+    "2026-12-15T06:50:08Z  K7_0014.JPG + K7_0014.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0014.JPG + K7_0014.DNG",
+    "2026-12-15T06:50:08Z  K7_0015.JPG + K7_0015.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0015.JPG + K7_0015.DNG",
+    "2026-12-15T06:50:08Z  K7_0016.JPG + K7_0016.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0016.JPG + K7_0016.DNG",
+    "2026-12-15T06:50:08Z  K7_0017.JPG + K7_0017.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0017.JPG + K7_0017.DNG",
+    "2026-12-15T06:50:08Z  K7_0018.JPG + K7_0018.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0018.JPG + K7_0018.DNG",
+    "2026-12-15T06:50:08Z  K7_0019.JPG + K7_0019.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0019.JPG + K7_0019.DNG",
+    "2026-12-15T06:50:08Z  K7_0020.JPG + K7_0020.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0020.JPG + K7_0020.DNG",
+    "2026-12-15T06:50:08Z  K7_0021.JPG + K7_0021.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:50:08Z  Imported K7_0021.JPG + K7_0021.DNG",
+    "2026-12-15T06:50:08Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).",
+    "2026-12-15T06:50:08Z  Timing: wall 10 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.9 s (0.05 s per item); duplicate check 0.0 s; read back from Photos 19 items in 0.2 s (0.01 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 9.2 s; card waited 0.0 s",
+    "2026-12-15T06:50:08Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 40.37 GB",
+    "2026-12-15T06:50:08Z  Speed: Photos 0.05 s per item · verify 0.01 s per item · Photos waited for the card 9.2 s",
+    "2026-12-15T06:50:08Z  Listed 80 files on K7",
+    "2026-12-15T06:50:08Z  Checking 80 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T06:50:08Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T06:50:09Z  Checking 80 files against Photos (2 date ranges, 6 days)",
+    "2026-12-15T06:50:09Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.2 s"
+  ],
+  "journalAtLaunch" : "K7: 39 to retry, 39 staged",
+  "label" : "K7-resume",
+  "listing" : "phase browsing, 80 items, 0 shown, message: -",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "afterCommit:2",
+  "run" : {
+    "causeSummary" : "",
+    "ended" : true,
+    "historyHeadline" : "Imported 39",
+    "historyOutcome" : "finished",
+    "message" : "Nothing to import with the current selection and options.",
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 0,
+    "saidAllOffCard" : false,
+    "seconds" : 20.127910971641541,
+    "started" : false,
+    "stopSentence" : "",
+    "summary" : {
+      "none" : true
+    }
+  },
+  "seconds" : 45.923465967178345,
+  "stagedRun" : {
+    "cancelled" : false,
+    "cardBytes" : 0,
+    "cardFinished" : true,
+    "cardSeconds" : 0,
+    "failed" : [
+
+    ],
+    "failedCount" : 0,
+    "imported" : 39,
+    "leftOnCard" : 0,
+    "line" : "39 imported (78 files: 39 RAW+JPEG pairs).",
+    "mode" : "pipelined",
+    "photosBlocks" : 2,
+    "photosItems" : 19,
+    "photosSeconds" : 0.92779910564422607,
+    "readBackItems" : 19,
+    "readBackSeconds" : 0.2408519983291626,
+    "skippedAlreadyImported" : 0,
+    "skippedForSpace" : [
+
+    ],
+    "skippedForSpaceCount" : 0,
+    "stopCause" : "",
+    "stopReason" : "",
+    "timingLine" : "Photos 0.05 s per item · verify 0.01 s per item · Photos waited for the card 9.2 s",
+    "timingLog" : "Timing: wall 10 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.9 s (0.05 s per item); duplicate check 0.0 s; read back from Photos 19 items in 0.2 s (0.01 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 9.2 s; card waited 0.0 s",
+    "wallSeconds" : 10.263081908226013
+  },
+  "stagedRunEnded" : true,
+  "stagingAtLaunch" : 84,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 40,
+    "journal" : "none",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 80,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+
+    ],
+    "missingCount" : 0,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 1571,
+    "problemFiles" : [
+
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/0\/SOLO_0001.DNG",
+      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/1\/ZERO_0001.JPG",
+      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/2\/JUNK_0001.JPG",
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/307\/JUNK_0001.JPG",
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/306\/ZERO_0001.JPG",
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/305\/SOLO_0001.DNG"
+    ],
+    "units" : 40
+  },
+  "verifySeconds" : 14.568773984909058
+}

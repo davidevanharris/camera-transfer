@@ -1,0 +1,198 @@
+{
+  "assetsAdded" : 19,
+  "assetsAfter" : 1411,
+  "assetsBefore" : 1392,
+  "card" : "K3",
+  "checks" : [
+    {
+      "detail" : "phase browsing, 80 items, 0 shown, message: -",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "40\/40 found",
+      "name" : "every unit in Photos",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "80 distinct files recorded, 80 expected; 80 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : true
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "6 staged files, 6 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "none",
+      "name" : "journal finished",
+      "ok" : true
+    }
+  ],
+  "continuedStagedAtLaunch" : true,
+  "expect" : "all",
+  "failedChecks" : 0,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-15T06:45:52Z  Imported K3_0016.JPG + K3_0016.DNG",
+    "2026-12-15T06:45:52Z  K3_0017.JPG + K3_0017.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:45:52Z  Imported K3_0017.JPG + K3_0017.DNG",
+    "2026-12-15T06:45:52Z  K3_0018.JPG + K3_0018.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:45:52Z  Imported K3_0018.JPG + K3_0018.DNG",
+    "2026-12-15T06:45:52Z  K3_0019.JPG + K3_0019.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:45:52Z  Imported K3_0019.JPG + K3_0019.DNG",
+    "2026-12-15T06:45:52Z  K3_0020.JPG + K3_0020.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:45:52Z  Imported K3_0020.JPG + K3_0020.DNG",
+    "2026-12-15T06:45:52Z  K3_0021.JPG + K3_0021.DNG was already added before the app ended; not adding it again",
+    "2026-12-15T06:45:52Z  Photos index: paused while an import adds to Photos",
+    "2026-12-15T06:45:52Z  Imported K3_0021.JPG + K3_0021.DNG",
+    "2026-12-15T06:45:53Z  Imported K3_0022.JPG + K3_0022.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0023.JPG + K3_0023.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0024.JPG + K3_0024.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0025.JPG + K3_0025.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0026.JPG + K3_0026.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0027.JPG + K3_0027.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0028.JPG + K3_0028.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0029.JPG + K3_0029.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0030.JPG + K3_0030.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0031.JPG + K3_0031.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0032.JPG + K3_0032.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0033.JPG + K3_0033.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0034.JPG + K3_0034.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0035.JPG + K3_0035.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0036.JPG + K3_0036.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0037.JPG + K3_0037.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0038.JPG + K3_0038.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0039.JPG + K3_0039.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Imported K3_0040.JPG + K3_0040.DNG (read back from Photos)",
+    "2026-12-15T06:45:53Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).",
+    "2026-12-15T06:45:53Z  Timing: wall 1.2 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 1.0 s (0.05 s per item); duplicate check 0.1 s; read back from Photos 19 items in 0.3 s (0.01 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 0.1 s; card waited 0.0 s",
+    "2026-12-15T06:45:53Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 40.39 GB",
+    "2026-12-15T06:45:53Z  Speed: Photos 0.05 s per item · duplicate check 0.1 s · verify 0.01 s per item",
+    "2026-12-15T06:45:54Z  Listed 80 files on K3",
+    "2026-12-15T06:45:54Z  Checking 80 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T06:45:54Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T06:45:54Z  Checking 80 files against Photos (2 date ranges, 6 days)",
+    "2026-12-15T06:45:54Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.3 s"
+  ],
+  "journalAtLaunch" : "K3: 39 to retry, 39 staged",
+  "label" : "K3-resume",
+  "listing" : "phase browsing, 80 items, 0 shown, message: -",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "afterCommit:2",
+  "run" : {
+    "causeSummary" : "",
+    "ended" : true,
+    "historyHeadline" : "Imported 39",
+    "historyOutcome" : "finished",
+    "message" : "Nothing to import with the current selection and options.",
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 0,
+    "saidAllOffCard" : false,
+    "seconds" : 20.098906993865967,
+    "started" : false,
+    "stopSentence" : "",
+    "summary" : {
+      "none" : true
+    }
+  },
+  "seconds" : 40.183525919914246,
+  "stagedRun" : {
+    "cancelled" : false,
+    "cardBytes" : 0,
+    "cardFinished" : true,
+    "cardSeconds" : 0,
+    "failed" : [
+
+    ],
+    "failedCount" : 0,
+    "imported" : 39,
+    "leftOnCard" : 0,
+    "line" : "39 imported (78 files: 39 RAW+JPEG pairs).",
+    "mode" : "pipelined",
+    "photosBlocks" : 2,
+    "photosItems" : 19,
+    "photosSeconds" : 0.99528098106384277,
+    "readBackItems" : 19,
+    "readBackSeconds" : 0.27515101432800293,
+    "skippedAlreadyImported" : 0,
+    "skippedForSpace" : [
+
+    ],
+    "skippedForSpaceCount" : 0,
+    "stopCause" : "",
+    "stopReason" : "",
+    "timingLine" : "Photos 0.05 s per item · duplicate check 0.1 s · verify 0.01 s per item",
+    "timingLog" : "Timing: wall 1.2 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 1.0 s (0.05 s per item); duplicate check 0.1 s; read back from Photos 19 items in 0.3 s (0.01 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 0.1 s; card waited 0.0 s",
+    "wallSeconds" : 1.1635960340499878
+  },
+  "stagedRunEnded" : true,
+  "stagingAtLaunch" : 84,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 40,
+    "journal" : "none",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 80,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+
+    ],
+    "missingCount" : 0,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 1411,
+    "problemFiles" : [
+
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/0\/SOLO_0001.DNG",
+      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/1\/ZERO_0001.JPG",
+      "\/05ADB4C5-9804-4D1E-A8E7-7C80DBC2F64C\/2\/JUNK_0001.JPG",
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/307\/JUNK_0001.JPG",
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/306\/ZERO_0001.JPG",
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/305\/SOLO_0001.DNG"
+    ],
+    "units" : 40
+  },
+  "verifySeconds" : 18.02832305431366
+}

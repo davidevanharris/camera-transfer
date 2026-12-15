@@ -1,0 +1,205 @@
+{
+  "assetsAdded" : 40,
+  "assetsAfter" : 1291,
+  "assetsBefore" : 1251,
+  "card" : "BIGP",
+  "checks" : [
+    {
+      "detail" : "phase browsing, 80 items, 80 shown, message: -",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    {
+      "detail" : "40\/40 found",
+      "name" : "every unit in Photos",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "80 distinct files recorded, 80 expected; 80 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : true
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "3 staged files, 3 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "none",
+      "name" : "journal finished",
+      "ok" : true
+    },
+    {
+      "detail" : "Card read 325 MB\/s · Photos 0.12 s per item · verify 0.03 s per item",
+      "name" : "timing line in the report",
+      "ok" : true
+    }
+  ],
+  "expect" : "all",
+  "failedChecks" : 0,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-15T06:42:36Z  Imported BIGP_0006.JPG + BIGP_0006.DNG (read back from Photos)",
+    "2026-12-15T06:42:37Z  Imported BIGP_0007.JPG + BIGP_0007.DNG (read back from Photos)",
+    "2026-12-15T06:42:37Z  Imported BIGP_0008.JPG + BIGP_0008.DNG (read back from Photos)",
+    "2026-12-15T06:42:37Z  Imported BIGP_0009.JPG + BIGP_0009.DNG (read back from Photos)",
+    "2026-12-15T06:42:37Z  Imported BIGP_0010.JPG + BIGP_0010.DNG (read back from Photos)",
+    "2026-12-15T06:42:37Z  Imported BIGP_0011.JPG + BIGP_0011.DNG (read back from Photos)",
+    "2026-12-15T06:42:37Z  Imported BIGP_0012.JPG + BIGP_0012.DNG (read back from Photos)",
+    "2026-12-15T06:42:37Z  Imported BIGP_0013.JPG + BIGP_0013.DNG (read back from Photos)",
+    "2026-12-15T06:42:38Z  Imported BIGP_0014.JPG + BIGP_0014.DNG (read back from Photos)",
+    "2026-12-15T06:42:38Z  Imported BIGP_0015.JPG + BIGP_0015.DNG (read back from Photos)",
+    "2026-12-15T06:42:38Z  Imported BIGP_0016.JPG + BIGP_0016.DNG (read back from Photos)",
+    "2026-12-15T06:42:38Z  Imported BIGP_0017.JPG + BIGP_0017.DNG (read back from Photos)",
+    "2026-12-15T06:42:38Z  Imported BIGP_0018.JPG + BIGP_0018.DNG (read back from Photos)",
+    "2026-12-15T06:42:38Z  Imported BIGP_0019.JPG + BIGP_0019.DNG (read back from Photos)",
+    "2026-12-15T06:42:38Z  Imported BIGP_0020.JPG + BIGP_0020.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0021.JPG + BIGP_0021.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0022.JPG + BIGP_0022.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0023.JPG + BIGP_0023.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0024.JPG + BIGP_0024.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0025.JPG + BIGP_0025.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0026.JPG + BIGP_0026.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0027.JPG + BIGP_0027.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0028.JPG + BIGP_0028.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0029.JPG + BIGP_0029.DNG (read back from Photos)",
+    "2026-12-15T06:42:39Z  Imported BIGP_0030.JPG + BIGP_0030.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0031.JPG + BIGP_0031.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-15T06:42:40Z  Imported BIGP_0032.JPG + BIGP_0032.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0033.JPG + BIGP_0033.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0034.JPG + BIGP_0034.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0035.JPG + BIGP_0035.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0036.JPG + BIGP_0036.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0037.JPG + BIGP_0037.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0038.JPG + BIGP_0038.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0039.JPG + BIGP_0039.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Imported BIGP_0040.JPG + BIGP_0040.DNG (read back from Photos)",
+    "2026-12-15T06:42:40Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).",
+    "2026-12-15T06:42:40Z  Timing: wall 5.3 s; card 80 files, 1 GB in 3.1 s (325 MB\/s); Photos 40 items in 11 blocks, 4.6 s (0.12 s per item); duplicate check 0.0 s; read back from Photos 40 items in 1.1 s (0.03 s per item); recording 0.4 s; RAW checksums after copy 1.5 s; checksum Zero KB in 0.0 s; Photos waited 0.2 s; card waited 0.0 s",
+    "2026-12-15T06:42:40Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 39.51 GB",
+    "2026-12-15T06:42:40Z  Speed: Card read 325 MB\/s · Photos 0.12 s per item · duplicate check 0.1 s · verify 0.03 s per item"
+  ],
+  "journalAtLaunch" : "none",
+  "label" : "BIGP-full",
+  "listing" : "phase browsing, 80 items, 80 shown, message: -",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "",
+  "run" : {
+    "cardFinishedCheck" : {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    "causeSummary" : "",
+    "ended" : true,
+    "historyHeadline" : "Imported 40",
+    "historyOutcome" : "finished",
+    "notCopiedOffCard" : 0,
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 40,
+    "saidAllOffCard" : true,
+    "seconds" : 5.4637030363082886,
+    "started" : true,
+    "stopSentence" : "",
+    "summary" : {
+      "cancelled" : false,
+      "cardBytes" : 1000614065,
+      "cardFinished" : true,
+      "cardSeconds" : 3.081750750541687,
+      "failed" : [
+
+      ],
+      "failedCount" : 0,
+      "imported" : 40,
+      "leftOnCard" : 0,
+      "line" : "40 imported (80 files: 40 RAW+JPEG pairs).",
+      "mode" : "pipelined",
+      "photosBlocks" : 11,
+      "photosItems" : 40,
+      "photosSeconds" : 4.611615777015686,
+      "readBackItems" : 40,
+      "readBackSeconds" : 1.1398518085479736,
+      "skippedAlreadyImported" : 0,
+      "skippedForSpace" : [
+
+      ],
+      "skippedForSpaceCount" : 0,
+      "stopCause" : "",
+      "stopReason" : "",
+      "timingLine" : "Card read 325 MB\/s · Photos 0.12 s per item · verify 0.03 s per item",
+      "timingLog" : "Timing: wall 5.3 s; card 80 files, 1 GB in 3.1 s (325 MB\/s); Photos 40 items in 11 blocks, 4.6 s (0.12 s per item); duplicate check 0.0 s; read back from Photos 40 items in 1.1 s (0.03 s per item); recording 0.4 s; RAW checksums after copy 1.5 s; checksum Zero KB in 0.0 s; Photos waited 0.2 s; card waited 0.0 s",
+      "wallSeconds" : 5.2755120992660522
+    }
+  },
+  "seconds" : 24.965151906013489,
+  "stagingAtLaunch" : 3,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 40,
+    "journal" : "none",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 80,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+
+    ],
+    "missingCount" : 0,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 1291,
+    "problemFiles" : [
+
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/307\/JUNK_0001.JPG",
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/306\/ZERO_0001.JPG",
+      "\/C03ABED2-0312-43E5-B233-5C0134ED0CA1\/305\/SOLO_0001.DNG"
+    ],
+    "units" : 40
+  },
+  "verifySeconds" : 16.043006062507629
+}
