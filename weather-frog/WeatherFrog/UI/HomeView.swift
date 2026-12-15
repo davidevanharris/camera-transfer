@@ -47,28 +47,30 @@ struct HomeView: View {
         let isDay = weather.current.condition.isDay
         let sky = SkyPalette.colors(for: mood, isDay: isDay)
 
-        return ScrollView {
-            VStack(spacing: 14) {
-                header(place: place, weather: weather, mood: mood)
-
-                VStack(spacing: 14) {
-                    ForEach(weather.alerts) { alert in
-                        Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
-                            .buttonStyle(.plain)
+        return GeometryReader { geo in
+            if geo.size.width >= 820 {
+                // iPad and other wide screens: the scene stays on the left, the details scroll on the right.
+                HStack(alignment: .top, spacing: 0) {
+                    ScrollView {
+                        header(place: place, weather: weather, mood: mood)
+                            .padding(.bottom, 24)
                     }
-                    NextHoursRainCard(weather: weather, units: model.units)
-                    HourlyCard(weather: weather)
-                    DailyCard(weather: weather)
-                    DetailGrid(weather: weather, units: model.units)
-                    Text("Forecast: Open-Meteo. Alerts: US National Weather Service. Updated \(Fmt.time(weather.fetchedAt, in: .current)).")
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.75))
-                        .multilineTextAlignment(.center)
-                        .padding(.vertical, 8)
+                    .frame(width: min(geo.size.width * 0.46, 560))
+                    ScrollView {
+                        cards(weather: weather)
+                            .padding(.top, 48)
+                            .padding(.bottom, 24)
+                    }
                 }
-                .padding(.horizontal, 16)
+            } else {
+                ScrollView {
+                    VStack(spacing: 14) {
+                        header(place: place, weather: weather, mood: mood)
+                        cards(weather: weather)
+                    }
+                    .padding(.bottom, 24)
+                }
             }
-            .padding(.bottom, 24)
         }
         .background(
             LinearGradient(colors: [sky[1], sky[0].opacity(0.9)], startPoint: .top, endPoint: .bottom)
@@ -77,6 +79,25 @@ struct HomeView: View {
         .ignoresSafeArea(edges: .top)
         .refreshable { await model.refresh() }
         .environment(\.colorScheme, .dark)
+    }
+
+    private func cards(weather: Weather) -> some View {
+        VStack(spacing: 14) {
+            ForEach(weather.alerts) { alert in
+                Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
+                    .buttonStyle(.plain)
+            }
+            NextHoursRainCard(weather: weather, units: model.units)
+            HourlyCard(weather: weather)
+            DailyCard(weather: weather)
+            DetailGrid(weather: weather, units: model.units)
+            Text("Forecast: Open-Meteo. Alerts: US National Weather Service. Updated \(Fmt.time(weather.fetchedAt, in: .current)).")
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.75))
+                .multilineTextAlignment(.center)
+                .padding(.vertical, 8)
+        }
+        .padding(.horizontal, 16)
     }
 
     private func header(place: Place, weather: Weather, mood: FrogMood) -> some View {
@@ -110,12 +131,12 @@ struct HomeView: View {
                     }
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+                    .padding(.horizontal, 16)
 
-                    AnimalGroup(animals: AnimalRoster.animals(at: timeline.date), mood: mood)
+                    LandscapeView(animals: AnimalRoster.animals(at: timeline.date), mood: mood,
+                                  flipped: AnimalRoster.isFlipped(at: timeline.date))
                 }
                 .padding(.top, 64)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 22)
                 .frame(maxWidth: .infinity)
                 .background {
                     SkyScene(mood: mood, isDay: now.condition.isDay)
@@ -273,6 +294,26 @@ struct HourlyCard: View {
                 .padding(.vertical, 2)
             }
             if hours.count > 2 {
+                Text("Temperature").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                Chart(hours) { hour in
+                    LineMark(x: .value("Time", hour.time), y: .value("Temperature", hour.temperature))
+                        .foregroundStyle(Color(red: 1.0, green: 0.80, blue: 0.36))
+                        .interpolationMethod(.monotone)
+                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                }
+                .chartYScale(domain: .automatic(includesZero: false))
+                .chartYAxis {
+                    AxisMarks(values: .automatic(desiredCount: 3)) { value in
+                        AxisGridLine().foregroundStyle(.white.opacity(0.2))
+                        AxisValueLabel {
+                            if let v = value.as(Double.self) { Text(Fmt.temp(v)).foregroundStyle(.white.opacity(0.7)) }
+                        }
+                    }
+                }
+                .chartXAxis(.hidden)
+                .frame(height: 70)
+                .accessibilityLabel("Temperature over the next 24 hours")
+                Text("Chance of rain").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
                 Chart(hours) { hour in
                     AreaMark(x: .value("Time", hour.time), y: .value("Chance", hour.precipProbability))
                         .foregroundStyle(Color(red: 0.45, green: 0.78, blue: 1.0).opacity(0.35))

@@ -10,18 +10,21 @@ struct WeatherFrogApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                HomeView(openPlaces: { tab = 2 })
+                HomeView(openPlaces: { tab = 3 })
                     .tabItem { Label("Forecast", systemImage: "cloud.sun.fill") }
                     .tag(0)
+                PlanView()
+                    .tabItem { Label("Plan", systemImage: "figure.hiking") }
+                    .tag(1)
                 RadarView()
                     .tabItem { Label("Radar", systemImage: "dot.radiowaves.left.and.right") }
-                    .tag(1)
+                    .tag(2)
                 PlacesView(onSelect: { tab = 0 })
                     .tabItem { Label("Places", systemImage: "list.bullet") }
-                    .tag(2)
+                    .tag(3)
                 SettingsView()
                     .tabItem { Label("Settings", systemImage: "gearshape") }
-                    .tag(3)
+                    .tag(4)
             }
             .environment(model)
             .task {
