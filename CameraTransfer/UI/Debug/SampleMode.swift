@@ -419,15 +419,16 @@ struct SampleFullScreenHost: View {
             }
         }
         .task {
-            // Wait for the analysis to settle (at most about 12 s), then decode the photos first, so the
+            // As soon as the first burst is grouped, stop the sample analysis (the viewer does not need
+            // it, and on a CI simulator it delays decoding) and decode the photos first, so the
             // screenshot shows them rather than spinners.
-            for attempt in 0..<48 {
+            for _ in 0..<40 {
                 guard let session = app.sampleCullSession,
-                      let burst = session.visibleBursts.first(where: { $0.count > 2 }),
-                      attempt >= 47 || !session.isRunning else {
+                      let burst = session.visibleBursts.first(where: { $0.count > 2 }) else {
                     try? await Task.sleep(nanoseconds: 250_000_000)
                     continue
                 }
+                session.cancelAnalysis()
                 let frames = burst.frameIDs
                 session.selectedBurstID = burst.id
                 let start = compare
