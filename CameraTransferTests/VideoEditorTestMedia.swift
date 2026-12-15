@@ -119,17 +119,25 @@ enum VideoEditorTestMedia {
     static func pixel(_ image: CGImage, x: Int, y: Int) -> (r: Int, g: Int, b: Int, a: Int) {
         var data = [UInt8](repeating: 0, count: 4)
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
-        guard let context = CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return (0, 0, 0, 0) }
-        context.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
+        // The context must only write while the buffer pointer is valid.
+        let drawn = data.withUnsafeMutableBytes { raw -> Bool in
+            guard let context = CGContext(data: raw.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
+            return true
+        }
+        guard drawn else { return (0, 0, 0, 0) }
         return (Int(data[0]), Int(data[1]), Int(data[2]), Int(data[3]))
     }
 
     /// RGBA of a Core Image pixel (Core Image coordinates: y from the bottom).
     static func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, context: CIContext = CIContext()) -> (r: Int, g: Int, b: Int, a: Int) {
         var data = [UInt8](repeating: 0, count: 4)
-        context.render(image, toBitmap: &data, rowBytes: 4, bounds: CGRect(x: x, y: y, width: 1, height: 1), format: .RGBA8,
-                       colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+        data.withUnsafeMutableBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            context.render(image, toBitmap: base, rowBytes: 4, bounds: CGRect(x: x, y: y, width: 1, height: 1), format: .RGBA8,
+                           colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+        }
         return (Int(data[0]), Int(data[1]), Int(data[2]), Int(data[3]))
     }
 

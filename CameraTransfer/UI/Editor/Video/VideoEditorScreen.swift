@@ -13,11 +13,16 @@ struct VideoEditorScreen: View {
     }
 
     let start: Start
+    /// Screenshots: open with the first clip selected (handles and inspector showing).
+    var selectFirstClip = false
     @Environment(\.dismiss) private var dismiss
     @State private var model: VideoEditorModel?
     @State private var failure: String?
 
-    init(projectID: UUID) { start = .project(projectID) }
+    init(projectID: UUID, selectFirstClip: Bool = false) {
+        start = .project(projectID)
+        self.selectFirstClip = selectFirstClip
+    }
     /// A new project with one video or photo from this app's On iPhone files.
     init(newProjectFrom url: URL) { start = .file(url) }
 
@@ -53,6 +58,10 @@ struct VideoEditorScreen: View {
             do {
                 let project = try EditorProjectStore.shared.load(id)
                 let created = VideoEditorModel(project: project)
+                if selectFirstClip, let first = project.clips.first {
+                    created.selection = .clip(first.id)
+                    created.playhead = EditorTime(seconds: 1)
+                }
                 model = created
                 created.start()
             } catch {
@@ -324,6 +333,20 @@ struct VideoEditorWorkspace: View {
             Button { sheet = .project; model.selection = .none } label: { Label("Project Settings and Versions…", systemImage: "gearshape") }
             Button { model.selection = .none; sheet = .captions } label: { Label("Captions…", systemImage: "captions.bubble") }
             Button { model.selection = .none; sheet = .markers } label: { Label("Markers…", systemImage: "bookmark") }
+            Menu {
+                Button("Start Range at Playhead") { model.setRangeStart() }
+                Button("End Range at Playhead") { model.setRangeEnd() }
+                Button("Select the Clip Under the Playhead") { model.selectClipRange() }
+                if model.range != nil {
+                    Button("Delete Range (Close Gap)", role: .destructive) {
+                        model.selection = .none
+                        model.deleteSelection()
+                    }
+                    Button("Clear Range") { model.range = nil }
+                }
+            } label: {
+                Label("Range", systemImage: "arrow.left.and.right.square")
+            }
             Divider()
             Button {
                 model.preferList = !useList

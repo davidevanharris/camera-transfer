@@ -42,6 +42,8 @@ enum SampleScreen: String, CaseIterable {
     case settings
     case privacy
     case diagnostics
+    /// The video editor with a generated sample project.
+    case videoEditor = "video-editor"
 }
 
 enum SampleMode {
@@ -212,6 +214,8 @@ enum SampleData {
                 session.start(FileCullSource(folder: folder))
                 app.sampleCullSession = session
             }
+        case .videoEditor:
+            break
         case .settings:
             app.showSettings = true
         case .privacy:
@@ -460,6 +464,8 @@ struct SampleScreenHost: View {
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
             }
+        case .videoEditor:
+            SampleVideoEditorHost()
         default:
             RootView(app: app)
         }

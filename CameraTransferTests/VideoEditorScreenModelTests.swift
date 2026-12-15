@@ -6,6 +6,8 @@ import XCTest
 final class VideoEditorScreenModelTests: XCTestCase {
     private func t(_ seconds: Double) -> EditorTime { EditorTime(seconds: seconds) }
     private var root: URL!
+    /// Closed after each test so no preview build keeps running into the next one.
+    private var models: [VideoEditorModel] = []
 
     override func setUp() {
         super.setUp()
@@ -13,6 +15,8 @@ final class VideoEditorScreenModelTests: XCTestCase {
     }
 
     override func tearDown() {
+        for model in models { model.close() }
+        models.removeAll()
         try? FileManager.default.removeItem(at: root)
         super.tearDown()
     }
@@ -23,7 +27,9 @@ final class VideoEditorScreenModelTests: XCTestCase {
             .video(.file("/tmp/a.mov"), range: EditorTimeRange(start: t(2), end: t(6)), mediaDuration: t(20), name: "a"),
             .video(.file("/tmp/b.mov"), range: EditorTimeRange(start: .zero, end: t(3)), mediaDuration: t(20), name: "b")
         ]
-        return VideoEditorModel(project: project, store: EditorProjectStore(root: root))
+        let model = VideoEditorModel(project: project, store: EditorProjectStore(root: root))
+        models.append(model)
+        return model
     }
 
     func testEditsAreUndoStepsAndNoOpsAreNot() {

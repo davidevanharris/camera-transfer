@@ -127,7 +127,10 @@ final class EditorFrameRenderer: @unchecked Sendable {
         let zoomed = moved.transformed(by: CGAffineTransform(translationX: -w / 2, y: -h / 2)
             .concatenating(CGAffineTransform(scaleX: z, y: z))
             .concatenating(CGAffineTransform(translationX: w / 2, y: h / 2)))
-        return zoomed.cropped(to: extent)
+        // Keep the frame's size even where the moved picture does not reach (transparent there), so the
+        // fit into the output never changes from frame to frame.
+        let clear = CIImage(color: CIColor(red: 0, green: 0, blue: 0, alpha: 0)).cropped(to: extent)
+        return zoomed.cropped(to: extent).composited(over: clear)
     }
 
     /// Orientation fixes, crop, chroma key, colour, fit into the frame, then position, scale and rotation.
