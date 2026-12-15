@@ -7,6 +7,8 @@ struct CullLastLookAction {
     let title: (Int) -> String
     /// One sentence about where the photos go and how to get them back.
     let consequence: String
+    /// Where the photos are: "in Photos", "on the card", "stored in this app".
+    let place: String
     /// Deleting (red label); moving or filing is not.
     let deletes: Bool
 }
@@ -64,7 +66,7 @@ struct CullRejectsLastLookView: View {
     private var list: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("\(entries.count) photos are marked Rejected. Nothing is deleted yet. Tap a photo to look at it, or tap Keep to rescue it.")
+                Text("\(entries.count) rejected photos \(action.place). Nothing has been deleted. Tap Keep to rescue one, or a photo to look at it.")
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                 if !secondLook.isEmpty {

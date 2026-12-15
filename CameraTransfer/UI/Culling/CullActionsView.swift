@@ -6,7 +6,6 @@ struct CullActionsView: View {
     let model: CullSessionModel
 
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(SettingsKey.cullAllowCardDelete) private var allowCardDelete = false
     @AppStorage(SettingsKey.cullRatePicks) private var ratePicks = true
     @State private var busy = false
     @State private var progress: (Int, Int)?
@@ -157,7 +156,8 @@ struct CullActionsView: View {
             cardOutputs
             sidecarSection
         }
-        if model.sourceKind == .library || allowCardDelete {
+        // Cull never deletes from a card or folder (design rules §10); only the app's own storage.
+        if model.sourceKind == .library {
             Section {
                 Button(role: .destructive) {
                     lastLook(.deleteFiles)
@@ -174,7 +174,7 @@ struct CullActionsView: View {
             }
         } else {
             Section {
-                Text("Deleting rejects from a card is off. Turn on \u{201C}Offer to Delete Rejects from Cards\u{201D} in Settings \u{203A} Cull if you want it.")
+                Text("This app does not delete from cards. Rejected photos are skipped when you import; the card keeps every file.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -354,31 +354,28 @@ struct CullActionsView: View {
         }
     }
 
-    /// The Last Look button and its consequence, said for where the photos are.
+    /// The Last Look button and its consequence, said for where the photos are (design rules §10:
+    /// "Recently Deleted" only for Photos; Cull never deletes from a card).
     private func lastLookAction(_ kind: Confirmation) -> CullLastLookAction {
-        func photos(_ n: Int) -> String { n == 1 ? "1 Photo" : "\(n) Photos" }
         switch kind {
         case .moveRejects:
-            return CullLastLookAction(title: { "Move \(photos($0)) to \u{201C}\(CullRejectMover.folderName)\u{201D}\u{2026}" },
-                                      consequence: "They move to the folder \u{201C}\(CullRejectMover.folderName)\u{201D} on the card. Nothing is deleted, and you can move them back.",
-                                      deletes: false)
+            return CullLastLookAction(title: { "Move \($0) to \u{201C}\(CullRejectMover.folderName)\u{201D}\u{2026}" },
+                                      consequence: "Moves their files into the folder \u{201C}\(CullRejectMover.folderName)\u{201D} on the card. Nothing is deleted. Move them back from the Cull tab.",
+                                      place: "on the card", deletes: false)
         case .deletePhotos:
-            return CullLastLookAction(title: { "Delete \(photos($0)) from Photos\u{2026}" },
-                                      consequence: "Photos keeps deleted photos in Recently Deleted for about 30 days. With iCloud Photos on, they are deleted on your other devices too.",
-                                      deletes: true)
+            return CullLastLookAction(title: { "Delete \($0) from Photos\u{2026}" },
+                                      consequence: "With iCloud Photos on, they are also deleted from your other devices. Photos normally keeps deleted items in Recently Deleted for 30 days.",
+                                      place: "in Photos", deletes: true)
         case .deleteFiles:
-            let place = model.sourceKind == .folder ? "the Card" : "This App"
-            return CullLastLookAction(title: { "Delete \(photos($0)) from \(place)\u{2026}" },
-                                      consequence: model.sourceKind == .folder
-                                        ? "Files deleted from a card or folder do not go to Recently Deleted and cannot be brought back."
-                                        : "Files deleted from this app do not go to Recently Deleted. Copies you added to Photos stay there.",
-                                      deletes: true)
+            return CullLastLookAction(title: { "Delete \($0) from This App\u{2026}" },
+                                      consequence: "Deletes them from this app's storage. Copies already added to Photos stay there; photos that exist only in this app cannot be brought back.",
+                                      place: "stored in this app", deletes: true)
         case .applyPhotos:
             return CullLastLookAction(title: { _ in "Apply in Photos\u{2026}" },
-                                      consequence: "Rejected photos go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. Nothing is deleted.",
-                                      deletes: false)
+                                      consequence: "Rejected photos go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. This changes album membership in Photos; nothing is deleted.",
+                                      place: "in Photos", deletes: false)
         default:
-            return CullLastLookAction(title: { _ in "Continue" }, consequence: "", deletes: false)
+            return CullLastLookAction(title: { _ in "Continue" }, consequence: "", place: "", deletes: false)
         }
     }
 

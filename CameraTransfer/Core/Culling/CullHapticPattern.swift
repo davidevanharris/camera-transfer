@@ -1,39 +1,40 @@
 import Foundation
 
-/// The feel of each Cull event, kept apart so Keep, Reject, Favorite and "burst done" are told apart
-/// without looking. Played by `CullHaptics` with the system's feedback generators, which follow the
-/// system setting (Settings › Sounds & Haptics › System Haptics): when that is off, nothing plays.
+/// Cull haptics, the design spec's five kinds (v2 §90). Each has a visible twin (badge, toast, snap).
+/// Played by `CullHaptics` with the system's feedback generators, which follow the system setting
+/// (Settings › Sounds & Haptics › System Haptics): when that is off, nothing plays. No haptic for
+/// changing frame, scrolling, opening screens or deleting.
 enum CullHapticEvent: CaseIterable, Sendable {
-    case keep, reject, unmark, favorite, unfavorite, burstDone, undo, step, saved, failed
+    /// Keep, Reject, Mark Undecided, Favorite on or off, Keep A Only / B Only / Both.
+    case decision
+    /// Undo, Redo, Restore.
+    case undo
+    /// Zoom at Fit or 100%, snaps.
+    case detent
+    /// Burst or review finished, anything saved.
+    case success
+    /// Couldn't save or read.
+    case error
 }
 
 struct CullHapticPulse: Equatable, Sendable {
     enum Style: Equatable, Sendable {
-        case light, medium, heavy, soft, rigid
+        case light, medium
         case selection
-        case success, warning, error
+        case success, error
     }
 
     var style: Style
-    /// 0...1 (impact styles only).
-    var intensity: Double = 1
-    /// Seconds after the previous pulse.
-    var delay: Double = 0
 }
 
 enum CullHapticPattern {
-    /// The design spec's haptics map (§6).
-    static func pulses(for event: CullHapticEvent) -> [CullHapticPulse] {
+    static func pulse(for event: CullHapticEvent) -> CullHapticPulse {
         switch event {
-        case .keep: return [CullHapticPulse(style: .medium)]
-        case .reject: return [CullHapticPulse(style: .rigid)]
-        case .unmark, .undo: return [CullHapticPulse(style: .light)]
-        // Medium, then soft 80 ms later: tells a Favorite from a Keep without looking.
-        case .favorite: return [CullHapticPulse(style: .medium), CullHapticPulse(style: .soft, delay: 0.08)]
-        case .unfavorite: return [CullHapticPulse(style: .soft)]
-        case .burstDone, .saved: return [CullHapticPulse(style: .success)]
-        case .step: return [CullHapticPulse(style: .selection)]
-        case .failed: return [CullHapticPulse(style: .error)]
+        case .decision: return CullHapticPulse(style: .medium)
+        case .undo: return CullHapticPulse(style: .light)
+        case .detent: return CullHapticPulse(style: .selection)
+        case .success: return CullHapticPulse(style: .success)
+        case .error: return CullHapticPulse(style: .error)
         }
     }
 }

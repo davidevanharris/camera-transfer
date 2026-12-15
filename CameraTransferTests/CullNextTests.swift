@@ -99,16 +99,12 @@ final class CullNextTests: XCTestCase {
 
     // MARK: Haptics
 
-    func testHapticsAreDistinct() {
-        let events: [CullHapticEvent] = [.keep, .reject, .favorite, .burstDone]
-        for (i, a) in events.enumerated() {
-            for b in events[(i + 1)...] {
-                XCTAssertNotEqual(CullHapticPattern.pulses(for: a), CullHapticPattern.pulses(for: b), "\(a) feels like \(b)")
-            }
-        }
-        for event in CullHapticEvent.allCases {
-            XCTAssertFalse(CullHapticPattern.pulses(for: event).isEmpty)
-        }
+    func testFiveHapticKindsAreDistinct() {
+        let pulses = CullHapticEvent.allCases.map(CullHapticPattern.pulse(for:))
+        XCTAssertEqual(CullHapticEvent.allCases.count, 5)
+        XCTAssertEqual(Set(pulses.map { "\($0.style)" }).count, 5, "each kind feels different")
+        XCTAssertEqual(CullHapticPattern.pulse(for: .decision).style, .medium)
+        XCTAssertEqual(CullHapticPattern.pulse(for: .success).style, .success)
     }
 
     // MARK: Rejects: Last Look
@@ -125,7 +121,7 @@ final class CullNextTests: XCTestCase {
                                                    burstCount: 4, isFavorite: true)
         let order = CullRejectsReview.order([soft, lonely, favorite, best])
         XCTAssertEqual(order.map(\.id), [id("best"), id("lonely"), id("fav"), id("soft")])
-        XCTAssertEqual(order[0].reasons, ["Suggested by the app", "Sharpest frame of its burst"])
+        XCTAssertEqual(order[0].reasons, ["Suggested", "Appears sharpest of its burst"])
         XCTAssertTrue(order[0].worthASecondLook)
         XCTAssertFalse(order[3].worthASecondLook)
         XCTAssertLessThanOrEqual(order[0].reasons.count, 2)
@@ -139,12 +135,12 @@ final class CullNextTests: XCTestCase {
         let candidate = CullRejectsReview.Candidate(id: id("p"), suggestion: .keep, relativeSharpness: 1, sharpnessRank: 1,
                                                     burstCount: 9, wholeBurstRejected: true, eye: .open, smilingEyesOpen: 3)
         let entry = CullRejectsReview.score(candidate)
-        XCTAssertEqual(entry.reasons.first, "Sharpest frame of its burst")
-        XCTAssertEqual(entry.detail, "Every frame of its burst is rejected. This one is the sharpest of 9.")
+        XCTAssertEqual(entry.reasons.first, "Appears sharpest of a rejected burst")
+        XCTAssertEqual(entry.detail, "All 9 frames of its burst are rejected.")
         let text = (entry.reasons + [entry.detail ?? ""]).joined(separator: " ").lowercased()
         for word in ["eye", "face", "smil", "head"] { XCTAssertFalse(text.contains(word), word) }
         XCTAssertEqual(CullRejectsReview.score(CullRejectsReview.Candidate(id: id("one"), suggestion: .soft)).reasons,
-                       ["The only photo of this moment"])
+                       ["Only frame found in this group"])
     }
 
     func testRejectsTieInCaptureOrder() {
@@ -322,9 +318,8 @@ final class CullNextTests: XCTestCase {
         let rank = FrameRank(score: 1, relativeSharpness: 1, sharpnessRank: 1, suggestion: .best, eye: .open)
         let item = CullItem(id: id("x"), name: "IMG_0001", captureDate: nil)
         let person = CullQuickLookText.lines(item: item, decision: .undecided, rank: rank, position: "6 of 14", namesEye: false)
-        XCTAssertEqual(person.first, "Frame 6 of 14 \u{00B7} Not decided \u{00B7} Suggested")
+        XCTAssertEqual(person.first, "Frame 6 of 14 \u{00B7} Undecided \u{00B7} Suggested")
         XCTAssertFalse(person.joined().lowercased().contains("eye"))
-        XCTAssertFalse(person.joined().lowercased().contains("undecided"))
         let animal = CullQuickLookText.lines(item: item, decision: .keep, rank: rank, namesEye: true)
         XCTAssertEqual(animal.first, "Kept")
         XCTAssertTrue(animal.contains(EyeState.open.label))

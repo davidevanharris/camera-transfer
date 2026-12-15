@@ -61,7 +61,7 @@ struct CullHeartBadge: View {
 enum CullHeartFeedback {
     @MainActor
     static func tapped(on: Bool) {
-        // Its own feel (a soft double tap), unlike Keep's single firm tap.
+        // A decision haptic (design spec v2: five kinds).
         CullHaptics.favorite(on: on)
     }
 }

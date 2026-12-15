@@ -326,20 +326,15 @@ struct CullFullScreenViewer: View {
 
     private func topBarRow(iconOnlyFocus: Bool) -> some View {
         HStack(spacing: 10) {
-            Button {
-                close()
-            } label: {
-                Label("Close", systemImage: "xmark")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .overPhotoBackground(Capsule())
+            // Viewer mode (design spec 03): One | Compare 2.
+            Picker("View", selection: Binding(get: { panes.isComparing }, set: { setCompare($0) })) {
+                Text("One").tag(false)
+                Text("Compare 2").tag(true)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.white)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityLabel("Close full screen")
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .disabled(frames.count < 2)
+            .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
             Spacer(minLength: 8)
             Button {
                 toggleZoom()
@@ -357,15 +352,19 @@ struct CullFullScreenViewer: View {
             .foregroundStyle(.white)
             .accessibilityLabel(model.zoom.isZoomed ? "Fit" : "Focus Check")
             .accessibilityHint(model.zoom.isZoomed ? "Shows the whole photo." : "Zooms to 100% where focus matters.")
-            // Viewer mode (design spec 03): One | Compare 2.
-            Picker("View", selection: Binding(get: { panes.isComparing }, set: { setCompare($0) })) {
-                Text("One").tag(false)
-                Text("Compare 2").tag(true)
+            // Close is top-right in workspaces too (design rules §10).
+            Button {
+                close()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .overPhotoBackground(Circle())
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .disabled(frames.count < 2)
-            .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
+            .buttonStyle(.plain)
+            .foregroundStyle(.white)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel("Close Full Screen")
         }
         .padding(.horizontal, 12)
         .padding(.top, 4)
@@ -580,18 +579,15 @@ struct CullFullScreenViewer: View {
     private func tapped(pane index: Int) {
         if panes.isComparing && index != panes.active {
             panes.activate(index)
-            UISelectionFeedbackGenerator().selectionChanged()
             return
         }
         withAnimation(.easeInOut(duration: 0.2)) { overlayVisible.toggle() }
     }
 
     private func step(_ offset: Int) {
-        if panes.step(offset, frames: frames) {
-            UISelectionFeedbackGenerator().selectionChanged()
-        } else {
-            // At the first / last frame: stay in this burst.
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        // No haptic for changing frame (design spec v2); at the first / last frame: stay in this burst.
+        if !panes.step(offset, frames: frames) {
+            CullHaptics.play(.error)
         }
     }
 

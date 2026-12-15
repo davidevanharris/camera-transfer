@@ -39,9 +39,9 @@ enum CullRejectsReview {
             score += value
             if let reason, value > 0 { reasons.append((value, reason, detail)) }
         }
-        if candidate.isFavorite { add(3, "Marked Favorite", "A Favorite is usually one to keep.") }
+        if candidate.isFavorite { add(3, "Marked Favorite", "You marked it Favorite.") }
         switch candidate.suggestion {
-        case .best?, .keep?: add(candidate.suggestion == .best ? 3 : 2, "Suggested by the app", "The app suggested keeping it.")
+        case .best?, .keep?: add(candidate.suggestion == .best ? 3 : 2, "Suggested", "The app suggested keeping it.")
         case .nearDuplicate?: add(0.5)
         case .soft?, .unusable?: add(-1)
         case .stackExtra?: add(0)
@@ -51,12 +51,13 @@ enum CullRejectsReview {
             add(min(1, max(0, sharp)))
         }
         if candidate.burstCount <= 1 {
-            add(1, "The only photo of this moment", "There is no other frame to replace it.")
+            add(1, "Only frame found in this group", "No other frame of this moment was found.")
         } else if candidate.sharpnessRank == 1 {
-            add(candidate.wholeBurstRejected ? 2.5 : 1, "Sharpest frame of its burst",
+            add(candidate.wholeBurstRejected ? 2.5 : 1,
+                candidate.wholeBurstRejected ? "Appears sharpest of a rejected burst" : "Appears sharpest of its burst",
                 candidate.wholeBurstRejected
-                    ? "Every frame of its burst is rejected. This one is the sharpest of \(candidate.burstCount)."
-                    : "The sharpest of \(candidate.burstCount).")
+                    ? "All \(candidate.burstCount) frames of its burst are rejected."
+                    : "Measured against the other \(candidate.burstCount - 1) frames.")
         } else if candidate.wholeBurstRejected {
             add(1.5, "Whole burst rejected", "All \(candidate.burstCount) frames of its burst.")
         }

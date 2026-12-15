@@ -66,7 +66,7 @@ struct CullQuickLookPreview: View {
 }
 
 /// The detail lines of the quick look (pure, so the wording can be tested). Words from the design spec:
-/// Kept, Rejected, Not decided, Suggested; the eye is named only for animals.
+/// Kept, Rejected, Undecided, Suggested; the eye is named only for animals.
 enum CullQuickLookText {
     static func lines(item: CullItem?, decision: CullDecision, rank: FrameRank?, position: String? = nil,
                       namesEye: Bool) -> [String] {
@@ -75,7 +75,7 @@ enum CullQuickLookText {
         switch decision {
         case .keep: state = "Kept"
         case .reject: state = "Rejected"
-        case .undecided: state = "Not decided"
+        case .undecided: state = "Undecided"
         }
         var first = position.map { "Frame \($0) \u{00B7} \(state)" } ?? state
         if decision == .undecided, let suggestion = rank?.suggestion, suggestion == .best || suggestion == .keep {
@@ -87,7 +87,7 @@ enum CullQuickLookText {
         }
         if let camera = item?.cameraName { lines.append(camera) }
         if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
-            lines.append(rank.sharpnessRank == 1 ? "Sharpest of its burst" : "Sharpness: number \(rank.sharpnessRank) in its burst")
+            lines.append(rank.sharpnessRank == 1 ? "Appears sharpest of its burst" : "Sharpness: number \(rank.sharpnessRank) in its burst (estimated)")
             if namesEye, let eye = rank.eye { lines.append(eye.label) }
         }
         return lines

@@ -689,13 +689,7 @@ struct BurstReviewView: View {
                         Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
                     }
                     .disabled(model.isFullyRejected(burst))
-                    if model.canDeleteDirectly {
-                        Button(role: .destructive) {
-                            confirmDeleteBurst = true
-                        } label: {
-                            Label("Delete whole burst...", systemImage: "trash")
-                        }
-                    }
+                    // Deleting goes only through Finish and Last Look (design spec v2), never from here.
                 }
                 Section("Focus stack") {
                     if burst.stack == nil {

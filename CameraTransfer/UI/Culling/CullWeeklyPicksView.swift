@@ -34,7 +34,7 @@ struct CullWeeklyPicksView: View {
                                 .font(.body)
                                 .monospacedDigit()
                                 .fixedSize(horizontal: false, vertical: true)
-                            Label("Picked for: people in the photo, sharp, at most 3 a day, one from each burst. Rejected photos are left out.",
+                            Label("Chosen from what was found: people in the photo, appears sharp, at most 3 a day, one from each burst. Rejected photos are left out.",
                                   systemImage: "sparkles")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)

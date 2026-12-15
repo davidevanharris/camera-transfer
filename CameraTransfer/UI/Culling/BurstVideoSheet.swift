@@ -198,17 +198,17 @@ struct BurstVideoSheet: View {
                 let export = try await PhotoExporter.export(items: [PhotoExporter.ExportItem(primary: url, kind: .video, alternateRAW: nil)])
                 if export.added > 0 {
                     result = "Saved to Photos. " + export.line
-                    CullHaptics.play(.saved)
+                    CullHaptics.play(.success)
                     model.appendLog("Burst to Video: \(photos.count) photos, \(sequence.count) frames at \(options.speed.fps) fps; \(export.line)")
                 } else {
                     result = "Not saved: Photos did not take the video. " + (export.failures.first ?? export.line)
-                    CullHaptics.play(.failed)
+                    CullHaptics.play(.error)
                 }
             } catch is CancellationError {
                 result = "Stopped. Nothing was saved."
             } catch {
                 result = "Not saved: " + error.localizedDescription
-                CullHaptics.play(.failed)
+                CullHaptics.play(.error)
             }
             // Only the app's own temporary render is removed; the photos were only read.
             try? FileManager.default.removeItem(at: url)
