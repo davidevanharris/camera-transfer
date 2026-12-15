@@ -263,7 +263,9 @@ enum ImportPaths {
 /// Append-only JSON-lines helpers. A torn last line (crash mid-write) is ignored when reading.
 enum JSONLines {
     /// `sync`: flush to storage before returning (the journal and ledger; not the diagnostic log).
-    static func append(_ data: Data, to url: URL, sync: Bool = true) throws {
+    /// `fullSync`: also ask the storage to flush its own cache (F_FULLFSYNC), for records that
+    /// must survive the device losing power right after.
+    static func append(_ data: Data, to url: URL, sync: Bool = true, fullSync: Bool = false) throws {
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if !fileManager.fileExists(atPath: url.path) {
@@ -282,6 +284,7 @@ enum JSONLines {
         }
         try handle.write(contentsOf: data)
         if sync { try handle.synchronize() }
+        if fullSync { _ = fcntl(handle.fileDescriptor, F_FULLFSYNC) }
     }
 
     static func read(_ url: URL) -> [Data] {
@@ -552,6 +555,27 @@ final class ImportJournal: @unchecked Sendable {
         var data = try ImportJournal.encoder.encode(event)
         data.append(0x0A)
         try JSONLines.append(data, to: folder.appendingPathComponent("events.jsonl"))
+    }
+
+    /// Appends several units' statuses in ONE write, synced to storage (F_FULLFSYNC) before it
+    /// returns: a Photos change block's identifiers are all on disk before Photos commits it.
+    func record(events: [ImportSessionState.Event], sessionID: String? = nil) throws {
+        guard !events.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        guard let id = sessionID ?? lastBegunID ?? newestIDLocked() else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        let folder = sessionDirectory(id)
+        guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("header.json").path) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        var data = Data()
+        for event in events {
+            data.append(try ImportJournal.encoder.encode(event))
+            data.append(0x0A)
+        }
+        try JSONLines.append(data, to: folder.appendingPathComponent("events.jsonl"), fullSync: true)
     }
 
     /// The newest session (by start time), finished or not.

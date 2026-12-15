@@ -59,6 +59,8 @@ struct PhotosBatchOutcome: Sendable {
     /// Entry ids that reached Photos but are not in the wanted album.
     var notInAlbum: Set<String> = []
     var albumProblem: String?
+    /// Seconds spent reading the block back from Photos (items and album), for the timing line.
+    var verifySeconds: Double = 0
 }
 
 /// Carries the placeholder identifier out of a `performChanges` block.
@@ -257,7 +259,8 @@ enum PhotoExporter {
     static func addBatch(_ entries: [BatchEntry], album target: PhotoAlbums.Target,
                          willCommit: @escaping ([String: String]) -> Void,
                          linkStore: PhotoLinkStore = .shared,
-                         reader: PhotosAssetReading = LivePhotosReader()) async throws -> PhotosBatchOutcome {
+                         reader: PhotosAssetReading = LivePhotosReader(),
+                         recheckDelays: [TimeInterval] = PhotosVerifier.recheckDelays) async throws -> PhotosBatchOutcome {
         guard !entries.isEmpty else { return PhotosBatchOutcome() }
         let album = target.album
         let box = BatchIdentifierBox()
@@ -304,7 +307,10 @@ enum PhotoExporter {
                                                         hasAlternateRAW: !entry.isVideo && entry.alternateRAW != nil,
                                                         rawName: entry.alternateRAW?.lastPathComponent))
         }
-        outcome.checks = PhotosVerifier.check(expectations, reader: reader)
+        // The read-back: one fetch for the block (plus, only for items not visible yet, one fetch per
+        // bounded re-check), and one for album membership. Never on the main actor.
+        let verifyStart = Date()
+        outcome.checks = await PhotosVerifier.confirm(expectations, reader: reader, delays: recheckDelays)
         let kept = entries.filter { outcome.checks[$0.id]?.reachedPhotos == true }
         let keptAssets = kept.compactMap { identifiers[$0.id] }
         if let album {
@@ -331,6 +337,10 @@ enum PhotoExporter {
             outcome.notInAlbum = Set(kept.map(\.id))
             outcome.albumProblem = PhotosWording.albumProblem(album: wanted, count: kept.count,
                                                               reason: target.problem ?? "the album could not be used.")
+        }
+        outcome.verifySeconds = Date().timeIntervalSince(verifyStart)
+        if outcome.verifySeconds >= 2 {
+            ImportLog.shared.append(String(format: "Reading back a Photos block of %d items took %.1f s", entries.count, outcome.verifySeconds))
         }
         if let problem = outcome.albumProblem { ImportLog.shared.append(problem) }
         for (id, check) in outcome.checks {

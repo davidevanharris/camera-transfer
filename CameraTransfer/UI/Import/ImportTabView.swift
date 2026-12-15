@@ -400,8 +400,8 @@ struct ImportTabView: View {
         if let progress = model.enrichProgress {
             parts.append("reading dates \(progress.done) of \(progress.total)")
         }
-        if let index = model.libraryIndexProgress, index.total > 0 {
-            parts.append("checking Photos \(index.done) of \(index.total)")
+        if model.cardLibraryCheckPending {
+            parts.append("checking Photos")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

@@ -12,6 +12,22 @@ enum ImportTestHooks {
         #endif
     }
 
+    /// Deep tests of a Photos change committed late (`-DeepTestHideInFlight <seconds>`): on resume,
+    /// the assets of the change the app ended in are reported as not there yet for that long after
+    /// the first look. Changes nothing else; inert outside deep tests.
+    static func inFlightVisible(_ found: Set<String>) -> Set<String> {
+        #if DEBUG
+        if let seconds = DeepTestFaults.hideInFlightSeconds {
+            let first = DeepTestFaults.firstInFlightLook
+            if Date().timeIntervalSince(first) < seconds {
+                if !found.isEmpty { DeepTest.log("hiding \(found.count) in-flight assets (late commit)") }
+                return []
+            }
+        }
+        #endif
+        return found
+    }
+
     /// Free space to report instead of the real figure (deep tests of the low-space path only).
     static var freeSpaceOverride: Int64? {
         #if DEBUG

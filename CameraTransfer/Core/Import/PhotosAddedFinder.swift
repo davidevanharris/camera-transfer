@@ -1,0 +1,112 @@
+import Foundation
+import Photos
+
+/// Photos items in a range of capture times, read with one fetch (`creationDate` between two
+/// dates); only these candidates have their resources' file names listed. Used where a whole
+/// library walk would be far too slow: an import's second line of defence against adding an item
+/// twice, and the "already in Photos" check of one card.
+enum PhotosDateRangeReader {
+    /// One candidate asset.
+    struct Candidate: Equatable, Sendable {
+        var record: LibraryAssetRecord
+        /// When the asset was last changed in the library (for a new asset: when it was added).
+        var modified: Date?
+    }
+
+    /// The live reader: `creationDate` in `range`, `modifiedSince` (when given) checked on each.
+    /// `isCancelled` is asked between pages of 200 assets.
+    static func live(_ range: ClosedRange<Date>, modifiedSince: Date?, isCancelled: () -> Bool = { false }) -> [Candidate] {
+        guard PhotoAccess.canReadOwnAssets else { return [] }
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate <= %@",
+                                        range.lowerBound as NSDate, range.upperBound as NSDate)
+        options.includeHiddenAssets = true
+        options.wantsIncrementalChangeDetails = false
+        options.includeAssetSourceTypes = [.typeUserLibrary, .typeCloudShared, .typeiTunesSynced]
+        let assets = PHAsset.fetchAssets(with: options)
+        var result: [Candidate] = []
+        var index = 0
+        while index < assets.count {
+            if isCancelled() { break }
+            let end = min(index + 200, assets.count)
+            autoreleasepool {
+                for position in index..<end {
+                    let asset = assets.object(at: position)
+                    if let modifiedSince, let modified = asset.modificationDate, modified < modifiedSince { continue }
+                    result.append(Candidate(record: LibraryIndexStore.record(for: asset), modified: asset.modificationDate))
+                }
+            }
+            index = end
+        }
+        return result
+    }
+
+    /// The capture-time range of `dates`, widened by `margin` on both sides (nil: no dates).
+    static func range(of dates: [Date], margin: TimeInterval) -> ClosedRange<Date>? {
+        guard let low = dates.min(), let high = dates.max() else { return nil }
+        return low.addingTimeInterval(-margin)...high.addingTimeInterval(margin)
+    }
+}
+
+/// Second line of defence on resume: finds the items a change the app ended in did add, by file
+/// name and capture time, when their journaled identifiers were not found.
+enum PhotosAddedFinder {
+    struct Wanted: Equatable, Sendable {
+        var unitID: String
+        /// Original file names Photos keeps (uppercased): the primary, and the RAW of a pair.
+        var names: [String]
+        /// Capture time in whole seconds (EXIF, zone-less: whole-hour differences are accepted).
+        var captureSecond: Int64?
+        var captureDate: Date?
+
+        init(_ unit: ImportUnit) {
+            unitID = unit.id
+            names = unit.items.map { LibraryStore.sanitize($0.filename, fallback: "file").uppercased() }
+            let date = unit.primary.captureDate ?? unit.primary.modified
+            captureDate = date
+            captureSecond = date.map { Int64($0.timeIntervalSince1970.rounded(.down)) }
+        }
+
+        init(unitID: String, names: [String], captureDate: Date?) {
+            self.unitID = unitID
+            self.names = names.map { $0.uppercased() }
+            self.captureDate = captureDate
+            captureSecond = captureDate.map { Int64($0.timeIntervalSince1970.rounded(.down)) }
+        }
+    }
+
+    static func liveCandidates(_ range: ClosedRange<Date>, since: Date) -> [PhotosDateRangeReader.Candidate] {
+        PhotosDateRangeReader.live(range, modifiedSince: since)
+    }
+
+    /// Unit id -> asset, with ONE read of candidates (`candidates(range, since)`): an asset added
+    /// since `since` whose original file names include every name of the unit (a pair's RAW too)
+    /// and whose creation date agrees with the capture time. Each asset matches one unit at most.
+    static func find(_ wanted: [Wanted], since: Date,
+                     candidates: (ClosedRange<Date>, Date) -> [PhotosDateRangeReader.Candidate]) -> [String: String] {
+        let dated = wanted.filter { $0.captureSecond != nil && !$0.names.isEmpty }
+        guard let range = PhotosDateRangeReader.range(of: dated.compactMap(\.captureDate), margin: 15 * 3600) else { return [:] }
+        let found = candidates(range, since).filter { candidate in
+            candidate.modified.map { $0 >= since } ?? true
+        }
+        var byName: [String: [LibraryAssetRecord]] = [:]
+        for candidate in found {
+            for name in Set(candidate.record.filenames) { byName[name, default: []].append(candidate.record) }
+        }
+        var used: Set<String> = []
+        var result: [String: String] = [:]
+        for unit in dated {
+            guard let second = unit.captureSecond, let first = unit.names.first else { continue }
+            let match = (byName[first] ?? []).first { record in
+                guard !used.contains(record.id), let created = record.created,
+                      ContentIdentity.timesAgree(created, second, tolerance: 2) else { return false }
+                return unit.names.allSatisfy { record.filenames.contains($0) }
+            }
+            if let match {
+                used.insert(match.id)
+                result[unit.unitID] = match.id
+            }
+        }
+        return result
+    }
+}

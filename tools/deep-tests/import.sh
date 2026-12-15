@@ -92,6 +92,15 @@ if has kills; then
   step K4-resume 600 $IMPORT -DeepTestCard K4
   external_kill K5-kill K5 8
   step K5-resume 600 $IMPORT -DeepTestCard K5
+  # Between the stages again (K6, natural timing), and a Photos change committed late after the
+  # relaunch, simulated by hiding the ended change's assets after a kill once Photos committed it:
+  # found by a re-check (K7, 6 s) or, past the re-checks, by name and time (K8, 15 s).
+  step K6-kill 600 $IMPORT -DeepTestCard K6 -DeepTestFault cardFinished:1:kill
+  step K6-resume 600 $IMPORT -DeepTestCard K6
+  step K7-kill 600 $IMPORT -DeepTestCard K7 -DeepTestFault afterCommit:2:kill
+  step K7-resume 600 $IMPORT -DeepTestCard K7 -DeepTestHideInFlight 6
+  step K8-kill 600 $IMPORT -DeepTestCard K8 -DeepTestFault afterCommit:2:kill
+  step K8-resume 600 $IMPORT -DeepTestCard K8 -DeepTestHideInFlight 15
 fi
 # The card folder disappears after 10 units are staged, then comes back and the import resumes.
 has vanish && step V-vanish 900 $IMPORT -DeepTestCard V -DeepTestFault staged:10:vanish

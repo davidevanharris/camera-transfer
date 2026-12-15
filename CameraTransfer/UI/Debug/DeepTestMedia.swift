@@ -256,7 +256,7 @@ enum DeepTestCards {
                           base: start, extras: true, junkOnly: false)]
         let small: [(String, Int, Bool)] = [("K1", 40, false), ("K2", 40, false), ("K3", 40, false), ("K4", 40, false),
                                            ("K5", 40, false), ("V", 40, false), ("L1", 8, false), ("L2", 12, false),
-                                           ("D", 20, true)]
+                                           ("D", 20, true), ("K6", 40, false), ("K7", 40, false), ("K8", 40, false)]
         for (offset, entry) in small.enumerated() {
             plans.append(Plan(name: entry.0, folders: ["100DEEP"], pairsPerFolder: entry.1, prefix: entry.0 + "_",
                               base: start.addingTimeInterval(Double(offset + 5) * 7 * day), extras: false, junkOnly: entry.2))

@@ -158,7 +158,16 @@ final class ImporterModel {
     // Whole-library index
     var libraryIndexStatus = ""
     var libraryIndexProgress: (done: Int, total: Int)?
+    /// The whole-library walk waits while an import adds to Photos.
+    var libraryIndexPaused = false
     @ObservationIgnored private var libraryProvider = LibraryIndexProvider(records: [])
+    /// "Already in Photos" for the open card: the Photos items in the card's dates (one bounded
+    /// fetch), so the card never waits for the whole-library walk.
+    var cardLibraryCheckPending = false
+    @ObservationIgnored private var cardLibraryProvider = LibraryIndexProvider(records: [])
+    @ObservationIgnored private var cardLibraryTask: Task<Void, Never>?
+    @ObservationIgnored private var cardLibraryRange: ClosedRange<Date>?
+    @ObservationIgnored private var startAfterCardCheck = false
 
     @ObservationIgnored let thumbnails = ImportThumbnailLoader()
     @ObservationIgnored private var listTask: Task<Void, Never>?
@@ -205,8 +214,9 @@ final class ImporterModel {
 
     private func scanStatus(of item: ImportItem) -> ImportScanStatus {
         let reason = importedReasons[item.id]
-        let indexBuilding = libraryIndexProgress != nil && PhotoAccess.hasFullLibrary()
-        let pending = pendingEnrichIDs.contains(item.id) || (indexBuilding && reason == nil)
+        // Undecided while its date is read or while the card is checked against Photos (not while
+        // the whole-library index is built: the card's own check does not need it).
+        let pending = pendingEnrichIDs.contains(item.id) || (cardLibraryCheckPending && reason == nil)
         return ImportScanStatus(reason: reason, pending: pending)
     }
 
@@ -335,6 +345,9 @@ final class ImporterModel {
         if let previous, !entries.contains(where: { $0.id == previous }), !isImporting {
             // The card or camera went away.
             items = []
+            cardLibraryTask?.cancel()
+            cardLibraryTask = nil
+            cardLibraryCheckPending = false
             currentSourceID = nil
             phase = .noSource
             message = "The card or camera was disconnected."
@@ -427,6 +440,11 @@ final class ImporterModel {
         deleteReport = nil
         enrichProgress = nil
         pendingEnrichIDs = []
+        cardLibraryTask?.cancel()
+        cardLibraryTask = nil
+        cardLibraryRange = nil
+        cardLibraryProvider = LibraryIndexProvider(records: [])
+        cardLibraryCheckPending = PhotoAccess.hasFullLibrary()
         phase = .listing("Reading \(source.displayName)...")
         invalidateChecker()
         recomputeImported()
@@ -467,13 +485,18 @@ final class ImporterModel {
                     self.message = "An import from \(source.displayName) was interrupted: \(resume.remaining(includingFailed: false).count) items still to do."
                 }
                 self.currentVolumeSnapshot = source.volumeIdentity
+                // Check the card against Photos with the dates known now (file dates; capture dates
+                // as they are read), and again once every date is read if the span grew.
+                self.checkCardAgainstLibrary()
                 await self.enrich(source: source, items: listed)
                 if self.scanToken == token {
                     self.pendingEnrichIDs = []
                     self.recomputeImported()
+                    self.checkCardAgainstLibrary()
                 }
             } catch {
                 guard let self, !(error is CancellationError), self.scanToken == token else { return }
+                self.cardLibraryCheckPending = false
                 if self.isScanning { self.phase = .noSource }
                 self.message = "Could not read \(source.displayName): \(CameraError.userMessage(for: error, baseURL: nil))"
             }
@@ -527,6 +550,9 @@ final class ImporterModel {
             LegacyCardImportProvider.loadAll(),
             PhotoLinkProvider(links: PhotoLinkStore.shared.allLinks())
         ]
+        if PhotoAccess.hasFullLibrary(), !cardLibraryProvider.isEmpty {
+            providers.append(cardLibraryProvider)
+        }
         if PhotoAccess.hasFullLibrary(), !libraryProvider.isEmpty {
             providers.append(libraryProvider)
         }
@@ -649,6 +675,21 @@ final class ImporterModel {
 
     func startImport() {
         guard let source = currentSource else { return }
+        // "Already in Photos" decides what is imported: wait for this card's check (one bounded
+        // fetch, seconds) rather than import items that are still being checked.
+        if cardLibraryCheckPending, let task = cardLibraryTask {
+            guard !startAfterCardCheck else { return }
+            startAfterCardCheck = true
+            message = "Checking this card against your Photos library first\u{2026}"
+            Task { [weak self] in
+                await task.value
+                guard let self, self.startAfterCardCheck else { return }
+                self.startAfterCardCheck = false
+                if self.message == "Checking this card against your Photos library first\u{2026}" { self.message = nil }
+                self.startImport()
+            }
+            return
+        }
         let units = plannedUnits
         guard !units.isEmpty else {
             message = "Nothing to import with the current selection and options."
@@ -747,6 +788,7 @@ final class ImporterModel {
     private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool,
                      stagedOnly: Bool = false, retryUncertain: Bool = false) {
         importRunning = true
+        PhotosImportActivity.shared.begin()
         phase = .importing
         session = state
         pendingResume = nil
@@ -810,6 +852,7 @@ final class ImporterModel {
             ImportCardActivity.shared.setBusy(false)
             self.thumbnails.isPaused = false
             self.importRunning = false
+            PhotosImportActivity.shared.end()
             self.recordOutcome(state: finalState, summary: summary)
             background.finish(success: summary.stopReason == nil && summary.failed.isEmpty)
             self.session = finalState
@@ -1179,7 +1222,12 @@ final class ImporterModel {
             do {
                 let records = try await LibraryIndexStore.shared.update(progress: { done, total in
                     Task { @MainActor in self?.libraryIndexProgress = (done, total) }
-                }, isCancelled: { flag.isSet })
+                }, isCancelled: { flag.isSet }, onPause: { paused in
+                    Task { @MainActor in
+                        self?.libraryIndexPaused = paused
+                        if paused { ImportLog.shared.append("Photos index: paused while an import adds to Photos") }
+                    }
+                })
                 guard let self else { return }
                 self.libraryProvider = LibraryIndexProvider(records: records)
                 self.libraryIndexStatus = "\(records.count) Photos items indexed."
@@ -1189,9 +1237,53 @@ final class ImporterModel {
                 self?.libraryIndexStatus = error is CancellationError ? "Indexing stopped." : "Indexing failed: \(error.localizedDescription)"
             }
             self?.libraryIndexProgress = nil
+            self?.libraryIndexPaused = false
             self?.indexTask = nil
             // Items waiting for the index are decided now.
             self?.recomputeImported()
+        }
+    }
+
+    /// Checks the open card against Photos: one fetch of the Photos items whose dates fall in the
+    /// card's span (a day wider on each side), off the main thread. Skipped when the span is already
+    /// covered by the last check.
+    func checkCardAgainstLibrary() {
+        guard PhotoAccess.hasFullLibrary() else {
+            cardLibraryCheckPending = false
+            return
+        }
+        let snapshot = items
+        guard let range = CardLibraryLookup.range(for: snapshot) else {
+            cardLibraryCheckPending = false
+            recomputeImported()
+            return
+        }
+        if let done = cardLibraryRange, done.lowerBound <= range.lowerBound, done.upperBound >= range.upperBound,
+           cardLibraryTask == nil {
+            return
+        }
+        cardLibraryTask?.cancel()
+        cardLibraryCheckPending = true
+        let token = scanToken
+        let started = Date()
+        let undated = CardLibraryLookup.undated(snapshot)
+        cardLibraryTask = Task { [weak self] in
+            let records = await Task.detached(priority: .userInitiated) {
+                CardLibraryLookup.live(range, isCancelled: { Task.isCancelled })
+            }.value
+            guard let self, !Task.isCancelled, self.scanToken == token else { return }
+            self.cardLibraryProvider = LibraryIndexProvider(records: records)
+            self.cardLibraryRange = range
+            self.cardLibraryCheckPending = false
+            self.cardLibraryTask = nil
+            self.invalidateChecker()
+            self.recomputeImported()
+            let seconds = Date().timeIntervalSince(started)
+            ImportLog.shared.append("Checked \(snapshot.count) files against Photos: \(records.count) Photos items in the card's dates, \(ImportDurationText.short(seconds))"
+                                    + (undated > 0 ? "; \(undated) items have no date and could not be checked against the library" : ""))
+            if undated > 0 && self.message == nil {
+                self.message = "\(undated == 1 ? "1 item" : "\(undated) items") could not be checked against your Photos library (no date)."
+            }
         }
     }
 
