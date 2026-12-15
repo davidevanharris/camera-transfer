@@ -126,6 +126,8 @@ struct HourPoint: Identifiable {
     var dewPoint: Double
     /// Snowfall in this hour (inches, or cm with metric units).
     var snowfall: Double = 0
+    /// Share of the sky covered by cloud, 0 to 100, when the feed has it.
+    var cloudCover: Double? = nil
     var id: Date { time }
 }
 
@@ -328,6 +330,14 @@ enum Fmt {
         if calendar.isDateInToday(date), hour >= 18 { return "Tonight" }
         if calendar.isDateInTomorrow(date) { return "Tomorrow" }
         return weekday(date, in: zone)
+    }
+
+    /// "Thursday, December 17"
+    static func longDay(_ date: Date, in zone: TimeZone) -> String {
+        let f = DateFormatter()
+        f.timeZone = zone
+        f.setLocalizedDateFormatFromTemplate("EEEEMMMMd")
+        return f.string(from: date)
     }
 
     static func weekday(_ date: Date, in zone: TimeZone) -> String {

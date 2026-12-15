@@ -268,6 +268,48 @@ enum ActivityPlanner {
         return items
     }
 
+    struct ActivityPick: Identifiable, Equatable {
+        let activity: Activity
+        let window: Window
+        var id: String { activity.id }
+    }
+
+    /// The activities a day suits best, each with its best stretch that day. Hours already gone are left out.
+    static func best(on day: Date, weather: Weather, units: Units, activities: [Activity] = Activity.all, limit: Int = 3) -> [ActivityPick] {
+        let cal = calendar(for: weather)
+        let start = weather.current.time.addingTimeInterval(-3600)
+        let hours = weather.hourly.filter { $0.time > start && cal.isDate($0.time, inSameDayAs: day) }
+        var picks: [ActivityPick] = []
+        for activity in activities {
+            let scores = hours.map { score(activity, hour: $0, units: units) }
+            if let window = windows(from: scores, limit: 1).first {
+                picks.append(ActivityPick(activity: activity, window: window))
+            }
+        }
+        // Best score first; a longer stretch wins a tie, then the order of the activity list.
+        let ranked = picks.enumerated().sorted { a, b in
+            if a.element.window.score != b.element.window.score { return a.element.window.score > b.element.window.score }
+            let lengthA = a.element.window.end.timeIntervalSince(a.element.window.start)
+            let lengthB = b.element.window.end.timeIntervalSince(b.element.window.start)
+            if lengthA != lengthB { return lengthA > lengthB }
+            return a.offset < b.offset
+        }
+        return ranked.prefix(limit).map(\.element)
+    }
+
+    /// How good tonight looks for seeing stars: cloud first, then how bright the moon is.
+    /// Returns nil when the feed has no cloud cover or there are too few dark hours ahead.
+    static func stargazing(hours: [HourPoint], moonLit: Double) -> (rating: String, reason: String)? {
+        let dark = hours.filter { !$0.condition.isDay }
+        let cover = dark.compactMap(\.cloudCover)
+        guard cover.count >= 3 else { return nil }
+        let cloud = cover.reduce(0, +) / Double(cover.count)
+        if cloud >= 60 { return ("Poor", "Mostly cloudy after dark") }
+        if cloud >= 25 { return ("Fair", "Some cloud after dark") }
+        if moonLit >= 0.6 { return ("Fair", "Clear, but a bright moon hides faint stars") }
+        return ("Good", "Clear and dark")
+    }
+
     /// "Today 4 PM to 7 PM", "Tonight 8 PM to 12 AM", "Tomorrow 7 AM to 11 AM"
     static func describe(_ window: Window, in zone: TimeZone) -> String {
         "\(Fmt.dayPart(window.start, in: zone)) \(Fmt.hour(window.start, in: zone)) to \(Fmt.hour(window.end, in: zone))"

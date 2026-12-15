@@ -131,6 +131,39 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(Condition(code: 3, isDay: true).title, "Cloudy")
     }
 
+    func testBestActivitiesAndStargazing() {
+        // One day starting at local midnight: mild and dry from 9 AM to 5 PM, far too cold otherwise.
+        var hours: [HourPoint] = []
+        for i in 0..<24 {
+            hours.append(hour(i, feels: (9...16).contains(i) ? 64 : -30, isDay: (7...17).contains(i)))
+        }
+        let start = hours[0].time
+        let current = CurrentWeather(time: start, temperature: 20, feelsLike: 20, humidity: 50, precipitation: 0,
+                                     condition: Condition(code: 0, isDay: false), cloudCover: 0, pressureHPa: 1015,
+                                     windSpeed: 3, windDirection: 0, windGusts: 3)
+        let weather = Weather(current: current, minutely: [], hourly: hours, daily: [],
+                              timeZone: TimeZone(secondsFromGMT: -28_800)!, air: nil, alerts: [], fetchedAt: start)
+        let picks = ActivityPlanner.best(on: start, weather: weather, units: .imperial)
+        XCTAssertEqual(picks.count, 3)
+        XCTAssertTrue(picks.allSatisfy { $0.window.start >= hours[9].time && $0.window.end <= hours[16].time.addingTimeInterval(3600) })
+        XCTAssertTrue(zip(picks, picks.dropFirst()).allSatisfy { $0.window.score >= $1.window.score }, "best first")
+        XCTAssertTrue(ActivityPlanner.best(on: start.addingTimeInterval(5 * 86_400), weather: weather, units: .imperial).isEmpty)
+
+        func night(_ cloud: Double?) -> [HourPoint] {
+            (0..<6).map { i in
+                var h = hour(i, isDay: false)
+                h.cloudCover = cloud
+                return h
+            }
+        }
+        XCTAssertNil(ActivityPlanner.stargazing(hours: night(nil), moonLit: 0.1), "no cloud data, no verdict")
+        XCTAssertEqual(ActivityPlanner.stargazing(hours: night(5), moonLit: 0.1)?.rating, "Good")
+        XCTAssertEqual(ActivityPlanner.stargazing(hours: night(5), moonLit: 0.9)?.rating, "Fair")
+        XCTAssertEqual(ActivityPlanner.stargazing(hours: night(40), moonLit: 0.1)?.rating, "Fair")
+        XCTAssertEqual(ActivityPlanner.stargazing(hours: night(90), moonLit: 0.1)?.rating, "Poor")
+        XCTAssertFalse(Fmt.longDay(start, in: TimeZone(secondsFromGMT: 0)!).isEmpty)
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,

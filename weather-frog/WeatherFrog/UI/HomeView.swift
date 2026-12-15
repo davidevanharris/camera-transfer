@@ -50,6 +50,12 @@ struct HomeView: View {
         }
     }
 
+    /// The forecast hour the person tapped, while it is still in the list.
+    private func previewHour(_ weather: Weather) -> HourPoint? {
+        guard let time = previewTime else { return nil }
+        return weather.upcomingHours.first { $0.time == time }
+    }
+
     /// The outfit shown first on an animal's card: the one it is wearing in the scene.
     private var cardMood: FrogMood {
         guard let weather = model.selectedWeather else { return .sunny }
@@ -128,10 +134,10 @@ struct HomeView: View {
                     .buttonStyle(.plain)
             }
             FavoritesCard(weather: weather, openPlan: openPlan)
-            WearNowCard(weather: weather, units: model.units)
+            WearNowCard(weather: weather, units: model.units, hour: previewHour(weather))
             NextHoursRainCard(weather: weather, units: model.units)
             HourlyCard(weather: weather, selected: $previewTime)
-            DailyCard(weather: weather)
+            DailyCard(weather: weather, units: model.units)
             DetailGrid(weather: weather, units: model.units)
             Text("Updated \(Fmt.time(weather.fetchedAt, in: .current)). Data: Open-Meteo (CC BY 4.0), RainViewer and the US National Weather Service. Official alerts are available for US places only.")
                 .font(.footnote)
@@ -449,7 +455,9 @@ struct HourlyCard: View {
 
 struct DailyCard: View {
     var weather: Weather
+    var units: Units
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var shownDay: DayPoint?
 
     var body: some View {
         let days = weather.daily
@@ -458,6 +466,7 @@ struct DailyCard: View {
         Card(title: "\(days.count)-day forecast", symbol: "calendar") {
             VStack(spacing: 0) {
                 ForEach(days) { day in
+                    Button { shownDay = day } label: {
                     HStack(spacing: 10) {
                         Text(Fmt.weekday(day.date, in: weather.timeZone))
                             .font(.body.weight(.medium))
@@ -487,11 +496,107 @@ struct DailyCard: View {
                             .frame(width: 44, alignment: .trailing)
                     }
                     .padding(.vertical, 9)
-                    .accessibilityElement(children: .ignore)
+                    .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows this day hour by hour")
                     .accessibilityLabel("\(Fmt.weekday(day.date, in: weather.timeZone)). \(day.condition.title). High \(Fmt.temp(day.high)), low \(Fmt.temp(day.low)).\(day.precipProbability >= 10 ? " Chance of rain \(Int(day.precipProbability)) percent." : "")")
                     if day.id != days.last?.id {
                         Divider().overlay(.white.opacity(0.2))
                     }
+                }
+            }
+        }
+        .sheet(item: $shownDay) { day in
+            DayDetailView(day: day, weather: weather, units: units)
+                .presentationDetents([.medium, .large])
+        }
+    }
+}
+
+/// One day in full: the numbers, what it is good for, and every hour.
+struct DayDetailView: View {
+    var day: DayPoint
+    var weather: Weather
+    var units: Units
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let zone = weather.timeZone
+        let calendar = ActivityPlanner.calendar(for: weather)
+        let hours = weather.hourly.filter { calendar.isDate($0.time, inSameDayAs: day.date) }
+        let picks = ActivityPlanner.best(on: day.date, weather: weather, units: units)
+        NavigationStack {
+            List {
+                Section {
+                    LabeledContent("High and low", value: "\(Fmt.temp(day.high)) / \(Fmt.temp(day.low))")
+                    LabeledContent("Chance of rain", value: "\(Int(day.precipProbability))%")
+                    LabeledContent("Rain", value: Fmt.precip(day.precipSum, units: units))
+                    if day.snowSum > 0 {
+                        LabeledContent("Snow", value: Fmt.snow(day.snowSum, units: units))
+                    }
+                    LabeledContent("Wind up to", value: "\(Int(day.windMax.rounded())) \(units.windLabel)")
+                    LabeledContent("Highest UV index", value: "\(Int(day.uvMax.rounded()))")
+                    LabeledContent("Sunrise", value: Fmt.time(day.sunrise, in: zone))
+                    LabeledContent("Sunset", value: Fmt.time(day.sunset, in: zone))
+                } header: {
+                    Text(day.condition.title)
+                }
+
+                if !picks.isEmpty {
+                    Section {
+                        ForEach(picks) { pick in
+                            HStack(spacing: 10) {
+                                Label(pick.activity.name, systemImage: pick.activity.symbol)
+                                Spacer(minLength: 8)
+                                Text("\(Fmt.hour(pick.window.start, in: zone)) to \(Fmt.hour(pick.window.end, in: zone))")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                RatingBadge(score: pick.window.score)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    } header: {
+                        Text("Good for")
+                    } footer: {
+                        Text("Suggestions from the forecast only. See Plan for every activity.")
+                    }
+                }
+
+                if !hours.isEmpty {
+                    Section("Hour by hour") {
+                        ForEach(hours) { hour in
+                            HStack(spacing: 8) {
+                                Text(Fmt.hour(hour.time, in: zone))
+                                    .frame(width: 70, alignment: .leading)
+                                Image(systemName: hour.condition.symbol)
+                                    .symbolRenderingMode(.multicolor)
+                                    .frame(width: 30)
+                                    .accessibilityHidden(true)
+                                Text(hour.condition.title)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                if hour.precipProbability >= 20 {
+                                    Text("\(Int(hour.precipProbability))%")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.blue)
+                                        .accessibilityLabel("Chance of rain \(Int(hour.precipProbability)) percent")
+                                }
+                                Text(Fmt.temp(hour.temperature))
+                                    .fontWeight(.medium)
+                                    .frame(width: 48, alignment: .trailing)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(Fmt.longDay(day.date, in: zone))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
                 }
             }
         }
@@ -525,11 +630,14 @@ struct RangeBar: View {
 struct WearNowCard: View {
     var weather: Weather
     var units: Units
+    /// An hour picked in the hourly strip. Nil means now.
+    var hour: HourPoint? = nil
 
     var body: some View {
-        if let hour = weather.upcomingHours.first, let walk = Activity.all.first(where: { $0.id == "walk" }) {
-            let items = ActivityPlanner.outfit(for: walk, hour: hour, units: units)
-            Card(title: "What to wear now", symbol: "tshirt") {
+        if let shown = hour ?? weather.upcomingHours.first, let walk = Activity.all.first(where: { $0.id == "walk" }) {
+            let items = ActivityPlanner.outfit(for: walk, hour: shown, units: units)
+            let title = hour == nil ? "What to wear now" : "What to wear at \(Fmt.hour(shown.time, in: weather.timeZone))"
+            Card(title: title, symbol: "tshirt") {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                         Label(item, systemImage: "checkmark")
@@ -623,6 +731,10 @@ struct DetailGrid: View {
             Tile(title: "Moon", symbol: Moon.symbol(for: phase),
                  value: "\(Int((Moon.illumination(for: phase) * 100).rounded()))% lit",
                  note: Moon.name(for: phase))
+            if let stars = ActivityPlanner.stargazing(hours: weather.hours(ahead: 24),
+                                                      moonLit: Moon.illumination(for: phase)) {
+                Tile(title: "Stargazing tonight", symbol: "sparkles", value: stars.rating, note: stars.reason)
+            }
             if let air = weather.air, air.hasPollen {
                 Tile(title: "Pollen", symbol: "leaf",
                      value: pollenLevel(air),
