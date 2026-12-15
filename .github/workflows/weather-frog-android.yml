@@ -1,0 +1,84 @@
+# Builds a debug APK of Weather Frog by wrapping the web app (weather-frog/web) with Capacitor.
+name: Weather Frog Android (debug APK)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "weather-frog/web/**"
+      - "weather-frog/WeatherFrog/Animals/**"
+      - ".github/workflows/weather-frog-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WEB_DIR: weather-frog/web
+      APP_ID: com.davidharris.weatherfrog
+      APP_NAME: Weather Frog
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # Capacitor 6 builds with JDK 17. (Capacitor 7 needs JDK 21: change both together.)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # GitHub's Ubuntu runners already have the Android SDK installed (ANDROID_HOME is set).
+
+      # The illustrations live once in the repository, with the iPhone app. Copy them in for the web app.
+      - name: Copy the animal illustrations
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p weather-frog/web/sprites
+          cp weather-frog/WeatherFrog/Animals/*.webp weather-frog/web/sprites/
+      - name: Make a Capacitor project around the web app
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wf-android/www"
+          # Copy only what the app needs: no tests, CI files or notes inside the APK.
+          rsync -a --exclude tests --exclude ci --exclude '*.md' --exclude 'icons/make_icons.py' "$WEB_DIR/" "$RUNNER_TEMP/wf-android/www/"
+          cd "$RUNNER_TEMP/wf-android"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "$APP_NAME" "$APP_ID" --web-dir www
+          npx cap add android
+          # "Use my location" needs location permission in the Android app (the web page asks the user first).
+          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
+          grep -q ACCESS_COARSE_LOCATION android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+
+      # Optional: use the app's own icon for the launcher. A failure here keeps the default Capacitor icon.
+      - name: Launcher icons from icons/icon-512.png
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/wf-android"
+          mkdir -p assets
+          cp www/icons/icon-512.png assets/icon-only.png
+          cp www/icons/icon-maskable-512.png assets/icon-foreground.png
+          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#3f99f2' --iconBackgroundColorDark '#0d1233'
+
+      - name: Build debug APK
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/wf-android/android"
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/weather-frog-debug.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather-frog-debug-apk
+          path: weather-frog-debug.apk
+          if-no-files-found: error
+          retention-days: 30

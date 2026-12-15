@@ -46,18 +46,27 @@ final class PhoneBatteryMonitor {
     }
 }
 
-/// Lets the app finish an in-flight file for a short time after going to the background.
+/// Lets the app finish an in-flight file for a short time after going to the background. When that
+/// time runs out, `onExpire` runs (before iOS suspends the app): the work pauses cleanly there.
 @MainActor
 final class BackgroundTaskBox {
     private var identifier: UIBackgroundTaskIdentifier = .invalid
+    /// Called when iOS ends the background time (the work should stop cleanly now).
+    var onExpire: (() -> Void)?
 
     func begin(_ name: String) {
         end()
         identifier = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
             MainActor.assumeIsolated {
-                self?.end()
+                self?.expire()
             }
         }
+    }
+
+    /// What the expiration handler does (tests call it directly).
+    func expire() {
+        end()
+        onExpire?()
     }
 
     func end() {
@@ -118,6 +127,10 @@ final class AutoTransferCoordinator {
     @ObservationIgnored private var failedKeys: [String: Int] = [:]
     /// The last connection's result.
     private(set) var lastSessionLine: String?
+    /// iOS ended the background time and the run was stopped: it starts again when the app is back.
+    @ObservationIgnored private var pausedForBackground = false
+    /// The app came back while a paused (or pausing) run was still ending: start again when it has.
+    @ObservationIgnored private var restartTrigger: String?
 
     private static let pollInterval: UInt64 = 3_000_000_000
     private static let maxConsecutiveFailures = 5
@@ -127,6 +140,9 @@ final class AutoTransferCoordinator {
         self.store = store
         self.deliveries = deliveries
         self.wireless = WirelessTransfer(camera: camera, store: store, deliveries: deliveries)
+        background.onExpire = { [weak self] in
+            self?.pauseForBackground()
+        }
     }
 
     var statusText: String {
@@ -142,9 +158,19 @@ final class AutoTransferCoordinator {
     }
 
     func start(trigger: String) {
-        guard !isRunning else { return }
+        if isRunning {
+            // Back in front while a run winds down for the background: keep it going, or start
+            // again as soon as it has ended.
+            if stopAfterCurrent || pausedForBackground {
+                stopAfterCurrent = false
+                restartTrigger = trigger
+            }
+            return
+        }
         guard AutoTransferSettings.mode() != .manual else { return }
         isRunning = true
+        pausedForBackground = false
+        restartTrigger = nil
         stopAfterCurrent = false
         lastError = nil
         phase = .preparing("Starting auto-transfer (\(trigger))...")
@@ -154,6 +180,8 @@ final class AutoTransferCoordinator {
     }
 
     func stop(_ message: String = "Auto-transfer stopped.") {
+        restartTrigger = nil
+        pausedForBackground = false
         task?.cancel()
         task = nil
         if isRunning {
@@ -166,6 +194,15 @@ final class AutoTransferCoordinator {
         stopAfterCurrent = true
     }
 
+    /// iOS ends the background time: stop the file in flight cleanly now (it stays new on the camera,
+    /// nothing is marked failed) instead of letting it fail after the app is suspended.
+    private func pauseForBackground() {
+        guard isRunning, !pausedForBackground else { return }
+        pausedForBackground = true
+        phase = .stopped("Paused while the app is in the background; it continues when you return.")
+        task?.cancel()
+    }
+
     private func decision(info: CameraDeviceInfo?) -> TransferDecision {
         let reading = host?.autoTransferCameraBattery(info: info) ?? .unknown
         return PhoneBatteryMonitor.shared.decision(for: reading)
@@ -174,11 +211,20 @@ final class AutoTransferCoordinator {
     private func run() async {
         session = WirelessSession(camera: camera, origin: .autoTransfer)
         failedKeys = [:]
+        var endedForBackground = false
         defer {
             isRunning = false
             task = nil
             background.end()
+            if pausedForBackground { session?.pausedForBackground = true }
             recordSession()
+            let again = restartTrigger
+            let paused = pausedForBackground || endedForBackground
+            restartTrigger = nil
+            pausedForBackground = false
+            if let again, paused {
+                start(trigger: again)
+            }
         }
         guard let host = self.host else { return }
 
@@ -285,6 +331,7 @@ final class AutoTransferCoordinator {
         }
 
         if stopAfterCurrent {
+            endedForBackground = true
             phase = .stopped("Paused while the app is in the background. iOS drops the camera Wi-Fi about a minute after the app leaves the foreground.")
         }
         await host.autoTransferFinish(client: client)
@@ -365,6 +412,33 @@ enum AutoTransferKeys {
         func isKnown(_ photo: RemotePhoto) -> Bool {
             if keys.contains(AutoTransferKeys.key(photo)) { return true }
             return keys.contains(photo.id) && !keyedPaths.contains(photo.id)
+        }
+    }
+
+    /// What the camera page counts as downloaded: by path, except that a path recorded with a size
+    /// is known only for that size, so a new shot at a reused path (after a format or a counter
+    /// reset) shows as new. Sizes, not dates: listed dates follow the phone's time zone.
+    struct DownloadedIndex {
+        private let sizesByPath: [String: Set<String>]
+
+        init(_ keys: Set<String>) {
+            var sizes: [String: Set<String>] = [:]
+            for key in keys {
+                let parts = key.components(separatedBy: "|")
+                guard parts.count >= 3 else { continue }
+                let size = parts[parts.count - 2]
+                guard size != "?" else { continue }
+                sizes[parts.dropLast(2).joined(separator: "|"), default: []].insert(size)
+            }
+            sizesByPath = sizes
+        }
+
+        /// `ids` is the live set (this index only adds the sizes recorded when it was built).
+        func contains(_ photo: RemotePhoto, in ids: Set<String>) -> Bool {
+            if ids.contains(AutoTransferKeys.key(photo)) { return true }
+            guard ids.contains(photo.id) else { return false }
+            guard let size = photo.size, let recorded = sizesByPath[photo.id], !recorded.isEmpty else { return true }
+            return recorded.contains(String(size))
         }
     }
 
