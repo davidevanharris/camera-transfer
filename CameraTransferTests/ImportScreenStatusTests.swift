@@ -90,6 +90,18 @@ final class ImportScreenStatusTests: XCTestCase {
         XCTAssertEqual(status.next, "Connect the card, then tap Resume.")
     }
 
+    func testUnlistedItemsWithTheCardConnectedAreNotCalledADisconnection() {
+        var summary = ImportRunSummary()
+        summary.leftOnCard = 4
+        summary.stopReason = .sourceDisconnected  // what the engine reports for `unlistedStayOnCard`
+        XCTAssertFalse(summary.isSuccess)
+        let status = ImportResultWording.status(summary, stillToDo: 4, cardConnected: true)
+        XCTAssertEqual(status.tone, .warning)
+        XCTAssertEqual(status.title, "Nothing was added: the card doesn\u{2019}t show the 4 photos still to import.")
+        let away = ImportResultWording.status(summary, stillToDo: 4, cardConnected: false)
+        XCTAssertEqual(away.title, "The card was disconnected before anything was added.")
+    }
+
     func testRealImportIsASuccessWithItsDestination() {
         var summary = ImportRunSummary()
         summary.imported = 5

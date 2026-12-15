@@ -62,6 +62,10 @@ struct ImportTimings: Codable, Equatable, Sendable {
     /// Checksum verification (only when "Delete from the card" is on).
     var verifySeconds: Double = 0
     var verifyBytes: Int64 = 0
+    /// Reading new items back from Photos after each change (part of `photosSeconds`). Optional so
+    /// history written by older versions still decodes.
+    var readBackSeconds: Double?
+    var readBackItems: Int?
     /// Adding to Photos waited for files from the card.
     var photosWaitingSeconds: Double = 0
     /// Reading the card waited for space or for Photos to catch up.
@@ -85,6 +89,17 @@ struct ImportTimings: Codable, Equatable, Sendable {
         photosSeconds += max(0, seconds)
     }
 
+    mutating func addReadBack(items: Int, seconds: Double) {
+        readBackItems = (readBackItems ?? 0) + max(0, items)
+        readBackSeconds = (readBackSeconds ?? 0) + max(0, seconds)
+    }
+
+    /// Seconds per item spent reading back from Photos; nil when nothing was read back.
+    var readBackSecondsPerItem: Double? {
+        guard let items = readBackItems, items > 0, let seconds = readBackSeconds else { return nil }
+        return seconds / Double(items)
+    }
+
     mutating func addVerify(bytes: Int64, seconds: Double) {
         verifyBytes += max(0, bytes)
         verifySeconds += max(0, seconds)
@@ -100,6 +115,9 @@ struct ImportTimings: Codable, Equatable, Sendable {
         duplicateCheckSeconds += other.duplicateCheckSeconds
         verifySeconds += other.verifySeconds
         verifyBytes += other.verifyBytes
+        if other.readBackItems != nil || other.readBackSeconds != nil {
+            addReadBack(items: other.readBackItems ?? 0, seconds: other.readBackSeconds ?? 0)
+        }
         photosWaitingSeconds += other.photosWaitingSeconds
         cardWaitingSeconds += other.cardWaitingSeconds
         wallSeconds += other.wallSeconds
@@ -122,7 +140,8 @@ struct ImportTimings: Codable, Equatable, Sendable {
         if let rate = cardBytesPerSecond { parts.append("Card read \(ImportDurationText.speed(bytesPerSecond: rate))") }
         if let perItem = photosSecondsPerItem { parts.append("Photos \(String(format: "%.2f", perItem)) s per item") }
         if duplicateCheckSeconds >= 0.05 { parts.append("duplicate check \(ImportDurationText.short(duplicateCheckSeconds))") }
-        if verifySeconds >= 0.05 { parts.append("verify \(ImportDurationText.short(verifySeconds))") }
+        if let perItem = readBackSecondsPerItem { parts.append("verify \(String(format: "%.2f", perItem)) s per item") }
+        if verifySeconds >= 0.05 { parts.append("checksum \(ImportDurationText.short(verifySeconds))") }
         if photosWaitingSeconds >= 1 { parts.append("Photos waited for the card \(ImportDurationText.short(photosWaitingSeconds))") }
         if cardWaitingSeconds >= 1 { parts.append("card waited \(ImportDurationText.short(cardWaitingSeconds))") }
         return parts.joined(separator: " \u{00B7} ")
@@ -135,7 +154,8 @@ struct ImportTimings: Codable, Equatable, Sendable {
             + "; Photos \(photosItems) items in \(photosBlocks) blocks, \(ImportDurationText.short(photosSeconds))"
             + (photosSecondsPerItem.map { String(format: " (%.2f s per item)", $0) } ?? "")
             + "; duplicate check \(ImportDurationText.short(duplicateCheckSeconds))"
-            + "; verify \(ImportFormat.bytes(verifyBytes)) in \(ImportDurationText.short(verifySeconds))"
+            + (readBackSecondsPerItem.map { "; read back from Photos \(readBackItems ?? 0) items in \(ImportDurationText.short(readBackSeconds ?? 0))" + String(format: " (%.2f s per item)", $0) } ?? "")
+            + "; checksum \(ImportFormat.bytes(verifyBytes)) in \(ImportDurationText.short(verifySeconds))"
             + "; Photos waited \(ImportDurationText.short(photosWaitingSeconds)); card waited \(ImportDurationText.short(cardWaitingSeconds))"
     }
 }

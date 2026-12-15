@@ -75,12 +75,21 @@ enum ImportResultWording {
         let resumeHint = cardConnected ? "Tap Resume to import them." : "Connect the card, then tap Resume."
         let left = stillToDo > 0 ? "\(photos(stillToDo)) still to import. \(resumeHint)" : nil
         if summary.imported > 0 {
-            let problems = !summary.failed.isEmpty || !summary.skippedForSpace.isEmpty || summary.stopReason != nil
-                || summary.cancelled || summary.stopCause != nil || stillToDo > 0
+            // `isSuccess` (the engine's rule) and nothing left to do.
+            let problems = !summary.isSuccess || stillToDo > 0
             return ImportResultStatus(tone: problems ? .warning : .success, title: summary.line,
                                       next: summary.stopReason == .systemPaused ? nil : left, showsDestination: true)
         }
         // Nothing was added: say why, and what to do.
+        // The card is connected but its listing did not have them (`unlistedStayOnCard`: the engine
+        // reports that as a disconnection): say what the card shows, not "disconnected".
+        if summary.leftOnCard > 0, cardConnected, summary.stopReason == nil || summary.stopReason == .sourceDisconnected {
+            let count = max(summary.leftOnCard, stillToDo)
+            return ImportResultStatus(tone: .warning,
+                                      title: "Nothing was added: the card doesn\u{2019}t show the \(photos(count)) still to import.",
+                                      next: "Read the card again. If they still don\u{2019}t show, check that this is the right card.",
+                                      showsDestination: false)
+        }
         if let reason = summary.stopReason ?? ((summary.cancelled || summary.stopCause != nil) ? .interrupted : nil) {
             switch reason {
             case .userStopped:
@@ -144,6 +153,11 @@ struct ImportResumePlan: Equatable {
     var runnable: Int
     /// Items still to do that the card, as read, does not show.
     var missing: Int
+
+    /// From what `ImportResumeUnits.build` found (the one place that decides a resume's units).
+    static func make(state: ImportSessionState, built: (units: [ImportUnit], unlisted: [String])) -> ImportResumePlan {
+        make(remaining: state.remaining(includingFailed: false), available: Set(built.units.map(\.id)))
+    }
 
     static func make(remaining: [String], available: Set<String>) -> ImportResumePlan {
         let runnable = remaining.filter { available.contains($0) }.count

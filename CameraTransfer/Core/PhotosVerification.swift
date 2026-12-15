@@ -34,27 +34,69 @@ enum PhotosResourceKind: Hashable, Sendable {
     }
 }
 
+/// What one read-back saw of one asset.
+struct PhotosAssetSnapshot: Equatable, Sendable {
+    /// From `PHAsset.mediaType` (a property of the fetched asset: free). nil for other media types.
+    var kind: PhotosExpectation.Kind?
+    /// The asset's resource kinds, listed only when asked for (`PHAssetResource.assetResources` is
+    /// the slow part of a read-back, so it is done only for RAW+JPEG pairs). nil: not listed.
+    var resources: Set<PhotosResourceKind>?
+}
+
 /// Reads back what Photos kept (a fake in tests).
 protocol PhotosAssetReading {
     /// False with add-only access: the app cannot see its own new items.
     var canRead: Bool { get }
-    /// One fetch for all identifiers: the resource kinds of each asset found. Missing assets are absent.
-    func resources(of identifiers: [String]) -> [String: Set<PhotosResourceKind>]
+    /// ONE fetch for all identifiers (by local identifier, minimal options). Missing assets are
+    /// absent. Resources are listed only for the assets in `listResourcesOf`.
+    func read(_ identifiers: [String], listResourcesOf: Set<String>) -> [String: PhotosAssetSnapshot]
     /// Of `identifiers`, the ones that are in the album (one fetch).
     func members(ofAlbum albumID: String, among identifiers: [String]) -> Set<String>
+}
+
+extension PhotosAssetReading {
+    /// One fetch: the resource kinds of each asset found (lists every asset's resources: slow; for
+    /// existence alone use `existing`).
+    func resources(of identifiers: [String]) -> [String: Set<PhotosResourceKind>] {
+        read(identifiers, listResourcesOf: Set(identifiers)).mapValues { $0.resources ?? [] }
+    }
+
+    /// One fetch: which of `identifiers` exist (no resource listing).
+    func existing(_ identifiers: [String]) -> Set<String> {
+        Set(read(identifiers, listResourcesOf: []).keys)
+    }
 }
 
 /// PhotoKit.
 struct LivePhotosReader: PhotosAssetReading {
     var canRead: Bool { PhotoAccess.canReadOwnAssets }
 
-    func resources(of identifiers: [String]) -> [String: Set<PhotosResourceKind>] {
+    /// Minimal fetch options: no sorting, no change details, hidden items included (an item the
+    /// person hid is still in Photos), only the user's library.
+    static func minimalOptions() -> PHFetchOptions {
+        let options = PHFetchOptions()
+        options.includeHiddenAssets = true
+        options.wantsIncrementalChangeDetails = false
+        options.includeAssetSourceTypes = [.typeUserLibrary]
+        return options
+    }
+
+    func read(_ identifiers: [String], listResourcesOf: Set<String>) -> [String: PhotosAssetSnapshot] {
         guard canRead, !identifiers.isEmpty else { return [:] }
-        var result: [String: Set<PhotosResourceKind>] = [:]
-        let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+        var result: [String: PhotosAssetSnapshot] = [:]
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: LivePhotosReader.minimalOptions())
         assets.enumerateObjects { asset, _, _ in
-            let kinds = Set(PHAssetResource.assetResources(for: asset).map { PhotosResourceKind($0.type) })
-            result[asset.localIdentifier] = kinds
+            let kind: PhotosExpectation.Kind?
+            switch asset.mediaType {
+            case .image: kind = .photo
+            case .video: kind = .video
+            default: kind = nil
+            }
+            var snapshot = PhotosAssetSnapshot(kind: kind, resources: nil)
+            if listResourcesOf.contains(asset.localIdentifier) {
+                snapshot.resources = Set(PHAssetResource.assetResources(for: asset).map { PhotosResourceKind($0.type) })
+            }
+            result[asset.localIdentifier] = snapshot
         }
         return result
     }
@@ -64,7 +106,7 @@ struct LivePhotosReader: PhotosAssetReading {
               let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
             return []
         }
-        let options = PHFetchOptions()
+        let options = LivePhotosReader.minimalOptions()
         options.predicate = NSPredicate(format: "localIdentifier IN %@", argumentArray: [identifiers])
         var found: Set<String> = []
         PHAsset.fetchAssets(in: album, options: options).enumerateObjects { asset, _, _ in
@@ -115,29 +157,76 @@ enum PhotosVerifier {
 
     /// Checks a batch with ONE read: `items` maps the caller's id to the new asset identifier (nil
     /// when Photos gave no placeholder) and what the item must hold.
+    ///
+    /// What is verified: the asset exists under the placeholder's identifier and is of the expected
+    /// media type (photo or video; `PHAsset.mediaType`, no extra cost). For a RAW+JPEG pair the
+    /// asset's resources are listed (the only `PHAssetResource` calls) and must hold the photo and
+    /// the RAW as alternate resource. A single photo's or a video's resources are not listed: an
+    /// image or video asset that Photos created from the one file is that file.
     static func check(_ items: [String: (asset: String?, expect: PhotosExpectation)],
                       reader: PhotosAssetReading) -> [String: PhotosCheck] {
         var result: [String: PhotosCheck] = [:]
-        let identifiers = Array(Set(items.values.compactMap(\.asset)))
+        let identifiers = Array(Set(items.values.compactMap(\.asset))).sorted()
         guard reader.canRead else {
             for (id, item) in items {
                 result[id] = item.asset == nil ? .notKept(noPlaceholderReason) : .unconfirmed
             }
             return result
         }
-        let found = reader.resources(of: identifiers)
+        let pairs = Set(items.values.filter { $0.expect.kind == .photo && $0.expect.hasAlternateRAW }.compactMap(\.asset))
+        let found = identifiers.isEmpty ? [:] : reader.read(identifiers, listResourcesOf: pairs)
         for (id, item) in items {
             guard let asset = item.asset else {
                 result[id] = .notKept(noPlaceholderReason)
                 continue
             }
-            guard let kinds = found[asset] else {
+            guard let snapshot = found[asset] else {
                 result[id] = .notKept(notKeptReason)
                 continue
             }
-            result[id] = verdict(kinds: kinds, expect: item.expect)
+            result[id] = verdict(snapshot: snapshot, expect: item.expect)
         }
         return result
+    }
+
+    /// Sleeps between re-checks (real time in the app, recorded in tests).
+    typealias Sleeper = @Sendable (TimeInterval) async -> Void
+    static let realSleep: Sleeper = { seconds in
+        try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+    }
+    /// After a change that succeeded, an item not visible yet is looked for again after these
+    /// pauses (about 3 s in all), with one read for all of them each time, never one wait per item.
+    static let recheckDelays: [TimeInterval] = [0.25, 0.75, 2]
+
+    /// `check`, then items Photos gave a placeholder for but that were not found are read again
+    /// (together) after each of `delays`. What is still missing after the last one is "not kept".
+    static func confirm(_ items: [String: (asset: String?, expect: PhotosExpectation)],
+                        reader: PhotosAssetReading,
+                        delays: [TimeInterval] = recheckDelays,
+                        sleep: Sleeper = realSleep) async -> [String: PhotosCheck] {
+        var result = check(items, reader: reader)
+        for delay in delays {
+            let missing = items.filter { id, item in item.asset != nil && result[id] == .notKept(notKeptReason) }
+            if missing.isEmpty { break }
+            await sleep(delay)
+            let again = check(missing, reader: reader)
+            for (id, verdict) in again { result[id] = verdict }
+        }
+        return result
+    }
+
+    /// Pure: the verdict for an asset that exists.
+    static func verdict(snapshot: PhotosAssetSnapshot, expect: PhotosExpectation) -> PhotosCheck {
+        if let kinds = snapshot.resources {
+            return verdict(kinds: kinds, expect: expect)
+        }
+        switch expect.kind {
+        case .video:
+            return snapshot.kind == .photo ? .notKept(videoMissingReason) : .confirmed
+        case .photo:
+            // A RAW+JPEG pair always has its resources listed (see `check`); here a single file.
+            return snapshot.kind == .video ? .notKept(photoMissingReason) : .confirmed
+        }
     }
 
     /// Pure: the verdict for an asset that exists with `kinds`.
