@@ -33,7 +33,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      # GitHub's Ubuntu runners already have the Android SDK installed (ANDROID_HOME is set).
 
       # The illustrations live once in the repository, with the iPhone app. Copy them in for the web app.
       - name: Copy the animal illustrations
