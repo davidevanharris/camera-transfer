@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weather Frog</title>
+<meta name="description" content="Weather with illustrated animals: the forecast, an outdoor planner, rain radar and alerts.">
+<meta name="theme-color" content="#3f99f2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<section class="demo" id="demoBar" aria-label="Demo controls" hidden>
+  <h2>Design demo with sample data</h2>
+  <p>Sample data, not a live forecast. Pick a kind of weather, then step through the hours to see who turns up.</p>
+  <div class="chips" id="moodChips" role="group" aria-label="Weather"></div>
+  <div class="chips" role="group" aria-label="Hour"><button class="chip" id="prevHour" type="button"><span aria-hidden="true">‹ </span>Earlier hour</button><span class="chip" id="hourLabel"></span><button class="chip" id="nextHour" type="button">Later hour<span aria-hidden="true"> ›</span></button></div>
+</section>
+
+<div class="app" id="app">
+<main id="main" tabindex="-1">
+  <section class="screen" id="tab-forecast" role="tabpanel" aria-labelledby="t-forecast">
+    <div class="scene" id="scene">
+      <div class="sky" id="sky" aria-hidden="true"></div>
+      <canvas class="particles back" id="pBack" aria-hidden="true"></canvas>
+      <header class="hdr" id="hdr">
+        <h1 class="sr" id="hdrSummary">Weather Frog</h1>
+        <div class="placebar">
+          <button class="nav" id="prevPlace" type="button" aria-label="Previous place" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="placebtn" id="placeBtn" type="button"><span id="placeName">Weather Frog</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button class="nav" id="nextPlace" type="button" aria-label="Next place" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <div class="temp" id="temp" aria-hidden="true">&nbsp;</div>
+        <p class="verdict" id="verdict">Loading forecast…</p>
+        <p class="meta" id="meta" aria-hidden="true">&nbsp;</p>
+        <div class="preview" id="preview" hidden><span id="previewText"></span> <button type="button" id="previewBack" class="chip-dark">Back to now</button></div>
+      </header>
+      <div id="alerts"></div>
+      <div class="land" id="land">
+        <div id="skyObjects" aria-hidden="true"></div>
+        <svg class="hills" viewBox="0 0 430 412" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path id="hillFar" d="M0 46 C90 16 170 26 232 40 S372 58 430 30 V412 H0Z"/>
+          <path id="hillMid" d="M0 150 C100 120 200 160 282 138 S400 128 430 146 V412 H0Z"/>
+          <path id="hillNear" d="M0 262 C110 234 220 274 322 252 S410 242 430 254 V412 H0Z"/>
+        </svg>
+        <p class="sr" id="sceneSummary"></p>
+        <div id="animals"></div>
+        <canvas class="particles front" id="pFront" aria-hidden="true"></canvas>
+        <div id="tags" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="sheet" id="fbody">
+      <div id="status" role="status" aria-live="polite"></div>
+      <div id="welcome" hidden></div>
+      <div id="forecastBody">
+        <section class="card" id="animalList" aria-labelledby="h-animals" hidden><h2 id="h-animals">Animals here now</h2><ul></ul></section>
+        <div id="favs"></div>
+        <section class="card" id="next2Card" aria-labelledby="h-next2"><h2 id="h-next2">Next 2 hours</h2><div id="next2" class="next2"></div></section>
+        <section class="card wide" aria-labelledby="h-hourly"><h2 id="h-hourly">Hourly</h2>
+          <p class="hint" id="hourHint">Tap an hour to see it in the scene.</p>
+          <div class="strip" id="strip"></div>
+        </section>
+        <section class="card" id="snowCard" aria-labelledby="h-snow" hidden><h2 id="h-snow">Snow</h2><div id="snow"></div></section>
+        <section class="card" aria-labelledby="h-days"><h2 id="h-days">14 days</h2><p class="subline" id="compareLine" hidden></p><div id="days" role="list"></div><button type="button" class="more" id="moreDays" aria-expanded="false">Show 14 days</button></section>
+        <section class="card" aria-labelledby="h-uv"><h2 id="h-uv">UV today</h2><div id="uv"></div></section>
+        <div class="tiles" id="tiles"></div>
+        <p class="credit" id="credit"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen plain" id="tab-plan" role="tabpanel" aria-labelledby="t-plan" hidden>
+    <div id="planList"></div>
+    <div id="planDetail" hidden></div>
+  </section>
+
+  <section class="screen plain" id="tab-radar" role="tabpanel" aria-labelledby="t-radar" hidden>
+    <h1 class="title">Radar</h1>
+    <div class="radarwrap">
+      <div id="map" role="region" aria-label="Rain radar map"></div>
+      <div class="radarbar">
+        <div class="rrow">
+          <button type="button" class="play" id="radarPlay" aria-label="Play radar loop" disabled>▶︎</button>
+          <input type="range" id="radarSlider" min="0" max="0" value="0" aria-label="Radar time" disabled>
+          <span id="radarTime" class="rtime" aria-live="off">–</span>
+        </div>
+        <p id="radarMsg" class="rmsg" role="status">Radar: RainViewer, past 2 hours</p>
+        <p class="legend" aria-label="Radar colors from light to heavy rain"><span class="lg l1"></span>Light <span class="lg l2"></span>Moderate <span class="lg l3"></span>Heavy</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen plain" id="tab-places" role="tabpanel" aria-labelledby="t-places" hidden>
+    <div class="titlebar"><h1 class="title">Places</h1><button type="button" class="gear" id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div>
+    <div class="grouphead" id="gh-loc">Your location</div>
+    <div class="group" role="group" aria-labelledby="gh-loc">
+      <div class="row col"><p class="note" id="locNote">Weather Frog can show the forecast where you are. Your location is sent only to the weather services to get your forecast, and is kept only on this device.</p>
+        <button type="button" class="btn" id="useLocation">Use my location</button></div>
+    </div>
+    <div class="grouphead" id="gh-search">Add a place</div>
+    <form class="searchform" id="searchForm" role="search" aria-labelledby="gh-search">
+      <label class="sr" for="searchInput">City or town</label>
+      <input id="searchInput" type="search" placeholder="City or town" autocomplete="off" enterkeyhint="search">
+      <button type="submit" class="btn">Search</button>
+    </form>
+    <div id="searchResults" aria-live="polite"></div>
+    <div class="grouphead" id="gh-saved">Saved places</div>
+    <ul class="group list" id="placeList" aria-labelledby="gh-saved"></ul>
+    <div class="grouphead" id="gh-compare">Compare two places</div>
+    <div class="group" id="compare"></div>
+  </section>
+
+  <section class="screen plain" id="tab-settings" role="region" aria-labelledby="h-settings" hidden>
+    <button type="button" class="back" id="settingsBack">‹ Places</button>
+    <h1 class="title" id="h-settings" tabindex="-1">Settings</h1>
+    <div class="grouphead" id="gh-units">Units</div>
+    <div class="group" id="unitList" role="radiogroup" aria-labelledby="gh-units"></div>
+    <div class="grouphead" id="gh-motion">Motion</div>
+    <div class="group"><label class="row"><span class="grow">Keep the scene still<small>No bobbing animals or falling rain. Always on when your device asks for reduced motion.</small></span><input type="checkbox" id="calm" class="switch" role="switch"></label></div>
+    <div class="grouphead">Animals</div>
+    <p class="groupfoot">Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, and a guest visits each day.</p>
+    <div id="library"></div>
+    <div class="grouphead">Weather data</div>
+    <div class="group"><div class="row col prose">
+      <p>Forecast, air quality and pollen: <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.</p>
+      <p>Alerts: <a href="https://www.weather.gov/" rel="noopener" target="_blank">US National Weather Service</a>. Official alerts are shown for US locations only.</p>
+      <p>Radar: <a href="https://www.rainviewer.com/" rel="noopener" target="_blank">RainViewer</a>. Map: © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors, drawn with <a href="https://leafletjs.com/" rel="noopener" target="_blank">Leaflet</a>.</p>
+    </div></div>
+    <div class="grouphead">Privacy</div>
+    <div class="group"><div class="row col prose">
+      <p>No accounts, ads or tracking. Your places and settings stay on this device.</p>
+      <p>Your location goes only to the weather services above, to get your forecast. The radar map loads from RainViewer and OpenStreetMap.</p>
+      <p>What to wear and best times are suggestions from the forecast only. For warnings, follow your local weather service.</p>
+    </div></div>
+    <p class="groupfoot" id="version">Weather Frog for the web</p>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="App sections">
+  <button role="tab" id="t-forecast" aria-controls="tab-forecast" aria-selected="true" data-tab="forecast" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path class="fill" d="M7 20h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.6A3.2 3.2 0 0 0 7 20z"/></svg>Forecast</button>
+  <button role="tab" id="t-plan" aria-controls="tab-plan" aria-selected="false" tabindex="-1" data-tab="plan" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2.2 2.2L15.5 13"/></svg>Plan</button>
+  <button role="tab" id="t-radar" aria-controls="tab-radar" aria-selected="false" tabindex="-1" data-tab="radar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>Radar</button>
+  <button role="tab" id="t-places" aria-controls="tab-places" aria-selected="false" tabindex="-1" data-tab="places" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>Places</button>
+</nav>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheethead"><h2 id="sheetTitle"></h2><button type="button" class="close" id="sheetClose" aria-label="Close">✕</button></div>
+  <div id="sheetBody"></div>
+</dialog>
+<noscript><p style="padding:20px">Weather Frog needs JavaScript to show the forecast.</p></noscript>
+</body>
+</html>

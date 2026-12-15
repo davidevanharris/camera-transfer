@@ -3,24 +3,25 @@ import SwiftUI
 @main
 struct WeatherFrogApp: App {
     @State private var model = AppModel()
-    @State private var tab = 0
+    /// Screenshot runs can open on another tab with the launch argument "-startTab 1".
+    @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
     @Environment(\.scenePhase) private var scenePhase
     private let location = LocationManager()
 
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                HomeView(openPlaces: { tab = 2 })
+                HomeView(openPlaces: { tab = 3 }, openPlan: { tab = 1 })
                     .tabItem { Label("Forecast", systemImage: "cloud.sun.fill") }
                     .tag(0)
-                RadarView()
-                    .tabItem { Label("Radar", systemImage: "dot.radiowaves.left.and.right") }
+                PlanView()
+                    .tabItem { Label("Plan", systemImage: "figure.hiking") }
                     .tag(1)
-                PlacesView(onSelect: { tab = 0 })
-                    .tabItem { Label("Places", systemImage: "list.bullet") }
+                RadarView()
+                    .tabItem { Label("Radar", systemImage: "map.fill") }
                     .tag(2)
-                SettingsView()
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
+                PlacesView(onSelect: { tab = 0 })
+                    .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
                     .tag(3)
             }
             .environment(model)

@@ -1,5 +1,6 @@
 import Foundation
 import Photos
+import CoreLocation
 
 enum PhotoExportError: LocalizedError {
     case accessDenied
@@ -250,6 +251,37 @@ enum PhotoExporter {
         let isVideo: Bool
         let camera: CameraModel?
         let captureDate: Date?
+        /// Set on the new asset (clips made from a video keep the original's date and place).
+        var creationDate: Date? = nil
+        var place: PhotosPlace? = nil
+    }
+
+    /// A place for a new asset (plain numbers, so entries stay Sendable).
+    struct PhotosPlace: Sendable, Equatable {
+        var latitude: Double
+        var longitude: Double
+        var altitude: Double = 0
+        var horizontalAccuracy: Double = 0
+        var verticalAccuracy: Double = -1
+
+        init(latitude: Double, longitude: Double, altitude: Double = 0, horizontalAccuracy: Double = 0, verticalAccuracy: Double = -1) {
+            self.latitude = latitude
+            self.longitude = longitude
+            self.altitude = altitude
+            self.horizontalAccuracy = horizontalAccuracy
+            self.verticalAccuracy = verticalAccuracy
+        }
+
+        init(_ location: CLLocation) {
+            self.init(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+                      altitude: location.altitude, horizontalAccuracy: max(0, location.horizontalAccuracy),
+                      verticalAccuracy: location.verticalAccuracy)
+        }
+
+        var location: CLLocation {
+            CLLocation(coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude), altitude: altitude,
+                       horizontalAccuracy: horizontalAccuracy, verticalAccuracy: verticalAccuracy, timestamp: Date())
+        }
     }
 
     /// Adds several items in ONE Photos change (atomic: all or none) and records them in
@@ -285,6 +317,8 @@ enum PhotoExporter {
                         request.addResource(with: .alternatePhoto, fileURL: raw, options: rawOptions)
                     }
                 }
+                if let date = entry.creationDate { request.creationDate = date }
+                if let place = entry.place { request.location = place.location }
                 if let placeholder = request.placeholderForCreatedAsset {
                     placeholders.append(placeholder)
                     identifiers[entry.id] = placeholder.localIdentifier

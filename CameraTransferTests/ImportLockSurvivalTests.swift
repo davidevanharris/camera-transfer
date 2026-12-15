@@ -694,9 +694,10 @@ final class ImportLockSurvivalTests: XCTestCase {
                 let needCard = last.state.remaining(includingFailed: false).count - awaiting
                 if awaiting > 0 { XCTAssertTrue(message.contains("\(awaiting) of its items are already copied"), "\(context): \(message)") }
                 if needCard > 0 {
-                    XCTAssertTrue(message.contains("\(needCard) still need OM SYSTEM"), "\(context): \(message)")
+                    let count = needCard == 1 ? "1 photo is" : "\(needCard.formatted()) photos are"
+                    XCTAssertTrue(message.contains("\(count) still on the card"), "\(context): \(message)")
                 } else {
-                    XCTAssertFalse(message.contains("still need"), "\(context): \(message)")
+                    XCTAssertFalse(message.contains("still on the card"), "\(context): \(message)")
                 }
             }
             try await finishImport(last, units: units, card: card, photos: photos, mode: mode, "seed \(seed)")
@@ -735,7 +736,7 @@ final class ImportLockSurvivalTests: XCTestCase {
                                "\(context): a partial copy of \(unit.name) was left behind")
             }
             let message = ImportSessionWording.interruptedMessage(first.state)
-            XCTAssertTrue(message.contains("4 still need OM SYSTEM"), "\(context): \(message)")
+            XCTAssertTrue(message.contains("4 photos are still on the card"), "\(context): \(message)")
 
             card.isPresent = { _ in true }
             let final = try await finishImport(first, units: units, card: card, photos: photos, mode: mode, context)
@@ -787,7 +788,7 @@ final class ImportLockSurvivalTests: XCTestCase {
             let awaiting = paused.state.stagedAwaitingIDs.count
             let needCard = paused.state.remaining(includingFailed: false).count - awaiting
             XCTAssertEqual(needCard, 4, context)
-            XCTAssertTrue(ImportSessionWording.interruptedMessage(paused.state).contains("4 still need OM SYSTEM: connect it and tap Resume."))
+            XCTAssertTrue(ImportSessionWording.interruptedMessage(paused.state).contains("4 photos are still on the card. Connect the card, then tap Resume."))
 
             // The card is open again but lists nothing (or its listing failed): Resume.
             let plan = ImportResumeUnits.build(state: paused.state, listed: [:], cardIsOpen: true)
@@ -865,7 +866,7 @@ final class ImportLockSurvivalTests: XCTestCase {
         XCTAssertEqual(paused.state.remaining(includingFailed: false).count, 6)
         let message = ImportSessionWording.interruptedMessage(paused.state)
         XCTAssertTrue(message.contains("6 of its items are already copied"), message)
-        XCTAssertFalse(message.contains("still need"), message)
+        XCTAssertFalse(message.contains("still on the card"), message)
 
         let readsBefore = card.totalReads
         let resumed = try await attempt(paused.root, sessionID, units: units, card: card, photos: photos, mode: .pipelined,
@@ -900,7 +901,7 @@ final class ImportLockSurvivalTests: XCTestCase {
             XCTAssertEqual(needCard, 3, "\(context): units 4 to 6 were never copied")
             XCTAssertEqual(remaining + units.filter { photos.library.count($0.id) == 1 }.count, 6, context)
             let message = ImportSessionWording.interruptedMessage(paused.state)
-            XCTAssertTrue(message.contains("3 still need OM SYSTEM"), "\(context): \(message)")
+            XCTAssertTrue(message.contains("3 photos are still on the card"), "\(context): \(message)")
             if awaiting > 0 { XCTAssertTrue(message.contains("\(awaiting) of its items are already copied"), "\(context): \(message)") }
 
             // Without the card: exactly the copies go in, exactly the rest stays.

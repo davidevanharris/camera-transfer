@@ -55,7 +55,7 @@ struct Condition: Equatable {
         case 0: return isDay ? "Sunny" : "Clear"
         case 1: return isDay ? "Mostly sunny" : "Mostly clear"
         case 2: return "Partly cloudy"
-        case 3: return "Overcast"
+        case 3: return "Cloudy"
         case 45, 48: return "Fog"
         case 51, 53, 55: return "Drizzle"
         case 56, 57: return "Freezing drizzle"
@@ -66,7 +66,7 @@ struct Condition: Equatable {
         case 71: return "Light snow"
         case 73: return "Snow"
         case 75: return "Heavy snow"
-        case 77: return "Snow grains"
+        case 77: return "Light snow"
         case 80, 81: return "Showers"
         case 82: return "Heavy showers"
         case 85, 86: return "Snow showers"
@@ -124,6 +124,10 @@ struct HourPoint: Identifiable {
     var uvIndex: Double
     var visibilityMeters: Double
     var dewPoint: Double
+    /// Snowfall in this hour (inches, or cm with metric units).
+    var snowfall: Double = 0
+    /// Share of the sky covered by cloud, 0 to 100, when the feed has it.
+    var cloudCover: Double? = nil
     var id: Date { time }
 }
 
@@ -138,6 +142,8 @@ struct DayPoint: Identifiable {
     var precipSum: Double
     var precipProbability: Double
     var windMax: Double
+    /// Snowfall for the day (inches, or cm with metric units).
+    var snowSum: Double = 0
     var id: Date { date }
 }
 
@@ -184,6 +190,10 @@ struct Weather {
     var air: AirQuality?
     var alerts: [WeatherAlert]
     var fetchedAt: Date
+    /// Yesterday's totals, for "warmer than yesterday".
+    var yesterday: DayPoint? = nil
+    /// True when this came from the saved copy because the network could not be reached.
+    var isCached = false
 
     /// Hours from now on (the feed starts at local midnight).
     var upcomingHours: [HourPoint] {
@@ -192,6 +202,12 @@ struct Weather {
     }
 
     var today: DayPoint? { daily.first }
+
+    /// The hours of today and the following days, up to `count`, starting now.
+    func hours(ahead count: Int) -> [HourPoint] {
+        let start = current.time.addingTimeInterval(-3600)
+        return Array(hourly.filter { $0.time > start }.prefix(count))
+    }
 }
 
 // MARK: - Moon
@@ -247,6 +263,13 @@ enum Fmt {
         return names[max(0, min(7, index))]
     }
 
+    /// "northeast", for sentences and VoiceOver.
+    static func compassWord(_ degrees: Double) -> String {
+        let names = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
+        let index = Int(((degrees + 22.5).truncatingRemainder(dividingBy: 360)) / 45)
+        return names[max(0, min(7, index))]
+    }
+
     static func pressure(_ hPa: Double, units: Units) -> String {
         units == .imperial ? String(format: "%.2f inHg", hPa * 0.02953) : "\(Int(hPa.rounded())) hPa"
     }
@@ -258,6 +281,26 @@ enum Fmt {
         }
         let km = meters / 1000
         return km >= 10 ? "\(Int(km.rounded())) km" : String(format: "%.1f km", km)
+    }
+
+    static func snow(_ amount: Double, units: Units) -> String {
+        units == .imperial ? String(format: "%.1f in", amount) : String(format: "%.1f cm", amount)
+    }
+
+    /// Everyday word for a wind speed (Beaufort scale names).
+    static func windWord(_ speed: Double, units: Units) -> String {
+        let mph = units == .imperial ? speed : speed / 1.609
+        switch mph {
+        case ..<1: return "Calm"
+        case ..<8: return "Light breeze"
+        case ..<13: return "Gentle breeze"
+        case ..<19: return "Moderate breeze"
+        case ..<25: return "Fresh breeze"
+        case ..<32: return "Strong breeze"
+        case ..<39: return "Near gale"
+        case ..<47: return "Gale"
+        default: return "Storm-force wind"
+        }
     }
 
     static func precip(_ amount: Double, units: Units) -> String {
@@ -276,6 +319,24 @@ enum Fmt {
         let f = DateFormatter()
         f.timeZone = zone
         f.setLocalizedDateFormatFromTemplate("j")
+        return f.string(from: date)
+    }
+
+    /// "Today", "Tonight", "Tomorrow" or a weekday, for the start of a stretch of time.
+    static func dayPart(_ date: Date, in zone: TimeZone) -> String {
+        var calendar = Calendar.current
+        calendar.timeZone = zone
+        let hour = calendar.component(.hour, from: date)
+        if calendar.isDateInToday(date), hour >= 18 { return "Tonight" }
+        if calendar.isDateInTomorrow(date) { return "Tomorrow" }
+        return weekday(date, in: zone)
+    }
+
+    /// "Thursday, December 17"
+    static func longDay(_ date: Date, in zone: TimeZone) -> String {
+        let f = DateFormatter()
+        f.timeZone = zone
+        f.setLocalizedDateFormatFromTemplate("EEEEMMMMd")
         return f.string(from: date)
     }
 
