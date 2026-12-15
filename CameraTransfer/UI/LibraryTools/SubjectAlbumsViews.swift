@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// F10 Subject Albums: looks at photos on the device, proposes one album per subject (People unticked by
-/// default), and on confirmation adds the photos to "Subjects – …" albums in a "Subjects" folder, with
-/// Undo. Additive only: no photo is moved, changed or deleted.
+/// F10 Subject Albums: analyses photos on the device, proposes one album per subject (People not selected
+/// by default), and on confirmation adds the photos to those albums in a "Subjects" folder, reusing an
+/// album of the same name instead of making a second one. Album membership only, with Undo.
 struct SubjectAlbumsView: View {
     private var model: LibraryToolsModel { .shared }
     @State private var scopeChoice: LTScopeChoice = .thisYear
@@ -14,22 +14,23 @@ struct SubjectAlbumsView: View {
         let _ = accessCheck
         let full = model.hasFullLibrary
         let plan = model.job == .subjects ? nil : model.subjectPlan
-        let ticked = model.subjectsToCreate
+        let selected = model.subjectsToCreate
+        let main = mainTitle(plan: plan, selected: selected)
         Form {
             if !full {
                 Section { LTAccessCard(onChange: { accessCheck += 1 }) }
                     .listRowInsets(EdgeInsets())
             }
             Section {
-                Picker("Photos to Look At", selection: $scopeChoice) {
+                Picker("Photos to Analyze", selection: $scopeChoice) {
                     ForEach(Self.chips) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: scopeChoice) { _, _ in
-                    if model.subjectPlan != nil { start() }
+                    if model.subjectPlan != nil && !model.isRunning { start() }
                 }
             } footer: {
-                Text("Recognition runs on this device with Apple's Vision, as in Cull. Photos already looked at are not looked at again.")
+                Text("Photos are analyzed on this device from small previews, with Apple's Vision as in Cull. Photos already analyzed are not analyzed again.")
             }
             LTProgressSection(model: model, jobs: [.subjects, .index, .album])
             LTMessageSection(model: model)
@@ -46,40 +47,41 @@ struct SubjectAlbumsView: View {
                 }
                 ForEach(LTSubject.allCases.filter { plan.count($0) > 0 }) { subject in
                     Section {
-                        LTSubjectCard(subject: subject, plan: plan, ticked: model.subjectSelection.contains(subject)) {
-                            model.toggleSubject(subject)
-                        }
+                        LTSubjectRow(subject: subject, plan: plan)
                     }
                 }
-                if ticked.isEmpty {
-                    Section { Text("Tick at least one album.").foregroundStyle(.secondary) }
+                if selected.isEmpty {
+                    Section { Text("Select at least one album.").foregroundStyle(.secondary) }
                 }
+            }
+            LTInlinePrimary(model: model, title: main, enabled: full && !model.isRunning && (plan == nil || !selected.isEmpty)) {
+                if plan == nil { start() } else { confirm = true }
             }
         }
         .navigationTitle("Subject Albums")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            LTBottomBar(model: model, primaryTitle: primaryTitle(plan: plan, ticked: ticked),
-                        primaryEnabled: full && !model.isRunning && (plan == nil || !ticked.isEmpty)) {
+            LTBottomBar(model: model, primaryTitle: main,
+                        primaryEnabled: full && !model.isRunning && (plan == nil || !selected.isEmpty)) {
                 if plan == nil { start() } else { confirm = true }
             }
         }
         .sheet(isPresented: $confirm) {
-            LTSubjectConfirmSheet(subjects: ticked, plan: plan ?? LTSubjectPlan()) {
+            LTSubjectConfirmSheet(subjects: selected, plan: plan ?? LTSubjectPlan()) {
                 confirm = false
                 model.createSubjectAlbums()
             }
         }
     }
 
-    private func primaryTitle(plan: LTSubjectPlan?, ticked: [LTSubject]) -> String? {
-        guard plan != nil else { return "Look for Subjects" }
-        return "Create \(LTUndoWording.albums(ticked.count).capitalized)\u{2026}"
+    private func mainTitle(plan: LTSubjectPlan?, selected: [LTSubject]) -> String? {
+        guard plan != nil else { return "Analyze Photos" }
+        return "Add to \(LTUndoWording.albums(selected.count).capitalized)\u{2026}"
     }
 
     private func summary(_ plan: LTSubjectPlan) -> String {
-        var text = "Looked at \(LTFormat.photos(plan.classified)). \(LTFormat.count(plan.total)) clearly fit a subject. The rest are left out because the app wasn't sure."
-        if plan.unreadable > 0 { text += " \(LTFormat.count(plan.unreadable)) were skipped because they are only in iCloud." }
+        var text = "Analyzed \(LTFormat.photos(plan.classified)). \(LTFormat.count(plan.total)) appear to fit a subject. The rest are left out because the app wasn't sure."
+        if plan.unreadable > 0 { text += " \(LTFormat.count(plan.unreadable)) were skipped because no preview is on this device (only in iCloud)." }
         return text
     }
 
@@ -89,88 +91,98 @@ struct SubjectAlbumsView: View {
     }
 }
 
-/// One proposed album: tick, name, count, five thumbnails, and a link to review it.
-struct LTSubjectCard: View {
+/// One proposed album. The whole row selects; the chevron opens the album to rename it or leave photos out.
+struct LTSubjectRow: View {
     let subject: LTSubject
     let plan: LTSubjectPlan
-    let ticked: Bool
-    let toggle: () -> Void
+    private var model: LibraryToolsModel { .shared }
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 56
 
     var body: some View {
         let entries = plan.entries[subject] ?? []
-        Button(action: toggle) {
-            HStack(spacing: Spacing.m) {
-                Image(systemName: ticked ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(ticked ? Color.accentColor : Color.secondary)
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(subject.title).font(.headline).foregroundStyle(.primary)
-                    Text(LTFormat.photos(entries.count)).font(.subheadline).foregroundStyle(.secondary)
+        let selected = model.subjectSelection.contains(subject)
+        let title = model.subjectTitle(subject)
+        let destination = LTSubjectWording.destination(selected: selected, title: title, count: entries.count,
+                                                       destination: model.subjectDestinations[subject])
+        Button {
+            model.toggleSubject(subject)
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                HStack(alignment: .top, spacing: Spacing.m) {
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .font(.title2)
+                        .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("\(title) \u{00B7} \(LTFormat.count(entries.count))")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        Text(destination)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                ViewThatFits(in: .horizontal) {
+                    strip(entries, count: 5)
+                    strip(entries, count: 3)
+                }
             }
-            .frame(minHeight: HitTarget.minimum)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(subject.title), \(LTFormat.photos(entries.count))")
-        .accessibilityValue(ticked ? "Ticked" : "Not ticked")
-        .accessibilityAddTraits(.isButton)
-        ViewThatFits(in: .horizontal) {
-            strip(entries, count: 5)
-            strip(entries, count: 3)
-        }
-        .accessibilityHidden(true)
+        .accessibilityLabel("\(title), \(LTFormat.photos(entries.count)). \(destination)")
+        .accessibilityValue(selected ? "Selected" : "Not selected")
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         NavigationLink {
-            SubjectReviewView(subject: subject)
+            SubjectAlbumPage(subject: subject)
         } label: {
-            Text("Review Photos")
+            Text("Rename or Leave Out Photos")
         }
     }
 
     private func strip(_ entries: [LTSubjectEntry], count: Int) -> some View {
-        HStack(spacing: Spacing.xs) {
+        HStack(spacing: Spacing.xxs) {
             ForEach(entries.prefix(count)) { entry in
                 LTThumbnail(id: entry.id, side: side)
             }
         }
+        .accessibilityHidden(true)
     }
 }
 
-/// "Create 4 albums?": what will happen, the names and counts, and existing albums that get added to.
+/// "Add 450 photos to 4 albums?": what changes (album membership only), and each album's destination.
 struct LTSubjectConfirmSheet: View {
     let subjects: [LTSubject]
     let plan: LTSubjectPlan
-    let create: () -> Void
+    let add: () -> Void
     private var model: LibraryToolsModel { .shared }
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let total = subjects.reduce(0) { $0 + plan.count($1) }
+        let photos = subjects.reduce(0) { $0 + plan.count($1) }
         let albums = LTUndoWording.albums(subjects.count)
         NavigationStack {
             Form {
                 Section {
-                    Text("This adds \(LTFormat.photos(total)) to \(albums) in Photos, in the folder \u{201C}\(LTSubject.folderTitle)\u{201D}. No photo is moved, changed or deleted. You can undo it.")
+                    Text(LTSubjectWording.confirmMessage(photos: photos, entries: photos))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Section {
                     ForEach(subjects) { subject in
                         VStack(alignment: .leading, spacing: Spacing.xxs) {
-                            LabeledContent(subject.albumTitle, value: LTFormat.count(plan.count(subject)))
-                            if model.existingSubjectAlbums.contains(subject) {
-                                Text("Adds to your existing album \u{201C}\(subject.albumTitle)\u{201D}")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
+                            Text("\(model.subjectTitle(subject)) \u{00B7} \(LTFormat.count(plan.count(subject)))")
+                            Text(model.subjectDestinations[subject]?.exists == true ? "Your existing album" : "New album")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 Section {
-                    Button(action: create) {
-                        Text("Create \(albums.capitalized)")
+                    Button(action: add) {
+                        Text("Add to \(albums.capitalized)")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.dsPrimary)
@@ -180,43 +192,57 @@ struct LTSubjectConfirmSheet: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            .navigationTitle("Create \(albums.capitalized)?")
+            .navigationTitle(LTSubjectWording.confirmTitle(photos: photos, albums: subjects.count))
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
-        .task { await model.checkExistingSubjectAlbums() }
+        .task { await model.refreshSubjectDestinations() }
     }
 }
 
-/// The photos of one proposed album, with how sure the recognition is, Remove and Move.
-struct SubjectReviewView: View {
+/// One proposed album: its name, and its photos with how sure the analysis is; leave a photo out or
+/// move it to another album.
+struct SubjectAlbumPage: View {
     let subject: LTSubject
     private var model: LibraryToolsModel { .shared }
     @State private var shown = 200
+    @State private var name = ""
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 64
 
     var body: some View {
         let entries = model.subjectPlan?.entries[subject] ?? []
         List {
             Section {
+                TextField("Album Name", text: $name)
+                    .onSubmit { model.renameSubjectAlbum(subject, to: name) }
+                    .submitLabel(.done)
+            } header: {
+                Text("Album Name")
+            } footer: {
+                Text("The album goes in the folder \u{201C}\(LTSubject.folderTitle)\u{201D}. If an album of this name is there already, the photos are added to it.")
+            }
+            Section {
                 ForEach(entries.prefix(shown)) { entry in
                     row(entry)
                 }
                 LTShowMoreButton(shown: shown, total: entries.count) { shown += 200 }
             } footer: {
-                Text("Remove takes a photo out of this proposal only; nothing in Photos changes until you create the albums. Your choices are kept and, when Your taste is on, help the app learn.")
+                Text("Leaving a photo out changes only this proposal; nothing in Photos changes until you add to the albums. Your choices are kept and, when Your taste is on, help the app learn.")
             }
         }
         .navigationTitle(subject.title)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { name = model.subjectTitle(subject) }
+        .onDisappear { model.renameSubjectAlbum(subject, to: name) }
     }
 
     private func row(_ entry: LTSubjectEntry) -> some View {
         HStack(spacing: Spacing.m) {
             LTThumbnail(id: entry.id, side: side)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(entry.corrected ? "You chose \(subject.title)" : "\(LTFormat.percent(entry.confidence)) sure")
+                Text(entry.corrected ? "You chose \(subject.title)" : "Possible \(subject.title.lowercased()) \u{00B7} \(LTFormat.percent(entry.confidence)) sure")
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(LTDates.text(entry.created))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -226,14 +252,14 @@ struct SubjectReviewView: View {
                 Button {
                     model.correct(entry.id, to: nil)
                 } label: {
-                    Label("Remove from \(subject.title)", systemImage: "minus.circle")
+                    Label("Leave Out", systemImage: "minus.circle")
                 }
                 Divider()
                 ForEach(LTSubject.allCases.filter { $0 != subject }) { other in
                     Button {
                         model.correct(entry.id, to: other)
                     } label: {
-                        Label("Move to \(other.title)", systemImage: other.symbol)
+                        Label("Move to \(model.subjectTitle(other))", systemImage: other.symbol)
                     }
                 }
             } label: {

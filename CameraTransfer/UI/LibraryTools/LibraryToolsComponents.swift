@@ -80,7 +80,8 @@ struct LTAccessCard: View {
 
 // MARK: - Progress
 
-/// The running job: "Checking 4,210 of 12,480", "for similar photos · About 3 min left", and Stop.
+/// The running job: "Checking 4,210 of 12,480", "for similar photos · About 3 min left", and Pause.
+/// Pause keeps everything done so far; Resume continues from there.
 struct LTProgressSection: View {
     let model: LibraryToolsModel
     /// Only for these jobs (nil: any).
@@ -91,26 +92,32 @@ struct LTProgressSection: View {
             let progress = model.progress ?? LTProgress(title: job.verb)
             Section {
                 ProgressRow(title: progress.line, detail: progress.subline, value: progress.fraction,
-                            cancelTitle: "Stop", onCancel: { model.cancel() })
-            } footer: {
-                Text("Stop keeps what is already done. Checking again continues from there.")
+                            cancelTitle: "Pause", onCancel: { model.cancel() })
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(progress.line). \(progress.subline ?? "")")
+                    .accessibilityAddTraits(.updatesFrequently)
+                    .accessibilityAction(named: "Pause") { model.cancel() }
             }
         }
     }
 }
 
-/// The bottom of a tool screen: the Undo banner after an album change, else one filled primary button.
+/// The slot under the content: the Undo message after an album change (8 s), else the screen's main
+/// button. From AX3 the main button is not pinned; the screen shows it in its content instead
+/// (`LTInlinePrimary`).
 struct LTBottomBar: View {
     let model: LibraryToolsModel
     var primaryTitle: String?
     var primaryEnabled = true
     var primaryAction: () -> Void = {}
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: Spacing.s) {
             if let undo = model.undo, model.job == nil {
                 LTUndoBanner(text: undo.message, undo: { model.performUndo() })
                     .task(id: undo.id) {
+                        // Longer while VoiceOver is on, so the message can be found and acted on.
                         let seconds: UInt64 = UIAccessibility.isVoiceOverRunning ? 30 : 8
                         try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
                         model.dismissUndo(undo.id)
@@ -118,23 +125,43 @@ struct LTBottomBar: View {
                     .onAppear {
                         UIAccessibility.post(notification: .announcement, argument: undo.message + " Undo available.")
                     }
-            } else if let notice = model.undoneNotice {
-                LTUndoBanner(text: notice, undo: nil)
-                    .task(id: notice) {
-                        try? await Task.sleep(nanoseconds: 4_000_000_000)
-                        model.clearUndoneNotice()
-                    }
-                    .onAppear { UIAccessibility.post(notification: .announcement, argument: notice) }
-            } else if let primaryTitle, model.job == nil {
-                Button(primaryTitle, action: primaryAction)
-                    .buttonStyle(.dsPrimary)
-                    .disabled(!primaryEnabled)
+            } else if let primaryTitle, model.job == nil, typeSize < .accessibility3 {
+                Button(action: primaryAction) {
+                    Text(primaryTitle)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                }
+                .buttonStyle(.dsPrimary)
+                .disabled(!primaryEnabled)
             }
         }
         .padding(.horizontal, Spacing.screen)
         .padding(.bottom, Spacing.s)
         .frame(maxWidth: Spacing.readableWidth)
         .animation(.default, value: model.undo?.id)
+    }
+}
+
+/// The main button inside the content, from AX3 (where a pinned button would take too much of the screen).
+struct LTInlinePrimary: View {
+    let model: LibraryToolsModel
+    var title: String?
+    var enabled = true
+    var action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if let title, typeSize >= .accessibility3, model.job == nil, model.undo == nil {
+            Section {
+                Button(action: action) {
+                    Text(title).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.dsPrimary)
+                .disabled(!enabled)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+        }
     }
 }
 
@@ -167,7 +194,7 @@ struct LTUndoBanner: View {
     }
 }
 
-/// The last message (result or problem), dismissable.
+/// The last message (result, pause or problem), dismissable; Resume after a pause.
 struct LTMessageSection: View {
     let model: LibraryToolsModel
 
@@ -175,6 +202,11 @@ struct LTMessageSection: View {
         if let message = model.message, model.job == nil {
             Section {
                 HStack(alignment: .top, spacing: Spacing.m) {
+                    if model.paused {
+                        Image(systemName: "pause.circle.fill")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
                     Text(message)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -187,6 +219,9 @@ struct LTMessageSection: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Dismiss")
+                }
+                if model.paused {
+                    Button("Resume") { model.resume() }
                 }
             }
         }

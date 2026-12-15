@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// F5 Similar Photos: groups of look-alikes and identical copies, with a suggested keeper per group and
-/// the space the others take. The only action puts the others in the album "Similar Photos to Review"
-/// (with Undo). There is no delete anywhere.
+/// F5 Similar Photos: the list of groups, each with a Suggested photo and your Keep / Reject marks. The
+/// main button counts only your own decisions ("Add 11 to Review Album"); accepting all suggestions is in
+/// More. The only final action is album membership: nothing is deleted.
+///
+/// Groups open in `SimilarGroupReview` until the shared review workspace (burst review) can take an
+/// `LTReviewSource`; `LibraryToolsModel` already is one.
 struct SimilarPhotosView: View {
     private var model: LibraryToolsModel { .shared }
     @State private var scopeChoice: LTScopeChoice = .whole
@@ -13,6 +16,8 @@ struct SimilarPhotosView: View {
     @State private var acrossYears = false
     @State private var shownGroups = 40
     @State private var accessCheck = 0
+    @State private var confirmAcceptAll = false
+    @State private var reviewing: String?
 
     enum WindowChoice: Int, CaseIterable, Identifiable {
         case oneMinute = 60
@@ -35,6 +40,7 @@ struct SimilarPhotosView: View {
         let full = model.hasFullLibrary
         let groups = model.similarGroups
         let scanned = model.duplicates != nil
+        let main = mainTitle(groups, scanned: scanned)
         Form {
             if !full {
                 Section { LTAccessCard(onChange: { accessCheck += 1 }) }
@@ -47,18 +53,22 @@ struct SimilarPhotosView: View {
             if scanned && model.job != .duplicates {
                 if groups.isEmpty {
                     Section {
-                        EmptyStateView(symbol: "square.on.square", title: "No similar photos",
-                                       message: "Every photo in your library looks different enough.")
+                        EmptyStateView(symbol: "square.on.square", title: "No Matches",
+                                       message: "No similar photos were found in \(model.duplicatesScopeText.lowercased()).")
                     }
                 } else {
                     header(groups)
+                    LTInlinePrimary(model: model, title: main, enabled: full && !model.isRunning) { mainAction(groups) }
                     ForEach(groups.prefix(shownGroups)) { group in
                         Section {
-                            NavigationLink {
-                                SimilarGroupView(groupID: group.id)
+                            Button {
+                                reviewing = group.id
                             } label: {
-                                LTSimilarGroupCard(group: group)
+                                LTSimilarGroupRow(group: group, review: model.review)
                             }
+                            .buttonStyle(.plain)
+                        } header: {
+                            Text("\(LTDates.long(group.created)) \u{00B7} \(model.review.header(group))")
                         }
                     }
                     if groups.count > shownGroups {
@@ -67,6 +77,8 @@ struct SimilarPhotosView: View {
                         }
                     }
                 }
+            } else if !scanned {
+                LTInlinePrimary(model: model, title: main, enabled: full && !model.isRunning) { start() }
             }
 
             LTScopeSection(choice: $scopeChoice, from: $from, to: $to,
@@ -82,7 +94,7 @@ struct SimilarPhotosView: View {
                     Toggle("Compare Across New Year", isOn: $acrossYears)
                 }
             } footer: {
-                Text("Only photos taken within the chosen time of each other are compared. Photos from different years are never compared unless you turn that on.")
+                Text("Only photos taken within the chosen time of each other are compared, from small previews on this device. Photos from different years are compared only if you turn that on.")
             }
             if scanned {
                 Section {
@@ -93,39 +105,66 @@ struct SimilarPhotosView: View {
         }
         .navigationTitle("Similar Photos")
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
-            LTBottomBar(model: model, primaryTitle: primaryTitle(groups, scanned: scanned),
-                        primaryEnabled: full && !model.isRunning) {
-                if scanned && !groups.isEmpty && model.similarAdded == nil {
-                    model.addSimilarToAlbum()
-                } else {
-                    start()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Accept Suggestions in All Groups\u{2026}") { confirmAcceptAll = true }
+                        .disabled(groups.isEmpty || model.isRunning)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
                 }
+                .accessibilityLabel("More")
+            }
+        }
+        .confirmationDialog("Accept the suggestions in all groups?", isPresented: $confirmAcceptAll, titleVisibility: .visible) {
+            Button("Accept Suggestions") { model.acceptAllSuggestions() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("In every group you have not reviewed, the suggested photo and any edited, Favorite, shared or hidden photo are marked Keep and the others Reject. Nothing is added to an album until you choose to.")
+        }
+        .navigationDestination(item: $reviewing) { id in
+            SimilarGroupReview(groupID: id)
+        }
+        .safeAreaInset(edge: .bottom) {
+            LTBottomBar(model: model, primaryTitle: main, primaryEnabled: full && !model.isRunning) {
+                if scanned { mainAction(groups) } else { start() }
             }
         }
     }
 
-    private func primaryTitle(_ groups: [LTDuplicateGroup], scanned: Bool) -> String? {
+    private func mainTitle(_ groups: [LTDuplicateGroup], scanned: Bool) -> String? {
         guard scanned else { return "Check for Similar Photos" }
-        if groups.isEmpty || model.similarAdded != nil { return nil }
-        let others = model.similarSummary.suggested
-        return others > 0 ? "Add the Other \(LTFormat.count(others)) to Album" : nil
+        if model.similarAdded != nil { return nil }
+        return model.review.mainButton(groups, albumTitle: LTAlbums.review)
+    }
+
+    private func mainAction(_ groups: [LTDuplicateGroup]) {
+        if model.review.rejected(groups).isEmpty {
+            reviewing = model.review.nextGroup(groups)?.id
+        } else {
+            model.addRejectedToAlbum()
+        }
     }
 
     @ViewBuilder
     private func header(_ groups: [LTDuplicateGroup]) -> some View {
-        let totals = model.similarSummary
         let photos = groups.reduce(0) { $0 + $1.members.count }
+        let bytes = groups.reduce(Int64(0)) { $0 + $1.totalBytes }
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text("\(LTFormat.count(groups.count)) \(groups.count == 1 ? "group" : "groups") \u{00B7} \(LTFormat.photos(photos))")
                     .font(.headline)
-                Text(headerText(totals))
+                Text(headerText(bytes: bytes))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if model.review.reviewedCount(groups) > 0 || !model.review.rejected(groups).isEmpty {
+                    Text(model.review.progress(groups))
+                        .font(.footnote.weight(.semibold))
+                }
             }
             .padding(.vertical, Spacing.xs)
+            .accessibilityElement(children: .combine)
         } header: {
             Text(model.duplicatesScopeText)
         } footer: {
@@ -133,19 +172,18 @@ struct SimilarPhotosView: View {
         }
     }
 
-    private func headerText(_ totals: LTDuplicateSummary) -> String {
+    private func headerText(bytes: Int64) -> String {
         if let added = model.similarAdded {
-            let bytes = added.bytes > 0 ? "about \(LTFormat.bytes(added.bytes))" : "the space"
-            return "The other \(LTFormat.photos(added.count)) are in the album \u{201C}\(LTAlbums.similarPhotos)\u{201D}. To free \(bytes), delete them there in Photos."
+            return "\(LTFormat.photos(added)) \(added == 1 ? "is" : "are") in the album \u{201C}\(LTAlbums.review)\u{201D}. They are still in Photos; delete them there if you want the space."
         }
-        let size = totals.bytes > 0 ? "about \(LTFormat.bytes(totals.bytes))" : "some space"
-        return "Keeping one photo per group would free \(size). This app never deletes photos. It can put the others in an album for you to review in Photos."
+        let size = bytes > 0 ? "About \(LTFormat.bytes(bytes)) in similar photos. " : ""
+        return "\(size)Review each group and keep as many as you like. Nothing is deleted."
     }
 
     private func footerText() -> String {
-        var text = "Edited, favorite, shared and hidden photos are never put in the album. iOS does not tell apps which photos are in an iCloud Shared Library, so check before deleting anything in Photos."
+        var text = "Edited, Favorite, shared and hidden photos are never suggested for the album. iOS does not tell apps which photos are in an iCloud Shared Library, so check before deleting anything in Photos."
         if let unreadable = model.duplicates?.unreadable, unreadable > 0 {
-            text += " \(LTFormat.photos(unreadable)) could not be compared because they are only in iCloud."
+            text += " \(LTFormat.photos(unreadable)) could not be compared because no preview is on this device (only in iCloud)."
         }
         return text
     }
@@ -161,137 +199,142 @@ struct SimilarPhotosView: View {
     }
 }
 
-/// A group on the list: date and time, "4 similar · 54 MB", the keeper first with a Keeper badge, and
-/// the reason line.
-struct LTSimilarGroupCard: View {
+/// A group in the list: full-bleed thumbnails with marks, and one line (suggestion, then outcome).
+struct LTSimilarGroupRow: View {
     let group: LTDuplicateGroup
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 64
+    let review: LTSimilarReview
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 72
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            Text(LTDates.long(group.created))
-                .font(.headline)
-            Text(group.countLine)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
             ViewThatFits(in: .horizontal) {
                 strip(count: 5)
                 strip(count: 3)
-                strip(count: 1)
+                strip(count: 2)
             }
-            Text(LTDuplicateFinder.keeperLine(group))
+            Text(review.line(group))
                 .font(.subheadline)
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, Spacing.xs)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(group.countLine), \(LTDates.long(group.created)). \(LTDuplicateFinder.keeperLine(group))")
+        .accessibilityLabel("\(review.header(group)), \(LTDates.long(group.created)). \(review.line(group))")
+        .accessibilityHint("Opens the group to review")
+        .accessibilityAddTraits(.isButton)
     }
 
     private func strip(count: Int) -> some View {
-        HStack(spacing: Spacing.xs) {
-            ForEach(Array(group.members.prefix(count).enumerated()), id: \.element) { index, id in
+        HStack(spacing: Spacing.xxs) {
+            ForEach(group.members.prefix(count), id: \.self) { id in
                 LTThumbnail(id: id, side: side)
-                    .overlay(alignment: .bottomLeading) {
-                        if index == 0 { LTKeeperBadge().padding(Spacing.xxs) }
-                    }
+                    .overlay { LTMarks(suggested: id == group.keeper, decision: review.decision(id)) }
             }
             if group.members.count > count {
                 Text("+\(group.members.count - count)")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .frame(minWidth: side * 0.6)
+                    .frame(minWidth: side * 0.5)
             }
         }
     }
 }
 
-/// "Keeper": a checkmark and the word, never colour alone.
-struct LTKeeperBadge: View {
+/// Photo-review marks (not status): Suggested `sparkles` top-left, Kept checkmark bottom-right, Rejected
+/// `xmark` with the thumbnail dimmed. Reject is neutral, never red.
+struct LTMarks: View {
+    let suggested: Bool
+    let decision: LTDecision
+
     var body: some View {
-        Label("Keeper", systemImage: "checkmark.circle.fill")
-            .font(.caption2.weight(.semibold))
-            .labelStyle(.titleAndIcon)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(.regularMaterial, in: Capsule())
-            .fixedSize()
+        ZStack {
+            if decision == .reject {
+                Rectangle().fill(Color.black.opacity(0.4))
+            }
+            VStack {
+                HStack {
+                    if suggested { disc("sparkles", dark: true) }
+                    Spacer(minLength: 0)
+                }
+                Spacer(minLength: 0)
+                HStack {
+                    Spacer(minLength: 0)
+                    switch decision {
+                    case .keep: disc("checkmark", dark: false)
+                    case .reject: disc("xmark", dark: true)
+                    case .undecided: EmptyView()
+                    }
+                }
+            }
+            .padding(Spacing.xxs)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Radius.thumbnail, style: .continuous))
+        .accessibilityHidden(true)
+    }
+
+    private func disc(_ symbol: String, dark: Bool) -> some View {
+        Image(systemName: symbol)
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(dark ? Color.white : Color.black)
+            .frame(width: 20, height: 20)
+            .background(dark ? Color.black.opacity(0.7) : Color.white, in: Circle())
     }
 }
 
-/// One group: the keeper large, why this one, the others with one word each, "Choose a Different
-/// Keeper", and "Add 3 Others to Album".
-struct SimilarGroupView: View {
+/// Review of one group, one photo per row with Reject and Keep of equal size. Interim screen until the
+/// shared review workspace opens `LTReviewSource` groups.
+struct SimilarGroupReview: View {
     let groupID: String
     private var model: LibraryToolsModel { .shared }
-    @ScaledMetric(relativeTo: .body) private var large: CGFloat = 220
-    @ScaledMetric(relativeTo: .body) private var small: CGFloat = 72
+    @State private var current: String
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 120
+
+    init(groupID: String) {
+        self.groupID = groupID
+        _current = State(initialValue: groupID)
+    }
 
     var body: some View {
-        if let group = model.similarGroup(groupID), let keeper = model.asset(group.keeper) {
-            let others = group.members.dropFirst().compactMap { model.asset($0) }
+        let groups = model.similarGroups
+        let index = groups.firstIndex { $0.id == current }
+        if let index, let keeper = model.asset(groups[index].keeper) {
+            let group = groups[index]
             Form {
                 Section {
-                    HStack {
-                        Spacer(minLength: 0)
-                        LTThumbnail(id: keeper.id, side: large)
-                            .overlay(alignment: .bottomLeading) { LTKeeperBadge().padding(Spacing.s) }
-                        Spacer(minLength: 0)
-                    }
-                    .listRowBackground(Color.clear)
-                }
-                Section {
-                    Text(LTDuplicateFinder.keeperLine(group))
+                    Text(LTSimilarWording.suggestion(group))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(details(keeper))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 } header: {
-                    Text("Why This One")
+                    Text(model.review.header(group))
+                }
+                ForEach(Array(group.members.enumerated()), id: \.element) { position, id in
+                    Section {
+                        photoRow(id, position: position, count: group.members.count, group: group, keeper: keeper)
+                    }
                 }
                 Section {
-                    ForEach(others) { other in
-                        HStack(spacing: Spacing.m) {
-                            LTThumbnail(id: other.id, side: small)
-                            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                                Text(LTDuplicateFinder.otherWord(other, keeper: keeper, kind: group.kind))
-                                    .font(.subheadline.weight(.medium))
-                                Text(details(other))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
                     Menu {
-                        ForEach(Array(others.enumerated()), id: \.element.id) { index, other in
-                            Button("Photo \(index + 2): \(details(other))") {
-                                model.chooseKeeper(other.id, in: group.id)
+                        ForEach(group.members.filter { $0 != group.keeper }, id: \.self) { id in
+                            Button("Suggest Photo \((group.members.firstIndex(of: id) ?? 0) + 1) Instead") {
+                                model.chooseKeeper(id, in: group.id)
                             }
                         }
                     } label: {
-                        Text("Choose a Different Keeper")
+                        Text("Suggest a Different Photo")
                             .frame(minHeight: HitTarget.minimum)
                     }
-                    .disabled(model.isRunning)
-                } header: {
-                    Text(othersHeader(group, count: others.count))
+                    Button("Skip This Group") { advance(groups) }
                 } footer: {
-                    if !group.protected.isEmpty {
-                        Text("Edited, favorite, shared and hidden photos stay out of the album.")
-                    }
+                    Text("Keep and Reject are your decisions in this app. They change nothing in Photos until you add the rejected photos to an album.")
                 }
-                LTProgressSection(model: model, jobs: [.album])
             }
-            .navigationTitle("\(group.members.count) \(group.kind == .exact ? "Identical" : "Similar")")
+            .navigationTitle("Group \(index + 1) of \(groups.count)")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
-                LTBottomBar(model: model,
-                            primaryTitle: group.suggested.isEmpty ? nil
-                                : "Add \(LTFormat.count(group.suggested.count)) \(group.suggested.count == 1 ? "Other" : "Others") to Album",
+                LTBottomBar(model: model, primaryTitle: model.review.isReviewed(group) ? nextTitle(groups) : nil,
                             primaryEnabled: !model.isRunning) {
-                    model.addSimilarToAlbum(groupIDs: [group.id])
+                    advance(groups)
                 }
             }
         } else {
@@ -299,15 +342,61 @@ struct SimilarGroupView: View {
         }
     }
 
-    private func othersHeader(_ group: LTDuplicateGroup, count: Int) -> String {
-        let bytes = group.members.dropFirst().compactMap { model.asset($0)?.bytes }.reduce(0, +)
-        let word = count == 1 ? "The other one" : "The other \(count)"
-        return bytes > 0 ? "\(word) \u{00B7} \(LTFormat.bytes(bytes))" : word
+    private func nextTitle(_ groups: [LTDuplicateGroup]) -> String? {
+        if model.review.nextGroup(groups, after: current) != nil { return "Next Group" }
+        let rejected = model.review.rejected(groups).count
+        return rejected > 0 ? "Add \(LTFormat.count(rejected)) to \(LTAlbums.review)" : nil
+    }
+
+    private func advance(_ groups: [LTDuplicateGroup]) {
+        if let next = model.review.nextGroup(groups, after: current) {
+            current = next.id
+        } else if !model.review.rejected(groups).isEmpty {
+            model.addRejectedToAlbum()
+        }
+    }
+
+    @ViewBuilder
+    private func photoRow(_ id: String, position: Int, count: Int, group: LTDuplicateGroup, keeper: LTAsset) -> some View {
+        let decision = model.review.decision(id)
+        let asset = model.asset(id)
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(alignment: .top, spacing: Spacing.m) {
+                LTThumbnail(id: id, side: side)
+                    .overlay { LTMarks(suggested: id == group.keeper, decision: decision) }
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Photo \(position + 1) of \(count) \u{00B7} \(label(decision, suggested: id == group.keeper))")
+                        .font(.subheadline.weight(.semibold))
+                    if let asset {
+                        if id != group.keeper {
+                            Text(LTDuplicateFinder.otherWord(asset, keeper: keeper, kind: group.kind))
+                                .font(.subheadline)
+                        }
+                        Text(details(asset))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            AdaptiveDecisionButtons(decision: decision) { model.setDecision($0, for: id) }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func label(_ decision: LTDecision, suggested: Bool) -> String {
+        let mark: String
+        switch decision {
+        case .keep: mark = "Kept"
+        case .reject: mark = "Rejected"
+        case .undecided: mark = "Undecided"
+        }
+        return suggested ? "Suggested \u{00B7} \(mark)" : mark
     }
 
     private func details(_ asset: LTAsset) -> String {
         var parts: [String] = []
-        if asset.pixels > 0 { parts.append("\(asset.width)\u{00D7}\(asset.height)") }
+        if asset.pixels > 0 { parts.append("\(asset.width) \u{00D7} \(asset.height)") }
         if asset.bytes > 0 { parts.append(LTFormat.bytes(asset.bytes)) }
         if asset.hasRAW { parts.append("RAW") }
         parts.append(contentsOf: asset.protections.map(\.label))
@@ -315,5 +404,35 @@ struct SimilarGroupView: View {
             parts.append(Date(timeIntervalSince1970: TimeInterval(created)).formatted(date: .omitted, time: .standard))
         }
         return parts.joined(separator: " \u{00B7} ")
+    }
+}
+
+/// Reject and Keep, equal size, side by side (stacked at accessibility sizes). Tapping the chosen one
+/// again makes the photo Undecided.
+struct AdaptiveDecisionButtons: View {
+    let decision: LTDecision
+    let set: (LTDecision) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize >= .accessibility3 ? AnyLayout(VStackLayout(spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.s))
+        layout {
+            button("Reject", symbol: "xmark", value: .reject)
+            button("Keep", symbol: "checkmark", value: .keep)
+        }
+    }
+
+    private func button(_ title: String, symbol: String, value: LTDecision) -> some View {
+        let chosen = decision == value
+        return Button {
+            set(chosen ? .undecided : value)
+        } label: {
+            Label(title, systemImage: symbol)
+                .frame(maxWidth: .infinity, minHeight: HitTarget.minimum)
+        }
+        .buttonStyle(.bordered)
+        .tint(chosen ? .accentColor : .secondary)
+        .accessibilityValue(chosen ? "Selected" : "")
+        .accessibilityHint(chosen ? "Makes the photo Undecided" : "")
     }
 }

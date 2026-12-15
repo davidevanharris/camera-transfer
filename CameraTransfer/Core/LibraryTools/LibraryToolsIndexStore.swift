@@ -169,6 +169,25 @@ final class LTIndexStore: @unchecked Sendable {
         write(data, to: correctionsURL, folder: nil)
     }
 
+    // MARK: Library Check
+
+    private var dismissedURL: URL { directory.appendingPathComponent("check-dismissed.json") }
+
+    /// Findings you marked as not a problem.
+    func dismissedChecks() -> Set<String> {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let data = try? Data(contentsOf: dismissedURL) else { return [] }
+        return (try? JSONDecoder().decode(Set<String>.self, from: data)) ?? []
+    }
+
+    func saveDismissedChecks(_ ids: Set<String>) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let data = try? JSONEncoder().encode(ids) else { return }
+        write(data, to: dismissedURL, folder: nil)
+    }
+
     // MARK: Changes
 
     /// Removes items from every month (deleted in Photos, or about to be re-recorded). Prints and subject

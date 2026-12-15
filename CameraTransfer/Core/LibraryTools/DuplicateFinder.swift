@@ -110,28 +110,29 @@ enum LTDuplicateFinder {
         return a.id < b.id
     }
 
-    /// Plain words, only from what was measured, for why the keeper was suggested ("highest resolution").
+    /// Plain words, only from what was measured (file details), for why the keeper was suggested:
+    /// "largest in group (6000 × 4000), has the RAW".
     static func keeperReason(_ keeper: LTAsset, others: [LTAsset]) -> String {
-        guard !others.isEmpty else { return "the only one" }
+        guard !others.isEmpty else { return "only photo in this group" }
         var reasons: [String] = []
         if others.allSatisfy({ keeper.pixels > $0.pixels }) {
-            reasons.append("highest resolution")
-        } else if others.allSatisfy({ keeper.pixels >= $0.pixels }) && others.contains(where: { keeper.pixels > $0.pixels }) {
-            reasons.append("high resolution")
+            reasons.append("largest in group (\(keeper.width) \u{00D7} \(keeper.height))")
         }
         if keeper.hasRAW && others.contains(where: { !$0.hasRAW }) { reasons.append("has the RAW") }
-        if keeper.edited && others.contains(where: { !$0.edited }) { reasons.append("edited") }
-        if keeper.favorite && others.contains(where: { !$0.favorite }) { reasons.append("a favorite") }
+        if keeper.edited && others.contains(where: { !$0.edited }) { reasons.append("edited in Photos") }
+        if keeper.favorite && others.contains(where: { !$0.favorite }) { reasons.append("a Favorite") }
         if reasons.isEmpty {
-            if others.allSatisfy({ keeper.bytes > $0.bytes }) { reasons.append("largest file") } else { reasons.append("earliest copy") }
+            if others.allSatisfy({ keeper.bytes > $0.bytes }) {
+                reasons.append("largest file in group")
+            } else {
+                reasons.append("same size as the others; the earliest copy")
+            }
         }
         return reasons.prefix(2).joined(separator: ", ")
     }
 
-    /// "Suggested keeper: highest resolution, has the RAW."
-    static func keeperLine(_ group: LTDuplicateGroup) -> String {
-        group.keeperChosen ? "You chose this keeper." : "Suggested keeper: \(group.keeperReason)."
-    }
+    /// "Suggested: largest in group (6000 × 4000). Judged from file details; …".
+    static func keeperLine(_ group: LTDuplicateGroup) -> String { LTSimilarWording.suggestion(group) }
 
     /// One word under each of the others, measured against the keeper.
     static func otherWord(_ other: LTAsset, keeper: LTAsset, kind: LTDuplicateGroup.Kind) -> String {

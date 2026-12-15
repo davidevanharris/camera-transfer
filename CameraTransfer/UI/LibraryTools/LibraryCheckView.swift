@@ -19,60 +19,55 @@ struct LibraryCheckView: View {
 
             if let report = model.health, model.job != .health {
                 Section {
-                    HStack(alignment: .top, spacing: Spacing.m) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(Color.dsSuccess)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Spacing.xxs) {
-                            Text("Checked \(LTFormat.items(report.scanned))")
-                                .font(.headline)
-                            Text("\(checkedWhen(report.checkedAt)), on this device only")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("Checked \(LTFormat.items(report.scanned))")
+                            .font(.headline)
+                        Text("\(checkedWhen(report.checkedAt)). Checked from the details Photos keeps (dates, file names, sizes, location present or not); no pictures were opened.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
                     Button("Check Again") { model.runLibraryCheck() }
                         .disabled(!full || model.isRunning)
                 }
 
-                let needs = LTHealthCategory.allCases.filter { $0.group == .needsYou && report.count($0) > 0 }
-                if needs.isEmpty {
-                    Section {
-                        Label("Nothing needs you", systemImage: "checkmark.circle")
-                    } header: {
-                        Text("Needs You")
+                let needed = LTHealthCategory.allCases.filter { $0.group == .actionNeeded && !model.checkItems($0).isEmpty }
+                Section {
+                    if needed.isEmpty {
+                        Label("Nothing needs action", systemImage: "minus.circle.fill")
+                    } else {
+                        ForEach(needed) { row($0) }
                     }
-                } else {
-                    Section {
-                        ForEach(needs) { row($0, report: report) }
-                    } header: {
-                        Text("Needs You")
-                    }
+                } header: {
+                    Text("Action Needed")
                 }
 
-                let worth = LTHealthCategory.allCases.filter { $0.group == .worthALook && report.count($0) > 0 }
-                if !worth.isEmpty || !model.similarGroups.isEmpty {
+                let suggestions = LTHealthCategory.allCases.filter { $0.group == .suggestions && !model.checkItems($0).isEmpty }
+                if !suggestions.isEmpty || !model.similarGroups.isEmpty {
                     Section {
                         if !model.similarGroups.isEmpty {
                             NavigationLink {
                                 SimilarPhotosView()
                             } label: {
+                                let bytes = model.similarGroups.reduce(Int64(0)) { $0 + $1.totalBytes }
                                 LTCheckRow(title: "\(LTFormat.count(model.similarGroups.count)) \(model.similarGroups.count == 1 ? "group" : "groups") of similar photos",
-                                           subtitle: model.similarSummary.bytes > 0 ? "Could free about \(LTFormat.bytes(model.similarSummary.bytes))" : "Similar Photos",
+                                           subtitle: bytes > 0 ? "About \(LTFormat.bytes(bytes)) in similar photos" : "Similar Photos",
                                            symbol: "square.on.square")
                             }
                         }
-                        ForEach(worth) { row($0, report: report) }
+                        ForEach(suggestions) { row($0) }
                     } header: {
-                        Text("Worth a Look")
+                        Text("Suggestions")
                     }
                 }
             } else if model.job != .health {
                 Section {
-                    Text("Looks through your whole library for photos with a wrong date, RAW and JPEG pairs split in two, RAWs without a JPEG, videos without a location and photos kept only in this app. It only reads; nothing is changed.")
+                    Text("Looks through your whole library for items not yet in Photos, possible date errors, possible RAW pairs, RAWs without a JPEG and videos without location data. It only reads; nothing is changed.")
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                LTInlinePrimary(model: model, title: "Check My Library", enabled: full && !model.isRunning) {
+                    model.runLibraryCheck()
                 }
             }
         }
@@ -89,11 +84,11 @@ struct LibraryCheckView: View {
         }
     }
 
-    private func row(_ category: LTHealthCategory, report: LTHealthReport) -> some View {
+    private func row(_ category: LTHealthCategory) -> some View {
         NavigationLink {
             LibraryCheckListView(category: category)
         } label: {
-            LTCheckRow(title: category.title(report.count(category)), subtitle: category.subtitle, symbol: category.symbol)
+            LTCheckRow(title: category.title(model.checkItems(category).count), subtitle: category.subtitle, symbol: category.symbol)
         }
     }
 
@@ -128,37 +123,65 @@ struct LTCheckRow: View {
     }
 }
 
-/// One finding: a sentence from the data, the photos, how to fix it in Photos, and "Add 9 to Album".
+/// One finding: the evidence in one paragraph, the photos, what the action changes, and "Add 9 to Album".
+/// "Not a Date Error" (More) takes the list off the report.
 struct LibraryCheckListView: View {
     let category: LTHealthCategory
     private var model: LibraryToolsModel { .shared }
     @State private var shown = 200
+    @State private var confirmDismiss = false
+    @Environment(\.dismiss) private var dismiss
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 56
 
     var body: some View {
-        let items = model.health?.items(category) ?? []
+        let items = model.checkItems(category)
         let photoCount = items.reduce(0) { $0 + $1.assetIDs.count }
+        let main: String? = category.albumTitle == nil || photoCount == 0 ? nil : "Add \(LTFormat.count(photoCount)) to Album"
         Form {
             Section {
                 Text(category.explanation(items))
                     .fixedSize(horizontal: false, vertical: true)
             }
             LTProgressSection(model: model, jobs: [.album])
+            LTInlinePrimary(model: model, title: main, enabled: !model.isRunning) { model.addCheckListToAlbum(category) }
             Section {
                 ForEach(items.prefix(shown)) { item in
                     row(item)
                 }
                 LTShowMoreButton(shown: shown, total: items.count) { shown += 200 }
             } footer: {
-                Text(category.fixInPhotos)
+                if let album = category.albumTitle {
+                    Text("Adds them to the album \u{201C}\(album)\u{201D}. \(category.fixInPhotos)")
+                } else {
+                    Text(category.fixInPhotos)
+                }
             }
         }
         .navigationTitle(category.screenTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if category == .badDates && !items.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("Not a Date Error") { confirmDismiss = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("More")
+                }
+            }
+        }
+        .confirmationDialog("Not a date error?", isPresented: $confirmDismiss, titleVisibility: .visible) {
+            Button("Not a Date Error") {
+                model.dismissChecks(category)
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("These \(LTFormat.photos(items.count)) will not be listed again. Nothing in Photos changes.")
+        }
         .safeAreaInset(edge: .bottom) {
-            LTBottomBar(model: model,
-                        primaryTitle: category.albumTitle == nil || photoCount == 0 ? nil : "Add \(LTFormat.count(photoCount)) to Album",
-                        primaryEnabled: !model.isRunning) {
+            LTBottomBar(model: model, primaryTitle: main, primaryEnabled: !model.isRunning) {
                 model.addCheckListToAlbum(category)
             }
         }

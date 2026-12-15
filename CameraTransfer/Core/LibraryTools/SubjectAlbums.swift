@@ -315,3 +315,56 @@ enum LTAlbumAdder {
         return removed
     }
 }
+
+// MARK: - Wording of album changes (pure)
+
+/// Where a proposed subject album's photos would go.
+struct LTSubjectDestination: Equatable, Sendable {
+    var exists: Bool
+    /// Photos of the proposal already in that album.
+    var alreadyIn: Int
+}
+
+enum LTSubjectWording {
+    /// "New album", "Adds 12 to your album “Animals”; 112 are already in it", "Not selected".
+    static func destination(selected: Bool, title: String, count: Int, destination: LTSubjectDestination?) -> String {
+        guard selected else { return "Not selected" }
+        guard let destination, destination.exists else { return "New album" }
+        let adds = max(0, count - destination.alreadyIn)
+        var text = "Adds \(LTFormat.count(adds)) to your album \u{201C}\(title)\u{201D}"
+        if destination.alreadyIn > 0 {
+            text += destination.alreadyIn == 1 ? "; 1 is already in it" : "; \(LTFormat.count(destination.alreadyIn)) are already in it"
+        }
+        return text
+    }
+
+    /// "Add 450 photos to 4 albums?"
+    static func confirmTitle(photos: Int, albums: Int) -> String {
+        "Add \(LTFormat.photos(photos)) to \(LTUndoWording.albums(albums))?"
+    }
+
+    /// Says what changes (album membership only) and counts entries and photos separately.
+    static func confirmMessage(photos: Int, entries: Int) -> String {
+        let counts = entries == photos
+            ? "\(LTFormat.count(entries)) album \(entries == 1 ? "entry" : "entries")"
+            : "\(LTFormat.count(entries)) album entries for \(LTFormat.photos(photos))"
+        return "This changes album membership only: \(counts). No photo is moved, edited or deleted. You can undo it."
+    }
+}
+
+/// The message in the slot after an album change, with Undo.
+enum LTUndoWording {
+    /// "11 photos added to Review Album.", "450 photos added to 4 albums."
+    static func message(_ results: [LTAlbumAddResult], subjects: Bool) -> String {
+        let added = results.reduce(0) { $0 + $1.added }
+        let already = results.reduce(0) { $0 + $1.alreadyThere }
+        if subjects && results.count > 1 {
+            return "\(LTFormat.photos(added)) added to \(albums(results.count))."
+        }
+        guard let first = results.first else { return "Nothing was added." }
+        if added == 0 { return "All \(LTFormat.photos(already)) were in \(first.albumTitle) already." }
+        return "\(LTFormat.photos(added)) added to \(first.albumTitle)."
+    }
+
+    static func albums(_ count: Int) -> String { count == 1 ? "1 album" : "\(LTFormat.count(count)) albums" }
+}

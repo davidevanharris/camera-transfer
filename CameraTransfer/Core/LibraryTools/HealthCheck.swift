@@ -13,46 +13,46 @@ enum LTHealthCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
     var id: String { rawValue }
 
     enum Group: String, CaseIterable, Sendable {
-        case needsYou = "Needs You"
-        case worthALook = "Worth a Look"
+        case actionNeeded = "Action Needed"
+        case suggestions = "Suggestions"
     }
 
     var group: Group {
         switch self {
-        case .onlyInApp, .splitPairs, .badDates: return .needsYou
-        case .rawWithoutJPEG, .videosWithoutLocation: return .worthALook
+        case .onlyInApp, .badDates: return .actionNeeded
+        case .splitPairs, .rawWithoutJPEG, .videosWithoutLocation: return .suggestions
         }
     }
 
-    /// Row title with its count: "9 photos with a wrong date".
+    /// Row title with its count: "9 photos with a possible date error".
     func title(_ count: Int) -> String {
         let n = LTFormat.count(count)
         switch self {
-        case .onlyInApp: return count == 1 ? "1 photo only in this app" : "\(n) photos only in this app"
-        case .splitPairs: return count == 1 ? "1 RAW and JPEG split in two" : "\(n) RAW and JPEG pairs split in two"
-        case .badDates: return count == 1 ? "1 photo with a wrong date" : "\(n) photos with a wrong date"
+        case .onlyInApp: return count == 1 ? "1 item not yet in Photos" : "\(n) items not yet in Photos"
+        case .splitPairs: return count == 1 ? "1 possible RAW pair" : "\(n) possible RAW pairs"
+        case .badDates: return count == 1 ? "1 photo with a possible date error" : "\(n) photos with a possible date error"
         case .rawWithoutJPEG: return count == 1 ? "1 RAW without a JPEG" : "\(n) RAWs without a JPEG"
-        case .videosWithoutLocation: return count == 1 ? "1 video without a location" : "\(n) videos without a location"
+        case .videosWithoutLocation: return count == 1 ? "1 video without location data" : "\(n) videos without location data"
         }
     }
 
     /// The row's second line.
     var subtitle: String {
         switch self {
-        case .onlyInApp: return "Not in Photos yet"
-        case .splitPairs: return "Same shot, two separate items in Photos"
-        case .badDates: return "Camera clock was probably reset"
-        case .rawWithoutJPEG: return "Some apps and shared albums can't show them"
-        case .videosWithoutLocation: return "Photos taken just before or after have one"
+        case .onlyInApp: return "Originals are stored in this app"
+        case .splitPairs: return "A RAW and a JPEG with the same name and time are separate items"
+        case .badDates: return "No date, a future date or a camera's reset date"
+        case .rawWithoutJPEG: return "No JPEG or HEIC in the same item"
+        case .videosWithoutLocation: return "Photos taken within 30 minutes have location data"
         }
     }
 
     /// Short screen title (under 15 characters).
     var screenTitle: String {
         switch self {
-        case .onlyInApp: return "Only in App"
-        case .splitPairs: return "Split Pairs"
-        case .badDates: return "Wrong Dates"
+        case .onlyInApp: return "Not in Photos"
+        case .splitPairs: return "RAW Pairs"
+        case .badDates: return "Date Errors"
         case .rawWithoutJPEG: return "RAW Only"
         case .videosWithoutLocation: return "No Location"
         }
@@ -68,41 +68,38 @@ enum LTHealthCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// One sentence built from the data.
+    /// The evidence in one paragraph, built from the data.
     func explanation(_ items: [LTHealthItem]) -> String {
         let count = items.count
         switch self {
         case .onlyInApp:
-            return count == 1 ? "1 photo is kept in this app but is not in your Photos library." : "\(LTFormat.count(count)) photos are kept in this app but are not in your Photos library."
+            return count == 1 ? "1 item is stored in this app and no copy of it was found in Photos." : "\(LTFormat.count(count)) items are stored in this app and no copy of them was found in Photos."
         case .splitPairs:
-            return count == 1 ? "1 shot has its RAW and its JPEG as two separate items: same camera, same moment, same file name." : "\(LTFormat.count(count)) shots have their RAW and their JPEG as two separate items: same camera, same moment, same file name."
+            return count == 1 ? "1 RAW has a JPEG with the same file name, taken within 2 seconds, in a separate item. Where the camera model could be read, it matches." : "\(LTFormat.count(count)) RAWs each have a JPEG with the same file name, taken within 2 seconds, in a separate item. Where the camera model could be read, it matches."
         case .badDates:
-            let missing = items.filter { $0.created == nil }.count
-            let odd = count - missing
-            var parts: [String] = []
-            if odd > 0 { parts.append(odd == 1 ? "1 photo has a date in the future or a camera's reset date" : "\(LTFormat.count(odd)) photos have a date in the future or a camera's reset date") }
-            if missing > 0 { parts.append(missing == 1 ? "1 has no date at all" : "\(LTFormat.count(missing)) have no date at all") }
-            return parts.joined(separator: ", and ") + ". They sort in the wrong place in Photos."
+            var reasons: [String: Int] = [:]
+            for item in items { reasons[item.detail, default: 0] += 1 }
+            let parts = reasons.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+                .map { entry -> String in
+                    let phrase = LTDateProblem.allCases.first { $0.label == entry.key }?.phrase ?? entry.key.lowercased()
+                    return "\(entry.value) \(phrase)"
+                }
+            let photos = count == 1 ? "1 photo has a date that may be wrong" : "\(LTFormat.count(count)) photos have a date that may be wrong"
+            return "\(photos): \(parts.joined(separator: "; ")). Judged from the date Photos shows."
         case .rawWithoutJPEG:
-            return count == 1 ? "1 RAW file has no JPEG or HEIC beside it." : "\(LTFormat.count(count)) RAW files have no JPEG or HEIC beside them."
+            return count == 1 ? "1 RAW file has no JPEG or HEIC in the same item. iPhone ProRAW photos are left out." : "\(LTFormat.count(count)) RAW files have no JPEG or HEIC in the same item. iPhone ProRAW photos are left out."
         case .videosWithoutLocation:
-            return count == 1 ? "1 video has no location, though photos taken within half an hour of it do." : "\(LTFormat.count(count)) videos have no location, though photos taken within half an hour of them do."
+            return count == 1 ? "1 video has no location data, though a photo or video taken within 30 minutes of it has." : "\(LTFormat.count(count)) videos have no location data, though a photo or video taken within 30 minutes of each has."
         }
     }
 
-    /// How to fix it in Photos (this app never edits a photo).
+    /// What the drill-down's action changes, and what it doesn't.
     var fixInPhotos: String {
         switch self {
         case .onlyInApp:
-            return "Add them to Photos from the On iPhone tab. This app never edits a photo."
-        case .splitPairs:
-            return "Both items stay in Photos. To have one RAW+JPEG item, import the pair again from the card, then delete the two old items in Photos if you want to. This app never edits a photo."
-        case .badDates:
-            return "In Photos, open the album, select the photos, then choose Adjust Date & Time. This app never edits a photo."
-        case .rawWithoutJPEG:
-            return "Nothing is wrong with them. If you shot RAW+JPEG, the JPEG may still be on the card. This app never edits a photo."
-        case .videosWithoutLocation:
-            return "In Photos, open the album, select the videos, then choose Adjust Location. This app never edits a photo."
+            return "Add them to Photos from the On iPhone tab. Your original files stay in this app until you remove them."
+        default:
+            return "Add to Album changes album membership only. Your original image files and their details in Photos are not changed. You can undo it."
         }
     }
 
@@ -110,9 +107,9 @@ enum LTHealthCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
     var albumTitle: String? {
         switch self {
         case .rawWithoutJPEG: return "RAW Without JPEG"
-        case .splitPairs: return "Split RAW and JPEG"
+        case .splitPairs: return "Possible RAW Pairs"
         case .onlyInApp: return nil
-        case .badDates: return "Wrong Date"
+        case .badDates: return "Possible Date Errors"
         case .videosWithoutLocation: return "Videos Without Location"
         }
     }
@@ -127,12 +124,23 @@ struct LTHealthItem: Identifiable, Hashable, Sendable {
     var created: Int64?
 }
 
-enum LTDateProblem: String, Hashable, Sendable {
+enum LTDateProblem: String, CaseIterable, Hashable, Sendable {
     case missing
     case future
     case epoch
     case cameraDefault
     case beforePhotography
+
+    /// After a count: "2 dated in the future".
+    var phrase: String {
+        switch self {
+        case .missing: return "with no date"
+        case .future: return "dated in the future"
+        case .epoch: return "dated 1 January 1970, a reset clock"
+        case .cameraDefault: return "on a date cameras fall back to when their clock is reset"
+        case .beforePhotography: return "dated before photography existed"
+        }
+    }
 
     var label: String {
         switch self {
@@ -322,6 +330,6 @@ struct LTHealthReport: Equatable, Sendable {
     func items(_ category: LTHealthCategory) -> [LTHealthItem] { lists[category] ?? [] }
     func count(_ category: LTHealthCategory) -> Int { items(category).count }
     var isClean: Bool { LTHealthCategory.allCases.allSatisfy { count($0) == 0 } }
-    var needsYou: Bool { LTHealthCategory.allCases.contains { $0.group == .needsYou && count($0) > 0 } }
+    var actionNeeded: Bool { LTHealthCategory.allCases.contains { $0.group == .actionNeeded && count($0) > 0 } }
     var checkedAt: Date?
 }

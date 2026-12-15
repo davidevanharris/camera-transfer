@@ -80,7 +80,7 @@ final class LibraryToolsDuplicateTests: XCTestCase {
         XCTAssertEqual(LTDuplicateFinder.keeper([plain, edited, withRAW, favorite])?.id, "raw")
         XCTAssertEqual(LTDuplicateFinder.keeper([plain, favorite, edited])?.id, "edited")
         XCTAssertEqual(LTDuplicateFinder.keeper([plain, favorite])?.id, "fav")
-        XCTAssertEqual(LTDuplicateFinder.keeperReason(big, others: [small]), "highest resolution")
+        XCTAssertEqual(LTDuplicateFinder.keeperReason(big, others: [small]), "largest in group (6000 \u{00D7} 4000)")
         XCTAssertEqual(LTDuplicateFinder.keeperReason(withRAW, others: [plain]), "has the RAW")
     }
 
@@ -132,16 +132,47 @@ final class LibraryToolsDuplicateTests: XCTestCase {
         let members = [photo("big", at: t2024, w: 6000, h: 4000), photo("mid", at: t2024 + 5), photo("fav", at: t2024 + 9, favorite: true)]
         let suggested = try XCTUnwrap(LTDuplicateFinder.makeGroup(.lookAlike, members: members))
         XCTAssertEqual(suggested.members.first, "big", "keeper first")
-        XCTAssertEqual(LTDuplicateFinder.keeperLine(suggested), "Suggested keeper: highest resolution.")
+        XCTAssertTrue(LTDuplicateFinder.keeperLine(suggested).hasPrefix("Suggested: largest in group (6000 \u{00D7} 4000). Judged from file details"))
         let chosen = try XCTUnwrap(LTDuplicateFinder.makeGroup(.lookAlike, members: members, keeperID: "mid"))
         XCTAssertEqual(chosen.keeper, "mid")
         XCTAssertEqual(chosen.members.first, "mid")
         XCTAssertTrue(chosen.keeperChosen)
         XCTAssertEqual(chosen.suggested, ["big"], "the favorite is still never suggested")
-        XCTAssertEqual(LTDuplicateFinder.keeperLine(chosen), "You chose this keeper.")
+        XCTAssertEqual(LTDuplicateFinder.keeperLine(chosen), "You chose a different photo to suggest.")
         XCTAssertEqual(LTDuplicateFinder.otherWord(members[1], keeper: members[0], kind: .lookAlike), "Lower resolution")
         XCTAssertEqual(LTDuplicateFinder.otherWord(members[2], keeper: members[0], kind: .lookAlike), "Kept: Favorite")
         XCTAssertEqual(suggested.countLine, "3 similar \u{00B7} \(LTFormat.bytes(15_000_000))")
+    }
+
+    func testReviewCountsOnlyYourDecisions() throws {
+        let a = try XCTUnwrap(LTDuplicateFinder.makeGroup(.lookAlike, members: [photo("a1", at: t2024, w: 6000, h: 4000),
+                                                                              photo("a2", at: t2024 + 3), photo("a3", at: t2024 + 6, favorite: true)]))
+        let b = try XCTUnwrap(LTDuplicateFinder.makeGroup(.lookAlike, members: [photo("b1", at: t2024 + 900, w: 6000, h: 4000),
+                                                                              photo("b2", at: t2024 + 905)]))
+        var review = LTSimilarReview()
+        XCTAssertEqual(review.mainButton([a, b], albumTitle: LTAlbums.review), "Review 2 Groups", "no accept-all on the main button")
+        XCTAssertEqual(review.header(a), "3 photos \u{00B7} \(LTFormat.bytes(15_000_000))")
+        XCTAssertTrue(review.line(a).hasPrefix("Suggested: "))
+        review.set(.keep, for: "a1")
+        review.set(.reject, for: "a2")
+        XCTAssertEqual(review.header(a), "1 kept \u{00B7} 1 rejected \u{00B7} 1 undecided")
+        XCTAssertEqual(review.mainButton([a, b], albumTitle: LTAlbums.review), "Add 1 to Review Album")
+        review.set(.keep, for: "a3")
+        XCTAssertTrue(review.isReviewed(a))
+        XCTAssertEqual(review.line(a), "Your choice matches the suggestion.", "the protected favorite does not count against it")
+        XCTAssertEqual(review.progress([a, b]), "Reviewed 1 of 2 groups \u{00B7} 1 rejected")
+        XCTAssertEqual(review.nextGroup([a, b])?.id, b.id)
+        review.set(.keep, for: "a2")
+        XCTAssertEqual(review.line(a), "You kept 3.")
+        XCTAssertEqual(review.mainButton([a, b], albumTitle: LTAlbums.review), "Review 1 Group")
+        // Accept Suggestions (from More) fills only undecided groups and never rejects a protected photo.
+        review.acceptSuggestions([a, b])
+        XCTAssertEqual(review.decision("a2"), .keep, "your decision stays")
+        XCTAssertEqual(review.decision("b1"), .keep)
+        XCTAssertEqual(review.decision("b2"), .reject)
+        XCTAssertEqual(review.rejected([a, b]), ["b2"])
+        review.set(.undecided, for: "b2")
+        XCTAssertNil(review.decisions["b2"])
     }
 
     func testSummaryHonoursLeftOutItems() throws {
@@ -237,18 +268,20 @@ final class LibraryToolsHealthTests: XCTestCase {
     }
 
     func testWordingFromTheData() {
-        XCTAssertEqual(LTHealthCategory.badDates.title(9), "9 photos with a wrong date")
-        XCTAssertEqual(LTHealthCategory.badDates.title(1), "1 photo with a wrong date")
-        let items = [LTHealthItem(id: "a", assetIDs: ["a"], detail: "", created: nil),
-                     LTHealthItem(id: "b", assetIDs: ["b"], detail: "", created: t2024),
-                     LTHealthItem(id: "c", assetIDs: ["c"], detail: "", created: t2024)]
+        XCTAssertEqual(LTHealthCategory.badDates.title(9), "9 photos with a possible date error")
+        XCTAssertEqual(LTHealthCategory.onlyInApp.title(1), "1 item not yet in Photos")
+        let items = [LTHealthItem(id: "a", assetIDs: ["a"], detail: LTDateProblem.missing.label, created: nil),
+                     LTHealthItem(id: "b", assetIDs: ["b"], detail: LTDateProblem.future.label, created: t2024),
+                     LTHealthItem(id: "c", assetIDs: ["c"], detail: LTDateProblem.future.label, created: t2024)]
         XCTAssertEqual(LTHealthCategory.badDates.explanation(items),
-                       "2 photos have a date in the future or a camera's reset date, and 1 has no date at all. They sort in the wrong place in Photos.")
+                       "3 photos have a date that may be wrong: 2 dated in the future; 1 with no date. Judged from the date Photos shows.")
         for category in LTHealthCategory.allCases {
             XCTAssertLessThan(category.screenTitle.count, 15, category.screenTitle)
-            XCTAssertTrue(category.fixInPhotos.contains("never edits"), category.rawValue)
+            XCTAssertFalse(category.fixInPhotos.contains("never"), "no absolute promises: \(category.rawValue)")
         }
         XCTAssertNil(LTHealthCategory.onlyInApp.albumTitle)
+        XCTAssertEqual(LTHealthCategory.badDates.group, .actionNeeded)
+        XCTAssertEqual(LTHealthCategory.splitPairs.group, .suggestions)
     }
 
     func testSharedAlbumItemsAreNotListed() {
@@ -368,16 +401,16 @@ final class LibraryToolsAlbumTests: XCTestCase {
 
     func testUndoTakesOutOnlyWhatThisRunAdded() async throws {
         let library = FakeAlbumLibrary()
-        _ = try await LTAlbumAdder.add(["old-1", "old-2"], toAlbumTitled: LTAlbums.similarPhotos, writer: library)
-        let run = try await LTAlbumAdder.add(["old-1", "new-1", "new-2"], toAlbumTitled: LTAlbums.similarPhotos, writer: library)
+        _ = try await LTAlbumAdder.add(["old-1", "old-2"], toAlbumTitled: LTAlbums.review, writer: library)
+        let run = try await LTAlbumAdder.add(["old-1", "new-1", "new-2"], toAlbumTitled: LTAlbums.review, writer: library)
         XCTAssertFalse(run.createdAlbum)
         XCTAssertEqual(run.addedIDs, ["new-1", "new-2"])
-        XCTAssertEqual(LTUndoWording.message([run], subjects: false),
-                       "Added 2 photos to the album \u{201C}Similar Photos to Review\u{201D}.")
+        XCTAssertEqual(LTUndoWording.message([run], subjects: false), "2 photos added to Review Album.")
         let removed = try await LTAlbumAdder.undo([run], writer: library)
         XCTAssertEqual(removed, 2)
-        XCTAssertEqual(Set(library.albums.values.first?.members ?? []), ["old-1", "old-2"])
-        XCTAssertEqual(LTUndoWording.undone(removed, results: [run]), "Undone. The 2 photos are out of the album again.")
+        XCTAssertEqual(Set(library.albums.values.first?.members ?? []), ["old-1", "old-2"], "photos already in the album stay")
+        let again = try await LTAlbumAdder.add(["old-1"], toAlbumTitled: LTAlbums.review, writer: library)
+        XCTAssertEqual(LTUndoWording.message([again], subjects: false), "All 1 photo were in Review Album already.")
     }
 
     func testSubjectAlbumWording() async throws {
@@ -385,15 +418,20 @@ final class LibraryToolsAlbumTests: XCTestCase {
         let birds = try await LTAlbumAdder.add(["a", "b"], toAlbumTitled: LTSubject.birds.albumTitle, inFolder: LTSubject.folderTitle, writer: library)
         let plants = try await LTAlbumAdder.add(["c"], toAlbumTitled: LTSubject.plantsFungi.albumTitle, inFolder: LTSubject.folderTitle, writer: library)
         XCTAssertTrue(birds.createdAlbum)
-        XCTAssertEqual(LTUndoWording.message([birds, plants], subjects: true), "Created 2 albums with 3 photos.")
-        XCTAssertTrue(LTUndoWording.undone(3, results: [birds, plants]).hasSuffix("The new albums stay in Photos, empty."))
-        let again = try await LTAlbumAdder.add(["a", "d"], toAlbumTitled: LTSubject.birds.albumTitle, inFolder: LTSubject.folderTitle, writer: library)
-        XCTAssertEqual(LTUndoWording.message([again], subjects: true), "Added 1 photo to 1 album.")
+        XCTAssertEqual(LTUndoWording.message([birds, plants], subjects: true), "3 photos added to 2 albums.")
+        XCTAssertEqual(LTSubjectWording.destination(selected: false, title: "Animals", count: 5, destination: nil), "Not selected")
+        XCTAssertEqual(LTSubjectWording.destination(selected: true, title: "Animals", count: 5, destination: nil), "New album")
+        XCTAssertEqual(LTSubjectWording.destination(selected: true, title: "Animals", count: 124,
+                                                    destination: LTSubjectDestination(exists: true, alreadyIn: 112)),
+                       "Adds 12 to your album \u{201C}Animals\u{201D}; 112 are already in it")
+        XCTAssertEqual(LTSubjectWording.confirmTitle(photos: 450, albums: 4), "Add 450 photos to 4 albums?")
+        XCTAssertEqual(LTSubjectWording.confirmMessage(photos: 450, entries: 462),
+                       "This changes album membership only: 462 album entries for 450 photos. No photo is moved, edited or deleted. You can undo it.")
     }
 
     func testNothingToAddCreatesNoAlbum() async throws {
         let library = FakeAlbumLibrary()
-        let result = try await LTAlbumAdder.add([], toAlbumTitled: LTAlbums.similarPhotos, writer: library)
+        let result = try await LTAlbumAdder.add([], toAlbumTitled: LTAlbums.review, writer: library)
         XCTAssertEqual(result.added, 0)
         XCTAssertTrue(library.albums.isEmpty)
     }

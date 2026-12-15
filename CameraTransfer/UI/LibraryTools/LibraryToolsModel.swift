@@ -1,6 +1,7 @@
 import SwiftUI
 import Photos
 import Observation
+import UIKit
 
 /// State of the three library tools. One shared instance, so a scan keeps running (and its results stay)
 /// while you move between screens. Only one job runs at a time.
@@ -41,12 +42,16 @@ final class LibraryToolsModel {
     private(set) var similarGroups: [LTDuplicateGroup] = []
     @ObservationIgnored private var keeperChoices: [String: String] = [:]
     private(set) var duplicatesScopeText = ""
-    /// After "Add to Album": how many of the others are in the album, and the space they take.
-    private(set) var similarAdded: (count: Int, bytes: Int64)? = nil
+    /// After "Add to Album": how many rejected photos are in the album.
+    private(set) var similarAdded: Int? = nil
+    /// Your Keep / Reject decisions (app decisions only; nothing in Photos changes).
+    private(set) var review = LTSimilarReview()
 
     // MARK: Library Check (F6)
 
     private(set) var health: LTHealthReport? = nil
+    /// Findings you marked as not a problem ("Not a Date Error").
+    private(set) var dismissedChecks: Set<String>
 
     // MARK: Subject Albums (F10)
 
@@ -58,8 +63,10 @@ final class LibraryToolsModel {
     private(set) var subjectsScopeText = ""
     /// Ticked albums. People is unticked by default.
     var subjectSelection: Set<LTSubject> = Set(LTSubject.allCases.filter { $0 != .people })
-    /// Subject albums that already exist in Photos (checked before confirming).
-    private(set) var existingSubjectAlbums: Set<LTSubject> = []
+    /// Where each subject's photos would go (checked against Photos when the preview is made).
+    private(set) var subjectDestinations: [LTSubject: LTSubjectDestination] = [:]
+    /// Album names you changed.
+    private(set) var subjectTitles: [LTSubject: String] = [:]
 
     // MARK: Undo
 
@@ -73,13 +80,16 @@ final class LibraryToolsModel {
 
     /// The banner: the last album change that can be taken back.
     private(set) var undo: UndoAction? = nil
-    /// "Undone. …" for a few seconds after Undo.
-    private(set) var undoneNotice: String? = nil
+    /// The last job was paused (Pause keeps what is done); Resume runs it again from there.
+    private(set) var paused = false
+    @ObservationIgnored private var lastRun: (() -> Void)? = nil
 
     init(store: LTIndexStore = .shared) {
         self.store = store
         manifest = store.manifest()
         corrections = store.corrections()
+        dismissedChecks = store.dismissedChecks()
+        subjectTitles = LTSubjectTitles.load()
         background.onPause = { [weak self] in self?.cancel() }
     }
 
@@ -107,6 +117,7 @@ final class LibraryToolsModel {
         }
         self.job = job
         message = nil
+        paused = false
         progress = LTProgress(title: job.verb)
         let control = LTRunControl(report: { [self] update in
             Task { @MainActor in
@@ -151,15 +162,23 @@ final class LibraryToolsModel {
         case .success:
             if let value { done(value) }
         case .cancelled:
-            message = "Stopped. Everything done so far is saved; run it again to continue from there."
+            paused = lastRun != nil
+            message = paused ? "Paused. What was done so far is kept; Resume continues from there." : "Stopped."
         case .failure:
             message = "Could not finish: \(error ?? "unknown problem")"
         }
     }
 
+    func resume() {
+        guard paused, let lastRun else { return }
+        paused = false
+        lastRun()
+    }
+
     // MARK: Index
 
     func updateIndex() {
+        lastRun = { [weak self] in self?.updateIndex() }
         let store = self.store
         run(.index, work: { control -> LTIndexStore.Manifest in
             try LTIndexer.update(store: store, control: control)
@@ -172,6 +191,7 @@ final class LibraryToolsModel {
     // MARK: Similar Photos (F5)
 
     func findSimilar(scope: LTScope, scopeText: String, settings: LTDuplicateSettings) {
+        lastRun = { [weak self] in self?.findSimilar(scope: scope, scopeText: scopeText, settings: settings) }
         let store = self.store
         run(.duplicates, work: { control -> LTDuplicateScan.Outcome in
             try LTIndexer.update(store: store, control: control)
@@ -185,6 +205,9 @@ final class LibraryToolsModel {
             self.duplicates = outcome
             self.keeperChoices = [:]
             self.similarAdded = nil
+            // Decisions for photos still in a group are kept across checks.
+            let ids = Set(outcome.groups.flatMap(\.members))
+            self.review.decisions = self.review.decisions.filter { ids.contains($0.key) }
             self.duplicatesScopeText = scopeText
             self.rebuildSimilar()
         })
@@ -218,21 +241,31 @@ final class LibraryToolsModel {
 
     var similarSummary: LTDuplicateSummary { LTDuplicateSummary(similarGroups) }
 
-    /// Puts the others (never the keeper, never edited, favorite, shared or hidden photos) in the album
-    /// "Similar Photos to Review". Nothing is deleted.
-    func addSimilarToAlbum(groupIDs: Set<String>? = nil) {
-        let groups = similarGroups.filter { groupIDs?.contains($0.id) ?? true }
-        let ids = groups.flatMap(\.suggested)
-        let bytes = groups.reduce(Int64(0)) { $0 + $1.bytesFreed }
-        addToAlbums([(LTAlbums.similarPhotos, ids)], folder: nil, kind: .duplicates) { [weak self] results in
-            let count = results.reduce(0) { $0 + $1.added + $1.alreadyThere }
-            if groupIDs == nil { self?.similarAdded = (count, bytes) }
+    func decision(_ id: String) -> LTDecision { review.decision(id) }
+
+    func setDecision(_ decision: LTDecision, for id: String) {
+        review.set(decision, for: id)
+        similarAdded = nil
+    }
+
+    /// More › "Accept Suggestions in All Groups…" (never on the main button).
+    func acceptAllSuggestions() {
+        review.acceptSuggestions(similarGroups)
+        similarAdded = nil
+    }
+
+    /// Puts the photos you rejected in the album "Review Album". Album membership only; nothing is deleted.
+    func addRejectedToAlbum() {
+        let ids = review.rejected(similarGroups)
+        addToAlbums([(LTAlbums.review, ids)], folder: nil, kind: .duplicates) { [weak self] results in
+            self?.similarAdded = results.reduce(0) { $0 + $1.added + $1.alreadyThere }
         }
     }
 
     // MARK: Library Check (F6)
 
     func runLibraryCheck() {
+        lastRun = { [weak self] in self?.runLibraryCheck() }
         let store = self.store
         run(.health, work: { control -> LTHealthReport in
             try LTIndexer.update(store: store, control: control)
@@ -247,14 +280,26 @@ final class LibraryToolsModel {
         })
     }
 
+    /// A finding's items, without the ones you marked as not a problem.
+    func checkItems(_ category: LTHealthCategory) -> [LTHealthItem] {
+        (health?.items(category) ?? []).filter { !dismissedChecks.contains($0.id) }
+    }
+
     func addCheckListToAlbum(_ category: LTHealthCategory) {
-        guard let title = category.albumTitle, let items = health?.items(category) else { return }
-        addToAlbums([(title, items.flatMap(\.assetIDs))], folder: nil, kind: .health)
+        guard let title = category.albumTitle else { return }
+        addToAlbums([(title, checkItems(category).flatMap(\.assetIDs))], folder: nil, kind: .health)
+    }
+
+    /// "Not a Date Error": these items are no longer listed (nothing in Photos is touched).
+    func dismissChecks(_ category: LTHealthCategory) {
+        dismissedChecks.formUnion(checkItems(category).map(\.id))
+        store.saveDismissedChecks(dismissedChecks)
     }
 
     // MARK: Subject Albums (F10)
 
     func classifySubjects(scope: LTScope, scopeText: String) {
+        lastRun = { [weak self] in self?.classifySubjects(scope: scope, scopeText: scopeText) }
         let store = self.store
         run(.subjects, work: { control -> LTSubjectScan.Loaded in
             try LTIndexer.update(store: store, control: control)
@@ -264,6 +309,7 @@ final class LibraryToolsModel {
             self?.subjectsLoaded = loaded
             self?.subjectsScopeText = scopeText
             self?.rebuildPlan()
+            Task { await self?.refreshSubjectDestinations() }
         })
     }
 
@@ -291,15 +337,33 @@ final class LibraryToolsModel {
         return LTSubject.allCases.filter { subjectSelection.contains($0) && plan.count($0) > 0 }
     }
 
-    /// Looks up which subject albums already exist (for the confirm sheet).
-    func checkExistingSubjectAlbums() async {
-        let writer = LTLiveAlbumWriter()
-        var found: Set<LTSubject> = []
-        for subject in LTSubject.allCases {
-            let existing = await writer.findAlbum(title: subject.albumTitle, inFolder: LTSubject.folderTitle)
-            if existing != nil { found.insert(subject) }
+    func subjectTitle(_ subject: LTSubject) -> String { subjectTitles[subject] ?? subject.albumTitle }
+
+    func renameSubjectAlbum(_ subject: LTSubject, to title: String) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        subjectTitles[subject] = trimmed.isEmpty || trimmed == subject.albumTitle ? nil : trimmed
+        LTSubjectTitles.save(subjectTitles)
+        Task { await refreshSubjectDestinations() }
+    }
+
+    /// Looks up, for each proposed album, whether it exists in Photos and how many photos are in it already.
+    func refreshSubjectDestinations() async {
+        guard let plan = subjectPlan, PhotoAccess.hasFullLibrary() else {
+            subjectDestinations = [:]
+            return
         }
-        existingSubjectAlbums = found
+        let writer = LTLiveAlbumWriter()
+        var found: [LTSubject: LTSubjectDestination] = [:]
+        for subject in LTSubject.allCases where plan.count(subject) > 0 {
+            let ids = plan.entries[subject]?.map(\.id) ?? []
+            if let albumID = await writer.findAlbum(title: subjectTitle(subject), inFolder: LTSubject.folderTitle) {
+                let already = await writer.members(ofAlbum: albumID, among: ids).count
+                found[subject] = LTSubjectDestination(exists: true, alreadyIn: already)
+            } else {
+                found[subject] = LTSubjectDestination(exists: false, alreadyIn: 0)
+            }
+        }
+        subjectDestinations = found
     }
 
     func detectedSubject(_ id: String) -> LTSubjectResult? {
@@ -330,7 +394,7 @@ final class LibraryToolsModel {
     /// already in an album are skipped.
     func createSubjectAlbums() {
         guard let plan = subjectPlan else { return }
-        let work = subjectsToCreate.map { ($0.albumTitle, plan.entries[$0]?.map(\.id) ?? []) }
+        let work = subjectsToCreate.map { (subjectTitle($0), plan.entries[$0]?.map(\.id) ?? []) }
         addToAlbums(work, folder: LTSubject.folderTitle, kind: .subjects)
     }
 
@@ -344,7 +408,6 @@ final class LibraryToolsModel {
             return
         }
         undo = nil
-        undoneNotice = nil
         run(.album, work: { control -> [LTAlbumAddResult] in
             let total = work.reduce(0) { $0 + $1.1.count }
             var before = 0
@@ -361,6 +424,7 @@ final class LibraryToolsModel {
         }, done: { [weak self] results in
             guard let self else { return }
             let text = LTUndoWording.message(results, subjects: kind == .subjects)
+            if kind == .subjects { Task { await self.refreshSubjectDestinations() } }
             self.undo = UndoAction(message: text, results: results, kind: kind)
             then(results)
         })
@@ -370,10 +434,6 @@ final class LibraryToolsModel {
         if undo?.id == id { undo = nil }
     }
 
-    func clearUndoneNotice() {
-        undoneNotice = nil
-    }
-
     /// Takes the photos the last action added out of the album again (the photos stay in Photos).
     func performUndo() {
         guard let action = undo else { return }
@@ -381,45 +441,54 @@ final class LibraryToolsModel {
         run(.album, work: { control -> Int in
             control.begin("Undoing", purpose: nil, total: 1)
             return try await LTAlbumAdder.undo(action.results, writer: LTLiveAlbumWriter())
-        }, done: { [weak self] removed in
+        }, done: { [weak self] _ in
             guard let self else { return }
             if action.kind == .duplicates { self.similarAdded = nil }
-            self.undoneNotice = LTUndoWording.undone(removed, results: action.results)
+            if action.kind == .subjects { Task { await self.refreshSubjectDestinations() } }
+            UIAccessibility.post(notification: .announcement, argument: "Undone")
         })
     }
 }
 
-enum LTAlbums {
-    static let similarPhotos = "Similar Photos to Review"
+// MARK: - Review source (hook for the shared review workspace)
+
+extension LibraryToolsModel: LTReviewSource {
+    var reviewTitle: String { "Similar Photos" }
+    var reviewGroupIDs: [String] { similarGroups.map(\.id) }
+    func reviewItems(inGroup groupID: String) -> [String] { similarGroup(groupID)?.members ?? [] }
+    func reviewSuggestion(inGroup groupID: String) -> String? { similarGroup(groupID)?.keeper }
+    func reviewReason(inGroup groupID: String) -> String { similarGroup(groupID).map(LTSimilarWording.suggestion) ?? "" }
+    func reviewDecision(for itemID: String) -> LTDecision { decision(itemID) }
+    func setReviewDecision(_ decision: LTDecision, for itemID: String) { setDecision(decision, for: itemID) }
+
+    var reviewFinalActions: [LTReviewFinalAction] {
+        let count = review.rejected(similarGroups).count
+        return count > 0 ? [.addRejectedToAlbum(count: count, albumTitle: LTAlbums.review), .notNow] : [.notNow]
+    }
+
+    func performReviewFinalAction(_ action: LTReviewFinalAction) {
+        if case .addRejectedToAlbum = action { addRejectedToAlbum() }
+    }
 }
 
-/// Banner words (pure).
-enum LTUndoWording {
-    static func message(_ results: [LTAlbumAddResult], subjects: Bool) -> String {
-        let added = results.reduce(0) { $0 + $1.added }
-        if subjects {
-            let created = results.filter(\.createdAlbum).count
-            if created == results.count {
-                return "Created \(albums(created)) with \(LTFormat.photos(added))."
-            }
-            return "Added \(LTFormat.photos(added)) to \(albums(results.count))."
-        }
-        guard let first = results.first else { return "Nothing was added." }
-        if added == 0 { return "All of them were in the album \u{201C}\(first.albumTitle)\u{201D} already." }
-        return "Added \(LTFormat.photos(added)) to the album \u{201C}\(first.albumTitle)\u{201D}."
+enum LTAlbums {
+    static let review = "Review Album"
+}
+
+/// Your names for the subject albums (UserDefaults).
+enum LTSubjectTitles {
+    static let key = "libraryTools.subjectAlbumTitles"
+
+    static func load(_ defaults: UserDefaults = .standard) -> [LTSubject: String] {
+        let raw = defaults.dictionary(forKey: key) as? [String: String] ?? [:]
+        var result: [LTSubject: String] = [:]
+        for (key, value) in raw { if let subject = LTSubject(rawValue: key) { result[subject] = value } }
+        return result
     }
 
-    static func undone(_ removed: Int, results: [LTAlbumAddResult]) -> String {
-        var text = results.count > 1
-            ? "Undone. The \(LTFormat.photos(removed)) are out of the albums again."
-            : "Undone. The \(LTFormat.photos(removed)) are out of the album again."
-        if removed == 1 { text = text.replacingOccurrences(of: "are out", with: "is out") }
-        let created = results.filter(\.createdAlbum).count
-        if created > 0 { text += created == 1 ? " The new album stays in Photos, empty." : " The new albums stay in Photos, empty." }
-        return text
+    static func save(_ titles: [LTSubject: String], _ defaults: UserDefaults = .standard) {
+        defaults.set(Dictionary(uniqueKeysWithValues: titles.map { ($0.key.rawValue, $0.value) }), forKey: key)
     }
-
-    static func albums(_ count: Int) -> String { count == 1 ? "1 album" : "\(count) albums" }
 }
 
 /// Files kept in this app that are not in Photos: the On iPhone tab's own "Only in This App" logic.

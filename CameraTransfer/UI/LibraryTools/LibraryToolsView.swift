@@ -26,23 +26,23 @@ struct LibraryToolsView: View {
                 NavigationLink {
                     SimilarPhotosView()
                 } label: {
-                    LTToolRow(title: "Similar Photos", subtitle: "Finds look-alikes and suggests a keeper. Never deletes.",
+                    LTToolRow(title: "Similar Photos", subtitle: "Groups look-alikes for you to review. Nothing is deleted.",
                               symbol: "square.on.square", tint: .orange)
                 }
                 NavigationLink {
                     LibraryCheckView()
                 } label: {
-                    LTToolRow(title: "Library Check", subtitle: "Finds wrong dates, split RAW and JPEG pairs and photos only in this app.",
+                    LTToolRow(title: "Library Check", subtitle: "Items not yet in Photos, possible date errors and more. Only reads.",
                               symbol: "checkmark.seal", tint: .green)
                 }
                 NavigationLink {
                     SubjectAlbumsView()
                 } label: {
-                    LTToolRow(title: "Subject Albums", subtitle: "Proposes albums such as Birds, Plants & Fungi and Landscapes.",
+                    LTToolRow(title: "Subject Albums", subtitle: "Organize by subject: Birds, Plants & Fungi, Landscapes and more.",
                               symbol: "square.grid.2x2", tint: .indigo)
                 }
             } footer: {
-                Text("These work on your Photos library, on this device only. They can add photos to albums and never delete anything. Photos only in iCloud are skipped, never downloaded.")
+                Text("These work on your Photos library. Analysis happens on this device. They can change album membership (with Undo); they do not delete photos or change your original image files. Items only in iCloud are skipped, not downloaded.")
             }
             .disabled(!full)
 
