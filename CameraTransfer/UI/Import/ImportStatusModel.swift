@@ -73,6 +73,8 @@ enum ImportSlotAction: Equatable {
     case cull(photos: Int)
     /// Finish screen: another card's import is waiting.
     case resumeOther(card: String, sessionID: String)
+    /// Different card connected: start a new import from this one.
+    case openThisCard(String)
 
     var label: String {
         switch self {
@@ -86,6 +88,7 @@ enum ImportSlotAction: Equatable {
         case .openSettings: return "Open Settings"
         case .cull(let n): return n == 1 ? "Cull 1 Photo" : "Cull \(n.formatted()) Photos"
         case .resumeOther(let card, _): return "Resume \(card)"
+        case .openThisCard(let card): return "Open \(card)"
         }
     }
 
@@ -120,11 +123,47 @@ struct ImportStatusBlock: Equatable {
     /// What happened, what is safe, what to do (each optional, in that order).
     var sentences: [String]
     var button: ImportSlotAction?
+    /// A plain text button under the button (Different Card: "Resume Later").
+    var secondaryButton: ImportSlotAction? = nil
+    /// Figures under the sentences (spec 2.7, 2.9: storage, why nothing was imported, the cards).
+    var lists: [ImportFigureList] = []
 
     /// One VoiceOver element: "Importing, step 1 of 2, Reading Card A, 412 of 732, About 6 min left".
     var accessibilityLabel: String {
         ([word] + [step, title, count, line].compactMap { $0 }).joined(separator: ", ")
     }
+}
+
+/// A titled list of figures under the status (label, value, optional footnote; flagged rows carry the
+/// Needs You icon).
+struct ImportFigureList: Equatable {
+    struct Row: Equatable {
+        var label: String
+        var value: String
+        var footnote: String? = nil
+        var flagged = false
+        var bold = false
+    }
+
+    var title: String
+    var rows: [Row]
+}
+
+/// Why nothing (or not everything) on the card was imported (spec 2.9), counted when the import starts.
+struct ImportExclusions: Equatable {
+    var alreadyInPhotos = 0
+    /// Videos left out because Include Videos is off.
+    var videosNotIncluded = 0
+    /// RAW files left out by JPEG Only (files).
+    var rawNotIncluded = 0
+    /// JPEG files left out by RAW Only (files).
+    var jpegNotIncluded = 0
+    /// Photos whose presence in Photos could not be checked (limited library access).
+    var couldntCheck = 0
+    /// Files on the card that could not be read.
+    var unreadable = 0
+
+    var unresolved: Int { couldntCheck + unreadable }
 }
 
 /// Everything the block depends on, as plain values (built by the model; tests build it directly).
@@ -176,6 +215,19 @@ struct ImportStatusInput: Equatable {
     var listFailure: String?
     /// The session's card is the one connected now.
     var cardConnected = true
+    /// Why things were left out (Nothing New and its Needs You form).
+    var exclusions: ImportExclusions?
+    /// Not Enough Storage figures: what the photos left need, and working space.
+    var storageRemaining: Int64?
+    var storageWorking: Int64?
+    /// Another card's unfinished import waits while this card is connected (spec 2.7, `14`).
+    var otherCard: OtherCard?
+
+    struct OtherCard: Equatable {
+        var name: String
+        var added: Int
+        var left: Int
+    }
 }
 
 enum ImportStatusWording {
@@ -196,6 +248,17 @@ enum ImportStatusWording {
 
         switch input.stage {
         case .idle:
+            if let other = input.otherCard {
+                return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil, title: "Different card connected",
+                                         count: nil, fraction: nil, line: nil, cardDoneLine: nil,
+                                         sentences: ["This is \(card). The unfinished import is from \(other.name).",
+                                                     "\(ImportCountWording.photos(other.added).capitalizedFirst) from \(other.name) \(other.added == 1 ? "is" : "are") in Photos. Nothing on \(card) was changed.",
+                                                     "Connect \(other.name) to import its remaining \(other.left.formatted()), or tap Open \(card) to start a new import."],
+                                         button: .openThisCard(card), secondaryButton: .resumeLater,
+                                         lists: [ImportFigureList(title: "Cards", rows: [
+                                            .init(label: other.name, value: "\(ImportCountWording.photos(other.left)) left", footnote: "Not connected"),
+                                            .init(label: card, value: "", footnote: "Connected")])])
+            }
             return nil
 
         case .checking:
@@ -252,13 +315,26 @@ enum ImportStatusWording {
                                          button: input.cardConnected ? .resume : .resumeLater)
             case .storage(let needed, let free):
                 var toFree = "Free up space on this iPhone, then tap Resume."
-                if let needed, let free, needed > free {
-                    toFree = "Free up at least \(ImportFormat.bytes(needed - free)) on this iPhone, then tap Resume."
+                var lists: [ImportFigureList] = []
+                let need = needed ?? input.storageRemaining.map { $0 + (input.storageWorking ?? 0) }
+                if let need, let free, need > free {
+                    toFree = "Free up at least \(ImportFormat.bytes(need - free)) on this iPhone, then tap Resume."
+                    var rows: [ImportFigureList.Row] = []
+                    if let remaining = input.storageRemaining {
+                        rows.append(.init(label: "Remaining \(left.formatted()) \(left == 1 ? "Photo" : "Photos")", value: ImportFormat.bytes(remaining)))
+                    }
+                    if let working = input.storageWorking, working > 0 {
+                        rows.append(.init(label: "Working Space", value: ImportFormat.bytes(working),
+                                          footnote: "Used while photos are added, then freed"))
+                    }
+                    rows.append(.init(label: "Available Storage", value: ImportFormat.bytes(free)))
+                    rows.append(.init(label: "Free Up at Least", value: ImportFormat.bytes(need - free), bold: true))
+                    lists = [ImportFigureList(title: "Storage on This iPhone", rows: rows)]
                 }
                 return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil, title: "Not enough storage", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
                                          sentences: ["The import stopped at \(at).", safe, toFree],
-                                         button: .resume)
+                                         button: .resume, lists: lists)
             case .photosAccess:
                 return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil, title: "Allow access to Photos", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
@@ -316,9 +392,51 @@ enum ImportStatusWording {
                                      cardDoneLine: "All originals copied. You can remove the card.",
                                      sentences: [], button: .cull(photos: input.newlyAdded))
         }
+        let exclusions = input.exclusions ?? ImportExclusions(alreadyInPhotos: input.alreadyInPhotos)
+        let why = whyNothing(exclusions)
+        if exclusions.unresolved > 0 {
+            // Anything the app could not resolve turns the result into Needs You (spec 2.9, `19`).
+            var reasons: [String] = []
+            if exclusions.couldntCheck > 0 {
+                reasons.append("This app can see only part of your Photos library, so it could not tell whether \(ImportCountWording.photos(exclusions.couldntCheck)) \(exclusions.couldntCheck == 1 ? "is" : "are") already there.")
+            }
+            if exclusions.unreadable > 0 {
+                reasons.append("\(ImportCountWording.files(exclusions.unreadable).capitalizedFirst) on the card can\u{2019}t be read.")
+            }
+            let next = exclusions.couldntCheck > 0
+                ? "Allow access to all photos in Settings, then check the card again."
+                : "Disconnect the reader, connect it again, then check the card again."
+            return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
+                                     title: "Nothing added, \(exclusions.unresolved.formatted()) not checked", count: nil,
+                                     fraction: nil, line: nil, cardDoneLine: nil,
+                                     sentences: ["Nothing was added to Photos.", reasons.joined(separator: " "), next],
+                                     button: exclusions.couldntCheck > 0 ? .openSettings : .readAgain,
+                                     lists: why.rows.isEmpty ? [] : [ImportFigureList(title: "What Happened to Each Group", rows: why.rows)])
+        }
         return ImportStatusBlock(status: .nothingNew, word: "Nothing New", step: nil, title: "Nothing new on \(card)", count: nil,
                                  fraction: nil, line: nil, cardDoneLine: nil,
-                                 sentences: ["Nothing was added to Photos."], button: .done)
+                                 sentences: ["Nothing was added to Photos."], button: .done,
+                                 lists: why.rows.isEmpty ? [] : [why])
+    }
+
+    /// "Why Nothing Was Imported": one row per group with a count above 0 (spec 2.9).
+    static func whyNothing(_ e: ImportExclusions) -> ImportFigureList {
+        var rows: [ImportFigureList.Row] = []
+        if e.alreadyInPhotos > 0 { rows.append(.init(label: "Already in Photos", value: ImportCountWording.photos(e.alreadyInPhotos))) }
+        if e.videosNotIncluded > 0 {
+            rows.append(.init(label: "Videos Not Included", value: ImportCountWording.videos(e.videosNotIncluded), footnote: "Include Videos is off"))
+        }
+        if e.rawNotIncluded > 0 {
+            rows.append(.init(label: "RAW Not Included", value: ImportCountWording.files(e.rawNotIncluded), footnote: "RAW + JPEG is set to JPEG Only"))
+        }
+        if e.jpegNotIncluded > 0 {
+            rows.append(.init(label: "JPEG Not Included", value: ImportCountWording.files(e.jpegNotIncluded), footnote: "RAW + JPEG is set to RAW Only"))
+        }
+        if e.unreadable > 0 { rows.append(.init(label: "Can\u{2019}t Be Read", value: ImportCountWording.files(e.unreadable), flagged: true)) }
+        if e.couldntCheck > 0 {
+            rows.append(.init(label: "Couldn\u{2019}t Check", value: ImportCountWording.photos(e.couldntCheck), footnote: "Photos access is limited", flagged: true))
+        }
+        return ImportFigureList(title: "Why Nothing Was Imported", rows: rows)
     }
 
 
@@ -497,12 +615,14 @@ final class ImportRecentAssets {
 // MARK: - Finish: Next Steps (spec 2.10)
 
 enum ImportNextStep: String, Hashable {
-    case backUpOriginals, checkBeforeFormatting
+    case backUpOriginals, checkBeforeFormatting, matchLocations, adjustCaptureTime
 
     var title: String {
         switch self {
         case .backUpOriginals: return "Back Up Originals\u{2026}"
         case .checkBeforeFormatting: return "Check Before Formatting"
+        case .matchLocations: return "Match Locations"
+        case .adjustCaptureTime: return "Adjust Capture Time"
         }
     }
 
@@ -510,13 +630,17 @@ enum ImportNextStep: String, Hashable {
         switch self {
         case .backUpOriginals: return "Copy the original files to a drive and verify them"
         case .checkBeforeFormatting: return "Checks which files on the card were imported"
+        case .matchLocations: return "From photos taken with this iPhone at about the same time"
+        case .adjustCaptureTime: return "Shift the capture time saved in Photos"
         }
     }
 
-    /// The steps that apply (Back Up Originals needs the card opened through Files; Match
-    /// Locations and Adjust Capture Time come with their own screens later).
-    static func steps(cardIsFolder: Bool) -> [ImportNextStep] {
-        cardIsFolder ? [.backUpOriginals, .checkBeforeFormatting] : [.checkBeforeFormatting]
+    /// The steps that apply: Back Up Originals needs the card opened through Files; Match Locations
+    /// and Adjust Capture Time need the photos' identifiers in Photos (Full library access).
+    static func steps(cardIsFolder: Bool, canEditPhotos: Bool = false) -> [ImportNextStep] {
+        var steps: [ImportNextStep] = cardIsFolder ? [.backUpOriginals, .checkBeforeFormatting] : [.checkBeforeFormatting]
+        if canEditPhotos { steps += [.matchLocations, .adjustCaptureTime] }
+        return steps
     }
 }
 

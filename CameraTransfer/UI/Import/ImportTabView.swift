@@ -22,6 +22,8 @@ struct ImportTabView: View {
     @State private var showSafeToFormat = false
     @State private var showBackup = false
     @State private var showCardStatus = false
+    @State private var showAdjustTime = false
+    @State private var showMatchLocations = false
     @State private var showRename = false
 
     /// The picked card folder, if the current source is one (the cull-and-import flow starts there).
@@ -37,13 +39,13 @@ struct ImportTabView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if let block = model.statusBlock, dynamicTypeSize < .accessibility3 {
+                    if let block = model.statusBlock, dynamicTypeSize < .accessibility3, !usesInspector {
                         ImportPinnedStatus(model: model, block: block)
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if let action = model.statusBlock?.button, dynamicTypeSize < .accessibility3 {
-                        ImportSlotBar(action: action, perform: perform)
+                    if let action = model.statusBlock?.button, dynamicTypeSize < .accessibility3, !usesInspector {
+                        ImportSlotBar(action: action, secondary: model.statusBlock?.secondaryButton, perform: perform)
                     }
                 }
                 .background(Color(uiColor: .systemBackground))
@@ -92,6 +94,21 @@ struct ImportTabView: View {
             }
             .sheet(isPresented: $showFilter) {
                 ImportFilterSheet(model: model)
+            }
+            .navigationDestination(isPresented: $showAdjustTime) {
+                AdjustCaptureTimeView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
+                                      assetIdentifiers: model.importedAssetIDs)
+            }
+            .navigationDestination(isPresented: $showMatchLocations) {
+                MatchLocationsView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
+                                   assetIdentifiers: model.importedAssetIDs,
+                                   onAdjustCaptureTime: {
+                                       showMatchLocations = false
+                                       Task {
+                                           try? await Task.sleep(nanoseconds: 600_000_000)
+                                           showAdjustTime = true
+                                       }
+                                   })
             }
             .sheet(isPresented: $showCardStatus) {
                 if let source = model.currentSource {
@@ -186,14 +203,23 @@ struct ImportTabView: View {
     }
 
     /// The status and the counts, at the top of the one scrolling area.
-    private func scrollHeader(showsCounts: Bool) -> some View {
+    private func scrollHeader(showsCounts: Bool, showsState: Bool = true) -> some View {
         ImportScrollHeader(model: model, showsCounts: showsCounts, openCull: openCull, showFilter: { showFilter = true },
-                           onSlot: perform, onNextStep: { step in
-                               switch step {
-                               case .backUpOriginals: showBackup = true
-                               case .checkBeforeFormatting: showSafeToFormat = true
-                               }
-                           })
+                           onSlot: perform, onNextStep: nextStep, showsState: showsState)
+    }
+
+    private func nextStep(_ step: ImportNextStep) {
+        switch step {
+        case .backUpOriginals: showBackup = true
+        case .checkBeforeFormatting: showSafeToFormat = true
+        case .matchLocations: showMatchLocations = true
+        case .adjustCaptureTime: showAdjustTime = true
+        }
+    }
+
+    /// Regular width with a status and a photo grid: the status lives in a trailing inspector.
+    private var usesInspector: Bool {
+        sizeClass == .regular && model.statusBlock != nil && !model.visible.isEmpty
     }
 
     /// The one button's action (spec 1.5).
@@ -206,6 +232,7 @@ struct ImportTabView: View {
             model.pause()
             leave?()
         case .resumeOther(_, let sessionID): model.resumeOther(sessionID: sessionID)
+        case .openThisCard: model.openThisCard()
         case .readAgain: model.relist()
         case .tryAgain: model.retryFailed()
         case .done: model.done()
@@ -350,15 +377,25 @@ struct ImportTabView: View {
                 // survive a change of width (rotation, multitasking, a foldable opening).
                 GeometryReader { geometry in
                     let wide = geometry.size.width >= 700
+                    // iPad (spec 2.17): with a status, a trailing inspector holds it (Details open, the
+                    // button at its bottom edge) instead of the photo preview.
+                    let inspector = usesInspector
+                    let inspectorWidth = min(460, geometry.size.width * 0.45)
                     HStack(spacing: 0) {
                         ImportGridView(model: model,
-                                       header: AnyView(scrollHeader(showsCounts: true)
+                                       header: AnyView(scrollHeader(showsCounts: true, showsState: !inspector)
                                         .environment(\.dynamicTypeSize, dynamicTypeSize)),
-                                       headerKey: dynamicTypeSize.hashValue) { id in
-                            if wide { model.focusedID = id } else { previewID = id }
+                                       headerKey: dynamicTypeSize.hashValue &+ (inspector ? 1 : 0)) { id in
+                            if wide && !inspector { model.focusedID = id } else { previewID = id }
                         }
-                        .frame(width: wide ? geometry.size.width * splitFraction : geometry.size.width)
-                        if wide {
+                        .frame(width: inspector ? geometry.size.width - inspectorWidth - 1
+                                                : (wide ? geometry.size.width * splitFraction : geometry.size.width))
+                        if inspector, let block = model.statusBlock {
+                            Rectangle().fill(Color.dsSeparator).frame(width: 1)
+                            ImportStatusInspector(model: model, block: block, openCull: openCull, onSlot: perform,
+                                                  onNextStep: nextStep)
+                                .frame(width: inspectorWidth)
+                        } else if wide {
                             Rectangle()
                                 .fill(Color.dsSeparator)
                                 .frame(width: 1)
@@ -580,6 +617,12 @@ struct ImportTabView: View {
                             .disabled(!model.canUseCardTools)
                         Button { showCardStatus = true } label: { Label("Card Status", systemImage: "sdcard") }
                             .disabled(model.isScanning)
+                    }
+                    Section {
+                        Button { showAdjustTime = true } label: { Label("Adjust Capture Time", systemImage: "clock") }
+                            .disabled(model.isImporting || model.importedAssetIDs.isEmpty)
+                        Button { showMatchLocations = true } label: { Label("Match Locations", systemImage: "mappin.and.ellipse") }
+                            .disabled(model.isImporting || model.importedAssetIDs.isEmpty)
                     }
                     Section {
                         Button { showRename = true } label: { Label("Rename Card\u{2026}", systemImage: "pencil") }

@@ -422,4 +422,127 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(CardStatusFacts.roomLeft(free: 5, averagePhotoBytes: 18), "No room for another photo")
         XCTAssertNil(CardStatusFacts.roomLeft(free: 5, averagePhotoBytes: nil))
     }
+
+    // MARK: Adjust Capture Time and Match Locations (spec 2.13, 2.14)
+
+    func testDetectsAWholeHourCameraClockOffset() {
+        let base = Date(timeIntervalSince1970: 1_780_000_000)
+        let early = (0..<10).map { i -> (camera: Date, phone: Date) in
+            let camera = base.addingTimeInterval(TimeInterval(i * 600))
+            return (camera, camera.addingTimeInterval(3600 + TimeInterval(i % 3) * 60))
+        }
+        XCTAssertEqual(CaptureTimeShift.detectHours(pairs: early), 1, "the camera is 1 hour early: shift by +1")
+        let right = (0..<10).map { i -> (camera: Date, phone: Date) in
+            let camera = base.addingTimeInterval(TimeInterval(i * 600))
+            return (camera, camera.addingTimeInterval(120))
+        }
+        XCTAssertNil(CaptureTimeShift.detectHours(pairs: right))
+        XCTAssertNil(CaptureTimeShift.detectHours(pairs: Array(early.prefix(2))), "too few to say")
+        let scattered = (0..<10).map { i -> (camera: Date, phone: Date) in
+            let camera = base.addingTimeInterval(TimeInterval(i * 600))
+            return (camera, camera.addingTimeInterval(TimeInterval(i * 1000)))
+        }
+        XCTAssertNil(CaptureTimeShift.detectHours(pairs: scattered), "no clear whole-hour difference")
+    }
+
+    func testCaptureTimeWording() {
+        XCTAssertEqual(CaptureTimeShift.title(card: "Card A", detectedHours: 1),
+                       "Photos from Card A look 1 hour early compared with photos taken on this iPhone at about the same time.")
+        XCTAssertEqual(CaptureTimeShift.title(card: "Card A", detectedHours: nil), "Shift the capture time of photos from Card A")
+        XCTAssertEqual(CaptureTimeShift.buttonLabel(photos: 732, hours: 1, minutes: 0), "Shift 732 Photos by +1 Hour")
+        XCTAssertEqual(CaptureTimeShift.buttonLabel(photos: 732, hours: -2, minutes: -30), "Shift 732 Photos by -2 Hours 30 Min")
+        XCTAssertEqual(CaptureTimeShift.buttonLabel(photos: 732, hours: 0, minutes: 0), "Choose a Shift")
+        XCTAssertEqual(CaptureTimeShift.undoTitle(photos: 732, hours: 1, minutes: 0), "Shifted the capture time of 732 photos by +1 hour")
+        let footer = CaptureTimeShift.footer(photos: 732, card: "Card A")
+        XCTAssertTrue(footer.contains("(metadata)"))
+        XCTAssertTrue(footer.contains("Your original image files are not changed."))
+    }
+
+    func testLocationMatchingGroupsAndConfidence() {
+        let base = Date(timeIntervalSince1970: 1_780_000_000)
+        let phone = [LocationPoint(date: base, latitude: 12.3456, longitude: 98.7654),
+                     LocationPoint(date: base.addingTimeInterval(600), latitude: 12.3460, longitude: 98.7650),
+                     LocationPoint(date: base.addingTimeInterval(4 * 3600), latitude: 13.0, longitude: 99.0)]
+        let photos: [(id: String, date: Date)] = [
+            ("a", base.addingTimeInterval(60)), ("b", base.addingTimeInterval(540)),         // close: high
+            ("c", base.addingTimeInterval(4 * 3600 + 1200)),                                  // 20 min away: low
+            ("d", base.addingTimeInterval(2 * 3600))                                          // nothing within 30 min
+        ]
+        let result = LocationMatcher.match(photos: photos, phone: phone)
+        XCTAssertEqual(result.unmatched, 1)
+        XCTAssertEqual(result.groups.count, 2)
+        XCTAssertEqual(result.groups[0].matches.map { $0.photoID }, ["a", "b"])
+        XCTAssertEqual(result.groups[0].confidence, .high)
+        XCTAssertTrue(result.groups[0].includedByDefault)
+        XCTAssertEqual(result.groups[1].confidence, .low)
+        XCTAssertFalse(result.groups[1].includedByDefault, "Low is off by default")
+        XCTAssertEqual(result.groups[0].matches.first?.point.latitude, 12.3456, "each photo gets its nearest iPhone point")
+    }
+
+    func testLocationWording() {
+        XCTAssertEqual(LocationMatcher.coordinates(LocationPoint(date: Date(), latitude: 12.3456, longitude: -98.7654)),
+                       "12.3456\u{00B0} N, 98.7654\u{00B0} W")
+        XCTAssertEqual(LocationMatcher.spreadText(points: 9, metres: 540), "9 points within 600 m")
+        XCTAssertEqual(LocationMatcher.spreadText(points: 1, metres: 2_340), "1 point within 2.4 km")
+        XCTAssertEqual(LocationMatcher.buttonLabel(photos: 688), "Add Location to 688 Photos")
+        XCTAssertEqual(LocationMatcher.buttonLabel(photos: 0), "Choose a Group")
+        XCTAssertEqual(LocationMatcher.headline(matchable: 688, total: 732),
+                       "688 of 732 photos can get a location from photos taken with this iPhone at about the same time.")
+        XCTAssertTrue(LocationMatcher.footer.contains("(metadata)"))
+        XCTAssertEqual(LocationMatcher.undoTitle(photos: 688), "Added a location to 688 photos")
+        XCTAssertEqual(ImportNextStep.steps(cardIsFolder: false, canEditPhotos: true),
+                       [.checkBeforeFormatting, .matchLocations, .adjustCaptureTime])
+    }
+
+    // MARK: Different card, storage figures, why nothing was imported
+
+    func testDifferentCardConnected() throws {
+        var input = ImportStatusInput(cardName: "Card B")
+        input.otherCard = .init(name: "Card A", added: 298, left: 434)
+        let block = try XCTUnwrap(ImportStatusWording.block(input))
+        XCTAssertEqual(block.status, .needsYou)
+        XCTAssertEqual(block.title, "Different card connected")
+        XCTAssertEqual(block.sentences, ["This is Card B. The unfinished import is from Card A.",
+                                         "298 photos from Card A are in Photos. Nothing on Card B was changed.",
+                                         "Connect Card A to import its remaining 434, or tap Open Card B to start a new import."])
+        XCTAssertEqual(block.button?.label, "Open Card B")
+        XCTAssertEqual(block.secondaryButton, .resumeLater)
+        XCTAssertEqual(block.lists.first?.rows.map(\.label), ["Card A", "Card B"])
+    }
+
+    func testNotEnoughStorageFigures() throws {
+        var full = input(.ended)
+        full.pauseCause = .storage(needed: nil, free: 4_200_000_000)
+        full.storageRemaining = 23_100_000_000
+        full.storageWorking = 2_400_000_000
+        let block = try XCTUnwrap(ImportStatusWording.block(full))
+        let list = try XCTUnwrap(block.lists.first)
+        XCTAssertEqual(list.title, "Storage on This iPhone")
+        XCTAssertEqual(list.rows.map(\.label), ["Remaining 434 Photos", "Working Space", "Available Storage", "Free Up at Least"])
+        XCTAssertEqual(list.rows[3].value, ImportFormat.bytes(21_300_000_000))
+        XCTAssertEqual(block.sentences.last, "Free up at least \(ImportFormat.bytes(21_300_000_000)) on this iPhone, then tap Resume.")
+    }
+
+    func testNothingNewSaysWhyPerGroup() throws {
+        var nothing = input(.ended, added: 10, total: 10)
+        nothing.exclusions = ImportExclusions(alreadyInPhotos: 404, videosNotIncluded: 12, rawNotIncluded: 38)
+        let block = try XCTUnwrap(ImportStatusWording.block(nothing))
+        XCTAssertEqual(block.status, .nothingNew)
+        XCTAssertEqual(block.lists.first?.title, "Why Nothing Was Imported")
+        XCTAssertEqual(block.lists.first?.rows.map(\.label), ["Already in Photos", "Videos Not Included", "RAW Not Included"])
+        XCTAssertEqual(block.lists.first?.rows[1].footnote, "Include Videos is off")
+        XCTAssertEqual(block.lists.first?.rows[2].value, "38 files")
+    }
+
+    func testNothingAddedSomeNotCheckedNeedsYou() throws {
+        var nothing = input(.ended, added: 10, total: 10)
+        nothing.exclusions = ImportExclusions(alreadyInPhotos: 281, couldntCheck: 120, unreadable: 3)
+        let block = try XCTUnwrap(ImportStatusWording.block(nothing))
+        XCTAssertEqual(block.status, .needsYou, "anything unresolved is never Nothing New")
+        XCTAssertEqual(block.title, "Nothing added, 123 not checked")
+        XCTAssertEqual(block.sentences.first, "Nothing was added to Photos.")
+        XCTAssertEqual(block.sentences.last, "Allow access to all photos in Settings, then check the card again.")
+        XCTAssertEqual(block.button, .openSettings)
+        XCTAssertEqual(block.lists.first?.rows.filter(\.flagged).map(\.label), ["Can\u{2019}t Be Read", "Couldn\u{2019}t Check"])
+    }
 }

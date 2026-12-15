@@ -1,0 +1,429 @@
+import SwiftUI
+import Photos
+import CoreLocation
+
+// Adjust Capture Time (spec 2.13) and Match Locations (spec 2.14). Both change metadata saved in
+// Photos for the photos this app imported from the card, after a preview, and both offer Undo
+// (UndoCenter). Neither touches the original files on the card. Offline: only photos on this
+// iPhone are compared; no map, no place names.
+
+/// Reads and changes capture time and location in Photos (Full library access only). Not tied to the
+/// main actor: Photos runs the change blocks on its own queue.
+enum ImportPhotosMetadata {
+    static func assets(_ identifiers: [String]) -> [PHAsset] {
+        guard !identifiers.isEmpty else { return [] }
+        let result = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+        var assets: [PHAsset] = []
+        result.enumerateObjects { asset, _, _ in assets.append(asset) }
+        return assets
+    }
+
+    /// Photos in Photos taken between `start` and `end` that are not among `excluding` (photos taken
+    /// with this iPhone, or added otherwise), oldest first.
+    static func otherPhotos(from start: Date, to end: Date, excluding: Set<String>, needsLocation: Bool) -> [PHAsset] {
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "mediaType == %d AND creationDate >= %@ AND creationDate <= %@",
+                                        PHAssetMediaType.image.rawValue, start as NSDate, end as NSDate)
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+        let result = PHAsset.fetchAssets(with: options)
+        var assets: [PHAsset] = []
+        result.enumerateObjects { asset, _, _ in
+            guard !excluding.contains(asset.localIdentifier), !needsLocation || asset.location != nil else { return }
+            assets.append(asset)
+        }
+        return assets
+    }
+
+    /// Sets capture times; returns the previous ones (for Undo).
+    static func setDates(_ dates: [String: Date]) async throws -> [String: Date] {
+        let assets = self.assets(Array(dates.keys))
+        var previous: [String: Date] = [:]
+        for asset in assets { if let date = asset.creationDate { previous[asset.localIdentifier] = date } }
+        try await PHPhotoLibrary.shared().performChanges {
+            for asset in assets {
+                guard let date = dates[asset.localIdentifier] else { continue }
+                PHAssetChangeRequest(for: asset).creationDate = date
+            }
+        }
+        return previous
+    }
+
+    /// Sets (or, with nil, removes) locations.
+    static func setLocations(_ locations: [String: CLLocation?]) async throws {
+        let assets = self.assets(Array(locations.keys))
+        try await PHPhotoLibrary.shared().performChanges {
+            for asset in assets {
+                guard let location = locations[asset.localIdentifier] else { continue }
+                PHAssetChangeRequest(for: asset).location = location
+            }
+        }
+    }
+}
+
+// MARK: - Adjust Capture Time
+
+struct AdjustCaptureTimeView: View {
+    @Bindable var model: ImporterModel
+    let cardName: String
+    let assetIdentifiers: [String]
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var hours = 0
+    @State private var minutes = 0
+    @State private var detected: Int?
+    @State private var newest: PHAsset?
+    @State private var oldest: PHAsset?
+    @State private var loaded = false
+    @State private var applying = false
+    @State private var errorText: String?
+
+    var body: some View {
+        List {
+            if !PhotoAccess.hasFullLibrary() {
+                Section {
+                    Text("Changing capture times needs full access to Photos.").font(.body)
+                    Text("Allow access to all photos in Settings, then come back here.").font(.body)
+                }
+            } else if assetIdentifiers.isEmpty {
+                Section {
+                    Text("Only photos this app imported from \(cardName) can be adjusted, and none are known from this import.")
+                        .font(.body)
+                }
+            } else {
+                Section {
+                    Text(CaptureTimeShift.title(card: cardName, detectedHours: detected))
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Choose how far to shift them.").font(.body)
+                }
+                Section("Shift") {
+                    Stepper(value: $hours, in: -23...23) {
+                        LabeledContent("Hours", value: hours > 0 ? "+\(hours)" : "\(hours)")
+                    }
+                    Stepper(value: $minutes, in: -55...55, step: 5) {
+                        LabeledContent("Minutes", value: minutes > 0 ? "+\(minutes)" : "\(minutes)")
+                    }
+                }
+                Section {
+                    if let newest { previewRow("Newest Photo", newest) }
+                    if let oldest, oldest.localIdentifier != newest?.localIdentifier { previewRow("Oldest Photo", oldest) }
+                } header: {
+                    Text("Preview")
+                } footer: {
+                    Text(CaptureTimeShift.footer(photos: assetIdentifiers.count, card: cardName))
+                }
+                if let errorText {
+                    Section { Text(errorText).foregroundStyle(StatusStyle.red) }
+                }
+            }
+        }
+        .navigationTitle("Adjust Capture Time")
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) { slot }
+        .task { load() }
+    }
+
+    @ViewBuilder
+    private var slot: some View {
+        Group {
+            if !PhotoAccess.hasFullLibrary() {
+                slotButton("Open Settings", enabled: true) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            } else if !assetIdentifiers.isEmpty {
+                slotButton(CaptureTimeShift.buttonLabel(photos: assetIdentifiers.count, hours: hours, minutes: minutes),
+                           enabled: hours * 60 + minutes != 0 && !applying && loaded) { apply() }
+            }
+        }
+    }
+
+    private func slotButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(enabled ? Color.white : Color.secondary)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .padding(.horizontal, 20)
+                .background(enabled ? Color.accentColor : Color.dsFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .padding(.horizontal, Spacing.screen)
+        .padding(.vertical, Spacing.s)
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+
+    private func previewRow(_ label: String, _ asset: PHAsset) -> some View {
+        HStack(spacing: Spacing.m) {
+            ImportAssetThumb(identifier: asset.localIdentifier)
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(label).font(.body)
+                if let date = asset.creationDate {
+                    Text("Now: \(date.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text("After: \(shifted(date).formatted(date: .abbreviated, time: .shortened))")
+                        .font(.subheadline.weight(.semibold))
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func shifted(_ date: Date) -> Date {
+        date.addingTimeInterval(TimeInterval(hours * 3600 + minutes * 60))
+    }
+
+    private func load() {
+        guard PhotoAccess.hasFullLibrary(), !assetIdentifiers.isEmpty else { loaded = true; return }
+        let assets = ImportPhotosMetadata.assets(assetIdentifiers)
+        let dated = assets.filter { $0.creationDate != nil }.sorted { $0.creationDate! < $1.creationDate! }
+        newest = dated.last
+        oldest = dated.first
+        if let first = dated.first?.creationDate, let last = dated.last?.creationDate {
+            let window: TimeInterval = 14 * 3600
+            let others = ImportPhotosMetadata.otherPhotos(from: first.addingTimeInterval(-window), to: last.addingTimeInterval(window),
+                                                          excluding: Set(assetIdentifiers), needsLocation: false)
+            let phone = others.compactMap { $0.creationDate.map { LocationPoint(date: $0, latitude: 0, longitude: 0) } }
+            let sample = stride(from: 0, to: dated.count, by: max(1, dated.count / 200)).map { dated[$0] }
+            let pairs: [(camera: Date, phone: Date)] = sample.compactMap { asset in
+                guard let date = asset.creationDate, let near = LocationMatcher.nearest(to: date, in: phone),
+                      abs(near.date.timeIntervalSince(date)) <= window else { return nil }
+                return (date, near.date)
+            }
+            detected = CaptureTimeShift.detectHours(pairs: pairs)
+            if let detected, hours == 0, minutes == 0 { hours = detected }
+        }
+        loaded = true
+    }
+
+    private func apply() {
+        let shift = TimeInterval(hours * 3600 + minutes * 60)
+        let (h, m, count) = (hours, minutes, assetIdentifiers.count)
+        applying = true
+        errorText = nil
+        Task {
+            let assets = ImportPhotosMetadata.assets(assetIdentifiers)
+            var target: [String: Date] = [:]
+            for asset in assets { if let date = asset.creationDate { target[asset.localIdentifier] = date.addingTimeInterval(shift) } }
+            do {
+                let previous = try await ImportPhotosMetadata.setDates(target)
+                ImportLog.shared.append("Shifted the capture time of \(target.count) photos by \(Int(shift)) s (Photos metadata)")
+                UndoCenter.shared.post(CaptureTimeShift.undoTitle(photos: count, hours: h, minutes: m)) {
+                    Task {
+                        _ = try? await ImportPhotosMetadata.setDates(previous)
+                        ImportLog.shared.append("Undid the capture time shift of \(previous.count) photos")
+                    }
+                }
+                applying = false
+                dismiss()
+            } catch {
+                applying = false
+                errorText = "Photos did not accept the change: \(error.localizedDescription). Nothing was changed."
+            }
+        }
+    }
+}
+
+// MARK: - Match Locations
+
+struct MatchLocationsView: View {
+    @Bindable var model: ImporterModel
+    let cardName: String
+    let assetIdentifiers: [String]
+    var onAdjustCaptureTime: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var result: LocationMatchResult?
+    @State private var withoutLocation = 0
+    @State private var included: Set<Int> = []
+    @State private var clockLooksWrong = false
+    @State private var applying = false
+    @State private var errorText: String?
+
+    private var selectedCount: Int {
+        result?.groups.filter { included.contains($0.id) }.reduce(0) { $0 + $1.matches.count } ?? 0
+    }
+
+    var body: some View {
+        List {
+            if !PhotoAccess.hasFullLibrary() {
+                Section {
+                    Text("Matching locations needs full access to Photos.").font(.body)
+                    Text("Allow access to all photos in Settings, then come back here.").font(.body)
+                }
+            } else if clockLooksWrong {
+                Section {
+                    StatusLabel(kind: .needsYou, text: "Adjust capture time first", font: .headline)
+                    Text("Photos from \(cardName) look off by whole hours compared with this iPhone, so locations matched by time would be wrong.")
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if let result {
+                Section {
+                    Text(LocationMatcher.headline(matchable: result.groups.reduce(0) { $0 + $1.matches.count },
+                                                  total: withoutLocation))
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Nothing changes until you tap the button.").font(.body)
+                }
+                ForEach(result.groups) { group in
+                    groupSection(group)
+                }
+                if result.unmatched > 0 {
+                    Section {
+                        ImportFigureRow(label: "No match", value: ImportCountWording.photos(result.unmatched),
+                                        footnote: "No iPhone photo within 30 min")
+                    }
+                    .listRowInsets(EdgeInsets())
+                }
+                Section {
+                } footer: {
+                    Text(LocationMatcher.footer)
+                }
+                if let errorText {
+                    Section { Text(errorText).foregroundStyle(StatusStyle.red) }
+                }
+            } else if assetIdentifiers.isEmpty {
+                Section {
+                    Text("Only photos this app imported from \(cardName) can get a location, and none are known from this import.")
+                        .font(.body)
+                }
+            } else {
+                Section {
+                    StatusLabel(kind: .preparing, text: "Comparing with photos on this iPhone\u{2026}")
+                }
+            }
+        }
+        .navigationTitle("Match Locations")
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) { slot }
+        .task { load() }
+    }
+
+    private func groupSection(_ group: LocationMatchGroup) -> some View {
+        Section {
+            Toggle(isOn: Binding(get: { included.contains(group.id) },
+                                 set: { on in if on { included.insert(group.id) } else { included.remove(group.id) } })) {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("\(group.start.formatted(date: .omitted, time: .shortened)) to \(group.end.formatted(date: .omitted, time: .shortened))")
+                        .font(.body.weight(.semibold))
+                    Text("\(ImportCountWording.photos(group.matches.count)) without a location")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            ImportFigureRow(label: "iPhone Photos", value: group.phonePhotos.formatted())
+            ImportFigureRow(label: "Time Difference", value: group.differenceText)
+            ImportFigureRow(label: "Coordinates", value: group.coordinatesText,
+                            footnote: LocationMatcher.spreadText(points: group.phonePhotos, metres: group.spreadMetres))
+            ImportFigureRow(label: "Confidence", value: group.confidence.rawValue, footnote: group.confidenceReason)
+        }
+        .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
+    }
+
+    @ViewBuilder
+    private var slot: some View {
+        Group {
+            if !PhotoAccess.hasFullLibrary() {
+                slotButton("Open Settings", enabled: true) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            } else if clockLooksWrong {
+                slotButton("Adjust Capture Time", enabled: true) { onAdjustCaptureTime() }
+            } else if result != nil {
+                slotButton(LocationMatcher.buttonLabel(photos: selectedCount), enabled: selectedCount > 0 && !applying) { apply() }
+            }
+        }
+    }
+
+    private func slotButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(enabled ? Color.white : Color.secondary)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .padding(.horizontal, 20)
+                .background(enabled ? Color.accentColor : Color.dsFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .padding(.horizontal, Spacing.screen)
+        .padding(.vertical, Spacing.s)
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+
+    private func load() {
+        guard PhotoAccess.hasFullLibrary(), !assetIdentifiers.isEmpty else { return }
+        let assets = ImportPhotosMetadata.assets(assetIdentifiers)
+        // Photos that already have a location are never overwritten and not counted.
+        let photos = assets.filter { $0.location == nil && $0.mediaType == .image }
+            .compactMap { asset in asset.creationDate.map { (id: asset.localIdentifier, date: $0) } }
+        withoutLocation = photos.count
+        guard let first = photos.map { $0.date }.min(), let last = photos.map { $0.date }.max() else {
+            result = LocationMatchResult(groups: [], unmatched: 0)
+            return
+        }
+        // Capture time first: a whole-hour offset would put every photo in the wrong place.
+        let wide = ImportPhotosMetadata.otherPhotos(from: first.addingTimeInterval(-14 * 3600), to: last.addingTimeInterval(14 * 3600),
+                                                    excluding: Set(assetIdentifiers), needsLocation: false)
+        let widePoints = wide.compactMap { $0.creationDate.map { LocationPoint(date: $0, latitude: 0, longitude: 0) } }
+        let pairs: [(camera: Date, phone: Date)] = photos.prefix(200).compactMap { photo in
+            guard let near = LocationMatcher.nearest(to: photo.date, in: widePoints),
+                  abs(near.date.timeIntervalSince(photo.date)) <= 14 * 3600 else { return nil }
+            return (photo.date, near.date)
+        }
+        if CaptureTimeShift.detectHours(pairs: pairs) != nil {
+            clockLooksWrong = true
+            return
+        }
+        let phone = ImportPhotosMetadata.otherPhotos(from: first.addingTimeInterval(-LocationMatcher.window),
+                                                     to: last.addingTimeInterval(LocationMatcher.window),
+                                                     excluding: Set(assetIdentifiers), needsLocation: true)
+            .compactMap { asset -> LocationPoint? in
+                guard let date = asset.creationDate, let location = asset.location else { return nil }
+                return LocationPoint(date: date, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+            }
+        let matched = LocationMatcher.match(photos: photos, phone: phone)
+        result = matched
+        included = Set(matched.groups.filter(\.includedByDefault).map(\.id))
+    }
+
+    private func apply() {
+        guard let result else { return }
+        var locations: [String: CLLocation?] = [:]
+        for group in result.groups where included.contains(group.id) {
+            for match in group.matches {
+                locations[match.photoID] = CLLocation(latitude: match.point.latitude, longitude: match.point.longitude)
+            }
+        }
+        let count = locations.count
+        applying = true
+        errorText = nil
+        Task {
+            do {
+                try await ImportPhotosMetadata.setLocations(locations)
+                ImportLog.shared.append("Added a location to \(count) photos (Photos metadata)")
+                let ids = Array(locations.keys)
+                UndoCenter.shared.post(LocationMatcher.undoTitle(photos: count)) {
+                    Task {
+                        // They had no location before (only those are matched).
+                        var cleared: [String: CLLocation?] = [:]
+                        for id in ids { cleared[id] = .some(nil) }
+                        try? await ImportPhotosMetadata.setLocations(cleared)
+                        ImportLog.shared.append("Undid adding a location to \(ids.count) photos")
+                    }
+                }
+                applying = false
+                dismiss()
+            } catch {
+                applying = false
+                errorText = "Photos did not accept the change: \(error.localizedDescription). Nothing was changed."
+            }
+        }
+    }
+}

@@ -58,6 +58,7 @@ struct ImportStatusBlockView: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(Color.accentColor)
                         .accessibilityValue(details.wrappedValue ? "Expanded" : "Collapsed")
+                        .keyboardShortcut(.space, modifiers: [])
                     }
                 }
                 .padding(.top, Spacing.xxs)
@@ -168,16 +169,20 @@ struct ImportSlotButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        // iPad keyboard (spec 2.17): Return is the button, Command-Period is Pause.
+        .keyboardShortcut(action == .pause ? KeyboardShortcut(".", modifiers: .command) : .defaultAction)
     }
 }
 
-/// The bottom slot: the button above the tab bar, content scrolling under a soft edge.
+/// The bottom slot: the button above the tab bar, content scrolling under a soft edge (with a text
+/// button under it when the state has a second choice, such as Resume Later).
 struct ImportSlotBar: View {
     let action: ImportSlotAction
+    var secondary: ImportSlotAction? = nil
     let perform: (ImportSlotAction) -> Void
 
     var body: some View {
-        ImportSlotButton(action: action, perform: perform)
+        ImportSlotStack(action: action, secondary: secondary, perform: perform)
             .padding(.horizontal, Spacing.screen)
             .padding(.top, 6)
             .padding(.bottom, Spacing.s)
@@ -193,6 +198,24 @@ struct ImportSlotBar: View {
     }
 }
 
+/// The button, and an optional text button under it.
+struct ImportSlotStack: View {
+    let action: ImportSlotAction
+    var secondary: ImportSlotAction?
+    let perform: (ImportSlotAction) -> Void
+
+    var body: some View {
+        VStack(spacing: Spacing.xs) {
+            ImportSlotButton(action: action, perform: perform)
+            if let secondary {
+                Button(secondary.label) { perform(secondary) }
+                    .font(.body)
+                    .frame(minHeight: HitTarget.minimum)
+            }
+        }
+    }
+}
+
 // MARK: - The scrolling header: status (from AX3), sentences, lists, then counts
 
 struct ImportScrollHeader: View {
@@ -205,17 +228,21 @@ struct ImportScrollHeader: View {
     var onSlot: (ImportSlotAction) -> Void = { _ in }
     /// A row of Next Steps on the finish screen.
     var onNextStep: (ImportNextStep) -> Void = { _ in }
+    /// False when an iPad inspector shows the status beside the grid.
+    var showsState = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            if let block = model.statusBlock {
+            if !showsState {
+                EmptyView()
+            } else if let block = model.statusBlock {
                 if typeSize >= .accessibility3 {
                     ImportStatusBlockView(block: block, details: ImportStatusDetails.binding(for: block, model: model))
                 }
                 ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep)
                 if typeSize >= .accessibility3, let action = block.button {
-                    ImportSlotButton(action: action, perform: onSlot)
+                    ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot)
                         .padding(.horizontal, Spacing.screen)
                 }
             } else {
@@ -286,11 +313,13 @@ struct ImportStateBody: View {
     let block: ImportStatusBlock
     var openCull: (() -> Void)?
     var onNextStep: (ImportNextStep) -> Void = { _ in }
+    /// The iPad inspector keeps Details open.
+    var alwaysShowsDetails = false
     @State private var showsAllFailures = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            if model.showsRunDetails, block.status == .running || block.status == .done {
+            if model.showsRunDetails || alwaysShowsDetails, block.status == .running || block.status == .done {
                 detailsList
             }
             if let line = block.cardDoneLine {
@@ -312,6 +341,9 @@ struct ImportStateBody: View {
                 }
                 .padding(.horizontal, Spacing.screen)
                 .accessibilityElement(children: .combine)
+            }
+            ForEach(Array(block.lists.enumerated()), id: \.offset) { _, list in
+                ImportFigureListView(list: list)
             }
             if block.status == .done {
                 finish
@@ -379,7 +411,8 @@ struct ImportStateBody: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.screen + Spacing.xs)
             ImportList {
-                ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource).enumerated()),
+                ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource,
+                                                    canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty).enumerated()),
                         id: \.element) { index, step in
                     if index > 0 { Divider().padding(.leading, Spacing.screen) }
                     Button {
@@ -662,5 +695,62 @@ struct ImportStatusConfirmations: ViewModifier {
             } message: {
                 Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card"))
             }
+    }
+}
+
+/// A titled list of figures (storage, why nothing was imported, the two cards).
+struct ImportFigureListView: View {
+    let list: ImportFigureList
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(list.title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.screen + Spacing.xs)
+            ImportList {
+                ForEach(Array(list.rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                    HStack(spacing: 0) {
+                        if row.flagged {
+                            Image(systemName: StatusKind.needsYou.symbol)
+                                .foregroundStyle(StatusStyle.color(.needsYou))
+                                .padding(.leading, Spacing.screen)
+                                .accessibilityLabel("Needs You")
+                        }
+                        ImportFigureRow(label: row.label, value: row.value, footnote: row.footnote)
+                            .fontWeight(row.bold ? .semibold : nil)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// iPad (spec 2.17): the status block, its sentences and Details (always open) in a trailing column,
+/// with the button at its bottom edge.
+struct ImportStatusInspector: View {
+    @Bindable var model: ImporterModel
+    let block: ImportStatusBlock
+    var openCull: (() -> Void)?
+    let onSlot: (ImportSlotAction) -> Void
+    var onNextStep: (ImportNextStep) -> Void = { _ in }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    ImportStatusBlockView(block: block, details: nil)
+                    ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep,
+                                    alwaysShowsDetails: true)
+                }
+                .padding(.top, Spacing.m)
+            }
+            if let action = block.button {
+                ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot)
+                    .padding(Spacing.screen)
+            }
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 }

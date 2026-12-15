@@ -135,6 +135,10 @@ final class ImporterModel {
     var asksToDiscard = false
     /// More › End Import… asks first (the screen presents it).
     var asksToEnd = false
+    /// Cards whose "Different card connected" screen was answered with Open (per connection).
+    var differentCardDismissed: Set<String> = []
+    /// Why things on the card were left out, counted when the import starts (Nothing New).
+    @ObservationIgnored var runExclusions: (sessionID: String, exclusions: ImportExclusions)?
     /// The start sheet (spec 2.2) for this source, when a checked card has new photos.
     var startSheetSourceID: String?
     /// Sources whose start sheet was shown in this connection (shown once per connection).
@@ -435,7 +439,7 @@ final class ImporterModel {
         list(entry.source)
         // Spec 2.4: the start sheet shows while the card is checked, once per connection, unless
         // the card has an unfinished import (that comes first) or an import is running.
-        if !startSheetShownFor.contains(sourceID), !isImporting,
+        if !startSheetShownFor.contains(sourceID), !isImporting, otherCardWaitingIgnoringOpen(sourceID) == nil,
            !unfinishedSessions.contains(where: { $0.header.sourceID == sourceID }),
            !SampleMode.isActive || SampleMode.screen == .importStart || SampleMode.screen == .importOptions {
             startSheetShownFor.insert(sourceID)
@@ -762,6 +766,7 @@ final class ImporterModel {
         let engine = makeEngine(source: source, options: options)
         do {
             let state = try engine.begin(units: units, options: options)
+            runExclusions = (state.header.sessionID, currentExclusions)
             run(engine: engine, state: state, units: units, includeFailed: false)
         } catch {
             message = "Could not start: \(error.localizedDescription)"
@@ -1552,7 +1557,64 @@ final class ImporterModel {
             if !input.ended, cardShowsNoneOf(pending) { input.pauseCause = .notListed }
             return input
         }
+        // Another card's unfinished import waits for its card while this one is connected.
+        if let other = otherCardWaiting {
+            input.otherCard = ImportStatusInput.OtherCard(
+                name: displayName(for: other.header.sourceID) ?? other.header.sourceName,
+                added: ImporterModel.addedCount(other),
+                left: max(0, other.header.units.count - ImporterModel.addedCount(other)))
+        }
         return input
+    }
+
+    /// Different card connected (spec 2.7): an unfinished import (not paused or ended by the person)
+    /// still needs a card that is not connected, while another card is open and idle.
+    var otherCardWaiting: ImportSessionState? {
+        _ = marksVersion
+        guard let open = currentSourceID, currentSource != nil, !isImporting, summary == nil,
+              !differentCardDismissed.contains(open) else { return nil }
+        return unfinishedSessions.first { state in
+            state.header.sourceID != open
+                && !sources.contains { $0.id == state.header.sourceID }
+                && marks.mark(for: state.header.sessionID) == nil
+                && state.remaining(includingFailed: false).count > state.stagedAwaitingIDs.count
+        }
+    }
+
+    /// What the open card holds that this import leaves out (counted as photos, videos and files).
+    var currentExclusions: ImportExclusions {
+        var exclusions = ImportExclusions()
+        exclusions.alreadyInPhotos = alreadyInPhotosCount
+        let notImported = items.filter { importedReasons[$0.id] == nil }
+        if !ImportOptionsWording.includesVideos(options) {
+            exclusions.videosNotIncluded = notImported.filter { $0.kind == .video }.count
+        }
+        switch ImportRawChoice(options) {
+        case .jpegOnly: exclusions.rawNotIncluded = notImported.filter { $0.kind == .raw }.count
+        case .rawOnly: exclusions.jpegNotIncluded = notImported.filter(\.isJPEG).count
+        case .together, .separate: break
+        }
+        // Without access to the whole library, photos the app did not import itself cannot be checked.
+        if !PhotoAccess.hasFullLibrary() {
+            let pending = notImported.filter { scanStatus(of: $0) == .checking }
+            exclusions.couldntCheck = ImportPlanner.units(for: pending, options: options).count
+        }
+        return exclusions
+    }
+
+    private func otherCardWaitingIgnoringOpen(_ sourceID: String) -> ImportSessionState? {
+        unfinishedSessions.first { state in
+            state.header.sourceID != sourceID && !sources.contains { $0.id == state.header.sourceID }
+                && marks.mark(for: state.header.sessionID) == nil
+                && state.remaining(includingFailed: false).count > state.stagedAwaitingIDs.count
+        }
+    }
+
+    /// "Open Card B": start a new import from the card that is connected.
+    func openThisCard() {
+        guard let open = currentSourceID else { return }
+        differentCardDismissed.insert(open)
+        if !plannedUnits.isEmpty { startSheetSourceID = open }
     }
 
     /// The status of a finished run of `state` (also for its notification).
@@ -1576,6 +1638,23 @@ final class ImporterModel {
                 input.pauseCause = .notListed
             }
             input.cardConnected = currentSource != nil && state.header.sourceID == currentSourceID
+            if let run = runExclusions, run.sessionID == state.header.sessionID {
+                input.exclusions = run.exclusions
+            }
+            if case .storage? = input.pauseCause {
+                // Not Enough Storage figures: what the photos left need, plus working space.
+                let remainingIDs = Set(state.remaining(includingFailed: false))
+                let left = units(for: state).filter { remainingIDs.contains($0.id) }
+                if !left.isEmpty {
+                    let estimate = ImportSpace.estimate(units: left, available: ImportSpace.availableBytes(),
+                                                        destination: state.header.options.destination,
+                                                        keepCopy: state.header.options.alsoKeepCopy)
+                    let size = ImportPlanner.totalSize(left)
+                    input.storageRemaining = size
+                    input.storageWorking = max(0, estimate.needed - size)
+                    input.pauseCause = .storage(needed: nil, free: estimate.available)
+                }
+            }
         }
         return input
     }
@@ -1647,6 +1726,16 @@ final class ImporterModel {
             select(state.header.sourceID)
         }
         resume(state)
+    }
+
+    /// Photos identifiers of what the last import of the open card added (for Adjust Capture Time and
+    /// Match Locations: only photos this app imported are changed).
+    var importedAssetIDs: [String] {
+        guard let state = session, state.header.sourceID == currentSourceID else { return [] }
+        return state.unitIDs.compactMap { id -> String? in
+            if case .done(let asset?) = state.status(of: id) { return asset }
+            return nil
+        }
     }
 
     /// Photos of the last run that are on the open card's listing (for the finish strip), newest last.
