@@ -369,13 +369,17 @@ enum DeepVerifier {
         }
         let repeated = seen.filter { $0.value > 1 }.map(\.key).sorted()
         let dangling = entries.filter { entry in entry.assetIdentifier.map { !DeepPhotos.exists($0) } ?? true }
-        let expectedFiles = manifest.units.reduce(0) { $0 + ($1.raw == nil ? 1 : 2) }
+        // Pairs in Photos whose RAW check Photos has not answered yet are recorded once checked.
+        let rawPending = sessions(ofCard: manifest.name).first?.rawCheckPendingIDs.count ?? 0
+        info["rawCheckPending"] = rawPending
+        let expectedFiles = manifest.units.reduce(0) { $0 + ($1.raw == nil ? 1 : 2) } - 2 * rawPending
         info["ledgerEntries"] = entries.count
         info["ledgerRepeated"] = Array(repeated.prefix(20))
         info["ledgerDangling"] = dangling.count
         if expect == .all {
             checks.append(DeepCheck(name: "ledger: one entry per imported file", ok: seen.count == expectedFiles,
-                                    detail: "\(seen.count) distinct files recorded, \(expectedFiles) expected; \(entries.count) entries"))
+                                    detail: "\(seen.count) distinct files recorded, \(expectedFiles) expected; \(entries.count) entries"
+                                        + (rawPending > 0 ? "; \(rawPending) pairs RAW check pending" : "")))
             checks.append(DeepCheck(name: "ledger entries point at existing assets", ok: dangling.isEmpty,
                                     detail: "\(dangling.count) dangling"))
         } else {
