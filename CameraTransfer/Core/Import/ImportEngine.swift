@@ -43,6 +43,12 @@ protocol ImportDestination: AnyObject {
                       willCommit: @escaping ([String: String]) -> Void) async throws -> [String: ImportReceipt]
     /// Whether an item with this identifier exists (nil: this app cannot tell, e.g. add-only access).
     func assetExists(_ identifier: String) -> Bool?
+    /// Which of `identifiers` exist, with one read (nil: this app cannot tell).
+    func existingAssets(_ identifiers: [String]) -> Set<String>?
+    /// Items added to the destination since `since` that are these units (same original file name
+    /// and capture time; for a RAW+JPEG pair also the RAW's name), with one read: unit id -> asset.
+    /// For units journaled inside a change whose identifier was not found (nil: cannot tell).
+    func findAdded(_ units: [ImportUnit], since: Date) -> [String: String]?
 }
 
 extension ImportDestination {
@@ -58,6 +64,17 @@ extension ImportDestination {
     }
 
     func assetExists(_ identifier: String) -> Bool? { nil }
+
+    func existingAssets(_ identifiers: [String]) -> Set<String>? {
+        var found: Set<String> = []
+        for identifier in identifiers {
+            guard let exists = assetExists(identifier) else { return nil }
+            if exists { found.insert(identifier) }
+        }
+        return found
+    }
+
+    func findAdded(_ units: [ImportUnit], since: Date) -> [String: String]? { [:] }
 }
 
 enum ImportDeliveryError: LocalizedError, Equatable {
@@ -134,6 +151,17 @@ final class PhotosImportDestination: ImportDestination {
 
     func assetExists(_ identifier: String) -> Bool? {
         PhotoExporter.assetExists(identifier)
+    }
+
+    func existingAssets(_ identifiers: [String]) -> Set<String>? {
+        guard reader.canRead else { return nil }
+        return reader.existing(identifiers)
+    }
+
+    func findAdded(_ units: [ImportUnit], since: Date) -> [String: String]? {
+        guard reader.canRead else { return nil }
+        return PhotosAddedFinder.find(units.map { PhotosAddedFinder.Wanted($0) }, since: since,
+                                      candidates: PhotosAddedFinder.liveCandidates)
     }
 }
 
@@ -536,6 +564,15 @@ private final class ImportRunBox: @unchecked Sendable {
     /// Set when card reading must stop (the Photos stage may still finish what is staged).
     var stopCard = false
     var lastProgress = Date.distantPast
+    /// Units journaled inside a Photos change whose asset was not found yet: decided after the
+    /// bounded re-checks, before anything of them is added again (index in `todo`, unit).
+    var deferredInFlight: [(index: Int, unit: ImportUnit)] = []
+    /// In-flight asset identifiers found so far (re-checks of the change the killed app made).
+    var inFlightFound: Set<String> = []
+    /// The re-checks are over (`inFlightFound` is final).
+    var inFlightSettled = true
+    /// The destination answered the first look for those assets (it can read them).
+    var inFlightReadable = false
 
     init(state: ImportSessionState) {
         self.state = state
@@ -576,6 +613,11 @@ final class ImportEngine {
     var batchBytes: Int64 = 500_000_000
     /// How often progress is handed out (the UI updates on the main actor for each call).
     var progressInterval: TimeInterval = 0.2
+    /// A change the app was inside when it ended may be committed by Photos after the relaunch:
+    /// its assets are looked for at once and again after these pauses (0, 2, 5 and 10 s), while
+    /// other units go on, before an item is taken as not added.
+    var inFlightRecheckDelays: [TimeInterval] = [2, 3, 5]
+    var sleep: PhotosVerifier.Sleeper = PhotosVerifier.realSleep
 
     init(source: ImportSource, destination: ImportDestination, journal: ImportJournal = .shared,
          ledger: ImportLedger = .shared, log: ImportLog = .shared, stagingRoot: URL = ImportPaths.staging,
@@ -666,8 +708,40 @@ final class ImportEngine {
         // Each unit's staging folder is named after its place in the session (stable across runs, so a
         // resumed run never clears another unit's staged files).
         let folderIndex = Dictionary(initial.unitIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        // Units the app was adding to Photos when it ended (identifiers journaled, outcome unknown).
+        // Photos may commit that change after the relaunch, so a missing asset is looked for again
+        // over a bounded window while other units go on; none of them is added before that.
+        var inFlight: [String: String] = [:]
+        for unit in todo {
+            if case .delivering(let asset?) = initial.status(of: unit.id) { inFlight[unit.id] = asset }
+        }
+        var inFlightChecks: Task<Void, Never>?
+        if !inFlight.isEmpty, let found = destination.existingAssets(Array(Set(inFlight.values)).sorted()) {
+            box.sync { box in
+                box.inFlightFound = found
+                box.inFlightReadable = true
+            }
+            let missing = Array(Set(inFlight.values).subtracting(found)).sorted()
+            if !missing.isEmpty {
+                box.sync { $0.inFlightSettled = false }
+                let delays = inFlightRecheckDelays
+                let pause = sleep
+                let destination = self.destination
+                log.append("\(missing.count) of \(inFlight.count) items that were inside a Photos change when the app ended are not in Photos yet; looking again for \(ImportDurationText.short(delays.reduce(0, +))) before adding any of them")
+                inFlightChecks = Task {
+                    var left = missing
+                    for delay in delays where !left.isEmpty {
+                        await pause(delay)
+                        let now = destination.existingAssets(left) ?? []
+                        box.sync { $0.inFlightFound.formUnion(now) }
+                        left.removeAll { now.contains($0) }
+                    }
+                    box.sync { $0.inFlightSettled = true }
+                }
+            }
+        }
         let context = RunContext(sessionID: initial.header.sessionID, retryUncertain: retryUncertain, box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
-                                 folderIndex: folderIndex,
+                                 folderIndex: folderIndex, sessionStart: initial.header.startedAt, inFlightChecks: inFlightChecks,
                                  isCancelled: isCancelled, onProgress: onProgress, beforeUnit: beforeUnit, afterUnit: afterUnit)
         try? FileManager.default.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
         var backupValues = URLResourceValues()
@@ -684,6 +758,16 @@ final class ImportEngine {
                 await deliver([staged], context: context)
                 afterUnit(unit)
                 if box.sync({ $0.stopAll }) { break }
+            }
+            if !shouldStopCard(context) {
+                for (index, unit) in await settleInFlight(context) {
+                    if shouldStopCard(context) { break }
+                    guard let staged = await stage(unit, index: index, context: context, stagedOnly: stagedOnly,
+                                                   inFlightSettled: true) else { continue }
+                    await deliver([staged], context: context)
+                    afterUnit(unit)
+                    if box.sync({ $0.stopAll }) { break }
+                }
             }
             box.sync { box in
                 let notCopied = ImportCardStage.notCopied(todo.map(\.id), state: box.state)
@@ -711,6 +795,17 @@ final class ImportEngine {
                         if self.shouldStopCard(context) { break }
                         if let staged = await self.stage(unit, index: index, context: context, stagedOnly: stagedOnly) {
                             queue.push(staged)
+                        }
+                    }
+                    // Units that were inside a Photos change when the app ended: decided once the
+                    // re-checks are over; only those Photos never got are added (again).
+                    if !self.shouldStopCard(context) {
+                        for (index, unit) in await self.settleInFlight(context) {
+                            if self.shouldStopCard(context) { break }
+                            if let staged = await self.stage(unit, index: index, context: context, stagedOnly: stagedOnly,
+                                                             inFlightSettled: true) {
+                                queue.push(staged)
+                            }
                         }
                     }
                     // "Off the card" only when every unit is copied, in Photos or already imported
@@ -789,6 +884,10 @@ final class ImportEngine {
         let gauge: ImportSpaceGauge
         let ledgerIndex: LedgerProvider
         let folderIndex: [String: Int]
+        /// When the session began (items it added to Photos were created after this).
+        let sessionStart: Date
+        /// The re-checks of a change the app was inside when it ended (nil: none needed).
+        let inFlightChecks: Task<Void, Never>?
         let isCancelled: () -> Bool
         let onProgress: (ImportProgressSnapshot, ImportSessionState) -> Void
         let beforeUnit: (ImportUnit) -> Void
@@ -866,7 +965,8 @@ final class ImportEngine {
     /// off the card into staging (size-verified; checksum-verified against a second read when the
     /// session deletes from the card) and records it as staged. Returns nil when there is nothing to
     /// hand to the Photos stage.
-    private func stage(_ unit: ImportUnit, index: Int, context: RunContext, stagedOnly: Bool) async -> StagedImportUnit? {
+    private func stage(_ unit: ImportUnit, index: Int, context: RunContext, stagedOnly: Bool,
+                       inFlightSettled: Bool = false) async -> StagedImportUnit? {
         let box = context.box
         let fileManager = FileManager.default
         let bytesBefore = box.sync { box -> Int64 in
@@ -902,7 +1002,19 @@ final class ImportEngine {
             return nil
         }
         // Added in a Photos change that may have been committed before the app ended: never add twice.
-        if case .delivering(let asset?) = status {
+        if case .delivering(let asset?) = status, !inFlightSettled {
+            let (found, readable) = box.sync { ($0.inFlightFound.contains(asset), $0.inFlightReadable) }
+            if found {
+                log.append("\(unit.name) was already added before the app ended; not adding it again")
+                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: nil, context: context)
+                finishCard(unit, bytesBefore: bytesBefore, context: context)
+                return nil
+            }
+            if readable {
+                // Not there yet: decided after the re-checks (`settleInFlight`).
+                box.sync { $0.deferredInFlight.append((index: index, unit: unit)) }
+                return nil
+            }
             switch destination.assetExists(asset) {
             case true?:
                 log.append("\(unit.name) was already added before the app ended; not adding it again")
@@ -919,7 +1031,10 @@ final class ImportEngine {
                 finishProgress(unit, delivered: false, context: context)
                 return nil
             case false?:
-                break
+                // Not there yet: Photos may still commit the change the app ended in. Decided after
+                // the re-checks (`settleInFlight`); never added again before that.
+                box.sync { $0.deferredInFlight.append((index: index, unit: unit)) }
+                return nil
             }
         }
 
@@ -1003,6 +1118,72 @@ final class ImportEngine {
             try? fileManager.removeItem(at: unitDirectory)
             handleStageFailure(unit, error: error, phase: phase, file: currentFile, bytesBefore: bytesBefore, context: context)
             return nil
+        }
+    }
+
+    /// Decides the units deferred by `stage` (journaled inside a Photos change, asset not found):
+    /// waits for the bounded re-checks, then takes as added every unit whose asset appeared, or,
+    /// second line of defence, whose file Photos holds under the same name and capture time since
+    /// the session began. Returns the units Photos never got, to be added now.
+    private func settleInFlight(_ context: RunContext) async -> [(index: Int, unit: ImportUnit)] {
+        let box = context.box
+        let deferred = box.sync { box -> [(index: Int, unit: ImportUnit)] in
+            let deferred = box.deferredInFlight
+            box.deferredInFlight = []
+            return deferred
+        }
+        guard !deferred.isEmpty else { return [] }
+        await context.inFlightChecks?.value
+        let found = box.sync { $0.inFlightFound }
+        var unresolved: [(index: Int, unit: ImportUnit)] = []
+        for entry in deferred {
+            let bytesBefore = box.sync { $0.snapshot.cardBytesDone }
+            if case .delivering(let asset?) = box.sync({ $0.state.status(of: entry.unit.id) }), found.contains(asset) {
+                log.append("\(entry.unit.name) was already added before the app ended; not adding it again")
+                complete(entry.unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: nil, context: context)
+                finishCard(entry.unit, bytesBefore: bytesBefore, context: context)
+            } else {
+                unresolved.append(entry)
+            }
+        }
+        guard !unresolved.isEmpty else { return [] }
+        // One read for all of them: the same file (name and capture time) added since the session
+        // began is the item the ended app added, under an identifier the journal does not hold.
+        let since = context.sessionStart.addingTimeInterval(-60)
+        let matches = destination.findAdded(unresolved.map(\.unit), since: since) ?? [:]
+        var reAdd: [(index: Int, unit: ImportUnit)] = []
+        for entry in unresolved {
+            let bytesBefore = box.sync { $0.snapshot.cardBytesDone }
+            if let asset = matches[entry.unit.id] {
+                log.append("\(entry.unit.name) was already added before the app ended (matched by name and time); not adding it again")
+                complete(entry.unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: nil, context: context)
+                finishCard(entry.unit, bytesBefore: bytesBefore, context: context)
+            } else {
+                log.append("\(entry.unit.name) is not in Photos after the app ended inside its change; adding it now")
+                reAdd.append(entry)
+            }
+        }
+        return reAdd
+    }
+
+    /// Journals a change block's identifiers before Photos commits it: every unit of the block in
+    /// one write, flushed to storage before the change goes on.
+    private func recordDelivering(_ identifiers: [String: String], context: RunContext) {
+        let events = identifiers.sorted { $0.key < $1.key }.map {
+            ImportSessionState.Event(unitID: $0.key, status: .delivering(assetIdentifier: $0.value))
+        }
+        guard !events.isEmpty else { return }
+        context.box.sync { box in for event in events { box.state.apply(event) } }
+        do {
+            try journal.record(events: events, sessionID: context.sessionID)
+        } catch {
+            let detail = ImportErrorDetail(error)
+            context.box.sync { box in
+                box.stopAll = true
+                box.stopCard = true
+                if box.summary.stopCause == nil { box.summary.stopCause = .unknown(detail) }
+            }
+            log.append("Could not write the import journal: \(error.localizedDescription); stopping so nothing is added twice")
         }
     }
 
@@ -1161,9 +1342,7 @@ final class ImportEngine {
             let start = Date()
             do {
                 let receipts = try await destination.deliverBatch(requests(ready), willCommit: { identifiers in
-                    for (unitID, asset) in identifiers {
-                        self.record(unitID, .delivering(assetIdentifier: asset), context: context)
-                    }
+                    self.recordDelivering(identifiers, context: context)
                 })
                 box.sync { $0.summary.timings.addPhotosBlock(items: ready.count, seconds: Date().timeIntervalSince(start)) }
                 recordReadBack(receipts, items: ready.count, context: context)
@@ -1190,9 +1369,7 @@ final class ImportEngine {
             let start = Date()
             do {
                 let receipts = try await destination.deliverBatch(requests([staged]), willCommit: { identifiers in
-                    for (unitID, asset) in identifiers {
-                        self.record(unitID, .delivering(assetIdentifier: asset), context: context)
-                    }
+                    self.recordDelivering(identifiers, context: context)
                 })
                 box.sync { $0.summary.timings.addPhotosBlock(items: 1, seconds: Date().timeIntervalSince(start)) }
                 recordReadBack(receipts, items: 1, context: context)
