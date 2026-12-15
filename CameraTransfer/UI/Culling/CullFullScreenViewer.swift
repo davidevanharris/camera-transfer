@@ -946,9 +946,8 @@ struct CullFullScreenViewer: View {
     }
 
     private func showToast(_ text: String, decision: CullDecision? = nil, seconds: Double = 6) {
-        // The shell's Undo message (slot above the tab bar; UndoCenter), not a banner of its own.
-        let model = self.model
-        UndoCenter.shared.post(text) { if model.canUndo { model.undo() } }
+        // The shell's Undo message, bound to exactly this change (see CullSessionModel.postUndo).
+        model.postUndo(text)
     }
 
     /// Double-tap: zoomed in -> fit; at fit -> 100% on the tapped point of that photo. In Focus Check the

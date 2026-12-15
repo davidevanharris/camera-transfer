@@ -594,9 +594,8 @@ struct CullQuickReviewView: View {
     }
 
     private func showToast(_ text: String) {
-        // The shell's Undo message (slot above the tab bar; UndoCenter), not a banner of its own.
-        let model = self.model
-        UndoCenter.shared.post(text) { if model.canUndo { model.undo() } }
+        // The shell's Undo message, bound to exactly this change (see CullSessionModel.postUndo).
+        model.postUndo(text)
     }
 
     private func goToNextBurst() {

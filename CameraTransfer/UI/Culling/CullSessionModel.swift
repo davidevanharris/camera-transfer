@@ -101,6 +101,8 @@ final class CullSessionModel {
     /// Manual merges and splits on top of automatic grouping.
     var burstEdits = BurstEdits()
     private(set) var history = CullUndoStack<CullEdit>()
+    /// The change the shell's Undo message is bound to (`postUndo`).
+    @ObservationIgnored private var postedUndo: (token: Int, actionID: UUID?, center: UndoCenter)?
     /// Shots with a heart: the Photos Favorite (with pending changes on top), or the app's own mark for
     /// card / folder / Library shots.
     private(set) var favorites: Set<CullContentID> = []
@@ -279,6 +281,7 @@ final class CullSessionModel {
         burstEdits = burstEditStore.edits
         showSingles = forceShowSingles || CullPreferences.showSingles()
         history.clear()
+        withdrawPostedUndoIfGone()
         zoom = .fit
         pausedInBackground = false
         appendLog("Opened \(newSource.title) (\(newSource.kind.rawValue))")
@@ -388,6 +391,7 @@ final class CullSessionModel {
         pendingFavorites = [:]
         selectedBurstID = nil
         history.clear()
+        withdrawPostedUndoIfGone()
         zoom = .fit
         progressDone = 0
         progressTotal = 0
@@ -824,7 +828,31 @@ final class CullSessionModel {
     var canUndo: Bool { history.canUndo }
     var canRedo: Bool { history.canRedo }
 
+    /// Offers the shell's Undo for the change just made, bound to exactly that change: the offer undoes
+    /// nothing else, and is withdrawn as soon as the change is undone another way (in-view Undo, ⌘Z).
+    func postUndo(_ title: String, center: UndoCenter = .shared) {
+        guard let token = history.topID else { return }
+        center.post(title) { [weak self] in _ = self?.undo(onlyIf: token) }
+        postedUndo = (token, center.current?.id, center)
+    }
+
+    /// Undoes the change only while it is the latest one; false (nothing changed) otherwise.
+    @discardableResult
+    func undo(onlyIf token: Int) -> Bool {
+        guard history.topID == token else { return false }
+        undo()
+        return true
+    }
+
+    /// Withdraws the shell's Undo offer once its change is no longer done.
+    private func withdrawPostedUndoIfGone() {
+        guard let posted = postedUndo, !history.isDone(posted.token) else { return }
+        if let id = posted.actionID { posted.center.withdraw(id: id) }
+        postedUndo = nil
+    }
+
     func undo() {
+        defer { withdrawPostedUndoIfGone() }
         guard let edit = history.undo() else { return }
         switch edit {
         case .decisions(let before, _): applyDecisions(before)
@@ -1181,6 +1209,7 @@ final class CullSessionModel {
         let gone = Set(ids)
         guard !gone.isEmpty else { return }
         history.clear()
+        withdrawPostedUndoIfGone()
         for id in ids {
             if forgetDecisions, let item = item(id) { decisionStore.forget(item.memberIDs) }
             decisions[id] = nil

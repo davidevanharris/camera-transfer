@@ -68,6 +68,15 @@ final class UndoCenter {
         announce("Undone")
     }
 
+    /// Takes the offer away without undoing or committing anything: its change was undone another way.
+    /// Only the action with this id; a newer offer stays.
+    func withdraw(id: UUID) {
+        guard current?.id == id else { return }
+        timer?.cancel()
+        timer = nil
+        current = nil
+    }
+
     /// Hides the banner and keeps the change.
     func dismiss() {
         commitCurrent()
