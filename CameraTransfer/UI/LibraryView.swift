@@ -56,6 +56,9 @@ final class LibraryViewModel {
     var message: String?
     var isExporting = false
     var filter: LibraryPhotosFilter = .all
+    /// A problem in plain language (U14), with its retry.
+    var problem: PlainError?
+    @ObservationIgnored var retry: (() -> Void)?
 
     private let store: LibraryStore
 
@@ -112,20 +115,33 @@ final class LibraryViewModel {
         isLoading = false
     }
 
+    /// Deletes from this app with Undo: the files move to a holding folder at once and are removed for
+    /// good when the Undo offer ends (`UndoCenter`). Only files inside Documents are touched.
     func delete(_ toDelete: [LocalFile]) async {
-        var failures = 0
-        for file in toDelete {
-            do {
-                try store.delete(file)
-                LocalThumbnailCache.shared.remove(file.url)
-            } catch {
-                failures += 1
-            }
-        }
-        message = failures == 0 ? "Deleted \(toDelete.count) file(s)." : "Could not delete \(failures) file(s)."
+        let documents = store.documentsURL
+        let urls = toDelete.map(\.url)
+        let held = await Task.detached(priority: .userInitiated) {
+            HeldDeletion.hold(urls, documentsURL: documents)
+        }.value
+        for file in toDelete { LocalThumbnailCache.shared.remove(file.url) }
         selection = []
         isSelecting = false
+        if held.failures > 0 {
+            problem = PlainError.deleteFailed(failed: held.failures)
+            let failed = toDelete.filter { file in !held.moved.contains { $0.original == file.url } }
+            retry = { [weak self] in _ = Task { await self?.delete(failed) } }
+        }
         await reload()
+        guard held.heldCount > 0 else { return }
+        let count = held.heldCount
+        UndoCenter.shared.post(count == 1 ? "1 item deleted from this app." : "\(count) items deleted from this app.",
+                               commit: { _ = Task.detached(priority: .utility) { held.commit() } },
+                               undo: { [weak self] in
+                                   _ = Task {
+                                       _ = await Task.detached(priority: .userInitiated) { held.restore() }.value
+                                       await self?.reload()
+                                   }
+                               })
     }
 
     func exportToPhotos(_ toExport: [LocalFile]) async {
@@ -139,7 +155,8 @@ final class LibraryViewModel {
             message = text
             ImportLog.shared.append("\(AppTab.onDevice.title): \(text)")
         } catch {
-            message = CameraError.userMessage(for: error, baseURL: nil)
+            problem = PlainError.addToPhotosFailed(count: toExport.count, reason: CameraError.userMessage(for: error, baseURL: nil))
+            retry = { [weak self] in _ = Task { await self?.exportToPhotos(toExport) } }
         }
         selection = []
         isSelecting = false
@@ -157,17 +174,25 @@ struct LibraryView: View {
     /// For Import History.
     var importer: ImporterModel? = nil
     var openSettings: (() -> Void)? = nil
+    /// The empty state's one action: go to Import.
+    var openImport: (() -> Void)? = nil
+    /// The root More menu (U17); nil keeps the old gear.
+    var app: AppModel? = nil
 
     @State private var previewURL: URL?
     @State private var pendingDelete: [LocalFile] = []
     @State private var showDeleteConfirmation = false
     @State private var showBackup = false
     @State private var confirmAddOnlyHere = false
+<<<<<<< HEAD
     /// The photo open in the editor.
     @State private var editingFile: LocalFile?
     /// Photos chosen for batch editing and export.
     @State private var batchEditURLs: [URL] = []
     @State private var showBatchEdit = false
+=======
+    @State private var editorFile: LocalFile?
+>>>>>>> origin/main
 
     @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
@@ -183,10 +208,17 @@ struct LibraryView: View {
                 if let message = model.message {
                     Banner(kind: .info, message: message, onDismiss: { model.message = nil })
                 }
+                if let problem = model.problem {
+                    PlainErrorCard(error: problem,
+                                   primary: model.retry == nil ? nil : {
+                                       let retry = model.retry
+                                       model.problem = nil
+                                       retry?()
+                                   },
+                                   onDismiss: { model.problem = nil })
+                }
                 if model.files.isEmpty {
-                    EmptyStateView(symbol: "photo.on.rectangle.angled",
-                                   title: model.isLoading ? "Loading…" : (model.allFiles.isEmpty ? "No files from the \(model.camera.shortName) in this app" : "Nothing matches the filter"),
-                                   message: model.isLoading || !model.allFiles.isEmpty ? nil : "Files kept in this app appear here: Wi-Fi downloads (also those added to Photos, until you delete them here), copies you choose to keep, and photos the camera sends.")
+                    emptyState
                 } else {
                     LazyVGrid(columns: PhotoGridDensity.columns(level: density), spacing: PhotoGridDensity.spacing) {
                         ForEach(model.files) { file in
@@ -206,12 +238,17 @@ struct LibraryView: View {
                                     }
                                 }
                                 .contextMenu {
+<<<<<<< HEAD
                                     if file.kind != .video {
                                         Button {
                                             editingFile = file
                                         } label: {
                                             Label("Edit", systemImage: "slider.horizontal.3")
                                         }
+=======
+                                    if file.kind == .video {
+                                        Button { editorFile = file } label: { Label("Edit Video", systemImage: "film") }
+>>>>>>> origin/main
                                     }
                                     ShareLink(item: file.url) {
                                         Label("Share", systemImage: "square.and.arrow.up")
@@ -237,9 +274,9 @@ struct LibraryView: View {
                 VStack(spacing: Spacing.s) {
                     if let importer {
                         NavigationLink {
-                            ImportHistoryView(model: importer)
+                            HistoryTimelineView(openImport: openImport)
                         } label: {
-                            NavigationRowLabel(title: "Import History",
+                            NavigationRowLabel(title: "History",
                                                subtitle: importer.history.first.map { "Last: \($0.headline)" } ?? "Every import, with what went where",
                                                symbol: "clock.arrow.circlepath")
                                 .padding(.horizontal, Spacing.l)
@@ -265,7 +302,18 @@ struct LibraryView: View {
                 .fontWeight(model.isSelecting ? .semibold : .regular)
                 .disabled(model.files.isEmpty)
             }
-            if !model.isSelecting {
+            if !model.isSelecting, ShellOptions.settingsInMoreMenu, let app {
+                // U17: Select, then one More menu (Back Up joins Settings, History, What's New, Help).
+                ToolbarItem(placement: .topBarTrailing) {
+                    RootMoreMenu(app: app) {
+                        Button { showBackup = true } label: {
+                            Label("Back Up to a Drive", systemImage: "externaldrive.badge.checkmark")
+                        }
+                        .disabled(model.files.isEmpty)
+                        Divider()
+                    }
+                }
+            } else if !model.isSelecting {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showBackup = true
@@ -274,11 +322,11 @@ struct LibraryView: View {
                     }
                     .disabled(model.files.isEmpty)
                 }
-            }
-            if let openSettings, !model.isSelecting {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: openSettings) {
-                        Label("Settings", systemImage: "gearshape")
+                if let openSettings {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(action: openSettings) {
+                            Label("Settings", systemImage: "gearshape")
+                        }
                     }
                 }
             }
@@ -311,12 +359,16 @@ struct LibraryView: View {
             Task { await model.reload() }
         }
         .quickLookPreview($previewURL)
+<<<<<<< HEAD
         .fullScreenCover(item: $editingFile) { file in
             PhotoEditorView(source: .file(file.url)) { editingFile = nil }
         }
         .sheet(isPresented: $showBatchEdit) {
             PhotoEditBatchView(urls: batchEditURLs) { showBatchEdit = false }
         }
+=======
+        .fullScreenCover(item: $editorFile) { file in VideoEditorScreen(newProjectFrom: file.url) }
+>>>>>>> origin/main
         .sheet(isPresented: $showBackup) {
             NavigationStack {
                 BackupToDriveView(source: BackupSourceDescription(name: AppTab.onDevice.title,
@@ -337,7 +389,41 @@ struct LibraryView: View {
                 pendingDelete = []
             }
         } message: {
-            Text("They are deleted from this app. Copies on the camera and in Photos stay.")
+            Text("They are deleted from this app; you can undo for a few seconds. Copies on the camera and in Photos stay.")
+        }
+    }
+
+    /// Empty screens teach the one action to take (U15).
+    @ViewBuilder
+    private var emptyState: some View {
+        if model.isLoading {
+            // Loading is not an empty state.
+            StatusLabel(kind: .running, text: "Reading what's kept in this app")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.xxl)
+        } else if model.snapshot.files.values.allSatisfy(\.isEmpty) {
+            EmptyStateView(symbol: "photo.on.rectangle.angled",
+                           title: "Nothing stored in this app",
+                           message: "Imports go to Photos. An item shows here when you keep a copy in this app, or when a camera sends it over Wi-Fi.") {
+                if let openImport {
+                    Button("Go to Import", action: openImport)
+                        .buttonStyle(.ds(.primary))
+                }
+            }
+        } else if model.allFiles.isEmpty {
+            EmptyStateView(symbol: "photo.on.rectangle.angled",
+                           title: "Nothing from the \(model.camera.shortName) here",
+                           message: "Other cameras have files kept in this app. Pick one above, or import from this one.") {
+                if let openImport {
+                    Button("Go to Import", action: openImport)
+                        .buttonStyle(.ds(.primary))
+                }
+            }
+        } else {
+            EmptyStateView(symbol: "line.3.horizontal.decrease.circle", title: "Nothing matches the filter") {
+                Button("Show All") { model.filter = .all }
+                    .buttonStyle(.ds(.secondary))
+            }
         }
     }
 

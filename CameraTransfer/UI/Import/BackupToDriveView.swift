@@ -67,7 +67,7 @@ struct BackupToDriveView: View {
                     progressRows
                     Button("Stop", role: .cancel) { cancel.stop(.user) }
                 } else if report == nil {
-                    Button("Back Up") { start() }
+                    Button("Back Up Originals") { start() }
                         .fontWeight(.semibold)
                         .disabled(destination == nil)
                 } else {
@@ -75,7 +75,7 @@ struct BackupToDriveView: View {
                 }
             }
         }
-        .navigationTitle("Back Up")
+        .navigationTitle("Back Up Originals")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $pickFolder, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result {
@@ -144,7 +144,7 @@ struct BackupToDriveView: View {
         } header: {
             Text("Manifest")
         } footer: {
-            Text("The manifest lists every verified file with its checksum. Safe to Format? uses it to count copies on this drive.")
+            Text("The manifest lists every verified file with its checksum. Check Before Formatting uses it to count copies on this drive.")
         }
         let problems = report.failed + report.conflicts
         if !problems.isEmpty {

@@ -38,14 +38,22 @@ enum PhotoEditAutoGeometry {
     /// asked again; the turn that leaves the smaller tilt wins.
     static func straightenDegrees(for image: CGImage) -> Double? {
         guard let found = horizonDegrees(image) else { return nil }
-        if abs(found) < 0.2 { return 0 }
-        var best: (degrees: Double, residual: Double)?
-        for candidate in [found, -found] {
+        return chooseDirection(found: found) { candidate in
             var g = PhotoEditGeometry()
             g.straighten = candidate
             let turned = PhotoEditRenderer.applyGeometry(CIImage(cgImage: image), geometry: g, includeCrop: false)
-            guard let cg = PhotoEditRenderService.shared.bitmap(turned, measure: false)?.image else { continue }
-            let residual = abs(horizonDegrees(cg) ?? 45)
+            guard let cg = PhotoEditRenderService.shared.bitmap(turned, measure: false)?.image else { return nil }
+            return horizonDegrees(cg)
+        }
+    }
+
+    /// Of `found` and `-found`, the straighten value after which `measure` (the tilt left over)
+    /// is smaller. Pure apart from `measure`, for tests.
+    static func chooseDirection(found: Double, measure: (Double) -> Double?) -> Double {
+        if abs(found) < 0.2 { return 0 }
+        var best: (degrees: Double, residual: Double)?
+        for candidate in [found, -found] {
+            let residual = abs(measure(candidate) ?? 45)
             if best == nil || residual < best!.residual { best = (candidate, residual) }
         }
         return best?.degrees ?? found

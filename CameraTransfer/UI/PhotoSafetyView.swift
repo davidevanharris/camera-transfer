@@ -29,7 +29,7 @@ struct PhotoSafetyView: View {
                 // iOS then asks again (see above).
                 SafetyRow(symbol: "trash",
                           title: "Delete photos you rejected from Photos",
-                          detail: "You confirm in the app, then iOS asks again.")
+                          detail: "After Last Look you confirm in the app, then iOS asks again. Photos keeps them in Recently Deleted for 30 days.")
                 // RawPairingView shows the plan; RawPairingExecutor deletes replaced JPEGs through deleteAssets.
                 SafetyRow(symbol: "camera.aperture",
                           title: "Replace JPEGs with RAW + JPEG (RAW catch-up)",
@@ -42,6 +42,10 @@ struct PhotoSafetyView: View {
                 SafetyRow(symbol: "folder.badge.minus",
                           title: "Move rejected files on a card into a \u{201C}\(CullRejectMover.folderName)\u{201D} folder, or write rating files",
                           detail: "Nothing is deleted, and you can move them back.")
+                // Cull never deletes from a card (CullSessionModel.canDeleteDirectly is false for folders).
+                SafetyRow(symbol: "sdcard",
+                          title: "Cull never deletes from a card",
+                          detail: "Rejected photos are skipped when you import; the card keeps every file. Only Import can delete from a card, and only when you turn that on.")
                 // LibraryView confirmation dialog before LibraryStore.delete.
                 SafetyRow(symbol: "internaldrive",
                           title: "Delete files kept in this app",
@@ -51,10 +55,6 @@ struct PhotoSafetyView: View {
             }
 
             Section {
-                // SettingsKey.cullAllowCardDelete (off by default) + CullActionsView .deleteFiles confirmation.
-                SafetyRow(symbol: "sdcard",
-                          title: "Delete rejected files from a card",
-                          detail: "Only with \u{201C}Offer to Delete Rejects from Cards\u{201D} on in Settings, and you confirm each time. Deleting from a card can't be undone.")
                 // ImportOptions.deleteAfterImport (off by default) + ImportStatusPanel confirmation.
                 SafetyRow(symbol: "sdcard",
                           title: "Delete imported files from a card",

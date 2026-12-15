@@ -6,7 +6,6 @@ struct CullActionsView: View {
     let model: CullSessionModel
 
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(SettingsKey.cullAllowCardDelete) private var allowCardDelete = false
     @AppStorage(SettingsKey.cullRatePicks) private var ratePicks = true
     @State private var busy = false
     @State private var progress: (Int, Int)?
@@ -22,6 +21,9 @@ struct CullActionsView: View {
     @State private var overwriteSidecars = false
     @State private var albumReadiness = CullAlbumReadiness.current
     @State private var shareTarget: CullShareTarget?
+    /// "Rejects: Last Look" before an action on rejects, and the action to confirm after it.
+    @State private var lastLookFor: Confirmation?
+    @State private var afterLastLook: Confirmation?
     @Environment(\.openURL) private var openURL
 
     enum Confirmation: String, Identifiable {
@@ -103,6 +105,19 @@ struct CullActionsView: View {
             .sheet(item: $shareTarget) { target in
                 CullSharedAlbumSheet(model: model, ids: target.ids)
             }
+            .sheet(item: $lastLookFor, onDismiss: {
+                // The confirmation comes after the sheet has gone (one presentation at a time).
+                guard let next = afterLastLook else { return }
+                afterLastLook = nil
+                proceed(next)
+            }) { kind in
+                CullRejectsLastLookView(model: model, action: lastLookAction(kind),
+                                        onContinue: {
+                                            afterLastLook = kind
+                                            lastLookFor = nil
+                                        },
+                                        onCancel: { lastLookFor = nil })
+            }
             .alert(item: $confirmation) { kind in
                 alert(for: kind)
             }
@@ -141,10 +156,11 @@ struct CullActionsView: View {
             cardOutputs
             sidecarSection
         }
-        if model.sourceKind == .library || allowCardDelete {
+        // Cull never deletes from a card or folder (design rules §10); only the app's own storage.
+        if model.sourceKind == .library {
             Section {
                 Button(role: .destructive) {
-                    confirmDelete(.deleteFiles)
+                    lastLook(.deleteFiles)
                 } label: {
                     Label(deleteFilesTitle, systemImage: "trash")
                 }
@@ -158,7 +174,7 @@ struct CullActionsView: View {
             }
         } else {
             Section {
-                Text("Deleting rejects from a card is off. Turn on \u{201C}Offer to Delete Rejects from Cards\u{201D} in Settings \u{203A} Cull if you want it.")
+                Text("This app does not delete from cards. Rejected photos are skipped when you import; the card keeps every file.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -179,7 +195,7 @@ struct CullActionsView: View {
     private var cardOutputs: some View {
         Section {
             Button {
-                confirmation = .moveRejects
+                lastLook(.moveRejects)
             } label: {
                 Label("Move \(rejects.count) Rejected Photos to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
             }
@@ -286,7 +302,7 @@ struct CullActionsView: View {
                     .foregroundStyle(.secondary)
             }
             Button {
-                confirmation = .applyPhotos
+                lastLook(.applyPhotos)
             } label: {
                 Label("Apply Without Deleting", systemImage: "rectangle.stack.badge.plus")
             }
@@ -300,7 +316,7 @@ struct CullActionsView: View {
         }
         Section {
             Button(role: .destructive) {
-                confirmDelete(.deletePhotos)
+                lastLook(.deletePhotos)
             } label: {
                 Label("Delete \(rejects.count) Rejected Photos\u{2026}", systemImage: "trash")
             }
@@ -322,6 +338,47 @@ struct CullActionsView: View {
     // MARK: Confirmation
 
     /// Checks the rejects for Apple Reference Images first, so the confirmation can say so.
+    /// Every action that moves, files away or deletes rejects first shows the rejects for a last look.
+    private func lastLook(_ kind: Confirmation) {
+        if kind == .applyPhotos && rejects.isEmpty {
+            proceed(kind)
+            return
+        }
+        lastLookFor = kind
+    }
+
+    private func proceed(_ kind: Confirmation) {
+        switch kind {
+        case .deleteFiles, .deletePhotos: confirmDelete(kind)
+        default: confirmation = kind
+        }
+    }
+
+    /// The Last Look button and its consequence, said for where the photos are (design rules §10:
+    /// "Recently Deleted" only for Photos; Cull never deletes from a card).
+    private func lastLookAction(_ kind: Confirmation) -> CullLastLookAction {
+        switch kind {
+        case .moveRejects:
+            return CullLastLookAction(title: { "Move \($0) to \u{201C}\(CullRejectMover.folderName)\u{201D}\u{2026}" },
+                                      consequence: "Moves their files into the folder \u{201C}\(CullRejectMover.folderName)\u{201D} on the card. Nothing is deleted. Move them back from the Cull tab.",
+                                      place: "on the card", deletes: false)
+        case .deletePhotos:
+            return CullLastLookAction(title: { "Delete \($0) from Photos\u{2026}" },
+                                      consequence: "With iCloud Photos on, they are also deleted from your other devices. Photos normally keeps deleted items in Recently Deleted for 30 days.",
+                                      place: "in Photos", deletes: true)
+        case .deleteFiles:
+            return CullLastLookAction(title: { "Delete \($0) from This App\u{2026}" },
+                                      consequence: "Deletes them from this app's storage. Copies already added to Photos stay there; photos that exist only in this app cannot be brought back.",
+                                      place: "stored in this app", deletes: true)
+        case .applyPhotos:
+            return CullLastLookAction(title: { _ in "Apply in Photos\u{2026}" },
+                                      consequence: "Rejected photos go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. This changes album membership in Photos; nothing is deleted.",
+                                      place: "in Photos", deletes: false)
+        default:
+            return CullLastLookAction(title: { _ in "Continue" }, consequence: "", place: "", deletes: false)
+        }
+    }
+
     private func confirmDelete(_ kind: Confirmation) {
         // The rule's wording is about Photos (Recently Deleted); files on a card get no note.
         guard kind == .deletePhotos else {

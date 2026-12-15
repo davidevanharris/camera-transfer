@@ -160,7 +160,8 @@ final class CullFullScreenTests: XCTestCase {
         XCTAssertEqual(CullFullScreenCommand.command(for: .character("c")), .toggleCompare)
         // Whole-burst actions are not available here.
         XCTAssertNil(CullFullScreenCommand.command(for: .character("x"), modifiers: .shift))
-        XCTAssertNil(CullFullScreenCommand.command(for: .character("f")))
+        XCTAssertEqual(CullFullScreenCommand.command(for: .character("f")), .focusCheck)
+        XCTAssertEqual(CullFullScreenCommand.command(for: .character("l")), .linkedZoom)
     }
 
     // MARK: Linked zoom

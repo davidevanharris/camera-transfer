@@ -120,6 +120,59 @@ struct CullFullScreenPanes: Equatable, Sendable {
     }
 }
 
+/// Compare 2 decisions (design spec 04): "Keep A Only", "Keep B Only", "Keep Both". They apply only to
+/// the two frames shown. The kept frame stays (or moves) into A, and the next frame not decided yet comes
+/// into B; when none is left the viewer goes back to one photo.
+enum CullCompareChoice: Equatable, Sendable {
+    case keepAOnly, keepBOnly, keepBoth
+
+    struct Outcome: Equatable, Sendable {
+        /// The decisions for A and B (one Undo step).
+        var decisions: [CullContentID: CullDecision]
+        /// The panes after; nil means no frame is left to compare (show the winner alone).
+        var next: CullFullScreenPanes?
+        /// The frame shown alone when `next` is nil.
+        var winner: CullContentID
+    }
+
+    static func outcome(_ choice: CullCompareChoice, panes: CullFullScreenPanes, frames: [CullContentID],
+                        decisions: [CullContentID: CullDecision]) -> Outcome? {
+        guard panes.isComparing else { return nil }
+        let a = panes.ids[0], b = panes.ids[1]
+        var changes: [CullContentID: CullDecision] = [:]
+        let winner: CullContentID
+        switch choice {
+        case .keepAOnly:
+            changes = [a: .keep, b: .reject]
+            winner = a
+        case .keepBOnly:
+            changes = [a: .reject, b: .keep]
+            winner = b
+        case .keepBoth:
+            changes = [a: .keep, b: .keep]
+            winner = a
+        }
+        var after = decisions
+        for (id, decision) in changes { after[id] = decision }
+        let start = frames.firstIndex(of: b) ?? 0
+        let order = Array(frames[min(start + 1, frames.count)...]) + Array(frames[..<min(start + 1, frames.count)])
+        let candidate = order.first { $0 != winner && $0 != a && $0 != b && (after[$0] ?? .undecided) == .undecided }
+        guard let candidate else { return Outcome(decisions: changes, next: nil, winner: winner) }
+        return Outcome(decisions: changes, next: CullFullScreenPanes(pinned: winner, other: candidate, frames: frames), winner: winner)
+    }
+
+    /// "Kept frame 4, rejected frame 5".
+    static func summary(_ outcome: Outcome, frames: [CullContentID]) -> String {
+        func number(_ id: CullContentID) -> String { frames.firstIndex(of: id).map { "frame \($0 + 1)" } ?? "a frame" }
+        let kept = outcome.decisions.filter { $0.value == .keep }.map(\.key).sorted { (frames.firstIndex(of: $0) ?? 0) < (frames.firstIndex(of: $1) ?? 0) }
+        let rejected = outcome.decisions.filter { $0.value == .reject }.map(\.key)
+        var parts: [String] = []
+        if !kept.isEmpty { parts.append("Kept " + kept.map(number).joined(separator: " and ")) }
+        if !rejected.isEmpty { parts.append((parts.isEmpty ? "Rejected " : "rejected ") + rejected.map(number).joined(separator: " and ")) }
+        return parts.joined(separator: ", ")
+    }
+}
+
 /// Compare 2 layout: side by side when the screen is wider than tall or the width is regular (iPad),
 /// stacked top / bottom otherwise (iPhone in portrait).
 enum CullFullScreenLayout {
@@ -136,8 +189,24 @@ enum CullFullScreenCommand: Equatable, Sendable {
     case switchPane
     case toggleCompare
     case action(CullKeyAction)
+    /// Compare 2: 1 = Keep A Only, 2 = Keep B Only, B = Keep Both.
+    case compare(CullCompareChoice)
+    /// F: Focus Check on or off (design spec v2 keys).
+    case focusCheck
+    /// L: Linked Zoom on or off in Compare 2.
+    case linkedZoom
 
     static func command(for key: CullKey, modifiers: CullKeyModifiers = []) -> CullFullScreenCommand? {
+        if case .character(let character) = key, modifiers.isEmpty {
+            switch String(character).lowercased() {
+            case "1": return .compare(.keepAOnly)
+            case "2": return .compare(.keepBOnly)
+            case "b": return .compare(.keepBoth)
+            case "f": return .focusCheck
+            case "l": return .linkedZoom
+            default: break
+            }
+        }
         switch key {
         case .escape: return .close
         case .tab: return modifiers.isEmpty ? .switchPane : nil
@@ -187,5 +256,34 @@ extension ZoomMath {
         let width = min(1, viewport.width / content.width)
         let height = min(1, viewport.height / content.height)
         return CGRect(x: x, y: y, width: width, height: height)
+    }
+}
+
+/// Compare 2's Linked Zoom (design spec v2, screen 17): Same Position (default), Follow Subject (each
+/// pane centres on its own detected subject at the same magnification; only when both have one), Off.
+enum CullLinkedZoom: String, CaseIterable, Identifiable, Sendable {
+    case samePosition
+    case followSubject
+    case off
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .samePosition: return "Same Position"
+        case .followSubject: return "Follow Subject"
+        case .off: return "Off"
+        }
+    }
+
+    static func available(subjectInBoth: Bool) -> [CullLinkedZoom] {
+        subjectInBoth ? [.samePosition, .followSubject, .off] : [.samePosition, .off]
+    }
+
+    /// "Linked Zoom · 200%", "Linked Zoom · Fit", "Zoom Not Linked". `scale` is points per image pixel.
+    static func capsule(_ mode: CullLinkedZoom, scale: CGFloat?) -> String {
+        guard mode != .off else { return "Zoom Not Linked" }
+        guard let scale else { return "Linked Zoom \u{00B7} Fit" }
+        return "Linked Zoom \u{00B7} \(Int((scale * 100).rounded()))%"
     }
 }

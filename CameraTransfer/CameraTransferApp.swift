@@ -2,9 +2,16 @@ import SwiftUI
 
 @main
 struct CameraTransferApp: App {
+    /// Home Screen quick actions (UI/Shell).
+    @UIApplicationDelegateAdaptor(ShellAppDelegate.self) private var shellDelegate
+
     init() {
         // Screenshot mode only (launch argument -SampleScreen): sample settings before anything reads them.
         SampleData.prepareDefaults()
+        // First launch of a new install? Decided before any default is generated.
+        WelcomeGate.prepare()
+        // Files still held for Undo belong to deletions confirmed before the app last ended.
+        HeldDeletion.purgeLeftovers()
         AppDefaults.registerAndPrepare()
         AutoTransferSettings.register()
         _ = PhoneBatteryMonitor.shared
@@ -27,5 +34,6 @@ struct CameraTransferApp: App {
                 RootView()
             }
         }
+        .commands { ShellCommands() }
     }
 }

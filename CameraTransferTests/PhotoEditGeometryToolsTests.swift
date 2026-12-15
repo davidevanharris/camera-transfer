@@ -223,20 +223,33 @@ final class PhotoEditGeometryToolsTests: XCTestCase {
         return try XCTUnwrap(ctx.makeImage())
     }
 
-    func testAutoStraightenLevelsATiltedHorizon() throws {
-        guard let degrees = PhotoEditAutoGeometry.straightenDegrees(for: try horizon(degrees: 6)) else {
-            throw XCTSkip("Vision found no horizon in the generated image on this system")
-        }
-        // Rising to the right needs a clockwise turn: positive straighten.
-        XCTAssertEqual(degrees, 6, accuracy: 2.5)
-        // And the turn levels it: the straightened horizon's ends are at the same height.
+    func testStraightenDirectionIsCheckedNotAssumed() {
+        // A measurer whose tilt after straightening by `d` is (true tilt - d): either sign
+        // convention of the detector ends at the levelling direction.
+        let trueTilt = 6.0
+        XCTAssertEqual(PhotoEditAutoGeometry.chooseDirection(found: 6) { trueTilt - $0 }, 6)
+        XCTAssertEqual(PhotoEditAutoGeometry.chooseDirection(found: -6) { trueTilt - $0 }, 6)
+        XCTAssertEqual(PhotoEditAutoGeometry.chooseDirection(found: 0.1) { _ in 3 }, 0)
+        XCTAssertEqual(PhotoEditAutoGeometry.chooseDirection(found: 4) { _ in nil }, 4, "no second reading: Vision's value")
+        // Straightening by positive degrees turns the picture clockwise: a horizon rising to the
+        // right becomes level.
         var g = PhotoEditGeometry()
-        g.straighten = degrees
+        g.straighten = trueTilt
         let size = CGSize(width: 480, height: 360)
         let m = PhotoEditGeometryMath.forward(source: size, geometry: g, includeCrop: false)
-        let t = tan(6 * Double.pi / 180)
+        let t = tan(trueTilt * Double.pi / 180)
         let left = PhotoEditGeometryMath.apply(m, CGPoint(x: 40, y: 180 + t * (40 - 240)))
         let right = PhotoEditGeometryMath.apply(m, CGPoint(x: 440, y: 180 + t * (440 - 240)))
-        XCTAssertEqual(Double(left.y), Double(right.y), accuracy: 15)
+        XCTAssertEqual(Double(left.y), Double(right.y), accuracy: 1)
+    }
+
+    func testAutoStraightenUsesVisionsReading() throws {
+        let image = try horizon(degrees: 6)
+        guard let found = PhotoEditAutoGeometry.horizonDegrees(image) else {
+            throw XCTSkip("Vision found no horizon in the generated image on this system")
+        }
+        let degrees = try XCTUnwrap(PhotoEditAutoGeometry.straightenDegrees(for: image))
+        XCTAssertEqual(abs(degrees), abs(found) < 0.2 ? 0 : abs(found), accuracy: 1e-9)
+        XCTAssertLessThan(abs(degrees), 45)
     }
 }

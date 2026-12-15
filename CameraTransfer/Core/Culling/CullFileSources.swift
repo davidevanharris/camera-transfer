@@ -206,7 +206,12 @@ final class FileCullSource: CullSource, @unchecked Sendable {
     func image(for item: CullItem, maxPixelSize: Int, purpose: CullImagePurpose) async throws -> CullLoadedImage {
         guard let primary = item.primaryFile else { throw CullImageError.unreadable(item.name) }
         guard FileManager.default.fileExists(atPath: primary.url.path) else { throw CullImageError.gone(primary.filename) }
-        return try CullImageDecoder.load(url: primary.url, role: primary.role, maxPixelSize: maxPixelSize, purpose: purpose)
+        // Decoded off the cooperative thread pool (see `CullBlockingWork`).
+        let url = primary.url
+        let role = primary.role
+        return try await CullBlockingWork.run(CullBlockingWork.lane(for: purpose)) {
+            try CullImageDecoder.load(url: url, role: role, maxPixelSize: maxPixelSize, purpose: purpose)
+        }
     }
 
     /// Deletes every file of the given shots. Only inside the source folder (or Documents for the Library).

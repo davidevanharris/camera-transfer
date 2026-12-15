@@ -27,6 +27,8 @@ enum BackgroundWorkKind: String, CaseIterable, Sendable {
     case rawPairing
     case cullingAnalysis
     case verifiedBackup
+    case storyEdit
+    case videoExport
 
     /// Unique task identifier. Imports keep the existing `<bundle>.import.<uuid>` pattern; the others
     /// use `<bundle>.work.<kind>-<uuid>` (matched by `$(PRODUCT_BUNDLE_IDENTIFIER).work.*`).
@@ -370,6 +372,10 @@ final class BackgroundWork {
     var onPause: (() -> Void)?
     /// Diagnostics.
     var log: (String) -> Void = { ImportLog.shared.append("Background work: " + $0) }
+    /// The activity pill (nil: not reported, as in tests). Set before `begin`.
+    var activityCenter: ActivityCenter? = ActivityCenter.shared
+    /// The pill's kind for this job, decided at `begin`.
+    private var activityKind: ActivityKind?
 
     /// `scheduler` nil = no continued task (before iOS 26, or in tests that only check the machine).
     init(kind: BackgroundWorkKind,
@@ -403,6 +409,11 @@ final class BackgroundWork {
 
     /// Starts a job: "Importing from OM-3", "800 items".
     func begin(title: String, subtitle: String) {
+        if let activityCenter {
+            let activity = ActivityKind.from(kind, awake: KeepAwake.active)
+            activityKind = activity
+            activityCenter.update(activity, source: .backgroundWork, title: title, detail: subtitle, progress: nil)
+        }
         guard scheduler != nil else { return }
         run(machine.begin(title: title, subtitle: subtitle))
         startHeartbeat()
@@ -410,6 +421,10 @@ final class BackgroundWork {
 
     /// Progress as a fraction 0...1, with optional new text ("Importing 120 of 800").
     func report(fraction: Double, title: String? = nil, subtitle: String? = nil) {
+        if let activityKind, let activityCenter {
+            activityCenter.update(activityKind, source: .backgroundWork, title: title, detail: subtitle,
+                                  progress: fraction)
+        }
         run(machine.report(fraction: fraction, title: title, subtitle: subtitle, now: now()))
     }
 
@@ -426,6 +441,15 @@ final class BackgroundWork {
     }
 
     func finish(_ outcome: BackgroundWorkOutcome) {
+        if let activityKind {
+            // A result stays on the pill for a few seconds; a failure is told by the screen that owns it.
+            switch outcome {
+            case .success: activityCenter?.finish(activityKind, source: .backgroundWork, status: .done)
+            case .cancelled: activityCenter?.finish(activityKind, source: .backgroundWork, status: .stopped)
+            case .failure: activityCenter?.end(activityKind, source: .backgroundWork)
+            }
+            self.activityKind = nil
+        }
         run(machine.finish(outcome))
         if !machine.isActive { stopHeartbeat() }
     }
