@@ -1,0 +1,332 @@
+import SwiftUI
+import Photos
+import UIKit
+
+/// The review workspace for a source of groups that is not a Cull session (`LTReviewSource`, such as
+/// Similar Photos): one group at a time, its photos large with zoom, Keep and Reject of equal size,
+/// the source's evidence-worded reason, and the source's own final step after the last group (add the
+/// rejected photos to an album, or Not Now). Decisions are the source's app decisions; nothing here
+/// deletes anything or changes Photos except through the source's final action.
+struct CullSourceReviewView: View {
+    let source: any LTReviewSource
+
+    @State private var groupIndex: Int
+    @State private var current: String?
+    @State private var images: [String: UIImage] = [:]
+    @State private var thumbnails: [String: UIImage] = [:]
+    @State private var zoom = CullZoomState()
+    @State private var showFinish = false
+    /// Bumped after each decision so the view re-reads the source (it may not be observable).
+    @State private var revision = 0
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(source: any LTReviewSource, startGroup: String? = nil) {
+        self.source = source
+        let ids = source.reviewGroupIDs
+        _groupIndex = State(initialValue: startGroup.flatMap { ids.firstIndex(of: $0) } ?? 0)
+    }
+
+    private var groupIDs: [String] { source.reviewGroupIDs }
+    private var groupID: String? { groupIDs.indices.contains(groupIndex) ? groupIDs[groupIndex] : nil }
+    private var items: [String] { groupID.map { source.reviewItems(inGroup: $0) } ?? [] }
+    private var currentID: String? { current.flatMap { items.contains($0) ? $0 : nil } ?? items.first }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if let groupID, let id = currentID {
+                photo(id, group: groupID)
+                reason(groupID)
+                filmstrip(group: groupID)
+                decisions(id)
+            } else {
+                ContentUnavailableView("Nothing to Review", systemImage: "square.stack",
+                                       description: Text("There are no groups left in \(source.reviewTitle)."))
+                    .foregroundStyle(.white)
+            }
+            // Undo messages go to the shell's slot (UndoCenter), shown by the tab this is pushed in.
+        }
+        .cullWorkspace()
+        .navigationBarBackButtonHidden(false)
+        .toolbar(.hidden, for: .tabBar)
+        .task(id: currentID) { await load() }
+        .task(id: groupID) { await loadThumbnails() }
+        .sheet(isPresented: $showFinish) { finishSheet }
+    }
+
+    // MARK: Parts
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(source.reviewTitle).font(.headline)
+                Text(groupIDs.isEmpty ? "" : "Group \(groupIndex + 1) of \(groupIDs.count)")
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Finish\u{2026}") { showFinish = true }
+                .font(.headline)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+    }
+
+    private func photo(_ id: String, group: String) -> some View {
+        ZStack(alignment: .topLeading) {
+            ZoomableImageView(image: images[id] ?? thumbnails[id],
+                              scale: zoom.scale,
+                              centre: zoom.centre,
+                              revision: zoom.revision,
+                              onSwipe: { swipe in handleSwipe(swipe, id: id) },
+                              onDoubleTap: { point in toggleZoom(at: point) },
+                              onUserZoom: { scale, centre in
+                                  zoom.scale = scale
+                                  zoom.centre = centre
+                              })
+                .accessibilityLabel(photoLabel(id, group: group))
+                .accessibilityAction(named: "Keep") { decide(.keep, id: id) }
+                .accessibilityAction(named: "Reject") { decide(.reject, id: id) }
+            badge(id, group: group)
+                .padding(8)
+        }
+        .frame(maxHeight: .infinity)
+        .clipped()
+    }
+
+    @ViewBuilder
+    private func badge(_ id: String, group: String) -> some View {
+        let _ = revision
+        switch source.reviewDecision(for: id) {
+        case .keep:
+            Label("Kept", systemImage: "checkmark")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(.white, in: Capsule())
+                .foregroundStyle(.black)
+        case .reject:
+            Label("Rejected", systemImage: "xmark")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .overPhotoBackground(Capsule())
+                .overlay(Capsule().strokeBorder(.white, lineWidth: 1))
+                .foregroundStyle(.white)
+        case .undecided:
+            if source.reviewSuggestion(inGroup: group) == id {
+                Label("Suggested", systemImage: "sparkles")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .overPhotoBackground(Capsule())
+                    .foregroundStyle(.white)
+            }
+        }
+    }
+
+    private func reason(_ group: String) -> some View {
+        Text(source.reviewReason(inGroup: group))
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+    }
+
+    private func filmstrip(group: String) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Array(items.enumerated()), id: \.element) { position, id in
+                    Button {
+                        current = id
+                    } label: {
+                        ZStack {
+                            Color(white: 0.15)
+                            if let thumb = thumbnails[id] {
+                                Image(uiImage: thumb).resizable().scaledToFill()
+                            }
+                        }
+                        .frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .opacity(source.reviewDecision(for: id) == .reject ? 0.42 : 1)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 6)
+                                .strokeBorder(id == currentID ? Color.white : .clear, lineWidth: 2.5)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(photoLabel(id, group: group, position: position))
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+        }
+        .id(revision)
+    }
+
+    private func decisions(_ id: String) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                decisionButton("Reject", symbol: "xmark", tint: Color(white: 0.25)) { decide(.reject, id: id) }
+                decisionButton("Keep", symbol: "checkmark", tint: .accentColor) { decide(.keep, id: id) }
+            }
+            HStack {
+                Button("Previous Group") { move(-1) }
+                    .disabled(groupIndex == 0)
+                Spacer()
+                Button(groupIndex + 1 < groupIDs.count ? "Next Group" : "Finish\u{2026}") {
+                    if groupIndex + 1 < groupIDs.count { move(1) } else { showFinish = true }
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private func decisionButton(_ title: String, symbol: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.headline)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 72 : 64)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(tint)
+    }
+
+    /// After the last group: the source's own final actions (never a delete).
+    private var finishSheet: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(Array(source.reviewFinalActions.enumerated()), id: \.offset) { _, action in
+                        Button {
+                            source.performReviewFinalAction(action)
+                            showFinish = false
+                            if case .notNow = action { dismiss() }
+                            revision += 1
+                        } label: {
+                            Text(title(action))
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                    }
+                } footer: {
+                    Text("Keep and Reject are decisions in this app. Adding to an album changes album membership in Photos. Nothing is deleted.")
+                }
+            }
+            .navigationTitle("Finish Review")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showFinish = false } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel("Close")
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func title(_ action: LTReviewFinalAction) -> String {
+        switch action {
+        case .addRejectedToAlbum(let count, let album): return "Add \(count) to \u{201C}\(album)\u{201D}"
+        case .notNow: return "Not Now"
+        }
+    }
+
+    // MARK: Behaviour
+
+    private func photoLabel(_ id: String, group: String, position: Int? = nil) -> String {
+        var parts: [String] = []
+        if let index = position ?? items.firstIndex(of: id) { parts.append("Photo \(index + 1) of \(items.count)") }
+        if source.reviewSuggestion(inGroup: group) == id { parts.append("suggested") }
+        switch source.reviewDecision(for: id) {
+        case .keep: parts.append("kept")
+        case .reject: parts.append("rejected")
+        case .undecided: parts.append("undecided")
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    private func decide(_ decision: LTDecision, id: String) {
+        let previous = source.reviewDecision(for: id)
+        source.setReviewDecision(decision, for: id)
+        CullHaptics.play(.decision)
+        revision += 1
+        let source = self.source
+        UndoCenter.shared.post(decision == .keep ? "Kept photo \((items.firstIndex(of: id) ?? 0) + 1)" : "Rejected photo \((items.firstIndex(of: id) ?? 0) + 1)") {
+            source.setReviewDecision(previous, for: id)
+        }
+        // Next undecided photo of the group, then the next group.
+        if let next = items.first(where: { source.reviewDecision(for: $0) == .undecided }) {
+            current = next
+        } else if groupIndex + 1 < groupIDs.count {
+            CullHaptics.play(.success)
+            move(1)
+        } else {
+            CullHaptics.play(.success)
+            showFinish = true
+        }
+    }
+
+    private func handleSwipe(_ swipe: ZoomSwipe, id: String) {
+        switch swipe {
+        case .up: decide(.keep, id: id)
+        case .down: decide(.reject, id: id)
+        case .left, .right:
+            guard let index = items.firstIndex(of: id) else { return }
+            let target = index + (swipe == .left ? 1 : -1)
+            if items.indices.contains(target) { current = items[target] }
+        }
+    }
+
+    private func toggleZoom(at point: CGPoint) {
+        var next = zoom
+        next.revision += 1
+        if next.isZoomed {
+            next.scale = nil
+        } else {
+            next.scale = 1
+            next.centre = point
+        }
+        zoom = next
+        CullHaptics.play(.detent)
+    }
+
+    private func move(_ offset: Int) {
+        let target = groupIndex + offset
+        guard groupIDs.indices.contains(target) else { return }
+        groupIndex = target
+        current = nil
+        zoom = CullZoomState(revision: zoom.revision + 1)
+    }
+
+    // MARK: Loading (Photos, on this device only)
+
+    private func asset(_ id: String) -> PHAsset? {
+        PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject
+    }
+
+    private func load() async {
+        guard let id = currentID, images[id] == nil, let asset = asset(id) else { return }
+        let result = await PhotosImageRequest.request(asset, targetSize: CGSize(width: 3000, height: 3000),
+                                                      deliveryMode: .highQuality, network: false)
+        if let image = result.image { images[id] = UIImage(cgImage: image) }
+        // Only the photos of this group stay in memory.
+        images = images.filter { items.contains($0.key) }
+    }
+
+    private func loadThumbnails() async {
+        for id in items where thumbnails[id] == nil {
+            guard let asset = asset(id) else { continue }
+            let result = await PhotosImageRequest.request(asset, targetSize: CGSize(width: 240, height: 240),
+                                                          deliveryMode: .opportunisticSingle, network: false)
+            if Task.isCancelled { return }
+            if let image = result.image { thumbnails[id] = UIImage(cgImage: image) }
+        }
+    }
+}

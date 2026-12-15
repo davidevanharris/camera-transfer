@@ -123,7 +123,8 @@ struct SimilarPhotosView: View {
             Text("In every group you have not reviewed, the suggested photo and any edited, Favorite, shared or hidden photo are marked Keep and the others Reject. Nothing is added to an album until you choose to.")
         }
         .navigationDestination(item: $reviewing) { id in
-            SimilarGroupReview(groupID: id)
+            // The shared review workspace, opened with this model as its source.
+            CullSourceReviewView(source: model, startGroup: id)
         }
         .safeAreaInset(edge: .bottom) {
             LTBottomBar(model: model, primaryTitle: main, primaryEnabled: full && !model.isRunning) {
