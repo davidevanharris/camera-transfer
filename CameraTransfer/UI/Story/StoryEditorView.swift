@@ -903,7 +903,6 @@ struct StorySaveSheet: View {
                 .buttonStyle(StoryButtonStyle(primary: false))
         }
         .padding(Spacing.l)
-        .accessibilityElement(children: .combine)
     }
 
     private func failed(_ reason: String, _ detail: String, _ outOfSpace: Bool, _ option: StorySaveOption) -> some View {
