@@ -128,6 +128,7 @@ final class CullEngineImporter: CullUnitImporting {
         case .skippedForSpace(let reason): return .skippedForSpace(reason)
         case .failed(let reason): return .failed(reason)
         case .pending: return .cancelled
+        case .rawCheckPending(let asset): return .imported(assetIdentifier: asset)
         case .staged, .delivering:
             // Copied, but Photos did not take it (for example access was turned off).
             return .failed(summary.failed.last?.reason ?? "It was copied but not added to Photos.")

@@ -164,7 +164,7 @@ enum PhotosVerifier {
     /// the RAW as alternate resource. A single photo's or a video's resources are not listed: an
     /// image or video asset that Photos created from the one file is that file.
     static func check(_ items: [String: (asset: String?, expect: PhotosExpectation)],
-                      reader: PhotosAssetReading) -> [String: PhotosCheck] {
+                      reader: PhotosAssetReading, listResources: Bool = true) -> [String: PhotosCheck] {
         var result: [String: PhotosCheck] = [:]
         let identifiers = Array(Set(items.values.compactMap(\.asset))).sorted()
         guard reader.canRead else {
@@ -173,7 +173,9 @@ enum PhotosVerifier {
             }
             return result
         }
-        let pairs = Set(items.values.filter { $0.expect.kind == .photo && $0.expect.hasAlternateRAW }.compactMap(\.asset))
+        let pairs = listResources
+            ? Set(items.values.filter { $0.expect.kind == .photo && $0.expect.hasAlternateRAW }.compactMap(\.asset))
+            : []
         let found = identifiers.isEmpty ? [:] : reader.read(identifiers, listResourcesOf: pairs)
         for (id, item) in items {
             guard let asset = item.asset else {
@@ -200,16 +202,19 @@ enum PhotosVerifier {
 
     /// `check`, then items Photos gave a placeholder for but that were not found are read again
     /// (together) after each of `delays`. What is still missing after the last one is "not kept".
+    /// `listResources: false`: existence and media type only (a pair's RAW is then checked later,
+    /// with `check`, once Photos has settled; see `PhotoExporter.confirmResources`).
     static func confirm(_ items: [String: (asset: String?, expect: PhotosExpectation)],
                         reader: PhotosAssetReading,
                         delays: [TimeInterval] = recheckDelays,
+                        listResources: Bool = true,
                         sleep: Sleeper = realSleep) async -> [String: PhotosCheck] {
-        var result = check(items, reader: reader)
+        var result = check(items, reader: reader, listResources: listResources)
         for delay in delays {
             let missing = items.filter { id, item in item.asset != nil && result[id] == .notKept(notKeptReason) }
             if missing.isEmpty { break }
             await sleep(delay)
-            let again = check(missing, reader: reader)
+            let again = check(missing, reader: reader, listResources: listResources)
             for (id, verdict) in again { result[id] = verdict }
         }
         return result
@@ -283,5 +288,33 @@ enum PhotosWording {
     /// "Added to Photos, but not to album “X”: <reason>"
     static func albumProblem(album: String, count: Int, reason: String) -> String {
         "\(items(count)) added to Photos, but not to album \u{201C}\(album)\u{201D}: \(reason)"
+    }
+}
+
+/// Runs a Photos read with a time limit: nil when it has not answered in `seconds` (it may still be
+/// stuck inside Photos; its result is then ignored). The caller goes on either way.
+enum PhotosWatchdog {
+    private final class Once<T>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<T?, Never>?
+        init(_ continuation: CheckedContinuation<T?, Never>) { self.continuation = continuation }
+        func resume(_ value: T?) {
+            lock.lock()
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(returning: value)
+        }
+    }
+
+    static func run<T>(seconds: TimeInterval, _ body: @escaping @Sendable () async -> T) async -> T? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            let once = Once(continuation)
+            Task.detached { once.resume(await body()) }
+            Task.detached {
+                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                once.resume(nil)
+            }
+        }
     }
 }

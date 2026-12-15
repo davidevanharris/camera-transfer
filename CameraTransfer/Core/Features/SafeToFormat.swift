@@ -77,6 +77,8 @@ enum CopyEvidenceStrength: Int, Codable, Comparable, Sendable {
     case metadataMatch = 2
     /// Recorded somewhere, but the copy could not be found now (asset deleted, backup file missing).
     case recordedButMissing = 3
+    /// Added to Photos, but never read back (add-only access, or found by existence, name or time).
+    case notConfirmed = 4
 
     static func < (lhs: CopyEvidenceStrength, rhs: CopyEvidenceStrength) -> Bool { lhs.rawValue < rhs.rawValue }
 
@@ -86,6 +88,7 @@ enum CopyEvidenceStrength: Int, Codable, Comparable, Sendable {
         case .photosImportConfirmed: return "Imported and still in Photos"
         case .metadataMatch: return "Same name, size and time (content not compared)"
         case .recordedButMissing: return "Recorded, but the copy is no longer there"
+        case .notConfirmed: return "Added to Photos, but not confirmed"
         }
     }
 }
@@ -159,6 +162,12 @@ struct PhotosLedgerCopyProvider: VerifiedCopyProvider {
                 return CopyEvidence(location: .photosLibrary, strength: .recordedButMissing,
                                     detail: existingAssetIDs == nil ? "Imported, but Photos cannot be checked with the current access"
                                                                     : "Imported, but the photo is no longer in Photos")
+            }
+            if entry.destination == .photos && entry.confirmed == false {
+                // Sent with add-only access, or found in Photos by existence, name or time only:
+                // never read back (with its RAW), so not a verified copy.
+                return CopyEvidence(location: .photosLibrary, strength: .notConfirmed,
+                                    detail: "Added to Photos, but the app could not confirm the copy (Photos item \(asset))")
             }
             let compared = cardSHA256 != nil && entry.sha256 != nil
             return CopyEvidence(location: .photosLibrary, strength: compared ? .checksumMatch : .photosImportConfirmed,

@@ -34,6 +34,9 @@ struct PhotoExportResult: Sendable {
     var albumProblem: String?
     /// Assets that are in Photos but not in that album (for "Add them to the album").
     var notInAlbum: [String] = []
+    /// RAW+JPEG pairs found in Photos whose RAW is still to be checked (`deferResourceCheck`):
+    /// primary file -> asset. Not counted, not recorded as in Photos, until their check passes.
+    var resourcesPending: [URL: String] = [:]
     /// Counts by kind of what reached Photos (confirmed or sent).
     var photos = 0
     var videos = 0
@@ -62,6 +65,9 @@ struct PhotosBatchOutcome: Sendable {
     var albumProblem: String?
     /// Seconds spent reading the block back from Photos (items and album), for the timing line.
     var verifySeconds: Double = 0
+    /// Entry ids of RAW+JPEG pairs found in Photos whose RAW is still to be checked
+    /// (`addBatch(deferResourceCheck: true)`): not "in Photos" until `confirmResources` says so.
+    var resourcesPending: Set<String> = []
 }
 
 /// Carries the placeholder identifier out of a `performChanges` block.
@@ -164,7 +170,8 @@ enum PhotoExporter {
     static func export(items: [ExportItem], camera: CameraModel? = nil, linkStore: PhotoLinkStore = .shared,
                        records: AppFileDeliveries = .shared,
                        reader: PhotosAssetReading = LivePhotosReader(),
-                       willCommit: @escaping ([String: String]) -> Void = { _ in }) async throws -> PhotoExportResult {
+                       willCommit: @escaping ([String: String]) -> Void = { _ in },
+                       deferResourceCheck: Bool = false) async throws -> PhotoExportResult {
         if !PhotoAccess.canReadOwnAssets {
             guard await requestAddOnlyAccess() else {
                 throw PhotoExportError.accessDenied
@@ -179,7 +186,8 @@ enum PhotoExporter {
             start += 20
             do {
                 let outcome = try await addBatch(chunk.map { entry(for: $0, camera: camera) }, album: target,
-                                                 willCommit: willCommit, linkStore: linkStore, reader: reader)
+                                                 willCommit: willCommit, linkStore: linkStore, reader: reader,
+                                                 deferResourceCheck: deferResourceCheck)
                 merge(outcome, items: chunk, into: &result, records: records)
             } catch {
                 if chunk.count == 1 {
@@ -190,7 +198,8 @@ enum PhotoExporter {
                 for item in chunk {
                     do {
                         let outcome = try await addBatch([entry(for: item, camera: camera)], album: target,
-                                                         willCommit: willCommit, linkStore: linkStore, reader: reader)
+                                                         willCommit: willCommit, linkStore: linkStore, reader: reader,
+                                                         deferResourceCheck: deferResourceCheck)
                         merge(outcome, items: [item], into: &result, records: records)
                     } catch {
                         result.failures.append("\(item.primary.lastPathComponent): \(error.localizedDescription)")
@@ -205,7 +214,7 @@ enum PhotoExporter {
         return result
     }
 
-    private static func entry(for item: ExportItem, camera: CameraModel?) -> BatchEntry {
+    static func entry(for item: ExportItem, camera: CameraModel?) -> BatchEntry {
         BatchEntry(id: item.primary.path, primary: item.primary, alternateRAW: item.alternateRAW,
                    isVideo: item.kind == .video,
                    camera: camera ?? CameraModel.inferred(from: item.primary), captureDate: nil)
@@ -221,6 +230,11 @@ enum PhotoExporter {
         }
         for item in items {
             let id = item.primary.path
+            if outcome.resourcesPending.contains(id), let asset = outcome.identifiers[id] {
+                // In Photos, its RAW not checked yet: nothing is counted or recorded before that.
+                result.resourcesPending[item.primary] = asset
+                continue
+            }
             let check = outcome.checks[id] ?? .notKept(PhotosVerifier.notKeptReason)
             let asset = outcome.identifiers[id]
             for url in item.files {
@@ -294,10 +308,13 @@ enum PhotoExporter {
                          willCommit: @escaping ([String: String]) -> Void,
                          linkStore: PhotoLinkStore = .shared,
                          reader: PhotosAssetReading = LivePhotosReader(),
-                         recheckDelays: [TimeInterval] = PhotosVerifier.recheckDelays) async throws -> PhotosBatchOutcome {
+                         recheckDelays: [TimeInterval] = PhotosVerifier.recheckDelays,
+                         deferResourceCheck: Bool = false) async throws -> PhotosBatchOutcome {
         guard !entries.isEmpty else { return PhotosBatchOutcome() }
         let album = target.album
         let box = BatchIdentifierBox()
+        let changeWatch = PhotosWatch.start("a Photos change of \(entries.count) items")
+        defer { changeWatch.cancel() }
         try await PHPhotoLibrary.shared().performChanges {
             var placeholders: [PHObjectPlaceholder] = []
             var identifiers: [String: String] = [:]
@@ -345,8 +362,23 @@ enum PhotoExporter {
         }
         // The read-back: one fetch for the block (plus, only for items not visible yet, one fetch per
         // bounded re-check), and one for album membership. Never on the main actor.
+        changeWatch.cancel()
         let verifyStart = Date()
-        outcome.checks = await PhotosVerifier.confirm(expectations, reader: reader, delays: recheckDelays)
+        let readWatch = PhotosWatch.start("reading back a Photos block of \(entries.count) items")
+        defer { readWatch.cancel() }
+        let timed = TimedPhotosReader(reader)
+        let reader: PhotosAssetReading = timed
+        // Listing a just-added asset's resources can stall while Photos is still taking its files in
+        // (seen for minutes in the simulator with large RAWs and videos). Deferred: existence and
+        // media type now, a pair's RAW checked later by `confirmResources`.
+        let deferring = deferResourceCheck && reader.canRead
+        outcome.checks = await PhotosVerifier.confirm(expectations, reader: reader, delays: recheckDelays,
+                                                      listResources: !deferring)
+        if deferring {
+            outcome.resourcesPending = Set(entries.filter { entry in
+                !entry.isVideo && entry.alternateRAW != nil && outcome.checks[entry.id] == .confirmed
+            }.map(\.id))
+        }
         let kept = entries.filter { outcome.checks[$0.id]?.reachedPhotos == true }
         let keptAssets = kept.compactMap { identifiers[$0.id] }
         if let album {
@@ -375,8 +407,9 @@ enum PhotoExporter {
                                                               reason: target.problem ?? "the album could not be used.")
         }
         outcome.verifySeconds = Date().timeIntervalSince(verifyStart)
-        if outcome.verifySeconds >= 2 {
-            ImportLog.shared.append(String(format: "Reading back a Photos block of %d items took %.1f s", entries.count, outcome.verifySeconds))
+        if outcome.verifySeconds >= 0.5 {
+            ImportLog.shared.append("Reading back a Photos block of \(entries.count) items took "
+                                    + String(format: "%.2f s: ", outcome.verifySeconds) + timed.summary)
         }
         if let problem = outcome.albumProblem { ImportLog.shared.append(problem) }
         for (id, check) in outcome.checks {
@@ -385,6 +418,59 @@ enum PhotoExporter {
                 ImportLog.shared.append("\(name): \(reason)")
             }
         }
+        recordLinks(kept.filter { !outcome.resourcesPending.contains($0.id) }, identifiers: identifiers, linkStore: linkStore)
+        return outcome
+    }
+
+    /// The RAW check of pairs `addBatch(deferResourceCheck: true)` left pending: one read listing
+    /// their resources (photo and RAW alternate must be there), then the kept ones are recorded in
+    /// `PhotoLinkStore`. entry id -> verdict.
+    static func confirmResources(_ pending: [(entry: BatchEntry, asset: String)],
+                                 linkStore: PhotoLinkStore = .shared,
+                                 reader: PhotosAssetReading = LivePhotosReader()) async -> (checks: [String: PhotosCheck], seconds: Double) {
+        guard !pending.isEmpty else { return ([:], 0) }
+        let start = Date()
+        let watch = PhotosWatch.start("checking the RAW files of \(pending.count) items")
+        defer { watch.cancel() }
+        let timed = TimedPhotosReader(reader)
+        var expectations: [String: (asset: String?, expect: PhotosExpectation)] = [:]
+        for (entry, asset) in pending {
+            expectations[entry.id] = (asset: asset, expect: PhotosExpectation(kind: .photo, hasAlternateRAW: true,
+                                                                             rawName: entry.alternateRAW?.lastPathComponent))
+        }
+        // They were found already: no waiting, one read, on its own queue (a read Photos does not
+        // answer then holds that queue, never a Swift concurrency thread the import needs).
+        let frozen = expectations
+        let checks: [String: PhotosCheck] = await withCheckedContinuation { continuation in
+            rawCheckBusy.set(true)
+            PhotoExporter.rawCheckQueue.async {
+                let result = PhotosVerifier.check(frozen, reader: timed)
+                rawCheckBusy.set(false)
+                continuation.resume(returning: result)
+            }
+        }
+        let seconds = Date().timeIntervalSince(start)
+        ImportLog.shared.append("Checked the RAW files of \(pending.count) items added earlier: "
+                                + String(format: "%.2f s: ", seconds) + timed.summary)
+        for (entry, _) in pending {
+            if case .notKept(let reason)? = checks[entry.id] {
+                ImportLog.shared.append("\(entry.primary.lastPathComponent): \(reason)")
+            }
+        }
+        let kept = pending.filter { checks[$0.entry.id] == .confirmed }
+        recordLinks(kept.map(\.entry), identifiers: Dictionary(kept.map { ($0.entry.id, $0.asset) }, uniquingKeysWith: { first, _ in first }),
+                    linkStore: linkStore)
+        return (checks, seconds)
+    }
+
+    /// Where RAW checks read Photos (one at a time).
+    static let rawCheckQueue = DispatchQueue(label: "photos-raw-check", qos: .utility)
+    /// A RAW check is inside Photos (still, when a watchdog gave up on it: Photos is stuck in it,
+    /// and a new check would only wait behind it).
+    static let rawCheckBusy = ImportCancelFlag()
+
+    /// Records kept photos in `PhotoLinkStore` with one write.
+    private static func recordLinks(_ kept: [BatchEntry], identifiers: [String: String], linkStore: PhotoLinkStore) {
         let readWrite = PhotoAccess.canReadOwnAssets
         for entry in kept where !entry.isVideo {
             guard let identifier = identifiers[entry.id] else { continue }
@@ -403,7 +489,6 @@ enum PhotoExporter {
         }
         // One write for the whole block (saving the whole link file per item grew with the library).
         linkStore.flush()
-        return outcome
     }
 
     /// Whether an asset exists; nil when this app cannot read its own assets (add-only access).
@@ -411,4 +496,66 @@ enum PhotoExporter {
         guard PhotoAccess.canReadOwnAssets else { return nil }
         return PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).count > 0
     }
+}
+
+/// Times each read of a read-back (for the import log when a block's read-back is slow).
+final class TimedPhotosReader: PhotosAssetReading, @unchecked Sendable {
+    private let base: PhotosAssetReading
+    private let lock = NSLock()
+    private var reads: [(what: String, count: Int, found: Int, seconds: Double)] = []
+
+    init(_ base: PhotosAssetReading) { self.base = base }
+
+    var canRead: Bool { base.canRead }
+
+    func read(_ identifiers: [String], listResourcesOf: Set<String>) -> [String: PhotosAssetSnapshot] {
+        let start = Date()
+        let result = base.read(identifiers, listResourcesOf: listResourcesOf)
+        note(listResourcesOf.isEmpty ? "read" : "read+resources(\(listResourcesOf.count))", identifiers.count, result.count, start)
+        return result
+    }
+
+    func members(ofAlbum albumID: String, among identifiers: [String]) -> Set<String> {
+        let start = Date()
+        let result = base.members(ofAlbum: albumID, among: identifiers)
+        note("album", identifiers.count, result.count, start)
+        return result
+    }
+
+    private func note(_ what: String, _ count: Int, _ found: Int, _ start: Date) {
+        lock.lock()
+        reads.append((what, count, found, Date().timeIntervalSince(start)))
+        lock.unlock()
+    }
+
+    /// "read+resources(18) 20 ids, 20 found 0.31 s; read 2 ids, 2 found 0.01 s; album ..."
+    var summary: String {
+        lock.lock()
+        defer { lock.unlock() }
+        return reads.map { "\($0.what) \($0.count) ids, \($0.found) found " + String(format: "%.2f s", $0.seconds) }
+            .joined(separator: "; ")
+    }
+}
+
+/// Logs when Photos has not answered for a long time (10 s, 30 s, then every minute), so a stall
+/// shows in the import log with what the app was waiting for. Changes nothing else.
+final class PhotosWatch: @unchecked Sendable {
+    private let task: Task<Void, Never>
+
+    private init(_ task: Task<Void, Never>) { self.task = task }
+
+    static func start(_ what: String) -> PhotosWatch {
+        let started = Date()
+        return PhotosWatch(Task.detached(priority: .utility) {
+            var marks: [UInt64] = [10, 20]
+            while !Task.isCancelled {
+                let wait = marks.isEmpty ? 60 : marks.removeFirst()
+                try? await Task.sleep(nanoseconds: wait * 1_000_000_000)
+                if Task.isCancelled { return }
+                ImportLog.shared.append("Still waiting for Photos after \(Int(Date().timeIntervalSince(started))) s: \(what)")
+            }
+        })
+    }
+
+    func cancel() { task.cancel() }
 }

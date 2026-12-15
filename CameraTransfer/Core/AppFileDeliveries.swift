@@ -36,6 +36,8 @@ final class AppFileDeliveries: @unchecked Sendable {
         /// the change was committed). A later attempt reads it back first, so an attempt cut off after
         /// Photos kept the item (the app suspended or ended) never adds it a second time.
         var asset: String?
+        /// In Photos (found under `asset`), its RAW still to be checked: not delivered before that.
+        var rawCheckPending: Bool?
 
         var id: String { files.first ?? "" }
         var cameraModel: CameraModel? { CameraModel(rawValue: camera) }

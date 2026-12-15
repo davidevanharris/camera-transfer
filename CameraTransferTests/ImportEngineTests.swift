@@ -94,8 +94,10 @@ final class ImportEngineTests: XCTestCase {
         let state = try engine.begin(units: units, options: ImportOptions())
         let (summary, final) = await run(engine, state, units)
         XCTAssertEqual(summary.imported, 2)
-        XCTAssertEqual(summary.failed.map(\.name), ["B.JPG"])
-        XCTAssertFalse(summary.failed[0].reason.isEmpty)
+        // The card stopped answering for B: B stays to do (counted once, not also as failed).
+        XCTAssertEqual(summary.leftByDisconnect.map(\.name), ["B.JPG"])
+        XCTAssertFalse(summary.leftByDisconnect[0].reason.isEmpty)
+        XCTAssertTrue(summary.failed.isEmpty)
         XCTAssertEqual(destination.delivered, ["DCIM/100/A.JPG", "DCIM/100/C.JPG"])
 
         source.failingIDs = []

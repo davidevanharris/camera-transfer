@@ -81,6 +81,11 @@ struct PhotoAccessSettingsSection: View {
         if PhotoAccess.hasFullLibrary() {
             Section {
                 LabeledContent("Photos checked", value: importer.libraryIndexStatus)
+                if importer.libraryIndexPaused {
+                    Text("Paused while an import adds to Photos; it goes on afterwards.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 if let progress = importer.libraryIndexProgress {
                     HStack {
                         ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
@@ -92,7 +97,7 @@ struct PhotoAccessSettingsSection: View {
             } header: {
                 Text("\u{201C}Already in Photos\u{201D}")
             } footer: {
-                Text("A list of your library's file names and dates, kept on this device, so the Import tab can mark photos you already have.")
+                Text("A list of your library's file names and dates, kept on this device. A card is checked against the Photos items from its own dates, so imports never wait for this list.")
             }
         }
     }

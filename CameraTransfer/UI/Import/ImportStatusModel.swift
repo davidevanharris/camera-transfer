@@ -75,6 +75,8 @@ enum ImportSlotAction: Equatable {
     case resumeOther(card: String, sessionID: String)
     /// Different card connected: start a new import from this one.
     case openThisCard(String)
+    /// Pairs whose RAW check is pending: check them now.
+    case checkRAWs(pairs: Int)
 
     var label: String {
         switch self {
@@ -89,6 +91,7 @@ enum ImportSlotAction: Equatable {
         case .cull(let n): return n == 1 ? "Cull 1 Photo" : "Cull \(n.formatted()) Photos"
         case .resumeOther(let card, _): return "Resume \(card)"
         case .openThisCard(let card): return "Open \(card)"
+        case .checkRAWs: return "Check RAWs Now"
         }
     }
 
@@ -228,6 +231,8 @@ struct ImportStatusInput: Equatable {
         var added: Int
         var left: Int
     }
+    /// Pairs in Photos whose RAW check has not run yet (counted in `added`, not in `newlyAdded`).
+    var rawCheckPending = 0
 }
 
 enum ImportStatusWording {
@@ -280,7 +285,8 @@ enum ImportStatusWording {
                                      fraction: bytesFraction.map { min(1, max(0, $0)) },
                                      line: input.timeLine ?? "Estimating\u{2026}",
                                      cardDoneLine: stepTwo ? "All originals copied. You can remove the card." : nil,
-                                     sentences: [], button: .pause)
+                                     sentences: input.rawCheckPending > 0 ? [rawCheckingLine(input.rawCheckPending)] : [],
+                                     button: .pause)
 
         case .unfinished, .ended:
             if input.stage == .ended && left == 0 {
@@ -372,6 +378,17 @@ enum ImportStatusWording {
         }
     }
 
+    /// While the import runs: "Checking RAWs: 12 pairs".
+    static func rawCheckingLine(_ pairs: Int) -> String {
+        "Checking RAWs: \(pairs == 1 ? "1 pair" : "\(pairs.formatted()) pairs")"
+    }
+
+    /// After it: the pairs whose RAW Photos has not confirmed yet, and what that means.
+    static func rawPendingSentences(_ pairs: Int) -> [String] {
+        ["\(pairs == 1 ? "1 pair" : "\(pairs.formatted()) pairs"): RAW check pending",
+         "\(pairs == 1 ? "It is" : "They are") in Photos. The app checks that each RAW file is there when it can; until then their copies stay on this iPhone and Check Before Formatting does not count them as verified."]
+    }
+
     /// A run that left nothing to do: Done (something added), Partly Done, or Nothing New.
     private static func finished(_ input: ImportStatusInput) -> ImportStatusBlock {
         let card = input.cardName
@@ -385,12 +402,15 @@ enum ImportStatusWording {
                                                  "Tap \(ImportSlotAction.tryAgain(photos: input.failed).label)."],
                                      button: .tryAgain(photos: input.failed))
         }
-        if input.newlyAdded > 0 {
+        if input.newlyAdded + input.rawCheckPending > 0 {
+            let added = input.newlyAdded + input.rawCheckPending
             return ImportStatusBlock(status: .done, word: "Done", step: nil,
-                                     title: "\(ImportCountWording.photos(input.newlyAdded)) added", count: nil, fraction: 1,
+                                     title: "\(ImportCountWording.photos(added)) added", count: nil, fraction: 1,
                                      line: input.tookSeconds.map(ImportTimeLeft.took(seconds:)),
                                      cardDoneLine: "All originals copied. You can remove the card.",
-                                     sentences: [], button: .cull(photos: input.newlyAdded))
+                                     sentences: input.rawCheckPending > 0 ? rawPendingSentences(input.rawCheckPending) : [],
+                                     button: .cull(photos: added),
+                                     secondaryButton: input.rawCheckPending > 0 ? .checkRAWs(pairs: input.rawCheckPending) : nil)
         }
         let exclusions = input.exclusions ?? ImportExclusions(alreadyInPhotos: input.alreadyInPhotos)
         let why = whyNothing(exclusions)
