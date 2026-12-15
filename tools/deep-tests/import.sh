@@ -78,6 +78,12 @@ IMPORT="-DeepTest import -DeepTestStep import"
 has prepare && step prepare 900 -DeepTest import -DeepTestStep prepare
 has full && step A-full 1200 $IMPORT -DeepTestCard A
 # Same card again: nothing new; items Photos refused can still be retried.
+# Photos block size: three cards of 300 RAW+JPEG pairs, blocks of 20 (the app), 40 and 80.
+if has full; then
+  step B20-full 900 $IMPORT -DeepTestCard B20
+  step B40-full 900 $IMPORT -DeepTestCard B40 -DeepTestBatchUnits 40
+  step B80-full 900 $IMPORT -DeepTestCard B80 -DeepTestBatchUnits 80
+fi
 has again && step A-again 600 $IMPORT -DeepTestCard A -DeepTestExpectRetry YES
 if has kills; then
   # During card copy (after the 12th unit is staged), inside a Photos change before it commits,

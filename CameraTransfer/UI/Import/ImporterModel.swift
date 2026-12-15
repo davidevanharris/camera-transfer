@@ -671,8 +671,10 @@ final class ImporterModel {
     }
 
     private func makeEngine(source: ImportSource, options: ImportOptions) -> ImportEngine {
-        ImportEngine(source: source, destination: makeDestination(for: options),
-                     keepCopyRoot: options.alsoKeepCopy ? LibraryStore.shared.documentsURL : nil)
+        let engine = ImportEngine(source: source, destination: makeDestination(for: options),
+                                  keepCopyRoot: options.alsoKeepCopy ? LibraryStore.shared.documentsURL : nil)
+        if let units = ImportTestHooks.batchUnitsOverride { engine.batchUnits = units }
+        return engine
     }
 
     // MARK: Running

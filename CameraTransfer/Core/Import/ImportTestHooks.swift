@@ -28,6 +28,15 @@ enum ImportTestHooks {
         return found
     }
 
+    /// Units per Photos change block (deep-test measurements of the block size only).
+    static var batchUnitsOverride: Int? {
+        #if DEBUG
+        return DeepTestFaults.batchUnitsOverride
+        #else
+        return nil
+        #endif
+    }
+
     /// Free space to report instead of the real figure (deep tests of the low-space path only).
     static var freeSpaceOverride: Int64? {
         #if DEBUG

@@ -266,6 +266,11 @@ enum DeepTestCards {
                               base: start.addingTimeInterval(Double(22 + offset) * 7 * day), extras: false, junkOnly: false,
                               cullBursts: true))
         }
+        // Same composition (300 RAW+JPEG pairs), imported with different Photos block sizes.
+        for (offset, name) in ["B20", "B40", "B80"].enumerated() {
+            plans.append(Plan(name: name, folders: ["100DEEP", "101DEEP"], pairsPerFolder: 150, prefix: name + "_",
+                              base: start.addingTimeInterval(Double(30 + 2 * offset) * 7 * day), extras: false, junkOnly: false))
+        }
         plans.append(Plan(name: "M", folders: [], pairsPerFolder: 0, prefix: "M_",
                           base: start.addingTimeInterval(20 * 7 * day), extras: false, junkOnly: false, twoCards: true))
         return plans

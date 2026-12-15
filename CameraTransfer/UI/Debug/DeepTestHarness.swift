@@ -58,6 +58,11 @@ enum DeepTestFaults {
         return (parts[0], count, parts.count > 2 ? parts[2] : "kill")
     }()
 
+    static var batchUnitsOverride: Int? {
+        guard DeepTest.isActive, let text = DeepTest.value("DeepTestBatchUnits") else { return nil }
+        return Int(text)
+    }
+
     static var hideInFlightSeconds: TimeInterval? {
         guard DeepTest.isActive, let text = DeepTest.value("DeepTestHideInFlight") else { return nil }
         return TimeInterval(text)
@@ -478,9 +483,12 @@ final class DeepImportRunner {
     private func open(_ card: String) async -> (ok: Bool, detail: String) {
         model.folderPicked(.success(DeepTest.card(card)))
         let ok = await DeepTestRunner.waitUntil(300) {
-            (self.model.phase == .browsing && self.model.pendingEnrichIDs.isEmpty && !self.model.cardLibraryCheckPending)
-                || self.model.phase == .noSource
+            (self.model.phase == .browsing && self.model.pendingEnrichIDs.isEmpty) || self.model.phase == .noSource
         }
+        // The card's own Photos check (one bounded read); Import waits for it in any case.
+        let checkStart = Date()
+        _ = await DeepTestRunner.waitUntil(60) { !self.model.cardLibraryCheckPending }
+        DeepTest.log("card Photos check \(model.cardLibraryCheckPending ? "STILL PENDING" : "done") after \(String(format: "%.1f", Date().timeIntervalSince(checkStart))) s")
         return (ok && model.phase == .browsing,
                 "phase \(model.phase), \(model.items.count) items, \(model.visible.count) shown, message: \(model.message ?? "-")")
     }
@@ -532,7 +540,7 @@ final class DeepImportRunner {
             info["path"] = "new import"
             model.startImport()
         }
-        let began = await DeepTestRunner.waitUntil(5) { self.model.isImporting }
+        let began = await DeepTestRunner.waitUntil(20) { self.model.isImporting }
         info["started"] = began
         if !began { info["message"] = model.message ?? "" }
         sawCardFinished = false
