@@ -172,7 +172,8 @@ final class DJIClient: CameraClient, @unchecked Sendable {
             throw CameraError.invalidBaseURL(baseURL.absoluteString)
         }
         log("Downloading \(entry.mediaPath) from the \(entry.store.label)\(photo.size.map { " (\($0) bytes)" } ?? "")")
-        try await http.downloadResumable(from: url, to: destination, expectedSize: photo.size, log: log, progress: progress)
+        try await http.downloadResumable(from: url, to: destination, expectedSize: photo.size,
+                                         identity: AutoTransferKeys.key(photo), log: log, progress: progress)
         log("Saved \(photo.filename)")
     }
 

@@ -290,3 +290,33 @@ enum PhotosWording {
         "\(items(count)) added to Photos, but not to album \u{201C}\(album)\u{201D}: \(reason)"
     }
 }
+
+/// Lists the resources of one existing asset once per process, before an import's first change
+/// (see `PhotosImportDestination.prepare`). Changes nothing; logs how long it took.
+enum PhotosResourceWarmUp {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var done = false
+
+    static func run() async {
+        lock.lock()
+        let already = done
+        done = true
+        lock.unlock()
+        guard !already, PhotoAccess.canReadOwnAssets else { return }
+        let start = Date()
+        let watch = PhotosWatch.start("listing one Photos item's resources before the import")
+        defer { watch.cancel() }
+        let count: Int = await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let options = PHFetchOptions()
+                options.fetchLimit = 1
+                options.wantsIncrementalChangeDetails = false
+                options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+                let asset = PHAsset.fetchAssets(with: options).firstObject
+                continuation.resume(returning: asset.map { PHAssetResource.assetResources(for: $0).count } ?? -1)
+            }
+        }
+        ImportLog.shared.append("Photos warm-up: " + (count < 0 ? "no item to read" : "\(count) resources listed")
+                                + String(format: " in %.2f s", Date().timeIntervalSince(start)))
+    }
+}

@@ -17,6 +17,9 @@ final class ZoomSyncGroup {
     }
 
     var headLock = false
+    /// Full-screen compare: the other panes show the same part of their own image (same zoom relative
+    /// to fit), even when the images differ in pixel size. Off: the same scale in points per pixel.
+    var matchesRegion = false
 
     func add(_ view: UIScrollView, anchor: CGPoint?) {
         members.removeAll { $0.view == nil || $0.view === view }
@@ -42,7 +45,11 @@ final class ZoomSyncGroup {
         let centre = ZoomMath.centre(offset: source.contentOffset, scale: source.zoomScale, image: sourceImage, viewport: source.bounds.size)
         for member in members {
             guard let view = member.view, view !== source, let image = imageSize(view) else { continue }
-            let scale = min(view.maximumZoomScale, max(view.minimumZoomScale, source.zoomScale))
+            let wanted = matchesRegion
+                ? ZoomMath.linkedScale(source.zoomScale, sourceImage: sourceImage, sourceViewport: source.bounds.size,
+                                       targetImage: image, targetViewport: view.bounds.size)
+                : source.zoomScale
+            let scale = min(view.maximumZoomScale, max(view.minimumZoomScale, wanted))
             view.setZoomScale(scale, animated: false)
             ZoomableImageView.updateInsets(view)
             let target = ZoomMath.paneCentre(shared: centre, sharedAnchor: sourceAnchor, frameAnchor: member.anchor, headLock: headLock)

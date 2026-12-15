@@ -137,6 +137,10 @@ final class PhotosImportDestination: ImportDestination {
         if !albumResolved {
             album = await PhotoAlbums.resolveForImport()
             albumResolved = true
+            // In the simulator the first listing of asset resources in a process, made while an
+            // import was adding to Photos, stalled for 9 to 12 minutes, every time. One listing now,
+            // before the first change, while Photos is idle (timed in the log).
+            if reader.canRead { await PhotosResourceWarmUp.run() }
         }
         return album
     }

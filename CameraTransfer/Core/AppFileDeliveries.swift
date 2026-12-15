@@ -32,6 +32,12 @@ final class AppFileDeliveries: @unchecked Sendable {
         var downloadedAt: Date
         var attempts: Int = 0
         var lastError: String?
+        /// The Photos item an attempt created, recorded when Photos handed out its identifier (before
+        /// the change was committed). A later attempt reads it back first, so an attempt cut off after
+        /// Photos kept the item (the app suspended or ended) never adds it a second time.
+        var asset: String?
+        /// In Photos (found under `asset`), its RAW still to be checked: not delivered before that.
+        var rawCheckPending: Bool?
 
         var id: String { files.first ?? "" }
         var cameraModel: CameraModel? { CameraModel(rawValue: camera) }
@@ -49,6 +55,11 @@ final class AppFileDeliveries: @unchecked Sendable {
         var pending: [Pending] = []
         /// "<camera>|<remote key>" -> how it was delivered.
         var delivered: [String: Delivered] = [:]
+        /// Camera files being downloaded or downloaded and checked whose item is not complete yet
+        /// (a JPEG whose RAW was still to come when the download stopped): path relative to Documents
+        /// -> the camera file's key (`AutoTransferKeys.key`). The next attempt uses the file again
+        /// instead of downloading a second copy. Optional: files written before it existed decode.
+        var partial: [String: String]?
     }
 
     let fileURL: URL
@@ -132,10 +143,12 @@ final class AppFileDeliveries: @unchecked Sendable {
         Set(pending(camera: camera).flatMap(\.remoteKeys))
     }
 
+    /// Records a download waiting for Photos (its files stop being partial in the same write).
     func addPending(_ item: Pending) {
         mutate { contents in
             contents.pending.removeAll { $0.id == item.id }
             contents.pending.append(item)
+            for path in item.files { contents.partial?.removeValue(forKey: path) }
         }
     }
 
@@ -149,6 +162,35 @@ final class AppFileDeliveries: @unchecked Sendable {
 
     func removePending(id: String) {
         mutate { contents in contents.pending.removeAll { $0.id == id } }
+    }
+
+    // MARK: Partial downloads
+
+    /// Reserves `path` for the camera file `key` (recorded before the download starts, so a file
+    /// that arrived just before the app ended is recognized and used again).
+    func addPartial(path: String, key: String) {
+        mutate { contents in
+            var partial = contents.partial ?? [:]
+            partial[path] = key
+            contents.partial = partial
+        }
+    }
+
+    func removePartial(paths: [String]) {
+        guard !paths.isEmpty else { return }
+        mutate { contents in
+            for path in paths { contents.partial?.removeValue(forKey: path) }
+        }
+    }
+
+    /// Where an earlier, unfinished attempt put this camera file (nil: none).
+    func partialPath(forKey key: String) -> String? {
+        read { contents in contents.partial?.first(where: { $0.value == key })?.key }
+    }
+
+    /// Files of unfinished items (never offered as "not added to Photos": the item finishes them).
+    func partialPaths() -> Set<String> {
+        read { contents in Set((contents.partial ?? [:]).keys) }
     }
 
     // MARK: Storage

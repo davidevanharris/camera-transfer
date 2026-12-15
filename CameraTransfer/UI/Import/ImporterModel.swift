@@ -125,6 +125,17 @@ final class ImporterModel {
     /// Delete from card: files checked so far (each is read again before it is deleted).
     var deleteChecking: (done: Int, total: Int)?
     var message: String?
+    /// Why the open card could not be read (the grid then says so, with Read Again).
+    var listFailure: String?
+    /// Why Resume did not start, or that it waits for the card to be read (shown in the panel).
+    var resumeNote: String?
+    /// The running import's Details are open (kept here so the scrolling header keeps it).
+    var showsRunDetails = false
+    /// The status card asks to confirm Discard or Delete from the card (the screen presents it).
+    var asksToDiscard = false
+    var asksToDeleteFromCard = false
+    /// Resume was tapped while the card was still being read: it starts once it is.
+    @ObservationIgnored private var resumeAfterListing: String?
     /// Imports of other cards waiting for the running one (each starts by itself in turn).
     var queuedImports: [QueuedImport] = []
     var deleteReport: ImportDeleteReport?
@@ -355,7 +366,9 @@ final class ImporterModel {
             phase = .noSource
             message = "The card or camera was disconnected."
         }
-        if currentSourceID == nil, !isImporting, let first = entries.first {
+        if currentSourceID == nil, canOpenAnotherSource, let first = entries.first {
+            // Also while files already copied off a card go to Photos (after a relaunch): the card
+            // that was connected opens, so its unfinished import can be resumed.
             select(first.id)
         } else if let previous, isImporting, !entries.contains(where: { $0.id == previous }) {
             message = cardFinished
@@ -439,7 +452,8 @@ final class ImporterModel {
         scanCheckReported = false
         items = []
         selection = []
-        summary = nil
+        // The result of a run still going on (files already copied going to Photos) stays its own.
+        if !isImporting { summary = nil }
         deleteReport = nil
         enrichProgress = nil
         pendingEnrichIDs = []
@@ -449,7 +463,8 @@ final class ImporterModel {
         cardLibraryRanges = nil
         cardLibraryProvider = LibraryIndexProvider(records: [])
         cardLibraryCheckPending = PhotoAccess.hasFullLibrary()
-        phase = .listing("Reading \(source.displayName)...")
+        listFailure = nil
+        phase = .listing(ImportListingWording.line(sourceName: source.displayName, count: 0))
         invalidateChecker()
         recomputeImported()
         thumbnails.reset(source: source)
@@ -461,11 +476,7 @@ final class ImporterModel {
                     Task { @MainActor in
                         guard let self, self.scanToken == token else { return }
                         guard self.isScanning else { return }
-                        if count < 0 {
-                            self.phase = .listing("Reading \(source.displayName)... \(-count)%")
-                        } else {
-                            self.phase = .listing("Reading \(source.displayName)... \(count) files")
-                        }
+                        self.phase = .listing(ImportListingWording.line(sourceName: source.displayName, count: count))
                     }
                 }, found: { batch in
                     Task { @MainActor in
@@ -480,13 +491,20 @@ final class ImporterModel {
                     self.pendingEnrichIDs = Set(listed.filter { $0.kind != .video }.map(\.id))
                 }
                 self.recomputeImported()
-                if listed.isEmpty {
-                    self.message = "No photos, RAW files or videos were found on \(source.displayName)."
-                }
+                // An empty card is said by the grid itself (with Read Again), not by a second banner.
                 ImportLog.shared.append("Listed \(listed.count) files on \(source.displayName)")
-                if let resume = self.unfinishedSessions.first(where: { $0.header.sourceID == source.id }) {
+                if let resume = self.unfinishedSessions.first(where: { $0.header.sourceID == source.id }),
+                   !(self.isImporting && self.session?.header.sessionID == resume.header.sessionID) {
+                    // The status panel says it is unfinished (one status at a time: no extra banner).
                     self.pendingResume = resume
-                    self.message = "An import from \(source.displayName) was interrupted: \(resume.remaining(includingFailed: false).count) items still to do."
+                    ImportLog.shared.append("Unfinished import of \(source.displayName): \(resume.remaining(includingFailed: false).count) items still to do")
+                }
+                if let waiting = self.resumeAfterListing {
+                    self.resumeAfterListing = nil
+                    if let state = self.unfinishedSessions.first(where: { $0.header.sessionID == waiting }) {
+                        self.resumeNote = nil
+                        self.resume(state)
+                    }
                 }
                 self.currentVolumeSnapshot = source.volumeIdentity
                 // Check the card against Photos with the dates known now (file dates; capture dates
@@ -501,8 +519,15 @@ final class ImporterModel {
             } catch {
                 guard let self, !(error is CancellationError), self.scanToken == token else { return }
                 self.cardLibraryCheckPending = false
-                if self.isScanning { self.phase = .noSource }
-                self.message = "Could not read \(source.displayName): \(CameraError.userMessage(for: error, baseURL: nil))"
+                // The card is connected but could not be read: the grid says so, with Read Again
+                // (never "Not connected" or "No photos here").
+                if self.isScanning { self.phase = .browsing }
+                self.listFailure = CameraError.userMessage(for: error, baseURL: nil)
+                if self.resumeAfterListing != nil {
+                    self.resumeAfterListing = nil
+                    self.resumeNote = "Resume waits until the card can be read."
+                }
+                ImportLog.shared.append("Could not read \(source.displayName): \(error.localizedDescription)")
             }
         }
     }
@@ -746,13 +771,12 @@ final class ImporterModel {
     /// Resumes an interrupted session from the journal (only the units not finished yet). Without
     /// the card, the files already copied off it are added to Photos and the rest waits for it.
     func resume(_ state: ImportSessionState? = nil) {
-        guard !isImporting, let state = state ?? pendingResume ?? unfinishedSessions.first else {
-            message = "Connect the card or camera of the interrupted import first."
+        guard !isImporting else {
+            resumeNote = "Resume is possible once the running import has finished."
             return
         }
-        if isScanning, state.header.sourceID == currentSourceID {
-            // Its files are not all listed yet: resuming now would leave out every file not listed.
-            message = "Still reading \(state.header.sourceName). Tap Resume once its files are listed."
+        guard let state = state ?? pendingResume ?? unfinishedSessions.first else {
+            message = "Connect the card or camera of the interrupted import first."
             return
         }
         guard let source = currentSource, state.header.sourceID == source.id else {
@@ -761,13 +785,50 @@ final class ImporterModel {
             } else if !state.stagedFailedIDs.isEmpty {
                 continueStaged(state, includeFailed: true)
             } else {
-                message = "Connect the card or camera of the interrupted import first."
+                message = "Connect \(state.header.sourceName), then tap Resume."
             }
             return
         }
         let units = units(for: state)
+        // Units come from ImportResumeUnits (the listing, else the staged copies). While the card is
+        // still being read Resume waits for it and then starts by itself; a card that shows none of
+        // them gets no run at all (it would add nothing). Partly listed: the run imports what is
+        // there and the engine reports the rest as still on the card (`unlistedStayOnCard`).
+        let plan = resumePlan(for: state)
+        switch plan.action(isScanning: isScanning, sourceName: displayName(for: source.id) ?? source.displayName) {
+        case .waitForListing:
+            resumeAfterListing = state.header.sessionID
+            resumeNote = "Reading the card first. Resume starts by itself when it\u{2019}s read."
+            ImportLog.shared.append("Resume waits for the listing (\(plan.missing) items not listed yet)")
+            return
+        case .refuse(let reason):
+            pendingResume = state
+            resumeNote = reason
+            ImportLog.shared.append("Resume refused: \(plan.missing) items still to do are not on the card as read")
+            return
+        case .run:
+            break
+        }
+        if plan.missing > 0 {
+            ImportLog.shared.append("Resume: \(plan.missing) items still to do are not on the card as read; they stay to do")
+        }
+        resumeNote = nil
         let engine = makeEngine(source: source, options: state.header.options)
         run(engine: engine, state: state, units: units, includeFailed: false)
+    }
+
+    /// What Resume could do now for `state`: items on the card as read, or already copied here.
+    func resumePlan(for state: ImportSessionState) -> ImportResumePlan {
+        ImportResumePlan.make(state: state, built: ImportResumeUnits.build(state: state, listed: itemByID,
+                                                                           cardIsOpen: state.header.sourceID == currentSourceID))
+    }
+
+    /// The open card is read completely and shows none of what `state` still has to import (Resume
+    /// would add nothing: the screen offers Read Again instead).
+    func cardShowsNoneOf(_ state: ImportSessionState) -> Bool {
+        guard currentSource != nil, state.header.sourceID == currentSourceID, !isScanning else { return false }
+        let plan = resumePlan(for: state)
+        return plan.runnable == 0 && plan.missing > 0
     }
 
     func retryFailed(addUncertain: Bool = false) {
@@ -814,9 +875,12 @@ final class ImporterModel {
         importRunning = true
         PhotosImportActivity.shared.begin()
         KeepAwake.begin(.cardImport)
-        phase = .importing
+        // A card being read keeps being read (only files already copied can go to Photos meanwhile).
+        if !isScanning { phase = .importing }
         session = state
         pendingResume = nil
+        resumeNote = nil
+        showsRunDetails = false
         summary = nil
         deleteReport = nil
         message = nil
@@ -886,9 +950,12 @@ final class ImporterModel {
             self.summary = summary
             self.eta = nil
             self.addingStagedOnly = false
-            if let open = self.currentSourceID, open != finalState.header.sourceID {
+            if self.isScanning {
+                // A card is being read (opened while files already copied went to Photos): its
+                // listing goes on; it must never be cut short (the grid would stay empty).
+            } else if let open = self.currentSourceID, open != finalState.header.sourceID {
                 // Another card is open (queued or browsing): its grid stays.
-                if !self.isScanning { self.phase = .browsing }
+                self.phase = .browsing
             } else {
                 self.phase = .finished
             }
@@ -1190,6 +1257,7 @@ final class ImporterModel {
     func done() {
         guard !isImporting else { return }
         summary = nil
+        resumeNote = nil
         deleteReport = nil
         phase = currentSource == nil ? .noSource : .browsing
         setSelection([])
@@ -1383,6 +1451,36 @@ final class ImporterModel {
         let dates = items.compactMap(\.captureDate)
         let existing = CardNicknameStore.shared.records().compactMap(\.nickname)
         return CardNameSuggester.suggestions(for: info, cameraNames: cameraNames, captureDates: dates, existingNicknames: existing)
+    }
+
+    // MARK: Screenshot mode
+
+    /// Screenshot mode only (sample data): a running import, without running anything.
+    func showSampleRun(session: ImportSessionState, progress: ImportProgressSnapshot, eta: ImportETA?, cardFinished: Bool) {
+        guard SampleMode.isActive else { return }
+        importRunning = true
+        phase = .importing
+        self.session = session
+        self.progress = progress
+        self.eta = eta
+        self.cardFinished = cardFinished
+    }
+
+    /// Screenshot mode only: the result of a run, with its session (unfinished when items are left).
+    func showSampleResult(session: ImportSessionState, summary: ImportRunSummary) {
+        guard SampleMode.isActive else { return }
+        self.session = session
+        self.summary = summary
+        unfinishedSessions = session.isComplete ? [] : [session]
+        pendingResume = session.isComplete ? nil : session
+        phase = .finished
+    }
+
+    /// Screenshot mode only: an unfinished import of the open card.
+    func showSampleUnfinished(_ state: ImportSessionState) {
+        guard SampleMode.isActive else { return }
+        unfinishedSessions = [state]
+        pendingResume = state
     }
 
     // MARK: Folder bookmark
