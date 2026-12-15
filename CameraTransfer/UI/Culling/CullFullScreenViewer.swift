@@ -126,6 +126,13 @@ struct CullFullScreenViewer: View {
                 }
                 .foregroundStyle(.white)
                 .padding()
+            } else if panes.isComparing && typeSize >= .accessibility3 {
+                // AX3 and larger (design spec v2, 19 and 20): the panes pinned on top, the choices as
+                // full-width rows that scroll beneath; Linked Zoom, Undo and the frame menus in More.
+                GeometryReader { geometry in
+                    axCompareLayout(size: geometry.size)
+                }
+                toastView
             } else {
                 GeometryReader { geometry in
                     imageArea(size: geometry.size, insets: insets)
@@ -453,6 +460,7 @@ struct CullFullScreenViewer: View {
             if panes.isComparing {
                 linkedZoomMenu(iconOnly: iconOnlyFocus)
             } else {
+                if !focusCheckOn { zoomCapsule }
                 focusCheckButton(iconOnly: iconOnlyFocus)
             }
             // Close is top-right in workspaces too (design rules §10).
@@ -471,6 +479,135 @@ struct CullFullScreenViewer: View {
         }
         .padding(.horizontal, 12)
         .padding(.top, 4)
+    }
+
+    /// "Fit", "100%" or the pinch value (design spec v2, 16); a tap toggles Fit and 100% on the subject.
+    private var zoomCapsule: some View {
+        let text = model.zoom.scale.map { "\(Int(($0 * 100).rounded()))%" } ?? "Fit"
+        return Button {
+            toggleZoom()
+        } label: {
+            Text(text)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(minWidth: 56, minHeight: 44)
+                .overPhotoBackground(Capsule())
+                .foregroundStyle(.white)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Zoom")
+        .accessibilityValue(model.zoom.scale == nil ? "Fit" : text)
+        .accessibilityHint(model.zoom.isZoomed ? "Shows the whole photo." : "Zooms to 100% on the subject.")
+    }
+
+    // MARK: Compare 2 at accessibility sizes
+
+    private func axCompareLayout(size: CGSize) -> some View {
+        let paneHeight = max(140, size.height * 0.45)
+        let paneSize = CGSize(width: max(1, (size.width - 2) / 2), height: paneHeight)
+        return VStack(spacing: 0) {
+            HStack {
+                Text("Compare 2")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 8)
+                axMoreMenu
+                Button {
+                    close()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel("Close Full Screen")
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            HStack(spacing: 2) {
+                ForEach(0..<2, id: \.self) { index in
+                    pane(index, size: paneSize, sideBySide: true, chipInset: EdgeInsets(top: 6, leading: 6, bottom: 0, trailing: 6))
+                }
+            }
+            .frame(height: paneHeight)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    axChoice("Keep A Only", detail: axDetail(keep: 0)) { decideCompare(.keepAOnly) }
+                    axChoice("Keep B Only", detail: axDetail(keep: 1)) { decideCompare(.keepBOnly) }
+                    axChoice("Keep Both", detail: "Both frames are kept.") { decideCompare(.keepBoth) }
+                    Text(compareScopeText)
+                        .font(.body)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+            }
+        }
+    }
+
+    /// "Frame 4 kept, frame 5 rejected."
+    private func axDetail(keep index: Int) -> String {
+        guard panes.ids.count == 2 else { return "" }
+        let kept = frameText(panes.ids[index])
+        let rejected = frameText(panes.ids[1 - index]).lowercased()
+        return "\(kept) kept, \(rejected) rejected."
+    }
+
+    private func axChoice(_ title: String, detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                Text(detail).font(.body).opacity(0.8)
+            }
+            .foregroundStyle(.black)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.white, in: RoundedRectangle(cornerRadius: 14))
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Linked Zoom, Undo, the frame in A and in B, and back to one photo.
+    private var axMoreMenu: some View {
+        let subjectInBoth = panes.ids.allSatisfy { model.subjectPoint(for: $0) != nil }
+        return Menu {
+            Picker("Linked Zoom", selection: $linkMode) {
+                ForEach(CullLinkedZoom.available(subjectInBoth: subjectInBoth)) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            }
+            Button {
+                undo()
+            } label: {
+                Label("Undo", systemImage: "arrow.uturn.backward")
+            }
+            .disabled(!model.canUndo)
+            ForEach(0..<2, id: \.self) { index in
+                Menu(index == 0 ? "Frame in A" : "Frame in B") {
+                    ForEach(frames, id: \.self) { frame in
+                        Button(frameText(frame)) {
+                            panes.activate(index)
+                            panes.show(frame)
+                        }
+                    }
+                }
+            }
+            Button {
+                setCompare(false)
+            } label: {
+                Label("One Photo", systemImage: "rectangle")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("More")
     }
 
     /// Focus Check stays on (filled) across frames until turned off. F on a keyboard.
