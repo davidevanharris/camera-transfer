@@ -1,0 +1,48 @@
+# Proves App Store signing works (match profiles for the app and its Live Activity extension, archive,
+# export, IPA checks) WITHOUT uploading anything: no build reaches TestFlight or any tester.
+# Its own concurrency group, so it never cancels, replaces or waits for a real TestFlight upload.
+# match runs read-only here: it never writes the certificates branch.
+# Runs when started by hand, and once when this file itself changes (new workflow files cannot be
+# started by hand from a branch before they are on the default branch).
+name: Signing dry run
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/signing-dry-run.yml
+permissions:
+  contents: read
+concurrency:
+  group: signing-dry-run
+  cancel-in-progress: false
+jobs:
+  dry-run:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets are present
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 MATCH_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "MISSING SECRET: $v"; missing=1; fi
+          done
+          [ -z "$missing" ]
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Sign, archive and export (no upload)
+        run: fastlane ios beta_dry_run
+      - name: Remove the IPA from the runner
+        if: always()
+        run: rm -rf build

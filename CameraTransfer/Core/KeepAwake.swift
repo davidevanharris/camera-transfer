@@ -23,12 +23,14 @@ enum KeepAwake {
         if wasEmpty { apply(true) }
         // The activity pill: "something of this kind is running" (richer reports replace it).
         if reportsActivity { ActivityCenter.shared.update(ActivityKind.from(reason), source: .keepAwake) }
+        LiveActivityKeepAwake.began(reason)
     }
 
     static func end(_ reason: Reason) {
         guard active.remove(reason) != nil else { return }
         if active.isEmpty { apply(false) }
         if reportsActivity { ActivityCenter.shared.end(ActivityKind.from(reason), source: .keepAwake) }
+        LiveActivityKeepAwake.ended(reason)
     }
 
     static var isKeepingAwake: Bool { !active.isEmpty }

@@ -51,6 +51,9 @@ final class ImportBackgroundActivity {
         work.report(fraction: Double(max(0, bytesDone)) / Double(totalBytes), title: title, subtitle: subtitle)
     }
 
+    /// Time left for the Live Activity's countdown (nil = unknown).
+    func setTimeRemaining(_ seconds: TimeInterval?) { work.setTimeRemaining(seconds) }
+
     func beginItem(_ name: String) {
         endItem()
         itemTask = beginTask("Import \(name)") { [weak self] in
