@@ -212,12 +212,9 @@ final class ClipPipelineTests: XCTestCase {
         ])
         XCTAssertTrue(writer.canAdd(video))
         writer.add(video)
-        let audio = AVAssetWriterInput(mediaType: .audio, outputSettings: [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVSampleRateKey: 44_100,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderBitRateKey: 64_000
-        ])
+        // Uncompressed sound (no encoder: the simulator's AAC encoder took minutes).
+        let audio = AVAssetWriterInput(mediaType: .audio, outputSettings: nil,
+                                       sourceFormatHint: try makeAudioFormat(sampleRate: 44_100))
         audio.expectsMediaDataInRealTime = false
         XCTAssertTrue(writer.canAdd(audio))
         writer.add(audio)
@@ -245,7 +242,7 @@ final class ClipPipelineTests: XCTestCase {
         let format = try makeAudioFormat(sampleRate: sampleRate)
         var frame = 0
         var sample = 0
-        let deadline = Date().addingTimeInterval(180)
+        let deadline = Date().addingTimeInterval(240)
         while (frame < totalFrames || sample < totalSamples) && writer.status == .writing && Date() < deadline {
             let videoTime = Double(frame) / Double(fps)
             let audioTime = Double(sample) / Double(sampleRate)

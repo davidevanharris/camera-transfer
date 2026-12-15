@@ -319,6 +319,13 @@ final class ClipFinderTests: XCTestCase {
         XCTAssertEqual(best.reason, "Two people laughing, steady camera.")
     }
 
+    func testHighlightProviderForOtherFeatures() {
+        let provider: ClipHighlightProviding = ClipHighlights()
+        let found = provider.highlights(for: peopleAnalysis(), maxCount: 1)
+        XCTAssertEqual(found.count, 1)
+        XCTAssertEqual(found.first?.reason, "Two people laughing, steady camera.")
+    }
+
     func testReasonsNeverNameFacesForOtherSubjects() {
         var facts = ClipFacts(duration: 10)
         facts.isAnimal = true

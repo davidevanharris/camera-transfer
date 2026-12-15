@@ -709,6 +709,28 @@ enum ClipWindows {
     }
 }
 
+// MARK: - For other features
+
+/// The suggested highlight windows of an analysed video, for other features (for example story
+/// editing) that build on the clip finder. Get the analysis from `ClipCache.shared.analysis(forKey:)`
+/// (key: `BestVideoItem.cacheKey`) or `ClipAnalyzer().analyze(_:progress:)`.
+protocol ClipHighlightProviding: Sendable {
+    /// Best first, non-overlapping, snapped out of words and clear of scene changes.
+    func highlights(for analysis: ClipAnalysis, maxCount: Int?) -> [ClipSuggestion]
+}
+
+/// The clip finder's own highlights.
+struct ClipHighlights: ClipHighlightProviding {
+    var options = ClipFinderOptions()
+    var weights = ClipWeights()
+
+    func highlights(for analysis: ClipAnalysis, maxCount: Int?) -> [ClipSuggestion] {
+        var options = self.options
+        if let maxCount { options.maxCount = max(1, maxCount) }
+        return ClipWindows.suggestions(analysis, options: options, weights: weights).suggestions
+    }
+}
+
 // MARK: - Reasons
 
 enum ClipReasonText {
