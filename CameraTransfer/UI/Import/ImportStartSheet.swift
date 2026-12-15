@@ -66,7 +66,7 @@ struct ImportStartSheet: View {
         }
         .presentationDetents(optionsOpen ? Set<PresentationDetent>([.large]) : Set<PresentationDetent>([.medium, .large]))
         .presentationDragIndicator(.visible)
-        .accessibilityLabel(isChecking ? "\(cardName), checking" : "\(cardName), \(ImportCountWording.photosAndVideos(photos: facts.photos, videos: facts.videos)) new")
+        .accessibilityLabel(isChecking ? "\(cardName), checking" : "\(cardName), \(subtitle)")
     }
 
     // MARK: Parts
@@ -103,7 +103,11 @@ struct ImportStartSheet: View {
     private var subtitle: String {
         let camera = model.currentSourceID == sourceID ? model.currentCameraModel : nil
         guard !isChecking else { return camera ?? "Checking\u{2026}" }
-        let new = "\(ImportCountWording.photosAndVideos(photos: facts.photos, videos: facts.videos)) new"
+        // "732 new photos", "732 new photos and 12 videos".
+        let new = facts.photos == 0
+            ? "\(facts.videos.formatted()) new " + (facts.videos == 1 ? "video" : "videos")
+            : "\(facts.photos.formatted()) new " + (facts.photos == 1 ? "photo" : "photos")
+                + (facts.videos > 0 ? " and \(ImportCountWording.videos(facts.videos))" : "")
         return [camera, new].compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 
