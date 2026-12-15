@@ -4,19 +4,15 @@
       "version": "1.0",
       "title": "A calmer app shell",
       "changes": [
-        "One activity pill above the tab bar shows everything that is running. Tap it to go there.",
-        "Undo after deleting files in this app and after changing a setting.",
-        "Import History is now a timeline by day, with search by date, camera or album.",
-        "Settings has a search field; rarely used switches moved to Advanced.",
-        "A short welcome on first launch, and this card after each update.",
-        "Home Screen quick actions: Import Card, Cull Latest, Best of Today.",
-        "Appearance setting: match the system, or always light or dark. Cull stays dark."
+        "One activity pill above the tab bar shows what is running on other tabs. Tap it to go there.",
+        "Undo after deleting items stored in this app and after changing a setting.",
+        "History by day, with search by date, camera or album, and Settings with a search field."
       ],
       "unverified": [
-        "Quick actions and App Shortcuts have not been tried on a real iPhone yet.",
-        "Thumbnails in Import History need Full library access; not yet checked on a real library.",
-        "Undo for deleted files has not been tried with very large videos.",
-        "The ⌘ shortcuts list has not been checked on an iPad with a hardware keyboard."
+        "Home Screen quick actions and App Shortcuts have not been tried on a real iPhone yet.",
+        "History thumbnails need Full Photos access; not yet checked with a real library.",
+        "Undo for deleted items has not been tried with very large videos.",
+        "The ⌘ shortcuts have not been checked on an iPad with a hardware keyboard."
       ]
     }
   ]

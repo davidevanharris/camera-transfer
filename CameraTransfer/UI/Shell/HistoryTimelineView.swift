@@ -39,48 +39,50 @@ struct HistoryTimelineView: View {
     var body: some View {
         let found = HistoryTimeline.search(HistoryTimeline.filter(entries, kind: kind), query: query)
         let days = HistoryTimeline.group(found)
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: Spacing.m, pinnedViews: []) {
-                if !entries.isEmpty { chips }
-                if !loaded {
-                    StatusLabel(kind: .running, text: "Reading History")
-                        .padding(.top, Spacing.xl)
-                        .frame(maxWidth: .infinity)
-                } else if entries.isEmpty {
-                    EmptyStateView(symbol: "clock.arrow.circlepath", title: "Nothing yet",
-                                   message: "Every import and Wi-Fi download shows up here, with where the photos went.") {
-                        if let openImport {
-                            Button("Import Photos", action: openImport).buttonStyle(.ds(.primary))
-                        }
-                    }
-                } else if days.isEmpty {
-                    EmptyStateView(symbol: "magnifyingglass", title: "Nothing matches",
-                                   message: "Search by date (\u{201C}12 Dec\u{201D}), camera (\u{201C}GR IV\u{201D}) or album.") {
-                        Button("Show Everything") { query = ""; kind = .all }.buttonStyle(.ds(.secondary))
+        List {
+            if !entries.isEmpty {
+                Section { chips }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            }
+            if !loaded {
+                StatusLabel(kind: .running, text: "Reading History")
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+            } else if entries.isEmpty {
+                EmptyStateView(symbol: "clock.arrow.circlepath", title: "Nothing yet",
+                               message: "Every import and Wi-Fi download shows up here, with where the photos went.") {
+                    if let openImport {
+                        Button("Go to Import", action: openImport).buttonStyle(.ds(.primary))
                     }
                 }
-                ForEach(days) { day in
-                    Text(HistoryTimeline.dayTitle(day.date))
-                        .font(.title2.weight(.bold))
-                        .padding(.top, Spacing.s)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(Array(day.entries.enumerated()), id: \.element.id) { index, entry in
+                .listRowBackground(Color.clear)
+            } else if days.isEmpty {
+                EmptyStateView(symbol: "magnifyingglass", title: "No Matches",
+                               message: "Search by date (\u{201C}12 Dec\u{201D}), camera (\u{201C}GR IV\u{201D}) or album.") {
+                    Button("Show Everything") { query = ""; kind = .all }.buttonStyle(.ds(.secondary))
+                }
+                .listRowBackground(Color.clear)
+            }
+            ForEach(days) { day in
+                Section {
+                    ForEach(day.entries) { entry in
                         NavigationLink {
                             HistoryEntryDetail(entry: entry, identifiers: identifiers[entry.id] ?? [])
                         } label: {
-                            HistoryTimelineRow(entry: entry, identifiers: identifiers[entry.id] ?? [],
-                                               isLast: index == day.entries.count - 1)
+                            HistoryTimelineRow(entry: entry, identifiers: identifiers[entry.id] ?? [])
                         }
-                        .buttonStyle(.plain)
                     }
+                } header: {
+                    Text(HistoryTimeline.dayTitle(day.date))
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .textCase(nil)
+                        .accessibilityAddTraits(.isHeader)
                 }
             }
-            .padding(.horizontal, Spacing.screen)
-            .padding(.bottom, Spacing.xxl)
-            .frame(maxWidth: Spacing.readableWidth)
-            .frame(maxWidth: .infinity)
         }
-        .background(Color.dsBackground)
+        .listStyle(.insetGrouped)
         .searchable(text: $query, prompt: "Date, camera or album")
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
@@ -123,55 +125,42 @@ struct HistoryTimelineView: View {
     }
 }
 
-/// One import or Wi-Fi session: status on a timeline rail, then a card with title, meta line, sentence,
-/// up to five thumbnails plus "+N", and where it went.
+/// One import or Wi-Fi session in the grouped list: status icon and word, what happened, time and
+/// source, a sentence when it needs one, up to five thumbnails plus "+N", and where it went.
 struct HistoryTimelineRow: View {
     let entry: ImportHistoryEntry
     let identifiers: [String]
-    var isLast = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let kind = StatusWording.kind(for: entry)
-        HStack(alignment: .top, spacing: Spacing.m) {
-            VStack(spacing: Spacing.xs) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.xs) {
                 Image(systemName: kind.symbol)
-                    .font(.title2)
                     .foregroundStyle(StatusStyle.color(kind))
-                    .accessibilityHidden(true)
-                if !isLast {
-                    Rectangle().fill(Color.dsSeparator).frame(width: 2).frame(maxHeight: .infinity)
-                        .accessibilityHidden(true)
-                }
+                Text(kind.word)
             }
-            .frame(width: 28)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(entry.headline)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(HistoryTimeline.metaLine(entry))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let detail = StatusWording.detail(for: entry) {
-                    Text("\(kind.word) \u{00B7} \(detail)").font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HistoryThumbnailStrip(identifiers: identifiers, limit: typeSize.isAccessibilitySize ? 3 : 5)
-                Label(HistoryTimeline.wentTo(entry), systemImage: "arrow.turn.down.right")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            .font(.footnote.weight(.semibold))
+            Text(entry.headline)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(HistoryTimeline.metaLine(entry))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let detail = StatusWording.detail(for: entry) {
+                Text(detail).font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .padding(.bottom, Spacing.s)
+            HistoryThumbnailStrip(identifiers: identifiers, limit: typeSize.isAccessibilitySize ? 2 : 5)
+            Label("Went to \(HistoryTimeline.wentTo(entry))", systemImage: "arrow.turn.down.right")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .contentShape(Rectangle())
+        .padding(.vertical, Spacing.xs)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(HistoryTimeline.spokenSummary(entry, status: kind.word))
-        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -266,7 +255,7 @@ struct HistoryEntryDetail: View {
                     Text(entry.headline).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                     Text(HistoryTimeline.countsLine(entry)).font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Label(HistoryTimeline.wentTo(entry), systemImage: "arrow.turn.down.right")
+                    Label("Went to \(HistoryTimeline.wentTo(entry))", systemImage: "arrow.turn.down.right")
                         .font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("\(entry.startedAt.formatted(date: .abbreviated, time: .shortened)) \u{2013} \(entry.endedAt.formatted(date: .omitted, time: .shortened))")

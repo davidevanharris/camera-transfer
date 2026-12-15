@@ -38,7 +38,8 @@ final class ShellActivityCenterTests: XCTestCase {
         XCTAssertEqual(center.activities.first?.progress ?? 0, 0.25, accuracy: 0.0001)
         clock += 1
         center.update(.cullAnalysis, title: "Analysing")
-        XCTAssertEqual(ActivityCenter.summary(center.activities), "2 running")
+        XCTAssertEqual(ActivityCenter.summary(center.activities), "2 Running")
+        XCTAssertEqual(ActivityCenter.summaryDetail(center.activities), "Backup \u{00B7} Cull")
         XCTAssertEqual(ActivityCenter.overallProgress(center.activities) ?? 0, 0.25, accuracy: 0.0001,
                        "only measurable ones count")
         center.end(.backup)
@@ -88,6 +89,8 @@ final class ShellActivityCenterTests: XCTestCase {
         work.report(fraction: 0.5, title: "Backed up 40 of 80")
         XCTAssertEqual(center.activities.first?.title, "Backed up 40 of 80")
         work.finish(.success)
+        XCTAssertEqual(center.activities.first?.status, .done, "the result stays for a few seconds")
+        center.end(.backup, source: .backgroundWork)
         XCTAssertTrue(center.activities.isEmpty)
     }
 
@@ -114,12 +117,23 @@ final class ShellActivityCenterTests: XCTestCase {
         XCTAssertEqual(StatusWording.kind(for: entry), .done)
         entry.outcome = .stopped
         entry.stopReason = .systemPaused
+        entry.remaining = 5
         XCTAssertEqual(StatusWording.kind(for: entry), .paused)
+        entry.stopReason = .userStopped
+        XCTAssertEqual(StatusWording.kind(for: entry), .stopped)
         entry.stopReason = .storageFull
         XCTAssertEqual(StatusWording.kind(for: entry), .needsYou)
         entry.outcome = .finishedWithProblems
         entry.notImported = 2
-        XCTAssertEqual(StatusWording.detail(for: entry), "2 items didn't import")
+        XCTAssertEqual(StatusWording.kind(for: entry), .partlyDone)
+        XCTAssertEqual(StatusWording.detail(for: entry), "2 items couldn't be imported")
         for kind in StatusKind.allCases { XCTAssertFalse(kind.word.isEmpty); XCTAssertFalse(kind.symbol.isEmpty) }
+        XCTAssertEqual(StatusKind.allCases.count, 10)
+        let items = [StatusKind.paused, .running, .needsYou].map { status -> ActivityItem in
+            var item = self.item(.backup, .model)
+            item.status = status
+            return item
+        }
+        XCTAssertEqual(ActivityCenter.leadingStatus(items), .needsYou)
     }
 }

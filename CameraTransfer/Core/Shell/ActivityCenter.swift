@@ -131,8 +131,28 @@ final class ActivityCenter {
 
     init() {}
 
-    /// What is running, one per piece of work, oldest first.
+    /// What is running (and results of the last few seconds), one per piece of work, oldest first.
     var activities: [ActivityItem] { ActivityCenter.merge(Array(reports.values)) }
+
+    /// How long a result (Done, Partly Done, Nothing New, Stopped) stays on the pill.
+    static let resultDuration: TimeInterval = 6
+    @ObservationIgnored private var resultTimers: [String: Task<Void, Never>] = [:]
+
+    /// Ends an activity with a result that stays on the pill for six seconds ("Imported 800 photos").
+    /// Needs You and Couldn't … stay until `end` (or a new report) clears them.
+    func finish(_ kind: ActivityKind, source: ActivitySource = .model, instance: String = "",
+                status: StatusKind, title: String? = nil, detail: String? = nil) {
+        let id = "\(kind.rawValue)|\(source.rawValue)|\(instance)"
+        guard reports[id] != nil || title != nil else { return }
+        update(kind, source: source, instance: instance, title: title, detail: detail, progress: nil, status: status)
+        resultTimers[id]?.cancel()
+        guard status.isResult else { return }
+        resultTimers[id] = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(ActivityCenter.resultDuration * 1_000_000_000))
+            guard !Task.isCancelled, let self, self.reports[id]?.status == status else { return }
+            self.end(kind, source: source, instance: instance)
+        }
+    }
 
     var isEmpty: Bool { reports.isEmpty }
 
@@ -185,6 +205,8 @@ final class ActivityCenter {
         let id = "\(kind.rawValue)|\(source.rawValue)|\(instance)"
         lastPublished[id] = nil
         estimates[id] = nil
+        resultTimers[id]?.cancel()
+        resultTimers[id] = nil
         if reports[id] != nil { reports[id] = nil }
     }
 
@@ -255,10 +277,7 @@ final class ActivityCenter {
 
     /// The state the pill's icon shows: needs you first, then running, paused, done.
     nonisolated static func leadingStatus(_ items: [ActivityItem]) -> StatusKind? {
-        for status in [StatusKind.needsYou, .running, .paused, .done] where items.contains(where: { $0.status == status }) {
-            return status
-        }
-        return nil
+        items.map(\.status).min { $0.priority < $1.priority }
     }
 
     /// Progress of the collapsed pill: the average of the measurable ones (nil when none is).

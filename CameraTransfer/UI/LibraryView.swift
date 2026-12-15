@@ -134,7 +134,7 @@ final class LibraryViewModel {
         await reload()
         guard held.heldCount > 0 else { return }
         let count = held.heldCount
-        UndoCenter.shared.post(count == 1 ? "Deleted 1 file" : "Deleted \(count) files",
+        UndoCenter.shared.post(count == 1 ? "1 item deleted from this app." : "\(count) items deleted from this app.",
                                commit: { _ = Task.detached(priority: .utility) { held.commit() } },
                                undo: { [weak self] in
                                    _ = Task {
@@ -281,7 +281,7 @@ struct LibraryView: View {
                 .fontWeight(model.isSelecting ? .semibold : .regular)
                 .disabled(model.files.isEmpty)
             }
-            if !model.isSelecting, let app {
+            if !model.isSelecting, ShellOptions.settingsInMoreMenu, let app {
                 // U17: Select, then one More menu (Back Up joins Settings, History, What's New, Help).
                 ToolbarItem(placement: .topBarTrailing) {
                     RootMoreMenu(app: app) {
@@ -372,10 +372,10 @@ struct LibraryView: View {
                 .padding(.vertical, Spacing.xxl)
         } else if model.snapshot.files.values.allSatisfy(\.isEmpty) {
             EmptyStateView(symbol: "photo.on.rectangle.angled",
-                           title: "Nothing kept in this app",
-                           message: "Photos you import go to Photos. A photo shows here when you keep a copy in this app, or when a camera sends it over Wi-Fi.") {
+                           title: "Nothing stored in this app",
+                           message: "Imports go to Photos. An item shows here when you keep a copy in this app, or when a camera sends it over Wi-Fi.") {
                 if let openImport {
-                    Button("Import Photos", action: openImport)
+                    Button("Go to Import", action: openImport)
                         .buttonStyle(.ds(.primary))
                 }
             }
@@ -384,7 +384,7 @@ struct LibraryView: View {
                            title: "Nothing from the \(model.camera.shortName) here",
                            message: "Other cameras have files kept in this app. Pick one above, or import from this one.") {
                 if let openImport {
-                    Button("Import Photos", action: openImport)
+                    Button("Go to Import", action: openImport)
                         .buttonStyle(.ds(.primary))
                 }
             }

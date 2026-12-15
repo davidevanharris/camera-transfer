@@ -23,14 +23,14 @@ struct PlainError: Identifiable, Equatable, Sendable {
         PlainError(whatHappened: count == 1 ? "Couldn't add the file to Photos" : "Couldn't add \(count) files to Photos",
                    whatIsSafe: "The files are still in this app. Nothing was changed in Photos.",
                    whatToDo: reason,
-                   primaryTitle: "Try Again")
+                   primaryTitle: count == 1 ? "Try Again" : "Try \(count) Files Again")
     }
 
     /// Some files kept in this app could not be deleted.
     static func deleteFailed(failed: Int) -> PlainError {
         PlainError(whatHappened: failed == 1 ? "Couldn't delete 1 file" : "Couldn't delete \(failed) files",
-                   whatIsSafe: "They are still in this app. Copies on the camera and in Photos are untouched.",
+                   whatIsSafe: "They are still stored in this app. Copies on the camera and in Photos are untouched.",
                    whatToDo: "Try again. If it keeps failing, restart the app.",
-                   primaryTitle: "Try Again")
+                   primaryTitle: failed == 1 ? "Try Again" : "Try \(failed) Files Again")
     }
 }

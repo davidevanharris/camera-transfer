@@ -75,7 +75,7 @@ enum HistoryTimeline {
 
     /// "Went to": the album when there is one, else the destination in words.
     static func wentTo(_ entry: ImportHistoryEntry) -> String {
-        if let album = album(of: entry) { return "Album \u{201C}\(album)\u{201D}" }
+        if let album = album(of: entry) { return "Photos \u{203A} \(album)" }
         return entry.destination.isEmpty ? "Photos" : entry.destination
     }
 

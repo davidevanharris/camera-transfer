@@ -14,6 +14,8 @@ enum SettingsRoute: Hashable {
     case firmware
     case supportedCameras
     case advanced
+    case privacyOffline
+    case autoTransfer
 
     init(_ page: SettingsPage) {
         switch page {
@@ -28,6 +30,8 @@ enum SettingsRoute: Hashable {
         case .firmware: self = .firmware
         case .supportedCameras: self = .supportedCameras
         case .advanced: self = .advanced
+        case .privacyOffline: self = .privacyOffline
+        case .autoTransfer: self = .autoTransfer
         }
     }
 
@@ -60,6 +64,10 @@ enum SettingsRoute: Hashable {
             SupportedCamerasPage()
         case .advanced:
             AdvancedSettingsPage()
+        case .privacyOffline:
+            PrivacyOfflinePage()
+        case .autoTransfer:
+            AutoTransferSettingsPage()
         }
     }
 }
@@ -68,7 +76,6 @@ enum SettingsRoute: Hashable {
 /// used switches) last. Each setting has a one-line explanation; a search field finds any of them.
 struct SettingsView: View {
     let app: AppModel
-    @AppStorage(SettingsKey.exportAfterDownload) private var exportAfterDownload = false
     @AppStorage(SettingsKey.photoAccessMode) private var photoMode = PhotoAccessMode.addOnly.rawValue
     @AppStorage(SettingsKey.rawPairingEnabled) private var rawPairingEnabled = false
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
@@ -77,6 +84,7 @@ struct SettingsView: View {
     @State private var showWelcome = false
     @State private var showShortcuts = false
     @State private var showWhatsNew = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Form {
@@ -112,12 +120,14 @@ struct SettingsView: View {
     @ViewBuilder
     private var sections: some View {
         Section {
-            NavigationLink(value: SettingsRoute.privacy) {
+            NavigationLink(value: SettingsRoute.privacyOffline) {
                 HStack(spacing: Spacing.m) {
-                    IconTile(symbol: "lock.shield.fill", tint: .green, size: 40, solid: true)
+                    if !typeSize.isAccessibilitySize {
+                        IconTile(symbol: "lock.shield.fill", tint: .green, size: 40, solid: true)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Privacy").font(.headline)
-                        Text(SettingsCatalog.explanation("privacy"))
+                        Text("Privacy & Offline Use").font(.headline)
+                        Text("What this app can change")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -125,17 +135,21 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, Spacing.xs)
             }
-            NavigationLink(value: SettingsRoute.photoSafety) {
-                SettingsLabel(title: "What This App Can Do to Your Photos", symbol: "checkmark.shield.fill", tint: .green)
-            }
         }
 
         Section {
-            Picker("Appearance", selection: $appearance) {
-                ForEach(ShellAppearance.allCases) { Text($0.shortTitle).tag($0) }
+            if typeSize.isAccessibilitySize {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(ShellAppearance.allCases) { Text($0.shortTitle).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } else {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(ShellAppearance.allCases) { Text($0.shortTitle).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
-            .accessibilityLabel("Appearance")
         } header: {
             Text(SettingsEntry.Group.appearance.rawValue)
         } footer: {
@@ -143,13 +157,18 @@ struct SettingsView: View {
         }
 
         Section {
-            wifiToPhotosToggle
-            AutoTransferModePicker(cameraBattery: .unknown, showsDecision: false)
+            NavigationLink(value: SettingsRoute.autoTransfer) {
+                LabeledContent {
+                    Text(autoMode == .manual ? "Off" : "On")
+                } label: {
+                    SettingsLabel(title: "Auto-Transfer", symbol: "bolt.fill", tint: .yellow)
+                }
+            }
             NavigationLink(value: SettingsRoute.photosAccess) {
                 LabeledContent {
                     Text(PhotoAccessMode(rawValue: photoMode)?.label ?? "Add only")
                 } label: {
-                    SettingsLabel(title: "Saving to Photos", symbol: "photo.on.rectangle", tint: .orange)
+                    SettingsLabel(title: "Photos Access & Saving", symbol: "photo.on.rectangle", tint: .orange)
                 }
             }
             NavigationLink(value: SettingsRoute.rawPairing) {
@@ -164,16 +183,15 @@ struct SettingsView: View {
             }
         } header: {
             Text(SettingsEntry.Group.importAndCull.rawValue)
-        } footer: {
-            Text("Auto-transfer runs while this app is open. The OM-3 and OM-5 battery switch and Keep a Copy are under Advanced.")
         }
 
         Section {
             NavigationLink(value: SettingsRoute.supportedCameras) {
-                SettingsLabel(title: "Supported Cameras", symbol: "camera", tint: .gray)
-            }
-            NavigationLink(value: SettingsRoute.firmware) {
-                SettingsLabel(title: "Firmware", symbol: "cpu", tint: .gray)
+                LabeledContent {
+                    Text("Compatibility")
+                } label: {
+                    SettingsLabel(title: "Cameras", symbol: "camera", tint: .gray)
+                }
             }
             Button { showWhatsNew = true } label: {
                 LabeledContent {
@@ -186,10 +204,8 @@ struct SettingsView: View {
             NavigationLink(value: SettingsRoute.advanced) {
                 SettingsLabel(title: "Advanced", symbol: "slider.horizontal.3", tint: .gray)
             }
-        } header: {
-            Text(SettingsEntry.Group.cameras.rawValue)
         } footer: {
-            Text("Advanced: Sony receiver, the OM-3/OM-5 battery switch, Keep a Copy, Wi-Fi download history and troubleshooting.")
+            Text("Advanced: camera receiver, camera addresses, logs and troubleshooting. Version \(appVersion).")
         }
 
         Section {
@@ -203,31 +219,6 @@ struct SettingsView: View {
             .foregroundStyle(.primary)
         } header: {
             Text(SettingsEntry.Group.help.rawValue)
-        }
-
-        Section {
-            LabeledContent("Version", value: appVersion)
-        } header: {
-            Text("About")
-        }
-    }
-
-    private var wifiToPhotosToggle: some View {
-        Toggle(isOn: Binding(
-            get: { _ = exportAfterDownload; return WirelessDestination.current().destination == .photos },
-            set: { newValue in
-                let old = WirelessDestination.current().destination == .photos
-                WirelessDestination.choose(newValue ? .photos : .appOnly)
-                exportAfterDownload = newValue
-                guard old != newValue else { return }
-                SettingsUndo.record(key: SettingsKey.exportAfterDownload,
-                                    title: newValue ? "Wi-Fi downloads go to Photos" : "Wi-Fi downloads stay in this app") {
-                    WirelessDestination.choose(old ? .photos : .appOnly)
-                    UserDefaults.standard.set(old, forKey: SettingsKey.exportAfterDownload)
-                }
-            })) {
-            SettingText(title: "Save Wi-Fi Downloads to Photos",
-                        explanation: SettingsCatalog.explanation(SettingsCatalog.wifiToPhotos))
         }
     }
 
@@ -258,10 +249,6 @@ struct SettingsView: View {
             }
         case .inline:
             switch entry.id {
-            case SettingsCatalog.wifiToPhotos:
-                wifiToPhotosToggle
-            case SettingsCatalog.autoTransfer:
-                AutoTransferModePicker(cameraBattery: .unknown, showsDecision: false)
             case SettingsCatalog.appearance:
                 Picker(selection: $appearance) {
                     ForEach(ShellAppearance.allCases) { Text($0.title).tag($0) }
@@ -307,9 +294,12 @@ struct PhotosAccessPage: View {
 
     var body: some View {
         Form {
+            Section {
+                WifiToPhotosToggle()
+            }
             PhotoAccessSettingsSection(importer: importer, showAlbumPicker: $showAlbumPicker)
         }
-        .navigationTitle("Library access")
+        .navigationTitle("Photos Access & Saving")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showAlbumPicker) {
             PhotoAlbumPicker { _ in }

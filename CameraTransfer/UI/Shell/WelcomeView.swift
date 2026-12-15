@@ -69,34 +69,39 @@ struct WelcomeView: View {
         infoPage(symbol: "camera.on.rectangle", title: "From camera to keepers",
                  rows: [
                     ("square.and.arrow.down", "Import", "From a card, a cable or your camera's Wi-Fi."),
-                    ("rectangle.stack.badge.minus", "Cull", "See each burst together and keep the sharpest frame."),
-                    ("wifi.slash", "Works offline", "This app never uses the internet.")
+                    ("rectangle.stack.badge.minus", "Cull", "See each burst together. You decide what to keep."),
+                    ("iphone", "On this device", "Analysis happens on this \(AppIdentity.deviceWord). This app does not upload your library.")
                  ])
     }
 
-    // Every line here must stay true of the code, as in PhotoSafetyView: deleting from Photos goes
-    // through iOS's own confirmation (PHAssetChangeRequest.deleteAssets); no code edits pixels; network
-    // access is local-only (NetworkPolicy, OfflineGuaranteeTests).
+    // Every line here is `PrivacyOfflinePage.changes`, which must stay literally true of the code.
     private var whatItTouches: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
-            infoPage(symbol: "checkmark.shield", title: "What this app can and can't touch",
-                     rows: [
-                        ("xmark.circle", "Never", "Delete from Photos without iOS asking you first. Change what's in a picture. Use the internet.")
-                     ])
-            infoPage(symbol: nil, title: nil,
-                     rows: [
-                        ("plus.square.on.square", "Only when you say so", "Add photos and albums to Photos. Set Favorites and star ratings. Delete files kept in this app.")
-                     ])
-            Footnote("The full list is always in Settings.")
-                .frame(maxWidth: Spacing.readableWidth, alignment: .leading)
-                .frame(maxWidth: .infinity)
+            header(symbol: "checkmark.shield", title: "What this app can change")
+            ForEach(PrivacyOfflinePage.changes, id: \.kind) { row in
+                HStack(alignment: .top, spacing: Spacing.m) {
+                    Image(systemName: row.symbol)
+                        .font(.title3)
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 32)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(row.kind).font(.headline)
+                        Text(row.text).font(.body).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Footnote("The full list is in Settings \u{203A} Privacy & Offline Use.")
         }
+        .frame(maxWidth: Spacing.readableWidth, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     private var permissions: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
             header(symbol: "photo.badge.plus", title: "Adding to Photos")
-            Text("Next, iOS asks if this app may add to your Photos. It can then add photos, but it can't see or change the ones you already have.")
+            Text("Next, iOS asks if this app may add to your Photos. It can then add items, but it can't see or change the ones you already have.")
                 .font(.dsBody)
                 .fixedSize(horizontal: false, vertical: true)
             if let photosStatusText {
@@ -106,7 +111,7 @@ struct WelcomeView: View {
             permissionRow(symbol: "network", title: "Local Network", reason: "To reach a camera on its Wi-Fi.")
             permissionRow(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth", reason: "To wake a camera.")
             permissionRow(symbol: "photo.on.rectangle", title: "Full Photos access", reason: "To cull or check photos already in Photos.")
-            Footnote("If you don't allow it, you can still cull a card and keep photos in this app.")
+            Footnote("If you don't allow it, you can still cull a card and store items in this app.")
         }
         .frame(maxWidth: Spacing.readableWidth, alignment: .leading)
         .frame(maxWidth: .infinity)

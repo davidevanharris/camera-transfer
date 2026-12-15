@@ -26,7 +26,16 @@ struct ShellRootModifier: ViewModifier {
                     }
                 }
             }
-            .sheet(item: $app.whatsNew) { entry in WhatsNewSheet(entry: entry) }
+            .sheet(item: $app.whatsNew) { entry in
+                WhatsNewSheet(entry: entry) {
+                    app.whatsNew = nil
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 450_000_000)
+                        app.settingsPath = [.supportedCameras]
+                        app.showSettings = true
+                    }
+                }
+            }
             .fullScreenCover(isPresented: $app.showWelcome) {
                 WelcomeView {
                     WelcomeGate.markSeen()
@@ -59,23 +68,65 @@ struct ShellRootModifier: ViewModifier {
     }
 }
 
-/// Above the tab bar: the Undo banner and the activity pill. The pill leaves out work whose own
-/// screen is the tab on show (that screen shows its progress itself).
+/// The slot above the tab bar (design spec v2, "bottom stack"): at most one row. Undo message first;
+/// otherwise the activity pill. When Undo takes the row and something runs, activity shrinks to a ring
+/// at the row's end. The pill leaves out work whose own screen is the tab on show.
 struct ShellBottomAccessory: View {
     let app: AppModel
     let tab: AppTab
     var center: ActivityCenter = .shared
     var undo: UndoCenter = .shared
+    @State private var showActivity = false
 
     var body: some View {
         let items = center.activities.filter { AppModel.tab(for: $0.place) != tab }
-        VStack(spacing: Spacing.s) {
-            UndoBanner(center: undo, commandZ: tab != .cull)
-            ActivityPill(items: items) { place in app.open(place) }
+        Group {
+            if undo.current != nil {
+                HStack(spacing: Spacing.s) {
+                    UndoBanner(center: undo, commandZ: tab != .cull, horizontalPadding: 0)
+                    if !items.isEmpty {
+                        ActivityRingButton(items: items) { showActivity = true }
+                    }
+                }
                 .padding(.horizontal, Spacing.l)
+            } else {
+                ActivityPill(items: items) { place in app.open(place) }
+                    .padding(.horizontal, Spacing.l)
+            }
         }
         .padding(.bottom, items.isEmpty && undo.current == nil ? 0 : Spacing.s)
         .animation(.default, value: items.map(\.id))
+        .sheet(isPresented: $showActivity) {
+            ActivityList(items: items) { place in
+                showActivity = false
+                app.open(place)
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+}
+
+/// Activity as a 54 pt ring, when the slot is taken (same accessibility label as the pill).
+struct ActivityRingButton: View {
+    let items: [ActivityItem]
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(.regularMaterial)
+                if let progress = ActivityCenter.overallProgress(items) {
+                    ProgressRing(progress: progress, lineWidth: 3).padding(12)
+                } else if let status = ActivityCenter.leadingStatus(items) {
+                    Image(systemName: status.symbol).font(.title3).foregroundStyle(StatusStyle.color(status))
+                }
+            }
+            .frame(width: 54, height: 54)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel([ActivityCenter.summary(items), ActivityCenter.summaryDetail(items)].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityHint("Opens Activity")
+        .accessibilityAddTraits(.updatesFrequently)
     }
 }
 

@@ -57,7 +57,7 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         XCTAssertEqual(ids("studio om-3"), [], "every word must match")
         XCTAssertEqual(HistoryTimeline.album(of: sample[0]), "Coast Walk")
         XCTAssertNil(HistoryTimeline.album(of: sample[1]))
-        XCTAssertEqual(HistoryTimeline.wentTo(sample[0]), "Album \u{201C}Coast Walk\u{201D}")
+        XCTAssertEqual(HistoryTimeline.wentTo(sample[0]), "Photos \u{203A} Coast Walk")
         XCTAssertEqual(HistoryTimeline.camera(of: sample[2]), .sony)
     }
 
@@ -73,7 +73,8 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
     func testSettingsSearch() {
         XCTAssertEqual(SettingsCatalog.search("").count, 0)
         XCTAssertEqual(SettingsCatalog.search("keep a copy").first?.id, SettingsCatalog.keepCopy)
-        XCTAssertEqual(SettingsCatalog.search("Diag").first?.id, "diagnostics", "title prefix first")
+        XCTAssertEqual(SettingsCatalog.search("Logs").first?.id, "diagnostics", "title prefix first")
+        XCTAssertTrue(SettingsCatalog.search("diagnostics").contains { $0.id == "diagnostics" }, "old name still finds it")
         XCTAssertTrue(SettingsCatalog.search("battery").contains { $0.id == SettingsCatalog.unknownBattery })
         XCTAssertTrue(SettingsCatalog.search("dark mode").contains { $0.id == SettingsCatalog.appearance }, "keywords")
         XCTAssertTrue(SettingsCatalog.search("ftp password").contains { $0.id == "sonyReceiver" })
@@ -88,8 +89,8 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
             XCTAssertLessThanOrEqual(entry.explanation.count, 90, "one line: \(entry.id)")
         }
         let advanced = SettingsCatalog.entries.filter { $0.group == .advanced }.map(\.id)
-        XCTAssertEqual(Set(advanced), [SettingsCatalog.unknownBattery, SettingsCatalog.keepCopy, "downloadHistory", "diagnostics", "sonyReceiver"])
-        XCTAssertEqual(SettingsCatalog.path(SettingsCatalog.entry("sonyReceiver")!), "Advanced \u{203A} Sony A7CR Receiver")
+        XCTAssertEqual(Set(advanced), ["sonyReceiver", "downloadHistory", "firmware", "diagnostics"])
+        XCTAssertEqual(SettingsCatalog.path(SettingsCatalog.entry("sonyReceiver")!), "Advanced \u{203A} Camera Receiver")
     }
 
     func testWelcomeGateAndWhatsNew() throws {

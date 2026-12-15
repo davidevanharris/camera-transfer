@@ -3,16 +3,26 @@
 One way to say how things stand, used on every screen. Code: `StatusKind` and `StatusWording`
 (Core/Shell/StatusWording.swift), `StatusStyle`, `StatusLabel`, `StatusBadge` (UI/Shell/StatusStyle.swift).
 
-## The four states
+## The ten states (design spec v2, `OperationStatus` = `StatusKind`)
 
-Always a symbol **and** a word. Never colour alone.
+Always a symbol **and** a word. Colour is on the icon only; the word uses the label colour. Red only
+for "Couldn't …". `StatusTone.danger` stays only for delete buttons.
 
-| State | Symbol | Colour | Word | Use for |
-|---|---|---|---|---|
-| done | `checkmark.circle.fill` | green (`dsSuccess`) | Done | finished with nothing left to do |
-| paused | `pause.circle.fill` | amber (`dsWarning`) | Paused | stopped, can carry on (system paused, you stopped it, phone locked) |
-| needs you | `exclamationmark.circle.fill` | red (`dsDanger`) | Needs you | something only the person can fix (space, permission, failed items) |
-| running | progress ring or spinner | accent | Running, or a verb with a count | work in progress |
+| State | Word | SF Symbol | Colour (light / dark) |
+|---|---|---|---|
+| preparing | "Checking Card A…" | progress spinner (`circle.dotted` with Reduce Motion) | accent |
+| waiting | Waiting | `clock.fill` | grey #636366 / #98989D |
+| running | Importing / Backing Up / Analyzing (with a count) | determinate ring | accent |
+| paused | Paused | `pause.circle.fill` | grey |
+| needsYou | Needs You | `exclamationmark.circle.fill` | amber #B86A00 / #FF9F0A |
+| couldnt | Couldn't Read Card A, Couldn't Back Up | `xmark.octagon.fill` | red #D92D20 / #FF6961 |
+| partlyDone | Partly Done | `circle.lefthalf.filled` | amber |
+| done | Done (only if something was added or made) | `checkmark.circle.fill` | green #248A3D / #30D158 |
+| nothingNew | Nothing New / No Matches | `minus.circle.fill` | grey |
+| stopped | Stopped | `stop.circle.fill` | grey |
+
+Note: the owner's first brief had four states (done green, paused amber, needs you red, running
+accent). The design decisions of 15 Dec (DESIGN-RULES 9 and 10) replaced it with the ten above.
 
 ```swift
 StatusLabel(kind: .running, text: "Importing 12 of 80", progress: 0.15)
@@ -20,21 +30,34 @@ StatusBadge(kind: .needsYou)                      // capsule, for lists
 StatusWording.kind(for: historyEntry)             // import / Wi-Fi outcome -> state
 ```
 
+- Needs You always comes with a reason, what is safe, and one action.
+- Failed work: "Try 12 Photos Again". Paused work: "Resume Import". Ending: "End Import…" in More, confirmed.
+- Photo marks (Undecided, Suggested, Kept, Rejected, Favorite) are marks on photos, never statuses.
+
 ## Wording table
 
 | Situation | Say | Don't say |
 |---|---|---|
 | work with a count | Importing 12 of 80 · Downloading 3 of 10 · Adding to Photos 5 of 40 | 12/80, Processing… |
-| work without a count yet | Importing · Analysing photos | Please wait |
-| several things running | 2 running | Multiple tasks in progress |
+| work without a count yet | Checking Card A… · Analyzing photos | Please wait |
+| several things running | 2 Running · Import · Backup | Multiple tasks in progress |
 | finished | Done | Success!, Completed successfully |
-| finished, some failed | Needs you · 2 items didn't import | Error, Partial failure |
+| finished, some failed | Partly Done · 2 items couldn't be imported | Error, Partial failure |
 | stopped, can resume | Paused · 22 left to import | Interrupted, Cancelled |
 | time left | Estimating… → About 4 min left | 3:59 remaining, jumping figures |
-| undo | Deleted 3 files · Undo | Action completed. Tap to revert. |
+| undo | 3 items deleted from this app. Undo | Action completed. Tap to revert. |
 
-Rules: sentence case for statuses; numbers as digits; "photo", "video", "item" (one Photos item may be
-a RAW+JPEG pair); "this app" and "Photos" (not "the library", "the gallery").
+Rules: title case for status words and buttons; numbers as digits; "item" when videos may be included,
+"photo" when only photos, "file" only for physical originals; "Stored in This App", "Not yet in Photos",
+"Photos" (Apple's library). Never write "never uses the internet", "never changes a photo", "safe to
+format", "resumes by itself".
+
+## Bottom stack
+
+Tab bar plus at most one slot row above it (`ShellBottomAccessory`). Priority: Undo message (8 s),
+the screen's main button, the activity pill. When Undo (or a button) takes the slot and something runs,
+activity shrinks to a 54 pt ring at the row's end. The pill is hidden on the screen that owns the work.
+No shake to undo; ⌘Z while the message shows (not in Cull, which has its own ⌘Z).
 
 ## Time left (`TimeEstimate`, `TimeEstimateText`)
 
@@ -46,10 +69,10 @@ clearly different. Feed it `add(done:total:at:)` with every progress report.
 
 Every error answers three questions, then offers one primary button:
 
-1. **What happened** (as the card's title, with the "needs you" symbol): "Couldn't add 3 files to Photos"
+1. **What happened** (as the card's title, with the "Couldn't …" symbol): "Couldn't add 3 files to Photos"
 2. **What is safe**: "The files are still in this app. Nothing was changed in Photos."
 3. **What to do**: "Allow adding in iOS Settings › Photos, then try again."
-4. **One primary button**: "Try Again" or "Open Settings". Dismiss (×) is always there; no second button.
+4. **One primary button**: "Try 3 Files Again" or "Open Settings". Dismiss (×) is always there; no second button.
 
 No codes or domains in the card (they go to the log and the shareable report).
 
@@ -61,18 +84,17 @@ An empty screen says what will appear there and offers the **one** action that f
 
 ## Top bars
 
-| Bar | Leading | Title | Trailing |
-|---|---|---|---|
-| Tab root | none | Large | Select (where there is a grid), then **More** (`ellipsis`) |
-| Pushed page | Back | Inline | More, only if it has items |
-| Selecting | Back | "3 Selected" | **Done** (bold, where Select was). Actions move to the bottom bar |
-| Sheet to read or browse (Settings, History, Activity, Shortcuts) | Back on pushed pages | Inline | **Close** (`xmark`, `CloseButton`) on every page |
-| Decision sheet, Welcome, What's New | none (Welcome: Skip at the top right on pages 1 and 2) | none | none: one filled button at the bottom, then Not Now / Cancel |
-
-- The More menu (`RootMoreMenu(app:)`) is the same on every tab root: the screen's own extra items
-  first, then Settings, History, What's New, Help; iPad adds Keyboard Shortcuts. No gear buttons.
-- The primary action is never in the top bar: one filled button at the bottom.
-- Accessibility labels: "More", "Close", "Back", "Select", "Done".
+- Back = previous screen (top-left chevron). Close = dismiss a sheet or workspace (`xmark`, top-right,
+  `CloseButton`), on every page of a sheet; no "Done" to dismiss. Collapse (`chevron.down`, top-right) =
+  minimise a running operation to the pill. None of them pauses, ends or loses anything.
+- Tab roots: Select (text, where there is a grid) left of **More** (`ellipsis`, `RootMoreMenu(app:)`).
+  More holds the screen's own actions first, then (option A, `ShellOptions.settingsInMoreMenu`)
+  Settings, History, What's New, Help; iPad adds Keyboard Shortcuts. No gear buttons.
+- Selecting: Select becomes **Done** in place; actions move to the bottom bar.
+- The main action is never in the top bar. Decision sheets: verb, then Cancel at the bottom (a trailing
+  Close replaces Cancel if the sheet already has two bottom controls). Welcome and What's New: one
+  Continue at the bottom.
+- Titles under 15 characters. Accessibility labels: "More", "Close", "Back", "Select", "Done".
 
 ## The activity pill and Undo (for other areas)
 

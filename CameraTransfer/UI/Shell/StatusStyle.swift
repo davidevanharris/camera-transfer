@@ -1,24 +1,44 @@
 import SwiftUI
+import UIKit
 
-/// How the four states look (docs/STATUS-LANGUAGE.md): done = green check, paused = amber pause,
-/// needs you = red exclamation mark, running = accent progress. Always a symbol and a word.
+/// How the states look (docs/STATUS-LANGUAGE.md). Colour is on the icon only, always with a word.
+/// Values from the design spec v2 (contrast-checked on white and on dark grey).
 enum StatusStyle {
+    static let green = Color.shellDynamic(light: 0x248A3D, dark: 0x30D158)
+    static let amber = Color.shellDynamic(light: 0xB86A00, dark: 0xFF9F0A)
+    static let red = Color.shellDynamic(light: 0xD92D20, dark: 0xFF6961)
+    static let grey = Color.shellDynamic(light: 0x636366, dark: 0x98989D)
+
     static func color(_ kind: StatusKind) -> Color {
         switch kind {
-        case .done: return .dsSuccess
-        case .paused: return .dsWarning
-        case .needsYou: return .dsDanger
-        case .running: return .accentColor
+        case .preparing, .running: return .accentColor
+        case .waiting, .paused, .nothingNew, .stopped: return grey
+        case .needsYou, .partlyDone: return amber
+        case .couldnt: return red
+        case .done: return green
         }
     }
 
     static func tone(_ kind: StatusKind) -> StatusTone {
         switch kind {
         case .done: return .success
-        case .paused: return .warning
-        case .needsYou: return .danger
-        case .running: return .active
+        case .needsYou, .partlyDone: return .warning
+        case .couldnt: return .danger
+        case .preparing, .running: return .active
+        case .waiting, .paused, .nothingNew, .stopped: return .neutral
         }
+    }
+}
+
+extension Color {
+    /// A colour with separate light and dark values (0xRRGGBB).
+    static func shellDynamic(light: UInt32, dark: UInt32) -> Color {
+        func make(_ value: UInt32) -> UIColor {
+            UIColor(red: CGFloat((value >> 16) & 0xFF) / 255, green: CGFloat((value >> 8) & 0xFF) / 255,
+                    blue: CGFloat(value & 0xFF) / 255, alpha: 1)
+        }
+        let lightColor = make(light), darkColor = make(dark)
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? darkColor : lightColor })
     }
 }
 
@@ -47,7 +67,7 @@ struct StatusLabel: View {
 
     @ViewBuilder
     private var icon: some View {
-        if kind == .running {
+        if kind == .running || kind == .preparing {
             if let progress {
                 ProgressRing(progress: progress)
                     .frame(width: 14, height: 14)
@@ -63,7 +83,7 @@ struct StatusLabel: View {
 
     private var accessibilityText: String {
         var parts = [text ?? kind.word]
-        if text != nil, kind != .running { parts.insert(kind.word, at: 0) }
+        if text != nil, kind != .running, kind != .preparing { parts.insert(kind.word, at: 0) }
         if let progress, kind == .running { parts.append(StatusWording.percent(progress)) }
         return parts.joined(separator: ", ")
     }

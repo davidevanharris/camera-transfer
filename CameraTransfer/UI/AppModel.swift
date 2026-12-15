@@ -12,15 +12,15 @@ enum AppTab: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .importer: return "Import"
-        case .cull: return "Cull"
+        case .importer: return ShellOptions.importTabTitle
+        case .cull: return ShellOptions.cullTabTitle
         case .onDevice: return AppTab.onDeviceTitle(device: AppIdentity.deviceWord)
         }
     }
 
     /// Pure, for tests: "On iPhone" or "On iPad".
     static func onDeviceTitle(device: String) -> String {
-        "On \(device)"
+        ShellOptions.onDeviceTabTitle(device: device)
     }
 
     var symbol: String {

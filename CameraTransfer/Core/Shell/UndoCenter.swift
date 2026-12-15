@@ -26,8 +26,8 @@ struct UndoAction: Identifiable {
 final class UndoCenter {
     static let shared = UndoCenter()
 
-    /// How long the banner offers Undo.
-    static let standardDuration: TimeInterval = 6
+    /// How long the banner offers Undo (design rules v2: 8 s; the owner's brief said 6 s).
+    static let standardDuration: TimeInterval = 8
     /// With VoiceOver on, more time to reach the button after the announcement.
     static let voiceOverDuration: TimeInterval = 20
 
@@ -65,7 +65,7 @@ final class UndoCenter {
         current = nil
         action.undo()
         lastUndoneTitle = action.title
-        announce("Undone: \(action.title)")
+        announce("Undone")
     }
 
     /// Hides the banner and keeps the change.

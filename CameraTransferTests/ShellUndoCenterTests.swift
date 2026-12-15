@@ -22,7 +22,7 @@ final class ShellUndoCenterTests: XCTestCase {
         XCTAssertEqual(value, 1)
         XCTAssertNil(center.current)
         XCTAssertFalse(committed, "an undone action is never committed")
-        XCTAssertEqual(announced(), ["Changed value. Undo available.", "Undone: Changed value"])
+        XCTAssertEqual(announced(), ["Changed value. Undo available.", "Undone"])
     }
 
     func testExpiryAndReplacementCommit() {

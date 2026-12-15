@@ -9,7 +9,7 @@ struct PlainErrorCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                StatusLabel(kind: .needsYou, text: error.whatHappened, font: .subheadline.weight(.semibold))
+                StatusLabel(kind: .couldnt, text: error.whatHappened, font: .subheadline.weight(.semibold))
                 Spacer(minLength: 0)
                 if let onDismiss {
                     Button(action: onDismiss) {
@@ -39,9 +39,9 @@ struct PlainErrorCard: View {
         }
         .padding(Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.dsDanger.opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous))
+        .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous)
-            .strokeBorder(Color.dsDanger.opacity(0.3), lineWidth: 1))
+            .strokeBorder(StatusStyle.red.opacity(0.35), lineWidth: 1))
         .accessibilityElement(children: .contain)
     }
 }
@@ -107,6 +107,8 @@ extension RootMoreMenu where Extra == EmptyView {
 /// checked on the real hardware yet. One button at the bottom, no top bar (U17).
 struct WhatsNewSheet: View {
     let entry: WhatsNewEntry
+    /// Opens Settings › Cameras (the compatibility list).
+    var openCameras: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -118,12 +120,25 @@ struct WhatsNewSheet: View {
                 }
                 .padding(.top, Spacing.xl)
                 Text("New").font(.headline).accessibilityAddTraits(.isHeader)
-                ForEach(entry.changes.prefix(7), id: \.self) { line in
+                ForEach(entry.changes.prefix(3), id: \.self) { line in
                     Label {
                         Text(line).fixedSize(horizontal: false, vertical: true)
                     } icon: {
                         Image(systemName: StatusKind.done.symbol).foregroundStyle(StatusStyle.color(.done))
                     }
+                }
+                if let openCameras {
+                    Text("Camera Compatibility").font(.headline).padding(.top, Spacing.s).accessibilityAddTraits(.isHeader)
+                    Button(action: openCameras) {
+                        HStack {
+                            Label("Tested, beta and not yet tested cameras", systemImage: "camera")
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").foregroundStyle(.tertiary).accessibilityHidden(true)
+                        }
+                        .frame(minHeight: HitTarget.minimum)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
                 if !entry.unverified.isEmpty {
                     Text("Not Yet Verified").font(.headline).padding(.top, Spacing.s).accessibilityAddTraits(.isHeader)

@@ -40,6 +40,7 @@ enum SampleScreen: String, CaseIterable {
     case historyTimeline = "history-timeline"
     case settingsSearch = "settings-search"
     case whatsNew = "whats-new"
+    case undoBanner = "undo-banner"
 }
 
 enum SampleMode {
@@ -204,7 +205,7 @@ enum SampleData {
         case .diagnostics:
             app.showSettings = true
             app.settingsPath = [.diagnostics]
-        case .welcome, .activityPill, .historyTimeline, .settingsSearch, .whatsNew:
+        case .welcome, .activityPill, .historyTimeline, .settingsSearch, .whatsNew, .undoBanner:
             ShellSamples.prepare(app, screen: screen)
         }
         return app

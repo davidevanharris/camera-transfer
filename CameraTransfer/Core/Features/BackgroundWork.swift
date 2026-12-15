@@ -440,7 +440,12 @@ final class BackgroundWork {
 
     func finish(_ outcome: BackgroundWorkOutcome) {
         if let activityKind {
-            activityCenter?.end(activityKind, source: .backgroundWork)
+            // A result stays on the pill for a few seconds; a failure is told by the screen that owns it.
+            switch outcome {
+            case .success: activityCenter?.finish(activityKind, source: .backgroundWork, status: .done)
+            case .cancelled: activityCenter?.finish(activityKind, source: .backgroundWork, status: .stopped)
+            case .failure: activityCenter?.end(activityKind, source: .backgroundWork)
+            }
             self.activityKind = nil
         }
         run(machine.finish(outcome))

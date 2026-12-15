@@ -75,54 +75,28 @@ enum SettingsUndo {
     }
 }
 
-/// Settings › Advanced: switches most people never need, each with a one-line explanation.
+/// Settings › Advanced: pages most people never need, each with a one-line explanation.
 struct AdvancedSettingsPage: View {
-    @AppStorage(AutoTransferSettings.allowUnknownCameraBatteryKey) private var allowUnknownCameraBattery = true
-    @AppStorage(AutoTransferSettings.keepCopyKey) private var keepCopy = false
-
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: $allowUnknownCameraBattery) {
-                    SettingText(title: "Also When the Camera Battery Is Unknown",
-                                explanation: SettingsCatalog.explanation(SettingsCatalog.unknownBattery))
-                }
-                Toggle(isOn: $keepCopy) {
-                    SettingText(title: "Keep a Copy in This App",
-                                explanation: SettingsCatalog.explanation(SettingsCatalog.keepCopy))
-                }
-            } header: {
-                Text("Auto-transfer")
-            } footer: {
-                Text("Without a copy, this app's own file is removed once the photo is in Photos.")
-            }
-            Section {
                 NavigationLink(value: SettingsRoute.sonyReceiver) {
-                    SettingText(title: "Sony A7CR Receiver", explanation: SettingsCatalog.explanation("sonyReceiver"))
+                    SettingText(title: "Camera Receiver", explanation: SettingsCatalog.explanation("sonyReceiver"))
                 }
                 NavigationLink(value: SettingsRoute.downloadHistory) {
-                    SettingText(title: "Wi-Fi Download History", explanation: SettingsCatalog.explanation("downloadHistory"))
+                    SettingText(title: "Reset Download History", explanation: SettingsCatalog.explanation("downloadHistory"))
+                }
+                NavigationLink(value: SettingsRoute.firmware) {
+                    SettingText(title: "Firmware", explanation: SettingsCatalog.explanation("firmware"))
                 }
                 NavigationLink(value: SettingsRoute.diagnostics) {
-                    SettingText(title: "Diagnostics", explanation: SettingsCatalog.explanation("diagnostics"))
+                    SettingText(title: "Logs and Troubleshooting", explanation: SettingsCatalog.explanation("diagnostics"))
                 }
             } footer: {
-                Text("You don't need these for everyday use. Nothing here deletes photos.")
+                Text("You don't need these for everyday use. Nothing here deletes photos or videos.")
             }
         }
         .navigationTitle("Advanced")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: allowUnknownCameraBattery) { old, new in
-            SettingsUndo.record(key: AutoTransferSettings.allowUnknownCameraBatteryKey,
-                                title: new ? "Turned on Unknown Battery" : "Turned off Unknown Battery") {
-                UserDefaults.standard.set(old, forKey: AutoTransferSettings.allowUnknownCameraBatteryKey)
-            }
-        }
-        .onChange(of: keepCopy) { old, new in
-            SettingsUndo.record(key: AutoTransferSettings.keepCopyKey,
-                                title: new ? "Turned on Keep a Copy" : "Turned off Keep a Copy") {
-                UserDefaults.standard.set(old, forKey: AutoTransferSettings.keepCopyKey)
-            }
-        }
     }
 }

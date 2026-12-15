@@ -1,37 +1,76 @@
 import Foundation
 
-/// The app's one status language (docs/STATUS-LANGUAGE.md). Four states, each always shown as a symbol
-/// plus a word, never by colour alone:
-/// - done: green check, "Done"
-/// - paused: amber pause, "Paused"
-/// - needsYou: red exclamation mark, "Needs you"
-/// - running: accent progress, "Running" (or a verb with a count: "Importing 12 of 80")
+/// The app's one status language (docs/STATUS-LANGUAGE.md; design spec v2 "OperationStatus"). Ten
+/// states, each always shown as a symbol plus a word, never by colour alone. Colour is on the icon only:
+/// accent for preparing and running, grey for waiting, paused, stopped and nothing new, amber for needs
+/// you and partly done, red only for "Couldn't …", green for done (something was added or made).
 enum StatusKind: String, CaseIterable, Equatable, Sendable {
-    case done
+    case preparing
+    case waiting
+    case running
     case paused
     case needsYou
-    case running
+    case couldnt
+    case partlyDone
+    case done
+    case nothingNew
+    case stopped
 
-    /// The one word shown next to the symbol.
+    /// The word shown next to the symbol (screens may give a more specific one: "Importing",
+    /// "Couldn't Read Card A").
     var word: String {
         switch self {
-        case .done: return "Done"
-        case .paused: return "Paused"
-        case .needsYou: return "Needs you"
+        case .preparing: return "Preparing"
+        case .waiting: return "Waiting"
         case .running: return "Running"
+        case .paused: return "Paused"
+        case .needsYou: return "Needs You"
+        case .couldnt: return "Couldn't Finish"
+        case .partlyDone: return "Partly Done"
+        case .done: return "Done"
+        case .nothingNew: return "Nothing New"
+        case .stopped: return "Stopped"
         }
     }
 
-    /// SF Symbol (filled, so it reads at small sizes).
+    /// SF Symbol (running and preparing draw a progress indicator instead where they can).
     var symbol: String {
         switch self {
-        case .done: return "checkmark.circle.fill"
+        case .preparing: return "circle.dotted"
+        case .waiting: return "clock.fill"
+        case .running: return "arrow.triangle.2.circlepath.circle.fill"
         case .paused: return "pause.circle.fill"
         case .needsYou: return "exclamationmark.circle.fill"
-        case .running: return "arrow.triangle.2.circlepath.circle.fill"
+        case .couldnt: return "xmark.octagon.fill"
+        case .partlyDone: return "circle.lefthalf.filled"
+        case .done: return "checkmark.circle.fill"
+        case .nothingNew: return "minus.circle.fill"
+        case .stopped: return "stop.circle.fill"
         }
     }
+
+    /// Order for the activity pill: what needs attention first, results last.
+    var priority: Int {
+        switch self {
+        case .needsYou: return 0
+        case .couldnt: return 1
+        case .running: return 2
+        case .preparing: return 3
+        case .waiting: return 4
+        case .paused: return 5
+        case .partlyDone: return 6
+        case .done: return 7
+        case .nothingNew: return 8
+        case .stopped: return 9
+        }
+    }
+
+    /// Results stay on the pill for a few seconds, then leave.
+    var isResult: Bool { [.done, .partlyDone, .nothingNew, .stopped].contains(self) }
 }
+
+/// The spec's name for the same type.
+typealias OperationStatus = StatusKind
 
 /// Short wording shared by every screen (the table in docs/STATUS-LANGUAGE.md).
 enum StatusWording {
@@ -40,9 +79,9 @@ enum StatusWording {
         total > 0 ? "\(verb) \(done) of \(total)" : verb
     }
 
-    /// "2 running" for the collapsed activity pill.
+    /// "2 Running" for the collapsed activity pill.
     static func running(count: Int) -> String {
-        "\(count) running"
+        "\(count) Running"
     }
 
     /// Percentage for VoiceOver ("45 percent").
@@ -55,12 +94,15 @@ enum StatusWording {
     /// The status of a finished, stopped or interrupted import or Wi-Fi session.
     static func kind(for entry: ImportHistoryEntry) -> StatusKind {
         switch entry.outcome {
-        case .finished: return .done
-        case .finishedWithProblems: return .needsYou
+        case .finished:
+            return entry.imported > 0 ? .done : .nothingNew
+        case .finishedWithProblems:
+            return entry.imported > 0 ? .partlyDone : .couldnt
         case .stopped:
             switch entry.stopReason {
-            case .storageFull?, .photosAccess?, .folderAccess?: return .needsYou
-            default: return .paused
+            case .storageFull?, .photosAccess?, .folderAccess?, .sourceDisconnected?: return .needsYou
+            case .systemPaused?: return entry.remaining > 0 ? .paused : .stopped
+            default: return .stopped
             }
         case .interrupted: return entry.remaining > 0 ? .paused : .needsYou
         }
@@ -70,7 +112,7 @@ enum StatusWording {
     static func detail(for entry: ImportHistoryEntry) -> String? {
         switch entry.outcome {
         case .finished: return nil
-        case .finishedWithProblems: return entry.notImported == 1 ? "1 item didn't import" : "\(entry.notImported) items didn't import"
+        case .finishedWithProblems: return entry.notImported == 1 ? "1 item couldn't be imported" : "\(entry.notImported) items couldn't be imported"
         case .stopped, .interrupted:
             return entry.remaining > 0 ? "\(entry.remaining) left to import" : nil
         }

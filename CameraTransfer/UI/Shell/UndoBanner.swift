@@ -6,6 +6,8 @@ struct UndoBanner: View {
     @Bindable var center: UndoCenter
     /// ⌘Z undoes while the banner shows (off where a screen has its own ⌘Z, such as Cull).
     var commandZ = true
+    /// Side margin (0 when the row adds its own).
+    var horizontalPadding: CGFloat = Spacing.l
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focused: Bool
 
@@ -41,12 +43,13 @@ struct UndoBanner: View {
                 .padding(.leading, Spacing.l)
                 .padding(.trailing, Spacing.xs)
                 .padding(.vertical, Spacing.xs)
+                .frame(minHeight: 56)
                 .frame(maxWidth: 520)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous)
                     .strokeBorder(Color.dsSeparator.opacity(0.5), lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
-                .padding(.horizontal, Spacing.l)
+                .padding(.horizontal, horizontalPadding)
                 .onLongPressGesture(minimumDuration: 0.2, maximumDistance: 30, perform: {}, onPressingChanged: { pressing in
                     center.hold(pressing)
                 })

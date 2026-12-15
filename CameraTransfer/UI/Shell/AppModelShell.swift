@@ -32,6 +32,8 @@ extension AppModel {
         case .cullLatest, .bestOfToday:
             selectedTab = .cull
             pendingCullAction = action
+        case .history:
+            showHistory = true
         }
     }
 }

@@ -8,7 +8,7 @@ enum ShellSamples {
         case .welcome:
             app.selectedTab = .importer
             app.showWelcome = true
-        case .activityPill:
+        case .activityPill, .undoBanner:
             app.selectedTab = .onDevice
             SampleData.writeSampleLibrary()
             // Background-work reports (the model bridge only replaces its own).
@@ -17,8 +17,10 @@ enum ShellSamples {
                           detail: "From Sample Card", progress: 0.35, place: .importList)
             center.update(.cullAnalysis, source: .backgroundWork, title: "Analysing 48 of 200",
                           detail: "Sample bursts", progress: 0.24, place: .cull)
-            UndoCenter.shared.duration = { 3600 }
-            UndoCenter.shared.post("Deleted 3 files") {}
+            if screen == .undoBanner {
+                UndoCenter.shared.duration = { 3600 }
+                UndoCenter.shared.post("3 items deleted from this app.") {}
+            }
         case .historyTimeline:
             app.selectedTab = .onDevice
         case .settingsSearch:

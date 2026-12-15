@@ -8,6 +8,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
     case importCard
     case cullLatest
     case bestOfToday
+    case history
 
     var id: String { rawValue }
 
@@ -26,6 +27,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .importCard: return "Import Card"
         case .cullLatest: return "Cull Latest"
         case .bestOfToday: return "Best of Today"
+        case .history: return "History"
         }
     }
 
@@ -34,6 +36,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .importCard: return "From a card reader or a camera on a cable"
         case .cullLatest: return "The most recent photos"
         case .bestOfToday: return "Today's best frames"
+        case .history: return "What happened and where it went"
         }
     }
 
@@ -42,6 +45,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .importCard: return "sdcard"
         case .cullLatest: return "rectangle.stack.badge.minus"
         case .bestOfToday: return "star"
+        case .history: return "clock.arrow.circlepath"
         }
     }
 
