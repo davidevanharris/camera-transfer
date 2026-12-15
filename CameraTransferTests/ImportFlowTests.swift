@@ -4,32 +4,11 @@ import XCTest
 /// Import spec v2: status model, status block wording, time left, start sheet, remembered options,
 /// Pause and End Import marks, the Import root. All data is synthetic.
 final class ImportFlowTests: XCTestCase {
-    // MARK: Status model
+    // MARK: Status model (the shell's StatusKind)
 
-    func testStatusColoursFollowTheRules() {
-        XCTAssertEqual(ImportOperationStatus.needsYou.tint, .amber)
-        XCTAssertEqual(ImportOperationStatus.partlyDone.tint, .amber)
-        XCTAssertEqual(ImportOperationStatus.couldnt.tint, .red)
-        XCTAssertEqual(ImportOperationStatus.done.tint, .green)
-        for grey in [ImportOperationStatus.paused, .stopped, .nothingNew] { XCTAssertEqual(grey.tint, .grey) }
-        for status in ImportOperationStatus.allCases where status != .preparing && status != .running {
-            XCTAssertNotNil(status.symbol, "\(status) has an icon, never colour alone")
-        }
-        XCTAssertEqual(ImportOperationStatus.couldnt.symbol, "xmark.circle.fill")
-        XCTAssertEqual(ImportOperationStatus.needsYou.symbol, "exclamationmark.circle.fill")
-    }
-
-    // MARK: Time left (spec 2.16)
-
-    func testTimeLeftRules() {
-        XCTAssertEqual(ImportTimeLeft.line(seconds: 340, elapsed: 10, done: 50), "Estimating\u{2026}", "first 15 s")
-        XCTAssertEqual(ImportTimeLeft.line(seconds: 340, elapsed: 60, done: 5), "Estimating\u{2026}", "fewer than 10 photos")
-        XCTAssertEqual(ImportTimeLeft.line(seconds: nil, elapsed: 60, done: 50), "Estimating\u{2026}")
-        XCTAssertEqual(ImportTimeLeft.line(seconds: 30, elapsed: 60, done: 50), "Less than 1 min left")
-        XCTAssertEqual(ImportTimeLeft.line(seconds: 340, elapsed: 60, done: 50), "About 6 min left", "rounded up")
-        XCTAssertEqual(ImportTimeLeft.line(seconds: 1260, elapsed: 60, done: 50), "About 25 min left", "5 min steps from 20 min")
-        XCTAssertEqual(ImportTimeLeft.line(seconds: 3600, elapsed: 60, done: 50), "About 1 hr left")
-        XCTAssertEqual(ImportTimeLeft.line(seconds: 4801, elapsed: 60, done: 50), "About 1 hr 30 min left", "10 min steps over 1 hr")
+    func testImportUsesTheShellStatusLanguage() {
+        XCTAssertEqual(StatusStyle.color(.needsYou), StatusStyle.amber)
+        XCTAssertEqual(StatusStyle.color(.couldnt), StatusStyle.red)
         XCTAssertEqual(ImportTimeLeft.took(seconds: 660), "Took 11 min")
         XCTAssertEqual(ImportTimeLeft.took(seconds: 3900), "Took 1 hr 5 min")
         XCTAssertEqual(ImportTimeLeft.took(seconds: 10), "Took 1 min")
@@ -344,9 +323,9 @@ final class ImportFlowTests: XCTestCase {
                        entry("D", daysAgo: 3, imported: 9, outcome: .finished)]
         XCTAssertEqual(ImportRecentWording.recent(history, now: now, calendar: calendar).map(\.id).sorted(), ["A", "B", "C"])
         XCTAssertEqual(ImportRecentWording.todayHeadline(history, now: now, calendar: calendar), "1,136 items added")
-        XCTAssertEqual(ImportRecentWording.status(history[0]), .done)
-        XCTAssertEqual(ImportRecentWording.status(history[2]), .partlyDone)
-        XCTAssertEqual(ImportRecentWording.status(entry("E", daysAgo: 0, imported: 0, outcome: .finished)), .nothingNew)
+        XCTAssertEqual(StatusWording.kind(for: history[0]), .done)
+        XCTAssertEqual(StatusWording.kind(for: history[2]), .partlyDone)
+        XCTAssertEqual(StatusWording.kind(for: entry("E", daysAgo: 0, imported: 0, outcome: .finished)), .nothingNew)
     }
 
     // MARK: Batch 2: notifications, finish, recap

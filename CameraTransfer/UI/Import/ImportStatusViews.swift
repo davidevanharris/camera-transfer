@@ -29,7 +29,7 @@ struct ImportStatusBlockView: View {
             }
             .padding(.top, Spacing.xxs)
             if let fraction = block.fraction {
-                ImportStatusBar(fraction: fraction, color: ImportStatusStyle.color(block.status.tint))
+                ImportStatusBar(fraction: fraction, color: StatusStyle.color(block.status))
                     .padding(.top, 9)
             }
             if block.line != nil || details != nil {
@@ -72,17 +72,9 @@ struct ImportStatusBlockView: View {
 
     private var statusLine: some View {
         HStack(spacing: Spacing.xs) {
-            Group {
-                if let symbol = block.status.symbol {
-                    Image(systemName: symbol)
-                        .foregroundStyle(ImportStatusStyle.color(block.status.tint))
-                } else {
-                    ProgressView().controlSize(.small)
-                }
-            }
-            .font(.subheadline)
-            .accessibilityHidden(true)
-            Text(block.word).font(.subheadline.weight(.semibold))
+            StatusLabel(kind: block.status, text: block.word,
+                        progress: block.status == .running ? block.fraction : nil,
+                        font: .subheadline.weight(.semibold))
             if let step = block.step {
                 Text("\u{00B7} \(step)").font(.subheadline).foregroundStyle(.secondary)
             }
@@ -305,7 +297,7 @@ struct ImportStateBody: View {
                 Label {
                     Text(line).fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(ImportStatusStyle.color(.green))
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(StatusStyle.green)
                 }
                 .font(.body)
                 .padding(.horizontal, Spacing.screen)
@@ -422,8 +414,11 @@ struct ImportStateBody: View {
         let total = model.runSessionTotal
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             VStack(spacing: 0) {
+                // Spec 1.4: Details counts files ("474 of 828 files"); the status counts photos.
                 ImportFigureRow(label: "Copied from Card",
-                                value: "\(min(total, model.runBaseline + p.cardUnitsDone).formatted()) of \(ImportCountWording.photos(total))")
+                                value: model.runFilesTotal > 0
+                                    ? "\(min(model.runFilesTotal, model.runFilesBaseline + p.cardFilesDone).formatted()) of \(ImportCountWording.files(model.runFilesTotal))"
+                                    : "\(min(total, model.runBaseline + p.cardUnitsDone).formatted()) of \(ImportCountWording.photos(total))")
                 Divider().padding(.leading, Spacing.screen)
                 ImportFigureRow(label: "Added to Photos",
                                 value: "\(min(total, model.runBaseline + p.deliveredUnits).formatted()) of \(ImportCountWording.photos(total))")
@@ -513,7 +508,7 @@ struct ImportStateBody: View {
 
     private func messageLine(_ message: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.s) {
-            Image(systemName: "info.circle.fill").foregroundStyle(ImportStatusStyle.color(.grey)).accessibilityHidden(true)
+            Image(systemName: "info.circle.fill").foregroundStyle(StatusStyle.grey).accessibilityHidden(true)
             Text(message)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)

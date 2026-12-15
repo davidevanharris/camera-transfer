@@ -263,6 +263,7 @@ enum SampleData {
                                                   bytesTotal: 38_940_000_000, currentName: "IMG_5298.JPG + IMG_5298.ORF")
             progress.mode = .pipelined
             progress.cardUnitsDone = 412
+            progress.cardFilesDone = 412
             progress.deliveredUnits = 298
             let eta = ImportETA(cardLine: "Off the card in about 6 min", photosLine: "In Photos in about 6 min",
                                 overallLine: "About 6 min left", speed: "62 MB/s", cardSecondsLeft: 330, photosSecondsLeft: 340)

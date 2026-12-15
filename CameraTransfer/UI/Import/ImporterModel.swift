@@ -149,12 +149,16 @@ final class ImporterModel {
     var marksVersion = 0
     /// Session totals of the running import: photos in the session, and done before this run.
     var runSessionTotal = 0
+    /// Files of the session (a pair is 2), and files done before this run (Details counts files).
+    var runFilesTotal = 0
+    var runFilesBaseline = 0
     var runBaseline = 0
     var runStartedAt: Date?
+    /// Time left of the running import (`TimeEstimate`).
+    @ObservationIgnored private var timeEstimate = TimeEstimate()
+    var timeLeftText = "Estimating\u{2026}"
     /// The last run's duration (for "Took 11 min").
     var lastRunSeconds: Double?
-    /// Where running imports are reported outside their own screen (the shared ActivityCenter later).
-    @ObservationIgnored var activityReporter: ActivityReporting = NoActivityReporter()
     /// Local notifications when an import ends while the app is not in front (F1).
     @ObservationIgnored var notifier: ImportNotifying = ImportNotifier.shared
     var asksToDeleteFromCard = false
@@ -884,6 +888,8 @@ final class ImporterModel {
         report = nil
         eta = nil
         estimator.reset()
+        timeEstimate = TimeEstimate()
+        timeLeftText = timeEstimate.text
         lastAnnouncement = nil
         cardFinished = stagedOnly
         cardKeepWarning = nil
@@ -898,6 +904,8 @@ final class ImporterModel {
         let total = remainingUnits.count
         runSessionTotal = state.header.units.count
         runBaseline = max(0, state.header.units.count - total)
+        runFilesTotal = state.header.units.reduce(0) { $0 + $1.count }
+        runFilesBaseline = max(0, runFilesTotal - remainingUnits.reduce(0) { $0 + $1.items.count })
         runStartedAt = Date()
         lastRunSeconds = nil
         let bytes = ImportPlanner.totalSize(remainingUnits)
@@ -946,7 +954,6 @@ final class ImporterModel {
             self.importRunning = false
             self.lastRunSeconds = self.runStartedAt.map { Date().timeIntervalSince($0) }
             ImportRecentAssets.shared.record(finalState)
-            self.activityReporter.end(id: finalState.header.sessionID)
             self.recordOutcome(state: finalState, summary: summary)
             background.finish(success: summary.isSuccess)
             self.session = finalState
@@ -1045,6 +1052,9 @@ final class ImporterModel {
     private func apply(_ snapshot: ImportProgressSnapshot, sourceName: String) {
         guard isImporting else { return }
         progress = snapshot
+        // The shell's time estimate (by size, over both steps): "Estimating…", then one steady figure.
+        timeEstimate.add(done: Double(snapshot.bytesDone), total: Double(max(snapshot.bytesTotal, 1)), at: Date())
+        if timeEstimate.text != timeLeftText { timeLeftText = timeEstimate.text }
         if snapshot.cardStageEnded && snapshot.cardNotCopied > 0 && !addingStagedOnly {
             cardKeepWarning = ImportCardStage.message(notCopied: snapshot.cardNotCopied, keepForDelete: false)
         }
@@ -1516,22 +1526,7 @@ final class ImporterModel {
             currentSource == nil || state.header.sourceID == currentSourceID
         }
         if isImporting, let state = session, onThisCard(state) {
-            input.stage = .running
-            input.cardName = displayName(for: state.header.sourceID) ?? state.header.sourceName
-            input.total = runSessionTotal
-            input.added = min(runSessionTotal, runBaseline + progress.deliveredUnits)
-            input.copied = min(runSessionTotal, runBaseline + progress.cardUnitsDone)
-            input.cardFinished = cardFinished
-            input.stagedOnly = addingStagedOnly
-            // The bar covers both steps by size and continues from the photos done before this run.
-            let runUnits = max(0, runSessionTotal - runBaseline)
-            let runFraction = progress.bytesTotal > 0 ? Double(progress.bytesDone) / Double(progress.bytesTotal) : 0
-            input.bytesDone = Int64((Double(runBaseline) + runFraction * Double(runUnits)) * 1_000)
-            input.bytesTotal = Int64(max(1, runSessionTotal) * 1_000)
-            let seconds = [eta?.cardSecondsLeft, eta?.photosSecondsLeft].compactMap { $0 }.max()
-            input.timeLine = ImportTimeLeft.line(seconds: seconds, elapsed: runStartedAt.map { Date().timeIntervalSince($0) } ?? 0,
-                                                 done: progress.unitsDone)
-            return input
+            return runningInput(state, base: input)
         }
         if resumeAfterListing != nil, isScanning, let pending = pendingResume, pending.header.sourceID == currentSourceID {
             input.stage = .checking
@@ -1587,6 +1582,33 @@ final class ImporterModel {
 
     /// The block of the open card; after a run that added something, the button is the first that
     /// applies of: Resume {other card} (another import is paused or needs a card) > Cull {n} Photos.
+    /// The running import's input, whichever card is open (also for the activity pill).
+    func runningInput(_ state: ImportSessionState, base: ImportStatusInput? = nil) -> ImportStatusInput {
+        var input = base ?? ImportStatusInput(cardName: state.header.sourceName)
+        input.stage = .running
+        input.cardName = displayName(for: state.header.sourceID) ?? state.header.sourceName
+        input.total = runSessionTotal
+        input.added = min(runSessionTotal, runBaseline + progress.deliveredUnits)
+        input.copied = min(runSessionTotal, runBaseline + progress.cardUnitsDone)
+        input.cardFinished = cardFinished
+        input.stagedOnly = addingStagedOnly
+        // The bar covers both steps by size and continues from the photos done before this run.
+        let runUnits = max(0, runSessionTotal - runBaseline)
+        let runFraction = progress.bytesTotal > 0 ? Double(progress.bytesDone) / Double(progress.bytesTotal) : 0
+        input.bytesDone = Int64((Double(runBaseline) + runFraction * Double(runUnits)) * 1_000)
+        input.bytesTotal = Int64(max(1, runSessionTotal) * 1_000)
+        input.timeLine = timeLeftText
+        input.filesTotal = runFilesTotal
+        input.filesCopied = min(runFilesTotal, runFilesBaseline + progress.cardFilesDone)
+        return input
+    }
+
+    /// The running import's block, whichever card is open.
+    var runningBlock: ImportStatusBlock? {
+        guard isImporting, let state = session else { return nil }
+        return ImportStatusWording.block(runningInput(state))
+    }
+
     var statusBlock: ImportStatusBlock? {
         guard var block = ImportStatusWording.block(statusInput) else { return nil }
         if block.status == .done, let other = resumableOtherSession {
@@ -1646,11 +1668,13 @@ final class ImporterModel {
         phase = .importing
         self.session = session
         runSessionTotal = session.header.units.count
+        runFilesTotal = session.header.units.reduce(0) { $0 + $1.count }
         runBaseline = 0
         runStartedAt = Date().addingTimeInterval(-120)
         self.progress = progress
         self.eta = eta
         self.cardFinished = cardFinished
+        timeLeftText = eta?.overallLine ?? "Estimating\u{2026}"
     }
 
     /// Screenshot mode only: the result of a run, with its session (unfinished when items are left).

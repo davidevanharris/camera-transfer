@@ -69,7 +69,7 @@ struct SafeToFormatView: View {
 
     @ViewBuilder
     private func resultSections(_ report: SafeToFormatReport) -> some View {
-        let status: ImportOperationStatus = report.verdict == .safe ? .done : (report.verdict == .notSafe ? .needsYou : .nothingNew)
+        let status: StatusKind = report.verdict == .safe ? .done : (report.verdict == .notSafe ? .needsYou : .nothingNew)
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Label {

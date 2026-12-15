@@ -84,9 +84,9 @@ struct ImportTabView: View {
             }
             .sheet(isPresented: $showHistory) {
                 NavigationStack {
-                    ImportHistoryView(model: model)
+                    HistoryTimelineView()
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showHistory = false } }
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { showHistory = false } }
                         }
                 }
             }
