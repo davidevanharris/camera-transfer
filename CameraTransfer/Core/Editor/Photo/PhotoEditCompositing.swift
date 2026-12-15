@@ -27,7 +27,8 @@ enum PhotoEditRetouchRenderer {
         for op in operations {
             let r = max(op.radius * long, 1.5)
             let target = PhotoEditRenderer.ciPoint(op.target, in: e).cgPointValue
-            let area = CGRect(x: target.x - r * 1.1, y: target.y - r * 1.1, width: r * 2.2, height: r * 2.2).integral.intersection(e)
+            let reach = CGFloat(r * 1.1)
+            let area = CGRect(x: target.x - reach, y: target.y - reach, width: reach * 2, height: reach * 2).integral.intersection(e)
             guard !area.isNull, area.width >= 1, area.height >= 1 else { continue }
             let mask = circle(at: target, radius: r, feather: op.feather).cropped(to: area)
             var patch: CIImage
@@ -101,12 +102,13 @@ enum PhotoEditSpotSource {
     /// `pixels` RGBA8 (rows top to bottom) of the shown photo; `centre` and the result normalised
     /// on it; `radius` in pixels.
     static func choose(pixels: Data, width: Int, height: Int, centre: PhotoEditPoint, radius: Double) -> PhotoEditPoint {
+        let bytes = [UInt8](pixels)
         func luma(_ x: Int, _ y: Int) -> Double {
             let cx = min(max(x, 0), width - 1), cy = min(max(y, 0), height - 1)
             let i = (cy * width + cx) * 4
-            return pixels.withUnsafeBytes { raw in
-                (0.2126 * Double(raw[i]) + 0.7152 * Double(raw[i + 1]) + 0.0722 * Double(raw[i + 2])) / 255
-            }
+            let r = Double(bytes[i]), g = Double(bytes[i + 1]), b = Double(bytes[i + 2])
+            let weighted: Double = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            return weighted / 255
         }
         func stats(_ px: Double, _ py: Double, ring: Bool) -> (mean: Double, spread: Double) {
             var values: [Double] = []

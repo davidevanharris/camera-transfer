@@ -20,7 +20,8 @@ extension PhotoEditorModel {
         case .heal, .clone:
             // Start from a spot beside the target; the user drags the source where it fits.
             let dx = 2.5 * retouchRadius * long / w
-            let x = target.x + dx <= 1 - retouchRadius * long / w ? target.x + dx : target.x - dx
+            let room: Double = 1 - retouchRadius * long / w
+            let x: Double = target.x + dx <= room ? target.x + dx : target.x - dx
             op.source = PhotoEditPoint(x: x, y: target.y)
         case .spot:
             if let bitmap = lastBitmapForAnalysis {

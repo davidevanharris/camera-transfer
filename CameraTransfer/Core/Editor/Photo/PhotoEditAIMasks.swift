@@ -78,7 +78,9 @@ enum PhotoEditAIMaskFinder {
         // Blue to cyan skies, or overcast (low chroma). Greens, reds and yellows are not sky.
         let blueish: Float = (hue >= 170 && hue <= 260) ? 1 : 0
         let greyish = 1 - PhotoEditColorMath.smoothstep((chroma - 0.08) / 0.12)
-        return brightness * max(blueish, greyish) * (c.z >= c.x - 0.02 ? 1 : 0.3)
+        let warmPenalty: Float = c.z >= c.x - 0.02 ? 1 : 0.3
+        let colourWeight: Float = max(blueish, greyish)
+        return brightness * colourWeight * warmPenalty
     }
 
     /// The sky estimate over `image` (the proxy, before adjustments): colour weight x a fall-off

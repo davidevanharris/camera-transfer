@@ -203,9 +203,12 @@ final class PhotoEditorModel {
         let x = min(bitmap.width - 1, max(0, Int(p.x * Double(bitmap.width))))
         let y = min(bitmap.height - 1, max(0, Int(p.y * Double(bitmap.height))))
         let i = (y * bitmap.width + x) * 4
-        return bitmap.pixels.withUnsafeBytes { raw in
-            SIMD3(Float(raw[i]) / 255, Float(raw[i + 1]) / 255, Float(raw[i + 2]) / 255)
-        }
+        let pixels = bitmap.pixels
+        let start = pixels.startIndex
+        let r = Float(pixels[start + i]) / 255
+        let g = Float(pixels[start + i + 1]) / 255
+        let b = Float(pixels[start + i + 2]) / 255
+        return SIMD3<Float>(r, g, b)
     }
 
     /// Pixel size of the frame the crop is drawn in (after turns).

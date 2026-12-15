@@ -381,9 +381,10 @@ struct PhotoEditorMaskOverlay: View {
     private func ellipsePoint(centre: PhotoEditPoint, rx: Double, ry: Double, rotation: Double, angle: Double, scale: Double = 1) -> PhotoEditPoint {
         let w = Double(model.fullSize.width), h = Double(model.fullSize.height)
         let r = -rotation * .pi / 180
-        let ex = cos(angle) * rx * w * scale, ey = sin(angle) * ry * h * scale
-        let x = centre.x * w + ex * cos(r) - ey * sin(r)
-        let y = centre.y * h + ex * sin(r) + ey * cos(r)
+        let ex: Double = cos(angle) * rx * w * scale
+        let ey: Double = sin(angle) * ry * h * scale
+        let x: Double = centre.x * w + ex * cos(r) - ey * sin(r)
+        let y: Double = centre.y * h + ex * sin(r) + ey * cos(r)
         return PhotoEditPoint(x: x / max(w, 1), y: y / max(h, 1))
     }
 

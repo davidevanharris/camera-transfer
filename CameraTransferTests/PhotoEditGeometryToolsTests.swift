@@ -67,7 +67,8 @@ final class PhotoEditGeometryToolsTests: XCTestCase {
             "inputColor0": CIColor(red: 0, green: 0, blue: 0, alpha: 1, colorSpace: srgb)!,
             "inputColor1": CIColor(red: 0, green: 0, blue: 1, alpha: 1, colorSpace: srgb)!
         ])!.outputImage!
-        return a.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: b]).cropped(to: size)
+        // Channel by channel maximum: red ramp, constant green, blue ramp, opaque.
+        return a.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: b]).cropped(to: size)
     }
 
     /// Means of a 4 x 4 grid (rows top to bottom).

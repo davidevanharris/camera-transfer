@@ -71,7 +71,8 @@ struct PhotoEditorSampleHost: View {
             ctx.move(to: CGPoint(x: 0, y: 0))
             for step in 0...60 {
                 let x = w * CGFloat(step) / 60
-                let y = base + sin(CGFloat(step) / 60 * .pi * CGFloat(2 + i) + CGFloat(i)) * h * 0.06
+                let phase: CGFloat = CGFloat(step) / 60 * CGFloat.pi * CGFloat(2 + i) + CGFloat(i)
+                let y: CGFloat = base + sin(phase) * h * 0.06
                 ctx.addLine(to: CGPoint(x: x, y: y))
             }
             ctx.addLine(to: CGPoint(x: w, y: 0))

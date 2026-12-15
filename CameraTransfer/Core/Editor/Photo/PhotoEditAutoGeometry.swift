@@ -67,8 +67,15 @@ enum PhotoEditAutoGeometry {
         for y in 1..<(height - 1) {
             for x in 1..<(width - 1) {
                 // Sobel, with y pointing up (rows run downwards, so the sign of gy is flipped).
-                let gx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1))
-                let gyDown = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1))
+                let topLeft: Float = at(x - 1, y - 1), top: Float = at(x, y - 1), topRight: Float = at(x + 1, y - 1)
+                let left: Float = at(x - 1, y), right: Float = at(x + 1, y)
+                let bottomLeft: Float = at(x - 1, y + 1), bottom: Float = at(x, y + 1), bottomRight: Float = at(x + 1, y + 1)
+                let rightColumn: Float = topRight + 2 * right + bottomRight
+                let leftColumn: Float = topLeft + 2 * left + bottomLeft
+                let gx: Float = rightColumn - leftColumn
+                let bottomRow: Float = bottomLeft + 2 * bottom + bottomRight
+                let topRow: Float = topLeft + 2 * top + topRight
+                let gyDown: Float = bottomRow - topRow
                 let gy = -gyDown
                 let m = (gx * gx + gy * gy).squareRoot()
                 if m > 0.05 {
