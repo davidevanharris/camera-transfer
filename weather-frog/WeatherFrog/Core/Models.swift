@@ -124,6 +124,8 @@ struct HourPoint: Identifiable {
     var uvIndex: Double
     var visibilityMeters: Double
     var dewPoint: Double
+    /// Snowfall in this hour (inches, or cm with metric units).
+    var snowfall: Double = 0
     var id: Date { time }
 }
 
@@ -138,6 +140,8 @@ struct DayPoint: Identifiable {
     var precipSum: Double
     var precipProbability: Double
     var windMax: Double
+    /// Snowfall for the day (inches, or cm with metric units).
+    var snowSum: Double = 0
     var id: Date { date }
 }
 
@@ -184,6 +188,10 @@ struct Weather {
     var air: AirQuality?
     var alerts: [WeatherAlert]
     var fetchedAt: Date
+    /// Yesterday's totals, for "warmer than yesterday".
+    var yesterday: DayPoint? = nil
+    /// True when this came from the saved copy because the network could not be reached.
+    var isCached = false
 
     /// Hours from now on (the feed starts at local midnight).
     var upcomingHours: [HourPoint] {
@@ -192,6 +200,12 @@ struct Weather {
     }
 
     var today: DayPoint? { daily.first }
+
+    /// The hours of today and the following days, up to `count`, starting now.
+    func hours(ahead count: Int) -> [HourPoint] {
+        let start = current.time.addingTimeInterval(-3600)
+        return Array(hourly.filter { $0.time > start }.prefix(count))
+    }
 }
 
 // MARK: - Moon
@@ -260,6 +274,26 @@ enum Fmt {
         return km >= 10 ? "\(Int(km.rounded())) km" : String(format: "%.1f km", km)
     }
 
+    static func snow(_ amount: Double, units: Units) -> String {
+        units == .imperial ? String(format: "%.1f in", amount) : String(format: "%.1f cm", amount)
+    }
+
+    /// Everyday word for a wind speed (Beaufort scale names).
+    static func windWord(_ speed: Double, units: Units) -> String {
+        let mph = units == .imperial ? speed : speed / 1.609
+        switch mph {
+        case ..<1: return "Calm"
+        case ..<8: return "Light breeze"
+        case ..<13: return "Gentle breeze"
+        case ..<19: return "Moderate breeze"
+        case ..<25: return "Fresh breeze"
+        case ..<32: return "Strong breeze"
+        case ..<39: return "Near gale"
+        case ..<47: return "Gale"
+        default: return "Storm-force wind"
+        }
+    }
+
     static func precip(_ amount: Double, units: Units) -> String {
         units == .imperial ? String(format: "%.2f in", amount) : String(format: "%.1f mm", amount)
     }
@@ -277,6 +311,16 @@ enum Fmt {
         f.timeZone = zone
         f.setLocalizedDateFormatFromTemplate("j")
         return f.string(from: date)
+    }
+
+    /// "Today", "Tonight", "Tomorrow" or a weekday, for the start of a stretch of time.
+    static func dayPart(_ date: Date, in zone: TimeZone) -> String {
+        var calendar = Calendar.current
+        calendar.timeZone = zone
+        let hour = calendar.component(.hour, from: date)
+        if calendar.isDateInToday(date), hour >= 18 { return "Tonight" }
+        if calendar.isDateInTomorrow(date) { return "Tomorrow" }
+        return weekday(date, in: zone)
     }
 
     static func weekday(_ date: Date, in zone: TimeZone) -> String {
