@@ -38,6 +38,10 @@ struct BurstReviewView: View {
     @State private var fullScreenStart: CullFullScreenPanes?
     /// After each Keep or Reject (button, key or swipe): what happened, with Undo in thumb reach.
     @State private var toast: DecisionToast?
+    /// A Keep / Reject / Favorite button or key asks the photo to play the same animation as a swipe.
+    @State private var swipeRequest: CullSwipeRequest?
+    /// Counts up when the neighbouring frames are decoded, so the photo is given them to slide in.
+    @State private var neighboursReady = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -204,6 +208,13 @@ struct BurstReviewView: View {
         let anchor = model.anchor(for: id)
         let zoom = model.zoom
         let image = images[id] ?? model.images.cachedDisplay(id)
+        // One photo: it is given its neighbours, so a swipe slides the next frame in under the finger
+        // and Keep / Reject fly off to the frame the review moves to. Compare panes cross-fade.
+        let single = paneIDs.count == 1
+        let index = single && neighboursReady >= 0 ? burst.frameIDs.firstIndex(of: id) : nil
+        let previousID = index.flatMap { $0 > 0 ? burst.frameIDs[$0 - 1] : nil }
+        let nextID = index.flatMap { $0 + 1 < burst.frameIDs.count ? burst.frameIDs[$0 + 1] : nil }
+        let afterID = single ? frameAfterDecision(on: id, burst: burst) : nil
         return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: image?.image,
                               overlay: showPeaking ? peaks[id] : nil,
@@ -214,7 +225,14 @@ struct BurstReviewView: View {
                               sync: paneIDs.count > 1 ? sync : nil,
                               onSwipe: { handleSwipe($0, burst: burst) },
                               onDoubleTap: { point in doubleTap(at: point, on: id) },
-                              onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) })
+                              onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) },
+                              previousImage: previousID.flatMap { displayImage($0) },
+                              nextImage: nextID.flatMap { displayImage($0) },
+                              canGoPrevious: !single || previousID != nil,
+                              canGoNext: !single || nextID != nil,
+                              imageAfterDecision: afterID.flatMap { displayImage($0) },
+                              usesImageAfterDecision: single,
+                              request: single ? swipeRequest : nil)
                 .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
                 .accessibilityHint("Actions available: Keep, Reject, Favorite.")
                 .accessibilityAction(named: "Keep") { decide(.keep, id: id, burst: burst, advance: false) }
@@ -665,13 +683,14 @@ struct BurstReviewView: View {
                         canUndo: model.canUndo,
                         isFavorite: current.map { model.isFavorite($0) } == true,
                         onUndo: { model.undo(); toast = nil },
-                        onReject: { if let current { decide(.reject, id: current, burst: burst, advance: true) } },
-                        onKeep: { if let current { decide(.keep, id: current, burst: burst, advance: true) } },
+                        onReject: { requestDecision(.reject, burst: burst) },
+                        onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: {
                             if let current {
                                 let on = !model.isFavorite(current)
                                 model.toggleFavorite(current)
                                 CullHeartFeedback.tapped(on: on)
+                                if on && paneIDs.count == 1 { swipeRequest = CullSwipeRequest(kind: .favorite) }
                             }
                         })
                 // One floating group for the four decisions (glass on iOS 26 and later).
@@ -918,8 +937,8 @@ struct BurstReviewView: View {
 
     private func perform(_ action: CullKeyAction, burst: CullBurstState) {
         switch action {
-        case .keep: if let current { decide(.keep, id: current, burst: burst, advance: true) }
-        case .reject: if let current { decide(.reject, id: current, burst: burst, advance: true) }
+        case .keep: requestDecision(.keep, burst: burst)
+        case .reject: requestDecision(.reject, burst: burst)
         case .clear: if let current { decide(.undecided, id: current, burst: burst, advance: false) }
         case .previousFrame: step(-1, burst: burst)
         case .nextFrame: step(1, burst: burst)
@@ -1064,6 +1083,29 @@ struct BurstReviewView: View {
         }
     }
 
+    private func displayImage(_ id: CullContentID) -> UIImage? {
+        (images[id] ?? model.images.cachedDisplay(id))?.image
+    }
+
+    /// The frame a Keep or Reject on `id` moves to: the next undecided one after it, else the first
+    /// undecided one; nil when that decision finishes the burst. The same rule as `decide`.
+    private func frameAfterDecision(on id: CullContentID, burst: CullBurstState) -> CullContentID? {
+        let undecided = burst.frameIDs.filter { $0 != id && model.decision($0) == .undecided }
+        guard let index = burst.frameIDs.firstIndex(of: id) else { return undecided.first }
+        return burst.frameIDs[(index + 1)...].first { model.decision($0) == .undecided } ?? undecided.first
+    }
+
+    /// Keep / Reject by button or key. One photo: it plays the swipe's fly-off, which then decides (as
+    /// a swipe does). Compare, or a photo that is not shown yet: decides at once.
+    private func requestDecision(_ decision: CullDecision, burst: CullBurstState) {
+        guard let current else { return }
+        if paneIDs.count == 1, displayImage(current) != nil {
+            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject)
+        } else {
+            decide(decision, id: current, burst: burst, advance: true)
+        }
+    }
+
     private func handleSwipe(_ swipe: ZoomSwipe, burst: CullBurstState) {
         switch swipe {
         case .left: step(1, burst: burst)
@@ -1164,10 +1206,17 @@ struct BurstReviewView: View {
             }
             peaks = overlays
         }
-        // Prefetch the next frame.
-        if let current, let burst, let index = burst.frameIDs.firstIndex(of: current), index + 1 < burst.frameIDs.count,
-           let next = model.item(burst.frameIDs[index + 1]) {
-            _ = await model.images.display(for: next, source: source)
+        // Decode both neighbours and the frame a decision moves to, so a swipe slides in a photo that
+        // is ready (next first: it is the likeliest).
+        if let current, let burst, let index = burst.frameIDs.firstIndex(of: current) {
+            var wanted = [1, -1].compactMap { burst.frameIDs.indices.contains(index + $0) ? burst.frameIDs[index + $0] : nil }
+            if let after = frameAfterDecision(on: current, burst: burst), !wanted.contains(after) { wanted.append(after) }
+            for id in wanted where model.images.cachedDisplay(id) == nil {
+                guard let item = model.item(id) else { continue }
+                _ = await model.images.display(for: item, source: source)
+                if Task.isCancelled { return }
+            }
+            neighboursReady += 1
         }
     }
 }
