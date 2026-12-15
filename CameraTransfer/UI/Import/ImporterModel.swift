@@ -168,6 +168,9 @@ final class ImporterModel {
     @ObservationIgnored private var cardLibraryTask: Task<Void, Never>?
     @ObservationIgnored private var cardLibraryRange: ClosedRange<Date>?
     @ObservationIgnored private var startAfterCardCheck = false
+    @ObservationIgnored private var cardCheckGeneration = 0
+    /// Longest Import waits for the card's Photos check before going on without it (and saying so).
+    @ObservationIgnored var cardCheckWaitLimit: TimeInterval = 15
 
     @ObservationIgnored let thumbnails = ImportThumbnailLoader()
     @ObservationIgnored private var listTask: Task<Void, Never>?
@@ -442,6 +445,7 @@ final class ImporterModel {
         pendingEnrichIDs = []
         cardLibraryTask?.cancel()
         cardLibraryTask = nil
+        cardCheckGeneration += 1
         cardLibraryRange = nil
         cardLibraryProvider = LibraryIndexProvider(records: [])
         cardLibraryCheckPending = PhotoAccess.hasFullLibrary()
@@ -677,16 +681,32 @@ final class ImporterModel {
         guard let source = currentSource else { return }
         // "Already in Photos" decides what is imported: wait for this card's check (one bounded
         // fetch, seconds) rather than import items that are still being checked.
-        if cardLibraryCheckPending, let task = cardLibraryTask {
+        if cardLibraryCheckPending, cardLibraryTask != nil {
             guard !startAfterCardCheck else { return }
             startAfterCardCheck = true
-            message = "Checking this card against your Photos library first\u{2026}"
+            let waiting = "Checking this card against your Photos library first\u{2026}"
+            message = waiting
+            let limit = cardCheckWaitLimit
             Task { [weak self] in
-                await task.value
+                let deadline = Date().addingTimeInterval(limit)
+                while let self, self.cardLibraryCheckPending, Date() < deadline {
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
                 guard let self, self.startAfterCardCheck else { return }
                 self.startAfterCardCheck = false
-                if self.message == "Checking this card against your Photos library first\u{2026}" { self.message = nil }
-                self.startImport()
+                if self.message == waiting { self.message = nil }
+                if self.cardLibraryCheckPending {
+                    // Never wait without end: go on, and say which items were not checked.
+                    let unchecked = self.chosenItems.filter { self.importedReasons[$0.id] == nil }.count
+                    self.cardLibraryCheckPending = false
+                    ImportLog.shared.append("The Photos check of this card did not finish in \(Int(limit)) s; importing without it (\(unchecked) items not checked)")
+                    self.startImport()
+                    if unchecked > 0 {
+                        self.message = "\(unchecked == 1 ? "1 item" : "\(unchecked) items") could not be checked against your Photos library yet and \(unchecked == 1 ? "is" : "are") imported as new."
+                    }
+                } else {
+                    self.startImport()
+                }
             }
             return
         }
@@ -1266,14 +1286,21 @@ final class ImporterModel {
         }
         cardLibraryTask?.cancel()
         cardLibraryCheckPending = true
-        let token = scanToken
+        cardCheckGeneration += 1
+        let generation = cardCheckGeneration
         let started = Date()
         let undated = CardLibraryLookup.undated(snapshot)
+        ImportLog.shared.append("Checking \(snapshot.count) files against Photos (\(range.lowerBound.formatted(date: .abbreviated, time: .omitted)) to \(range.upperBound.formatted(date: .abbreviated, time: .omitted)))")
         cardLibraryTask = Task { [weak self] in
-            let records = await Task.detached(priority: .userInitiated) {
-                CardLibraryLookup.live(range, isCancelled: { Task.isCancelled })
-            }.value
-            guard let self, !Task.isCancelled, self.scanToken == token else { return }
+            // PhotoKit blocks: on its own queue, never a Swift concurrency thread that the import
+            // and the library walk also need.
+            let records = await withCheckedContinuation { continuation in
+                CardLibraryLookup.queue.async {
+                    continuation.resume(returning: CardLibraryLookup.live(range))
+                }
+            }
+            // Only the newest check decides (an older one that ends late changes nothing).
+            guard let self, self.cardCheckGeneration == generation else { return }
             self.cardLibraryProvider = LibraryIndexProvider(records: records)
             self.cardLibraryRange = range
             self.cardLibraryCheckPending = false

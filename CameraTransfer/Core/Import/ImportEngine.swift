@@ -160,8 +160,12 @@ final class PhotosImportDestination: ImportDestination {
 
     func findAdded(_ units: [ImportUnit], since: Date) -> [String: String]? {
         guard reader.canRead else { return nil }
-        return PhotosAddedFinder.find(units.map { PhotosAddedFinder.Wanted($0) }, since: since,
-                                      candidates: PhotosAddedFinder.liveCandidates)
+        var stats = PhotosAddedFinder.Stats()
+        let found = PhotosAddedFinder.find(units.map { PhotosAddedFinder.Wanted($0) }, since: since,
+                                           candidates: PhotosAddedFinder.liveCandidates, stats: &stats)
+        ImportLog.shared.append("Looked for \(units.count) items by name and capture time: \(stats.candidates) Photos items in their dates, "
+                                + "\(stats.sameName) with the same name, \(stats.matched) the same item (\(stats.matchedOlder) changed before this import began)")
+        return found
     }
 }
 

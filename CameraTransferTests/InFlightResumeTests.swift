@@ -174,15 +174,15 @@ final class InFlightResumeTests: XCTestCase {
         try journalInFlight(engine, [(units[0].id, "journaled-A")])
         // Photos holds A under another identifier, added during the session.
         photos.put("other-A", names: ["A.JPG"], created: units[0].primary.captureDate)
-        // An older, unrelated item of the same name and time (added before the session) is not taken.
-        photos.put("old-B", names: ["B.JPG"], created: units[1].primary.captureDate, modified: Date().addingTimeInterval(-86_400))
+        // An item of the same name but another capture time is another photo: not taken.
+        photos.put("old-B", names: ["B.JPG"], created: units[1].primary.captureDate?.addingTimeInterval(125))
         try engine.journal.record(.init(unitID: units[1].id, status: .delivering(assetIdentifier: "journaled-B")))
         let reloaded = try XCTUnwrap(engine.journal.load())
         let (summary, final) = await run(makeEngine(source, photos), reloaded, units)
         XCTAssertFalse(photos.added.contains(units[0].id), "found by name and time: not added twice")
         XCTAssertEqual(final.status(of: units[0].id), .done(assetIdentifier: "other-A"))
         XCTAssertTrue(logText().contains("A.JPG was already added before the app ended (matched by name and time)"), logText())
-        XCTAssertEqual(photos.added.filter { $0 == units[1].id }.count, 1, "an item from before the session is not this import's: B is added")
+        XCTAssertEqual(photos.added.filter { $0 == units[1].id }.count, 1, "same name, other time: another photo, so B is added")
         XCTAssertEqual(summary.imported, 3)
         XCTAssertEqual(photos.findReads, 1, "one read for every unit still in doubt")
     }

@@ -76,35 +76,56 @@ enum PhotosAddedFinder {
     }
 
     static func liveCandidates(_ range: ClosedRange<Date>, since: Date) -> [PhotosDateRangeReader.Candidate] {
-        PhotosDateRangeReader.live(range, modifiedSince: since)
+        PhotosDateRangeReader.live(range, modifiedSince: nil)
     }
 
-    /// Unit id -> asset, with ONE read of candidates (`candidates(range, since)`): an asset added
-    /// since `since` whose original file names include every name of the unit (a pair's RAW too)
-    /// and whose creation date agrees with the capture time. Each asset matches one unit at most.
+    /// What one search saw (for the import log).
+    struct Stats: Equatable, Sendable {
+        var candidates = 0
+        var sameName = 0
+        var matched = 0
+        var matchedOlder = 0
+    }
+
+    /// Unit id -> asset, with ONE read of candidates (`candidates(range, since)`): an asset whose
+    /// original file names include every name of the unit (a pair's RAW too) and whose creation date
+    /// agrees with the capture time. Assets changed since `since` (the session) are taken first;
+    /// an older one with the same names and capture time is the same photo already in Photos, so it
+    /// is taken too rather than adding a second copy. Each asset matches one unit at most.
     static func find(_ wanted: [Wanted], since: Date,
                      candidates: (ClosedRange<Date>, Date) -> [PhotosDateRangeReader.Candidate]) -> [String: String] {
+        find(wanted, since: since, candidates: candidates, stats: nil)
+    }
+
+    static func find(_ wanted: [Wanted], since: Date,
+                     candidates: (ClosedRange<Date>, Date) -> [PhotosDateRangeReader.Candidate],
+                     stats: UnsafeMutablePointer<Stats>?) -> [String: String] {
         let dated = wanted.filter { $0.captureSecond != nil && !$0.names.isEmpty }
         guard let range = PhotosDateRangeReader.range(of: dated.compactMap(\.captureDate), margin: 15 * 3600) else { return [:] }
-        let found = candidates(range, since).filter { candidate in
-            candidate.modified.map { $0 >= since } ?? true
-        }
-        var byName: [String: [LibraryAssetRecord]] = [:]
+        // Newest first: the session's own items before any older copy.
+        let found = candidates(range, since).sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }
+        stats?.pointee.candidates = found.count
+        var byName: [String: [PhotosDateRangeReader.Candidate]] = [:]
         for candidate in found {
-            for name in Set(candidate.record.filenames) { byName[name, default: []].append(candidate.record) }
+            for name in Set(candidate.record.filenames) { byName[name, default: []].append(candidate) }
         }
         var used: Set<String> = []
         var result: [String: String] = [:]
         for unit in dated {
             guard let second = unit.captureSecond, let first = unit.names.first else { continue }
-            let match = (byName[first] ?? []).first { record in
+            let named = byName[first] ?? []
+            if !named.isEmpty { stats?.pointee.sameName += 1 }
+            let match = named.first { candidate in
+                let record = candidate.record
                 guard !used.contains(record.id), let created = record.created,
                       ContentIdentity.timesAgree(created, second, tolerance: 2) else { return false }
                 return unit.names.allSatisfy { record.filenames.contains($0) }
             }
             if let match {
-                used.insert(match.id)
-                result[unit.unitID] = match.id
+                used.insert(match.record.id)
+                result[unit.unitID] = match.record.id
+                stats?.pointee.matched += 1
+                if let modified = match.modified, modified < since { stats?.pointee.matchedOlder += 1 }
             }
         }
         return result
