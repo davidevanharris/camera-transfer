@@ -446,6 +446,16 @@ struct CullBurstListView: View {
             Section {
                 ForEach(model.filteredBursts) { burst in
                     CullBurstRow(model: model, burst: burst)
+                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            if model.isReviewedEarlier(burst) {
+                                Button {
+                                    model.reopen(burst)
+                                } label: {
+                                    Label("Review Again", systemImage: "arrow.counterclockwise")
+                                }
+                                .tint(.blue)
+                            }
+                        }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             if burst.count > 1 && !model.isFullyRejected(burst) {
                                 Button {
@@ -464,6 +474,13 @@ struct CullBurstListView: View {
                                     Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
                                 }
                                 .disabled(model.isFullyRejected(burst))
+                            }
+                            if model.isReviewedEarlier(burst) {
+                                Button {
+                                    model.reopen(burst)
+                                } label: {
+                                    Label("Review Again", systemImage: "arrow.counterclockwise")
+                                }
                             }
                             Button {
                                 model.acceptSuggestions(burst)
