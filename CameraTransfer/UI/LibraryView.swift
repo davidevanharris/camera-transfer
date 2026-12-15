@@ -187,6 +187,7 @@ struct LibraryView: View {
     @State private var pendingDelete: [LocalFile] = []
     @State private var showDeleteConfirmation = false
     @State private var showBackup = false
+    @State private var showLibraryTools = false
     @State private var confirmAddOnlyHere = false
     /// The photo open in the editor.
     @State private var editingFile: LocalFile?
@@ -308,6 +309,12 @@ struct LibraryView: View {
                             Label("Back Up to a Drive", systemImage: "externaldrive.badge.checkmark")
                         }
                         .disabled(model.files.isEmpty)
+                        // The same screen as Settings › Library Tools; it explains "Full library (offline)"
+                        // itself when access is add-only.
+                        Button { showLibraryTools = true } label: {
+                            Label(LibraryToolsEntry.title, systemImage: LibraryToolsEntry.symbol)
+                        }
+                        .accessibilityHint(LibraryToolsEntry.accessibilityHint(hasFullLibrary: PhotoAccess.hasFullLibrary()))
                         Divider()
                     }
                 }
@@ -364,6 +371,7 @@ struct LibraryView: View {
             PhotoEditBatchView(urls: batchEditURLs) { showBatchEdit = false }
         }
         .fullScreenCover(item: $editorFile) { file in VideoEditorScreen(newProjectFrom: file.url) }
+        .navigationDestination(isPresented: $showLibraryTools) { LibraryToolsView() }
         .sheet(isPresented: $showBackup) {
             NavigationStack {
                 BackupToDriveView(source: BackupSourceDescription(name: AppTab.onDevice.title,
