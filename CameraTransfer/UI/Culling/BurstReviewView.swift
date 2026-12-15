@@ -570,7 +570,7 @@ struct BurstReviewView: View {
             }
             HStack(spacing: 0) {
                 toolButton(model.zoom.isZoomed ? "Fit" : "Focus Check at 100%",
-                           symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "viewfinder.circle",
+                           symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "plus.magnifyingglass",
                            isOn: model.zoom.isZoomed) { toggleDetail() }
                 toolButton(compareMode ? "Single Photo" : "Compare", symbol: "rectangle.split.2x1",
                            isOn: compareMode, isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) }

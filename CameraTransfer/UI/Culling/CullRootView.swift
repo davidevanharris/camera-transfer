@@ -28,7 +28,7 @@ struct CullRootView: View {
         NavigationSplitView(columnVisibility: $columns) {
             Group {
                 if model.hasSession {
-                    CullBurstListView(model: model)
+                    CullBurstListView(model: model, usesThumbBar: sizeClass == .compact)
                 } else {
                     CullSourceChooserView(model: model, importer: importer, openSettings: openSettings)
                 }
@@ -426,7 +426,9 @@ struct CullBurstListView: View {
     @State private var quickReview = false
     @State private var showWeeklyPicks = false
     @State private var clipBurst: GroupCompositeTarget?
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// A phone-width window: Review and Finish sit at the bottom in thumb reach. Decided by the window,
+    /// not by this list's own size class, which is compact inside an iPad's sidebar too.
+    var usesThumbBar = false
 
     var body: some View {
         List(selection: $model.selectedBurstID) {
@@ -534,7 +536,7 @@ struct CullBurstListView: View {
                     Label("More", systemImage: "ellipsis.circle")
                 }
                 // On a phone, Finish sits at the bottom in thumb reach instead.
-                if sizeClass != .compact {
+                if !usesThumbBar {
                     Button("Finish\u{2026}") {
                         showActions = true
                     }
@@ -544,7 +546,7 @@ struct CullBurstListView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if sizeClass == .compact {
+            if usesThumbBar {
                 thumbBar
             }
         }
