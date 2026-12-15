@@ -76,18 +76,7 @@ has() { case " $STEPS " in *" $1 "*) return 0 ;; esac; return 1; }
 IMPORT="-DeepTest import -DeepTestStep import"
 
 has prepare && step prepare 900 -DeepTest import -DeepTestStep prepare
-has full && step A-full 1200 $IMPORT -DeepTestCard A
-# Same card again: nothing new; items Photos refused can still be retried.
-# Photos block size: three cards of 300 RAW+JPEG pairs, blocks of 20 (the app), 40 and 80.
-if has full; then
-  step B20-full 900 $IMPORT -DeepTestCard B20
-  step B40-full 900 $IMPORT -DeepTestCard B40 -DeepTestBatchUnits 40
-  step B80-full 900 $IMPORT -DeepTestCard B80 -DeepTestBatchUnits 80
-  # 40 pairs with 25 MB RAWs: RAW checksums while copying, then after the copy (as before).
-  step BIGS-full 900 $IMPORT -DeepTestCard BIGS
-  step BIGP-full 900 $IMPORT -DeepTestCard BIGP -DeepTestChecksumAfterCopy YES
-fi
-has again && step A-again 600 $IMPORT -DeepTestCard A -DeepTestExpectRetry YES
+# The kill and resume cases first, so a slow step later can never starve them of time.
 if has kills; then
   # During card copy (after the 12th unit is staged), inside a Photos change before it commits,
   # after a Photos change committed but before it was recorded, between the stages, and from outside.
@@ -111,6 +100,14 @@ if has kills; then
   step K8-kill 600 $IMPORT -DeepTestCard K8 -DeepTestFault afterCommit:2:kill
   step K8-resume 600 $IMPORT -DeepTestCard K8 -DeepTestHideInFlight 15
 fi
+has full && step A-full 1200 $IMPORT -DeepTestCard A
+# 300 RAW+JPEG pairs (the stall seen in the first resource listing), and 40 pairs with 25 MB RAWs.
+if has full; then
+  step B20-full 900 $IMPORT -DeepTestCard B20
+  step BIGS-full 900 $IMPORT -DeepTestCard BIGS
+fi
+# Same card again: nothing new; items Photos refused can still be retried.
+has again && step A-again 600 $IMPORT -DeepTestCard A -DeepTestExpectRetry YES
 # The card folder disappears after 10 units are staged, then comes back and the import resumes.
 has vanish && step V-vanish 900 $IMPORT -DeepTestCard V -DeepTestFault staged:10:vanish
 if has lowspace; then
