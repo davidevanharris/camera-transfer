@@ -493,6 +493,16 @@ struct CullBurstListView: View {
             Section {
                 ForEach(model.filteredBursts) { burst in
                     CullBurstRow(model: model, burst: burst)
+                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            if model.isReviewedEarlier(burst) {
+                                Button {
+                                    model.reopen(burst)
+                                } label: {
+                                    Label("Review Again", systemImage: "arrow.counterclockwise")
+                                }
+                                .tint(.blue)
+                            }
+                        }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             if burst.count > 1 && !model.isFullyRejected(burst) {
                                 Button {
@@ -511,6 +521,13 @@ struct CullBurstListView: View {
                                     Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
                                 }
                                 .disabled(model.isFullyRejected(burst))
+                            }
+                            if model.isReviewedEarlier(burst) {
+                                Button {
+                                    model.reopen(burst)
+                                } label: {
+                                    Label("Review Again", systemImage: "arrow.counterclockwise")
+                                }
                             }
                             Button {
                                 model.acceptSuggestions(burst)
@@ -791,6 +808,10 @@ struct CullBurstRow: View {
     private func statusLine(counts: (kept: Int, rejected: Int)) -> some View {
         if burst.count > 1 && model.isFullyRejected(burst) {
             status("Whole burst rejected", symbol: "xmark.circle.fill", tint: .red)
+        } else if model.isReviewedEarlier(burst) {
+            // Decided on in an earlier session: not new, not to review (open it to review again).
+            status(CullReviewedEarlier.statusLine(kept: counts.kept, rejected: counts.rejected),
+                   symbol: "clock.arrow.circlepath", tint: .secondary)
         } else if !burst.isReady {
             status("Analysing", symbol: "hourglass", tint: .secondary)
         } else if model.needsReview(burst) {
