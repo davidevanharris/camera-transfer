@@ -9,7 +9,8 @@ on:
         default: beta
 permissions:
   contents: write
-concurrency: testflight
+# Its own group, so it does not wait behind the camera app's uploads.
+concurrency: weather-frog-testflight
 jobs:
   testflight:
     runs-on: xcode-27
