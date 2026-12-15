@@ -438,9 +438,7 @@ struct BurstReviewView: View {
                           isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) },
                 RowAction(id: "peaking", title: showPeaking ? "Peaking On" : "Peaking", symbol: "scope",
                           accessibilityLabel: showPeaking ? "Focus peaking, on" : "Focus peaking") { showPeaking.toggle() },
-                RowAction(id: "details", title: "Details", symbol: "info.circle") { showDetails = true },
-                RowAction(id: "fullScreen", title: "Full Screen", symbol: "arrow.up.left.and.arrow.down.right",
-                          isDisabled: current == nil, accessibilityLabel: "Full screen") { openFullScreen(burst: burst) }
+                RowAction(id: "details", title: "Details", symbol: "info.circle") { showDetails = true }
             ], width: width - 32, menuTitle: "View", menuSymbol: "eye")
         }
         .font(.subheadline)
@@ -604,6 +602,14 @@ struct BurstReviewView: View {
     @ToolbarContentBuilder
     private func toolbar(burst: CullBurstState) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
+            Button {
+                openFullScreen(burst: burst)
+            } label: {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+            }
+            .disabled(current == nil)
+            .accessibilityLabel("Full screen")
+            .accessibilityHint(compareMode ? "Shows the compared photos full screen, two side by side." : "Shows this photo full screen.")
             if sizeClass == .regular {
                 Button {
                     model.undo()
@@ -710,6 +716,12 @@ struct BurstReviewView: View {
                     }
                 }
                 Section("View") {
+                    Button {
+                        openFullScreen(burst: burst)
+                    } label: {
+                        Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                    }
+                    .disabled(current == nil)
                     Toggle(isOn: $headLock) {
                         Label("Lock zoom on the eye / head", systemImage: "scope")
                     }

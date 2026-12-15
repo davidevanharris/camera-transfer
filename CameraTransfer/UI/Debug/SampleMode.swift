@@ -419,20 +419,33 @@ struct SampleFullScreenHost: View {
             }
         }
         .task {
-            for _ in 0..<40 {
-                if let session = app.sampleCullSession, let burst = session.visibleBursts.first(where: { $0.count > 2 }) {
-                    let frames = burst.frameIDs
-                    session.selectedBurstID = burst.id
-                    if compare {
-                        // Zoomed in, so the linked zoom shows in both photos.
-                        session.zoom = CullZoomState(scale: 1, centre: CGPoint(x: 0.42, y: 0.45), revision: session.zoom.revision + 1)
-                        ready = (session, burst.id, CullFullScreenPanes(pinned: frames[0], other: frames[2], frames: frames))
-                    } else {
-                        ready = (session, burst.id, CullFullScreenPanes(single: frames[1]))
-                    }
-                    return
+            // Wait for the analysis to settle (at most about 12 s), then decode the photos first, so the
+            // screenshot shows them rather than spinners.
+            for attempt in 0..<48 {
+                guard let session = app.sampleCullSession,
+                      let burst = session.visibleBursts.first(where: { $0.count > 2 }),
+                      attempt >= 47 || !session.isRunning else {
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    continue
                 }
-                try? await Task.sleep(nanoseconds: 250_000_000)
+                let frames = burst.frameIDs
+                session.selectedBurstID = burst.id
+                let start = compare
+                    ? CullFullScreenPanes(pinned: frames[0], other: frames[2], frames: frames)
+                    : CullFullScreenPanes(single: frames[1])
+                if let source = session.source {
+                    for id in start.ids + frames {
+                        guard let item = session.item(id) else { continue }
+                        if start.ids.contains(id) { _ = await session.images.display(for: item, source: source) }
+                        _ = await session.images.thumbnail(for: item, source: source)
+                    }
+                }
+                if compare {
+                    // Zoomed in, so the linked zoom shows in both photos.
+                    session.zoom = CullZoomState(scale: 1, centre: CGPoint(x: 0.42, y: 0.45), revision: session.zoom.revision + 1)
+                }
+                ready = (session, burst.id, start)
+                return
             }
         }
     }
