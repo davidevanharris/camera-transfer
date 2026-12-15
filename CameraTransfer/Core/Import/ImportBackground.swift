@@ -11,7 +11,9 @@ import BackgroundTasks
 ///   when the import ends before the system launched it), and an expiration pauses the import only
 ///   when the app is in the background (the journal resumes it later); in the foreground it goes on.
 /// - Always: `beginBackgroundTask` around the current item, so a copy in progress can finish when the
-///   app is suspended on older systems; the import resumes when the app returns.
+///   app is suspended on older systems; the import resumes when the app returns. When that time runs
+///   out and no continued task keeps the app running, the import is paused cleanly (`onExpire`)
+///   before iOS suspends the app, so the read in progress stays to do instead of failing later.
 @MainActor
 final class ImportBackgroundActivity {
     private var itemTask: UIBackgroundTaskIdentifier = .invalid
@@ -24,6 +26,16 @@ final class ImportBackgroundActivity {
     }
 
     nonisolated static let taskPrefix = (Bundle.main.bundleIdentifier ?? "app") + ".import."
+
+    /// Starts and ends the per-item background task (UIApplication; tests replace them).
+    var beginTask: @MainActor (String, @escaping @MainActor () -> Void) -> UIBackgroundTaskIdentifier = { name, expired in
+        UIApplication.shared.beginBackgroundTask(withName: name) {
+            MainActor.assumeIsolated { expired() }
+        }
+    }
+    var endTask: @MainActor (UIBackgroundTaskIdentifier) -> Void = { identifier in
+        UIApplication.shared.endBackgroundTask(identifier)
+    }
 
     init(work: BackgroundWork? = nil) {
         self.work = work ?? BackgroundWork(kind: .importing)
@@ -41,14 +53,19 @@ final class ImportBackgroundActivity {
 
     func beginItem(_ name: String) {
         endItem()
-        itemTask = UIApplication.shared.beginBackgroundTask(withName: "Import \(name)") { [weak self] in
-            self?.endItem()
+        itemTask = beginTask("Import \(name)") { [weak self] in
+            guard let self else { return }
+            self.endItem()
+            // iOS is about to suspend the app. Unless a continued task keeps it running, pause cleanly
+            // now: the read in progress is cancelled and stays to do (nothing is marked failed), and
+            // the import carries on when the app is back.
+            if !self.work.isActive { self.onExpire?() }
         }
     }
 
     func endItem() {
         if itemTask != .invalid {
-            UIApplication.shared.endBackgroundTask(itemTask)
+            endTask(itemTask)
             itemTask = .invalid
         }
     }

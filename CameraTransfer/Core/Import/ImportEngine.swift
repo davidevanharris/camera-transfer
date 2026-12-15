@@ -239,7 +239,9 @@ struct ImportRunSummary: Equatable, Sendable {
     var cardFinished = false
     /// Units of the run that were not copied off the card (failed, skipped for space or left to do).
     var cardNotCopied = 0
-    /// Units left on the card because this run only added files already copied (no card connected).
+    /// Units left on the card: this run only added files already copied (no card connected), or the
+    /// card's listing did not have them (it listed nothing or only part of its files, for example
+    /// right after the phone was unlocked). They stay to do.
     var leftOnCard = 0
     /// Of `imported`, items sent to Photos with add-only access (cannot be read back).
     var unconfirmed = 0
@@ -288,6 +290,14 @@ struct ImportRunSummary: Equatable, Sendable {
 
     /// Items that did not go through (failed or skipped for space).
     var notImportedCount: Int { failed.count + skippedForSpace.count }
+
+    /// The run did everything it was asked to: nothing failed, was skipped, stopped or left on the
+    /// card, and something was imported or found already imported. "0 imported." is never a success
+    /// (it was shown as one after a resume whose card listed none of the files still to do).
+    var isSuccess: Bool {
+        stopReason == nil && stopCause == nil && !cancelled && failed.isEmpty && skippedForSpace.isEmpty
+            && leftOnCard == 0 && (imported > 0 || skippedAlreadyImported > 0)
+    }
 
     /// The main cause to report: why it stopped, else the most common per-item cause.
     var mainCause: ImportFailureCause? {
@@ -631,6 +641,10 @@ final class ImportEngine {
     ///   - mode: `.pipelined` reads the card and adds to Photos side by side.
     ///   - reserve: free space card reading leaves untouched while Photos catches up (pipeline).
     ///   - stagedOnly: only add units already staged (the card is not connected); the rest stay to do.
+    ///   - unlistedStayOnCard: units still to do that are missing from `units` (the card listed
+    ///     nothing or only part of its files, and no staged copy exists) are counted as left on the
+    ///     card, keep the card stage from claiming the card is done, and (with the card) stop the run
+    ///     as "card disconnected", instead of being dropped silently (the import screen passes true).
     ///   - stopRequest: who asked to stop, when `isCancelled` turns true (for the stop reason).
     ///   - onCardFinished: every unit of the run is off the card (called once, from any thread).
     func run(state initial: ImportSessionState,
@@ -640,6 +654,7 @@ final class ImportEngine {
              reserve: Int64 = 0,
              stagedOnly: Bool = false,
              retryUncertain: Bool = false,
+             unlistedStayOnCard: Bool = false,
              isCancelled: @escaping () -> Bool,
              stopRequest: @escaping () -> ImportStopRequest? = { nil },
              onProgress: @escaping (ImportProgressSnapshot, ImportSessionState) -> Void,
@@ -650,7 +665,13 @@ final class ImportEngine {
         let box = ImportRunBox(state: initial)
         let options = initial.header.options
         let unitByID = Dictionary(units.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let todo = initial.remaining(includingFailed: includeFailed).compactMap { unitByID[$0] }
+        let wanted = initial.remaining(includingFailed: includeFailed)
+        let todo = wanted.compactMap { unitByID[$0] }
+        // Units to do that neither the card's listing nor a staged copy provided stay on the card and
+        // are said to (they were dropped silently: "0 imported." looked like a finished import).
+        let unlisted = unlistedStayOnCard ? wanted.filter { unitByID[$0] == nil } : []
+        let cardUnitIDs = todo.map(\.id) + unlisted
+        box.summary.leftOnCard = unlisted.count
         box.summary.mode = mode
         box.snapshot = ImportProgressSnapshot(unitsDone: 0, unitsTotal: todo.count,
                                               bytesDone: 0, bytesTotal: ImportPlanner.totalSize(todo), mode: mode)
@@ -682,7 +703,7 @@ final class ImportEngine {
                 if box.sync({ $0.stopAll }) { break }
             }
             box.sync { box in
-                let notCopied = ImportCardStage.notCopied(todo.map(\.id), state: box.state)
+                let notCopied = ImportCardStage.notCopied(cardUnitIDs, state: box.state)
                 box.snapshot.cardNotCopied = notCopied
                 box.snapshot.cardStageEnded = true
                 box.snapshot.cardFinished = notCopied == 0 && !box.stopCard && !box.stopAll
@@ -713,7 +734,7 @@ final class ImportEngine {
                     // (finding 1): a read error, a checksum mismatch or a skip for space means the
                     // card still holds the only copy of something.
                     let (finished, notCopied) = box.sync { box -> (Bool, Int) in
-                        let notCopied = ImportCardStage.notCopied(todo.map(\.id), state: box.state)
+                        let notCopied = ImportCardStage.notCopied(cardUnitIDs, state: box.state)
                         box.snapshot.cardNotCopied = notCopied
                         box.snapshot.cardStageEnded = true
                         box.snapshot.cardFinished = notCopied == 0 && !box.stopCard && !box.stopAll
@@ -753,6 +774,16 @@ final class ImportEngine {
         let leftStaged = box.sync { !$0.state.stagedRecords.isEmpty }
         if !leftStaged { try? FileManager.default.removeItem(at: staging) }
 
+        if !unlisted.isEmpty {
+            log.append("\(unlisted.count) items of this import were not in the card's listing; they stay to do")
+            // With the card: the card did not provide them, so the run did not finish.
+            if !stagedOnly {
+                box.sync { box in
+                    if box.summary.stopCause == nil { box.summary.stopCause = .sourceDisconnected }
+                }
+            }
+        }
+
         let request = stopRequest()
         box.sync { box in
             // Stopped with work left (a Stop after the last item is not a stop).
@@ -763,7 +794,7 @@ final class ImportEngine {
             box.summary.cardFinished = box.snapshot.cardFinished
             box.summary.cardNotCopied = box.snapshot.cardStageEnded
                 ? box.snapshot.cardNotCopied
-                : ImportCardStage.notCopied(todo.map(\.id), state: box.state)
+                : ImportCardStage.notCopied(cardUnitIDs, state: box.state)
             box.summary.timings.wallSeconds += Date().timeIntervalSince(started)
             box.snapshot.currentName = ""
         }
@@ -1226,6 +1257,15 @@ final class ImportEngine {
     private func failDelivery(_ staged: StagedImportUnit, error: Error, phase: ImportPhase, context: RunContext) {
         let box = context.box
         let unit = staged.unit
+        if context.isCancelled(), !(error is ImportDeliveryError) {
+            // Stopped (by you, or by iOS when the app was suspended) while Photos was adding it: the
+            // change threw, so nothing of it was committed. The copy stays staged and to do, so Resume
+            // adds it; it is not reported as failed (it was, and then Resume skipped it).
+            record(unit.id, .staged(staged.record), context: context)
+            box.sync { $0.summary.cancelled = true }
+            log.append("Stopped while adding \(unit.name) to Photos (\(ImportErrorDetail(error).line)); its copy is kept and it stays to do")
+            return
+        }
         let free = context.gauge.available
         var cause = ImportFailureClassifier.classify(error, phase: phase, file: unit.primary.relativePath,
                                                      needed: unit.totalSize, free: free)
