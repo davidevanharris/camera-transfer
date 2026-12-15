@@ -408,7 +408,7 @@ final class StoryEditorModel {
             let wasPlaying = player.rate != 0
             let time = keepTime ? min(currentTime, max(0, built.duration - 0.1)) : 0
             player.replaceCurrentItem(with: built.playerItem())
-            if time > 0 { player.seek(to: CMTime(seconds: time, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
+            if time > 0 { _ = await player.seek(to: CMTime(seconds: time, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
             currentTime = time
             if wasPlaying { player.play() }
             await loadThumbnails(plan.items)
