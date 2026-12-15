@@ -53,8 +53,9 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
     private var dragSelects = true
     private var dragBase: Set<String> = []
 
-    // The header above the grid (SwiftUI). Its height is measured by SwiftUI at its ideal size and
-    // given to the layout exactly, so it is never cut off, whatever the text size.
+    // The header above the grid (SwiftUI). It sizes itself (UIHostingConfiguration), and SwiftUI also
+    // reports its ideal height whenever it changes (Details opened, a longer status, another text
+    // size): the layout is then rebuilt with that height, so the header is never cut off.
     static let topHeaderKind = "import-top-header"
     var header: AnyView?
     var headerKey = 0
@@ -69,6 +70,8 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
         collectionView.backgroundColor = .systemBackground
         collectionView.delegate = self
         collectionView.alwaysBounceVertical = true
+        // Cells and the header above the grid resize when their SwiftUI content changes.
+        collectionView.selfSizingInvalidation = .enabledIncludingConstraints
         view.addSubview(collectionView)
 
         let cellRegistration = UICollectionView.CellRegistration<ImportGridCell, String> { [weak self] cell, _, id in
@@ -140,7 +143,7 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
         let configuration = UICollectionViewCompositionalLayoutConfiguration()
         if header != nil {
             let top = NSCollectionLayoutBoundarySupplementaryItem(
-                layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(max(1, topHeaderHeight))),
+                layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(max(44, topHeaderHeight))),
                 elementKind: ImportGridController.topHeaderKind, alignment: .top)
             configuration.boundarySupplementaryItems = [top]
         }
@@ -154,7 +157,7 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
         header = newHeader
         guard isViewLoaded else { return }
         if hadHeader != (newHeader != nil) {
-            applyLayoutConfiguration()
+            rebuildLayout()
         }
         if key != headerKey {
             headerKey = key
@@ -196,14 +199,16 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.heightUpdateScheduled = false
-            self.applyLayoutConfiguration()
+            self.rebuildLayout()
         }
     }
 
-    private func applyLayoutConfiguration() {
-        guard isViewLoaded, let layout = collectionView.collectionViewLayout as? UICollectionViewCompositionalLayout else { return }
+    /// A new layout (not only an invalidation): every size, the header's included, is worked out again.
+    private func rebuildLayout() {
+        guard isViewLoaded else { return }
+        let zoom = appliedZoom >= 0 ? appliedZoom : (model?.zoomLevel ?? 1)
         UIView.performWithoutAnimation {
-            layout.configuration = layoutConfiguration()
+            collectionView.setCollectionViewLayout(makeLayout(zoom: zoom), animated: false)
         }
     }
 

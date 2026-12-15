@@ -752,6 +752,19 @@ final class ImporterModel {
         run(engine: engine, state: state, units: units, includeFailed: false)
     }
 
+    /// What Resume could do now for `state`: items on the card as read, or already copied here.
+    func resumePlan(for state: ImportSessionState) -> ImportResumePlan {
+        ImportResumePlan.make(remaining: state.remaining(includingFailed: false), available: Set(units(for: state).map(\.id)))
+    }
+
+    /// The open card is read completely and shows none of what `state` still has to import (Resume
+    /// would add nothing: the screen offers Read Again instead).
+    func cardShowsNoneOf(_ state: ImportSessionState) -> Bool {
+        guard currentSource != nil, state.header.sourceID == currentSourceID, !isScanning else { return false }
+        let plan = resumePlan(for: state)
+        return plan.runnable == 0 && plan.missing > 0
+    }
+
     func retryFailed(addUncertain: Bool = false) {
         guard !isImporting, let state = session ?? pendingResume ?? unfinishedSessions.first else { return }
         if let source = currentSource, state.header.sourceID == source.id {

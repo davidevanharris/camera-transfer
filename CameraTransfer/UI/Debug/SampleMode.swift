@@ -222,8 +222,11 @@ enum SampleData {
     }
 
     /// An unfinished session of the sample card: `remaining` items still to do, `done` imported.
-    static func sampleSession(remaining: Int, done: Int) -> ImportSessionState {
-        let ids = (0..<(remaining + done)).map { String(format: "DCIM/100SAMPLE/IMG_%04d.ORF", 5000 + $0) }
+    /// `onCard`: the items are the sample card's own files (Resume can import them).
+    static func sampleSession(remaining: Int, done: Int, onCard: Bool = false) -> ImportSessionState {
+        let ids = onCard
+            ? Array(SampleScanSource.makeItems().map(\.id).prefix(remaining + done))
+            : (0..<(remaining + done)).map { String(format: "DCIM/100SAMPLE/IMG_%04d.ORF", 5000 + $0) }
         let header = ImportSessionState.Header(sessionID: "sample-session", sourceID: "sample-scan", sourceName: "SD_CARD",
                                                options: ImportOptions(), units: ids.map { [$0] },
                                                unitNames: ids.map { ($0 as NSString).lastPathComponent },
@@ -245,12 +248,17 @@ enum SampleData {
             let eta = ImportETA(cardLine: "Off the card in about 6 min", photosLine: "In Photos in about 14 min",
                                 overallLine: "About 14 min left", speed: "96 MB/s")
             importer.showSampleRun(session: sampleSession(remaining: 731, done: 0), progress: progress, eta: eta, cardFinished: false)
+            // Opens Details a moment later: the header above the grid must grow with it (never cut off).
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                importer.showsRunDetails = true
+            }
         case .importNothingAdded:
             var summary = ImportRunSummary()
             summary.imported = 0
             importer.showSampleResult(session: sampleSession(remaining: 217, done: 0), summary: summary)
         case .importUnfinished:
-            importer.showSampleUnfinished(sampleSession(remaining: 217, done: 514))
+            importer.showSampleUnfinished(sampleSession(remaining: 40, done: 20, onCard: true))
         default:
             break
         }

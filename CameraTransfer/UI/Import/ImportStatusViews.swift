@@ -318,7 +318,7 @@ struct ImportStatusPanel: View {
     /// The session of the result can be resumed now (its card is open, or its files need no card).
     private func canResumeResult(_ summary: ImportRunSummary) -> Bool {
         guard let pending = model.pendingResume, pending.header.sessionID == model.session?.header.sessionID,
-              summary.stopReason != .systemPaused else { return false }
+              summary.stopReason != .systemPaused, !model.cardShowsNoneOf(pending) else { return false }
         return pending.header.sourceID == model.currentSourceID || !pending.stagedAwaitingIDs.isEmpty
     }
 
@@ -449,21 +449,37 @@ struct ImportStatusPanel: View {
     @ViewBuilder
     private func unfinishedContent(_ resume: ImportSessionState) -> some View {
         let connected = model.currentSource != nil && resume.header.sourceID == model.currentSourceID
+        // The card is read and shows none of the items: Resume would add nothing, so say so and
+        // offer Read Again (never "Tap Resume" for a Resume that cannot work).
+        let showsNone = model.cardShowsNoneOf(resume)
+        let name = model.displayName(for: resume.header.sourceID) ?? resume.header.sourceName
+        let text: String = {
+            guard showsNone, case .refuse(let reason) = model.resumePlan(for: resume).action(isScanning: false, sourceName: name) else {
+                return ImportSessionWording.interruptedMessage(resume, cardConnected: connected)
+            }
+            return "The import from \(resume.header.sourceName) is unfinished. " + reason
+        }()
         Label {
-            Text(ImportSessionWording.interruptedMessage(resume, cardConnected: connected))
+            Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusTone.warning.color)
         }
         .font(.subheadline)
-        if let note = model.resumeNote {
+        if let note = model.resumeNote, !showsNone {
             Footnote(note)
         }
         messageLine
         HStack(spacing: Spacing.s) {
-            Button("Resume") { model.resume() }
-                .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-                .fixedSize()
+            if showsNone {
+                Button("Read Again") { model.relist() }
+                    .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+                    .fixedSize()
+            } else {
+                Button("Resume") { model.resume() }
+                    .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+                    .fixedSize()
+            }
             Button("Discard\u{2026}") { model.asksToDiscard = true }
                 .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 .fixedSize()
