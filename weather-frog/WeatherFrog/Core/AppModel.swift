@@ -9,11 +9,11 @@ enum ForecastCards {
 
     static func title(_ id: String) -> String {
         switch id {
-        case "activities": return "Good times today"
+        case "activities": return "Next good times"
         case "wear": return "What to wear"
         case "rain": return "Next 2 hours"
         case "hourly": return "Hourly"
-        case "daily": return "14 days"
+        case "daily": return "14-day forecast"
         default: return "Details"
         }
     }

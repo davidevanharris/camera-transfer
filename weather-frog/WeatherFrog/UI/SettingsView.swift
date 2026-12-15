@@ -35,14 +35,14 @@ struct SettingsView: View {
                             Button {
                                 model.moveCard(id, by: -1)
                             } label: {
-                                Image(systemName: "arrow.up").frame(width: 44, height: 36)
+                                Image(systemName: "arrow.up").frame(width: 44, height: 44)
                             }
                             .disabled(model.cardOrder.first == id)
                             .accessibilityLabel("Move \(ForecastCards.title(id)) up")
                             Button {
                                 model.moveCard(id, by: 1)
                             } label: {
-                                Image(systemName: "arrow.down").frame(width: 44, height: 36)
+                                Image(systemName: "arrow.down").frame(width: 44, height: 44)
                             }
                             .disabled(model.cardOrder.last == id)
                             .accessibilityLabel("Move \(ForecastCards.title(id)) down")
