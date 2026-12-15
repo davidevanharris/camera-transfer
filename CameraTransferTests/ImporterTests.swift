@@ -299,7 +299,7 @@ final class ImporterTests: XCTestCase {
                                                unitNames: ["A", "B", "C", "D"], startedAt: Date())
         var state = ImportSessionState(header: header)
         XCTAssertEqual(state.remaining(includingFailed: false), ["A.JPG+A.ORF", "B.JPG", "C.JPG", "D.JPG"])
-        state.apply(.init(unitID: "A.JPG+A.ORF", status: .done(assetIdentifier: "x")))
+        state.apply(.init(unitID: "A.JPG+A.ORF", status: .done(assetIdentifier: "x"), confirmed: true))
         state.apply(.init(unitID: "B.JPG", status: .failed("cable pulled")))
         state.apply(.init(unitID: "C.JPG", status: .skippedForSpace("full")))
         XCTAssertEqual(state.remaining(includingFailed: false), ["D.JPG"])

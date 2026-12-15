@@ -542,6 +542,9 @@ final class ImportLockSurvivalTests: XCTestCase {
             case .delivering:
                 // In a Photos change when the app ended: Resume asks Photos before adding it.
                 needsCopy = true
+            case .rawCheckPending:
+                XCTAssertEqual(inPhotos, 1, "\(context): \(unit.name) waits for its RAW check but is not in Photos", file: file, line: line)
+                needsCopy = true
             case .failed(let reason):
                 let uncertain = !photos.canReadLibrary && state.mayAlreadyBeInDestination.contains(unit.id)
                 XCTAssertTrue(uncertain, "\(context): \(unit.name) was marked failed: \(reason)", file: file, line: line)
@@ -575,7 +578,7 @@ final class ImportLockSurvivalTests: XCTestCase {
         if remaining > 0 {
             XCTAssertFalse(summary.isSuccess, "\(context): \(remaining) not done, but it looks like a success: \(summary.line)", file: file, line: line)
             if summary.failed.isEmpty && summary.skippedForSpace.isEmpty {
-                XCTAssertTrue(summary.stopReason != nil || summary.leftOnCard > 0,
+                XCTAssertTrue(summary.stopReason != nil || summary.leftOnCard > 0 || !summary.leftByDisconnect.isEmpty,
                               "\(context): \(remaining) still to do and the summary does not say why: \(summary.line)", file: file, line: line)
             }
         } else {
@@ -758,7 +761,8 @@ final class ImportLockSurvivalTests: XCTestCase {
             checkCounts(first, context)
             let summary = try XCTUnwrap(first.summary)
             XCTAssertEqual(summary.imported, 5, context)
-            XCTAssertEqual(summary.failed.map(\.cause), [.sourceDisconnected], context)
+            XCTAssertEqual(summary.leftByDisconnect.map(\.cause), [.sourceDisconnected], context)
+            XCTAssertTrue(summary.failed.isEmpty, "\(context): left to do, counted once (not also failed)")
             XCTAssertFalse(summary.isSuccess, context)
             XCTAssertEqual(first.state.remaining(includingFailed: false), [units[2].id], "\(context): left to do, not failed")
             XCTAssertEqual(first.state.status(of: units[2].id), .pending, context)
@@ -968,11 +972,9 @@ final class ImportLockSurvivalTests: XCTestCase {
         XCTAssertTrue(resumed.state.isComplete)
     }
 
-    /// Inside the area of the `fast-verify` branch (ImportEngine.deliver, its catch after a failed
-    /// block): when Photos reports an error for a change it did commit (possible when the app is
-    /// suspended inside the change; to confirm on a device), the engine takes the block as not
-    /// committed and adds each item again one at a time. Marked as an expected failure, not fixed
-    /// here. Non-strict so the fix on that branch does not break this test.
+    /// When Photos reports an error for a change it did commit (possible when the app is suspended
+    /// inside the change; to confirm on a device), what landed is taken as added and only the rest
+    /// is added again, item by item.
     func testChangeReportedAsFailedAfterItWasCommittedIsNotAddedTwice() async throws {
         let card = makeCard()
         let photos = LockTestPhotos()
@@ -981,13 +983,8 @@ final class ImportLockSurvivalTests: XCTestCase {
         let (sessionID, units) = try begin(root, card, photos)
         let run = try await attempt(root, sessionID, units: units, card: card, photos: photos, mode: .pipelined,
                                     photosWaitsForCard: true)
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        XCTExpectFailure("Known (fast-verify area, ImportEngine.deliver): a Photos change that throws after committing is retried item by item, which adds those items twice.",
-                         options: options) {
-            for unit in units {
-                XCTAssertEqual(photos.library.count(unit.id), 1, "\(unit.name) is in Photos \(photos.library.count(unit.id)) times")
-            }
+        for unit in units {
+            XCTAssertEqual(photos.library.count(unit.id), 1, "\(unit.name) is in Photos \(photos.library.count(unit.id)) times")
         }
         XCTAssertTrue(run.state.isComplete)
     }

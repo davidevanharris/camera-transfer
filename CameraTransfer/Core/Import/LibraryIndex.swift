@@ -135,12 +135,15 @@ final class LibraryIndexStore: @unchecked Sendable {
     }
 
     /// Brings the index up to date. Incremental when a saved change token is still valid; otherwise a
-    /// full pass in chunks. Runs off the main thread; `progress(done, total)`; cancellable.
-    func update(progress: @escaping (Int, Int) -> Void, isCancelled: @escaping () -> Bool) async throws -> [LibraryAssetRecord] {
+    /// full pass in pages. Runs off the main thread; `progress(done, total)`; cancellable. Between
+    /// pages it waits while `shouldPause()` (an import adding to Photos), then goes on where it was.
+    func update(progress: @escaping (Int, Int) -> Void, isCancelled: @escaping () -> Bool,
+                shouldPause: @escaping () -> Bool = { PhotosImportActivity.shared.isBusy },
+                onPause: @escaping (Bool) -> Void = { _ in }) async throws -> [LibraryAssetRecord] {
         guard PhotoAccess.hasFullLibrary() else { return [] }
         let existing = records()
         let token = loadToken()
-        return try await Task.detached(priority: .utility) { [self] () throws -> [LibraryAssetRecord] in
+        return try await Task.detached(priority: .utility) { [self] () async throws -> [LibraryAssetRecord] in
             let library = PHPhotoLibrary.shared()
             let newToken = library.currentChangeToken
             if let token, !existing.isEmpty {
@@ -157,18 +160,13 @@ final class LibraryIndexStore: @unchecked Sendable {
                     var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
                     for id in deleted { byID[id] = nil }
                     let ids = Array(touched.subtracting(deleted))
-                    var done = 0
-                    var start = 0
-                    while start < ids.count {
-                        if isCancelled() { throw CancellationError() }
-                        let chunk = Array(ids[start..<min(start + 500, ids.count)])
-                        let assets = PHAsset.fetchAssets(withLocalIdentifiers: chunk, options: nil)
+                    try await LibraryIndexPaging.walk(total: ids.count, pageSize: 500, shouldPause: shouldPause,
+                                                      isCancelled: isCancelled, onPause: onPause) { range in
+                        let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(ids[range]), options: nil)
                         assets.enumerateObjects { asset, _, _ in
                             byID[asset.localIdentifier] = LibraryIndexStore.record(for: asset)
                         }
-                        done += chunk.count
-                        progress(done, ids.count)
-                        start += 500
+                        progress(range.upperBound, ids.count)
                     }
                     let result = Array(byID.values)
                     self.save(result, token: newToken)
@@ -186,20 +184,142 @@ final class LibraryIndexStore: @unchecked Sendable {
             let total = assets.count
             var result: [LibraryAssetRecord] = []
             result.reserveCapacity(total)
-            var index = 0
-            while index < total {
-                if isCancelled() { throw CancellationError() }
-                let end = min(index + 500, total)
+            try await LibraryIndexPaging.walk(total: total, pageSize: 500, shouldPause: shouldPause,
+                                              isCancelled: isCancelled, onPause: onPause) { range in
                 autoreleasepool {
-                    for position in index..<end {
+                    for position in range {
                         result.append(LibraryIndexStore.record(for: assets.object(at: position)))
                     }
                 }
-                index = end
-                progress(index, total)
+                progress(range.upperBound, total)
             }
             self.save(result, token: newToken)
             return result
         }.value
+    }
+}
+
+/// Whether an import is adding to Photos (the whole-library index walk yields to it).
+final class PhotosImportActivity: @unchecked Sendable {
+    static let shared = PhotosImportActivity()
+    private let lock = NSLock()
+    private var count = 0
+
+    var isBusy: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return count > 0
+    }
+
+    func begin() {
+        lock.lock()
+        count += 1
+        lock.unlock()
+    }
+
+    func end() {
+        lock.lock()
+        count = max(0, count - 1)
+        lock.unlock()
+    }
+}
+
+/// Walks a long list in pages, cooperatively: between pages it waits while `shouldPause()` (checked
+/// every `pauseCheck` seconds), and stops when cancelled. A page is never interrupted.
+enum LibraryIndexPaging {
+    static func walk(total: Int, pageSize: Int,
+                     shouldPause: () -> Bool,
+                     isCancelled: () -> Bool,
+                     pauseCheck: TimeInterval = 0.5,
+                     sleep: PhotosVerifier.Sleeper = PhotosVerifier.realSleep,
+                     onPause: (Bool) -> Void = { _ in },
+                     page: (Range<Int>) throws -> Void) async throws {
+        var index = 0
+        while index < total {
+            if isCancelled() { throw CancellationError() }
+            if shouldPause() {
+                onPause(true)
+                while shouldPause() {
+                    if isCancelled() { throw CancellationError() }
+                    await sleep(pauseCheck)
+                }
+                onPause(false)
+            }
+            let end = min(index + max(1, pageSize), total)
+            try page(index..<end)
+            index = end
+        }
+    }
+}
+
+/// The "already in Photos" check of one card: only the Photos items whose capture dates fall on
+/// the card's days (plus a day on each side, for time zones), read with one date-bounded fetch, and
+/// of those only the ones whose time can match an item have their file names read. Never a walk of
+/// the whole library.
+enum CardLibraryLookup {
+    /// PhotoKit reads of the card check run here (they block).
+    static let queue = DispatchQueue(label: "card-library-lookup", qos: .userInitiated)
+
+    static func dates(of items: [ImportItem]) -> [Date] {
+        items.compactMap { $0.captureDate ?? $0.modified }
+    }
+
+    /// The card's days as few ranges: days less than three apart are joined; each range is a day
+    /// wider on each side. A card with photos from two trips months apart gives two short ranges,
+    /// not the months between them.
+    static func ranges(for items: [ImportItem], maxRanges: Int = 40) -> [ClosedRange<Date>] {
+        let days = Set(dates(of: items).map { Int64(($0.timeIntervalSince1970 / 86_400).rounded(.down)) }).sorted()
+        guard !days.isEmpty else { return [] }
+        var gap: Int64 = 3
+        var spans: [(Int64, Int64)] = []
+        while true {
+            spans = []
+            for day in days {
+                if let last = spans.last, day - last.1 < gap {
+                    spans[spans.count - 1].1 = day
+                } else {
+                    spans.append((day, day))
+                }
+            }
+            if spans.count <= maxRanges { break }
+            gap *= 2
+        }
+        return spans.map { span in
+            Date(timeIntervalSince1970: Double(span.0 - 1) * 86_400)...Date(timeIntervalSince1970: Double(span.1 + 2) * 86_400)
+        }
+    }
+
+    /// Items with no date at all cannot be matched against the library.
+    static func undated(_ items: [ImportItem]) -> Int {
+        items.filter { $0.captureDate == nil && $0.modified == nil }.count
+    }
+
+    /// Whether a Photos creation date can match one of the items (the same second, or whole hours
+    /// apart up to 14, as `ContentIdentity.timesAgree` accepts): only those are read further.
+    static func timeFilter(for items: [ImportItem]) -> (Date?) -> Bool {
+        let seconds = Set(dates(of: items).map { Int64($0.timeIntervalSince1970.rounded(.down)) })
+        return { created in
+            guard let created else { return false }
+            let second = Int64(created.timeIntervalSince1970.rounded(.down))
+            for hours in -14...14 {
+                for drift in -2...2 where seconds.contains(second + Int64(hours) * 3600 + Int64(drift)) {
+                    return true
+                }
+            }
+            return false
+        }
+    }
+
+    /// The provider for `items`, from `fetch(ranges, keep)` (PhotoKit in the app, a fake in tests).
+    static func provider(for items: [ImportItem],
+                         fetch: ([ClosedRange<Date>], (Date?) -> Bool) -> [LibraryAssetRecord]) -> LibraryIndexProvider {
+        let ranges = ranges(for: items)
+        guard !ranges.isEmpty else { return LibraryIndexProvider(records: []) }
+        return LibraryIndexProvider(records: fetch(ranges, timeFilter(for: items)))
+    }
+
+    static func live(_ ranges: [ClosedRange<Date>], keep: @escaping (Date?) -> Bool,
+                     isCancelled: () -> Bool = { false }) -> [LibraryAssetRecord] {
+        PhotosDateRangeReader.live(ranges, keep: keep, isCancelled: isCancelled).map(\.record)
     }
 }
