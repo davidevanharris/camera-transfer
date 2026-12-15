@@ -18,11 +18,13 @@ enum KeepAwake {
         let wasEmpty = active.isEmpty
         active.insert(reason)
         if wasEmpty { apply(true) }
+        LiveActivityKeepAwake.began(reason)
     }
 
     static func end(_ reason: Reason) {
         guard active.remove(reason) != nil else { return }
         if active.isEmpty { apply(false) }
+        LiveActivityKeepAwake.ended(reason)
     }
 
     static var isKeepingAwake: Bool { !active.isEmpty }

@@ -4,11 +4,18 @@
 #   MATCH_PASSWORD                          - passphrase that encrypts the signing files
 #   GITHUB_TOKEN                            - provided by Actions (needs contents: write)
 require "base64"
+require "shellwords"
 
 default_platform(:ios)
 
 BUNDLE_ID = "com.davidharris.CameraTransfer"
 APP_NAME  = "Multi-Camera Transfer"
+# Widget extension that draws the import Live Activity. Needs its own App ID and App Store profile
+# (no capabilities, no app group). App ID names may not contain special characters.
+LIVE_ACTIVITY_BUNDLE_ID = "#{BUNDLE_ID}.LiveActivity"
+LIVE_ACTIVITY_NAME      = "Photo Super App Live Activity"
+# Every bundle that is signed: the app and its embedded extensions.
+APP_IDENTIFIERS = [BUNDLE_ID, LIVE_ACTIVITY_BUNDLE_ID]
 
 platform :ios do
   def asc_key
@@ -21,7 +28,111 @@ platform :ios do
     )
   end
 
-  desc "Register the bundle identifier in the developer account if it is missing"
+  def connect_spaceship
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+      key_id: ENV.fetch("ASC_KEY_ID").strip,
+      issuer_id: ENV.fetch("ASC_ISSUER_ID").strip,
+      key: ENV.fetch("ASC_KEY_P8")
+    )
+  end
+
+  # Registers an App ID (no capabilities) if it is missing. Prints only the identifier.
+  def ensure_bundle_id(identifier, name)
+    if Spaceship::ConnectAPI::BundleId.find(identifier)
+      UI.success("Bundle ID #{identifier} is already registered")
+      return
+    end
+    begin
+      Spaceship::ConnectAPI::BundleId.create(name: name, platform: "IOS", identifier: identifier)
+      UI.success("Registered bundle ID #{identifier}")
+    rescue => e
+      UI.user_error!("Could not register bundle ID #{identifier} (#{e.class}). Register it by hand: " \
+                     "developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > + > App IDs > App, " \
+                     "explicit Bundle ID #{identifier}, no capabilities; then run this lane again.")
+    end
+  end
+
+  # match + archive + export, signed for the App Store. Uploads nothing. Returns the API key.
+  def signed_build(force_profile: false)
+    setup_ci
+    api_key = asc_key
+    connect_spaceship
+    # The app's ID exists (see register); the extension's is created on first use.
+    ensure_bundle_id(LIVE_ACTIVITY_BUNDLE_ID, LIVE_ACTIVITY_NAME)
+    repo = ENV.fetch("GITHUB_REPOSITORY")
+    match(
+      type: "appstore",
+      app_identifier: APP_IDENTIFIERS,
+      api_key: api_key,
+      readonly: false,
+      force: force_profile,
+      storage_mode: "git",
+      git_url: "https://github.com/#{repo}.git",
+      git_branch: "certificates",
+      git_basic_authorization: Base64.strict_encode64("x-access-token:#{ENV.fetch('GITHUB_TOKEN')}")
+    )
+    profiles = APP_IDENTIFIERS.map { |id| [id, ENV.fetch("sigh_#{id}_appstore_profile-name")] }.to_h
+    team     = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_team-id")
+    build    = ENV.fetch("GITHUB_RUN_NUMBER", "1")
+    # Each target's Release config reads its own profile variable (PROVISIONING_PROFILE_SPECIFIER =
+    # $(CT_APP_PROFILE) / $(CT_LIVE_ACTIVITY_PROFILE)): a single PROVISIONING_PROFILE_SPECIFIER on the
+    # command line would apply the app's profile to the extension too.
+    build_app(
+      project: "CameraTransfer.xcodeproj",
+      scheme: "CameraTransfer",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "build",
+      xcargs: "CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=#{team} " \
+              "CT_APP_PROFILE='#{profiles[BUNDLE_ID]}' " \
+              "CT_LIVE_ACTIVITY_PROFILE='#{profiles[LIVE_ACTIVITY_BUNDLE_ID]}' " \
+              "CODE_SIGN_IDENTITY='Apple Distribution' " \
+              "CURRENT_PROJECT_VERSION=#{build}",
+      export_options: { provisioningProfiles: profiles }
+    )
+    api_key
+  end
+
+  # Checks the exported IPA: the extension is embedded, every bundle carries an App Store profile for
+  # its own identifier, versions match and Live Activities are declared. Prints no account details.
+  def verify_export
+    ipa = Dir["build/*.ipa"].max_by { |f| File.mtime(f) }
+    UI.user_error!("No IPA in build/") unless ipa
+    require "tmpdir"
+    Dir.mktmpdir do |dir|
+      sh("unzip -q #{ipa.shellescape} -d #{dir.shellescape}", log: false)
+      app = Dir["#{dir}/Payload/*.app"].first
+      UI.user_error!("No app in the IPA") unless app
+      appex = File.join(app, "PlugIns", "CameraTransferLiveActivity.appex")
+      UI.user_error!("The Live Activity extension is not embedded") unless File.directory?(appex)
+      plist = lambda do |file, key|
+        sh("/usr/libexec/PlistBuddy -c #{"Print :#{key}".shellescape} #{file.shellescape} 2>/dev/null || true", log: false).strip
+      end
+      { app => BUNDLE_ID, appex => LIVE_ACTIVITY_BUNDLE_ID }.each do |bundle, expected_id|
+        info = File.join(bundle, "Info.plist")
+        id = plist.call(info, "CFBundleIdentifier")
+        UI.user_error!("#{File.basename(bundle)}: bundle ID #{id}, expected #{expected_id}") unless id == expected_id
+        decoded = File.join(dir, "#{File.basename(bundle)}.profile.plist")
+        sh("security cms -D -i #{File.join(bundle, 'embedded.mobileprovision').shellescape} > #{decoded.shellescape} 2>/dev/null", log: false)
+        profile_name = plist.call(decoded, "Name")
+        app_id = plist.call(decoded, "Entitlements:application-identifier")
+        UI.user_error!("#{File.basename(bundle)}: profile is for #{app_id.split('.', 2).last}") unless app_id.end_with?(".#{expected_id}")
+        sh("codesign --verify --strict #{bundle.shellescape}", log: false)
+        UI.success("VERIFY #{File.basename(bundle)}: #{id} version #{plist.call(info, 'CFBundleShortVersionString')} " \
+                   "(#{plist.call(info, 'CFBundleVersion')}), profile '#{profile_name}', signature valid")
+      end
+      app_build = plist.call(File.join(app, "Info.plist"), "CFBundleVersion")
+      ext_build = plist.call(File.join(appex, "Info.plist"), "CFBundleVersion")
+      UI.user_error!("Build numbers differ: app #{app_build}, extension #{ext_build}") unless app_build == ext_build
+      live = plist.call(File.join(app, "Info.plist"), "NSSupportsLiveActivities")
+      UI.user_error!("NSSupportsLiveActivities is not set in the app") unless live == "true"
+      point = plist.call(File.join(appex, "Info.plist"), "NSExtension:NSExtensionPointIdentifier")
+      UI.user_error!("Extension point is #{point}") unless point == "com.apple.widgetkit-extension"
+      UI.success("VERIFY the signed IPA is ready for upload (not uploaded)")
+    end
+  end
+
+  desc "Register the bundle identifiers in the developer account if they are missing"
   lane :register do
     asc_key
     Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
@@ -36,6 +147,7 @@ platform :ios do
       Spaceship::ConnectAPI::BundleId.create(name: APP_NAME, platform: "IOS", identifier: BUNDLE_ID)
       UI.success("Registered bundle ID #{BUNDLE_ID}")
     end
+    ensure_bundle_id(LIVE_ACTIVITY_BUNDLE_ID, LIVE_ACTIVITY_NAME)
     begin
       bundle = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
       existing_caps = (bundle.get_capabilities rescue []).map { |c| c.capability_type }
@@ -117,42 +229,20 @@ platform :ios do
     end
   end
 
-  desc "Sign, build and upload to TestFlight"
-  desc "Like beta, but regenerates the provisioning profile first (use after changing capabilities)"
+  desc "Like beta, but regenerates the provisioning profiles first (use after changing capabilities)"
   lane :beta_refresh_profile do
     beta(force_profile: true)
   end
 
+  desc "Sign, build and upload to TestFlight"
   lane :beta do |options|
-    setup_ci
-    api_key = asc_key
-    repo = ENV.fetch("GITHUB_REPOSITORY")
-    match(
-      type: "appstore",
-      app_identifier: BUNDLE_ID,
-      api_key: api_key,
-      readonly: false,
-      force: options[:force_profile] == true,
-      storage_mode: "git",
-      git_url: "https://github.com/#{repo}.git",
-      git_branch: "certificates",
-      git_basic_authorization: Base64.strict_encode64("x-access-token:#{ENV.fetch('GITHUB_TOKEN')}")
-    )
-    profile = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_profile-name")
-    team    = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_team-id")
-    build   = ENV.fetch("GITHUB_RUN_NUMBER", "1")
-    build_app(
-      project: "CameraTransfer.xcodeproj",
-      scheme: "CameraTransfer",
-      configuration: "Release",
-      export_method: "app-store",
-      output_directory: "build",
-      xcargs: "CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=#{team} " \
-              "PROVISIONING_PROFILE_SPECIFIER='#{profile}' " \
-              "CODE_SIGN_IDENTITY='Apple Distribution' " \
-              "CURRENT_PROJECT_VERSION=#{build}",
-      export_options: { provisioningProfiles: { BUNDLE_ID => profile } }
-    )
+    api_key = signed_build(force_profile: options[:force_profile] == true)
     upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+  end
+
+  desc "Sign, build and export exactly like beta, check the IPA, and upload nothing (no testers see it)"
+  lane :beta_dry_run do
+    signed_build
+    verify_export
   end
 end

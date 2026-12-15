@@ -370,6 +370,9 @@ final class BackgroundWork {
     var onPause: (() -> Void)?
     /// Diagnostics.
     var log: (String) -> Void = { ImportLog.shared.append("Background work: " + $0) }
+    /// The job's own Live Activity (Lock Screen, Dynamic Island) on every iOS version, beside the
+    /// system's continued-task UI. nil = none (the designated initializer, so tests opt in).
+    var liveActivity: ImportLiveActivity?
 
     /// `scheduler` nil = no continued task (before iOS 26, or in tests that only check the machine).
     init(kind: BackgroundWorkKind,
@@ -392,6 +395,7 @@ final class BackgroundWork {
     /// The system scheduler on iOS/iPadOS 26 and later, nothing before.
     convenience init(kind: BackgroundWorkKind) {
         self.init(kind: kind, scheduler: BackgroundWork.defaultScheduler())
+        liveActivity = ImportLiveActivity.makeDefault(kind: ImportActivityAttributes.Kind(kind))
     }
 
     static func defaultScheduler() -> ContinuedTaskScheduling? {
@@ -403,6 +407,7 @@ final class BackgroundWork {
 
     /// Starts a job: "Importing from OM-3", "800 items".
     func begin(title: String, subtitle: String) {
+        liveActivity?.start(LiveActivityProgress(title: title, phase: subtitle))
         guard scheduler != nil else { return }
         run(machine.begin(title: title, subtitle: subtitle))
         startHeartbeat()
@@ -410,22 +415,34 @@ final class BackgroundWork {
 
     /// Progress as a fraction 0...1, with optional new text ("Importing 120 of 800").
     func report(fraction: Double, title: String? = nil, subtitle: String? = nil) {
+        liveActivity?.report(fraction: fraction, title: title, phase: subtitle)
         run(machine.report(fraction: fraction, title: title, subtitle: subtitle, now: now()))
     }
 
     /// Progress as a count: "<verb> <done> of <total>" becomes the title.
     func report(done: Int, of total: Int, verb: String, subtitle: String? = nil) {
         let fraction = total > 0 ? Double(done) / Double(total) : 0
-        report(fraction: fraction, title: "\(verb) \(done) of \(total)", subtitle: subtitle)
+        let title = "\(verb) \(done) of \(total)"
+        // The Live Activity keeps the job's title ("Analysing OM-3") and shows the count itself.
+        liveActivity?.report(done: done, total: total, phase: subtitle)
+        run(machine.report(fraction: fraction, title: title, subtitle: subtitle, now: now()))
+    }
+
+    /// Estimated time left for the Live Activity's countdown (nil = unknown). The system UI has no
+    /// field for it.
+    func setTimeRemaining(_ seconds: TimeInterval?) {
+        liveActivity?.setTimeRemaining(seconds)
     }
 
     /// A step without measurable progress ("Checking for duplicates"); the heartbeat keeps the task alive.
     func setPhase(_ subtitle: String) {
+        liveActivity?.setPhase(subtitle)
         run(machine.report(fraction: Double(machine.realUnits) / Double(BackgroundWorkMachine.totalUnits),
                            subtitle: subtitle, now: now()))
     }
 
     func finish(_ outcome: BackgroundWorkOutcome) {
+        liveActivity?.finish(outcome)
         run(machine.finish(outcome))
         if !machine.isActive { stopHeartbeat() }
     }
@@ -451,6 +468,7 @@ final class BackgroundWork {
                 handle?.complete(success: success)
                 handle = nil
             case .pauseWork:
+                liveActivity?.pause()
                 onPause?()
             case .log(let text):
                 log(text)
