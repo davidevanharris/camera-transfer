@@ -1276,7 +1276,10 @@ final class ImporterModel {
             entry.timings = timings
             scanCheckReported = true
         }
-        ImportHistoryStore.shared.record(entry)
+        // A later run of an import whose entry counted pairs as "RAW check pending" finishes that entry.
+        let totals = state.historyTotals
+        entry = ImportHistoryStore.shared.recordResolvingRAWChecks(entry, alreadyImported: totals.alreadyImported,
+                                                                   notImported: totals.notImported)
         history = ImportHistoryStore.shared.entries()
         var line = "Outcome \(entry.outcome.rawValue): \(entry.imported) imported to \(destination), \(entry.notImported) not imported, \(entry.remaining) still to do"
         if let counts = summary.countsLine { line += "; \(counts)" }
@@ -1761,6 +1764,20 @@ final class ImporterModel {
         return (added, max(0, total - added))
     }
 
+    /// Counts for End Import… from the activity pill: also for a paused import whose card is not the open one.
+    var pillEndCounts: (added: Int, left: Int) {
+        if isImporting || endableSession != nil { return endCounts }
+        guard let state = pendingResume else { return (0, 0) }
+        let added = ImporterModel.addedCount(state)
+        return (added, max(0, state.header.units.count - added))
+    }
+
+    /// The card's name for End Import… from the activity pill.
+    var pillEndCardName: String {
+        let state = isImporting ? session : (endableSession ?? pendingResume)
+        return state.map { displayName(for: $0.header.sourceID) ?? $0.header.sourceName } ?? "the card"
+    }
+
     /// Photos of a session in Photos (added, or found already there).
     static func addedCount(_ state: ImportSessionState) -> Int {
         state.unitIDs.filter { id in
@@ -1992,6 +2009,12 @@ final class ImporterModel {
             if case .done(let asset?) = state.status(of: id) { return asset }
             return nil
         }
+    }
+
+    /// The import `importedAssetIDs` belong to (its History entry has the same id).
+    var importedSessionID: String? {
+        guard let state = session, state.header.sourceID == currentSourceID else { return nil }
+        return state.header.sessionID
     }
 
     /// Photos of the last run that are on the open card's listing (for the finish strip), newest last.

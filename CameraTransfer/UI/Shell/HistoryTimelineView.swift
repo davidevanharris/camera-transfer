@@ -297,6 +297,7 @@ struct HistoryEntryDetail: View {
                     }
                 }
                 .padding(.horizontal, Spacing.screen)
+                HistoryMetadataChangesSection(entry: entry)
                 if let ordered {
                     if ordered.isEmpty {
                         Footnote(PhotosReadable.canRead

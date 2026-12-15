@@ -35,6 +35,17 @@ enum ActivityBridge {
                 progress: block?.fraction ?? fraction, place: place)
         }
 
+        // An import the person paused (kept until Resume or End Import…): the pill offers Resume.
+        _ = importer.marksVersion
+        if !importer.isImporting, let state = importer.pendingResume,
+           importer.marks.mark(for: state.header.sessionID) == .paused {
+            let left = state.remaining(includingFailed: false).count
+            items.append(ActivityItem(kind: .cardImport, source: .model, instance: "",
+                                      title: ActivityControls.pausedTitle(left: left),
+                                      detail: "From \(importer.displayName(for: state.header.sourceID) ?? state.header.sourceName)",
+                                      progress: nil, status: .paused, place: .importList, startedAt: now))
+        }
+
         // Wi-Fi downloads, one per camera.
         for model in app.orderedBrowsers where model.isDownloading {
             add(.wifiDownload, instance: model.camera.rawValue,

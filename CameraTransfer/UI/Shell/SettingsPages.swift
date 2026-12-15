@@ -24,7 +24,7 @@ struct PrivacyOfflinePage: View {
         ("Details in Photos", "heart",
          "Favorite and star rating change only when you apply Cull's picks with that option on."),
         ("Capture time and location in Photos", "clock.arrow.circlepath",
-         "Only when you confirm: Adjust Capture Time changes the date and time of one import's photos, and Match Locations adds a location to those that have none. These are changes to details in Photos, not to image files. The button shows how many photos change, and Undo appears right after."),
+         "Only when you confirm: Adjust Capture Time changes the date and time of one import's photos, and Match Locations adds a location to those that have none. These are changes to details in Photos, not to image files. The button shows how many photos change, and Undo appears right after. Later, History offers Undo This Change for that import: it asks first, shows the count, and restores only what that change did."),
         ("Albums", "rectangle.stack.badge.plus",
          "Adds photos to albums. Takes photos out of an album only when you undo an add (just the photos that were added), or when Cull updates its \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D} album. Photos taken out of an album stay in your library."),
         ("RAW Pairing", "camera.aperture",
