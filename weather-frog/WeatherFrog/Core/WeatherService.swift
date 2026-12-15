@@ -43,7 +43,7 @@ enum WeatherService {
             "forecast_minutely_15": "8",
             "past_minutely_15": "0",
             "past_days": "1",
-            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day,snowfall",
+            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day,snowfall,cloud_cover",
             "daily": "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,snowfall_sum",
             "timezone": "auto",
             "timeformat": "unixtime",
@@ -97,8 +97,21 @@ enum WeatherService {
                           ragweedPollen: current.ragweed_pollen)
     }
 
+    /// A generous box test for the United States and its territories. It errs on the side of asking.
+    static func couldBeInUS(latitude: Double, longitude: Double) -> Bool {
+        // The 50 states, Puerto Rico and the US Virgin Islands.
+        if (17...72).contains(latitude) && (-180 ... -64).contains(longitude) { return true }
+        // The far Aleutians, Guam and the Northern Marianas, American Samoa.
+        if (50...56).contains(latitude) && (170...180).contains(longitude) { return true }
+        if (13...21).contains(latitude) && (144...147).contains(longitude) { return true }
+        if (-15 ... -10).contains(latitude) && (-172 ... -168).contains(longitude) { return true }
+        return false
+    }
+
     /// Official alerts. The National Weather Service only covers the United States.
     private static func alerts(for place: Place) async -> [WeatherAlert] {
+        // Only ask the US service about places it could cover, so other places are never sent to it.
+        guard couldBeInUS(latitude: place.latitude, longitude: place.longitude) else { return [] }
         let point = String(format: "%.4f,%.4f", place.latitude, place.longitude)
         guard let response = try? await get(NWSAlerts.self, "https://api.weather.gov/alerts/active", ["point": point]) else {
             return []
@@ -184,6 +197,7 @@ struct OMForecast: Decodable {
         let dew_point_2m: [Double?]
         let is_day: [Double?]
         let snowfall: [Double?]?
+        let cloud_cover: [Double?]?
     }
     struct Daily: Decodable {
         let time: [Double]
@@ -250,7 +264,8 @@ struct OMForecast: Decodable {
                 uvIndex: value(hourly.uv_index, i),
                 visibilityMeters: value(hourly.visibility, i),
                 dewPoint: value(hourly.dew_point_2m, i),
-                snowfall: value(hourly.snowfall ?? [], i)
+                snowfall: value(hourly.snowfall ?? [], i),
+                cloudCover: hourly.cloud_cover.flatMap { i < $0.count ? $0[i] : nil }
             ))
         }
 

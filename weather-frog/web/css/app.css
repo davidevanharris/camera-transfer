@@ -21,6 +21,9 @@ button{border:0;background:none;cursor:pointer;padding:0}
 button:disabled{cursor:default;opacity:.45}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+/* On light screens and dialogs the yellow ring is too faint: use a dark ring there (at least 3:1 against white). */
+.plain :focus-visible,dialog :focus-visible{outline-color:#0b4f8a}
+@media (prefers-color-scheme:dark){.plain :focus-visible,dialog :focus-visible{outline-color:var(--focus)}}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .skip{position:absolute;left:8px;top:-60px;z-index:100;background:#fff;color:#111;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;border-radius:10px}
 .skip:focus{top:8px}
@@ -111,6 +114,10 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .tag i{display:block;font-size:.6875rem;font-style:italic;opacity:.95}
 .tag .gst{color:#ffd54a}
 .prop{position:absolute;z-index:3;pointer-events:none}
+/* Name tags open the animal's card. The invisible edge makes the tap area at least 44px tall. */
+.tag{pointer-events:auto;cursor:pointer}
+.tag::after{content:"";position:absolute;inset:-5px -2px}
+#animalList .alrow{display:block;width:100%;text-align:left;min-height:44px;padding:4px 0}
 
 /* ---------- Content sheet ---------- */
 .sheet{position:relative;z-index:8;background:var(--sheet);border-radius:28px 28px 0 0;margin-top:-24px;padding:16px 16px 8px;color:#fff}
@@ -168,6 +175,17 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .favrow:first-of-type{border-top:0}
 .favrow .grow{flex:1;min-width:0}
 .favrow small{display:block;color:var(--secondary);font-size:.875rem}
+.wear{list-style:none;margin:0;padding:0}
+.wear li{display:flex;gap:10px;padding:6px 0;border-top:1px solid rgba(255,255,255,.18)}
+.wear li:first-child{border-top:0;padding-top:0}
+.wear li span{color:#9be8c9;font-weight:700}
+.card .foot{font-size:.8125rem;color:var(--secondary);margin:8px 0 0}
+.welcome .wlines{list-style:none;margin:0 0 12px;padding:0}
+.welcome .wlines li{display:flex;gap:10px;align-items:flex-start;padding:4px 0;font-size:1.0625rem}
+.welcome .wlines li span{flex:none;width:1.5em;text-align:center}
+.welcome .small{font-size:.875rem;color:var(--secondary);margin:12px 0 0}
+.welcome.first h2{font-size:1.375rem}
+.temp[hidden],.meta[hidden]{display:none}
 .credit{font-size:.8125rem;color:var(--secondary);text-align:center;padding:4px 8px 10px;margin:0}
 .credit a{color:#fff}
 .welcome{background:color-mix(in srgb,var(--card) 94%,transparent);border-radius:22px;padding:18px;margin-bottom:12px}
@@ -177,7 +195,7 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .skel{height:120px;border-radius:22px;background:color-mix(in srgb,var(--card) 70%,transparent);margin-bottom:12px;animation:shimmer 1.2s ease-in-out infinite alternate}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600}
 .sheet .btn{background:#fff;color:#0f3d35}
-.sheet .btn.alt{background:rgba(255,255,255,.18);color:#fff}
+.sheet .btn.alt{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
 @media (min-width:900px){
   .app,.demo{max-width:1180px}
   #tab-forecast.on{display:grid;grid-template-columns:minmax(400px,44%) 1fr;align-items:start}
@@ -233,6 +251,7 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .actrow .grow{flex:1;min-width:0}
 .actrow small{display:block;color:var(--muted);font-size:.875rem}
 .chev{color:var(--muted)}
+.showall[hidden]{display:none}
 .showall{display:block;width:calc(100% - 32px);margin:0 16px 8px;min-height:44px;border-radius:12px;background:var(--group);color:var(--accent);font-weight:600}
 .pin{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin:4px 16px;border-radius:12px;border:1px solid var(--rule);background:var(--group);font-weight:600}
 .pin[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -301,6 +320,61 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #sheetBody{padding:12px 18px 18px}
 #sheetBody p{margin:0 0 10px;white-space:pre-line}
 #sheetBody h3{font-size:1rem;margin:14px 0 6px}
+@media (max-width:400px){#sheetBody{padding:10px 12px 16px}table.hrs{font-size:.875rem}table.hrs th,table.hrs td{padding:8px 3px}.sheethead{padding-left:12px}}
+#sheetBody{overflow-x:auto}
+
+/* ---------- Animal card ---------- */
+.acard{text-align:center}
+.ahero{background:linear-gradient(#bfe0fa,#e3f1fb 62%,#cfe7c4 62%,#b9dbab);border-radius:16px;padding:8px 0 4px;margin-bottom:10px}
+.asprite{width:min(240px,62vw);aspect-ratio:1;margin:0 auto;background-repeat:no-repeat;background-size:500% 200%}
+#sheetBody .aname{margin:0 0 2px;font-size:1.1875rem}
+.aname b,.aname i{display:block}
+.aname i{font-size:1rem;color:var(--muted)}
+#sheetBody .agroup{display:inline-block;margin:6px 0 4px;padding:2px 12px;border-radius:999px;background:var(--plain-bg);font-size:.875rem;font-weight:600}
+.afact{text-align:left;border-top:1px solid var(--rule);margin-top:10px;padding-top:4px}
+.afact .small{font-size:.875rem;color:var(--muted)}
+.afact a{color:var(--accent)}
+.acard h3{text-align:left}
+.outfits{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.outfits li{border-radius:12px;padding:4px 2px 6px;background:var(--plain-bg);font-size:.8125rem;font-weight:600}
+.outfits li.now{box-shadow:inset 0 0 0 2px var(--accent)}
+.othumb{display:block;width:64px;height:64px;margin:0 auto;background-repeat:no-repeat;background-size:500% 200%}
+.olab{display:block;line-height:1.2}
+.met{color:var(--accent);font-weight:700;width:20px;text-align:center;flex:none}
+/* ---------- Day sheet: best activities ---------- */
+.daybest{list-style:none;margin:0 0 8px;padding:0}
+.dayact{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:52px;padding:6px 4px;border-top:1px solid var(--rule)}
+.daybest li:first-child .dayact{border-top:0}
+.dayact .em{font-size:1.375rem;width:30px;text-align:center;flex:none}
+.dayact .grow{flex:1;min-width:0}
+.dayact small{display:block;color:var(--muted);font-size:.875rem}
+/* ---------- Right now (Places) ---------- */
+table.rn{width:100%;border-collapse:collapse;font-size:.9375rem}
+table.rn th,table.rn td{padding:10px 8px;border-top:1px solid var(--rule);text-align:left;vertical-align:top}
+table.rn th:first-child,table.rn td:first-child{padding-left:16px}
+table.rn th:last-child,table.rn td:last-child{padding-right:16px}
+table.rn thead th{border-top:0;font-size:.8125rem;color:var(--muted);font-weight:600;padding-bottom:4px}
+table.rn tbody th{font-weight:600;overflow-wrap:anywhere}
+table.rn tbody th small{display:block;font-weight:400;color:var(--muted);font-size:.8125rem}
+table.rn .num{text-align:right;white-space:nowrap}
+table.rn .rnt{font-weight:700;font-variant-numeric:tabular-nums}
+table.rn .muted{color:var(--muted)}
+/* ---------- Your own activities ---------- */
+.own{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--plain-bg);border:1px solid var(--rule);font-size:.75rem;font-weight:600;color:var(--muted);vertical-align:1px}
+.cform{display:flex;flex-direction:column;gap:6px}
+.cform > label{font-weight:600}
+.cform input[type=text],.cform input:not([type]),.cform input[type=number]{min-height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--plain-bg);padding:0 10px;color:var(--plain-ink);width:100%}
+.cform input[aria-invalid=true]{border-color:#b3261e}
+.cform fieldset{border:0;margin:8px 0 0;padding:0;min-width:0}
+.cform legend{font-weight:600;padding:0;margin-bottom:6px}
+.range2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.range2 input{flex:1 1 70px;width:auto!important;min-width:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{flex:1 1 auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--rule);cursor:pointer}
+.opt input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+.opt:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cform .err{margin:4px 0 0;min-height:1.2em}
+.cform .btn{margin-top:4px;align-self:flex-start}
 
 /* ---------- Increased contrast (system setting) ---------- */
 @media (prefers-contrast:more){

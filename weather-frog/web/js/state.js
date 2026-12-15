@@ -11,6 +11,8 @@ export const S = {
   units: store.get("wf-units", null) || guessUnits(),
   favs: store.get("wf-favs", []),
   calm: store.get("wf-calm", false) === true,
+  custom: store.get("wf-custom", []),
+  order: store.get("wf-order", null),
   weather: new Map(), // place id -> normalised weather
   loading: new Set(),
   preview: null, // index into the hourly strip being previewed, or null for "now"
@@ -22,6 +24,12 @@ export const S = {
 if (!Array.isArray(S.places)) S.places = [];
 if (!(S.sel >= 0 && S.sel < S.places.length)) S.sel = 0;
 if (!Array.isArray(S.favs)) S.favs = [];
+if (!Array.isArray(S.custom)) S.custom = [];
+S.custom = S.custom.filter((c) => c && typeof c.id === "string" && typeof c.name === "string" && isFinite(c.lo) && isFinite(c.hi));
+// Forecast card order: every known card exactly once, unknown names dropped, missing ones added at the end.
+export const CARD_KEYS = ["favs", "wear", "next2", "hourly", "days", "details"];
+S.order = (Array.isArray(S.order) ? S.order.filter((k, i, a) => CARD_KEYS.includes(k) && a.indexOf(k) === i) : []);
+CARD_KEYS.forEach((k) => { if (!S.order.includes(k)) S.order.push(k); });
 
 export function persist() {
   store.set("wf-places", S.places);
@@ -29,6 +37,8 @@ export function persist() {
   store.set("wf-units", S.units);
   store.set("wf-favs", S.favs);
   store.set("wf-calm", S.calm);
+  store.set("wf-custom", S.custom);
+  store.set("wf-order", S.order);
 }
 export const currentPlace = () => (S.demo ? { id: "sample", name: "Sample place", region: "Sample data", lat: 10.3, lon: -84.8 } : S.places[S.sel] || null);
 export const currentWeather = () => { const p = currentPlace(); return p ? S.weather.get(p.id) || null : null; };

@@ -28,6 +28,13 @@ enum SampleScreen: String, CaseIterable {
     case importUnfinished = "import-unfinished"
     /// The card is connected but could not be read.
     case importUnreadable = "import-unreadable"
+    /// The start sheet over the Import root (a checked card with new photos).
+    case importStart = "import-start"
+    /// Step 2: every original is off the card, Photos is finishing.
+    case importStep2 = "import-step2"
+    case importPaused = "import-paused"
+    case importStopped = "import-stopped"
+    case importDone = "import-done"
     case library
     case rawPairing = "raw-pairing"
     case cull
@@ -42,29 +49,15 @@ enum SampleScreen: String, CaseIterable {
     case settings
     case privacy
     case diagnostics
-    // Deep-test layout sweep (also usable for screenshots).
-    case importResult = "import-result"
-    case importFailure = "import-failure"
-    case importHistory = "import-history"
-    case safeToFormat = "safe-to-format"
-    case backup
-    case renameCard = "rename-card"
-    case firmware
-    case supportedCameras = "supported-cameras"
-    case photoSafety = "photo-safety"
-    case photosAccess = "photos-access"
-    case rawPairingSettings = "raw-pairing-settings"
-    case cullSettings = "cull-settings"
-    case sonyReceiver = "sony-receiver"
-    case downloadHistory = "download-history"
-    case cullApply = "cull-apply"
-    case cullImport = "cull-import"
-    /// An import adding files already copied off a card, with no card open (after a relaunch).
-    case importStaged = "import-staged"
-    /// An import running from an open card, grid below.
-    case importRunningGrid = "import-running-grid"
-    /// An import adding to Photos while another card is open and a third waits in line.
-    case importQueue = "import-queue"
+    // App shell (UI/Shell/ShellSamples.swift).
+    case welcome
+    case activityPill = "activity-pill"
+    case historyTimeline = "history-timeline"
+    case settingsSearch = "settings-search"
+    case whatsNew = "whats-new"
+    case undoBanner = "undo-banner"
+    /// The video editor with a generated sample project.
+    case videoEditor = "video-editor"
 }
 
 enum SampleMode {
@@ -271,7 +264,13 @@ enum SampleData {
             app.importer.extraProviders = [SampleImportedProvider()]
             app.importer.useExtraSource(SampleScanSource())
             app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
-        case .importRunning, .importNothingAdded, .importUnfinished, .importUnreadable:
+        case .importStart, .importOptions:
+            app.selectedTab = .importer
+            app.importer.extraProviders = [SampleImportedProvider()]
+            app.importer.useExtraSource(SampleScanSource(mode: .complete))
+            app.importRoute = nil
+        case .importRunning, .importNothingAdded, .importUnfinished, .importUnreadable, .importStep2, .importPaused,
+             .importStopped, .importDone:
             app.selectedTab = .importer
             app.importer.extraProviders = [SampleImportedProvider()]
             let mode: SampleScanSource.Mode = screen == .importUnreadable ? .fails : (screen == .importNothingAdded ? .empty : .complete)
@@ -284,13 +283,6 @@ enum SampleData {
                     try? await Task.sleep(nanoseconds: 100_000_000)
                 }
                 applySampleImportState(screen, to: importer)
-            }
-        case .importOptions:
-            app.selectedTab = .importer
-            app.importer.opensOptionsOnAppear = true
-            if let folder = try? writeSampleCard() {
-                app.importer.folderPicked(.success(folder))
-                app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
             }
         case .library, .rawPairing:
             app.selectedTab = .onDevice
@@ -305,67 +297,8 @@ enum SampleData {
                 session.start(FileCullSource(folder: folder))
                 app.sampleCullSession = session
             }
-        case .importResult, .importFailure, .renameCard:
-            app.selectedTab = .importer
-            let source = SampleScanSource()
-            app.importer.useExtraSource(source)
-            app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
-            app.importer.summary = sampleSummary()
-            app.importer.session = sampleState(sourceID: source.id, sourceName: source.displayName)
-            app.importer.phase = .finished
-            app.importer.history = sampleHistory()
-            if screen == .importFailure { app.importer.report = sampleHistory().first }
-        case .importHistory:
-            app.selectedTab = .importer
-            app.importer.history = sampleHistory()
-        case .importStaged:
-            app.selectedTab = .importer
-            // The card that was open is gone: the Import screen stays, with no source.
-            app.importer.currentSourceID = "sample-gone"
-            app.importRoute = .source("sample-gone")
-            app.importer.session = sampleState(sourceID: "sample-gone", sourceName: SampleMode.long ? SampleMode.longCardName : "SD_CARD")
-            app.importer.showSampleImport(stagedOnly: true, done: 16, total: SampleMode.long ? 13_420 : 1_342)
-        case .importRunningGrid:
-            app.selectedTab = .importer
-            let source = SampleScanSource()
-            app.importer.useExtraSource(source)
-            app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
-            app.importer.session = sampleState(sourceID: source.id, sourceName: source.displayName)
-            app.importer.items = SampleScanSource.makeItems()
-            app.importer.recomputeImported()
-            app.importer.showSampleImport(stagedOnly: false, done: 212, total: SampleMode.long ? 13_420 : 1_342)
-        case .importQueue:
-            app.selectedTab = .importer
-            let source = SampleScanSource()
-            app.importer.useExtraSource(source)
-            app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
-            app.importer.items = SampleScanSource.makeItems()
-            app.importer.recomputeImported()
-            app.importer.session = sampleState(sourceID: "sample-first", sourceName: SampleMode.long ? SampleMode.longCardName : "OM SYSTEM")
-            app.importer.showSampleImport(stagedOnly: true, done: 16, total: 1_342)
-            let units = ImportPlanner.units(for: Array(SampleScanSource.makeItems().prefix(48)), options: ImportOptions())
-            app.importer.queuedImports = [ImporterModel.QueuedImport(source: SampleScanSource(), sourceName: "GR IV card", units: units,
-                                                                     options: ImportOptions())]
-        case .safeToFormat, .backup:
-            app.selectedTab = .importer
-        case .firmware, .supportedCameras, .photoSafety, .photosAccess, .rawPairingSettings, .cullSettings,
-             .sonyReceiver, .downloadHistory:
-            app.showSettings = true
-            let routes: [SampleScreen: SettingsRoute] = [.firmware: .firmware, .supportedCameras: .supportedCameras,
-                                                         .photoSafety: .photoSafety, .photosAccess: .photosAccess,
-                                                         .rawPairingSettings: .rawPairing, .cullSettings: .culling,
-                                                         .sonyReceiver: .sonyReceiver, .downloadHistory: .downloadHistory]
-            app.settingsPath = routes[screen].map { [$0] } ?? []
-        case .cullApply:
-            app.selectedTab = .cull
-            if let folder = try? writeSampleBursts() {
-                let session = CullSessionModel()
-                session.skipCameraChooser = true
-                session.start(FileCullSource(folder: folder))
-                app.sampleCullSession = session
-            }
-        case .cullImport:
-            app.selectedTab = .cull
+        case .videoEditor:
+            break
         case .settings:
             app.showSettings = true
         case .privacy:
@@ -374,6 +307,8 @@ enum SampleData {
         case .diagnostics:
             app.showSettings = true
             app.settingsPath = [.diagnostics]
+        case .welcome, .activityPill, .historyTimeline, .settingsSearch, .whatsNew, .undoBanner:
+            ShellSamples.prepare(app, screen: screen)
         }
         return app
     }
@@ -402,9 +337,10 @@ enum SampleData {
                                                   bytesTotal: 38_940_000_000, currentName: "IMG_5298.JPG + IMG_5298.ORF")
             progress.mode = .pipelined
             progress.cardUnitsDone = 412
-            let eta = ImportETA(cardLine: "Off the card in about 6 min", photosLine: "In Photos in about 14 min",
-                                overallLine: "About 14 min left", speed: "96 MB/s")
-            importer.showSampleRun(session: sampleSession(remaining: 731, done: 0), progress: progress, eta: eta, cardFinished: false)
+            progress.deliveredUnits = 298
+            let eta = ImportETA(cardLine: "Off the card in about 6 min", photosLine: "In Photos in about 6 min",
+                                overallLine: "About 6 min left", speed: "62 MB/s", cardSecondsLeft: 330, photosSecondsLeft: 340)
+            importer.showSampleRun(session: sampleSession(remaining: 732, done: 0), progress: progress, eta: eta, cardFinished: false)
             // Opens Details a moment later: the header above the grid must grow with it (never cut off).
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -416,6 +352,31 @@ enum SampleData {
             importer.showSampleResult(session: sampleSession(remaining: 217, done: 0), summary: summary)
         case .importUnfinished:
             importer.showSampleUnfinished(sampleSession(remaining: 40, done: 20, onCard: true))
+        case .importStep2:
+            var progress = ImportProgressSnapshot(unitsDone: 590, unitsTotal: 732, bytesDone: 31_400_000_000,
+                                                  bytesTotal: 38_940_000_000, currentName: "IMG_5590.JPG")
+            progress.mode = .pipelined
+            progress.cardUnitsDone = 732
+            progress.deliveredUnits = 590
+            let eta = ImportETA(photosLine: "In Photos in about 2 min", overallLine: "About 2 min left",
+                                photosSecondsLeft: 100)
+            importer.showSampleRun(session: sampleSession(remaining: 732, done: 0), progress: progress, eta: eta, cardFinished: true)
+        case .importPaused, .importStopped:
+            var summary = ImportRunSummary()
+            summary.imported = 298
+            summary.importedFiles = 298
+            summary.stopReason = .userStopped
+            let session = sampleSession(remaining: 434, done: 298)
+            let mark: ImportSessionMarks.Mark = screen == .importStopped ? .ended : .paused
+            importer.setMark(mark, for: session.header.sessionID)
+            importer.showSampleResult(session: session, summary: summary)
+        case .importDone:
+            var summary = ImportRunSummary()
+            summary.imported = 732
+            summary.importedFiles = 828
+            summary.importedPairs = 96
+            summary.albumTitle = "Marsh Birds"
+            importer.showSampleResult(session: sampleSession(remaining: 0, done: 732), summary: summary)
         default:
             break
         }
@@ -490,7 +451,7 @@ enum SampleData {
     }
 
     /// Generated files in the Library folders (only adds missing sample files; never deletes).
-    private static func writeSampleLibrary() {
+    static func writeSampleLibrary() {
         let base = Date().addingTimeInterval(-5 * 3600)
         let plan: [(CameraModel, String, Int)] = [(.ricoh, "R00%04d.JPG", 18), (.sony, "DSC0%04d.JPG", 6), (.olympus, "P%07d.JPG", 9)]
         for (camera, pattern, count) in plan {
@@ -614,39 +575,12 @@ struct SampleScreenHost: View {
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
             }
-        case .importHistory:
+        case .historyTimeline:
             NavigationStack {
-                ImportHistoryView(model: app.importer)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
+                HistoryTimelineView(data: ShellSamples.history)
             }
-        case .safeToFormat:
-            NavigationStack {
-                SafeToFormatView(source: SampleScanSource(), items: SampleScanSource.makeItems())
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
-            }
-        case .backup:
-            NavigationStack {
-                BackupToDriveView(source: BackupSourceDescription(
-                    name: SampleMode.long ? SampleMode.longCardName : "SD card",
-                    root: FileManager.default.temporaryDirectory,
-                    folderOnDrive: SampleMode.long ? SampleMode.longCardName : "SD card",
-                    knownItems: SampleScanSource.makeItems()))
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
-            }
-        case .renameCard:
-            NavigationStack {
-                CardRenameView(model: app.importer, sourceID: app.importer.currentSourceID ?? "sample-scan")
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") {} } }
-            }
-        case .cullApply:
-            RootView(app: app)
-                .sheet(isPresented: .constant(app.sampleCullSession != nil)) {
-                    if let session = app.sampleCullSession {
-                        CullActionsView(model: session)
-                    }
-                }
-        case .cullImport:
-            CullImportEntryView(initialFolder: nil, onClose: {})
+        case .videoEditor:
+            SampleVideoEditorHost()
         default:
             RootView(app: app)
         }

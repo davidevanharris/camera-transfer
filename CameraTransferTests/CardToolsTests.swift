@@ -37,7 +37,9 @@ final class CardToolsTests: XCTestCase {
         let safe = SafeToFormatReport(verdict: .safe,
                                       files: [SafeToFormatFileStatus(file: a, evidence: [verified], isVerified: true, verifiedLocations: [.photosLibrary])],
                                       ignored: [], hashFailures: [], checkedAt: Date())
-        XCTAssertEqual(SafeToFormatWording.headline(safe, coversWholeCard: true), "Safe to format")
+        XCTAssertEqual(SafeToFormatWording.headline(safe, coversWholeCard: true), "All \(safe.totalFiles) originals have a verified copy")
+        XCTAssertFalse(SafeToFormatWording.headline(safe, coversWholeCard: true).lowercased().contains("safe to format"),
+                       "never an unconditional safe to format")
         XCTAssertEqual(SafeToFormatWording.headline(safe, coversWholeCard: false), "Every listed photo and video has a verified copy",
                        "a card read directly lists only media, so it is never called safe to format")
         XCTAssertTrue(SafeToFormatWording.explanation(safe, coversWholeCard: false).contains("Not checked"))
@@ -46,7 +48,7 @@ final class CardToolsTests: XCTestCase {
                                          files: [SafeToFormatFileStatus(file: a, evidence: [verified], isVerified: true, verifiedLocations: [.photosLibrary]),
                                                  SafeToFormatFileStatus(file: b, evidence: [], isVerified: false, verifiedLocations: [])],
                                          ignored: [], hashFailures: [], checkedAt: Date())
-        XCTAssertEqual(SafeToFormatWording.headline(notSafe, coversWholeCard: true), "Not safe to format")
+        XCTAssertEqual(SafeToFormatWording.headline(notSafe, coversWholeCard: true), "Keep this card for now: 1 without a verified copy")
         XCTAssertTrue(SafeToFormatWording.explanation(notSafe, coversWholeCard: true).hasPrefix("1 file has no verified copy"))
         XCTAssertEqual(SafeToFormatWording.reason(notSafe.files[1]), "No copy found")
         let empty = SafeToFormatReport(verdict: .nothingChecked, files: [], ignored: [], hashFailures: [], checkedAt: Date())

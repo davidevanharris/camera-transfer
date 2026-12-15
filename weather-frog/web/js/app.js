@@ -1,11 +1,13 @@
 // Weather Frog for the web: boot, tabs, places, settings and events.
-import { S, persist, currentPlace, currentWeather } from "./state.js";
-import { $, esc, ago, deg, fmtTime } from "./util.js";
+import { S, persist, currentPlace, currentWeather, CARD_KEYS } from "./state.js";
+import { $, esc, ago, deg, fmtTime, store } from "./util.js";
 import { SPECIES, KINDS, spriteStyle } from "./animals.js";
 import { loadWeather, searchPlaces, sampleWeather, cached, MOODS } from "./data.js";
 import { condTitle, condIcon, verdict, nowOf, todayIndex } from "./brain.js";
-import { renderScene, renderBody, renderSkeleton, toggleDays, daySheet, alertSheet, stripLength, startParticles } from "./forecast.js";
-import { renderPlan, openDetail, closeDetail, toggleFav, detailId, toggleShowAll, setLeaving } from "./plan.js";
+import { renderScene, renderBody, renderSkeleton, toggleDays, daySheet, alertSheet, stripLength, startParticles, renderWear, applyOrder, sceneMood, CARD_NAMES } from "./forecast.js";
+import { renderPlan, openDetail, closeDetail, toggleFav, detailId, toggleShowAll, setLeaving, customForm, readCustomForm, addCustom, deleteCustom } from "./plan.js";
+import { setCustom } from "./planner.js";
+import { animalSheet, metIds } from "./animalcard.js";
 import { initRadar, showRadar, stopRadar } from "./radar.js";
 
 const announcer = document.createElement("div");
@@ -29,11 +31,21 @@ function render() {
 }
 
 let locMessage = "";
+// First run (once): what the app does, then the two ways to start. After that, a plain "No place yet".
+const firstRun = () => !store.get("wf-welcomed", false);
 function renderWelcome() {
-  $("welcome").innerHTML = `<section class="welcome" aria-labelledby="h-welcome"><h2 id="h-welcome">No place yet</h2>
-    <p>Use your location, or add a place to see its forecast. Your location is sent only to the weather services to get the forecast, and is kept only on this device.</p>
-    ${locMessage ? `<p role="alert"><b>${esc(locMessage)}</b></p>` : ""}
-    <div class="btns"><button type="button" class="btn" data-action="locate">Use my location</button><button type="button" class="btn alt" data-action="search">Add a place</button></div></section>`;
+  const first = firstRun();
+  $("welcome").innerHTML = `<section class="welcome${first ? " first" : ""}" aria-labelledby="h-welcome">` +
+    (first ? `<h2 id="h-welcome">Welcome to Weather Frog</h2><ul class="wlines">
+      <li><span aria-hidden="true">🐸</span>The forecast, with animals dressed for the weather.</li>
+      <li><span aria-hidden="true">🗓️</span>The best times for your outdoor activities.</li>
+      <li><span aria-hidden="true">🔒</span>Free weather data. No accounts, ads or tracking.</li></ul>
+`
+    : `<h2 id="h-welcome">No place yet</h2>
+    <p>Use your location, or add a place to see its forecast. Your location is sent only to the weather services to get the forecast, and is kept only on this device.</p>`) +
+    `${locMessage ? `<p role="alert"><b>${esc(locMessage)}</b></p>` : ""}
+    <div class="btns"><button type="button" class="btn" data-action="locate">Use my location</button><button type="button" class="btn alt" data-action="search">Search for a place</button></div>` +
+    (first ? `<p class="small">If you use your location, it is sent only to the weather services to get your forecast, and is kept only on this device.</p>` : "") + `</section>`;
 }
 
 function renderStatus(w) {
@@ -106,6 +118,7 @@ function showTab(name, focusTab) {
   if (name === "radar") { const w = currentWeather(); showRadar(currentPlace(), w ? w.offset : 0); } else stopRadar();
   if (name === "forecast") requestAnimationFrame(() => renderScene(currentWeather()));
   if (name === "settings") renderSettings();
+  if (name === "places") { renderPlaces(); loadOthers(); }
   window.scrollTo(0, 0);
 }
 
@@ -123,7 +136,43 @@ function renderPlaces() {
       `<button type="button" class="iconbtn" data-down="${i}" aria-label="Move ${esc(p.name)} down" ${i === S.places.length - 1 ? "disabled" : ""}>▼</button>` +
       `<button type="button" class="iconbtn del" data-del="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></div></li>`;
   }).join("");
+  renderRightNow();
   renderCompareForm();
+}
+
+// ---------------- Right now, every saved place ----------------
+const fresh = (w) => w && w.source === "live" && Date.now() - w.fetchedAt < 30 * 60e3;
+const inflight = new Set();
+function renderRightNow() {
+  const box = $("rightNow");
+  if (!S.places.length) { box.innerHTML = '<p class="empty">Saved places show here side by side.</p>'; return; }
+  const rows = S.places.map((p) => {
+    const w = S.weather.get(p.id) || cached(p);
+    if (!w || w.source === "sample") return `<tr><th scope="row">${esc(p.name)}</th><td colspan="2" class="muted">${inflight.has(p.id) || S.loading.has(p.id) ? "Loading…" : "Not available"}</td></tr>`;
+    const now = nowOf(w), t = w.daily[todayIndex(w, now)] || {}, old = !fresh(w) && w.source !== "live";
+    const cond = condTitle(w.current.code, w.current.isDay);
+    return `<tr><th scope="row">${esc(p.name)}${old ? `<small>Saved ${esc(ago(w.fetchedAt, Date.now()))}</small>` : ""}</th>` +
+      `<td><span class="rnt">${deg(w.current.temp)}</span> <span aria-hidden="true">${condIcon(w.current.code, w.current.isDay)}</span> ${esc(cond)}</td>` +
+      `<td class="num">${t.pop == null ? "–" : Math.round(t.pop) + "%"}</td></tr>`;
+  }).join("");
+  box.innerHTML = `<table class="rn"><caption class="sr">Weather right now in your saved places</caption><thead><tr><th scope="col">Place</th><th scope="col">Now</th><th scope="col" class="num">Rain today</th></tr></thead><tbody>${rows}</tbody></table>` +
+    (S.places.length === 1 ? '<p class="empty">Add more places to compare them here.</p>' : "");
+}
+// Loads saved places that have no fresh forecast, a few at a time, while Places is open.
+async function loadOthers() {
+  const todo = S.places.filter((p) => !fresh(S.weather.get(p.id)) && !inflight.has(p.id) && !S.loading.has(p.id));
+  if (!todo.length) return;
+  todo.forEach((p) => inflight.add(p.id));
+  renderRightNow();
+  const one = async (p) => {
+    const w = await loadWeather(p, S.units);
+    inflight.delete(p.id);
+    if (!S.places.some((x) => x.id === p.id)) return;
+    // Never put sample weather in this table: without a real or saved forecast the row says "Not available".
+    if (w.source !== "sample") S.weather.set(p.id, w);
+    if (S.tab === "places") renderPlaces();
+  };
+  for (let i = 0; i < todo.length; i += 3) await Promise.all(todo.slice(i, i + 3).map(one));
 }
 
 function addPlace(p) {
@@ -201,17 +250,36 @@ function renderSettings() {
   $("calm").checked = S.calm;
   $("unitList").innerHTML = [["imperial", "°F, mph, inches"], ["metric", "°C, km/h, mm"]].map(([v, l]) =>
     `<label class="row"><input type="radio" name="units" value="${v}" ${S.units === v ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">${l}</span></label>`).join("");
-  if ($("library").dataset.done) return;
-  $("library").dataset.done = "1";
+  renderOrder();
+  renderLibrary();
+}
+function renderOrder() {
+  const n = S.order.length;
+  $("orderList").innerHTML = S.order.map((k, i) => `<li><div class="placeitem"><span class="row grow">${esc(CARD_NAMES[k])}</span>` +
+    `<button type="button" class="iconbtn" data-oup="${i}" aria-label="Move ${esc(CARD_NAMES[k])} up" ${i === 0 ? "disabled" : ""}>▲</button>` +
+    `<button type="button" class="iconbtn" data-odown="${i}" aria-label="Move ${esc(CARD_NAMES[k])} down" ${i === n - 1 ? "disabled" : ""}>▼</button></div></li>`).join("");
+  $("orderReset").hidden = S.order.join() === CARD_KEYS.join();
+}
+function moveCard(i, j) {
+  const o = S.order; if (j < 0 || j >= o.length) return;
+  [o[i], o[j]] = [o[j], o[i]];
+  persist(); renderOrder(); applyOrder();
+  announce(`Moved ${CARD_NAMES[o[j]]} ${j < i ? "up" : "down"}. Now ${j + 1} of ${o.length}.`);
+}
+function renderLibrary() {
+  const met = metIds();
+  $("metCount").textContent = `You've met ${SPECIES.filter((s) => met.has(s.id)).length} of ${SPECIES.length} animals on this device. A tick marks the ones you've seen.`;
   $("library").innerHTML = KINDS.concat(["Wildcard"]).map((k) => {
     const members = SPECIES.filter((s) => s.kind === k);
     const title = { Wildcard: "Daily guests", Capybara: "Capybaras and cousins", Panda: "Pandas and red pandas" }[k] || k + "s";
-    return `<h2 class="grouphead">${title}</h2><ul class="group list">${members.map((s) => `<li class="row" data-animal="${s.id}"><span class="thumb" style="${spriteStyle(s, "sunny")}" role="img" aria-label="Drawing of a ${esc(s.common)}"></span><span class="grow">${esc(s.common)}<small><i>${esc(s.latin)}</i></small></span></li>`).join("")}</ul>`;
+    return `<h2 class="grouphead">${title}</h2><ul class="group list">${members.map((s) => { const m = met.has(s.id); return `<li><button type="button" class="row" data-animal="${s.id}" aria-haspopup="dialog" aria-label="${esc(s.common)}, ${esc(s.latin)}${m ? ", met" : ""}"><span class="thumb" style="${spriteStyle(s, "sunny")}" aria-hidden="true"></span><span class="grow">${esc(s.common)}<small><i>${esc(s.latin)}</i></small></span><span class="met${m ? "" : " no"}" aria-hidden="true">${m ? "✓" : ""}</span></button></li>`; }).join("")}</ul>`;
   }).join("");
 }
 
 // ---------------- Sheet ----------------
-function openSheet({ title, body }) {
+let opener = null; // [selector, fallback selector] to put focus back when the sheet closes
+function openSheet({ title, body }, back = null) {
+  opener = back;
   $("sheetTitle").textContent = title; $("sheetBody").innerHTML = body;
   const d = $("sheet");
   if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
@@ -225,6 +293,7 @@ function setPreview(i) {
   if (S.preview === i) return;
   S.preview = i;
   renderScene(currentWeather());
+  renderWear(currentWeather());
   document.querySelectorAll("#strip .hour").forEach((b) => { const on = +b.dataset.i === (i ?? 0); b.setAttribute("aria-pressed", String(on)); b.tabIndex = on ? 0 : -1; });
   const chart = $("chart");
   if (chart) {
@@ -240,15 +309,31 @@ function setPreview(i) {
 // ---------------- Events ----------------
 function wire() {
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("button, [data-action]");
+    const t = e.target.closest("button, [data-action], .tag[data-card]");
     if (!t) return;
     const d = t.dataset;
     if (d.tab) return showTab(d.tab);
     if (d.action === "retry") return refresh();
     if (d.retry === "radar") { const w = currentWeather(); return showRadar(currentPlace(), w ? w.offset : 0); }
-    if (d.action === "locate" || t.id === "useLocation") return locate();
-    if (d.action === "search") { showTab("places"); $("searchInput").focus(); return; }
-    if (t.classList.contains("critter")) { t.classList.remove("hop"); void t.offsetWidth; t.classList.add("hop"); return; }
+    if (d.action === "locate" || t.id === "useLocation") { store.set("wf-welcomed", true); return locate(); }
+    if (d.action === "search") { store.set("wf-welcomed", true); showTab("places"); $("searchInput").focus(); return; }
+    if (t.classList.contains("critter")) {
+      // A tap or click makes it hop. Keyboard and screen-reader activation (no pointer first) opens its card.
+      if (e.detail === 0 && !(lastPointer[1] === t && Date.now() - lastPointer[0] < 800)) return openCard(d.id, `#animals .critter[data-id="${d.id}"]`);
+      t.classList.remove("hop"); void t.offsetWidth; t.classList.add("hop"); return;
+    }
+    if (d.card) return openCard(d.card, `#animals .critter[data-id="${d.card}"]`, `#animalList [data-card="${d.card}"]`);
+    if (d.animal) return openCard(d.animal, `#library [data-animal="${d.animal}"]`);
+    if (d.planAct) { $("sheet").close(); openDetail(d.planAct); showTab("plan"); renderPlan(currentWeather()); if ($("planTitle")) $("planTitle").focus(); return; }
+    if (d.openact) { openDetail(d.openact); renderPlan(currentWeather()); window.scrollTo(0, 0); if ($("planTitle")) $("planTitle").focus(); return; }
+    if (t.id === "addCustom") { openSheet({ title: "Add your own activity", body: customForm(S.units) }, ["#addCustom"]); $("cName").focus(); return; }
+    if (d.delcustom) {
+      const c = S.custom.find((x) => x.id === d.delcustom); deleteCustom(d.delcustom); renderPlan(currentWeather()); const w = currentWeather(); if (w) renderBody(w);
+      announce(`Deleted ${c ? c.name : "the activity"}.`); focusSoon("[data-delcustom]", "#addCustom"); return;
+    }
+    if (d.oup != null) { const i = +d.oup; moveCard(i, i - 1); focusSoon(`[data-oup="${i - 1}"]`, `[data-odown="${i - 1}"]`); return; }
+    if (d.odown != null) { const i = +d.odown; moveCard(i, i + 1); focusSoon(`[data-odown="${i + 1}"]`, `[data-oup="${i + 1}"]`); return; }
+    if (t.id === "orderReset") { S.order = CARD_KEYS.slice(); persist(); renderOrder(); applyOrder(); announce("Forecast cards are back in the usual order."); $("orderList").querySelector("button:not([disabled])").focus(); return; }
     if (t.classList.contains("hour")) return setPreview(+d.i === (S.preview ?? 0) ? null : +d.i);
     if (t.id === "previewBack") { setPreview(null); const b = document.querySelector('#strip .hour[data-i="0"]'); if (b) b.focus(); return; }
     if (d.day != null && t.classList.contains("day")) return openSheet(daySheet(currentWeather(), +d.day));
@@ -280,11 +365,27 @@ function wire() {
     if (t.id === "nextHour" || t.id === "prevHour") { S.demoOffset += t.id === "nextHour" ? 1 : -1; S.preview = null; renderScene(currentWeather()); renderDemo(); return; }
   });
   $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); doSearch($("searchInput").value); });
+  document.addEventListener("pointerdown", (e) => { lastPointer = [Date.now(), e.target.closest && e.target.closest(".critter")]; }, true);
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "customForm") return;
+    e.preventDefault();
+    const r = readCustomForm(e.target, S.units);
+    if (r.error) { $("cErr").textContent = r.error; const f = $(r.field); if (f) { f.setAttribute("aria-invalid", "true"); f.focus(); } return; }
+    addCustom(r.item); opener = null; $("sheet").close();
+    renderPlan(currentWeather());
+    announce(`Added ${r.item.name}.`);
+    const row = document.querySelector(`#planList [data-openact="${r.item.id}"]`); if (row) row.focus();
+  });
+  $("sheet").addEventListener("close", () => {
+    const o = opener; opener = null;
+    if (!o || (document.activeElement && document.activeElement !== document.body && !$("sheet").contains(document.activeElement))) return;
+    for (const sel of o) { const el = sel && document.querySelector(sel); if (el && el.offsetParent !== null) { el.focus(); return; } }
+  });
   $("calm").addEventListener("change", (e) => { S.calm = e.target.checked; persist(); applyCalm(); renderScene(currentWeather()); announce(S.calm ? "The scene is still." : "The scene moves again."); });
   document.addEventListener("change", (e) => { if (e.target.id === "leavingAt") { setLeaving(+e.target.value); renderPlan(currentWeather()); $("leavingAt").focus(); } });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && S.tab === "plan" && detailId() && !$("sheet").open) { e.preventDefault(); $("planBack").click(); }
-    if (e.key === "Escape" && S.tab === "settings") { e.preventDefault(); $("settingsBack").click(); }
+    if (e.key === "Escape" && S.tab === "settings" && !$("sheet").open) { e.preventDefault(); $("settingsBack").click(); }
   });
   $("unitList").addEventListener("change", (e) => { if (e.target.name === "units") { S.units = e.target.value; persist(); S.weather.clear(); refresh(); announce(e.target.value === "metric" ? "Using °C, km/h and mm." : "Using °F, mph and inches."); } });
   $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) $("sheet").close(); });
@@ -324,6 +425,12 @@ function wire() {
   window.addEventListener("online", () => { const w = currentWeather(); if (w && w.errors.forecast) refresh(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && S.tab === "forecast") startParticles(); });
 }
+let lastPointer = [0, null]; // time and animal of the last pointer press
+function openCard(id, ...back) {
+  const sheet = animalSheet(id, sceneMood());
+  if (sheet) openSheet(sheet, back.filter(Boolean));
+}
+
 function swap(i, j) {
   const p = S.places; [p[i], p[j]] = [p[j], p[i]];
   if (S.sel === i) S.sel = j; else if (S.sel === j) S.sel = i;
@@ -332,6 +439,9 @@ function swap(i, j) {
 function focusSoon(...sels) { for (const s of sels) { const el = document.querySelector(s + ":not([disabled])"); if (el) { el.focus(); return; } } }
 
 // ---------------- Boot ----------------
+setCustom(S.custom);
+if (S.places.length) store.set("wf-welcomed", true);
+applyOrder();
 applyCalm();
 initRadar();
 wire();
