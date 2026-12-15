@@ -43,7 +43,7 @@ enum WeatherService {
             "forecast_minutely_15": "8",
             "past_minutely_15": "0",
             "past_days": "1",
-            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day,snowfall",
+            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day,snowfall,cloud_cover",
             "daily": "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,snowfall_sum",
             "timezone": "auto",
             "timeformat": "unixtime",
@@ -184,6 +184,7 @@ struct OMForecast: Decodable {
         let dew_point_2m: [Double?]
         let is_day: [Double?]
         let snowfall: [Double?]?
+        let cloud_cover: [Double?]?
     }
     struct Daily: Decodable {
         let time: [Double]
@@ -250,7 +251,8 @@ struct OMForecast: Decodable {
                 uvIndex: value(hourly.uv_index, i),
                 visibilityMeters: value(hourly.visibility, i),
                 dewPoint: value(hourly.dew_point_2m, i),
-                snowfall: value(hourly.snowfall ?? [], i)
+                snowfall: value(hourly.snowfall ?? [], i),
+                cloudCover: hourly.cloud_cover.flatMap { i < $0.count ? $0[i] : nil }
             ))
         }
 

@@ -4,6 +4,7 @@ import Charts
 /// Outdoor planner: for each activity, the best times in the next two days and what to wear.
 struct PlanView: View {
     @Environment(AppModel.self) private var model
+    @State private var addingActivity = false
 
     var body: some View {
         NavigationStack {
@@ -16,6 +17,16 @@ struct PlanView: View {
                 }
             }
             .navigationTitle("Plan")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { addingActivity = true } label: {
+                        Label("Add your own activity", systemImage: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $addingActivity) {
+                AddActivityView()
+            }
         }
     }
 
@@ -28,7 +39,7 @@ struct PlanView: View {
     }
 
     private func list(weather: Weather, place: Place) -> some View {
-        let rows = Activity.all.map { activity -> Row in
+        let rows = model.allActivities.map { activity -> Row in
             let scores = ActivityPlanner.scores(activity, weather: weather, units: model.units)
             return Row(activity: activity, scores: scores,
                        windows: ActivityPlanner.windows(from: scores, calendar: ActivityPlanner.calendar(for: weather)))
@@ -44,9 +55,9 @@ struct PlanView: View {
                         link(row, weather: weather)
                     }
                 } header: {
-                    Text("Good times in \(place.name)")
+                    Text("Good today and tomorrow in \(place.name)")
                 } footer: {
-                    Text("Next two days, best first.")
+                    Text("Next 2 days, best first.")
                 }
             }
             if !fair.isEmpty {
@@ -57,7 +68,7 @@ struct PlanView: View {
                 }
             }
             if !poor.isEmpty {
-                Section("Not the weather for") {
+                Section("Not good in the next 2 days") {
                     ForEach(poor) { row in
                         link(row, weather: weather)
                     }
@@ -92,6 +103,13 @@ struct PlanView: View {
             }
             .accessibilityElement(children: .combine)
         }
+        .swipeActions(edge: .trailing) {
+            if model.isCustom(row.activity) {
+                Button("Delete", role: .destructive) {
+                    model.removeCustomActivity(id: row.activity.id)
+                }
+            }
+        }
         .swipeActions(edge: .leading) {
             Button(model.isFavorite(row.activity) ? "Unpin" : "Pin") {
                 model.toggleFavorite(row.activity)
@@ -106,7 +124,7 @@ struct PlanView: View {
         }
         let reasons = row.scores.prefix(24).compactMap(\.limit)
         let common = Dictionary(grouping: reasons, by: { $0 }).max { $0.value.count < $1.value.count }?.key
-        return common.map { "\($0) for most of the day" } ?? "No good time in the next two days"
+        return common.map { "Mostly \($0.lowercased())" } ?? "No good time in the next 2 days"
     }
 }
 
@@ -214,7 +232,7 @@ struct ActivityDetailView: View {
                         Label(item, systemImage: "checkmark.circle")
                     }
                 } header: {
-                    Text("What to wear")
+                    Text("What to wear and bring")
                 } footer: {
                     Text("For \(Fmt.weekday(hour.time, in: weather.timeZone)) at \(Fmt.hour(hour.time, in: weather.timeZone)): \(hour.condition.title.lowercased()), feels like \(Fmt.temp(hour.feelsLike)). General suggestions from the forecast. \(ActivityPlanner.caveat(for: activity) ?? "")")
                 }
@@ -238,9 +256,9 @@ struct ActivityDetailView: View {
         let reasons = scores.compactMap(\.limit)
         let common = Dictionary(grouping: reasons, by: { $0 }).max { $0.value.count < $1.value.count }?.key
         if let common {
-            return "No good time in the next two days. Mostly: \(common.lowercased())."
+            return "No good time in the next 2 days. Mostly \(common.lowercased())."
         }
-        return "No good time in the next two days."
+        return "No good time in the next 2 days."
     }
 
     private func barColor(_ score: Double) -> Color {
@@ -253,6 +271,74 @@ struct ActivityDetailView: View {
     }
 }
 
+/// A short form for describing an activity of your own.
+struct AddActivityView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var low: Double = 50
+    @State private var high: Double = 80
+    @State private var rain: Double = 0.6
+    @State private var daylightOnly = true
+    @State private var started = false
+
+    var body: some View {
+        let degree = model.units == .imperial ? "°F" : "°C"
+        NavigationStack {
+            Form {
+                Section("Name") {
+                    TextField("For example, skateboarding", text: $name)
+                }
+                Section {
+                    Stepper("Coldest: \(Int(low))\(degree)", value: $low, in: -40...(high - 1), step: 1)
+                    Stepper("Warmest: \(Int(high))\(degree)", value: $high, in: (low + 1)...130, step: 1)
+                } header: {
+                    Text("Comfortable temperatures")
+                } footer: {
+                    Text("How it feels outside, with wind and humidity counted in.")
+                }
+                Section("Rain") {
+                    Picker("Rain matters", selection: $rain) {
+                        Text("A little").tag(0.3)
+                        Text("Somewhat").tag(0.6)
+                        Text("A lot").tag(1.0)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Section {
+                    Toggle("Daylight only", isOn: $daylightOnly)
+                }
+            }
+            .navigationTitle("Your own activity")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        model.addCustomActivity(name: name,
+                                                low: CustomActivity.fahrenheit(low, from: model.units),
+                                                high: CustomActivity.fahrenheit(high, from: model.units),
+                                                rain: rain, daylightOnly: daylightOnly)
+                        dismiss()
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .onAppear {
+                // Start from a sensible range in the person's own units.
+                guard !started else { return }
+                started = true
+                if model.units == .metric {
+                    low = 10
+                    high = 27
+                }
+            }
+        }
+    }
+}
+
 /// Pinned activities on the forecast screen: the best time for each in the next day.
 struct FavoritesCard: View {
     var weather: Weather
@@ -260,7 +346,7 @@ struct FavoritesCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let favorites = Activity.all.filter { model.isFavorite($0) }
+        let favorites = model.allActivities.filter { model.isFavorite($0) }
         if !favorites.isEmpty {
             Button(action: openPlan) {
                 Card(title: "Good times today", symbol: "figure.hiking") {

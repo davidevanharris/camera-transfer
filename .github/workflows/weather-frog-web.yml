@@ -1,0 +1,52 @@
+# Runs the Weather Frog web tests (Python Playwright, Chromium) on every change to weather-frog/web.
+# Most tests answer the weather APIs from fixtures. One live smoke test calls the real APIs and
+# skips itself if they can't be reached.
+name: Weather Frog web tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["weather-frog/web/**"]
+  push:
+    paths:
+      - "weather-frog/web/**"
+      - "weather-frog/WeatherFrog/Animals/**"
+      - ".github/workflows/weather-frog-web.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: weather-frog/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+      # The illustrations live once in the repository, with the iPhone app. Copy them in for the web app.
+      - name: Copy the animal illustrations
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p weather-frog/web/sprites
+          cp weather-frog/WeatherFrog/Animals/*.webp weather-frog/web/sprites/
+      - name: Run tests
+        env:
+          WF_BUILD_LOG: ${{ runner.temp }}/web-builds.md
+        run: python tests/run_all.py
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-frog-web-screenshots
+          path: weather-frog/web/tests/shots/
+          retention-days: 14
