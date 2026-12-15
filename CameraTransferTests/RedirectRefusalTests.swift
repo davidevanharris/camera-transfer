@@ -74,30 +74,23 @@ final class RedirectRefusalTests: XCTestCase {
 
     /// End to end through CameraHTTP (the Ricoh / OM client): the 302 to a public host is not followed,
     /// so the public host never reaches the URL loading layer (where its DNS lookup would happen).
-    func testCameraHTTPDoesNotFollowRedirectToPublicHost() async throws {
+    func testCameraHTTPDoesNotFollowRedirectToPublicHost() throws {
         let http = CameraHTTP(baseURL: URL(string: "http://192.168.0.1")!)
         // Same factory and delegate as production, with the stub as the only transport.
         let session = LocalSession.make(configuration: stubConfiguration())
         defer { session.invalidateAndCancel() }
         let request = try http.checkedRequest(camera)
-        let outcome = await withTaskGroup(of: String.self) { group -> String in
-            group.addTask {
-                do {
-                    let (_, response) = try await session.data(for: request)
-                    return "status \((response as? HTTPURLResponse)?.statusCode ?? -1)"
-                } catch {
-                    return "error"
-                }
-            }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: 10_000_000_000)
-                return "timeout"
-            }
-            let first = await group.next() ?? "none"
-            group.cancelAll()
-            return first
+        let finished = XCTestExpectation(description: "task ends")
+        let status = StatusBox()
+        let task = session.dataTask(with: request) { _, response, _ in
+            status.set((response as? HTTPURLResponse)?.statusCode ?? -1)
+            finished.fulfill()
         }
-        XCTAssertNotEqual(outcome, "status 200")
+        task.resume()
+        // Never waits longer than this, whatever URLSession does with the refused redirect.
+        _ = XCTWaiter.wait(for: [finished], timeout: 10)
+        task.cancel()
+        XCTAssertNotEqual(status.value, 200)
         XCTAssertFalse(RedirectStubProtocol.seenURLs.contains { $0.contains("example.com") },
                        "the redirect target was requested: \(RedirectStubProtocol.seenURLs)")
         XCTAssertEqual(RedirectStubProtocol.seenURLs.first, camera.absoluteString)
@@ -118,4 +111,11 @@ final class RedirectRefusalTests: XCTestCase {
         config.protocolClasses = [RedirectStubProtocol.self]
         return config
     }
+}
+
+private final class StatusBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: Int?
+    func set(_ value: Int) { lock.lock(); storage = value; lock.unlock() }
+    var value: Int? { lock.lock(); defer { lock.unlock() }; return storage }
 }
