@@ -115,3 +115,85 @@ final class ShareFlowTests: XCTestCase {
         XCTAssertNotNil(cleaned["Other"])
     }
 }
+
+final class PrintPicksTests: XCTestCase {
+    private let eight = PrintSize(short: 8, long: 10, metric: false)
+
+    func testSuitableWithCropAndLargestSize() {
+        let facts = PrintFacts(pixelWidth: 6000, pixelHeight: 4000, sharpness: .sharp, source: .jpeg, subject: nil)
+        let fit = PrintEstimate.fit(width: 6000, height: 4000, size: eight)
+        XCTAssertEqual(fit.keepWidth, 0.8333, accuracy: 0.001)
+        XCTAssertEqual(fit.keepHeight, 1)
+        XCTAssertEqual(PrintEstimate.ppi(facts, size: eight), 500, accuracy: 0.5)
+        let verdict = PrintEstimate.verdict(facts, size: eight)
+        XCTAssertTrue(verdict.suitable)
+        XCTAssertEqual(verdict.title, "Estimated suitable for 8 \u{00D7} 10")
+        XCTAssertEqual(verdict.detail, "Probably fine up to 16 \u{00D7} 20. Judged on the JPEG. Loses a lot at the sides.")
+    }
+
+    func testSoftFewPixelsPreviewAndSubject() {
+        let soft = PrintFacts(pixelWidth: 6000, pixelHeight: 4000, sharpness: .soft("Slight motion blur found."), source: .raw, subject: nil)
+        let verdict = PrintEstimate.verdict(soft, size: eight)
+        XCTAssertFalse(verdict.suitable)
+        XCTAssertEqual(verdict.title, "May look soft at 8 \u{00D7} 10")
+        XCTAssertEqual(verdict.detail, "Slight motion blur found. Judged on the RAW. Loses a lot at the sides.")
+        let small = PrintFacts(pixelWidth: 1200, pixelHeight: 800, sharpness: .sharp, source: .preview, subject: nil)
+        XCTAssertEqual(PrintEstimate.verdict(small, size: eight).detail,
+                       "Not many pixels for this size. Probably fine up to 4 \u{00D7} 6. Judged on a preview; the original is in iCloud. Loses a lot at the sides.")
+        let edge = PrintFacts(pixelWidth: 6000, pixelHeight: 4000, sharpness: .sharp, source: .jpeg,
+                              subject: NormRect(x: 0.02, y: 0.3, width: 0.3, height: 0.3))
+        let cut = PrintEstimate.verdict(edge, size: eight)
+        XCTAssertTrue(cut.cutsSubject)
+        XCTAssertTrue(cut.detail.hasSuffix("This paper shape cuts into the subject."))
+        XCTAssertEqual(PrintSize.centimetres[2].label, "20 \u{00D7} 25 cm")
+        XCTAssertEqual(PrintSize.inches.map(\.label).first, "4 \u{00D7} 6")
+    }
+}
+
+final class WildlifeLogTests: XCTestCase {
+    private func burst(_ id: String, _ minutes: Double, _ kind: WildlifeKind, frames: Int = 15, kept: Int = 1) -> WildlifeBurst {
+        WildlifeBurst(id: id, date: Date(timeIntervalSince1970: 1_765_000_000 + minutes * 60), frames: frames, kept: kept, kind: kind, bestFrame: "P|\(id)")
+    }
+
+    func testGeneralKindsFromLabels() {
+        XCTAssertEqual(WildlifeKind.from(labels: [(identifier: "bird", confidence: 0.8), (identifier: "animal", confidence: 0.9)]).kind, .bird)
+        XCTAssertEqual(WildlifeKind.from(labels: [(identifier: "mammal_other", confidence: 0.5)]).kind, .mammal)
+        XCTAssertEqual(WildlifeKind.from(labels: [(identifier: "canine", confidence: 0.9)]).kind, .unclear)
+        XCTAssertEqual(WildlifeKind.from(labels: [(identifier: "heron", confidence: 0.1)]).kind, .unclear, "too unsure")
+    }
+
+    func testEntriesWordingAndConfirmations() {
+        let bursts = [burst("b1", 0, .bird), burst("b2", 5, .bird, kept: 2), burst("b3", 6, .mammal), burst("b4", 30, .bird), burst("b5", 40, .unclear)]
+        let entries = WildlifeLog.entries(bursts)
+        XCTAssertEqual(entries.map(\.bursts.count), [2, 1, 1, 1])
+        XCTAssertEqual(entries[0].counts, "2 bursts \u{00B7} 30 photos \u{00B7} 3 kept")
+        XCTAssertEqual(WildlifeLog.wording(entries[0], note: nil), "Possible bird")
+        XCTAssertEqual(WildlifeLog.wording(entries[3], note: nil), "Possible animal, kind unclear")
+        var notes: [String: WildlifeNote] = ["b3": WildlifeNote(kind: nil, notAnimal: true), "b4": WildlifeNote(kind: .reptile)]
+        let confirmed = WildlifeLog.entries(bursts, notes: notes)
+        XCTAssertEqual(confirmed.count, 3, "not an animal leaves the log")
+        let reptile = confirmed.first { $0.id == "b4" }!
+        XCTAssertEqual(reptile.kind, .reptile)
+        XCTAssertEqual(WildlifeLog.wording(reptile, note: notes["b4"]), "Reptile \u{2713} Confirmed by you")
+        let counts = WildlifeLog.counts(confirmed)
+        XCTAssertEqual(counts.first?.count, 3)
+        XCTAssertEqual(counts.compactMap(\.kind), [.bird, .reptile, .unclear])
+        notes["b1"] = WildlifeNote(kind: .bird, notAnimal: false, notes: "by the lake")
+        let text = WildlifeLog.text(WildlifeLog.entries(bursts, notes: notes), notes: notes)
+        XCTAssertTrue(text.hasPrefix("Wildlife Log"))
+        XCTAssertTrue(text.contains("Bird \u{2713} Confirmed by you"))
+        XCTAssertTrue(text.contains("by the lake"))
+        XCTAssertTrue(text.hasSuffix("Kinds are estimates and general; species are not identified."))
+    }
+
+    func testStoreKeepsNotesOnTheDevice() {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("wildlife-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = WildlifeLogStore(directory: folder)
+        XCTAssertTrue(store.all().isEmpty)
+        store.set(WildlifeNote(kind: .bird), for: "b1")
+        XCTAssertEqual(store.all()["b1"]?.kind, .bird)
+        store.set(nil, for: "b1")
+        XCTAssertNil(store.all()["b1"])
+    }
+}
