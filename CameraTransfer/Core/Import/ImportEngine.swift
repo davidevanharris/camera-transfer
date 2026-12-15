@@ -1094,7 +1094,7 @@ final class ImportEngine {
                     self.emitProgress(context)
                 }
                 var streamedHash: String?
-                if item.kind == .raw {
+                if item.kind == .raw && !ImportTestHooks.checksumAfterCopy {
                     streamedHash = try await source.copyOriginalHashing(item, to: target, progress: onProgress)
                 } else {
                     try await source.copyOriginal(item, to: target, progress: onProgress)

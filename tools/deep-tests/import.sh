@@ -83,6 +83,9 @@ if has full; then
   step B20-full 900 $IMPORT -DeepTestCard B20
   step B40-full 900 $IMPORT -DeepTestCard B40 -DeepTestBatchUnits 40
   step B80-full 900 $IMPORT -DeepTestCard B80 -DeepTestBatchUnits 80
+  # 40 pairs with 25 MB RAWs: RAW checksums while copying, then after the copy (as before).
+  step BIGS-full 900 $IMPORT -DeepTestCard BIGS
+  step BIGP-full 900 $IMPORT -DeepTestCard BIGP -DeepTestChecksumAfterCopy YES
 fi
 has again && step A-again 600 $IMPORT -DeepTestCard A -DeepTestExpectRetry YES
 if has kills; then

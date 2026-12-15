@@ -103,6 +103,17 @@ enum DeepTestMedia {
     }
 
     /// A tiny but valid linear (demosaiced) DNG: 16-bit RGB, uncompressed, with a capture date.
+    /// 1 MB of varied bytes, appended to make RAW-sized files.
+    static let paddingBlock: Data = {
+        var bytes = [UInt8](repeating: 0, count: 1 << 20)
+        var state: UInt32 = 2_463_534_242
+        for i in 0..<bytes.count {
+            state ^= state << 13; state ^= state >> 17; state ^= state << 5
+            bytes[i] = UInt8(truncatingIfNeeded: state)
+        }
+        return Data(bytes)
+    }()
+
     static func dng(index: Int, date: Date, width: Int = 32, height: Int = 24) -> Data {
         var pixels: [UInt8] = []
         pixels.reserveCapacity(width * height * 6)
@@ -245,6 +256,8 @@ enum DeepTestCards {
         var junkOnly: Bool
         var twoCards = false
         var cullBursts = false
+        /// Bytes appended to each DNG (after the TIFF data), for cards with RAW-sized files.
+        var rawPadding = 0
     }
 
     /// The cards of the import tests. Names and dates differ per card so cards never count as
@@ -270,6 +283,13 @@ enum DeepTestCards {
         for (offset, name) in ["B20", "B40", "B80"].enumerated() {
             plans.append(Plan(name: name, folders: ["100DEEP", "101DEEP"], pairsPerFolder: 150, prefix: name + "_",
                               base: start.addingTimeInterval(Double(30 + 2 * offset) * 7 * day), extras: false, junkOnly: false))
+        }
+        // RAW-sized files (25 MB per DNG): the card stage with real volumes, checksums streamed while
+        // copying (BIGS) and, for comparison, computed after the copy (BIGP).
+        for (offset, name) in ["BIGS", "BIGP"].enumerated() {
+            plans.append(Plan(name: name, folders: ["100DEEP"], pairsPerFolder: 40, prefix: name + "_",
+                              base: start.addingTimeInterval(Double(40 + 2 * offset) * 7 * day), extras: false, junkOnly: false,
+                              rawPadding: 25_000_000))
         }
         plans.append(Plan(name: "M", folders: [], pairsPerFolder: 0, prefix: "M_",
                           base: start.addingTimeInterval(20 * 7 * day), extras: false, junkOnly: false, twoCards: true))
@@ -308,7 +328,17 @@ enum DeepTestCards {
                 let jpegPath = "DCIM/\(folder)/\(stem).JPG"
                 let rawPath = "DCIM/\(folder)/\(stem).DNG"
                 try put(DeepTestMedia.jpeg(index: index, date: date), jpegPath)
-                try put(DeepTestMedia.dng(index: index, date: date), rawPath)
+                var raw = DeepTestMedia.dng(index: index, date: date)
+                if plan.rawPadding > 0 {
+                    raw.append(contentsOf: [UInt8](repeating: UInt8(truncatingIfNeeded: index), count: 64))
+                    var left = plan.rawPadding
+                    while left > 0 {
+                        let piece = min(left, DeepTestMedia.paddingBlock.count)
+                        raw.append(DeepTestMedia.paddingBlock.prefix(piece))
+                        left -= piece
+                    }
+                }
+                try put(raw, rawPath)
                 manifest.units.append(.init(primary: stem + ".JPG", raw: stem + ".DNG", isVideo: false, date: date,
                                             relativePath: jpegPath))
                 index += 1

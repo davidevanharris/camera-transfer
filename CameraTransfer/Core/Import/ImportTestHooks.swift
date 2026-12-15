@@ -28,6 +28,15 @@ enum ImportTestHooks {
         return found
     }
 
+    /// Deep-test comparison only: hash RAW copies after the copy, as before streaming.
+    static var checksumAfterCopy: Bool {
+        #if DEBUG
+        return DeepTest.isActive && DeepTest.value("DeepTestChecksumAfterCopy") == "YES"
+        #else
+        return false
+        #endif
+    }
+
     /// Units per Photos change block (deep-test measurements of the block size only).
     static var batchUnitsOverride: Int? {
         #if DEBUG
