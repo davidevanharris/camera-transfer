@@ -681,6 +681,29 @@ final class StoryEditorModel {
         return StoryExporter.cutList(plan, videos: storyVideos, entries: composition?.entries ?? [])
     }
 
+    /// Facts a caption may be built from (date, time of day, scene words, one heard line).
+    func captionFacts() -> CaptionFacts {
+        var facts = CaptionFacts()
+        facts.date = storyVideos.compactMap(\.date).min()
+        facts.videos = 1
+        let items = plan?.items ?? []
+        facts.scenes = items.compactMap { descriptions[$0.candidateID]?.lowercased() }
+            .flatMap { $0.components(separatedBy: " and ") }
+            .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        facts.heard = items.first { $0.kind == .speech && $0.text.split(separator: " ").count >= 4 }?.text
+        return facts
+    }
+
+    /// Shares the saved video with a caption as text.
+    func share(caption: String?) {
+        player.pause()
+        var items: [Any] = []
+        if let savedFile { items.append(savedFile) }
+        if let caption, !caption.isEmpty { items.append(caption) }
+        guard !items.isEmpty else { return }
+        CullActivityPresenter.present(items: items, excluded: []) { _, _ in }
+    }
+
     @discardableResult
     func share(file: Bool, cutList includeCutList: Bool) -> Bool {
         player.pause()

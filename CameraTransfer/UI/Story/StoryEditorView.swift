@@ -806,6 +806,8 @@ struct StorySaveSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var choice: StorySaveOption?
     @State private var free = StorySaveEstimate.freeSpace()
+    @State private var showCaption = false
+    @State private var pendingCaption: String?
 
     var body: some View {
         NavigationStack {
@@ -938,9 +940,20 @@ struct StorySaveSheet: View {
             }
             Section {
                 Button { model.showInPhotos() } label: { Label("Show in Photos", systemImage: "photo.on.rectangle") }
+                Button { showCaption = true } label: { Label("Write a Caption\u{2026}", systemImage: "text.quote") }
                 Button { model.share(file: false, cutList: true) } label: { Label("Share the Cut List as Text\u{2026}", systemImage: "list.bullet.rectangle") }
             } footer: {
                 Text("Sharing uses Apple\u{2019}s share sheet; anything sent from there leaves this device.")
+            }
+        }
+        .sheet(isPresented: $showCaption, onDismiss: {
+            if let caption = pendingCaption {
+                pendingCaption = nil
+                model.share(caption: caption)
+            }
+        }) {
+            CaptionDraftsView(facts: model.captionFacts(), thumbnails: Array(model.videos.prefix(4))) { caption in
+                pendingCaption = caption
             }
         }
         .safeAreaInset(edge: .bottom) {

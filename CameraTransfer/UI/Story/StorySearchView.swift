@@ -274,6 +274,7 @@ struct StorySearchPlayer: View {
     @State private var message: String?
     @State private var story: StoryEditorBox?
     @State private var openEditor = false
+    @State private var clips: ClipFinderModel?
 
     var body: some View {
         NavigationStack {
@@ -290,15 +291,27 @@ struct StorySearchPlayer: View {
                 }
                 .aspectRatio(16 / 9, contentMode: .fit)
                 if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
-                Spacer()
-                Button("Story Edit") {
-                    player.pause()
-                    let model = StoryEditorModel(title: playback.item.name, videos: [playback.item])
-                    StorySession.shared.replace(with: model)
-                    model.start()
-                    story = StoryEditorBox(model: model)
+                if let clips {
+                    ScrollView { ClipFinderPanel(model: clips, player: player).padding(.horizontal, Spacing.l) }
+                } else {
+                    Spacer()
                 }
-                .buttonStyle(StoryButtonStyle(primary: true))
+                StoryButtonPair {
+                    Button("Find Highlights") {
+                        if clips == nil { clips = ClipFinderModel(video: playback.item) }
+                    }
+                    .buttonStyle(StoryButtonStyle(primary: false))
+                    .disabled(clips != nil)
+                } primary: {
+                    Button("Story Edit") {
+                        player.pause()
+                        let model = StoryEditorModel(title: playback.item.name, videos: [playback.item])
+                        StorySession.shared.replace(with: model)
+                        model.start()
+                        story = StoryEditorBox(model: model)
+                    }
+                    .buttonStyle(StoryButtonStyle(primary: true))
+                }
                 .padding(Spacing.l)
             }
             .navigationTitle(playback.item.date?.formatted(date: .abbreviated, time: .shortened) ?? playback.item.name)
@@ -307,6 +320,7 @@ struct StorySearchPlayer: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
                         player.pause()
+                        clips?.shutDown()
                         onClose()
                     } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
                         .accessibilityLabel("Close")
