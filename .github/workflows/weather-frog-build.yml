@@ -5,6 +5,10 @@ on:
       - "weather-frog/**"
       - ".github/workflows/weather-frog-build.yml"
   workflow_dispatch:
+# On each branch, only the newest waiting build is kept, so the shared Mac runner is not spent on old commits.
+concurrency:
+  group: weather-frog-build-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: xcode-27
@@ -43,6 +47,43 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee test.log | grep -E "error:|Test Case.*(failed)|Executed|TEST (SUCCEEDED|FAILED)" || true
           grep -q "TEST SUCCEEDED" test.log || { tail -40 test.log; exit 1; }
+      # Pictures of the real app in the simulator, so the layout can be checked. Never fails the build.
+      - name: Screenshots
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -type d -path "*Debug-iphonesimulator/WeatherFrog.app" | head -1)
+          echo "App: $APP"
+          mkdir -p shots
+          shoot() {
+            local UDID="$1" LABEL="$2"
+            xcrun simctl boot "$UDID" 2>/dev/null || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            xcrun simctl privacy "$UDID" grant location com.davidharris.WeatherFrog || true
+            # A public city centre as the simulated position.
+            xcrun simctl location "$UDID" set 39.7392,-104.9903 || true
+            for TAB in 0 1 2 3; do
+              xcrun simctl launch --terminate-running-process "$UDID" com.davidharris.WeatherFrog -startTab $TAB
+              sleep 14
+              xcrun simctl io "$UDID" screenshot "shots/$LABEL-tab$TAB.png"
+            done
+            xcrun simctl shutdown "$UDID" || true
+          }
+          PHONE=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
+          shoot "$PHONE" iphone
+          PAD=$(xcrun simctl list devices available | grep -E "iPad" | head -1 | grep -oE "[0-9A-F-]{36}")
+          [ -n "$PAD" ] && shoot "$PAD" ipad
+          ls -la shots
+      - name: Upload screenshots
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-frog-screenshots
+          path: weather-frog/shots/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4

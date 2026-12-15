@@ -1,0 +1,34 @@
+// Shared app state. Screens read it; app.js owns the changes and fills in `actions`.
+import { store } from "./util.js";
+
+const params = new URLSearchParams(location.search);
+const guessUnits = () => (/^en-(US|LR|MM)$/i.test(navigator.language || "") ? "imperial" : "metric");
+
+export const S = {
+  demo: params.get("demo") === "1",
+  places: store.get("wf-places", []),
+  sel: store.get("wf-sel", 0),
+  units: store.get("wf-units", null) || guessUnits(),
+  favs: store.get("wf-favs", []),
+  calm: store.get("wf-calm", false) === true,
+  weather: new Map(), // place id -> normalised weather
+  loading: new Set(),
+  preview: null, // index into the hourly strip being previewed, or null for "now"
+  tab: "forecast",
+  demoMood: "sunny",
+  demoOffset: 0,
+  actions: {},
+};
+if (!Array.isArray(S.places)) S.places = [];
+if (!(S.sel >= 0 && S.sel < S.places.length)) S.sel = 0;
+if (!Array.isArray(S.favs)) S.favs = [];
+
+export function persist() {
+  store.set("wf-places", S.places);
+  store.set("wf-sel", S.sel);
+  store.set("wf-units", S.units);
+  store.set("wf-favs", S.favs);
+  store.set("wf-calm", S.calm);
+}
+export const currentPlace = () => (S.demo ? { id: "sample", name: "Sample place", region: "Sample data", lat: 10.3, lon: -84.8 } : S.places[S.sel] || null);
+export const currentWeather = () => { const p = currentPlace(); return p ? S.weather.get(p.id) || null : null; };

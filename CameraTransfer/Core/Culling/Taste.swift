@@ -122,13 +122,17 @@ enum TasteDecision: String, Codable, CaseIterable, Sendable {
     case bestDismissed
     /// Best of the day: picked another frame from "+N similar".
     case bestSwapped
+    /// Clip finder: moved a suggested clip's handles (the part chosen over the part suggested).
+    case clipAdjusted
+    /// Clip finder: "Not this one" on a suggested clip (the best remaining suggestion over it).
+    case clipRejected
 
     /// Default weight of one example.
     var weight: Double {
         switch self {
         case .keptOverPick, .blurIntentional, .bestSwapped: return 1
         case .rejectedPick: return 0.75
-        case .favorite, .bestDismissed: return 0.5
+        case .favorite, .bestDismissed, .clipAdjusted, .clipRejected: return 0.5
         case .agreed: return 0.25
         case .kindCorrected: return 0
         }
