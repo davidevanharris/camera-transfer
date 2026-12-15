@@ -190,6 +190,8 @@ struct Weather {
     var fetchedAt: Date
     /// Yesterday's totals, for "warmer than yesterday".
     var yesterday: DayPoint? = nil
+    /// True when this came from the saved copy because the network could not be reached.
+    var isCached = false
 
     /// Hours from now on (the feed starts at local midnight).
     var upcomingHours: [HourPoint] {

@@ -8,10 +8,19 @@ enum FrogMood: String {
 enum FrogBrain {
     static func mood(for weather: Weather, units: Units) -> FrogMood {
         let now = weather.current
-        let tempF = units == .imperial ? now.temperature : now.temperature * 9 / 5 + 32
-        let windMph = units == .imperial ? now.windSpeed : now.windSpeed / 1.609
+        return mood(condition: now.condition, temperature: now.temperature, wind: now.windSpeed, units: units)
+    }
 
-        switch now.condition.kind {
+    /// The mood for a forecast hour, used when looking ahead.
+    static func mood(for hour: HourPoint, units: Units) -> FrogMood {
+        mood(condition: hour.condition, temperature: hour.temperature, wind: hour.windSpeed, units: units)
+    }
+
+    static func mood(condition: Condition, temperature: Double, wind: Double, units: Units) -> FrogMood {
+        let tempF = units == .imperial ? temperature : temperature * 9 / 5 + 32
+        let windMph = units == .imperial ? wind : wind / 1.609
+
+        switch condition.kind {
         case .storm: return .stormy
         case .snow: return .snowy
         case .rain, .drizzle: return .rainy
@@ -21,8 +30,17 @@ enum FrogBrain {
         if windMph >= 22 { return .windy }
         if tempF >= 88 { return .hot }
         if tempF <= 36 { return .cold }
-        if now.condition.kind == .cloudy { return .cloudy }
-        return now.condition.isDay ? .sunny : .clearNight
+        if condition.kind == .cloudy { return .cloudy }
+        return condition.isDay ? .sunny : .clearNight
+    }
+
+    /// One short sentence about a forecast hour.
+    static func line(for hour: HourPoint, in zone: TimeZone) -> String {
+        var text = "\(Fmt.dayPart(hour.time, in: zone)) at \(Fmt.hour(hour.time, in: zone)): \(hour.condition.title.lowercased())"
+        if hour.precipProbability >= 20 {
+            text += ", \(Int(hour.precipProbability))% chance of rain"
+        }
+        return text + "."
     }
 
     /// One or two plain sentences: what matters most right now.

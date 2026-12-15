@@ -18,6 +18,8 @@ final class AppModel {
     var seenAnimals: Set<String> = []
     /// Stops the scene's movement (bobbing animals, falling rain).
     var calmScene = false
+    /// A notification each morning with the day's forecast for the first place in the list.
+    var morningBriefing = false
 
     private let defaults: UserDefaults
 
@@ -33,6 +35,7 @@ final class AppModel {
         }
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
         calmScene = defaults.bool(forKey: "calmScene")
+        morningBriefing = defaults.bool(forKey: "morningBriefing")
         if let raw = defaults.string(forKey: "units"), let saved = Units(rawValue: raw) {
             units = saved
         } else {
@@ -122,6 +125,19 @@ final class AppModel {
         defaults.set(newValue, forKey: "calmScene")
     }
 
+    func setMorningBriefing(_ newValue: Bool) {
+        morningBriefing = newValue
+        defaults.set(newValue, forKey: "morningBriefing")
+        if newValue {
+            Briefing.requestPermission()
+            if let place = places.first, let latest = weather[place.id] {
+                Briefing.schedule(for: latest, place: place, units: units, enabled: true)
+            }
+        } else {
+            Briefing.cancelAll()
+        }
+    }
+
     func markSeen(_ animals: [Animal]) {
         let new = Set(animals.map(\.id)).subtracting(seenAnimals)
         guard !new.isEmpty else { return }
@@ -138,14 +154,25 @@ final class AppModel {
         }
         isLoading = true
         defer { isLoading = false }
+        // Show the saved copy straight away while the fresh forecast loads.
+        if weather[place.id] == nil, let saved = WeatherService.cachedWeather(for: place, units: units) {
+            weather[place.id] = saved
+        }
         do {
             let result = try await WeatherService.weather(for: place, units: units)
             weather[place.id] = result
             errorMessage = nil
+            if place.id == places.first?.id {
+                Briefing.schedule(for: result, place: place, units: units, enabled: morningBriefing)
+            }
         } catch is CancellationError {
             // A newer refresh replaced this one.
         } catch {
-            errorMessage = "Couldn't load the forecast. Check your connection and pull down to try again."
+            if weather[place.id] == nil {
+                errorMessage = "Check your internet connection, then try again."
+            } else {
+                weather[place.id]?.isCached = true
+            }
         }
     }
 

@@ -223,6 +223,21 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(Fmt.windWord(10, units: .metric), "Light breeze")
     }
 
+    func testBriefingAndHourMood() {
+        let day = DayPoint(date: Date(timeIntervalSince1970: 1_800_000_000), condition: Condition(code: 61, isDay: true),
+                           high: 61.4, low: 48.2, sunrise: Date(), sunset: Date(), uvMax: 3, precipSum: 0.2,
+                           precipProbability: 70, windMax: 10)
+        XCTAssertEqual(Briefing.text(for: day, units: .imperial), "Light rain. High 61°, low 48°. Rain likely (70%).")
+        var snowy = day
+        snowy.snowSum = 2
+        XCTAssertTrue(Briefing.text(for: snowy, units: .metric).contains("Snow: 2.0 cm."))
+
+        XCTAssertEqual(FrogBrain.mood(for: hour(0, feels: 60, code: 73), units: .imperial), .snowy)
+        XCTAssertEqual(FrogBrain.mood(for: hour(0, feels: 60, isDay: false), units: .imperial), .clearNight)
+        let zone = TimeZone(secondsFromGMT: 0)!
+        XCTAssertTrue(FrogBrain.line(for: hour(0, feels: 60, pop: 40, code: 61), in: zone).hasSuffix("light rain, 40% chance of rain."))
+    }
+
     func testLandscapeSlots() {
         for count in 2...4 {
             let slots = LandscapeView.slots(for: count)

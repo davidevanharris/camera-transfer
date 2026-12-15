@@ -20,6 +20,13 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Morning forecast at 7 AM",
+                           isOn: Binding(get: { model.morningBriefing }, set: { model.setMorningBriefing($0) }))
+                } footer: {
+                    Text("A notification each morning for \(model.places.first?.name ?? "your first place"), written from the latest forecast the app has. Open the app now and then to keep it fresh.")
+                }
+
+                Section {
                     Toggle("Keep the scene still",
                            isOn: Binding(get: { model.calmScene }, set: { model.setCalmScene($0) }))
                 } footer: {
