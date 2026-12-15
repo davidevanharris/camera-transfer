@@ -1,0 +1,270 @@
+import Foundation
+
+// What the Import screen says, as pure functions of the importer's state, so each rule has a test.
+// One status at a time: the screen shows the most important one and nothing that contradicts it.
+
+// MARK: - Which status shows
+
+enum ImportTopStatus: Equatable {
+    /// An import is running (the compact progress is pinned; the details scroll).
+    case running
+    /// The last run's result.
+    case result
+    /// An unfinished import of the open card.
+    case unfinished
+    /// Imports waiting in line, nothing running.
+    case queue
+    /// Unfinished imports of other cards.
+    case otherUnfinished
+    /// A one-off message.
+    case message
+    /// The camera's clock looks wrong.
+    case clockWarning
+    case none
+
+    struct Input: Equatable {
+        var isImporting = false
+        var hasResult = false
+        var unfinishedForOpenCard = false
+        var hasQueue = false
+        var otherUnfinished = 0
+        var hasMessage = false
+        var hasClockWarning = false
+    }
+
+    /// The one status to show, most important first. A message shows on its own only when nothing
+    /// else does; otherwise it is a line inside the status card.
+    static func choose(_ input: Input) -> ImportTopStatus {
+        if input.isImporting { return .running }
+        if input.hasResult { return .result }
+        if input.unfinishedForOpenCard { return .unfinished }
+        if input.hasQueue { return .queue }
+        if input.otherUnfinished > 0 { return .otherUnfinished }
+        if input.hasMessage { return .message }
+        if input.hasClockWarning { return .clockWarning }
+        return .none
+    }
+}
+
+// MARK: - The result of a run
+
+struct ImportResultStatus: Equatable {
+    enum Tone: Equatable {
+        /// Something was added and nothing went wrong.
+        case success
+        /// Nothing went wrong, but nothing was added either (never shown as a success).
+        case neutral
+        /// Something did not go through, or the run stopped early.
+        case warning
+    }
+
+    var tone: Tone
+    /// What happened, in one sentence.
+    var title: String
+    /// What to do next, when there is something to do.
+    var next: String?
+    /// Whether "went to: Photos, album …" is shown (only when something went there).
+    var showsDestination: Bool
+}
+
+enum ImportResultWording {
+    /// - Parameters:
+    ///   - stillToDo: items of the session that are still not imported after this run.
+    ///   - cardConnected: the session's card is connected and open now.
+    static func status(_ summary: ImportRunSummary, stillToDo: Int, cardConnected: Bool) -> ImportResultStatus {
+        let resumeHint = cardConnected ? "Tap Resume to import them." : "Connect the card, then tap Resume."
+        let left = stillToDo > 0 ? "\(photos(stillToDo)) still to import. \(resumeHint)" : nil
+        if summary.imported > 0 {
+            let problems = !summary.failed.isEmpty || !summary.skippedForSpace.isEmpty || summary.stopReason != nil
+                || summary.cancelled || summary.stopCause != nil || stillToDo > 0
+            return ImportResultStatus(tone: problems ? .warning : .success, title: summary.line,
+                                      next: summary.stopReason == .systemPaused ? nil : left, showsDestination: true)
+        }
+        // Nothing was added: say why, and what to do.
+        if let reason = summary.stopReason ?? ((summary.cancelled || summary.stopCause != nil) ? .interrupted : nil) {
+            switch reason {
+            case .userStopped:
+                return ImportResultStatus(tone: .warning, title: "You stopped the import before anything was added.",
+                                          next: left, showsDestination: false)
+            case .systemPaused:
+                return ImportResultStatus(tone: .warning, title: "iOS paused the import before anything was added.",
+                                          next: "It carries on by itself when you come back to the app.", showsDestination: false)
+            case .sourceDisconnected:
+                return ImportResultStatus(tone: .warning, title: "The card was disconnected before anything was added.",
+                                          next: stillToDo > 0 ? "\(photos(stillToDo)) still to import. Connect the card, then tap Resume." : "Connect the card, then try again.",
+                                          showsDestination: false)
+            case .storageFull:
+                return ImportResultStatus(tone: .warning, title: "Nothing was added: this iPhone is out of space.",
+                                          next: "Free up space, then tap Resume.", showsDestination: false)
+            case .photosAccess:
+                return ImportResultStatus(tone: .warning, title: "Nothing was added: Photos access is off for this app.",
+                                          next: "Turn on Photos access in Settings, then tap Resume.", showsDestination: false)
+            case .folderAccess:
+                return ImportResultStatus(tone: .warning, title: "Nothing was added: the app lost access to the card.",
+                                          next: "Open the card again with Browse Files, then tap Resume.", showsDestination: false)
+            case .appEnded, .interrupted:
+                return ImportResultStatus(tone: .warning, title: "The import stopped before anything was added.",
+                                          next: left ?? "Try the import again.", showsDestination: false)
+            }
+        }
+        if !summary.failed.isEmpty || !summary.skippedForSpace.isEmpty {
+            let count = summary.failed.count + summary.skippedForSpace.count
+            return ImportResultStatus(tone: .warning, title: "Nothing was added: \(photos(count)) could not be imported.",
+                                      next: "See why below, then tap Try Again.", showsDestination: false)
+        }
+        if summary.leftOnCard > 0 {
+            return ImportResultStatus(tone: .warning,
+                                      title: "Nothing was added: \(photos(summary.leftOnCard)) \(summary.leftOnCard == 1 ? "is" : "are") still on the card.",
+                                      next: resumeHint, showsDestination: false)
+        }
+        if stillToDo > 0 {
+            return ImportResultStatus(tone: .warning,
+                                      title: "Nothing was added: the card doesn\u{2019}t show the \(photos(stillToDo)) still to import.",
+                                      next: cardConnected ? "Read the card again. If they still don\u{2019}t show, check that this is the right card."
+                                                          : "Connect the card, then tap Resume.",
+                                      showsDestination: false)
+        }
+        if summary.skippedAlreadyImported > 0 {
+            return ImportResultStatus(tone: .neutral, title: "Nothing new to import: \(photos(summary.skippedAlreadyImported)) \(summary.skippedAlreadyImported == 1 ? "was" : "were") already imported.",
+                                      next: nil, showsDestination: false)
+        }
+        return ImportResultStatus(tone: .neutral, title: "Nothing new to import.", next: nil, showsDestination: false)
+    }
+
+    static func photos(_ count: Int) -> String {
+        count == 1 ? "1 photo" : "\(count.formatted()) photos"
+    }
+}
+
+// MARK: - Resume
+
+/// Which of an unfinished import's items Resume can do now.
+struct ImportResumePlan: Equatable {
+    /// Items Resume can import now (found on the card as read, or already copied to this device).
+    var runnable: Int
+    /// Items still to do that the card, as read, does not show.
+    var missing: Int
+
+    static func make(remaining: [String], available: Set<String>) -> ImportResumePlan {
+        let runnable = remaining.filter { available.contains($0) }.count
+        return ImportResumePlan(runnable: runnable, missing: remaining.count - runnable)
+    }
+
+    enum Action: Equatable {
+        /// Start now.
+        case run
+        /// The card is still being read: start once it is.
+        case waitForListing
+        /// Nothing can be done with the card as read (never a run that adds nothing).
+        case refuse(String)
+    }
+
+    func action(isScanning: Bool, sourceName: String) -> Action {
+        // The card is still being read: start once it is (the listing may not show them all yet,
+        // and the copy should not compete with the reading).
+        if isScanning { return .waitForListing }
+        if runnable == 0 && missing > 0 {
+            return .refuse("\(sourceName) doesn\u{2019}t show the \(ImportResultWording.photos(missing)) still to import. Read the card again. If they still don\u{2019}t show, check that this is the right card.")
+        }
+        return .run
+    }
+}
+
+// MARK: - Empty grid
+
+struct ImportEmptyStatus: Equatable {
+    enum Action: Equatable {
+        case readAgain
+        case showImportedBefore
+        case none
+    }
+
+    var symbol: String
+    var title: String
+    var message: String?
+    var action: Action
+}
+
+enum ImportEmptyWording {
+    /// - Parameters:
+    ///   - listFailure: why the card could not be read, if it could not.
+    ///   - found: files found on the card.
+    ///   - expectedOnCard: items of an unfinished import of this card that need the card.
+    static func status(sourceName: String, listFailure: String?, found: Int, expectedOnCard: Int) -> ImportEmptyStatus {
+        if let listFailure {
+            return ImportEmptyStatus(symbol: "exclamationmark.triangle",
+                                     title: "Couldn\u{2019}t read \(sourceName)",
+                                     message: listFailure + " Check that the card is connected, then try again.",
+                                     action: .readAgain)
+        }
+        if found == 0 && expectedOnCard > 0 {
+            return ImportEmptyStatus(symbol: "sdcard",
+                                     title: "\(sourceName) shows no photos",
+                                     message: "The unfinished import expects \(ImportResultWording.photos(expectedOnCard)) on this card. Read it again. If they still don\u{2019}t show, check that this is the right card.",
+                                     action: .readAgain)
+        }
+        if found == 0 {
+            return ImportEmptyStatus(symbol: "photo.on.rectangle",
+                                     title: "No photos or videos found",
+                                     message: "Nothing on \(sourceName) looks like a photo, RAW file or video. If that seems wrong, read it again.",
+                                     action: .readAgain)
+        }
+        return ImportEmptyStatus(symbol: "checkmark.circle", title: "Nothing new to import",
+                                 message: "Everything on \(sourceName) was imported before.", action: .showImportedBefore)
+    }
+}
+
+// MARK: - Pinned progress and the listing line
+
+enum ImportPinnedWording {
+    /// "Adding to Photos, 298 of 731": one short line for the pinned progress.
+    static func title(cardFinished: Bool, done: Int, total: Int) -> String {
+        let counts = "\(min(done, total).formatted()) of \(total.formatted())"
+        return (cardFinished ? "Adding to Photos, " : "Importing, ") + counts
+    }
+
+    /// The time line under it.
+    static func timeLine(_ eta: ImportETA?) -> String {
+        eta?.overallLine ?? "Working out the time left\u{2026}"
+    }
+
+    /// "466.8 MB of 38.94 GB" (the file name goes on its own line).
+    static func bytes(done: Int64, total: Int64) -> String {
+        "\(ImportFormat.bytes(done)) of \(ImportFormat.bytes(total))"
+    }
+}
+
+enum ImportListingWording {
+    /// What the reading line says. The source reports files found (>= 0) or, while the camera
+    /// builds its catalogue, a percentage as a negative number; 0 is "just started", not "0 files".
+    static func line(sourceName: String, count: Int) -> String {
+        if count < 0 { return "Reading \(sourceName)\u{2026} \(-count)%" }
+        if count == 0 { return "Reading \(sourceName)\u{2026}" }
+        return "Reading \(sourceName)\u{2026} \(count.formatted()) files"
+    }
+}
+
+// MARK: - The Import button
+
+enum ImportButtonWording {
+    struct Blocked: Equatable {
+        /// What the disabled button says instead of "Import All".
+        var label: String
+        /// Why, for VoiceOver.
+        var hint: String
+    }
+
+    /// Why Import cannot be tapped now, or nil when it can.
+    static func blockedReason(isImporting: Bool, wouldQueue: Bool, isScanning: Bool, nothingShown: Bool) -> Blocked? {
+        if isImporting && !wouldQueue {
+            return Blocked(label: "Importing\u{2026}", hint: "An import is running. You can import more once it has finished.")
+        }
+        if isScanning {
+            return Blocked(label: "Reading Card\u{2026}", hint: "Import is possible once the card has been read.")
+        }
+        if nothingShown {
+            return Blocked(label: "Nothing to Import", hint: "No photos are shown with the current filter.")
+        }
+        return nil
+    }
+}

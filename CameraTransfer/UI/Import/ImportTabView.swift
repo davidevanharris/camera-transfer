@@ -10,6 +10,7 @@ struct ImportTabView: View {
     var openCull: (() -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showFolderPicker = false
     @State private var showConfirm = false
     @State private var showFilter = false
@@ -24,30 +25,21 @@ struct ImportTabView: View {
     private var currentFolder: URL? { (model.currentSource as? FolderImportSource)?.root }
     @State private var previewID: String?
     @State private var splitFraction: CGFloat = 0.6
-    @State private var showCountDetail = false
 
     var body: some View {
         Group {
-            // The banners and the status panel sit in the top safe-area inset, in their own scroll
-            // view capped at part of the height: they always start below the navigation bar and never
-            // push the grid's bottom bar under the tab bar, however large the text.
-            GeometryReader { geometry in
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        if hasTopPanels {
-                            CappedHeightLayout(maxHeight: geometry.size.height * (showsOnlyProgress ? 0.8 : 0.5)) {
-                                ScrollView {
-                                    topPanels
-                                }
-                                .scrollBounceBehavior(.basedOnSize)
-                            }
-                            .clipped()
-                            .background(Color(uiColor: .systemBackground))
-                        }
+            // One scroll view for the whole screen: the status card and the counts scroll with the
+            // grid (as its header), so they are never cut off at any text size. While an import runs,
+            // only its compact progress (one line, a bar, time left, Stop) stays pinned at the top.
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if model.isImporting {
+                        ImportPinnedProgress(model: model)
                     }
-            }
-            .background(Color(uiColor: .systemBackground))
+                }
+                .background(Color(uiColor: .systemBackground))
+                .modifier(ImportStatusConfirmations(model: model))
             .navigationTitle(model.displayName(for: model.currentSourceID) ?? "Import")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(.editor)
@@ -160,54 +152,15 @@ struct ImportTabView: View {
 
     // MARK: Pieces
 
-    private var showsStatusPanel: Bool {
-        model.isImporting || model.summary != nil || !model.queuedImports.isEmpty
-            || (model.pendingResume != nil && model.pendingResume?.header.sourceID == model.currentSourceID)
-    }
-
-    private var showsResumeBanners: Bool {
-        !model.isImporting && !model.otherUnfinishedSessions.isEmpty
-    }
-
-    private var hasTopPanels: Bool { showsResumeBanners || model.message != nil || showsStatusPanel || model.clockWarning != nil }
-
     /// An import (or its result) with no card or camera open, for example files already copied off
     /// the card going on to Photos after a relaunch: only the progress, nothing about an empty grid.
     private var showsOnlyProgress: Bool {
         model.currentSource == nil && model.items.isEmpty && (model.isImporting || model.summary != nil)
     }
 
-    @ViewBuilder
-    private var topPanels: some View {
-        VStack(spacing: 0) {
-            if showsResumeBanners {
-                // Every unfinished import of another card is listed; none is ever replaced.
-                ForEach(model.otherUnfinishedSessions, id: \.header.sessionID) { resume in
-                    Banner(kind: .warning, title: "Import unfinished",
-                           message: ImportSessionWording.interruptedMessage(resume),
-                           actionTitle: "Resume", action: { model.resume(resume) })
-                        .padding(.horizontal, Spacing.screen)
-                        .padding(.bottom, Spacing.s)
-                }
-            }
-            if let message = model.message {
-                Banner(kind: .info, message: message, onDismiss: { model.message = nil })
-                    .padding(.horizontal, Spacing.screen)
-                    .padding(.bottom, Spacing.s)
-            }
-            if let warning = model.clockWarning {
-                Banner(kind: .warning, title: "Check the camera's clock", message: warning.message,
-                       onDismiss: { model.clockWarningDismissedFor = model.currentSourceID })
-                    .padding(.horizontal, Spacing.screen)
-                    .padding(.bottom, Spacing.s)
-            }
-            if showsStatusPanel {
-                ImportStatusPanel(model: model, openCull: openCull)
-                    .padding(.horizontal, Spacing.screen)
-                    .padding(.bottom, Spacing.s)
-            }
-        }
-        .padding(.top, Spacing.xs)
+    /// The status and the counts, at the top of the one scrolling area.
+    private func scrollHeader(showsCounts: Bool) -> some View {
+        ImportScrollHeader(model: model, showsCounts: showsCounts, openCull: openCull, showFilter: { showFilter = true })
     }
 
     /// Below the progress when no card or camera is open.
@@ -232,13 +185,18 @@ struct ImportTabView: View {
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.top, Spacing.m)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     @ViewBuilder
     private var content: some View {
         if showsOnlyProgress {
-            openSourceHint
+            ScrollView {
+                VStack(spacing: 0) {
+                    scrollHeader(showsCounts: false)
+                    openSourceHint
+                }
+            }
         } else {
             sourceContent
         }
@@ -251,11 +209,21 @@ struct ImportTabView: View {
             emptyState
         case .listing(let text):
             if model.items.isEmpty {
-                VStack(spacing: Spacing.m) {
-                    ProgressView()
-                    Text(text).font(.subheadline).foregroundStyle(.secondary)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        scrollHeader(showsCounts: false)
+                        VStack(spacing: Spacing.m) {
+                            ProgressView()
+                            Text(text)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.horizontal, Spacing.xl)
+                        .padding(.top, Spacing.xxl)
+                    }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 browser
             }
@@ -266,6 +234,7 @@ struct ImportTabView: View {
 
     private var emptyState: some View {
         ScrollView {
+            scrollHeader(showsCounts: false)
             EmptyStateView(symbol: "sdcard",
                            title: "Not connected",
                            message: "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. It shows up here by itself.") {
@@ -299,19 +268,23 @@ struct ImportTabView: View {
 
     @ViewBuilder
     private var browser: some View {
-        VStack(spacing: 0) {
-            scanHeader
-            if model.visible.isEmpty && !model.isScanning {
+        Group {
+            if model.visible.isEmpty {
+                // Nothing to show in the grid: the status, the counts and why, in one scroll view.
                 ScrollView {
-                    EmptyStateView(symbol: "photo.on.rectangle",
-                                   title: model.items.isEmpty ? "No photos or videos here" : "Nothing new to import") {
-                        if model.filter.notYetImported && !model.items.isEmpty {
-                            Button("Show Photos Imported Before") { model.filter.notYetImported = false }
-                                .buttonStyle(.dsSecondary)
+                    VStack(spacing: 0) {
+                        scrollHeader(showsCounts: !model.items.isEmpty)
+                        if model.isScanning {
+                            VStack(spacing: Spacing.m) {
+                                ProgressView()
+                                Text("Finding photos\u{2026}").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            .padding(.top, Spacing.xxl)
+                        } else {
+                            gridEmptyState
                         }
                     }
                 }
-                .scrollBounceBehavior(.basedOnSize)
                 .frame(maxHeight: .infinity)
             } else {
                 // One grid instance in both layouts, so its scroll position, selection and zoom
@@ -319,7 +292,10 @@ struct ImportTabView: View {
                 GeometryReader { geometry in
                     let wide = geometry.size.width >= 700
                     HStack(spacing: 0) {
-                        ImportGridView(model: model) { id in
+                        ImportGridView(model: model,
+                                       header: AnyView(scrollHeader(showsCounts: true)
+                                        .environment(\.dynamicTypeSize, dynamicTypeSize)),
+                                       headerKey: dynamicTypeSize.hashValue) { id in
                             if wide { model.focusedID = id } else { previewID = id }
                         }
                         .frame(width: wide ? geometry.size.width * splitFraction : geometry.size.width)
@@ -342,64 +318,43 @@ struct ImportTabView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            bottomBar
+            // No Import bar when the card shows nothing to import (the empty state says what to do).
+            if !(model.items.isEmpty && !model.isScanning) {
+                bottomBar
+            }
         }
     }
 
-    /// Running counts, and the reading progress while the card is still being read.
-    private var scanHeader: some View {
-        HStack(spacing: Spacing.s) {
-            if model.isScanning {
-                ProgressView().controlSize(.small)
+    /// The grid is empty: say why honestly (could not read the card, no files, or everything was
+    /// imported before) and offer what helps.
+    @ViewBuilder
+    private var gridEmptyState: some View {
+        let name = model.displayName(for: model.currentSourceID) ?? model.currentSource?.displayName ?? "the card"
+        let expected: Int = {
+            guard let pending = model.pendingResume, pending.header.sourceID == model.currentSourceID else { return 0 }
+            return pending.remaining(includingFailed: false).count - pending.stagedAwaitingIDs.count
+        }()
+        let status = ImportEmptyWording.status(sourceName: name, listFailure: model.listFailure,
+                                               found: model.items.count, expectedOnCard: expected)
+        EmptyStateView(symbol: status.symbol, title: status.title, message: status.message) {
+            switch status.action {
+            case .readAgain:
+                Button {
+                    model.relist()
+                } label: {
+                    Label(model.listFailure == nil ? "Read Again" : "Try Again", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.dsPrimary)
+                .disabled(model.isImporting && !model.canOpenAnotherSource)
+            case .showImportedBefore:
+                if model.filter.notYetImported {
+                    Button("Show Photos Imported Before") { model.filter.notYetImported = false }
+                        .buttonStyle(.dsSecondary)
+                }
+            case .none:
+                EmptyView()
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.scanCounts.headline(isScanning: model.isScanning))
-                    .font(.headline.monospacedDigit())
-                    .lineLimit(2)
-                    .contentTransition(.numericText())
-                Text(([model.scanCounts.detail] + (scanDetail.map { [$0] } ?? [])).joined(separator: " \u{00B7} "))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .lineLimit(showCountDetail ? nil : 1)
-            }
-            // The whole count area toggles the detail (a one-line footnote alone is too small to hit).
-            .frame(minHeight: HitTarget.minimum)
-            .contentShape(Rectangle())
-            .onTapGesture { showCountDetail.toggle() }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint(showCountDetail ? "Shows one line." : "Shows all counts.")
-            Spacer(minLength: Spacing.s)
-            Button {
-                showFilter = true
-            } label: {
-                Label("Filter", systemImage: model.filter == ImportFilter() ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                    .labelStyle(.iconOnly)
-                    .font(.title3)
-                    .frame(width: HitTarget.minimum, height: HitTarget.minimum)
-            }
-            .accessibilityLabel(model.filter == ImportFilter() ? "Filter" : "Filter, on")
         }
-        .padding(.leading, Spacing.screen)
-        .padding(.trailing, Spacing.s)
-        .padding(.vertical, Spacing.xs)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var scanDetail: String? {
-        var parts: [String] = []
-        if case .listing(let text) = model.phase { parts.append(text) }
-        if model.visible.count != model.items.count {
-            parts.append("\(model.visible.count) shown")
-        }
-        if let progress = model.enrichProgress {
-            parts.append("reading dates \(progress.done) of \(progress.total)")
-        }
-        if let index = model.libraryIndexProgress, index.total > 0 {
-            parts.append("checking Photos \(index.done) of \(index.total)")
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -421,24 +376,27 @@ struct ImportTabView: View {
     /// one primary Import button. Cull is the second path, with a label.
     private var bottomBar: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Button {
-                showConfirm = true
-            } label: {
-                HStack(spacing: Spacing.xs) {
-                    Image(systemName: "arrow.down.to.line.compact").accessibilityHidden(true)
-                    Text(ImportDestinationSummary.current(model.options))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+            // While an import runs its destination is in Details: the bar stays small.
+            if !model.isImporting {
+                Button {
+                    showConfirm = true
+                } label: {
+                    HStack(spacing: Spacing.xs) {
+                        Image(systemName: "arrow.down.to.line.compact").accessibilityHidden(true)
+                        Text(ImportDestinationSummary.current(model.options))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .font(.footnote)
-                .foregroundStyle(.primary)
-                .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityLabel("Destination: \(ImportDestinationSummary.current(model.options))")
+                .accessibilityHint("Shows the import options.")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Destination: \(ImportDestinationSummary.current(model.options))")
-            .accessibilityHint("Shows the import options.")
             // One row when it fits; the count above the buttons when the text is large.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.m) {
@@ -493,18 +451,21 @@ struct ImportTabView: View {
             .disabled(model.isImporting)
             .accessibilityHint("Review the bursts before importing.")
         }
+        let blocked = ImportButtonWording.blockedReason(isImporting: model.isImporting, wouldQueue: model.importWouldQueue,
+                                                        isScanning: model.isScanning, nothingShown: model.visible.isEmpty)
         Button {
             if model.needsOptionsFirst { showConfirm = true } else { model.startImport() }
         } label: {
             let more = model.needsOptionsFirst ? "\u{2026}" : ""
             let verb = model.importWouldQueue ? "Queue" : "Import"
-            Text((model.selection.isEmpty ? "\(verb) All" : "\(verb) \(model.selection.count)") + more)
+            // Disabled, it says why (for example "Importing…" while an import runs).
+            Text(blocked?.label ?? ((model.selection.isEmpty ? "\(verb) All" : "\(verb) \(model.selection.count)") + more))
                 .lineLimit(1)
                 .fixedSize()
         }
         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-        .disabled((model.isImporting && !model.importWouldQueue) || model.isScanning || model.visible.isEmpty)
-        .accessibilityHint(model.importWouldQueue ? "Starts by itself when the running import has finished." : "")
+        .disabled(blocked != nil)
+        .accessibilityHint(blocked?.hint ?? (model.importWouldQueue ? "Starts by itself when the running import has finished." : ""))
     }
 
     @ToolbarContentBuilder
@@ -522,7 +483,7 @@ struct ImportTabView: View {
                 Button { showCullImport = true } label: { Label("Cull Before Importing\u{2026}", systemImage: "rectangle.stack.badge.minus") }
                     .disabled(model.isImporting)
                 Button { model.relist() } label: { Label("Read Again", systemImage: "arrow.clockwise") }
-                    .disabled(model.isImporting || model.currentSource == nil)
+                    .disabled(!model.canOpenAnotherSource || model.currentSource == nil)
                 Button { showFolderPicker = true } label: { Label("Browse Files\u{2026}", systemImage: "folder") }
                     .disabled(!model.canOpenAnotherSource)
                 if model.currentSource != nil {
@@ -562,20 +523,4 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-/// Gives its one child its ideal height, but at most `maxHeight` (a scroll view inside then scrolls).
-struct CappedHeightLayout: Layout {
-    var maxHeight: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let child = subviews.first else { return .zero }
-        let ideal = child.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return CGSize(width: proposal.width ?? ideal.width, height: min(ideal.height, max(maxHeight, 0)))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, anchor: .topLeading,
-                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
-    }
 }

@@ -6,6 +6,10 @@ import UIKit
 /// cells to select a range while selecting.
 struct ImportGridView: UIViewControllerRepresentable {
     let model: ImporterModel
+    /// Scrolls with the grid, above it (the status and the counts): the screen has one scroll view.
+    var header: AnyView? = nil
+    /// Changes when the header must be rebuilt (it observes the model by itself otherwise).
+    var headerKey: Int = 0
     /// Called when an item is tapped outside selection mode.
     let onOpen: (String) -> Void
 
@@ -13,11 +17,14 @@ struct ImportGridView: UIViewControllerRepresentable {
         let controller = ImportGridController()
         controller.model = model
         controller.onOpen = onOpen
+        controller.header = header
+        controller.headerKey = headerKey
         return controller
     }
 
     func updateUIViewController(_ controller: ImportGridController, context: Context) {
         controller.onOpen = onOpen
+        controller.setHeader(header, key: headerKey)
         // Reading these registers observation, so SwiftUI calls this again when they change.
         let content = model.contentVersion
         let selection = model.selectionVersion
@@ -46,6 +53,15 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
     private var dragSelects = true
     private var dragBase: Set<String> = []
 
+    // The header above the grid (SwiftUI). Its height is measured by SwiftUI at its ideal size and
+    // given to the layout exactly, so it is never cut off, whatever the text size.
+    static let topHeaderKind = "import-top-header"
+    var header: AnyView?
+    var headerKey = 0
+    private weak var topHeaderCell: UICollectionViewCell?
+    private var topHeaderHeight: CGFloat = 120
+    private var heightUpdateScheduled = false
+
     override func viewDidLoad() {
         super.viewDidLoad()
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: makeLayout(zoom: model?.zoomLevel ?? 1))
@@ -57,6 +73,9 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
 
         let cellRegistration = UICollectionView.CellRegistration<ImportGridCell, String> { [weak self] cell, _, id in
             self?.configure(cell, id: id)
+        }
+        let topRegistration = UICollectionView.SupplementaryRegistration<UICollectionViewCell>(elementKind: ImportGridController.topHeaderKind) { [weak self] cell, _, _ in
+            self?.configureTopHeader(cell)
         }
         let headerRegistration = UICollectionView.SupplementaryRegistration<ImportGridHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] header, _, indexPath in
             guard let self, let model = self.model,
@@ -73,8 +92,11 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
         dataSource = UICollectionViewDiffableDataSource<String, String>(collectionView: collectionView) { collectionView, indexPath, id in
             collectionView.dequeueConfiguredReusableCell(using: cellRegistration, for: indexPath, item: id)
         }
-        dataSource.supplementaryViewProvider = { collectionView, _, indexPath in
-            collectionView.dequeueConfiguredReusableSupplementary(using: headerRegistration, for: indexPath)
+        dataSource.supplementaryViewProvider = { collectionView, kind, indexPath in
+            if kind == ImportGridController.topHeaderKind {
+                return collectionView.dequeueConfiguredReusableSupplementary(using: topRegistration, for: indexPath)
+            }
+            return collectionView.dequeueConfiguredReusableSupplementary(using: headerRegistration, for: indexPath)
         }
 
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
@@ -92,7 +114,7 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
         let sizes = ImportSections.zoomSizes
         let target = sizes[max(0, min(sizes.count - 1, zoom))]
         let showHeaders = true
-        return UICollectionViewCompositionalLayout { _, environment in
+        return UICollectionViewCompositionalLayout(sectionProvider: { _, environment in
             let width = environment.container.effectiveContentSize.width
             let columns = max(2, Int(width / CGFloat(target)))
             let spacing: CGFloat = columns > 12 ? 1 : 2
@@ -111,6 +133,77 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
                 section.boundarySupplementaryItems = [header]
             }
             return section
+        }, configuration: layoutConfiguration())
+    }
+
+    private func layoutConfiguration() -> UICollectionViewCompositionalLayoutConfiguration {
+        let configuration = UICollectionViewCompositionalLayoutConfiguration()
+        if header != nil {
+            let top = NSCollectionLayoutBoundarySupplementaryItem(
+                layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(max(1, topHeaderHeight))),
+                elementKind: ImportGridController.topHeaderKind, alignment: .top)
+            configuration.boundarySupplementaryItems = [top]
+        }
+        return configuration
+    }
+
+    // MARK: Header above the grid
+
+    func setHeader(_ newHeader: AnyView?, key: Int) {
+        let hadHeader = header != nil
+        header = newHeader
+        guard isViewLoaded else { return }
+        if hadHeader != (newHeader != nil) {
+            applyLayoutConfiguration()
+        }
+        if key != headerKey {
+            headerKey = key
+            if let cell = topHeaderCell { configureTopHeader(cell) }
+        }
+    }
+
+    private func configureTopHeader(_ cell: UICollectionViewCell) {
+        topHeaderCell = cell
+        guard let header else {
+            cell.contentConfiguration = nil
+            return
+        }
+        let report: (CGFloat) -> Void = { [weak self] height in
+            MainActor.assumeIsolated { self?.topHeaderMeasured(height) }
+        }
+        cell.contentConfiguration = UIHostingConfiguration {
+            header
+                .fixedSize(horizontal: false, vertical: true)
+                .background(GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { report(proxy.size.height) }
+                        .onChange(of: proxy.size.height) { _, height in report(height) }
+                })
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .margins(.all, 0)
+        cell.backgroundConfiguration = UIBackgroundConfiguration.clear()
+    }
+
+    /// The header's ideal height changed (more text, a larger text size, Details opened): the layout
+    /// gets exactly that height.
+    private func topHeaderMeasured(_ height: CGFloat) {
+        let rounded = ceil(height)
+        guard abs(rounded - topHeaderHeight) > 0.5 else { return }
+        topHeaderHeight = rounded
+        guard !heightUpdateScheduled else { return }
+        heightUpdateScheduled = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.heightUpdateScheduled = false
+            self.applyLayoutConfiguration()
+        }
+    }
+
+    private func applyLayoutConfiguration() {
+        guard isViewLoaded, let layout = collectionView.collectionViewLayout as? UICollectionViewCompositionalLayout else { return }
+        UIView.performWithoutAnimation {
+            layout.configuration = layoutConfiguration()
         }
     }
 

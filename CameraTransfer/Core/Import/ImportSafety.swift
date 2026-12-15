@@ -37,8 +37,9 @@ enum ImportCardStage {
 // MARK: - Unfinished sessions (findings 2 and 3)
 
 enum ImportSessionWording {
-    /// The banner for an unfinished import of another card (or one whose card is not needed).
-    static func interruptedMessage(_ state: ImportSessionState) -> String {
+    /// What an unfinished import still needs. `cardConnected`: its card is connected and open now
+    /// (then Resume is all it takes; never "connect it" while it is connected).
+    static func interruptedMessage(_ state: ImportSessionState, cardConnected: Bool = false) -> String {
         let remaining = state.remaining(includingFailed: false).count
         let awaiting = state.stagedAwaitingIDs.count
         let kept = state.stagedFailedIDs.count
@@ -48,7 +49,10 @@ enum ImportSessionWording {
         }
         let needCard = remaining - awaiting
         if needCard > 0 {
-            parts.append("\(needCard) still need \(state.header.sourceName): connect it and tap Resume.")
+            let count = needCard == 1 ? "1 photo is" : "\(needCard.formatted()) photos are"
+            parts.append(cardConnected
+                         ? "\(count) still on the card. Tap Resume to import them."
+                         : "\(count) still on the card. Connect the card, then tap Resume.")
         }
         if kept > 0 {
             parts.append("\(kept) that Photos did not take are kept in this app until you try again or save them to Files.")
