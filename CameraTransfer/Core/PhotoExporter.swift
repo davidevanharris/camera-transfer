@@ -34,6 +34,9 @@ struct PhotoExportResult: Sendable {
     var albumProblem: String?
     /// Assets that are in Photos but not in that album (for "Add them to the album").
     var notInAlbum: [String] = []
+    /// RAW+JPEG pairs found in Photos whose RAW is still to be checked (`deferResourceCheck`):
+    /// primary file -> asset. Not counted, not recorded as in Photos, until their check passes.
+    var resourcesPending: [URL: String] = [:]
     /// Counts by kind of what reached Photos (confirmed or sent).
     var photos = 0
     var videos = 0
@@ -167,7 +170,8 @@ enum PhotoExporter {
     static func export(items: [ExportItem], camera: CameraModel? = nil, linkStore: PhotoLinkStore = .shared,
                        records: AppFileDeliveries = .shared,
                        reader: PhotosAssetReading = LivePhotosReader(),
-                       willCommit: @escaping ([String: String]) -> Void = { _ in }) async throws -> PhotoExportResult {
+                       willCommit: @escaping ([String: String]) -> Void = { _ in },
+                       deferResourceCheck: Bool = false) async throws -> PhotoExportResult {
         if !PhotoAccess.canReadOwnAssets {
             guard await requestAddOnlyAccess() else {
                 throw PhotoExportError.accessDenied
@@ -182,7 +186,8 @@ enum PhotoExporter {
             start += 20
             do {
                 let outcome = try await addBatch(chunk.map { entry(for: $0, camera: camera) }, album: target,
-                                                 willCommit: willCommit, linkStore: linkStore, reader: reader)
+                                                 willCommit: willCommit, linkStore: linkStore, reader: reader,
+                                                 deferResourceCheck: deferResourceCheck)
                 merge(outcome, items: chunk, into: &result, records: records)
             } catch {
                 if chunk.count == 1 {
@@ -193,7 +198,8 @@ enum PhotoExporter {
                 for item in chunk {
                     do {
                         let outcome = try await addBatch([entry(for: item, camera: camera)], album: target,
-                                                         willCommit: willCommit, linkStore: linkStore, reader: reader)
+                                                         willCommit: willCommit, linkStore: linkStore, reader: reader,
+                                                         deferResourceCheck: deferResourceCheck)
                         merge(outcome, items: [item], into: &result, records: records)
                     } catch {
                         result.failures.append("\(item.primary.lastPathComponent): \(error.localizedDescription)")
@@ -208,7 +214,7 @@ enum PhotoExporter {
         return result
     }
 
-    private static func entry(for item: ExportItem, camera: CameraModel?) -> BatchEntry {
+    static func entry(for item: ExportItem, camera: CameraModel?) -> BatchEntry {
         BatchEntry(id: item.primary.path, primary: item.primary, alternateRAW: item.alternateRAW,
                    isVideo: item.kind == .video,
                    camera: camera ?? CameraModel.inferred(from: item.primary), captureDate: nil)
@@ -224,6 +230,11 @@ enum PhotoExporter {
         }
         for item in items {
             let id = item.primary.path
+            if outcome.resourcesPending.contains(id), let asset = outcome.identifiers[id] {
+                // In Photos, its RAW not checked yet: nothing is counted or recorded before that.
+                result.resourcesPending[item.primary] = asset
+                continue
+            }
             let check = outcome.checks[id] ?? .notKept(PhotosVerifier.notKeptReason)
             let asset = outcome.identifiers[id]
             for url in item.files {

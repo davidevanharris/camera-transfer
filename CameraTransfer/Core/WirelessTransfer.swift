@@ -218,12 +218,27 @@ protocol WirelessPhotosSending {
     /// before Photos commits it.
     func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
               willCommit: @escaping ([String: String]) -> Void) async throws -> PhotoExportResult
+    func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
+              willCommit: @escaping ([String: String]) -> Void, deferResourceCheck: Bool) async throws -> PhotoExportResult
+    func checkRAWs(_ pending: [(item: PhotoExporter.ExportItem, asset: String)], camera: CameraModel) async -> [URL: PhotosCheck]
 }
 
 extension WirelessPhotosSending {
     func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
               willCommit: @escaping ([String: String]) -> Void) async throws -> PhotoExportResult {
         try await send(item, camera: camera)
+    }
+
+    /// With `deferResourceCheck`, a RAW+JPEG pair comes back in `resourcesPending` (found in Photos,
+    /// its RAW checked later with `checkRAWs`). Senders that cannot defer check at once.
+    func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
+              willCommit: @escaping ([String: String]) -> Void, deferResourceCheck: Bool) async throws -> PhotoExportResult {
+        try await send(item, camera: camera, willCommit: willCommit)
+    }
+
+    /// The deferred RAW checks: one read for all, primary file -> verdict.
+    func checkRAWs(_ pending: [(item: PhotoExporter.ExportItem, asset: String)], camera: CameraModel) async -> [URL: PhotosCheck] {
+        Dictionary(pending.map { ($0.item.primary, PhotosCheck.confirmed) }, uniquingKeysWith: { first, _ in first })
     }
 }
 
@@ -235,6 +250,19 @@ struct LivePhotosSender: WirelessPhotosSending {
     func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
               willCommit: @escaping ([String: String]) -> Void) async throws -> PhotoExportResult {
         try await PhotoExporter.export(items: [item], camera: camera, willCommit: willCommit)
+    }
+
+    func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
+              willCommit: @escaping ([String: String]) -> Void, deferResourceCheck: Bool) async throws -> PhotoExportResult {
+        try await PhotoExporter.export(items: [item], camera: camera, willCommit: willCommit, deferResourceCheck: deferResourceCheck)
+    }
+
+    func checkRAWs(_ pending: [(item: PhotoExporter.ExportItem, asset: String)], camera: CameraModel) async -> [URL: PhotosCheck] {
+        let entries = pending.map { (entry: PhotoExporter.entry(for: $0.item, camera: camera), asset: $0.asset) }
+        let (checks, _) = await PhotoExporter.confirmResources(entries)
+        var result: [URL: PhotosCheck] = [:]
+        for (item, _) in pending { result[item.primary] = checks[item.primary.path] ?? .notKept(PhotosVerifier.notKeptReason) }
+        return result
     }
 }
 
@@ -469,7 +497,7 @@ final class WirelessTransfer: @unchecked Sendable {
                 if let asset = identifiers[primaryPath] {
                     journal.updatePending(id: pendingID) { $0.asset = asset }
                 }
-            })
+            }, deferResourceCheck: true)
         } catch {
             if WirelessTransfer.isCancellation(error) {
                 // Suspended or stopped: still pending, finished later (not a failed attempt).
@@ -481,6 +509,17 @@ final class WirelessTransfer: @unchecked Sendable {
             return base
         }
         step("deliver: Photos answered \(pending.id)")
+        if let asset = result.resourcesPending[urls[0]] {
+            // In Photos; its RAW is checked at the end of this download (or at the next launch),
+            // never right after the add (that read stalled for minutes in tests). Until then it is
+            // not delivered: the camera files stay new to this app's records and its copies stay.
+            deliveries.updatePending(id: pending.id) { $0.asset = asset; $0.rawCheckPending = true }
+            step("deliver: RAW check deferred \(pending.id)")
+            base.outcome = .waitingForPhotos(WirelessTransfer.rawCheckWaiting)
+            base.album = result.albumTitle
+            base.albumID = result.albumID
+            return base
+        }
         let check = result.checks[urls[0]] ?? .notKept(PhotosVerifier.notKeptReason)
         switch check {
         case .confirmed, .unconfirmed:
@@ -501,11 +540,53 @@ final class WirelessTransfer: @unchecked Sendable {
         return base
     }
 
-    /// Finishes this camera's pending downloads (or every camera's when `allCameras`).
-    func finishPending(allCameras: Bool = false, maxAttempts: Int = 3) async -> [WirelessUnitResult] {
+    static let rawCheckWaiting = "In Photos; its RAW file is checked when this download ends."
+
+    /// The deferred RAW checks of pairs already found in Photos (this camera's, or every camera's):
+    /// one read for all; a pair whose RAW is there is delivered (camera files marked downloaded, its
+    /// copy in this app can go), one whose RAW is missing stays pending with the reason.
+    func checkDeferredRAWs(allCameras: Bool = false) async -> [WirelessUnitResult] {
+        let waiting = deliveries.pending(camera: allCameras ? nil : camera)
+            .filter { $0.rawCheckPending == true && $0.asset != nil && WirelessTransfer.claim($0.id) }
+        guard !waiting.isEmpty else { return [] }
+        defer { for pending in waiting { WirelessTransfer.release(pending.id) } }
         var results: [WirelessUnitResult] = []
+        var byCamera: [CameraModel: [(pending: AppFileDeliveries.Pending, item: PhotoExporter.ExportItem, asset: String)]] = [:]
+        for pending in waiting {
+            let urls = pending.files.map(deliveries.url(forRelativePath:))
+            guard urls.count > 1, let asset = pending.asset else { continue }
+            let item = PhotoExporter.ExportItem(primary: urls[0], kind: .photo, alternateRAW: urls[1])
+            byCamera[pending.cameraModel ?? camera, default: []].append((pending, item, asset))
+        }
+        for (model, group) in byCamera {
+            step("deliver: checking \(group.count) RAW files")
+            let checks = await sender.checkRAWs(group.map { (item: $0.item, asset: $0.asset) }, camera: model)
+            for (pending, item, asset) in group {
+                var result = WirelessUnitResult(name: item.primary.lastPathComponent, isVideo: false, isPair: true,
+                                                localFiles: item.files, outcome: .cancelled)
+                let check = checks[item.primary] ?? .notKept(PhotosVerifier.notKeptReason)
+                switch check {
+                case .confirmed, .unconfirmed:
+                    deliveries.recordPhotos(files: item.files, asset: asset, check: check, album: nil)
+                    finishDelivered(pending, check: check)
+                    result.outcome = .inPhotos(check)
+                case .notKept(let reason):
+                    deliveries.updatePending(id: pending.id) { $0.rawCheckPending = nil; $0.attempts += 1; $0.lastError = reason }
+                    result.outcome = .waitingForPhotos(reason)
+                }
+                results.append(result)
+            }
+        }
+        return results
+    }
+
+    /// Finishes this camera's pending downloads (or every camera's when `allCameras`): first the
+    /// deferred RAW checks, then the rest.
+    func finishPending(allCameras: Bool = false, maxAttempts: Int = 3) async -> [WirelessUnitResult] {
+        var results = await checkDeferredRAWs(allCameras: allCameras)
+        let checked = Set(results.compactMap { $0.localFiles.first.flatMap(deliveries.relativePath) })
         for pending in deliveries.pending(camera: allCameras ? nil : camera)
-        where pending.attempts < maxAttempts && !WirelessTransfer.isClaimed(pending.id) {
+        where pending.attempts < maxAttempts && !WirelessTransfer.isClaimed(pending.id) && !checked.contains(pending.id) {
             if Task.isCancelled { break }
             results.append(await deliver(pending))
         }
@@ -754,6 +835,18 @@ enum WirelessRun {
             if result.outcome == .cancelled { session.cancelled = true }
             didFinish(unit, result)
             if session.cancelled { break }
+        }
+        // The pairs whose RAW check waited: checked now, in one read, and their results updated.
+        if !Task.isCancelled {
+            for checked in await transfer.checkDeferredRAWs() {
+                if let index = session.results.lastIndex(where: { $0.localFiles.first == checked.localFiles.first }) {
+                    var updated = session.results[index]
+                    updated.outcome = checked.outcome
+                    session.results[index] = updated
+                } else {
+                    session.results.append(checked)
+                }
+            }
         }
         return session
     }

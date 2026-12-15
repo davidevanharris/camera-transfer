@@ -15,6 +15,8 @@ final class AppFileDeliveries: @unchecked Sendable {
     struct Record: Codable, Equatable, Sendable {
         var path: String
         var asset: String?
+        /// In Photos (found under `asset`), its RAW still to be checked: not delivered before that.
+        var rawCheckPending: Bool?
         var check: PhotosCheck
         var album: String?
         var at: Date
