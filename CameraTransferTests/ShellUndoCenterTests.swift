@@ -216,4 +216,3 @@ final class ShellUndoCenterTests: XCTestCase {
         XCTAssertEqual(center.lastUndoneTitle, "1 item is back. 1 came back under a new name.")
     }
 }
-}

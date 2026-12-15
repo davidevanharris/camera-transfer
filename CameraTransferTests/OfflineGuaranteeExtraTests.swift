@@ -43,8 +43,7 @@ final class OfflineGuaranteeExtraTests: XCTestCase {
         ("RatingsExport.swift", "ns.adobe.com/lightroom/1.0/", "Lightroom namespace name")
     ]
 
-    /// Schemes with no host that may appear: `photos-redirect://` opens Apple's Photos app.
-    static let allowedEmptyHostSchemes: Set<String> = ["photos-redirect"]
+    // Schemes with no host that may appear: see `ScannedSwiftFile.allowedEmptyHostSchemes`.
 
     /// URLs in bundled JSON, by file and key path (array levels left out).
     static let allowedJSONURLKeys: [(file: String, keyPath: String, why: String)] = [
@@ -218,7 +217,8 @@ final class OfflineGuaranteeExtraTests: XCTestCase {
         for sample in samples {
             XCTAssertNotNil(creation.firstMatch(in: sample, range: NSRange(sample.startIndex..., in: sample)), sample)
         }
-        let other = try NSRegularExpression(pattern: Self.apiRules.first { $0.name == "NWConnection" }!.pattern)
+        let nwRule = try XCTUnwrap(Self.apiRules.first(where: { $0.name == "NWConnection" }))
+        let other = try NSRegularExpression(pattern: nwRule.pattern)
         let spelled = "let c = NWConnection.init(host: h, port: p, using: .tcp)"
         XCTAssertNotNil(other.firstMatch(in: spelled, range: NSRange(spelled.startIndex..., in: spelled)))
     }
@@ -414,6 +414,9 @@ struct ScannedSwiftFile {
     let code: String
     let literals: [Literal]
 
+    /// Schemes with no host that may appear: `photos-redirect://` opens Apple's Photos app.
+    static let allowedEmptyHostSchemes: Set<String> = ["photos-redirect"]
+
     init(name: String, text: String) {
         var tokenizer = SwiftTokenizer(Array(text.unicodeScalars))
         code = tokenizer.scanCode(untilClosingParen: false)
@@ -469,7 +472,7 @@ struct ScannedSwiftFile {
                 problems.append(shown)
                 continue
             }
-            if authority.isEmpty && OfflineGuaranteeExtraTests.allowedEmptyHostSchemes.contains(scheme) { continue }
+            if authority.isEmpty && ScannedSwiftFile.allowedEmptyHostSchemes.contains(scheme) { continue }
             if (scheme == "http" || scheme == "https"), !authority.isEmpty, !authority.contains("\u{1}"),
                NetworkPolicy.check(host: hostWithoutPort(authority)) == nil {
                 continue
