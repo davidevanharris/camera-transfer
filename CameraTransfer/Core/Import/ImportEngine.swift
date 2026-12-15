@@ -16,6 +16,9 @@ struct ImportReceipt: Equatable, Sendable {
     var albumID: String? = nil
     var albumProblem: String? = nil
     var notInAlbum = false
+    /// Photos: seconds the read-back of this unit's whole change block took (the same on every
+    /// receipt of a block; the engine counts it once per block).
+    var blockReadBackSeconds: Double? = nil
 }
 
 /// One unit handed to a destination with its staged files.
@@ -123,7 +126,8 @@ final class PhotosImportDestination: ImportDestination {
             let missed = outcome.notInAlbum.contains(unitID)
             receipts[unitID] = ImportReceipt(assetIdentifier: outcome.identifiers[unitID], files: [], check: check,
                                              album: missed ? nil : outcome.albumTitle, albumID: outcome.albumID,
-                                             albumProblem: missed ? outcome.albumProblem : nil, notInAlbum: missed)
+                                             albumProblem: missed ? outcome.albumProblem : nil, notInAlbum: missed,
+                                             blockReadBackSeconds: outcome.verifySeconds)
         }
         return receipts
     }
@@ -1162,6 +1166,7 @@ final class ImportEngine {
                     }
                 })
                 box.sync { $0.summary.timings.addPhotosBlock(items: ready.count, seconds: Date().timeIntervalSince(start)) }
+                recordReadBack(receipts, items: ready.count, context: context)
                 for staged in ready {
                     if let receipt = receipts[staged.unit.id], case .notKept(let reason)? = receipt.check {
                         failDelivery(staged, error: ImportDeliveryError.notKept(reason), phase: .delivering, context: context)
@@ -1190,6 +1195,7 @@ final class ImportEngine {
                     }
                 })
                 box.sync { $0.summary.timings.addPhotosBlock(items: 1, seconds: Date().timeIntervalSince(start)) }
+                recordReadBack(receipts, items: 1, context: context)
                 guard let receipt = receipts[staged.unit.id],
                       !(destination.kind == .photos && receipt.assetIdentifier == nil) else {
                     throw ImportDeliveryError.noAsset
@@ -1201,6 +1207,12 @@ final class ImportEngine {
                 failDelivery(staged, error: error, phase: .delivering, context: context)
             }
         }
+    }
+
+    /// Adds a block's read-back time (once per block) to the timings.
+    private func recordReadBack(_ receipts: [String: ImportReceipt], items: Int, context: RunContext) {
+        guard let seconds = receipts.values.compactMap(\.blockReadBackSeconds).max() else { return }
+        context.box.sync { $0.summary.timings.addReadBack(items: items, seconds: seconds) }
     }
 
     private func requests(_ staged: [StagedImportUnit]) -> [ImportDeliveryRequest] {

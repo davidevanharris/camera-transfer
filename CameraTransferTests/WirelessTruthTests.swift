@@ -9,8 +9,14 @@ struct FakePhotosReader: PhotosAssetReading {
     var assets: [String: Set<PhotosResourceKind>] = [:]
     var album: Set<String> = []
 
-    func resources(of identifiers: [String]) -> [String: Set<PhotosResourceKind>] {
-        assets.filter { identifiers.contains($0.key) }
+    func read(_ identifiers: [String], listResourcesOf: Set<String>) -> [String: PhotosAssetSnapshot] {
+        var result: [String: PhotosAssetSnapshot] = [:]
+        for id in identifiers {
+            guard let kinds = assets[id] else { continue }
+            result[id] = PhotosAssetSnapshot(kind: kinds.contains(.video) ? .video : .photo,
+                                             resources: listResourcesOf.contains(id) ? kinds : nil)
+        }
+        return result
     }
 
     func members(ofAlbum albumID: String, among identifiers: [String]) -> Set<String> {
