@@ -1,0 +1,1585 @@
+2026-12-15T11:46:22Z  Listed 80 files on K1
+2026-12-15T11:46:22Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:46:22Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:46:23Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:46:23Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:46:23Z  Import started from K1: 40 items to Photos library
+2026-12-15T11:46:23Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:46:23Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:46:31Z  Found an interrupted import from K1: 40 items still to do, 12 of them already copied off the card
+2026-12-15T11:46:31Z  Adding 12 copied items from K1 without the card
+2026-12-15T11:46:31Z  Import method: pipelined; reserve 20.35 GB; 12 items, 183 KB
+2026-12-15T11:46:31Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:46:31Z  Photos warm-up: 1 resources listed in 0.03 s
+2026-12-15T11:46:42Z  Still waiting for Photos after 10 s: checking the RAW files of 1 items
+2026-12-15T11:46:51Z  Photos did not answer the RAW check of 1 items in 20 s; they stay "RAW check pending" and are checked again later
+2026-12-15T11:46:51Z  28 items of this import were not in the card's listing; they stay to do
+2026-12-15T11:46:51Z  Import finished (pipelined): 0 imported, 28 still on the card, 12 pairs: RAW check pending.
+2026-12-15T11:46:51Z  Timing: wall 20 s; card 0 files, Zero KB in 0.0 s; Photos 12 items in 2 blocks, 0.6 s (0.05 s per item); duplicate check 0.0 s; read back from Photos 12 items in 0.0 s (0.00 s per item); checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:46:51Z  Outcome finished: 0 imported to Photos library, album “Deep Test Imports”, 0 not imported, 28 still to do; free space 44.14 GB
+2026-12-15T11:46:51Z  Speed: Photos 0.05 s per item · verify 0.00 s per item
+2026-12-15T11:46:52Z  Listed 80 files on K1
+2026-12-15T11:46:52Z  Unfinished import of K1: 28 items still to do
+2026-12-15T11:46:52Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:46:52Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.1 s
+2026-12-15T11:46:55Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:47:03Z  Still waiting for Photos after 31 s: checking the RAW files of 1 items
+2026-12-15T11:47:52Z  Checking the RAW files of 12 pairs again
+2026-12-15T11:47:52Z  Adding 12 copied items from K1 without the card
+2026-12-15T11:47:52Z  Import method: pipelined; reserve 20.35 GB; 28 items, 429 KB
+2026-12-15T11:47:52Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:48:04Z  Still waiting for Photos after 12 s: checking the RAW files of 1 items
+2026-12-15T11:48:11Z  Still waiting for Photos after 95 s: checking the RAW files of 1 items
+2026-12-15T11:48:12Z  Photos did not answer the RAW check of 1 items in 20 s; they stay "RAW check pending" and are checked again later
+2026-12-15T11:48:12Z  Import finished (pipelined): 0 imported, 28 still on the card, 12 pairs: RAW check pending.
+2026-12-15T11:48:12Z  Timing: wall 20 s; card 0 files, Zero KB in 0.0 s; Photos 0 items in 0 blocks, 0.0 s; duplicate check 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:48:12Z  Outcome finished: 0 imported to Photos library, album “Deep Test Imports”, 0 not imported, 28 still to do; free space 43.78 GB
+2026-12-15T11:48:32Z  Still waiting for Photos after 40 s: checking the RAW files of 1 items
+2026-12-15T11:49:17Z  Still waiting for Photos after 165 s: checking the RAW files of 1 items
+2026-12-15T11:49:38Z  Still waiting for Photos after 106 s: checking the RAW files of 1 items
+2026-12-15T11:49:57Z  Checked the RAW files of 1 items added earlier: 205.48 s: read+resources(1) 1 ids, 1 found 205.48 s
+2026-12-15T11:49:57Z  Checked the RAW files of 1 items added earlier: 125.18 s: read+resources(1) 1 ids, 1 found 0.12 s
+2026-12-15T11:50:08Z  Adding 12 copied items from K1 without the card
+2026-12-15T11:50:08Z  Import method: pipelined; reserve 20.35 GB; 0 items, Zero KB
+2026-12-15T11:50:08Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:50:08Z  Photos index: paused while an import adds to Photos
+2026-12-15T11:50:08Z  Checked the RAW files of 1 items added earlier: 0.23 s: read+resources(1) 1 ids, 1 found 0.21 s
+2026-12-15T11:50:08Z  Imported K1_0001.JPG + K1_0001.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Checked the RAW files of 11 items added earlier: 0.19 s: read+resources(11) 11 ids, 11 found 0.19 s
+2026-12-15T11:50:09Z  Imported K1_0002.JPG + K1_0002.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0003.JPG + K1_0003.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0004.JPG + K1_0004.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0005.JPG + K1_0005.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0006.JPG + K1_0006.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0007.JPG + K1_0007.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0008.JPG + K1_0008.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0009.JPG + K1_0009.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0010.JPG + K1_0010.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0011.JPG + K1_0011.DNG (read back from Photos)
+2026-12-15T11:50:09Z  Imported K1_0012.JPG + K1_0012.DNG (read back from Photos)
+2026-12-15T11:50:09Z  28 items of this import were not in the card's listing; they stay to do
+2026-12-15T11:50:09Z  Import finished (pipelined): 12 imported (24 files: 12 RAW+JPEG pairs), 28 still on the card.
+2026-12-15T11:50:09Z  Timing: wall 0.5 s; card 0 files, Zero KB in 0.0 s; Photos 0 items in 0 blocks, 0.0 s; duplicate check 0.0 s; recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:50:09Z  Outcome finished: 12 imported to Photos library (no album), 0 not imported, 28 still to do; 12 items (24 files: 12 RAW+JPEG pairs); free space 43.61 GB
+2026-12-15T11:50:09Z  Listed 80 files on K2
+2026-12-15T11:50:09Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:50:09Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:50:09Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:50:09Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:50:09Z  Import started from K2: 40 items to Photos library
+2026-12-15T11:50:09Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:50:09Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:50:09Z  Photos warm-up: 2 resources listed in 0.01 s
+2026-12-15T11:50:09Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:50:17Z  Found an interrupted import from K2: 39 items still to do, 40 of them already copied off the card
+2026-12-15T11:50:17Z  Adding 40 copied items from K2 without the card
+2026-12-15T11:50:17Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB
+2026-12-15T11:50:17Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:50:17Z  20 of 20 items that were inside a Photos change when the app ended are not in Photos yet; looking again for 10 s before adding any of them
+2026-12-15T11:50:17Z  Photos index: paused while an import adds to Photos
+2026-12-15T11:50:17Z  Photos warm-up: 2 resources listed in 0.05 s
+2026-12-15T11:50:17Z  Checked the RAW files of 1 items added earlier: 0.28 s: read+resources(1) 1 ids, 1 found 0.27 s
+2026-12-15T11:50:17Z  Imported K2_0001.JPG + K2_0001.DNG (read back from Photos)
+2026-12-15T11:50:17Z  Checked the RAW files of 1 items added earlier: 0.10 s: read+resources(1) 1 ids, 1 found 0.06 s
+2026-12-15T11:50:18Z  Imported K2_0022.JPG + K2_0022.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Checked the RAW files of 1 items added earlier: 0.04 s: read+resources(1) 1 ids, 1 found 0.04 s
+2026-12-15T11:50:18Z  Imported K2_0023.JPG + K2_0023.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Checked the RAW files of 17 items added earlier: 0.31 s: read+resources(17) 17 ids, 17 found 0.31 s
+2026-12-15T11:50:18Z  Imported K2_0024.JPG + K2_0024.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0025.JPG + K2_0025.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0026.JPG + K2_0026.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0027.JPG + K2_0027.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0028.JPG + K2_0028.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0029.JPG + K2_0029.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0030.JPG + K2_0030.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0031.JPG + K2_0031.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0032.JPG + K2_0032.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0033.JPG + K2_0033.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0034.JPG + K2_0034.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0035.JPG + K2_0035.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0036.JPG + K2_0036.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0037.JPG + K2_0037.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0038.JPG + K2_0038.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0039.JPG + K2_0039.DNG (read back from Photos)
+2026-12-15T11:50:18Z  Imported K2_0040.JPG + K2_0040.DNG (read back from Photos)
+2026-12-15T11:50:27Z  Looked for 20 items by name and capture time: 20 Photos items in their dates, 0 with the same name, 0 the same item (0 changed before this import began)
+2026-12-15T11:50:27Z  K2_0002.JPG + K2_0002.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0003.JPG + K2_0003.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0004.JPG + K2_0004.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0005.JPG + K2_0005.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0006.JPG + K2_0006.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0007.JPG + K2_0007.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0008.JPG + K2_0008.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0009.JPG + K2_0009.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0010.JPG + K2_0010.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0011.JPG + K2_0011.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0012.JPG + K2_0012.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0013.JPG + K2_0013.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0014.JPG + K2_0014.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0015.JPG + K2_0015.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0016.JPG + K2_0016.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0017.JPG + K2_0017.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0018.JPG + K2_0018.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0019.JPG + K2_0019.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0020.JPG + K2_0020.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  K2_0021.JPG + K2_0021.DNG is not in Photos after the app ended inside its change; adding it now
+2026-12-15T11:50:27Z  Checked the RAW files of 1 items added earlier: 0.02 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:50:27Z  Imported K2_0002.JPG + K2_0002.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Checked the RAW files of 1 items added earlier: 0.03 s: read+resources(1) 1 ids, 1 found 0.03 s
+2026-12-15T11:50:28Z  Imported K2_0003.JPG + K2_0003.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Checked the RAW files of 18 items added earlier: 0.32 s: read+resources(18) 18 ids, 18 found 0.32 s
+2026-12-15T11:50:28Z  Imported K2_0004.JPG + K2_0004.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0005.JPG + K2_0005.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0006.JPG + K2_0006.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0007.JPG + K2_0007.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0008.JPG + K2_0008.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0009.JPG + K2_0009.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0010.JPG + K2_0010.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0011.JPG + K2_0011.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0012.JPG + K2_0012.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0013.JPG + K2_0013.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0014.JPG + K2_0014.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0015.JPG + K2_0015.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0016.JPG + K2_0016.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0017.JPG + K2_0017.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0018.JPG + K2_0018.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0019.JPG + K2_0019.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0020.JPG + K2_0020.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Imported K2_0021.JPG + K2_0021.DNG (read back from Photos)
+2026-12-15T11:50:28Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).
+2026-12-15T11:50:28Z  Timing: wall 11 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 4 blocks, 1.3 s (0.03 s per item); duplicate check 0.0 s; read back from Photos 39 items in 1.2 s (0.03 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 9.7 s; card waited 0.0 s
+2026-12-15T11:50:28Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 43.58 GB
+2026-12-15T11:50:28Z  Speed: Photos 0.03 s per item · verify 0.03 s per item · Photos waited for the card 9.7 s
+2026-12-15T11:50:29Z  Listed 80 files on K2
+2026-12-15T11:50:29Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:50:29Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:50:29Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:50:29Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.2 s
+2026-12-15T11:50:57Z  Listed 80 files on K3
+2026-12-15T11:50:57Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:50:57Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:50:58Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:50:58Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:50:58Z  Import started from K3: 40 items to Photos library
+2026-12-15T11:50:58Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:50:58Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:50:58Z  Photos warm-up: 2 resources listed in 0.03 s
+2026-12-15T11:50:58Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:50:58Z  Checked the RAW files of 1 items added earlier: 0.22 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:50:58Z  Imported K3_0001.JPG + K3_0001.DNG (read back from Photos)
+2026-12-15T11:51:05Z  Found an interrupted import from K3: 39 items still to do, 39 of them already copied off the card
+2026-12-15T11:51:05Z  Adding 39 copied items from K3 without the card
+2026-12-15T11:51:05Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB
+2026-12-15T11:51:05Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:51:05Z  K3_0002.JPG + K3_0002.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0002.JPG + K3_0002.DNG
+2026-12-15T11:51:05Z  K3_0003.JPG + K3_0003.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0003.JPG + K3_0003.DNG
+2026-12-15T11:51:05Z  K3_0004.JPG + K3_0004.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0004.JPG + K3_0004.DNG
+2026-12-15T11:51:05Z  K3_0005.JPG + K3_0005.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0005.JPG + K3_0005.DNG
+2026-12-15T11:51:05Z  K3_0006.JPG + K3_0006.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0006.JPG + K3_0006.DNG
+2026-12-15T11:51:05Z  K3_0007.JPG + K3_0007.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0007.JPG + K3_0007.DNG
+2026-12-15T11:51:05Z  K3_0008.JPG + K3_0008.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0008.JPG + K3_0008.DNG
+2026-12-15T11:51:05Z  K3_0009.JPG + K3_0009.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0009.JPG + K3_0009.DNG
+2026-12-15T11:51:05Z  K3_0010.JPG + K3_0010.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0010.JPG + K3_0010.DNG
+2026-12-15T11:51:05Z  K3_0011.JPG + K3_0011.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0011.JPG + K3_0011.DNG
+2026-12-15T11:51:05Z  K3_0012.JPG + K3_0012.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0012.JPG + K3_0012.DNG
+2026-12-15T11:51:05Z  K3_0013.JPG + K3_0013.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0013.JPG + K3_0013.DNG
+2026-12-15T11:51:05Z  K3_0014.JPG + K3_0014.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0014.JPG + K3_0014.DNG
+2026-12-15T11:51:05Z  K3_0015.JPG + K3_0015.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0015.JPG + K3_0015.DNG
+2026-12-15T11:51:05Z  K3_0016.JPG + K3_0016.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0016.JPG + K3_0016.DNG
+2026-12-15T11:51:05Z  K3_0017.JPG + K3_0017.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0017.JPG + K3_0017.DNG
+2026-12-15T11:51:05Z  K3_0018.JPG + K3_0018.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0018.JPG + K3_0018.DNG
+2026-12-15T11:51:05Z  K3_0019.JPG + K3_0019.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:05Z  Imported K3_0019.JPG + K3_0019.DNG
+2026-12-15T11:51:05Z  K3_0020.JPG + K3_0020.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:06Z  Imported K3_0020.JPG + K3_0020.DNG
+2026-12-15T11:51:06Z  K3_0021.JPG + K3_0021.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:06Z  Imported K3_0021.JPG + K3_0021.DNG
+2026-12-15T11:51:06Z  Photos index: paused while an import adds to Photos
+2026-12-15T11:51:06Z  Photos warm-up: 2 resources listed in 0.04 s
+2026-12-15T11:51:06Z  Checked the RAW files of 1 items added earlier: 0.09 s: read+resources(1) 1 ids, 1 found 0.09 s
+2026-12-15T11:51:06Z  Imported K3_0022.JPG + K3_0022.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Checked the RAW files of 1 items added earlier: 0.03 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:51:06Z  Imported K3_0023.JPG + K3_0023.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Checked the RAW files of 17 items added earlier: 0.27 s: read+resources(17) 17 ids, 17 found 0.26 s
+2026-12-15T11:51:06Z  Imported K3_0024.JPG + K3_0024.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0025.JPG + K3_0025.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0026.JPG + K3_0026.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0027.JPG + K3_0027.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0028.JPG + K3_0028.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0029.JPG + K3_0029.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0030.JPG + K3_0030.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0031.JPG + K3_0031.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0032.JPG + K3_0032.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0033.JPG + K3_0033.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0034.JPG + K3_0034.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0035.JPG + K3_0035.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0036.JPG + K3_0036.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0037.JPG + K3_0037.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0038.JPG + K3_0038.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0039.JPG + K3_0039.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Imported K3_0040.JPG + K3_0040.DNG (read back from Photos)
+2026-12-15T11:51:06Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).
+2026-12-15T11:51:06Z  Timing: wall 1.1 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.6 s (0.03 s per item); duplicate check 0.0 s; read back from Photos 19 items in 0.4 s (0.02 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 0.1 s; card waited 0.0 s
+2026-12-15T11:51:06Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 43.57 GB
+2026-12-15T11:51:06Z  Speed: Photos 0.03 s per item · verify 0.02 s per item
+2026-12-15T11:51:07Z  Listed 80 files on K3
+2026-12-15T11:51:07Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:51:07Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:51:07Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:51:07Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.3 s
+2026-12-15T11:51:34Z  Listed 80 files on K4
+2026-12-15T11:51:34Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:51:34Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:51:34Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:51:34Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:51:34Z  Import started from K4: 40 items to Photos library
+2026-12-15T11:51:34Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:51:34Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:51:34Z  Photos warm-up: 2 resources listed in 0.01 s
+2026-12-15T11:51:34Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:51:41Z  Found an interrupted import from K4: 39 items still to do, 40 of them already copied off the card
+2026-12-15T11:51:41Z  Adding 40 copied items from K4 without the card
+2026-12-15T11:51:41Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB
+2026-12-15T11:51:41Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:51:41Z  20 of 20 items that were inside a Photos change when the app ended are not in Photos yet; looking again for 10 s before adding any of them
+2026-12-15T11:51:41Z  Photos index: paused while an import adds to Photos
+2026-12-15T11:51:41Z  Photos warm-up: 2 resources listed in 0.32 s
+2026-12-15T11:51:41Z  Checked the RAW files of 1 items added earlier: 0.35 s: read+resources(1) 1 ids, 1 found 0.27 s
+2026-12-15T11:51:41Z  Imported K4_0001.JPG + K4_0001.DNG (read back from Photos)
+2026-12-15T11:51:41Z  Checked the RAW files of 1 items added earlier: 0.07 s: read+resources(1) 1 ids, 1 found 0.07 s
+2026-12-15T11:51:41Z  Imported K4_0022.JPG + K4_0022.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Checked the RAW files of 1 items added earlier: 0.02 s: read+resources(1) 1 ids, 1 found 0.01 s
+2026-12-15T11:51:42Z  Imported K4_0023.JPG + K4_0023.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Checked the RAW files of 17 items added earlier: 0.20 s: read+resources(17) 17 ids, 17 found 0.20 s
+2026-12-15T11:51:42Z  Imported K4_0024.JPG + K4_0024.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0025.JPG + K4_0025.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0026.JPG + K4_0026.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0027.JPG + K4_0027.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0028.JPG + K4_0028.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0029.JPG + K4_0029.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0030.JPG + K4_0030.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0031.JPG + K4_0031.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0032.JPG + K4_0032.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0033.JPG + K4_0033.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0034.JPG + K4_0034.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0035.JPG + K4_0035.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0036.JPG + K4_0036.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0037.JPG + K4_0037.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0038.JPG + K4_0038.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0039.JPG + K4_0039.DNG (read back from Photos)
+2026-12-15T11:51:42Z  Imported K4_0040.JPG + K4_0040.DNG (read back from Photos)
+2026-12-15T11:51:43Z  K4_0002.JPG + K4_0002.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0002.JPG + K4_0002.DNG
+2026-12-15T11:51:43Z  K4_0003.JPG + K4_0003.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0003.JPG + K4_0003.DNG
+2026-12-15T11:51:43Z  K4_0004.JPG + K4_0004.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0004.JPG + K4_0004.DNG
+2026-12-15T11:51:43Z  K4_0005.JPG + K4_0005.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0005.JPG + K4_0005.DNG
+2026-12-15T11:51:43Z  K4_0006.JPG + K4_0006.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0006.JPG + K4_0006.DNG
+2026-12-15T11:51:43Z  K4_0007.JPG + K4_0007.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0007.JPG + K4_0007.DNG
+2026-12-15T11:51:43Z  K4_0008.JPG + K4_0008.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0008.JPG + K4_0008.DNG
+2026-12-15T11:51:43Z  K4_0009.JPG + K4_0009.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0009.JPG + K4_0009.DNG
+2026-12-15T11:51:43Z  K4_0010.JPG + K4_0010.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0010.JPG + K4_0010.DNG
+2026-12-15T11:51:43Z  K4_0011.JPG + K4_0011.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0011.JPG + K4_0011.DNG
+2026-12-15T11:51:43Z  K4_0012.JPG + K4_0012.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0012.JPG + K4_0012.DNG
+2026-12-15T11:51:43Z  K4_0013.JPG + K4_0013.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0013.JPG + K4_0013.DNG
+2026-12-15T11:51:43Z  K4_0014.JPG + K4_0014.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0014.JPG + K4_0014.DNG
+2026-12-15T11:51:43Z  K4_0015.JPG + K4_0015.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0015.JPG + K4_0015.DNG
+2026-12-15T11:51:43Z  K4_0016.JPG + K4_0016.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0016.JPG + K4_0016.DNG
+2026-12-15T11:51:43Z  K4_0017.JPG + K4_0017.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0017.JPG + K4_0017.DNG
+2026-12-15T11:51:43Z  K4_0018.JPG + K4_0018.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0018.JPG + K4_0018.DNG
+2026-12-15T11:51:43Z  K4_0019.JPG + K4_0019.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0019.JPG + K4_0019.DNG
+2026-12-15T11:51:43Z  K4_0020.JPG + K4_0020.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0020.JPG + K4_0020.DNG
+2026-12-15T11:51:43Z  K4_0021.JPG + K4_0021.DNG was already added before the app ended; not adding it again
+2026-12-15T11:51:43Z  Imported K4_0021.JPG + K4_0021.DNG
+2026-12-15T11:51:43Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).
+2026-12-15T11:51:43Z  Timing: wall 2.1 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.7 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 19 items in 0.7 s (0.04 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 1.3 s; card waited 0.0 s
+2026-12-15T11:51:43Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 43.49 GB
+2026-12-15T11:51:43Z  Speed: Photos 0.04 s per item · verify 0.04 s per item · Photos waited for the card 1.3 s
+2026-12-15T11:51:43Z  Listed 80 files on K4
+2026-12-15T11:51:43Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:51:43Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:51:43Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:51:43Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.2 s
+2026-12-15T11:52:11Z  Listed 80 files on K5
+2026-12-15T11:52:11Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:52:11Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:52:11Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:52:11Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:52:11Z  Import started from K5: 40 items to Photos library
+2026-12-15T11:52:11Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:52:11Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:52:12Z  Photos warm-up: 2 resources listed in 0.02 s
+2026-12-15T11:52:12Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:52:12Z  Checked the RAW files of 1 items added earlier: 0.18 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:52:12Z  Imported K5_0001.JPG + K5_0001.DNG (read back from Photos)
+2026-12-15T11:52:12Z  Checked the RAW files of 1 items added earlier: 0.02 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:52:12Z  Imported K5_0002.JPG + K5_0002.DNG (read back from Photos)
+2026-12-15T11:52:12Z  Checked the RAW files of 19 items added earlier: 0.38 s: read+resources(19) 19 ids, 19 found 0.37 s
+2026-12-15T11:52:13Z  Imported K5_0003.JPG + K5_0003.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0004.JPG + K5_0004.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0005.JPG + K5_0005.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0006.JPG + K5_0006.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0007.JPG + K5_0007.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0008.JPG + K5_0008.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0009.JPG + K5_0009.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0010.JPG + K5_0010.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0011.JPG + K5_0011.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0012.JPG + K5_0012.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0013.JPG + K5_0013.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0014.JPG + K5_0014.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0015.JPG + K5_0015.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0016.JPG + K5_0016.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0017.JPG + K5_0017.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0018.JPG + K5_0018.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0019.JPG + K5_0019.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0020.JPG + K5_0020.DNG (read back from Photos)
+2026-12-15T11:52:13Z  Imported K5_0021.JPG + K5_0021.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Found an interrupted import from K5: 0 items still to do, 19 of them already copied off the card
+2026-12-15T11:52:18Z  Adding 19 copied items from K5 without the card
+2026-12-15T11:52:18Z  Import method: pipelined; reserve 20.35 GB; 0 items, Zero KB
+2026-12-15T11:52:18Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:52:18Z  Photos index: paused while an import adds to Photos
+2026-12-15T11:52:18Z  Checked the RAW files of 1 items added earlier: 0.11 s: read+resources(1) 1 ids, 1 found 0.09 s
+2026-12-15T11:52:18Z  Imported K5_0022.JPG + K5_0022.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Checked the RAW files of 18 items added earlier: 0.22 s: read+resources(18) 18 ids, 18 found 0.22 s
+2026-12-15T11:52:18Z  Imported K5_0023.JPG + K5_0023.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0024.JPG + K5_0024.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0025.JPG + K5_0025.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0026.JPG + K5_0026.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0027.JPG + K5_0027.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0028.JPG + K5_0028.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0029.JPG + K5_0029.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0030.JPG + K5_0030.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0031.JPG + K5_0031.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0032.JPG + K5_0032.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0033.JPG + K5_0033.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0034.JPG + K5_0034.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0035.JPG + K5_0035.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0036.JPG + K5_0036.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0037.JPG + K5_0037.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0038.JPG + K5_0038.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0039.JPG + K5_0039.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Imported K5_0040.JPG + K5_0040.DNG (read back from Photos)
+2026-12-15T11:52:18Z  Import finished (pipelined): 19 imported (38 files: 19 RAW+JPEG pairs).
+2026-12-15T11:52:18Z  Timing: wall 0.4 s; card 0 files, Zero KB in 0.0 s; Photos 0 items in 0 blocks, 0.0 s; duplicate check 0.0 s; recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:52:18Z  Outcome finished: 19 imported to Photos library (no album), 0 not imported, 0 still to do; 19 items (38 files: 19 RAW+JPEG pairs); free space 43.41 GB
+2026-12-15T11:52:18Z  Listed 80 files on K5
+2026-12-15T11:52:18Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:52:18Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:52:18Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:52:19Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.3 s
+2026-12-15T11:52:48Z  Listed 80 files on K6
+2026-12-15T11:52:48Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:52:48Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:52:48Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:52:48Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:52:48Z  Import started from K6: 40 items to Photos library
+2026-12-15T11:52:48Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:52:48Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:52:48Z  Photos warm-up: 2 resources listed in 0.04 s
+2026-12-15T11:52:48Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:52:55Z  Found an interrupted import from K6: 39 items still to do, 40 of them already copied off the card
+2026-12-15T11:52:55Z  Adding 40 copied items from K6 without the card
+2026-12-15T11:52:55Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB
+2026-12-15T11:52:55Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:52:55Z  20 of 20 items that were inside a Photos change when the app ended are not in Photos yet; looking again for 10 s before adding any of them
+2026-12-15T11:52:55Z  Photos index: paused while an import adds to Photos
+2026-12-15T11:52:56Z  Photos warm-up: 2 resources listed in 0.37 s
+2026-12-15T11:52:56Z  Checked the RAW files of 1 items added earlier: 0.38 s: read+resources(1) 1 ids, 1 found 0.28 s
+2026-12-15T11:52:56Z  Imported K6_0001.JPG + K6_0001.DNG (read back from Photos)
+2026-12-15T11:52:56Z  Checked the RAW files of 1 items added earlier: 0.04 s: read+resources(1) 1 ids, 1 found 0.04 s
+2026-12-15T11:52:56Z  Imported K6_0022.JPG + K6_0022.DNG (read back from Photos)
+2026-12-15T11:52:56Z  Checked the RAW files of 1 items added earlier: 0.02 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:52:56Z  Imported K6_0023.JPG + K6_0023.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Checked the RAW files of 14 items added earlier: 0.24 s: read+resources(14) 14 ids, 14 found 0.24 s
+2026-12-15T11:52:57Z  Imported K6_0024.JPG + K6_0024.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0025.JPG + K6_0025.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0026.JPG + K6_0026.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0027.JPG + K6_0027.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0028.JPG + K6_0028.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0029.JPG + K6_0029.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0030.JPG + K6_0030.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0031.JPG + K6_0031.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0032.JPG + K6_0032.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0033.JPG + K6_0033.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0034.JPG + K6_0034.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0035.JPG + K6_0035.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0036.JPG + K6_0036.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0037.JPG + K6_0037.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Checked the RAW files of 3 items added earlier: 0.07 s: read+resources(3) 3 ids, 3 found 0.07 s
+2026-12-15T11:52:57Z  Imported K6_0038.JPG + K6_0038.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0039.JPG + K6_0039.DNG (read back from Photos)
+2026-12-15T11:52:57Z  Imported K6_0040.JPG + K6_0040.DNG (read back from Photos)
+2026-12-15T11:52:57Z  K6_0002.JPG + K6_0002.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0002.JPG + K6_0002.DNG
+2026-12-15T11:52:57Z  K6_0003.JPG + K6_0003.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0003.JPG + K6_0003.DNG
+2026-12-15T11:52:57Z  K6_0004.JPG + K6_0004.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0004.JPG + K6_0004.DNG
+2026-12-15T11:52:57Z  K6_0005.JPG + K6_0005.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0005.JPG + K6_0005.DNG
+2026-12-15T11:52:57Z  K6_0006.JPG + K6_0006.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0006.JPG + K6_0006.DNG
+2026-12-15T11:52:57Z  K6_0007.JPG + K6_0007.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0007.JPG + K6_0007.DNG
+2026-12-15T11:52:57Z  K6_0008.JPG + K6_0008.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0008.JPG + K6_0008.DNG
+2026-12-15T11:52:57Z  K6_0009.JPG + K6_0009.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0009.JPG + K6_0009.DNG
+2026-12-15T11:52:57Z  K6_0010.JPG + K6_0010.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0010.JPG + K6_0010.DNG
+2026-12-15T11:52:57Z  K6_0011.JPG + K6_0011.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0011.JPG + K6_0011.DNG
+2026-12-15T11:52:57Z  K6_0012.JPG + K6_0012.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0012.JPG + K6_0012.DNG
+2026-12-15T11:52:57Z  K6_0013.JPG + K6_0013.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0013.JPG + K6_0013.DNG
+2026-12-15T11:52:57Z  K6_0014.JPG + K6_0014.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0014.JPG + K6_0014.DNG
+2026-12-15T11:52:57Z  K6_0015.JPG + K6_0015.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0015.JPG + K6_0015.DNG
+2026-12-15T11:52:57Z  K6_0016.JPG + K6_0016.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0016.JPG + K6_0016.DNG
+2026-12-15T11:52:57Z  K6_0017.JPG + K6_0017.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0017.JPG + K6_0017.DNG
+2026-12-15T11:52:57Z  K6_0018.JPG + K6_0018.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0018.JPG + K6_0018.DNG
+2026-12-15T11:52:57Z  K6_0019.JPG + K6_0019.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0019.JPG + K6_0019.DNG
+2026-12-15T11:52:57Z  K6_0020.JPG + K6_0020.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0020.JPG + K6_0020.DNG
+2026-12-15T11:52:57Z  K6_0021.JPG + K6_0021.DNG was already added before the app ended; not adding it again
+2026-12-15T11:52:57Z  Imported K6_0021.JPG + K6_0021.DNG
+2026-12-15T11:52:57Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).
+2026-12-15T11:52:57Z  Timing: wall 2.1 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.8 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 19 items in 0.8 s (0.04 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 1.2 s; card waited 0.0 s
+2026-12-15T11:52:57Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 43.36 GB
+2026-12-15T11:52:57Z  Speed: Photos 0.04 s per item · verify 0.04 s per item · Photos waited for the card 1.2 s
+2026-12-15T11:52:58Z  Listed 80 files on K6
+2026-12-15T11:52:58Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:52:58Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:52:58Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:52:58Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.2 s
+2026-12-15T11:53:29Z  Listed 80 files on K7
+2026-12-15T11:53:29Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:53:29Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:53:31Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:53:31Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:53:31Z  Import started from K7: 40 items to Photos library
+2026-12-15T11:53:31Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:53:31Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:53:31Z  Photos warm-up: 2 resources listed in 0.01 s
+2026-12-15T11:53:32Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:53:41Z  Found an interrupted import from K7: 39 items still to do, 40 of them already copied off the card
+2026-12-15T11:53:41Z  Adding 40 copied items from K7 without the card
+2026-12-15T11:53:41Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB
+2026-12-15T11:53:41Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:53:41Z  20 of 20 items that were inside a Photos change when the app ended are not in Photos yet; looking again for 10 s before adding any of them
+2026-12-15T11:53:41Z  Photos warm-up: 2 resources listed in 0.04 s
+2026-12-15T11:53:42Z  Photos index: paused while an import adds to Photos
+2026-12-15T11:53:42Z  Checked the RAW files of 1 items added earlier: 0.92 s: read+resources(1) 1 ids, 1 found 0.49 s
+2026-12-15T11:53:42Z  Imported K7_0001.JPG + K7_0001.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Checked the RAW files of 19 items added earlier: 1.34 s: read+resources(19) 19 ids, 19 found 1.26 s
+2026-12-15T11:53:44Z  Imported K7_0022.JPG + K7_0022.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0023.JPG + K7_0023.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0024.JPG + K7_0024.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0025.JPG + K7_0025.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0026.JPG + K7_0026.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0027.JPG + K7_0027.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0028.JPG + K7_0028.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0029.JPG + K7_0029.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0030.JPG + K7_0030.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0031.JPG + K7_0031.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0032.JPG + K7_0032.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0033.JPG + K7_0033.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0034.JPG + K7_0034.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0035.JPG + K7_0035.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0036.JPG + K7_0036.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0037.JPG + K7_0037.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0038.JPG + K7_0038.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0039.JPG + K7_0039.DNG (read back from Photos)
+2026-12-15T11:53:44Z  Imported K7_0040.JPG + K7_0040.DNG (read back from Photos)
+2026-12-15T11:53:51Z  K7_0002.JPG + K7_0002.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0002.JPG + K7_0002.DNG
+2026-12-15T11:53:52Z  K7_0003.JPG + K7_0003.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0003.JPG + K7_0003.DNG
+2026-12-15T11:53:52Z  K7_0004.JPG + K7_0004.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0004.JPG + K7_0004.DNG
+2026-12-15T11:53:52Z  K7_0005.JPG + K7_0005.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0005.JPG + K7_0005.DNG
+2026-12-15T11:53:52Z  K7_0006.JPG + K7_0006.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0006.JPG + K7_0006.DNG
+2026-12-15T11:53:52Z  K7_0007.JPG + K7_0007.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0007.JPG + K7_0007.DNG
+2026-12-15T11:53:52Z  K7_0008.JPG + K7_0008.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0008.JPG + K7_0008.DNG
+2026-12-15T11:53:52Z  K7_0009.JPG + K7_0009.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0009.JPG + K7_0009.DNG
+2026-12-15T11:53:52Z  K7_0010.JPG + K7_0010.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0010.JPG + K7_0010.DNG
+2026-12-15T11:53:52Z  K7_0011.JPG + K7_0011.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0011.JPG + K7_0011.DNG
+2026-12-15T11:53:52Z  K7_0012.JPG + K7_0012.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0012.JPG + K7_0012.DNG
+2026-12-15T11:53:52Z  K7_0013.JPG + K7_0013.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0013.JPG + K7_0013.DNG
+2026-12-15T11:53:52Z  K7_0014.JPG + K7_0014.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0014.JPG + K7_0014.DNG
+2026-12-15T11:53:52Z  K7_0015.JPG + K7_0015.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0015.JPG + K7_0015.DNG
+2026-12-15T11:53:52Z  K7_0016.JPG + K7_0016.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0016.JPG + K7_0016.DNG
+2026-12-15T11:53:52Z  K7_0017.JPG + K7_0017.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0017.JPG + K7_0017.DNG
+2026-12-15T11:53:52Z  K7_0018.JPG + K7_0018.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0018.JPG + K7_0018.DNG
+2026-12-15T11:53:52Z  K7_0019.JPG + K7_0019.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0019.JPG + K7_0019.DNG
+2026-12-15T11:53:52Z  K7_0020.JPG + K7_0020.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0020.JPG + K7_0020.DNG
+2026-12-15T11:53:52Z  K7_0021.JPG + K7_0021.DNG was already added before the app ended; not adding it again
+2026-12-15T11:53:52Z  Imported K7_0021.JPG + K7_0021.DNG
+2026-12-15T11:53:52Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).
+2026-12-15T11:53:52Z  Timing: wall 10 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.6 s (0.03 s per item); duplicate check 0.0 s; read back from Photos 19 items in 2.3 s (0.12 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 9.5 s; card waited 0.0 s
+2026-12-15T11:53:52Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 42.38 GB
+2026-12-15T11:53:52Z  Speed: Photos 0.03 s per item · verify 0.12 s per item · Photos waited for the card 9.5 s
+2026-12-15T11:53:52Z  Listed 80 files on K7
+2026-12-15T11:53:52Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:53:52Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:53:52Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:53:52Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.3 s
+2026-12-15T11:54:23Z  Listed 80 files on K8
+2026-12-15T11:54:23Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:54:23Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:54:23Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:54:23Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:54:23Z  Import started from K8: 40 items to Photos library
+2026-12-15T11:54:23Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:54:23Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:54:23Z  Photos warm-up: 2 resources listed in 0.01 s
+2026-12-15T11:54:23Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:54:23Z  Checked the RAW files of 1 items added earlier: 0.07 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:54:23Z  Imported K8_0001.JPG + K8_0001.DNG (read back from Photos)
+2026-12-15T11:54:30Z  Found an interrupted import from K8: 39 items still to do, 39 of them already copied off the card
+2026-12-15T11:54:30Z  Adding 39 copied items from K8 without the card
+2026-12-15T11:54:30Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB
+2026-12-15T11:54:30Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:54:30Z  20 of 20 items that were inside a Photos change when the app ended are not in Photos yet; looking again for 10 s before adding any of them
+2026-12-15T11:54:30Z  Photos warm-up: 2 resources listed in 0.04 s
+2026-12-15T11:54:30Z  Photos index: paused while an import adds to Photos
+2026-12-15T11:54:31Z  Checked the RAW files of 1 items added earlier: 0.11 s: read+resources(1) 1 ids, 1 found 0.10 s
+2026-12-15T11:54:31Z  Imported K8_0022.JPG + K8_0022.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Checked the RAW files of 1 items added earlier: 0.03 s: read+resources(1) 1 ids, 1 found 0.03 s
+2026-12-15T11:54:31Z  Imported K8_0023.JPG + K8_0023.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Checked the RAW files of 17 items added earlier: 0.23 s: read+resources(17) 17 ids, 17 found 0.23 s
+2026-12-15T11:54:31Z  Imported K8_0024.JPG + K8_0024.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0025.JPG + K8_0025.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0026.JPG + K8_0026.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0027.JPG + K8_0027.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0028.JPG + K8_0028.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0029.JPG + K8_0029.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0030.JPG + K8_0030.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0031.JPG + K8_0031.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0032.JPG + K8_0032.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0033.JPG + K8_0033.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0034.JPG + K8_0034.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0035.JPG + K8_0035.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0036.JPG + K8_0036.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0037.JPG + K8_0037.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0038.JPG + K8_0038.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0039.JPG + K8_0039.DNG (read back from Photos)
+2026-12-15T11:54:31Z  Imported K8_0040.JPG + K8_0040.DNG (read back from Photos)
+2026-12-15T11:54:41Z  Looked for 20 items by name and capture time: 40 Photos items in their dates, 20 with the same name, 20 the same item (0 changed before this import began)
+2026-12-15T11:54:41Z  K8_0002.JPG + K8_0002.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0002.JPG + K8_0002.DNG
+2026-12-15T11:54:41Z  K8_0003.JPG + K8_0003.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0003.JPG + K8_0003.DNG
+2026-12-15T11:54:41Z  K8_0004.JPG + K8_0004.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0004.JPG + K8_0004.DNG
+2026-12-15T11:54:41Z  K8_0005.JPG + K8_0005.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0005.JPG + K8_0005.DNG
+2026-12-15T11:54:41Z  K8_0006.JPG + K8_0006.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0006.JPG + K8_0006.DNG
+2026-12-15T11:54:41Z  K8_0007.JPG + K8_0007.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0007.JPG + K8_0007.DNG
+2026-12-15T11:54:41Z  K8_0008.JPG + K8_0008.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0008.JPG + K8_0008.DNG
+2026-12-15T11:54:41Z  K8_0009.JPG + K8_0009.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0009.JPG + K8_0009.DNG
+2026-12-15T11:54:41Z  K8_0010.JPG + K8_0010.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0010.JPG + K8_0010.DNG
+2026-12-15T11:54:41Z  K8_0011.JPG + K8_0011.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0011.JPG + K8_0011.DNG
+2026-12-15T11:54:41Z  K8_0012.JPG + K8_0012.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0012.JPG + K8_0012.DNG
+2026-12-15T11:54:41Z  K8_0013.JPG + K8_0013.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0013.JPG + K8_0013.DNG
+2026-12-15T11:54:41Z  K8_0014.JPG + K8_0014.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0014.JPG + K8_0014.DNG
+2026-12-15T11:54:41Z  K8_0015.JPG + K8_0015.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0015.JPG + K8_0015.DNG
+2026-12-15T11:54:41Z  K8_0016.JPG + K8_0016.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0016.JPG + K8_0016.DNG
+2026-12-15T11:54:41Z  K8_0017.JPG + K8_0017.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0017.JPG + K8_0017.DNG
+2026-12-15T11:54:41Z  K8_0018.JPG + K8_0018.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0018.JPG + K8_0018.DNG
+2026-12-15T11:54:41Z  K8_0019.JPG + K8_0019.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0019.JPG + K8_0019.DNG
+2026-12-15T11:54:41Z  K8_0020.JPG + K8_0020.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0020.JPG + K8_0020.DNG
+2026-12-15T11:54:41Z  K8_0021.JPG + K8_0021.DNG was already added before the app ended (matched by name and time); not adding it again
+2026-12-15T11:54:41Z  Imported K8_0021.JPG + K8_0021.DNG
+2026-12-15T11:54:41Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).
+2026-12-15T11:54:41Z  Timing: wall 10 s; card 0 files, Zero KB in 0.0 s; Photos 19 items in 2 blocks, 0.7 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 19 items in 0.4 s (0.02 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 9.6 s; card waited 0.0 s
+2026-12-15T11:54:41Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 42.23 GB
+2026-12-15T11:54:41Z  Speed: Photos 0.04 s per item · verify 0.02 s per item · Photos waited for the card 9.6 s
+2026-12-15T11:54:41Z  Listed 80 files on K8
+2026-12-15T11:54:41Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:54:41Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:54:41Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:54:41Z  Checked 80 files against Photos: 40 Photos items at the card's times, 0.6 s
+2026-12-15T11:55:13Z  Listed 608 files on A
+2026-12-15T11:55:13Z  Checking 608 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:55:13Z  Checked 608 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:55:13Z  Checking 608 files against Photos (2 date ranges, 9 days)
+2026-12-15T11:55:13Z  Checked 608 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:55:14Z  Import started from A: 308 items to Photos library
+2026-12-15T11:55:14Z  Import method: pipelined; reserve 20.35 GB; 308 items, 4.6 MB
+2026-12-15T11:55:14Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:55:14Z  Photos warm-up: 2 resources listed in 0.01 s
+2026-12-15T11:55:15Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:55:15Z  Checked the RAW files of 1 items added earlier: 1.01 s: read+resources(1) 1 ids, 1 found 1.00 s
+2026-12-15T11:55:15Z  Imported IMG_0001.JPG + IMG_0001.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Checked the RAW files of 23 items added earlier: 0.66 s: read+resources(23) 23 ids, 23 found 0.66 s
+2026-12-15T11:55:15Z  Imported IMG_0002.JPG + IMG_0002.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0003.JPG + IMG_0003.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0004.JPG + IMG_0004.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0005.JPG + IMG_0005.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0006.JPG + IMG_0006.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0007.JPG + IMG_0007.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0008.JPG + IMG_0008.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0009.JPG + IMG_0009.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0010.JPG + IMG_0010.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0011.JPG + IMG_0011.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0012.JPG + IMG_0012.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0013.JPG + IMG_0013.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0014.JPG + IMG_0014.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0015.JPG + IMG_0015.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0016.JPG + IMG_0016.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0017.JPG + IMG_0017.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0018.JPG + IMG_0018.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0019.JPG + IMG_0019.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0020.JPG + IMG_0020.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0021.JPG + IMG_0021.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0022.JPG + IMG_0022.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0023.JPG + IMG_0023.DNG (read back from Photos)
+2026-12-15T11:55:15Z  Imported IMG_0024.JPG + IMG_0024.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Checked the RAW files of 37 items added earlier: 3.78 s: read+resources(37) 37 ids, 37 found 3.75 s
+2026-12-15T11:55:19Z  Imported IMG_0025.JPG + IMG_0025.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0026.JPG + IMG_0026.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0027.JPG + IMG_0027.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0028.JPG + IMG_0028.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0029.JPG + IMG_0029.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0030.JPG + IMG_0030.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0031.JPG + IMG_0031.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0032.JPG + IMG_0032.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0033.JPG + IMG_0033.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0034.JPG + IMG_0034.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0035.JPG + IMG_0035.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0036.JPG + IMG_0036.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0037.JPG + IMG_0037.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0038.JPG + IMG_0038.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0039.JPG + IMG_0039.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0040.JPG + IMG_0040.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0041.JPG + IMG_0041.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0042.JPG + IMG_0042.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0043.JPG + IMG_0043.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0044.JPG + IMG_0044.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0045.JPG + IMG_0045.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0046.JPG + IMG_0046.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0047.JPG + IMG_0047.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0048.JPG + IMG_0048.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0049.JPG + IMG_0049.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0050.JPG + IMG_0050.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0051.JPG + IMG_0051.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0052.JPG + IMG_0052.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0053.JPG + IMG_0053.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0054.JPG + IMG_0054.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0055.JPG + IMG_0055.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0056.JPG + IMG_0056.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0057.JPG + IMG_0057.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0058.JPG + IMG_0058.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0059.JPG + IMG_0059.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0060.JPG + IMG_0060.DNG (read back from Photos)
+2026-12-15T11:55:19Z  Imported IMG_0061.JPG + IMG_0061.DNG (read back from Photos)
+2026-12-15T11:55:21Z  Imported SOLO_0002.JPG (read back from Photos)
+2026-12-15T11:55:22Z  A Photos block of 7 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time
+2026-12-15T11:55:22Z  Imported TRUNC_0001.JPG (read back from Photos)
+2026-12-15T11:55:22Z  Imported MOV_0001.MOV (read back from Photos)
+2026-12-15T11:55:22Z  Imported MOV_0002.MOV (read back from Photos)
+2026-12-15T11:55:22Z  Imported MOV_0003.MOV (read back from Photos)
+2026-12-15T11:55:22Z  Failed SOLO_0001.DNG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
+2026-12-15T11:55:22Z  Failed ZERO_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
+2026-12-15T11:55:22Z  Failed JUNK_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
+2026-12-15T11:55:22Z  Checked the RAW files of 140 items added earlier: 3.10 s: read+resources(140) 140 ids, 140 found 3.10 s
+2026-12-15T11:55:23Z  Imported IMG_0062.JPG + IMG_0062.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0063.JPG + IMG_0063.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0064.JPG + IMG_0064.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0065.JPG + IMG_0065.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0066.JPG + IMG_0066.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0067.JPG + IMG_0067.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0068.JPG + IMG_0068.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0069.JPG + IMG_0069.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0070.JPG + IMG_0070.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0071.JPG + IMG_0071.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0072.JPG + IMG_0072.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0073.JPG + IMG_0073.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0074.JPG + IMG_0074.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0075.JPG + IMG_0075.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0076.JPG + IMG_0076.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0077.JPG + IMG_0077.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0078.JPG + IMG_0078.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0079.JPG + IMG_0079.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0080.JPG + IMG_0080.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0081.JPG + IMG_0081.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0082.JPG + IMG_0082.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0083.JPG + IMG_0083.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0084.JPG + IMG_0084.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0085.JPG + IMG_0085.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0086.JPG + IMG_0086.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0087.JPG + IMG_0087.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0088.JPG + IMG_0088.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0089.JPG + IMG_0089.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0090.JPG + IMG_0090.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0091.JPG + IMG_0091.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0092.JPG + IMG_0092.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0093.JPG + IMG_0093.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0094.JPG + IMG_0094.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0095.JPG + IMG_0095.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0096.JPG + IMG_0096.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0097.JPG + IMG_0097.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0098.JPG + IMG_0098.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0099.JPG + IMG_0099.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0100.JPG + IMG_0100.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0101.JPG + IMG_0101.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0102.JPG + IMG_0102.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0103.JPG + IMG_0103.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0104.JPG + IMG_0104.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0105.JPG + IMG_0105.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0106.JPG + IMG_0106.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0107.JPG + IMG_0107.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0108.JPG + IMG_0108.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0109.JPG + IMG_0109.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0110.JPG + IMG_0110.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0111.JPG + IMG_0111.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0112.JPG + IMG_0112.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0113.JPG + IMG_0113.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0114.JPG + IMG_0114.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0115.JPG + IMG_0115.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0116.JPG + IMG_0116.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0117.JPG + IMG_0117.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0118.JPG + IMG_0118.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0119.JPG + IMG_0119.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0120.JPG + IMG_0120.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0121.JPG + IMG_0121.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0122.JPG + IMG_0122.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0123.JPG + IMG_0123.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0124.JPG + IMG_0124.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0125.JPG + IMG_0125.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0126.JPG + IMG_0126.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0127.JPG + IMG_0127.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0128.JPG + IMG_0128.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0129.JPG + IMG_0129.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0130.JPG + IMG_0130.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0131.JPG + IMG_0131.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0132.JPG + IMG_0132.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0133.JPG + IMG_0133.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0134.JPG + IMG_0134.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0135.JPG + IMG_0135.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0136.JPG + IMG_0136.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0137.JPG + IMG_0137.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0138.JPG + IMG_0138.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0139.JPG + IMG_0139.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0140.JPG + IMG_0140.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0141.JPG + IMG_0141.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0142.JPG + IMG_0142.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0143.JPG + IMG_0143.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0144.JPG + IMG_0144.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0145.JPG + IMG_0145.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0146.JPG + IMG_0146.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0147.JPG + IMG_0147.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0148.JPG + IMG_0148.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0149.JPG + IMG_0149.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0150.JPG + IMG_0150.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0001.JPG + IMG_0001.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0002.JPG + IMG_0002.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0003.JPG + IMG_0003.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0004.JPG + IMG_0004.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0005.JPG + IMG_0005.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0006.JPG + IMG_0006.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0007.JPG + IMG_0007.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0008.JPG + IMG_0008.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0009.JPG + IMG_0009.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0010.JPG + IMG_0010.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0011.JPG + IMG_0011.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0012.JPG + IMG_0012.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0013.JPG + IMG_0013.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0014.JPG + IMG_0014.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0015.JPG + IMG_0015.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0016.JPG + IMG_0016.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0017.JPG + IMG_0017.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0018.JPG + IMG_0018.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0019.JPG + IMG_0019.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0020.JPG + IMG_0020.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0021.JPG + IMG_0021.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0022.JPG + IMG_0022.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0023.JPG + IMG_0023.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0024.JPG + IMG_0024.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0025.JPG + IMG_0025.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0026.JPG + IMG_0026.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0027.JPG + IMG_0027.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0028.JPG + IMG_0028.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0029.JPG + IMG_0029.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0030.JPG + IMG_0030.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0031.JPG + IMG_0031.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0032.JPG + IMG_0032.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0033.JPG + IMG_0033.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0034.JPG + IMG_0034.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0035.JPG + IMG_0035.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0036.JPG + IMG_0036.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0037.JPG + IMG_0037.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0038.JPG + IMG_0038.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0039.JPG + IMG_0039.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0040.JPG + IMG_0040.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0041.JPG + IMG_0041.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0042.JPG + IMG_0042.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0043.JPG + IMG_0043.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0044.JPG + IMG_0044.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0045.JPG + IMG_0045.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0046.JPG + IMG_0046.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0047.JPG + IMG_0047.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0048.JPG + IMG_0048.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0049.JPG + IMG_0049.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0050.JPG + IMG_0050.DNG (read back from Photos)
+2026-12-15T11:55:23Z  Imported IMG_0051.JPG + IMG_0051.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Checked the RAW files of 99 items added earlier: 1.47 s: read+resources(99) 99 ids, 99 found 1.47 s
+2026-12-15T11:55:24Z  Imported IMG_0052.JPG + IMG_0052.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0053.JPG + IMG_0053.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0054.JPG + IMG_0054.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0055.JPG + IMG_0055.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0056.JPG + IMG_0056.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0057.JPG + IMG_0057.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0058.JPG + IMG_0058.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0059.JPG + IMG_0059.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0060.JPG + IMG_0060.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0061.JPG + IMG_0061.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0062.JPG + IMG_0062.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0063.JPG + IMG_0063.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0064.JPG + IMG_0064.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0065.JPG + IMG_0065.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0066.JPG + IMG_0066.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0067.JPG + IMG_0067.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0068.JPG + IMG_0068.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0069.JPG + IMG_0069.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0070.JPG + IMG_0070.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0071.JPG + IMG_0071.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0072.JPG + IMG_0072.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0073.JPG + IMG_0073.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0074.JPG + IMG_0074.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0075.JPG + IMG_0075.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0076.JPG + IMG_0076.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0077.JPG + IMG_0077.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0078.JPG + IMG_0078.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0079.JPG + IMG_0079.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0080.JPG + IMG_0080.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0081.JPG + IMG_0081.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0082.JPG + IMG_0082.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0083.JPG + IMG_0083.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0084.JPG + IMG_0084.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0085.JPG + IMG_0085.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0086.JPG + IMG_0086.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0087.JPG + IMG_0087.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0088.JPG + IMG_0088.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0089.JPG + IMG_0089.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0090.JPG + IMG_0090.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0091.JPG + IMG_0091.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0092.JPG + IMG_0092.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0093.JPG + IMG_0093.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0094.JPG + IMG_0094.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0095.JPG + IMG_0095.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0096.JPG + IMG_0096.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0097.JPG + IMG_0097.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0098.JPG + IMG_0098.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0099.JPG + IMG_0099.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0100.JPG + IMG_0100.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0101.JPG + IMG_0101.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0102.JPG + IMG_0102.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0103.JPG + IMG_0103.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0104.JPG + IMG_0104.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0105.JPG + IMG_0105.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0106.JPG + IMG_0106.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0107.JPG + IMG_0107.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0108.JPG + IMG_0108.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0109.JPG + IMG_0109.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0110.JPG + IMG_0110.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0111.JPG + IMG_0111.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0112.JPG + IMG_0112.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0113.JPG + IMG_0113.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0114.JPG + IMG_0114.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0115.JPG + IMG_0115.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0116.JPG + IMG_0116.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0117.JPG + IMG_0117.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0118.JPG + IMG_0118.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0119.JPG + IMG_0119.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0120.JPG + IMG_0120.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0121.JPG + IMG_0121.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0122.JPG + IMG_0122.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0123.JPG + IMG_0123.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0124.JPG + IMG_0124.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0125.JPG + IMG_0125.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0126.JPG + IMG_0126.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0127.JPG + IMG_0127.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0128.JPG + IMG_0128.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0129.JPG + IMG_0129.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0130.JPG + IMG_0130.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0131.JPG + IMG_0131.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0132.JPG + IMG_0132.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0133.JPG + IMG_0133.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0134.JPG + IMG_0134.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0135.JPG + IMG_0135.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0136.JPG + IMG_0136.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0137.JPG + IMG_0137.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0138.JPG + IMG_0138.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0139.JPG + IMG_0139.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0140.JPG + IMG_0140.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0141.JPG + IMG_0141.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0142.JPG + IMG_0142.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0143.JPG + IMG_0143.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0144.JPG + IMG_0144.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0145.JPG + IMG_0145.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0146.JPG + IMG_0146.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0147.JPG + IMG_0147.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0148.JPG + IMG_0148.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0149.JPG + IMG_0149.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Imported IMG_0150.JPG + IMG_0150.DNG (read back from Photos)
+2026-12-15T11:55:24Z  Import finished (pipelined): 305 imported (605 files: 300 RAW+JPEG pairs, 3 videos), 3 failed.
+2026-12-15T11:55:24Z  Timing: wall 11 s; card 608 files, 4.6 MB in 0.8 s (5.4 MB/s); Photos 305 items in 20 blocks, 8.1 s (0.03 s per item); duplicate check 0.0 s; read back from Photos 305 items in 10 s (0.03 s per item); recording 0.2 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:55:24Z  Outcome finishedWithProblems: 305 imported to Photos library, album “Deep Test Imports”, 3 not imported, 0 still to do; 305 items (605 files: 300 RAW+JPEG pairs, 3 videos); cause: Photos didn't accept it; free space 42.63 GB
+2026-12-15T11:55:24Z  Speed: Card read 5.4 MB/s · Photos 0.03 s per item · duplicate check 0.1 s · verify 0.03 s per item
+2026-12-15T11:55:38Z  Listed 600 files on B20
+2026-12-15T11:55:38Z  Checking 600 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:55:38Z  Checked 600 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:55:39Z  Checking 600 files against Photos (2 date ranges, 7 days)
+2026-12-15T11:55:39Z  Checked 600 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:55:39Z  Import started from B20: 300 items to Photos library
+2026-12-15T11:55:39Z  Import method: pipelined; reserve 20.35 GB; 300 items, 4.6 MB
+2026-12-15T11:55:39Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:55:39Z  Photos warm-up: 2 resources listed in 0.03 s
+2026-12-15T11:55:40Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:55:41Z  Checked the RAW files of 1 items added earlier: 2.27 s: read+resources(1) 1 ids, 1 found 0.06 s
+2026-12-15T11:55:41Z  Imported B20_0001.JPG + B20_0001.DNG (read back from Photos)
+2026-12-15T11:55:42Z  Checked the RAW files of 80 items added earlier: 1.25 s: read+resources(80) 80 ids, 80 found 1.25 s
+2026-12-15T11:55:43Z  Imported B20_0002.JPG + B20_0002.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0003.JPG + B20_0003.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0004.JPG + B20_0004.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0005.JPG + B20_0005.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0006.JPG + B20_0006.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0007.JPG + B20_0007.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0008.JPG + B20_0008.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0009.JPG + B20_0009.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0010.JPG + B20_0010.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0011.JPG + B20_0011.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0012.JPG + B20_0012.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0013.JPG + B20_0013.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0014.JPG + B20_0014.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0015.JPG + B20_0015.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0016.JPG + B20_0016.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0017.JPG + B20_0017.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0018.JPG + B20_0018.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0019.JPG + B20_0019.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0020.JPG + B20_0020.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0021.JPG + B20_0021.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0022.JPG + B20_0022.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0023.JPG + B20_0023.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0024.JPG + B20_0024.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0025.JPG + B20_0025.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0026.JPG + B20_0026.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0027.JPG + B20_0027.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0028.JPG + B20_0028.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0029.JPG + B20_0029.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0030.JPG + B20_0030.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0031.JPG + B20_0031.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0032.JPG + B20_0032.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0033.JPG + B20_0033.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0034.JPG + B20_0034.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0035.JPG + B20_0035.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0036.JPG + B20_0036.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0037.JPG + B20_0037.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0038.JPG + B20_0038.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0039.JPG + B20_0039.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0040.JPG + B20_0040.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0041.JPG + B20_0041.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0042.JPG + B20_0042.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0043.JPG + B20_0043.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0044.JPG + B20_0044.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0045.JPG + B20_0045.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0046.JPG + B20_0046.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0047.JPG + B20_0047.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0048.JPG + B20_0048.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0049.JPG + B20_0049.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0050.JPG + B20_0050.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0051.JPG + B20_0051.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0052.JPG + B20_0052.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0053.JPG + B20_0053.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0054.JPG + B20_0054.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0055.JPG + B20_0055.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0056.JPG + B20_0056.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0057.JPG + B20_0057.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0058.JPG + B20_0058.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0059.JPG + B20_0059.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0060.JPG + B20_0060.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0061.JPG + B20_0061.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0062.JPG + B20_0062.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0063.JPG + B20_0063.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0064.JPG + B20_0064.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0065.JPG + B20_0065.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0066.JPG + B20_0066.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0067.JPG + B20_0067.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0068.JPG + B20_0068.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0069.JPG + B20_0069.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0070.JPG + B20_0070.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0071.JPG + B20_0071.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0072.JPG + B20_0072.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0073.JPG + B20_0073.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0074.JPG + B20_0074.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0075.JPG + B20_0075.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0076.JPG + B20_0076.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0077.JPG + B20_0077.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0078.JPG + B20_0078.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0079.JPG + B20_0079.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0080.JPG + B20_0080.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0081.JPG + B20_0081.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Checked the RAW files of 60 items added earlier: 0.80 s: read+resources(60) 60 ids, 60 found 0.80 s
+2026-12-15T11:55:43Z  Imported B20_0082.JPG + B20_0082.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0083.JPG + B20_0083.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0084.JPG + B20_0084.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0085.JPG + B20_0085.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0086.JPG + B20_0086.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0087.JPG + B20_0087.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0088.JPG + B20_0088.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0089.JPG + B20_0089.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0090.JPG + B20_0090.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0091.JPG + B20_0091.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0092.JPG + B20_0092.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0093.JPG + B20_0093.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0094.JPG + B20_0094.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0095.JPG + B20_0095.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0096.JPG + B20_0096.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0097.JPG + B20_0097.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0098.JPG + B20_0098.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0099.JPG + B20_0099.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0100.JPG + B20_0100.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0101.JPG + B20_0101.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0102.JPG + B20_0102.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0103.JPG + B20_0103.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0104.JPG + B20_0104.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0105.JPG + B20_0105.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0106.JPG + B20_0106.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0107.JPG + B20_0107.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0108.JPG + B20_0108.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0109.JPG + B20_0109.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0110.JPG + B20_0110.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0111.JPG + B20_0111.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0112.JPG + B20_0112.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0113.JPG + B20_0113.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0114.JPG + B20_0114.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0115.JPG + B20_0115.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0116.JPG + B20_0116.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0117.JPG + B20_0117.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0118.JPG + B20_0118.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0119.JPG + B20_0119.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0120.JPG + B20_0120.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0121.JPG + B20_0121.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0122.JPG + B20_0122.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0123.JPG + B20_0123.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0124.JPG + B20_0124.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0125.JPG + B20_0125.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0126.JPG + B20_0126.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0127.JPG + B20_0127.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0128.JPG + B20_0128.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0129.JPG + B20_0129.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0130.JPG + B20_0130.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0131.JPG + B20_0131.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0132.JPG + B20_0132.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0133.JPG + B20_0133.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0134.JPG + B20_0134.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0135.JPG + B20_0135.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0136.JPG + B20_0136.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0137.JPG + B20_0137.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0138.JPG + B20_0138.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0139.JPG + B20_0139.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0140.JPG + B20_0140.DNG (read back from Photos)
+2026-12-15T11:55:43Z  Imported B20_0141.JPG + B20_0141.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Checked the RAW files of 60 items added earlier: 0.82 s: read+resources(60) 60 ids, 60 found 0.82 s
+2026-12-15T11:55:44Z  Imported B20_0142.JPG + B20_0142.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0143.JPG + B20_0143.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0144.JPG + B20_0144.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0145.JPG + B20_0145.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0146.JPG + B20_0146.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0147.JPG + B20_0147.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0148.JPG + B20_0148.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0149.JPG + B20_0149.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0150.JPG + B20_0150.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0001.JPG + B20_0001.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0002.JPG + B20_0002.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0003.JPG + B20_0003.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0004.JPG + B20_0004.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0005.JPG + B20_0005.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0006.JPG + B20_0006.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0007.JPG + B20_0007.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0008.JPG + B20_0008.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0009.JPG + B20_0009.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0010.JPG + B20_0010.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0011.JPG + B20_0011.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0012.JPG + B20_0012.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0013.JPG + B20_0013.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0014.JPG + B20_0014.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0015.JPG + B20_0015.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0016.JPG + B20_0016.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0017.JPG + B20_0017.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0018.JPG + B20_0018.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0019.JPG + B20_0019.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0020.JPG + B20_0020.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0021.JPG + B20_0021.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0022.JPG + B20_0022.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0023.JPG + B20_0023.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0024.JPG + B20_0024.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0025.JPG + B20_0025.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0026.JPG + B20_0026.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0027.JPG + B20_0027.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0028.JPG + B20_0028.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0029.JPG + B20_0029.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0030.JPG + B20_0030.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0031.JPG + B20_0031.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0032.JPG + B20_0032.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0033.JPG + B20_0033.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0034.JPG + B20_0034.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0035.JPG + B20_0035.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0036.JPG + B20_0036.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0037.JPG + B20_0037.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0038.JPG + B20_0038.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0039.JPG + B20_0039.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0040.JPG + B20_0040.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0041.JPG + B20_0041.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0042.JPG + B20_0042.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0043.JPG + B20_0043.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0044.JPG + B20_0044.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0045.JPG + B20_0045.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0046.JPG + B20_0046.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0047.JPG + B20_0047.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0048.JPG + B20_0048.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0049.JPG + B20_0049.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0050.JPG + B20_0050.DNG (read back from Photos)
+2026-12-15T11:55:44Z  Imported B20_0051.JPG + B20_0051.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Checked the RAW files of 40 items added earlier: 0.75 s: read+resources(40) 40 ids, 40 found 0.73 s
+2026-12-15T11:55:45Z  Imported B20_0052.JPG + B20_0052.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0053.JPG + B20_0053.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0054.JPG + B20_0054.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0055.JPG + B20_0055.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0056.JPG + B20_0056.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0057.JPG + B20_0057.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0058.JPG + B20_0058.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0059.JPG + B20_0059.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0060.JPG + B20_0060.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0061.JPG + B20_0061.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0062.JPG + B20_0062.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0063.JPG + B20_0063.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0064.JPG + B20_0064.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0065.JPG + B20_0065.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0066.JPG + B20_0066.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0067.JPG + B20_0067.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0068.JPG + B20_0068.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0069.JPG + B20_0069.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0070.JPG + B20_0070.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0071.JPG + B20_0071.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0072.JPG + B20_0072.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0073.JPG + B20_0073.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0074.JPG + B20_0074.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0075.JPG + B20_0075.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0076.JPG + B20_0076.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0077.JPG + B20_0077.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0078.JPG + B20_0078.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0079.JPG + B20_0079.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0080.JPG + B20_0080.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0081.JPG + B20_0081.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0082.JPG + B20_0082.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0083.JPG + B20_0083.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0084.JPG + B20_0084.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0085.JPG + B20_0085.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0086.JPG + B20_0086.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0087.JPG + B20_0087.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0088.JPG + B20_0088.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0089.JPG + B20_0089.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0090.JPG + B20_0090.DNG (read back from Photos)
+2026-12-15T11:55:45Z  Imported B20_0091.JPG + B20_0091.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Checked the RAW files of 40 items added earlier: 0.51 s: read+resources(40) 40 ids, 40 found 0.51 s
+2026-12-15T11:55:46Z  Imported B20_0092.JPG + B20_0092.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0093.JPG + B20_0093.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0094.JPG + B20_0094.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0095.JPG + B20_0095.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0096.JPG + B20_0096.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0097.JPG + B20_0097.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0098.JPG + B20_0098.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0099.JPG + B20_0099.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0100.JPG + B20_0100.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0101.JPG + B20_0101.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0102.JPG + B20_0102.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0103.JPG + B20_0103.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0104.JPG + B20_0104.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0105.JPG + B20_0105.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0106.JPG + B20_0106.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0107.JPG + B20_0107.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0108.JPG + B20_0108.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0109.JPG + B20_0109.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0110.JPG + B20_0110.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0111.JPG + B20_0111.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0112.JPG + B20_0112.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0113.JPG + B20_0113.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0114.JPG + B20_0114.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0115.JPG + B20_0115.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0116.JPG + B20_0116.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0117.JPG + B20_0117.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0118.JPG + B20_0118.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0119.JPG + B20_0119.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0120.JPG + B20_0120.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0121.JPG + B20_0121.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0122.JPG + B20_0122.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0123.JPG + B20_0123.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0124.JPG + B20_0124.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0125.JPG + B20_0125.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0126.JPG + B20_0126.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0127.JPG + B20_0127.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0128.JPG + B20_0128.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0129.JPG + B20_0129.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0130.JPG + B20_0130.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0131.JPG + B20_0131.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Checked the RAW files of 19 items added earlier: 0.20 s: read+resources(19) 19 ids, 19 found 0.20 s
+2026-12-15T11:55:46Z  Imported B20_0132.JPG + B20_0132.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0133.JPG + B20_0133.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0134.JPG + B20_0134.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0135.JPG + B20_0135.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0136.JPG + B20_0136.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0137.JPG + B20_0137.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0138.JPG + B20_0138.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0139.JPG + B20_0139.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0140.JPG + B20_0140.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0141.JPG + B20_0141.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0142.JPG + B20_0142.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0143.JPG + B20_0143.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0144.JPG + B20_0144.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0145.JPG + B20_0145.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0146.JPG + B20_0146.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0147.JPG + B20_0147.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0148.JPG + B20_0148.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0149.JPG + B20_0149.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Imported B20_0150.JPG + B20_0150.DNG (read back from Photos)
+2026-12-15T11:55:46Z  Import finished (pipelined): 300 imported (600 files: 300 RAW+JPEG pairs).
+2026-12-15T11:55:46Z  Timing: wall 7.3 s; card 600 files, 4.6 MB in 0.8 s (5.9 MB/s); Photos 300 items in 16 blocks, 6.6 s (0.02 s per item); duplicate check 0.0 s; read back from Photos 300 items in 6.8 s (0.02 s per item); recording 0.2 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:55:46Z  Outcome finished: 300 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 300 items (600 files: 300 RAW+JPEG pairs); free space 42.58 GB
+2026-12-15T11:55:46Z  Speed: Card read 5.9 MB/s · Photos 0.02 s per item · duplicate check 0.1 s · verify 0.02 s per item
+2026-12-15T11:56:01Z  Listed 80 files on BIGS
+2026-12-15T11:56:01Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:56:01Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:01Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:56:01Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:01Z  Import started from BIGS: 40 items to Photos library
+2026-12-15T11:56:01Z  Import method: pipelined; reserve 20.35 GB; 40 items, 1 GB
+2026-12-15T11:56:01Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:56:01Z  Photos warm-up: 2 resources listed in 0.02 s
+2026-12-15T11:56:03Z  Checked the RAW files of 1 items added earlier: 1.46 s: read+resources(1) 1 ids, 1 found 1.39 s
+2026-12-15T11:56:03Z  Imported BIGS_0001.JPG + BIGS_0001.DNG (read back from Photos)
+2026-12-15T11:56:05Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:56:06Z  Checked the RAW files of 18 items added earlier: 2.37 s: read+resources(18) 18 ids, 18 found 0.87 s
+2026-12-15T11:56:06Z  Imported BIGS_0002.JPG + BIGS_0002.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0003.JPG + BIGS_0003.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0004.JPG + BIGS_0004.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0005.JPG + BIGS_0005.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0006.JPG + BIGS_0006.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0007.JPG + BIGS_0007.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0008.JPG + BIGS_0008.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0009.JPG + BIGS_0009.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0010.JPG + BIGS_0010.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0011.JPG + BIGS_0011.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0012.JPG + BIGS_0012.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0013.JPG + BIGS_0013.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0014.JPG + BIGS_0014.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0015.JPG + BIGS_0015.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0016.JPG + BIGS_0016.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0017.JPG + BIGS_0017.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0018.JPG + BIGS_0018.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0019.JPG + BIGS_0019.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Checked the RAW files of 21 items added earlier: 0.44 s: read+resources(21) 21 ids, 21 found 0.44 s
+2026-12-15T11:56:06Z  Imported BIGS_0020.JPG + BIGS_0020.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0021.JPG + BIGS_0021.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0022.JPG + BIGS_0022.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0023.JPG + BIGS_0023.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0024.JPG + BIGS_0024.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0025.JPG + BIGS_0025.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0026.JPG + BIGS_0026.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0027.JPG + BIGS_0027.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0028.JPG + BIGS_0028.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0029.JPG + BIGS_0029.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0030.JPG + BIGS_0030.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0031.JPG + BIGS_0031.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0032.JPG + BIGS_0032.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0033.JPG + BIGS_0033.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0034.JPG + BIGS_0034.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0035.JPG + BIGS_0035.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0036.JPG + BIGS_0036.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0037.JPG + BIGS_0037.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0038.JPG + BIGS_0038.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0039.JPG + BIGS_0039.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Imported BIGS_0040.JPG + BIGS_0040.DNG (read back from Photos)
+2026-12-15T11:56:06Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).
+2026-12-15T11:56:06Z  Timing: wall 5.2 s; card 80 files, 1 GB in 3.3 s (299 MB/s); Photos 40 items in 12 blocks, 3.6 s (0.09 s per item); duplicate check 0.0 s; read back from Photos 40 items in 4.6 s (0.11 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 0.1 s; card waited 0.0 s
+2026-12-15T11:56:06Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 41.55 GB
+2026-12-15T11:56:06Z  Speed: Card read 299 MB/s · Photos 0.09 s per item · verify 0.11 s per item
+2026-12-15T11:56:19Z  Listed 608 files on A
+2026-12-15T11:56:19Z  Unfinished import of A: 0 items still to do
+2026-12-15T11:56:19Z  Checking 608 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:56:20Z  Checked 608 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:20Z  Checking 608 files against Photos (2 date ranges, 9 days)
+2026-12-15T11:56:22Z  Checked 608 files against Photos: 302 Photos items at the card's times, 2.2 s
+2026-12-15T11:56:22Z  Import started from A: 3 items to Photos library
+2026-12-15T11:56:22Z  Import method: pipelined; reserve 20.35 GB; 3 items, 10 KB
+2026-12-15T11:56:22Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:56:23Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:56:23Z  Photos warm-up: 2 resources listed in 0.02 s
+2026-12-15T11:56:23Z  Failed SOLO_0001.DNG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
+2026-12-15T11:56:23Z  A Photos block of 2 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time
+2026-12-15T11:56:23Z  Failed ZERO_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
+2026-12-15T11:56:23Z  Failed JUNK_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
+2026-12-15T11:56:23Z  Import finished (pipelined): 0 imported, 3 failed.
+2026-12-15T11:56:23Z  Timing: wall 0.2 s; card 3 files, 10 KB in 0.0 s; Photos 0 items in 0 blocks, 0.1 s; duplicate check 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:56:23Z  Outcome finishedWithProblems: 0 imported to Photos library, album “Deep Test Imports”, 3 not imported, 0 still to do; cause: Photos didn't accept it; free space 41.72 GB
+2026-12-15T11:56:38Z  Listed 80 files on V
+2026-12-15T11:56:38Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:56:38Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:38Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:56:38Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:38Z  Import started from V: 40 items to Photos library
+2026-12-15T11:56:38Z  Import method: pipelined; reserve 20.35 GB; 40 items, 612 KB
+2026-12-15T11:56:38Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:56:38Z  Failed V_0011.JPG + V_0011.DNG while copying: Disconnected. File DCIM/100DEEP/V_0011.JPG, 14 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 42.45 GB
+2026-12-15T11:56:38Z  Photos warm-up: 2 resources listed in 0.03 s
+2026-12-15T11:56:38Z  Failed V_0012.JPG + V_0012.DNG while copying: Disconnected. File DCIM/100DEEP/V_0012.JPG, 15 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 42.45 GB
+2026-12-15T11:56:38Z  Failed V_0013.JPG + V_0013.DNG while copying: Disconnected. File DCIM/100DEEP/V_0013.JPG, 16 KB; CameraTransfer.ImportSourceError 0: V is not connected any more.; free space 42.45 GB
+2026-12-15T11:56:38Z  Stopping card reading: the source seems to be gone; what is already copied still goes to Photos
+2026-12-15T11:56:38Z  Card reading ended with 30 items not copied off the card
+2026-12-15T11:56:38Z  Checked the RAW files of 1 items added earlier: 0.18 s: read+resources(1) 1 ids, 1 found 0.18 s
+2026-12-15T11:56:38Z  Imported V_0001.JPG + V_0001.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Checked the RAW files of 1 items added earlier: 0.04 s: read+resources(1) 1 ids, 1 found 0.04 s
+2026-12-15T11:56:38Z  Imported V_0002.JPG + V_0002.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Checked the RAW files of 8 items added earlier: 0.07 s: read+resources(8) 8 ids, 8 found 0.07 s
+2026-12-15T11:56:38Z  Imported V_0003.JPG + V_0003.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Imported V_0004.JPG + V_0004.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Imported V_0005.JPG + V_0005.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Imported V_0006.JPG + V_0006.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Imported V_0007.JPG + V_0007.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Imported V_0008.JPG + V_0008.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Imported V_0009.JPG + V_0009.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Imported V_0010.JPG + V_0010.DNG (read back from Photos)
+2026-12-15T11:56:38Z  Import stopped (pipelined): 10 imported (20 files: 10 RAW+JPEG pairs), 3 still to do (the card was disconnected). Stopped: the card was disconnected.
+2026-12-15T11:56:38Z  Timing: wall 0.5 s; card 20 files, 154 KB in 0.0 s; Photos 10 items in 2 blocks, 0.3 s (0.03 s per item); duplicate check 0.0 s; read back from Photos 10 items in 0.3 s (0.03 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:56:38Z  Outcome stopped: 10 imported to Photos library, album “Deep Test Imports”, 0 not imported, 30 still to do; 10 items (20 files: 10 RAW+JPEG pairs); Stopped: the card was disconnected.; cause: Disconnected; free space 42.45 GB
+2026-12-15T11:56:38Z  Speed: Photos 0.03 s per item · verify 0.03 s per item
+2026-12-15T11:56:38Z  Listed 80 files on V
+2026-12-15T11:56:38Z  Unfinished import of V: 30 items still to do
+2026-12-15T11:56:38Z  Checking 80 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:56:38Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:38Z  Checking 80 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:56:38Z  Checked 80 files against Photos: 10 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:38Z  Import method: pipelined; reserve 20.35 GB; 30 items, 458 KB
+2026-12-15T11:56:38Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:56:38Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:56:39Z  Checked the RAW files of 1 items added earlier: 0.04 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:56:39Z  Imported V_0011.JPG + V_0011.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Checked the RAW files of 1 items added earlier: 0.04 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:56:39Z  Imported V_0012.JPG + V_0012.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Checked the RAW files of 19 items added earlier: 0.28 s: read+resources(19) 19 ids, 19 found 0.28 s
+2026-12-15T11:56:39Z  Imported V_0013.JPG + V_0013.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0014.JPG + V_0014.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0015.JPG + V_0015.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0016.JPG + V_0016.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0017.JPG + V_0017.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0018.JPG + V_0018.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0019.JPG + V_0019.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0020.JPG + V_0020.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0021.JPG + V_0021.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0022.JPG + V_0022.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0023.JPG + V_0023.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0024.JPG + V_0024.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0025.JPG + V_0025.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0026.JPG + V_0026.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0027.JPG + V_0027.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0028.JPG + V_0028.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0029.JPG + V_0029.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0030.JPG + V_0030.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0031.JPG + V_0031.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Checked the RAW files of 9 items added earlier: 0.16 s: read+resources(9) 9 ids, 9 found 0.16 s
+2026-12-15T11:56:39Z  Imported V_0032.JPG + V_0032.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0033.JPG + V_0033.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0034.JPG + V_0034.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0035.JPG + V_0035.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0036.JPG + V_0036.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0037.JPG + V_0037.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0038.JPG + V_0038.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0039.JPG + V_0039.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Imported V_0040.JPG + V_0040.DNG (read back from Photos)
+2026-12-15T11:56:39Z  Import finished (pipelined): 30 imported (60 files: 30 RAW+JPEG pairs).
+2026-12-15T11:56:39Z  Timing: wall 1.0 s; card 60 files, 458 KB in 0.1 s (6.7 MB/s); Photos 30 items in 3 blocks, 0.6 s (0.02 s per item); duplicate check 0.0 s; read back from Photos 30 items in 0.6 s (0.02 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:56:39Z  Outcome finished: 30 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 30 items (60 files: 30 RAW+JPEG pairs); free space 42.45 GB
+2026-12-15T11:56:39Z  Speed: Card read 6.7 MB/s · Photos 0.02 s per item · verify 0.02 s per item
+2026-12-15T11:56:53Z  Listed 16 files on L1
+2026-12-15T11:56:53Z  Checking 16 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:56:53Z  Checked 16 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:53Z  Checking 16 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:56:53Z  Checked 16 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:56:53Z  Import started from L1: 8 items to Photos library
+2026-12-15T11:56:53Z  Import method: oneAtATime (Only 200 MB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.); reserve Zero KB; 8 items, 123 KB
+2026-12-15T11:56:53Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:56:53Z  Skipped L1_0001.JPG + L1_0001.DNG: needs 314.6 MB free, 200 MB available
+2026-12-15T11:56:53Z  Skipped L1_0002.JPG + L1_0002.DNG: needs 314.6 MB free, 200 MB available
+2026-12-15T11:56:53Z  Skipped L1_0003.JPG + L1_0003.DNG: needs 314.6 MB free, 200 MB available
+2026-12-15T11:56:53Z  Skipped L1_0004.JPG + L1_0004.DNG: needs 314.6 MB free, 200 MB available
+2026-12-15T11:56:53Z  Skipped L1_0005.JPG + L1_0005.DNG: needs 314.6 MB free, 200 MB available
+2026-12-15T11:56:53Z  Skipped L1_0006.JPG + L1_0006.DNG: needs 314.6 MB free, 200 MB available
+2026-12-15T11:56:53Z  Skipped L1_0007.JPG + L1_0007.DNG: needs 314.6 MB free, 200 MB available
+2026-12-15T11:56:53Z  Skipped L1_0008.JPG + L1_0008.DNG: needs 314.6 MB free, 200 MB available
+2026-12-15T11:56:53Z  Import finished (oneAtATime): 0 imported, 8 skipped (not enough space).
+2026-12-15T11:56:53Z  Timing: wall 0.0 s; card 0 files, Zero KB in 0.0 s; Photos 0 items in 0 blocks, 0.0 s; duplicate check 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:56:53Z  Outcome finishedWithProblems: 0 imported to Photos library, album “Deep Test Imports”, 8 not imported, 0 still to do; cause: Out of space; free space 200 MB
+2026-12-15T11:57:07Z  Listed 24 files on L2
+2026-12-15T11:57:07Z  Checking 24 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:57:07Z  Checked 24 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:57:07Z  Checking 24 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:57:07Z  Checked 24 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:57:07Z  Import started from L2: 12 items to Photos library
+2026-12-15T11:57:07Z  Import method: oneAtATime (Only 6 GB free, so files are copied and added to Photos one at a time, which is slower. Free up space to import faster.); reserve Zero KB; 12 items, 183 KB
+2026-12-15T11:57:07Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:57:07Z  Photos warm-up: 2 resources listed in 0.04 s
+2026-12-15T11:57:07Z  Imported L2_0001.JPG + L2_0001.DNG (read back from Photos)
+2026-12-15T11:57:07Z  Imported L2_0002.JPG + L2_0002.DNG (read back from Photos)
+2026-12-15T11:57:07Z  Imported L2_0003.JPG + L2_0003.DNG (read back from Photos)
+2026-12-15T11:57:07Z  Imported L2_0004.JPG + L2_0004.DNG (read back from Photos)
+2026-12-15T11:57:07Z  Imported L2_0005.JPG + L2_0005.DNG (read back from Photos)
+2026-12-15T11:57:08Z  Imported L2_0006.JPG + L2_0006.DNG (read back from Photos)
+2026-12-15T11:57:08Z  Imported L2_0007.JPG + L2_0007.DNG (read back from Photos)
+2026-12-15T11:57:08Z  Imported L2_0008.JPG + L2_0008.DNG (read back from Photos)
+2026-12-15T11:57:08Z  Imported L2_0009.JPG + L2_0009.DNG (read back from Photos)
+2026-12-15T11:57:08Z  Imported L2_0010.JPG + L2_0010.DNG (read back from Photos)
+2026-12-15T11:57:08Z  Imported L2_0011.JPG + L2_0011.DNG (read back from Photos)
+2026-12-15T11:57:08Z  Imported L2_0012.JPG + L2_0012.DNG (read back from Photos)
+2026-12-15T11:57:08Z  Import finished (oneAtATime): 12 imported (24 files: 12 RAW+JPEG pairs).
+2026-12-15T11:57:08Z  Timing: wall 1.2 s; card 24 files, 183 KB in 0.0 s; Photos 12 items in 12 blocks, 1.1 s (0.09 s per item); duplicate check 0.0 s; read back from Photos 12 items in 0.3 s (0.02 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:57:08Z  Outcome finished: 12 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 12 items (24 files: 12 RAW+JPEG pairs); free space 6 GB
+2026-12-15T11:57:08Z  Speed: Photos 0.09 s per item · verify 0.02 s per item
+2026-12-15T11:57:20Z  Listed 41 files on D
+2026-12-15T11:57:20Z  Checking 41 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:57:20Z  Checked 41 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:57:20Z  Checking 41 files against Photos (2 date ranges, 6 days)
+2026-12-15T11:57:20Z  Checked 41 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:57:20Z  Import started from D: 21 items to Photos library
+2026-12-15T11:57:20Z  Import method: pipelined; reserve 20.35 GB; 21 items, 310 KB
+2026-12-15T11:57:20Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:57:20Z  Photos warm-up: 2 resources listed in 0.02 s
+2026-12-15T11:57:20Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:57:20Z  Checked the RAW files of 1 items added earlier: 0.06 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:57:20Z  Imported D_0001.JPG + D_0001.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Checked the RAW files of 1 items added earlier: 0.03 s: read+resources(1) 1 ids, 1 found 0.02 s
+2026-12-15T11:57:21Z  Imported D_0002.JPG + D_0002.DNG (read back from Photos)
+2026-12-15T11:57:21Z  A Photos block of 2 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time
+2026-12-15T11:57:21Z  Failed D_JUNK.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept
+2026-12-15T11:57:21Z  Checked the RAW files of 17 items added earlier: 0.20 s: read+resources(17) 17 ids, 17 found 0.20 s
+2026-12-15T11:57:21Z  Imported D_0003.JPG + D_0003.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0004.JPG + D_0004.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0005.JPG + D_0005.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0006.JPG + D_0006.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0007.JPG + D_0007.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0008.JPG + D_0008.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0009.JPG + D_0009.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0010.JPG + D_0010.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0011.JPG + D_0011.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0012.JPG + D_0012.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0013.JPG + D_0013.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0014.JPG + D_0014.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0015.JPG + D_0015.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0016.JPG + D_0016.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0017.JPG + D_0017.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0018.JPG + D_0018.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Imported D_0019.JPG + D_0019.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Checked the RAW files of 1 items added earlier: 0.01 s: read+resources(1) 1 ids, 1 found 0.01 s
+2026-12-15T11:57:21Z  Imported D_0020.JPG + D_0020.DNG (read back from Photos)
+2026-12-15T11:57:21Z  Import finished (pipelined): 20 imported (40 files: 20 RAW+JPEG pairs), 1 failed.
+2026-12-15T11:57:21Z  Timing: wall 0.8 s; card 41 files, 310 KB in 0.1 s (5.2 MB/s); Photos 20 items in 3 blocks, 0.6 s (0.03 s per item); duplicate check 0.0 s; read back from Photos 20 items in 0.3 s (0.02 s per item); recording 0.0 s; checksum 310 KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:57:21Z  Outcome finishedWithProblems: 20 imported to Photos library, album “Deep Test Imports”, 1 not imported, 0 still to do; 20 items (40 files: 20 RAW+JPEG pairs); cause: Photos didn't accept it; free space 42.44 GB
+2026-12-15T11:57:21Z  Speed: Card read 5.2 MB/s · Photos 0.03 s per item · verify 0.02 s per item
+2026-12-15T11:57:21Z  Deleted 40 files from D; 0 could not be deleted
+2026-12-15T11:57:33Z  Listed 10 files on M
+2026-12-15T11:57:33Z  Checking 10 files against Photos (1 date ranges, 3 days)
+2026-12-15T11:57:33Z  Checked 10 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:57:33Z  Checking 10 files against Photos (1 date ranges, 5 days)
+2026-12-15T11:57:33Z  Checked 10 files against Photos: 0 Photos items at the card's times, 0.0 s
+2026-12-15T11:57:34Z  Import started from M: 10 items to Photos library
+2026-12-15T11:57:34Z  Import method: pipelined; reserve 20.35 GB; 10 items, 900 KB
+2026-12-15T11:57:34Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.
+2026-12-15T11:57:34Z  All files of this import are off the card; adding to Photos continues
+2026-12-15T11:57:34Z  Photos warm-up: 2 resources listed in 0.03 s
+2026-12-15T11:57:34Z  Imported M_0001.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0002.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0003.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0004.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0005.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0001.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0002.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0003.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0004.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Imported M_0005.JPG (read back from Photos)
+2026-12-15T11:57:34Z  Import finished (pipelined): 10 imported.
+2026-12-15T11:57:34Z  Timing: wall 0.4 s; card 10 files, 900 KB in 0.0 s; Photos 10 items in 2 blocks, 0.4 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 10 items in 0.0 s (0.00 s per item); recording 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s
+2026-12-15T11:57:34Z  Outcome finished: 10 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 10 items; free space 42.43 GB
+2026-12-15T11:57:34Z  Speed: Photos 0.04 s per item · verify 0.00 s per item

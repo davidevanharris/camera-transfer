@@ -1,0 +1,274 @@
+1797335159.324 start import label prepare
+1797335173.064 end prepare
+1797335181.485 start import label K1-kill
+1797335181.586 K1: start(), 0 staged files
+1797335181.589 K1: opening the card
+1797335183.151 card Photos check done after 0.0 s
+1797335183.158 K1: phase browsing, 80 items, 80 shown, message: -
+1797335183.193 run: new import started true
+1797335183.260 fault kill at staged #12
+1797335191.190 start import label K1-resume
+1797335191.285 K1: start(), 25 staged files
+1797335191.315 K1: adding files copied before the app ended
+1797335211.918 K1: staged run ended: 0 imported, 28 still on the card, 12 pairs: RAW check pending.
+1797335211.919 K1: opening the card
+1797335276.326 card Photos check STILL PENDING after 60.1 s
+1797335276.358 K1: phase importing, 80 items, 80 shown, message: -
+1797335276.370 run: resume (28 to do, 12 staged) started true
+1797335292.271 run: 0 imported, 28 still on the card, 12 pairs: RAW check pending.
+1797335292.272 K1: verifying
+1797335397.062 Photos: 18 assets and their resources read in 104 s
+1797335397.111 K1: verified in 104 s
+1797335397.115 end K1-resume
+1797335408.439 start import label K2-kill
+1797335408.606 K2: start(), 25 staged files
+1797335408.634 K2: adding files copied before the app ended
+1797335409.174 K2: staged run ended: 12 imported (24 files: 12 RAW+JPEG pairs), 28 still on the card.
+1797335409.175 K2: opening the card
+1797335409.478 card Photos check done after 0.0 s
+1797335409.484 K2: phase browsing, 80 items, 80 shown, message: -
+1797335409.493 run: new import started true
+1797335409.647 fault kill at willCommit #2
+1797335417.272 start import label K2-resume
+1797335417.391 K2: start(), 80 staged files
+1797335417.421 K2: adding files copied before the app ended
+1797335428.930 K2: staged run ended: 40 imported (80 files: 40 RAW+JPEG pairs).
+1797335428.931 K2: opening the card
+1797335429.414 card Photos check done after 0.2 s
+1797335429.418 K2: phase browsing, 80 items, 0 shown, message: -
+1797335449.463 run: new import started false
+1797335449.470 run: no summary
+1797335449.471 K2: verifying
+1797335449.878 Photos: 58 assets and their resources read in 0 s
+1797335450.065 K2: verified in 0 s
+1797335450.068 end K2-resume
+1797335457.519 start import label K3-kill
+1797335457.655 K3: start(), 0 staged files
+1797335457.664 K3: opening the card
+1797335458.022 card Photos check done after 0.0 s
+1797335458.026 K3: phase browsing, 80 items, 80 shown, message: -
+1797335458.058 run: new import started true
+1797335458.673 fault kill at afterCommit #2
+1797335465.675 start import label K3-resume
+1797335465.843 K3: start(), 78 staged files
+1797335465.880 K3: adding files copied before the app ended
+1797335467.045 K3: staged run ended: 39 imported (78 files: 39 RAW+JPEG pairs).
+1797335467.045 K3: opening the card
+1797335467.494 card Photos check done after 0.3 s
+1797335467.500 K3: phase browsing, 80 items, 0 shown, message: -
+1797335487.530 run: new import started false
+1797335487.533 run: no summary
+1797335487.533 K3: verifying
+1797335488.236 Photos: 98 assets and their resources read in 0 s
+1797335488.383 K3: verified in 0 s
+1797335488.388 end K3-resume
+1797335493.922 start import label K4-kill
+1797335494.009 K4: start(), 0 staged files
+1797335494.017 K4: opening the card
+1797335494.261 card Photos check done after 0.0 s
+1797335494.265 K4: phase browsing, 80 items, 80 shown, message: -
+1797335494.280 run: new import started true
+1797335494.487 fault kill at cardFinished #1
+1797335501.249 start import label K4-resume
+1797335501.360 K4: start(), 80 staged files
+1797335501.391 K4: adding files copied before the app ended
+1797335503.488 K4: staged run ended: 40 imported (80 files: 40 RAW+JPEG pairs).
+1797335503.489 K4: opening the card
+1797335503.833 card Photos check done after 0.2 s
+1797335503.837 K4: phase browsing, 80 items, 0 shown, message: -
+1797335523.926 run: new import started false
+1797335523.933 run: no summary
+1797335523.935 K4: verifying
+1797335524.978 Photos: 138 assets and their resources read in 1 s
+1797335525.144 K4: verified in 1 s
+1797335525.148 end K4-resume
+1797335531.474 start import label K5-kill
+1797335531.578 K5: start(), 0 staged files
+1797335531.587 K5: opening the card
+1797335531.947 card Photos check done after 0.0 s
+1797335531.952 K5: phase browsing, 80 items, 80 shown, message: -
+1797335531.970 run: new import started true
+1797335538.082 start import label K5-resume
+1797335538.177 K5: start(), 38 staged files
+1797335538.206 K5: adding files copied before the app ended
+1797335538.732 K5: staged run ended: 19 imported (38 files: 19 RAW+JPEG pairs).
+1797335538.732 K5: opening the card
+1797335539.169 card Photos check done after 0.3 s
+1797335539.173 K5: phase browsing, 80 items, 0 shown, message: -
+1797335559.180 run: new import started false
+1797335559.183 run: no summary
+1797335559.184 K5: verifying
+1797335560.706 Photos: 178 assets and their resources read in 1 s
+1797335560.860 K5: verified in 1 s
+1797335560.865 end K5-resume
+1797335567.855 start import label K6-kill
+1797335567.965 K6: start(), 0 staged files
+1797335567.975 K6: opening the card
+1797335568.237 card Photos check done after 0.0 s
+1797335568.242 K6: phase browsing, 80 items, 80 shown, message: -
+1797335568.259 run: new import started true
+1797335568.501 fault kill at cardFinished #1
+1797335575.663 start import label K6-resume
+1797335575.812 K6: start(), 80 staged files
+1797335575.843 K6: adding files copied before the app ended
+1797335577.971 K6: staged run ended: 40 imported (80 files: 40 RAW+JPEG pairs).
+1797335577.971 K6: opening the card
+1797335578.330 card Photos check done after 0.2 s
+1797335578.337 K6: phase browsing, 80 items, 0 shown, message: -
+1797335598.403 run: new import started false
+1797335598.406 run: no summary
+1797335598.407 K6: verifying
+1797335600.604 Photos: 218 assets and their resources read in 2 s
+1797335600.852 K6: verified in 2 s
+1797335600.860 end K6-resume
+1797335609.338 start import label K7-kill
+1797335609.454 K7: start(), 0 staged files
+1797335609.467 K7: opening the card
+1797335611.756 card Photos check done after 0.0 s
+1797335611.764 K7: phase browsing, 80 items, 80 shown, message: -
+1797335611.783 run: new import started true
+1797335612.722 fault kill at afterCommit #2
+1797335621.744 start import label K7-resume
+1797335621.850 K7: start(), 80 staged files
+1797335621.882 K7: adding files copied before the app ended
+1797335621.930 hiding 20 in-flight assets (late commit)
+1797335623.965 hiding 20 in-flight assets (late commit)
+1797335626.976 hiding 20 in-flight assets (late commit)
+1797335632.115 K7: staged run ended: 40 imported (80 files: 40 RAW+JPEG pairs).
+1797335632.116 K7: opening the card
+1797335632.571 card Photos check done after 0.2 s
+1797335632.574 K7: phase browsing, 80 items, 0 shown, message: -
+1797335652.653 run: new import started false
+1797335652.655 run: no summary
+1797335652.656 K7: verifying
+1797335654.890 Photos: 258 assets and their resources read in 2 s
+1797335655.067 K7: verified in 2 s
+1797335655.074 end K7-resume
+1797335663.008 start import label K8-kill
+1797335663.116 K8: start(), 0 staged files
+1797335663.131 K8: opening the card
+1797335663.498 card Photos check done after 0.1 s
+1797335663.502 K8: phase browsing, 80 items, 80 shown, message: -
+1797335663.517 run: new import started true
+1797335664.118 fault kill at afterCommit #2
+1797335670.533 start import label K8-resume
+1797335670.657 K8: start(), 78 staged files
+1797335670.684 K8: adding files copied before the app ended
+1797335670.740 hiding 20 in-flight assets (late commit)
+1797335672.765 hiding 20 in-flight assets (late commit)
+1797335675.771 hiding 20 in-flight assets (late commit)
+1797335680.839 hiding 20 in-flight assets (late commit)
+1797335681.186 K8: staged run ended: 39 imported (78 files: 39 RAW+JPEG pairs).
+1797335681.187 K8: opening the card
+1797335682.056 card Photos check done after 0.6 s
+1797335682.060 K8: phase browsing, 80 items, 0 shown, message: -
+1797335702.125 run: new import started false
+1797335702.130 run: no summary
+1797335702.132 K8: verifying
+1797335704.848 Photos: 298 assets and their resources read in 2 s
+1797335705.032 K8: verified in 2 s
+1797335705.046 end K8-resume
+1797335712.742 start import label A-full
+1797335712.872 A: start(), 0 staged files
+1797335712.882 A: opening the card
+1797335714.012 card Photos check done after 0.1 s
+1797335714.016 A: phase browsing, 608 items, 608 shown, message: -
+1797335714.053 run: new import started true
+1797335724.807 run: 305 imported (605 files: 300 RAW+JPEG pairs, 3 videos), 3 failed.
+1797335724.807 A: verifying
+1797335729.480 Photos: 603 assets and their resources read in 4 s
+1797335731.046 A: verified in 6 s
+1797335731.056 end A-full
+1797335737.863 start import label B20-full
+1797335737.967 B20: start(), 3 staged files
+1797335738.019 B20: opening the card
+1797335739.135 card Photos check done after 0.0 s
+1797335739.138 B20: phase browsing, 600 items, 600 shown, message: -
+1797335739.176 run: new import started true
+1797335746.575 run: 300 imported (600 files: 300 RAW+JPEG pairs).
+1797335746.575 B20: verifying
+1797335753.257 Photos: 903 assets and their resources read in 6 s
+1797335754.687 B20: verified in 8 s
+1797335754.696 end B20-full
+1797335760.793 start import label BIGS-full
+1797335760.913 BIGS: start(), 3 staged files
+1797335760.974 BIGS: opening the card
+1797335761.658 card Photos check done after 0.0 s
+1797335761.662 BIGS: phase browsing, 80 items, 80 shown, message: -
+1797335761.692 run: new import started true
+1797335767.022 run: 40 imported (80 files: 40 RAW+JPEG pairs).
+1797335767.023 BIGS: verifying
+1797335773.906 Photos: 943 assets and their resources read in 6 s
+1797335774.115 BIGS: verified in 7 s
+1797335774.125 end BIGS-full
+1797335779.575 start import label A-again
+1797335779.686 A: start(), 3 staged files
+1797335779.733 A: opening the card
+1797335782.948 card Photos check done after 2.2 s
+1797335782.953 A: phase browsing, 608 items, 3 shown, message: -
+1797335782.981 run: new import started true
+1797335783.214 run: 0 imported, 3 failed.
+1797335783.214 A: verifying
+1797335791.045 Photos: 943 assets and their resources read in 7 s
+1797335792.514 A: verified in 9 s
+1797335792.524 end A-again
+1797335797.716 start import label V-vanish
+1797335797.844 V: start(), 6 staged files
+1797335797.903 V: opening the card
+1797335798.185 card Photos check done after 0.0 s
+1797335798.189 V: phase browsing, 80 items, 80 shown, message: -
+1797335798.219 run: new import started true
+1797335798.269 fault vanish at staged #10
+1797335798.269 card V removed
+1797335798.756 run: 10 imported (20 files: 10 RAW+JPEG pairs), 3 still to do (the card was disconnected). Stopped: the card was disconnected.
+1797335798.886 card Photos check done after 0.0 s
+1797335798.905 resume: resume (30 to do, 0 staged) started true
+1797335799.944 resume: 30 imported (60 files: 30 RAW+JPEG pairs).
+1797335799.961 V: verifying
+1797335807.882 Photos: 983 assets and their resources read in 7 s
+1797335808.108 V: verified in 8 s
+1797335808.118 end V-vanish
+1797335812.870 start import label L1-nospace
+1797335812.979 L1: start(), 6 staged files
+1797335813.025 L1: opening the card
+1797335813.283 card Photos check done after 0.0 s
+1797335813.287 L1: phase browsing, 16 items, 16 shown, message: -
+1797335813.316 run: new import started true
+1797335813.424 run: 0 imported, 8 skipped (not enough space).
+1797335813.425 L1: verifying
+1797335820.918 Photos: 983 assets and their resources read in 7 s
+1797335820.974 L1: verified in 7 s
+1797335820.983 end L1-nospace
+1797335826.855 start import label L2-lowspace
+1797335826.977 L2: start(), 6 staged files
+1797335827.030 L2: opening the card
+1797335827.318 card Photos check done after 0.0 s
+1797335827.326 L2: phase browsing, 24 items, 24 shown, message: -
+1797335827.374 run: new import started true
+1797335828.641 run: 12 imported (24 files: 12 RAW+JPEG pairs).
+1797335828.641 L2: verifying
+1797335835.979 Photos: 995 assets and their resources read in 7 s
+1797335836.107 L2: verified in 7 s
+1797335836.116 end L2-lowspace
+1797335840.276 start import label D-delete
+1797335840.366 D: start(), 6 staged files
+1797335840.415 D: opening the card
+1797335840.681 card Photos check done after 0.0 s
+1797335840.686 D: phase browsing, 41 items, 41 shown, message: -
+1797335840.717 run: new import started true
+1797335841.565 run: 20 imported (40 files: 20 RAW+JPEG pairs), 1 failed.
+1797335841.674 D: verifying
+1797335849.087 Photos: 1015 assets and their resources read in 7 s
+1797335849.251 D: verified in 7 s
+1797335849.260 end D-delete
+1797335853.598 start import label M-twocards
+1797335853.720 M: start(), 7 staged files
+1797335853.775 M: opening the card
+1797335854.048 card Photos check done after 0.0 s
+1797335854.052 M: phase browsing, 10 items, 10 shown, message: -
+1797335854.087 run: new import started true
+1797335854.541 run: 10 imported.
+1797335854.542 M: verifying
+1797335862.926 Photos: 1025 assets and their resources read in 8 s
+1797335863.034 M: verified in 8 s
+1797335863.043 end M-twocards
