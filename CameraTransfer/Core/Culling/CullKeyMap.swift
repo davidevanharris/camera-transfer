@@ -35,7 +35,7 @@ enum CullKeyAction: String, CaseIterable, Sendable {
         case .previousBurst: return "Previous burst"
         case .nextBurst: return "Next burst"
         case .nextUndecidedBurst: return "Next burst that needs review"
-        case .toggleZoom: return "Check focus (100%) / fit"
+        case .toggleZoom: return "Focus Check (100%) / fit"
         case .compare: return "Compare"
         case .peaking: return "Focus peaking"
         case .headLock: return "Lock zoom on the eye / head"

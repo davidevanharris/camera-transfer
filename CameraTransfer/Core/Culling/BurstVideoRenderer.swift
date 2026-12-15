@@ -2,32 +2,30 @@ import Foundation
 import AVFoundation
 import CoreGraphics
 import CoreVideo
-import ImageIO
-import UniformTypeIdentifiers
 
-/// Writes a clip file (H.264 video or animated GIF) from decoded frames. Reads photos only through
-/// `image`; writes only the new file at `url`.
-enum CullClipRenderer {
+/// Writes a Burst to Video file (H.264) from decoded frames. Reads photos only through `image`; writes
+/// only the new file at `url`.
+enum BurstVideoRenderer {
     enum RenderError: LocalizedError {
         case noFrames
         case failed(String)
 
         var errorDescription: String? {
             switch self {
-            case .noFrames: return "No photos could be read for the clip."
-            case .failed(let reason): return "The clip could not be made: \(reason)"
+            case .noFrames: return "No photos could be read for the video."
+            case .failed(let reason): return "The video could not be made: \(reason)"
             }
         }
     }
 
     /// `image(id, maxPixelSize)` decodes one photo. `progress(done, total)` after each frame.
-    static func render(sequence: [CullContentID], options: CullClipOptions, to url: URL,
+    static func render(sequence: [CullContentID], fps: Int, to url: URL,
                        image: @escaping (CullContentID, Int) async throws -> CGImage,
                        progress: @escaping (Int, Int) -> Void) async throws {
         guard let first = sequence.first else { throw RenderError.noFrames }
-        let longEdge = options.format == .video ? CullClipPlan.videoLongEdge : CullClipPlan.animatedImageLongEdge
+        let longEdge = BurstVideoPlan.longEdge
         let firstImage = try await image(first, longEdge)
-        let size = CullClipPlan.outputSize(source: CGSize(width: firstImage.width, height: firstImage.height), longEdge: longEdge)
+        let size = BurstVideoPlan.outputSize(source: CGSize(width: firstImage.width, height: firstImage.height), longEdge: longEdge)
         // The burst decodes each photo once; a sequence that repeats frames reuses them (at most the
         // burst's photos at the output size).
         // Kept only while the frames together stay under about 200 MB; otherwise each is decoded again.
@@ -41,13 +39,7 @@ enum CullClipRenderer {
             return fitted
         }
         try? FileManager.default.removeItem(at: url)
-        switch options.format {
-        case .video:
-            try await writeVideo(sequence: sequence, size: size, fps: options.speed.fps, to: url, frame: frame, progress: progress)
-        case .animatedImage:
-            try await writeGIF(sequence: sequence, fps: options.speed.fps,
-                               loopCount: CullClipPlan.animatedImageLoopCount(options.loop), to: url, frame: frame, progress: progress)
-        }
+        try await writeVideo(sequence: sequence, size: size, fps: fps, to: url, frame: frame, progress: progress)
     }
 
     /// The photo scaled to fit `size`, centred on black.
@@ -139,25 +131,5 @@ enum CullClipRenderer {
         }
         context.draw(image, in: CGRect(x: 0, y: 0, width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer)))
         return buffer
-    }
-
-    private static func writeGIF(sequence: [CullContentID], fps: Int, loopCount: Int, to url: URL,
-                                 frame: (CullContentID) async throws -> CGImage,
-                                 progress: (Int, Int) -> Void) async throws {
-        guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, sequence.count, nil) else {
-            throw RenderError.failed("the animated image could not be created")
-        }
-        let fileProperties: [CFString: Any] = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: loopCount]]
-        CGImageDestinationSetProperties(destination, fileProperties as CFDictionary)
-        let delay = 1.0 / Double(fps)
-        let frameProperties: [CFString: Any] = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay,
-                                                                               kCGImagePropertyGIFUnclampedDelayTime: delay]]
-        for (index, id) in sequence.enumerated() {
-            try Task.checkCancellation()
-            let image = try await frame(id)
-            CGImageDestinationAddImage(destination, image, frameProperties as CFDictionary)
-            progress(index + 1, sequence.count)
-        }
-        guard CGImageDestinationFinalize(destination) else { throw RenderError.failed("the animated image was not finished") }
     }
 }

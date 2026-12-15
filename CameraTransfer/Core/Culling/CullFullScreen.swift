@@ -120,6 +120,59 @@ struct CullFullScreenPanes: Equatable, Sendable {
     }
 }
 
+/// Compare 2 decisions (design spec 04): "Keep A Only", "Keep B Only", "Keep Both". They apply only to
+/// the two frames shown. The kept frame stays (or moves) into A, and the next frame not decided yet comes
+/// into B; when none is left the viewer goes back to one photo.
+enum CullCompareChoice: Equatable, Sendable {
+    case keepAOnly, keepBOnly, keepBoth
+
+    struct Outcome: Equatable, Sendable {
+        /// The decisions for A and B (one Undo step).
+        var decisions: [CullContentID: CullDecision]
+        /// The panes after; nil means no frame is left to compare (show the winner alone).
+        var next: CullFullScreenPanes?
+        /// The frame shown alone when `next` is nil.
+        var winner: CullContentID
+    }
+
+    static func outcome(_ choice: CullCompareChoice, panes: CullFullScreenPanes, frames: [CullContentID],
+                        decisions: [CullContentID: CullDecision]) -> Outcome? {
+        guard panes.isComparing else { return nil }
+        let a = panes.ids[0], b = panes.ids[1]
+        var changes: [CullContentID: CullDecision] = [:]
+        let winner: CullContentID
+        switch choice {
+        case .keepAOnly:
+            changes = [a: .keep, b: .reject]
+            winner = a
+        case .keepBOnly:
+            changes = [a: .reject, b: .keep]
+            winner = b
+        case .keepBoth:
+            changes = [a: .keep, b: .keep]
+            winner = a
+        }
+        var after = decisions
+        for (id, decision) in changes { after[id] = decision }
+        let start = frames.firstIndex(of: b) ?? 0
+        let order = Array(frames[min(start + 1, frames.count)...]) + Array(frames[..<min(start + 1, frames.count)])
+        let candidate = order.first { $0 != winner && $0 != a && $0 != b && (after[$0] ?? .undecided) == .undecided }
+        guard let candidate else { return Outcome(decisions: changes, next: nil, winner: winner) }
+        return Outcome(decisions: changes, next: CullFullScreenPanes(pinned: winner, other: candidate, frames: frames), winner: winner)
+    }
+
+    /// "Kept frame 4, rejected frame 5".
+    static func summary(_ outcome: Outcome, frames: [CullContentID]) -> String {
+        func number(_ id: CullContentID) -> String { frames.firstIndex(of: id).map { "frame \($0 + 1)" } ?? "a frame" }
+        let kept = outcome.decisions.filter { $0.value == .keep }.map(\.key).sorted { (frames.firstIndex(of: $0) ?? 0) < (frames.firstIndex(of: $1) ?? 0) }
+        let rejected = outcome.decisions.filter { $0.value == .reject }.map(\.key)
+        var parts: [String] = []
+        if !kept.isEmpty { parts.append("Kept " + kept.map(number).joined(separator: " and ")) }
+        if !rejected.isEmpty { parts.append((parts.isEmpty ? "Rejected " : "rejected ") + rejected.map(number).joined(separator: " and ")) }
+        return parts.joined(separator: ", ")
+    }
+}
+
 /// Compare 2 layout: side by side when the screen is wider than tall or the width is regular (iPad),
 /// stacked top / bottom otherwise (iPhone in portrait).
 enum CullFullScreenLayout {
@@ -136,8 +189,18 @@ enum CullFullScreenCommand: Equatable, Sendable {
     case switchPane
     case toggleCompare
     case action(CullKeyAction)
+    /// Compare 2: 1 = Keep A Only, 2 = Keep B Only, B = Keep Both.
+    case compare(CullCompareChoice)
 
     static func command(for key: CullKey, modifiers: CullKeyModifiers = []) -> CullFullScreenCommand? {
+        if case .character(let character) = key, modifiers.isEmpty {
+            switch String(character).lowercased() {
+            case "1": return .compare(.keepAOnly)
+            case "2": return .compare(.keepBOnly)
+            case "b": return .compare(.keepBoth)
+            default: break
+            }
+        }
         switch key {
         case .escape: return .close
         case .tab: return modifiers.isEmpty ? .switchPane : nil

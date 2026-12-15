@@ -1,10 +1,9 @@
 import XCTest
 import AVFoundation
 import CoreGraphics
-import ImageIO
 @testable import CameraTransfer
 
-/// Decoding off the cooperative pool, Check Focus, haptics, Rejects: Last Look, This Week's Family Photos,
+/// Decoding off the cooperative pool, Focus Check, haptics, Rejects: Last Look, This Week's Family Photos,
 /// Make a Clip and the quick-look wording.
 final class CullNextTests: XCTestCase {
     private func id(_ value: String) -> CullContentID { CullContentID(rawValue: value) }
@@ -45,13 +44,18 @@ final class CullNextTests: XCTestCase {
         }
     }
 
-    // MARK: Check Focus
+    // MARK: Focus Check
 
     func testFocusCheckForPeopleAndAnimals() {
         var inputs = CullFocusCheck.Inputs(eye: CGPoint(x: 0.3, y: 0.4), headBox: NormRect(x: 0.2, y: 0.2, width: 0.2, height: 0.2),
                                            allowsAnatomy: true, sharpestPatch: nil, focusGrid: nil,
                                            subjectBox: NormRect(x: 0.5, y: 0.5, width: 0.4, height: 0.4))
         XCTAssertEqual(CullFocusCheck.target(inputs), CullFocusCheck.Result(point: CGPoint(x: 0.3, y: 0.4), target: .eye))
+        // People: the face is the target, but the words say "subject" (design spec).
+        XCTAssertEqual(CullFocusCheck.target(inputs).phrase, "100% on the subject")
+        inputs.isAnimal = true
+        XCTAssertEqual(CullFocusCheck.target(inputs).phrase, "100% on the eye")
+        inputs.isAnimal = false
         inputs.eye = nil
         XCTAssertEqual(CullFocusCheck.target(inputs).target, .head)
         XCTAssertEqual(CullFocusCheck.target(inputs).point.x, 0.3, accuracy: 1e-9)
@@ -117,14 +121,30 @@ final class CullNextTests: XCTestCase {
                                                relativeSharpness: 1, sharpnessRank: 1, burstCount: 5, eye: .open)
         let lonely = CullRejectsReview.Candidate(id: id("lonely"), captureDate: base.addingTimeInterval(2), suggestion: .nearDuplicate,
                                                  relativeSharpness: 0.9, sharpnessRank: 2, burstCount: 3, wholeBurstRejected: true)
-        let favorite = CullRejectsReview.Candidate(id: id("fav"), captureDate: base.addingTimeInterval(3), suggestion: .soft, isFavorite: true)
+        let favorite = CullRejectsReview.Candidate(id: id("fav"), captureDate: base.addingTimeInterval(3), suggestion: .soft,
+                                                   burstCount: 4, isFavorite: true)
         let order = CullRejectsReview.order([soft, lonely, favorite, best])
         XCTAssertEqual(order.map(\.id), [id("best"), id("lonely"), id("fav"), id("soft")])
-        XCTAssertEqual(order[0].reasons.first, "Suggested best of its burst")
+        XCTAssertEqual(order[0].reasons, ["Suggested by the app", "Sharpest frame of its burst"])
+        XCTAssertTrue(order[0].worthASecondLook)
+        XCTAssertFalse(order[3].worthASecondLook)
         XCTAssertLessThanOrEqual(order[0].reasons.count, 2)
-        XCTAssertTrue(order[1].reasons.contains("Nothing kept from this burst"))
+        XCTAssertEqual(order[1].reasons, ["Whole burst rejected"])
+        XCTAssertEqual(order[1].detail, "All 3 frames of its burst.")
         XCTAssertEqual(order[2].reasons.first, "Marked Favorite")
         XCTAssertTrue(order[3].reasons.isEmpty)
+    }
+
+    func testRejectReasonsNeverMentionFaces() {
+        let candidate = CullRejectsReview.Candidate(id: id("p"), suggestion: .keep, relativeSharpness: 1, sharpnessRank: 1,
+                                                    burstCount: 9, wholeBurstRejected: true, eye: .open, smilingEyesOpen: 3)
+        let entry = CullRejectsReview.score(candidate)
+        XCTAssertEqual(entry.reasons.first, "Sharpest frame of its burst")
+        XCTAssertEqual(entry.detail, "Every frame of its burst is rejected. This one is the sharpest of 9.")
+        let text = (entry.reasons + [entry.detail ?? ""]).joined(separator: " ").lowercased()
+        for word in ["eye", "face", "smil", "head"] { XCTAssertFalse(text.contains(word), word) }
+        XCTAssertEqual(CullRejectsReview.score(CullRejectsReview.Candidate(id: id("one"), suggestion: .soft)).reasons,
+                       ["The only photo of this moment"])
     }
 
     func testRejectsTieInCaptureOrder() {
@@ -185,41 +205,91 @@ final class CullNextTests: XCTestCase {
         XCTAssertLessThanOrEqual(CullWeeklyPicks.select(list, now: now, rules: CullWeeklyPicks.Rules(limit: 2), calendar: utc).count, 2)
     }
 
-    // MARK: Make a Clip
+    // MARK: Compare 2 decisions
 
-    func testClipSequences() {
-        let photos = ["a", "b", "c", "d"].map(id)
-        var options = CullClipOptions()
-        options.format = .video
-        options.loop = .once
-        XCTAssertEqual(CullClipPlan.sequence(photos, options: options), photos)
-        options.loop = .threeTimes
-        XCTAssertEqual(CullClipPlan.sequence(photos, options: options).count, 12)
-        options.loop = .backAndForth
-        XCTAssertEqual(CullClipPlan.sequence(photos, options: options).map(\.rawValue), ["a", "b", "c", "d", "c", "b", "a"])
-        options.format = .animatedImage
-        XCTAssertEqual(CullClipPlan.sequence(photos, options: options).map(\.rawValue), ["a", "b", "c", "d", "c", "b"])
-        options.loop = .threeTimes
-        XCTAssertEqual(CullClipPlan.sequence(photos, options: options), photos)
-        XCTAssertEqual(CullClipPlan.animatedImageLoopCount(.threeTimes), 3)
-        XCTAssertEqual(CullClipPlan.animatedImageLoopCount(.backAndForth), 0)
-        XCTAssertEqual(CullClipPlan.sequence([id("a")], options: options), [id("a")])
+    func testKeepAOnlyRejectsBAndBringsTheNextFrameIntoB() throws {
+        let frames = ["f1", "f2", "f3", "f4", "f5"].map(id)
+        let panes = CullFullScreenPanes(pinned: frames[1], other: frames[2], frames: frames)
+        let outcome = try XCTUnwrap(CullCompareChoice.outcome(.keepAOnly, panes: panes, frames: frames, decisions: [frames[3]: .reject]))
+        XCTAssertEqual(outcome.decisions, [frames[1]: .keep, frames[2]: .reject], "only these two frames")
+        XCTAssertEqual(outcome.next?.ids, [frames[1], frames[4]], "skips frame 4, already decided")
+        XCTAssertEqual(outcome.next?.active, 1)
+        XCTAssertEqual(CullCompareChoice.summary(outcome, frames: frames), "Kept frame 2, rejected frame 3")
     }
 
-    func testClipPhotosAndSizes() {
-        let frames = ["a", "b", "c", "d"].map(id)
-        XCTAssertEqual(CullClipPlan.photos(frames, decisions: [id("b"): .keep, id("d"): .keep], keptOnly: true), [id("b"), id("d")])
-        XCTAssertEqual(CullClipPlan.photos(frames, decisions: [id("b"): .keep], keptOnly: true), frames, "one kept frame is not a clip")
-        XCTAssertEqual(CullClipPlan.photos(frames, decisions: [:], keptOnly: false), frames)
-        let many = (0..<100).map { id("f\($0)") }
-        XCTAssertEqual(CullClipPlan.photos(many, decisions: [:], keptOnly: false).count, CullClipPlan.maximumPhotos)
-        XCTAssertEqual(CullClipPlan.outputSize(source: CGSize(width: 6000, height: 4000), longEdge: 1920), CGSize(width: 1920, height: 1280))
-        XCTAssertEqual(CullClipPlan.outputSize(source: CGSize(width: 4000, height: 6001), longEdge: 1920), CGSize(width: 1278, height: 1920))
-        XCTAssertEqual(CullClipPlan.outputSize(source: CGSize(width: 641, height: 481), longEdge: 1920), CGSize(width: 640, height: 480), "never enlarged; even")
-        XCTAssertEqual(CullClipPlan.duration(frames: 16, speed: .normal), 2, accuracy: 1e-9)
-        let name = CullClipPlan.fileName(date: Date(timeIntervalSince1970: 0), format: .animatedImage)
-        XCTAssertTrue(name.hasPrefix("Clip "))
-        XCTAssertTrue(name.hasSuffix(".gif"))
+    func testKeepBOnlyMovesTheWinnerIntoA() throws {
+        let frames = ["f1", "f2", "f3"].map(id)
+        let panes = CullFullScreenPanes(pinned: frames[0], other: frames[1], frames: frames)
+        let outcome = try XCTUnwrap(CullCompareChoice.outcome(.keepBOnly, panes: panes, frames: frames, decisions: [:]))
+        XCTAssertEqual(outcome.decisions, [frames[0]: .reject, frames[1]: .keep])
+        XCTAssertEqual(outcome.next?.ids, [frames[1], frames[2]])
+    }
+
+    func testKeepBothWrapsAroundAndEndsWhenNothingIsLeft() throws {
+        let frames = ["f1", "f2", "f3", "f4"].map(id)
+        var panes = CullFullScreenPanes(pinned: frames[2], other: frames[3], frames: frames)
+        var outcome = try XCTUnwrap(CullCompareChoice.outcome(.keepBoth, panes: panes, frames: frames, decisions: [:]))
+        XCTAssertEqual(outcome.decisions, [frames[2]: .keep, frames[3]: .keep])
+        XCTAssertEqual(outcome.next?.ids, [frames[2], frames[0]], "wraps to the start of the burst")
+        panes = try XCTUnwrap(outcome.next)
+        outcome = try XCTUnwrap(CullCompareChoice.outcome(.keepAOnly, panes: panes, frames: frames,
+                                                         decisions: [frames[1]: .keep, frames[2]: .keep, frames[3]: .keep]))
+        XCTAssertNil(outcome.next, "no frame left that is not decided")
+        XCTAssertEqual(outcome.winner, frames[2])
+        XCTAssertNil(CullCompareChoice.outcome(.keepAOnly, panes: CullFullScreenPanes(single: frames[0]), frames: frames, decisions: [:]))
+    }
+
+    func testCompareKeys() {
+        XCTAssertEqual(CullFullScreenCommand.command(for: .character("1")), .compare(.keepAOnly))
+        XCTAssertEqual(CullFullScreenCommand.command(for: .character("2")), .compare(.keepBOnly))
+        XCTAssertEqual(CullFullScreenCommand.command(for: .character("b")), .compare(.keepBoth))
+        XCTAssertEqual(CullFullScreenCommand.command(for: .character("k")), .action(.keep))
+    }
+
+    // MARK: Burst to Video
+
+    func testBurstVideoPhotosAndRange() {
+        let frames = ["a", "b", "c", "d", "e"].map(id)
+        XCTAssertEqual(BurstVideoPlan.photos(frames, decisions: [:], keptOnly: false, range: nil), frames)
+        XCTAssertEqual(BurstVideoPlan.photos(frames, decisions: [:], keptOnly: false, range: 1...3), ["b", "c", "d"].map(id))
+        XCTAssertEqual(BurstVideoPlan.photos(frames, decisions: [:], keptOnly: false, range: 3...99), ["d", "e"].map(id), "clamped")
+        XCTAssertEqual(BurstVideoPlan.photos(frames, decisions: [id("b"): .keep, id("e"): .keep], keptOnly: true, range: 0...3), [id("b")])
+        XCTAssertEqual(BurstVideoPlan.photos([], decisions: [:], keptOnly: false, range: nil), [])
+        let many = (0..<200).map { id("f\($0)") }
+        XCTAssertEqual(BurstVideoPlan.photos(many, decisions: [:], keptOnly: false, range: nil).count, BurstVideoPlan.maximumPhotos)
+    }
+
+    func testBurstVideoSequences() {
+        let photos = ["a", "b", "c", "d"].map(id)
+        var options = BurstVideoOptions()
+        options.speed = .normal  // 10 fps: repeats until at least 30 frames
+        options.playback = .once
+        XCTAssertEqual(BurstVideoPlan.sequence(photos, options: options), photos)
+        options.playback = .loop
+        let loop = BurstVideoPlan.sequence(photos, options: options)
+        XCTAssertGreaterThanOrEqual(loop.count, 30)
+        XCTAssertEqual(loop.count % 4, 0)
+        XCTAssertEqual(Array(loop.prefix(5)).map(\.rawValue), ["a", "b", "c", "d", "a"])
+        options.playback = .backAndForth
+        let bounce = BurstVideoPlan.sequence(photos, options: options)
+        XCTAssertEqual(Array(bounce.prefix(8)).map(\.rawValue), ["a", "b", "c", "d", "c", "b", "a", "b"])
+        XCTAssertGreaterThanOrEqual(bounce.count, 30)
+        XCTAssertEqual(bounce.last, id("a"), "ends where it started")
+        options.speed = .slow
+        options.playback = .loop
+        XCTAssertGreaterThanOrEqual(Double(BurstVideoPlan.sequence(photos, options: options).count) / 5, 3)
+        XCTAssertEqual(BurstVideoPlan.sequence([id("a")], options: options), [id("a")])
+        XCTAssertEqual(BurstVideoOptions.Speed.allCases.map(\.fps), [5, 10, 20])
+    }
+
+    func testBurstVideoSizesAndNames() {
+        XCTAssertEqual(BurstVideoPlan.outputSize(source: CGSize(width: 6000, height: 4000)), CGSize(width: 1920, height: 1280))
+        XCTAssertEqual(BurstVideoPlan.outputSize(source: CGSize(width: 4000, height: 6001)), CGSize(width: 1278, height: 1920))
+        XCTAssertEqual(BurstVideoPlan.outputSize(source: CGSize(width: 641, height: 481)), CGSize(width: 640, height: 480), "never enlarged; even")
+        XCTAssertEqual(BurstVideoPlan.duration(frames: 20, speed: .normal), 2, accuracy: 1e-9)
+        let name = BurstVideoPlan.fileName(date: Date(timeIntervalSince1970: 0))
+        XCTAssertTrue(name.hasPrefix("Burst "))
+        XCTAssertTrue(name.hasSuffix(".mp4"))
     }
 
     private func syntheticFrame(_ shade: CGFloat) -> CGImage {
@@ -230,34 +300,15 @@ final class CullNextTests: XCTestCase {
         return context.makeImage()!
     }
 
-    func testRendersAnAnimatedImage() async throws {
-        let frames = ["a", "b", "c"].map(id)
-        let images = Dictionary(uniqueKeysWithValues: frames.enumerated().map { ($1, syntheticFrame(CGFloat($0) / 2)) })
-        var options = CullClipOptions()
-        options.format = .animatedImage
-        options.loop = .backAndForth
-        let sequence = CullClipPlan.sequence(frames, options: options)
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("clip-test-\(UUID().uuidString).gif")
-        defer { try? FileManager.default.removeItem(at: url) }
-        try await CullClipRenderer.render(sequence: sequence, options: options, to: url,
-                                          image: { id, _ in images[id]! }, progress: { _, _ in })
-        let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
-        XCTAssertEqual(CGImageSourceGetCount(source), sequence.count)
-    }
-
     func testRendersAVideo() async throws {
-        let frames = ["a", "b", "c", "d"].map(id)
-        let images = Dictionary(uniqueKeysWithValues: frames.enumerated().map { ($1, syntheticFrame(CGFloat($0) / 3)) })
-        var options = CullClipOptions()
-        options.format = .video
-        options.loop = .once
-        options.speed = .normal
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("clip-test-\(UUID().uuidString).mp4")
+        let frames = ["a", "b", "c", "d", "e"].map(id)
+        let images = Dictionary(uniqueKeysWithValues: frames.enumerated().map { ($1, syntheticFrame(CGFloat($0) / 4)) })
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("burst-video-test-\(UUID().uuidString).mp4")
         defer { try? FileManager.default.removeItem(at: url) }
         var reported = 0
-        try await CullClipRenderer.render(sequence: frames, options: options, to: url,
-                                          image: { id, _ in images[id]! }, progress: { done, _ in reported = done })
-        XCTAssertEqual(reported, 4)
+        try await BurstVideoRenderer.render(sequence: frames, fps: 10, to: url,
+                                            image: { id, _ in images[id]! }, progress: { done, _ in reported = done })
+        XCTAssertEqual(reported, 5)
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
         XCTAssertEqual(duration.seconds, 0.5, accuracy: 0.05)
@@ -267,13 +318,15 @@ final class CullNextTests: XCTestCase {
 
     // MARK: Quick look
 
-    func testQuickLookNeverNamesEyesForPlants() {
+    func testQuickLookWording() {
         let rank = FrameRank(score: 1, relativeSharpness: 1, sharpnessRank: 1, suggestion: .best, eye: .open)
         let item = CullItem(id: id("x"), name: "IMG_0001", captureDate: nil)
-        let plant = CullQuickLookText.lines(item: item, decision: .undecided, rank: rank, eyeAllowed: false)
-        XCTAssertFalse(plant.joined().lowercased().contains("eye"))
-        let person = CullQuickLookText.lines(item: item, decision: .keep, rank: rank, eyeAllowed: true)
-        XCTAssertTrue(person.contains("Kept"))
-        XCTAssertTrue(person.contains(EyeState.open.label))
+        let person = CullQuickLookText.lines(item: item, decision: .undecided, rank: rank, position: "6 of 14", namesEye: false)
+        XCTAssertEqual(person.first, "Frame 6 of 14 \u{00B7} Not decided \u{00B7} Suggested")
+        XCTAssertFalse(person.joined().lowercased().contains("eye"))
+        XCTAssertFalse(person.joined().lowercased().contains("undecided"))
+        let animal = CullQuickLookText.lines(item: item, decision: .keep, rank: rank, namesEye: true)
+        XCTAssertEqual(animal.first, "Kept")
+        XCTAssertTrue(animal.contains(EyeState.open.label))
     }
 }

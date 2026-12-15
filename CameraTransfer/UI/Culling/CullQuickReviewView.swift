@@ -3,7 +3,7 @@ import UIKit
 
 /// One-handed burst review for iPhone (also used on iPad in the import flow): the photo fills the
 /// screen, keep / reject are big buttons in the thumb zone, swipe up = keep, swipe down = reject,
-/// left / right = next / previous frame, tap = Check Focus, 100% where focus matters (tap again to fit), double-tap =
+/// left / right = next / previous frame, tap = Focus Check, 100% where focus matters (tap again to fit), double-tap =
 /// 100% where tapped. Every decision gives a haptic and an Undo. Works from the narrowest iPhone in
 /// portrait upwards; sizes follow the available width, not the device.
 struct CullQuickReviewView: View {
@@ -26,7 +26,7 @@ struct CullQuickReviewView: View {
     @FocusState private var keyFocus: Bool
     @State private var captionExpanded = false
     @State private var fullScreenStart: CullFullScreenPanes?
-    /// "100% on the eye" for a moment after a tap (Check Focus).
+    /// "100% on the eye" for a moment after a tap (Focus Check).
     @State private var focusNote: String?
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -645,7 +645,7 @@ struct CullQuickReviewView: View {
         if zoom.isZoomed {
             zoom.scale = nil
         } else {
-            // Check Focus: the eye, head or subject; for plants and scenes the sharpest area.
+            // Focus Check: the eye, head or subject; for plants and scenes the sharpest area.
             let check = model.focusCheck(for: id)
             zoom.scale = 1
             zoom.centre = check.point

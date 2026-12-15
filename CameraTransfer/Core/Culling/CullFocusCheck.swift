@@ -1,7 +1,7 @@
 import Foundation
 import CoreGraphics
 
-/// "Check Focus": one tap shows the place that decides whether a photo is sharp, at 100%. People and
+/// "Focus Check": one tap shows the place that decides whether a photo is sharp, at 100%. People and
 /// animals: the detected eye, else the head, else the subject. Plants, scenes and objects (no anatomy):
 /// the sharpest area of the subject the analysis measured, else the sharpest part of the frame, else the
 /// subject. The words never name a body part the subject does not have.
@@ -14,12 +14,14 @@ enum CullFocusCheck {
         /// Normalised image point, top-left origin.
         var point: CGPoint
         var target: Target
+        /// The eye or head may be named (animals only; people are "the subject").
+        var namesAnatomy = false
 
-        /// "100% on the eye", "100% on the sharpest area".
+        /// "100% on the eye" (animals), "100% on the subject", "100% on the sharpest area".
         var phrase: String {
             switch target {
-            case .eye: return "100% on the eye"
-            case .head: return "100% on the head"
+            case .eye: return namesAnatomy ? "100% on the eye" : "100% on the subject"
+            case .head: return namesAnatomy ? "100% on the head" : "100% on the subject"
             case .subject: return "100% on the subject"
             case .sharpestArea: return "100% on the sharpest area"
             case .centre: return "100% on the centre"
@@ -34,6 +36,8 @@ enum CullFocusCheck {
         var headBox: NormRect?
         /// Whether head / eye words and targets apply (people, animals, unclassified).
         var allowsAnatomy: Bool
+        /// Animals: the words may say "eye" and "head".
+        var isAnimal = false
         /// The sharpest cell of the subject (`FrameAnalysis.areaRegions.headBox`).
         var sharpestPatch: NormRect?
         /// Detail in a 3×3 grid over the frame, row-major.
@@ -44,8 +48,10 @@ enum CullFocusCheck {
 
     static func target(_ inputs: Inputs) -> Result {
         if inputs.allowsAnatomy {
-            if let eye = inputs.eye { return Result(point: clamp(eye), target: .eye) }
-            if let head = inputs.headBox { return Result(point: clamp(CGPoint(x: head.midX, y: head.midY)), target: .head) }
+            if let eye = inputs.eye { return Result(point: clamp(eye), target: .eye, namesAnatomy: inputs.isAnimal) }
+            if let head = inputs.headBox {
+                return Result(point: clamp(CGPoint(x: head.midX, y: head.midY)), target: .head, namesAnatomy: inputs.isAnimal)
+            }
             if let subject = inputs.subjectBox { return Result(point: clamp(CGPoint(x: subject.midX, y: subject.midY)), target: .subject) }
             if let cell = sharpestCell(inputs.focusGrid) { return Result(point: cell, target: .sharpestArea) }
             return Result(point: CGPoint(x: 0.5, y: 0.5), target: .centre)

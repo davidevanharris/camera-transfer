@@ -1,15 +1,16 @@
 import Foundation
 import CoreGraphics
 
-/// Inputs for Check Focus, Rejects: Last Look and This Week's Family Photos, read from the session.
+/// Inputs for Focus Check, Rejects: Last Look and Family Picks, read from the session.
 extension CullSessionModel {
-    /// Where Check Focus zooms for this frame, and how to say it.
+    /// Where Focus Check zooms for this frame, and how to say it.
     func focusCheck(for id: CullContentID) -> CullFocusCheck.Result {
         let analysis = analyses[id]
         let subject: NormRect? = analysis.flatMap { $0.subjectMethod == .centre ? nil : $0.subjectBox }
         let inputs = CullFocusCheck.Inputs(eye: anchor(for: id),
                                            headBox: analysis?.eye?.headBox,
                                            allowsAnatomy: SubjectWords(burst(id)?.kind ?? analysis?.kind).allowsAnatomy,
+                                           isAnimal: (burst(id)?.kind ?? analysis?.kind)?.kind == .animal,
                                            sharpestPatch: analysis?.areaRegions?.headBox,
                                            focusGrid: analysis?.focusGrid,
                                            subjectBox: subject)
@@ -38,7 +39,7 @@ extension CullSessionModel {
         return CullRejectsReview.order(candidates)
     }
 
-    /// The analysed photos with faces, for This Week's Family Photos.
+    /// The analysed photos with faces, for Family Picks.
     func weeklyPickCandidates() -> [CullWeeklyPicks.Candidate] {
         var result: [CullWeeklyPicks.Candidate] = []
         for item in scopedItems {
@@ -57,5 +58,11 @@ extension CullSessionModel {
                                                     isFavorite: isFavorite(item.id)))
         }
         return result
+    }
+
+    /// Photos of the chosen cameras taken in the last `days` days (for "9 picked from 412 photos").
+    func photoCount(lastDays days: Int, now: Date) -> Int {
+        let start = now.addingTimeInterval(-Double(days) * 86_400)
+        return scopedItems.filter { item in item.captureDate.map { $0 >= start && $0 <= now } ?? false }.count
     }
 }

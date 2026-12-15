@@ -112,7 +112,7 @@ struct CullActionsView: View {
                 afterLastLook = nil
                 proceed(next)
             }) { kind in
-                CullRejectsLastLookView(model: model, actionTitle: lastLookTitle(kind),
+                CullRejectsLastLookView(model: model, action: lastLookAction(kind),
                                         onContinue: {
                                             afterLastLook = kind
                                             lastLookFor = nil
@@ -354,12 +354,31 @@ struct CullActionsView: View {
         }
     }
 
-    private func lastLookTitle(_ kind: Confirmation) -> String {
+    /// The Last Look button and its consequence, said for where the photos are.
+    private func lastLookAction(_ kind: Confirmation) -> CullLastLookAction {
+        func photos(_ n: Int) -> String { n == 1 ? "1 Photo" : "\(n) Photos" }
         switch kind {
-        case .moveRejects: return "Move Rejected Photos"
-        case .deleteFiles, .deletePhotos: return "Delete Rejected Photos"
-        case .applyPhotos: return "Apply in Photos"
-        default: return "Continue"
+        case .moveRejects:
+            return CullLastLookAction(title: { "Move \(photos($0)) to \u{201C}\(CullRejectMover.folderName)\u{201D}\u{2026}" },
+                                      consequence: "They move to the folder \u{201C}\(CullRejectMover.folderName)\u{201D} on the card. Nothing is deleted, and you can move them back.",
+                                      deletes: false)
+        case .deletePhotos:
+            return CullLastLookAction(title: { "Delete \(photos($0)) from Photos\u{2026}" },
+                                      consequence: "Photos keeps deleted photos in Recently Deleted for about 30 days. With iCloud Photos on, they are deleted on your other devices too.",
+                                      deletes: true)
+        case .deleteFiles:
+            let place = model.sourceKind == .folder ? "the Card" : "This App"
+            return CullLastLookAction(title: { "Delete \(photos($0)) from \(place)\u{2026}" },
+                                      consequence: model.sourceKind == .folder
+                                        ? "Files deleted from a card or folder do not go to Recently Deleted and cannot be brought back."
+                                        : "Files deleted from this app do not go to Recently Deleted. Copies you added to Photos stay there.",
+                                      deletes: true)
+        case .applyPhotos:
+            return CullLastLookAction(title: { _ in "Apply in Photos\u{2026}" },
+                                      consequence: "Rejected photos go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. Nothing is deleted.",
+                                      deletes: false)
+        default:
+            return CullLastLookAction(title: { _ in "Continue" }, consequence: "", deletes: false)
         }
     }
 

@@ -183,6 +183,7 @@ enum CullHaptics {
         case .selection: UISelectionFeedbackGenerator().selectionChanged()
         case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
         case .warning: UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        case .error: UINotificationFeedbackGenerator().notificationOccurred(.error)
         }
     }
 }

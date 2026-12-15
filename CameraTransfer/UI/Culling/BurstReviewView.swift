@@ -37,7 +37,7 @@ struct BurstReviewView: View {
     /// Full-screen viewer (one photo, or two with Compare 2) and the panes it opens with.
     @State private var showFullScreen = false
     @State private var fullScreenStart: CullFullScreenPanes?
-    /// "100% on the eye" for a moment after Check Focus.
+    /// "100% on the eye" for a moment after Focus Check.
     @State private var focusNote: String?
     /// After each Keep or Reject (button, key or swipe): what happened, with Undo in thumb reach.
     @State private var toast: DecisionToast?
@@ -138,7 +138,7 @@ struct BurstReviewView: View {
                     GroupCompositeView(session: model, burstID: target.id)
                 }
                 .sheet(item: $clipBurst) { target in
-                    CullClipSheet(model: model, burstID: target.id)
+                    BurstVideoSheet(model: model, burstID: target.id)
                 }
                 .confirmationDialog(deleteBurstTitle(burst), isPresented: $confirmDeleteBurst, titleVisibility: .visible) {
                     Button("Delete \(burst.count) photos", role: .destructive) {
@@ -449,9 +449,9 @@ struct BurstReviewView: View {
                 }
             }
             AdaptiveActionRow(actions: [
-                RowAction(id: "zoom", title: model.zoom.isZoomed ? "Fit" : "Check Focus",
-                          symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "viewfinder",
-                          accessibilityLabel: model.zoom.isZoomed ? "Fit" : "Check focus at 100%") { toggleDetail() },
+                RowAction(id: "zoom", title: model.zoom.isZoomed ? "Fit" : "Focus Check",
+                          symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "viewfinder.circle",
+                          accessibilityLabel: model.zoom.isZoomed ? "Fit" : "Focus Check at 100%") { toggleDetail() },
                 RowAction(id: "compare", title: compareMode ? "Single" : "Compare",
                           symbol: compareMode ? "rectangle" : "rectangle.split.2x2",
                           isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) },
@@ -657,7 +657,7 @@ struct BurstReviewView: View {
                     Button {
                         clipBurst = GroupCompositeTarget(id: burst.id)
                     } label: {
-                        Label("Make a Clip\u{2026}", systemImage: "film.stack")
+                        Label("Burst to Video\u{2026}", systemImage: "film.stack")
                     }
                     .disabled(burst.count < 2)
                     Button {
@@ -925,7 +925,7 @@ struct BurstReviewView: View {
         if zoom.isZoomed {
             zoom.scale = nil
         } else {
-            // Check Focus: the eye, head or subject; for plants and scenes the sharpest area.
+            // Focus Check: the eye, head or subject; for plants and scenes the sharpest area.
             let check = current.map { model.focusCheck(for: $0) }
             zoom.scale = 1
             zoom.centre = check?.point ?? CGPoint(x: 0.5, y: 0.5)

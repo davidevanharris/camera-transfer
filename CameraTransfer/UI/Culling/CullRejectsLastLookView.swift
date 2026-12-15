@@ -1,111 +1,194 @@
 import SwiftUI
 
-/// "Rejects: Last Look": shown before rejects are moved aside, put in the Rejects album or deleted. Every
-/// reject, the ones most likely rejected by mistake first, with the reason. One tap rescues a photo (it
-/// becomes Keep, the review's own decision); nothing is moved or deleted here.
+/// What happens after Last Look, said for where the photos are (the consequence differs: Photos has
+/// Recently Deleted and iCloud sync; a card has neither).
+struct CullLastLookAction {
+    /// "Delete 35 Photos…" for the number still rejected.
+    let title: (Int) -> String
+    /// One sentence about where the photos go and how to get them back.
+    let consequence: String
+    /// Deleting (red label); moving or filing is not.
+    let deletes: Bool
+}
+
+/// "Last Look" (design spec 06): shown every time before rejected photos are moved, filed in the Rejects
+/// album or deleted. The ones most likely rejected by mistake come first; Keep rescues a photo (the
+/// review's own decision). Nothing is moved or deleted on this screen.
 struct CullRejectsLastLookView: View {
     let model: CullSessionModel
-    /// What happens next ("Move Rejected Photos"), for the Continue button.
-    let actionTitle: String
+    let action: CullLastLookAction
     let onContinue: () -> Void
     let onCancel: () -> Void
 
     @State private var entries: [CullRejectsReview.Entry] = []
+    @State private var viewing: GroupCompositeTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var rescued: Int { entries.filter { model.decision($0.id) == .keep }.count }
+    private var rescued: Int { entries.filter { model.decision($0.id) != .reject }.count }
     private var stillRejected: Int { entries.filter { model.decision($0.id) == .reject }.count }
+    private var secondLook: [CullRejectsReview.Entry] { Array(entries.filter(\.worthASecondLook).prefix(8)) }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Before anything happens to your rejects, here they are, the ones most likely rejected by mistake first. Tap Rescue to keep a photo.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 150 : 108), spacing: 10)], spacing: 14) {
-                        ForEach(entries, id: \.id) { entry in
-                            cell(entry)
-                        }
-                    }
+            Group {
+                if entries.isEmpty {
+                    ContentUnavailableView("No Rejected Photos", systemImage: "checkmark.circle",
+                                           description: Text("Nothing to move or delete."))
+                } else {
+                    list
                 }
-                .padding()
             }
-            .navigationTitle("Rejects: Last Look")
+            .navigationTitle("Last Look")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { onCancel() }
                 }
             }
-            // The decision is in thumb reach.
             .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 6) {
-                    Text(summary)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button {
-                        onContinue()
-                    } label: {
-                        Text(stillRejected == 0 ? "Nothing Left to Act On" : "Continue: \(actionTitle)")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 50)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(stillRejected == 0)
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 10)
-                .background(.bar)
+                if !entries.isEmpty { footer }
             }
             .task {
                 entries = model.rejectsForLastLook()
             }
+            .fullScreenCover(item: $viewing) { target in
+                if let burst = model.burst(target.id) {
+                    CullFullScreenViewer(model: model, burstID: burst.id, start: CullFullScreenPanes(single: target.id)) { _ in
+                        viewing = nil
+                    }
+                }
+            }
         }
     }
 
-    private var summary: String {
-        var text = "\(stillRejected) rejected"
-        if rescued > 0 { text += ", \(rescued) rescued (now kept)" }
-        return text + ". The next step still asks you to confirm."
+    private var list: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("\(entries.count) photos are marked Rejected. Nothing is deleted yet. Tap a photo to look at it, or tap Keep to rescue it.")
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !secondLook.isEmpty {
+                    Text("Worth a Second Look \u{00B7} \(secondLook.count)")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ForEach(secondLook, id: \.id) { entry in
+                        card(entry)
+                    }
+                }
+                Text("All Rejected \u{00B7} \(entries.count)")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 6) {
+                    ForEach(entries, id: \.id) { entry in
+                        tile(entry)
+                    }
+                }
+            }
+            .padding()
+        }
     }
 
-    private func cell(_ entry: CullRejectsReview.Entry) -> some View {
-        let isRescued = model.decision(entry.id) == .keep
-        return VStack(alignment: .leading, spacing: 4) {
-            CullThumbnail(model: model, id: entry.id, size: typeSize.isAccessibilitySize ? 150 : 108)
-                .overlay(CullDecisionBorder(decision: model.decision(entry.id), lineWidth: 3))
-                .opacity(isRescued ? 1 : 0.8)
-                .cullQuickLook(model: model, id: entry.id)
-            Text(model.item(entry.id)?.name ?? "")
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-            if !entry.reasons.isEmpty {
-                Text(entry.reasons.joined(separator: " \u{00B7} "))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    private func card(_ entry: CullRejectsReview.Entry) -> some View {
+        let kept = model.decision(entry.id) != .reject
+        return HStack(spacing: 12) {
             Button {
-                if isRescued {
-                    model.setDecision(.reject, for: entry.id)
-                    CullHaptics.decided(.reject)
-                } else {
-                    model.setDecision(.keep, for: entry.id)
-                    CullHaptics.decided(.keep)
-                }
+                viewing = GroupCompositeTarget(id: entry.id)
             } label: {
-                Label(isRescued ? "Rescued" : "Rescue", systemImage: isRescued ? "checkmark.circle.fill" : "arrow.uturn.up")
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 36)
+                CullThumbnail(model: model, id: entry.id, size: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .cullQuickLook(model: model, id: entry.id)
+            .accessibilityLabel("Look at \(model.item(entry.id)?.name ?? "the photo")")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.reasons.first ?? "")
+                    .font(.subheadline.weight(.semibold))
+                if let detail = entry.detail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+            keepButton(entry, kept: kept)
+        }
+        .padding(12)
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private func tile(_ entry: CullRejectsReview.Entry) -> some View {
+        let kept = model.decision(entry.id) != .reject
+        return Button {
+            viewing = GroupCompositeTarget(id: entry.id)
+        } label: {
+            GeometryReader { geometry in
+                CullThumbnail(model: model, id: entry.id, size: geometry.size.width, showsFormat: false)
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .opacity(kept ? 1 : 0.42)
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: kept ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .font(.body.weight(.semibold))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(kept ? Color.black : Color.white, kept ? Color.white : Color.black.opacity(0.7))
+                    .padding(4)
+            }
+        }
+        .buttonStyle(.plain)
+        .cullQuickLook(model: model, id: entry.id)
+        .accessibilityLabel("\(model.item(entry.id)?.name ?? "Photo"), \(kept ? "Kept" : "Rejected")")
+        .accessibilityHint("Opens it full screen, with Keep and Reject.")
+        .accessibilityAction(named: kept ? "Reject" : "Keep") { toggle(entry.id) }
+    }
+
+    private func keepButton(_ entry: CullRejectsReview.Entry, kept: Bool) -> some View {
+        Button {
+            toggle(entry.id)
+        } label: {
+            Label(kept ? "Kept" : "Keep", systemImage: kept ? "checkmark" : "arrow.uturn.up")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .frame(minWidth: 72, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel(kept ? "Kept \(model.item(entry.id)?.name ?? ""). Tap to reject again." : "Keep \(model.item(entry.id)?.name ?? "")")
+    }
+
+    private func toggle(_ id: CullContentID) {
+        if model.decision(id) == .reject {
+            model.setDecision(.keep, for: id)
+            CullHaptics.decided(.keep)
+        } else {
+            model.setDecision(.reject, for: id)
+            CullHaptics.decided(.reject)
+        }
+    }
+
+    private var footer: some View {
+        VStack(spacing: 8) {
+            Text((rescued > 0 ? "\(rescued) rescued. " : "") + action.consequence)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                onContinue()
+            } label: {
+                Label(action.title(stillRejected), systemImage: action.deletes ? "trash" : "folder")
+                    .font(.headline)
+                    .foregroundStyle(action.deletes ? Color.red : Color.primary)
+                    .frame(maxWidth: .infinity, minHeight: 50)
             }
             .buttonStyle(.bordered)
-            .tint(isRescued ? .green : .accentColor)
-            .accessibilityLabel(isRescued ? "Rescued \(model.item(entry.id)?.name ?? ""). Tap to reject again." : "Rescue \(model.item(entry.id)?.name ?? "") (keep it)")
+            .disabled(stillRejected == 0)
+            Button("Keep Them for Now") { onCancel() }
+                .font(.body)
+                .frame(minHeight: 44)
         }
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.bar)
     }
 }

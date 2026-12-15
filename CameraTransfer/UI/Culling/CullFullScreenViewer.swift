@@ -29,7 +29,7 @@ struct CullFullScreenViewer: View {
     @State private var neighboursReady = 0
     /// The full-size photo has taken longer than a few seconds (says so over the preview).
     @State private var loadingTooLong = false
-    /// "100% on the eye" for a moment after Check Focus.
+    /// "100% on the eye" for a moment after Focus Check.
     @State private var focusNote: String?
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @FocusState private var keyFocus: Bool
@@ -205,7 +205,7 @@ struct CullFullScreenViewer: View {
                 }
             }
             if comparing && showsOverlay {
-                paneChip(id, isActive: isActive)
+                paneChip(id, letter: index == 0 ? "A" : "B", isActive: isActive)
                     .padding(chipInset)
             }
         }
@@ -248,17 +248,23 @@ struct CullFullScreenViewer: View {
     }
 
     /// "3 of 12 · IMG_0003" over each compare photo; the steered one says so.
-    private func paneChip(_ id: CullContentID, isActive: Bool) -> some View {
+    private func paneChip(_ id: CullContentID, letter: String, isActive: Bool) -> some View {
         HStack(spacing: 6) {
-            if isActive {
-                Image(systemName: "hand.point.up.left.fill")
-                    .accessibilityHidden(true)
-            }
-            Text(CullFullScreenPanes.position(of: id, in: frames) ?? "")
+            Text(letter)
+                .font(.caption.weight(.heavy))
+                .foregroundStyle(.black)
+                .frame(minWidth: 18, minHeight: 18)
+                .background(.white, in: RoundedRectangle(cornerRadius: 4))
+            Text(frameText(id))
                 .monospacedDigit()
-            Text(model.item(id)?.name ?? "")
-                .lineLimit(1)
-                .truncationMode(.middle)
+            switch model.decision(id) {
+            case .keep: Label("Kept", systemImage: "checkmark").labelStyle(.titleAndIcon)
+            case .reject: Label("Rejected", systemImage: "xmark").labelStyle(.titleAndIcon)
+            case .undecided:
+                if let suggestion = model.burst(id)?.ranks[id]?.suggestion, suggestion == .best || suggestion == .keep {
+                    Label("Suggested", systemImage: "sparkles").labelStyle(.titleAndIcon)
+                }
+            }
             if model.isFavorite(id) {
                 Image(systemName: "heart.fill").foregroundStyle(.pink)
                     .accessibilityHidden(true)
@@ -275,11 +281,16 @@ struct CullFullScreenViewer: View {
         .accessibilityHidden(true)
     }
 
+    /// "Frame 4".
+    private func frameText(_ id: CullContentID) -> String {
+        frames.firstIndex(of: id).map { "Frame \($0 + 1)" } ?? (model.item(id)?.name ?? "")
+    }
+
     private func paneLabel(_ id: CullContentID, index: Int, sideBySide: Bool) -> String {
         var parts: [String] = []
         if panes.isComparing {
-            let place = sideBySide ? (index == 0 ? "Left photo" : "Right photo") : (index == 0 ? "Top photo" : "Bottom photo")
-            parts.append(index == panes.active ? "\(place), steered" : place)
+            parts.append(index == 0 ? "A" : "B")
+            if index == panes.active { parts.append("steered") }
         }
         if let position = CullFullScreenPanes.position(of: id, in: frames) { parts.append("Photo \(position)") }
         parts.append(model.item(id)?.name ?? "Photo")
@@ -305,7 +316,7 @@ struct CullFullScreenViewer: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    /// Labelled when it fits; at large text sizes on a phone, Check Focus shows only its icon.
+    /// Labelled when it fits; at large text sizes on a phone, Focus Check shows only its icon.
     private var topBar: some View {
         ViewThatFits(in: .horizontal) {
             topBarRow(iconOnlyFocus: false)
@@ -333,8 +344,8 @@ struct CullFullScreenViewer: View {
             Button {
                 toggleZoom()
             } label: {
-                Label(model.zoom.isZoomed ? "Fit" : "Check Focus",
-                      systemImage: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "viewfinder")
+                Label(model.zoom.isZoomed ? "Fit" : "Focus Check",
+                      systemImage: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "viewfinder.circle")
                     .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnlyFocus))
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
@@ -344,19 +355,17 @@ struct CullFullScreenViewer: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.white)
-            .accessibilityLabel(model.zoom.isZoomed ? "Fit" : "Check Focus")
+            .accessibilityLabel(model.zoom.isZoomed ? "Fit" : "Focus Check")
             .accessibilityHint(model.zoom.isZoomed ? "Shows the whole photo." : "Zooms to 100% where focus matters.")
-            Toggle(isOn: Binding(get: { panes.isComparing }, set: { setCompare($0) })) {
-                Label("Compare 2", systemImage: "rectangle.split.2x1")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .frame(minHeight: 32)
+            // Viewer mode (design spec 03): One | Compare 2.
+            Picker("View", selection: Binding(get: { panes.isComparing }, set: { setCompare($0) })) {
+                Text("One").tag(false)
+                Text("Compare 2").tag(true)
             }
-            .toggleStyle(.button)
-            .buttonStyle(.bordered)
-            .tint(.white)
+            .pickerStyle(.segmented)
+            .fixedSize()
             .disabled(frames.count < 2)
-            .accessibilityHint("Shows two photos of this burst together, zoomed to the same place.")
+            .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
         }
         .padding(.horizontal, 12)
         .padding(.top, 4)
@@ -368,21 +377,80 @@ struct CullFullScreenViewer: View {
         return VStack(spacing: 8) {
             infoLine(id)
             filmstrip
-            DecisionRow(width: panelWidth - 24,
-                        canUndo: model.canUndo,
-                        isFavorite: model.isFavorite(id),
-                        height: 48,
-                        onUndo: { undo() },
-                        onReject: { requestDecision(.reject) },
-                        onKeep: { requestDecision(.keep) },
-                        onFavorite: { toggleFavorite(pane: panes.active) })
-                .padding(.horizontal, 12)
+            if panes.isComparing {
+                compareDecisions
+                    .padding(.horizontal, 12)
+            } else {
+                DecisionRow(width: panelWidth - 24,
+                            canUndo: model.canUndo,
+                            isFavorite: model.isFavorite(id),
+                            height: 48,
+                            onUndo: { undo() },
+                            onReject: { requestDecision(.reject) },
+                            onKeep: { requestDecision(.keep) },
+                            onFavorite: { toggleFavorite(pane: panes.active) })
+                    .padding(.horizontal, 12)
+            }
         }
         .padding(.vertical, 8)
         .frame(width: panelWidth)
         .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
         .frame(maxWidth: .infinity)
         .padding(.bottom, 4)
+    }
+
+    /// Compare 2 (design spec 04): two equal choices, neither tinted, then Undo and Keep Both. They apply
+    /// only to the two frames shown.
+    private var compareDecisions: some View {
+        VStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { compareButtons }
+                VStack(spacing: 8) { compareButtons }
+            }
+            HStack {
+                Button {
+                    undo()
+                } label: {
+                    Label("Undo", systemImage: "arrow.uturn.backward")
+                        .frame(minHeight: 44)
+                }
+                .disabled(!model.canUndo)
+                Spacer()
+                Text("Only these two frames.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer()
+                Button {
+                    decideCompare(.keepBoth)
+                } label: {
+                    Text("Keep Both")
+                        .font(.body.weight(.semibold))
+                        .frame(minHeight: 44)
+                }
+                .accessibilityHint("Keeps A and B.")
+            }
+            .foregroundStyle(.white)
+        }
+    }
+
+    @ViewBuilder
+    private var compareButtons: some View {
+        compareButton("Keep A Only", hint: "Keeps A and rejects B. The next frame not decided comes into B.") { decideCompare(.keepAOnly) }
+        compareButton("Keep B Only", hint: "Keeps B and rejects A. B moves into A and the next frame not decided comes into B.") { decideCompare(.keepBOnly) }
+    }
+
+    private func compareButton(_ title: String, hint: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(.white, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(hint)
     }
 
     /// "3 of 12  IMG_0003  RAW+J  Kept"
@@ -566,10 +634,29 @@ struct CullFullScreenViewer: View {
         case .undecided: verb = "Unmarked"
         }
         showToast(bySwipe ? "Swiped: \(verb) \(name)" : "\(verb) \(name)",
-                  decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 5)
+                  decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)
         if advance {
             panes.activate(index)
             panes.step(1, frames: frames)
+        }
+    }
+
+    /// Keep A Only / Keep B Only / Keep Both: one Undo step for both frames.
+    private func decideCompare(_ choice: CullCompareChoice) {
+        guard let outcome = CullCompareChoice.outcome(choice, panes: panes, frames: frames, decisions: model.decisions) else { return }
+        swipeRequest = nil
+        model.setDecisions(outcome.decisions)
+        CullHaptics.decided(.keep)
+        let summary = CullCompareChoice.summary(outcome, frames: frames)
+        if let next = outcome.next {
+            panes = next
+            showToast(summary)
+        } else {
+            panes = CullFullScreenPanes(single: outcome.winner)
+            let kept = frames.filter { model.decision($0) == .keep }.count
+            let rejected = frames.filter { model.decision($0) == .reject }.count
+            CullHaptics.burstDone()
+            showToast("Burst done: \(kept) kept, \(rejected) rejected")
         }
     }
 
@@ -590,7 +677,7 @@ struct CullFullScreenViewer: View {
         withAnimation(reduceMotion ? nil : .default) { toast = nil }
     }
 
-    private func showToast(_ text: String, decision: CullDecision? = nil, seconds: Double = 5) {
+    private func showToast(_ text: String, decision: CullDecision? = nil, seconds: Double = 6) {
         let next = Toast(text: text, decision: decision)
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
         Task { @MainActor in
@@ -624,7 +711,7 @@ struct CullFullScreenViewer: View {
         if zoom.isZoomed {
             zoom.scale = nil
         } else {
-            // Check Focus: the eye, head or subject; for plants and scenes the sharpest area.
+            // Focus Check: the eye, head or subject; for plants and scenes the sharpest area.
             let check = model.focusCheck(for: id)
             zoom.scale = 1
             zoom.centre = check.point
@@ -686,6 +773,9 @@ struct CullFullScreenViewer: View {
         case .toggleCompare:
             guard frames.count > 1 else { return .ignored }
             setCompare(!panes.isComparing)
+        case .compare(let choice):
+            guard panes.isComparing else { return .ignored }
+            decideCompare(choice)
         case .action(let action):
             switch action {
             case .keep: requestDecision(.keep)

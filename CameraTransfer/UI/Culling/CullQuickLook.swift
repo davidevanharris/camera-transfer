@@ -40,7 +40,10 @@ struct CullQuickLookPreview: View {
                     }
                 }
                 Text(CullQuickLookText.lines(item: item, decision: model.decision(id), rank: rank,
-                                             eyeAllowed: SubjectWords(model.burst(id)?.kind).allowsAnatomy).joined(separator: "\n"))
+                                             position: model.burst(id).flatMap { burst in
+                                                 burst.frameIDs.firstIndex(of: id).map { "\($0 + 1) of \(burst.count)" }
+                                             },
+                                             namesEye: model.burst(id)?.kind?.kind == .animal).joined(separator: "\n"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -62,22 +65,30 @@ struct CullQuickLookPreview: View {
     }
 }
 
-/// The detail lines of the quick look (pure, so the wording can be tested).
+/// The detail lines of the quick look (pure, so the wording can be tested). Words from the design spec:
+/// Kept, Rejected, Not decided, Suggested; the eye is named only for animals.
 enum CullQuickLookText {
-    static func lines(item: CullItem?, decision: CullDecision, rank: FrameRank?, eyeAllowed: Bool) -> [String] {
+    static func lines(item: CullItem?, decision: CullDecision, rank: FrameRank?, position: String? = nil,
+                      namesEye: Bool) -> [String] {
         var lines: [String] = []
+        let state: String
+        switch decision {
+        case .keep: state = "Kept"
+        case .reject: state = "Rejected"
+        case .undecided: state = "Not decided"
+        }
+        var first = position.map { "Frame \($0) \u{00B7} \(state)" } ?? state
+        if decision == .undecided, let suggestion = rank?.suggestion, suggestion == .best || suggestion == .keep {
+            first += " \u{00B7} Suggested"
+        }
+        lines.append(first)
         if let date = item?.captureDate {
             lines.append(date.formatted(date: .abbreviated, time: .standard))
         }
         if let camera = item?.cameraName { lines.append(camera) }
-        switch decision {
-        case .keep: lines.append("Kept")
-        case .reject: lines.append("Rejected")
-        case .undecided: lines.append(rank.map { "Not decided \u{00B7} suggested: \($0.suggestion.label.lowercased())" } ?? "Not decided")
-        }
         if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
-            lines.append("Sharpness #\(rank.sharpnessRank) in its burst (\(Int((rank.relativeSharpness * 100).rounded()))%)")
-            if eyeAllowed, let eye = rank.eye { lines.append(eye.label) }
+            lines.append(rank.sharpnessRank == 1 ? "Sharpest of its burst" : "Sharpness: number \(rank.sharpnessRank) in its burst")
+            if namesEye, let eye = rank.eye { lines.append(eye.label) }
         }
         return lines
     }

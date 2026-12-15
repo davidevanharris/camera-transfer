@@ -23,39 +23,51 @@ enum CullRejectsReview {
     struct Entry: Equatable, Sendable {
         var id: CullContentID
         var score: Double
-        /// Up to two short reasons ("Suggested best of its burst").
+        /// Up to two short reasons, strongest first ("Sharpest frame of its burst").
         var reasons: [String]
+        /// One line of detail for the strongest reason.
+        var detail: String?
+        /// Shown under "Worth a Second Look".
+        var worthASecondLook: Bool { !reasons.isEmpty && score >= 2 }
     }
 
+    /// Reasons never mention faces, eyes or smiles (design spec), only what the photo's standing is.
     static func score(_ candidate: Candidate) -> Entry {
         var score = 0.0
-        var reasons: [(Double, String)] = []
-        func add(_ value: Double, _ reason: String?) {
+        var reasons: [(Double, String, String?)] = []
+        func add(_ value: Double, _ reason: String? = nil, _ detail: String? = nil) {
             score += value
-            if let reason, value > 0 { reasons.append((value, reason)) }
+            if let reason, value > 0 { reasons.append((value, reason, detail)) }
         }
-        if candidate.isFavorite { add(3, "Marked Favorite") }
+        if candidate.isFavorite { add(3, "Marked Favorite", "A Favorite is usually one to keep.") }
         switch candidate.suggestion {
-        case .best?: add(3, "Suggested best of its burst")
-        case .keep?: add(2, "Suggested keep")
-        case .nearDuplicate?: add(0.5, nil)
-        case .soft?, .unusable?: add(-1, nil)
-        case .stackExtra?: add(0, nil)
-        case .pending?, .failed?, nil: add(0.5, nil)
+        case .best?, .keep?: add(candidate.suggestion == .best ? 3 : 2, "Suggested by the app", "The app suggested keeping it.")
+        case .nearDuplicate?: add(0.5)
+        case .soft?, .unusable?: add(-1)
+        case .stackExtra?: add(0)
+        case .pending?, .failed?, nil: add(0.5)
         }
         if let sharp = candidate.relativeSharpness {
-            add(min(1, max(0, sharp)), nil)
+            add(min(1, max(0, sharp)))
         }
-        if candidate.sharpnessRank == 1 && candidate.burstCount > 1 { add(1, "Sharpest of its burst") }
-        if candidate.wholeBurstRejected && candidate.burstCount > 1 { add(1.5, "Nothing kept from this burst") }
+        if candidate.burstCount <= 1 {
+            add(1, "The only photo of this moment", "There is no other frame to replace it.")
+        } else if candidate.sharpnessRank == 1 {
+            add(candidate.wholeBurstRejected ? 2.5 : 1, "Sharpest frame of its burst",
+                candidate.wholeBurstRejected
+                    ? "Every frame of its burst is rejected. This one is the sharpest of \(candidate.burstCount)."
+                    : "The sharpest of \(candidate.burstCount).")
+        } else if candidate.wholeBurstRejected {
+            add(1.5, "Whole burst rejected", "All \(candidate.burstCount) frames of its burst.")
+        }
         switch candidate.eye {
-        case .open?: add(0.5, "Eyes open")
-        case .closed?: add(-0.5, nil)
+        case .open?: add(0.5)
+        case .closed?: add(-0.5)
         default: break
         }
-        if candidate.smilingEyesOpen > 0 { add(0.5, "Smiling, eyes open") }
-        let top = reasons.sorted { $0.0 > $1.0 }.prefix(2).map(\.1)
-        return Entry(id: candidate.id, score: score, reasons: Array(top))
+        if candidate.smilingEyesOpen > 0 { add(0.5) }
+        let top = reasons.sorted { $0.0 > $1.0 }.prefix(2)
+        return Entry(id: candidate.id, score: score, reasons: top.map(\.1), detail: top.first?.2)
     }
 
     /// Most likely mistakes first; equal scores in capture order.

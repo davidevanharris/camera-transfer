@@ -470,7 +470,7 @@ struct CullBurstListView: View {
                                 Button {
                                     clipBurst = GroupCompositeTarget(id: burst.id)
                                 } label: {
-                                    Label("Make a Clip\u{2026}", systemImage: "film.stack")
+                                    Label("Burst to Video\u{2026}", systemImage: "film.stack")
                                 }
                             }
                         }
@@ -515,7 +515,7 @@ struct CullBurstListView: View {
                     Button {
                         showWeeklyPicks = true
                     } label: {
-                        Label("This Week's Family Photos\u{2026}", systemImage: "person.2")
+                        Label("Family Picks\u{2026}", systemImage: "person.2")
                     }
                     Button {
                         showTuning = true
@@ -544,7 +544,7 @@ struct CullBurstListView: View {
             CullWeeklyPicksView(model: model)
         }
         .sheet(item: $clipBurst) { target in
-            CullClipSheet(model: model, burstID: target.id)
+            BurstVideoSheet(model: model, burstID: target.id)
         }
         .confirmationDialog("Close \(model.sourceTitle)?", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Close") { model.close() }
