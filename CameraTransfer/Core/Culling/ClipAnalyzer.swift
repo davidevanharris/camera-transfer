@@ -162,9 +162,11 @@ struct ClipAnalyzer: Sendable {
             var sample = ClipFrame(time: time)
             if let luma = LumaRenderer.render(image, region: NormRect(x: 0, y: 0, width: 1, height: 1), maxLongEdge: 320) {
                 let measures = FocusMeasure.measure(luma)
-                sample.sharpness = measures.sharpness
-                sample.meanLuma = measures.mean
-                sample.clipped = min(1, measures.clippedHighlights + measures.clippedShadows)
+                // Only finite numbers (the analysis is cached as JSON).
+                sample.sharpness = measures.sharpness.isFinite ? max(0, measures.sharpness) : 0
+                sample.meanLuma = measures.mean.isFinite ? measures.mean : 0.5
+                let clipped = measures.clippedHighlights + measures.clippedShadows
+                sample.clipped = clipped.isFinite ? min(1, max(0, clipped)) : 0
             }
             let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
             var faceAreas: [Double] = []
@@ -229,7 +231,8 @@ struct ClipAnalyzer: Sendable {
             if aesthetics {
                 if #available(iOS 18.0, *) {
                     let request = VNCalculateImageAestheticsScoresRequest()
-                    if (try? handler.perform([request])) != nil, let observation = request.results?.first {
+                        if (try? handler.perform([request])) != nil, let observation = request.results?.first,
+                       Double(observation.overallScore).isFinite {
                         sample.aesthetics = Double(observation.overallScore)
                     }
                 }
@@ -384,7 +387,8 @@ final class ClipSoundClassifier: NSObject, SNResultsObserving, @unchecked Sendab
         let length = result.timeRange.duration.seconds
         guard start.isFinite else { return }
         let items = result.classifications.map { (identifier: $0.identifier, confidence: $0.confidence) }
-        let moment = ClipSoundClass.moment(time: start + (length.isFinite ? length / 2 : 0.5), classifications: items)
+        let moment = ClipSoundClass.moment(time: start + (length.isFinite ? length / 2 : 0.5),
+                                           classifications: items.filter { $0.confidence.isFinite })
         lock.lock()
         moments.append(moment)
         lock.unlock()

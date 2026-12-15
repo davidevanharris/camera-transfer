@@ -13,8 +13,8 @@ import Foundation
 // 2. Timeline (ClipScoring): every half second a score (0...1) from those signals; shake is the camera
 //    motion that does not follow its own local trend, a smooth pan is steady motion without shake.
 // 3. Windows (ClipWindows): up to N non-overlapping highlights of 6...20 s that maximise "score above the
-//    clip's own typical level", then boundaries moved out of words (when speech is heard) and away from
-//    scene changes.
+//    clip's own bar" (halfway between its low and high scores), then boundaries moved out of words (when
+//    speech is heard) and away from scene changes.
 // 4. Reason (ClipReasonText): one or two plain sentences from what was measured in the window.
 // All weights and thresholds are first guesses (heuristics), named so they can be tuned.
 
@@ -460,15 +460,19 @@ enum ClipWindows {
         return best
     }
 
-    /// The typical level of the clip: its median score.
+    /// The bar a highlight must beat: halfway between the clip's low (10th percentile) and high (90th
+    /// percentile) scores. Ordinary footage then counts against a window, so a window never bridges two
+    /// moments over a long ordinary stretch, and a highlight that fills most of the video still counts.
     static func bar(_ score: [Double]) -> Double {
         guard !score.isEmpty else { return 0 }
         let sorted = score.sorted()
-        return sorted[sorted.count / 2]
+        let low = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.1))]
+        let high = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.9))]
+        return (low + high) / 2
     }
 
-    /// Up to N non-overlapping windows, best first: each must gain over the clip's typical level (or, for
-    /// the first, simply be the best `minLength` stretch when the video is the same all the way through)
+    /// Up to N non-overlapping windows, best first: each must gain over the clip's bar (or, for the first,
+    /// simply be the best `minLength` stretch when the video is the same all the way through)
     /// and average at least `minimumScore`. Ranges in seconds, before snapping.
     static func select(_ timeline: ClipTimeline, options: ClipFinderOptions) -> [(range: VideoTimeRange, mean: Double)] {
         let step = timeline.step
