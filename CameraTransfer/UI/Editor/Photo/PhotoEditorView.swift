@@ -7,6 +7,8 @@ import SwiftUI
 struct PhotoEditorView: View {
     let source: PhotoEditSource
     var onClose: () -> Void
+    /// Screenshot mode only: puts the editor in a state to show (see `PhotoEditorSampleHost`).
+    var sampleSetup: ((PhotoEditorModel) -> Void)? = nil
 
     @State private var model: PhotoEditorModel
     @State private var sheet: PhotoEditorSheet?
@@ -15,9 +17,10 @@ struct PhotoEditorView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(source: PhotoEditSource, onClose: @escaping () -> Void) {
+    init(source: PhotoEditSource, sampleSetup: ((PhotoEditorModel) -> Void)? = nil, onClose: @escaping () -> Void) {
         self.source = source
         self.onClose = onClose
+        self.sampleSetup = sampleSetup
         _model = State(initialValue: PhotoEditorModel(source: source))
     }
 
@@ -38,7 +41,10 @@ struct PhotoEditorView: View {
         }
         .environment(\.colorScheme, .dark)
         .background(CullWorkspace.surface.ignoresSafeArea())
-        .task { await model.open() }
+        .task {
+            await model.open()
+            sampleSetup?(model)
+        }
         .sheet(item: $sheet) { which in
             PhotoEditorSheetContent(model: model, sheet: which, close: { sheet = nil })
                 .environment(\.colorScheme, .dark)

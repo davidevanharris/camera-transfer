@@ -557,12 +557,20 @@ final class PhotoEditorModel {
         return options
     }
 
-    func saveAsNewPhoto(export: PhotoEditExportOptions) async {
+    func saveAsNewPhoto(export: PhotoEditExportOptions, removeBackground: Bool = false) async {
         guard let original else { return }
         isSaving = true
         defer { isSaving = false }
+        var cutout: CIImage?
+        if removeBackground {
+            cutout = await subjectMask()
+            guard cutout != nil else {
+                show("Vision found no subject to keep, so nothing was saved. Save without removing the background, or try another photo.", error: true)
+                return
+            }
+        }
         do {
-            let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export)
+            let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export, cutout: cutout)
             let failed = !result.failures.isEmpty || result.added == 0
             show(failed ? result.line + " " + result.failures.joined(separator: "; ") : "Saved as a new photo in Photos. " + result.line + " The original is unchanged.", error: failed)
             if !failed {
@@ -591,15 +599,23 @@ final class PhotoEditorModel {
     }
 
     /// Writes a new file for the Files app; returns its temporary URL.
-    func exportFile(export: PhotoEditExportOptions) async -> URL? {
+    func exportFile(export: PhotoEditExportOptions, removeBackground: Bool = false) async -> URL? {
         guard let original else { return nil }
         isSaving = true
         defer { isSaving = false }
+        var cutout: CIImage?
+        if removeBackground {
+            cutout = await subjectMask()
+            guard cutout != nil else {
+                show("Vision found no subject to keep, so no file was written.", error: true)
+                return nil
+            }
+        }
         let document = self.document
         let options = renderOptions(quality: .final)
         do {
             let url = try await Task.detached(priority: .userInitiated) {
-                try PhotoEditSaver.writeFile(document, original: original, renderOptions: options, export: export)
+                try PhotoEditSaver.writeFile(document, original: original, renderOptions: options, export: export, cutout: cutout)
             }.value
             return url
         } catch {
@@ -633,6 +649,10 @@ final class PhotoEditorModel {
     /// Writes the recipe, history and versions (also called when the editor closes).
     func persistNow() {
         guard canPersist, let original else { return }
+        // A change still being made (text typed but not submitted) is recorded first.
+        if !document.sameEdit(as: history.current) {
+            history.commit(document, label: "Edit")
+        }
         let record = PhotoEditRecord(source: original.sourceID, sourceName: original.name, sourceSize: original.fileSize,
                                      document: history.current, history: history, versions: versions, saves: saves)
         do {

@@ -217,6 +217,23 @@ extension PhotoEditorModel {
         }
     }
 
+    /// The subject mask, found now if needed (for background removal on export).
+    func subjectMask() async -> CIImage? {
+        if let mask = aiMasks[.subject] { return mask }
+        guard let source = analysisSource else { return nil }
+        let service = PhotoEditRenderService.shared
+        let found = await Task.detached(priority: .userInitiated) { () -> CIImage? in
+            guard let cg = service.bitmap(source, measure: false)?.image,
+                  case .found(let mask) = PhotoEditAIMaskFinder.subject(in: cg) else { return nil }
+            return service.materialize(PhotoEditRenderer.atOrigin(mask))
+        }.value
+        if let found {
+            aiMasks[.subject] = found
+            aiStatus[.subject] = "Found by Vision on this device."
+        }
+        return found
+    }
+
     /// Looks again (after "not found" or an error).
     func retryAIMask(_ kind: PhotoEditAIMaskKind) {
         let k = kind == .background ? .subject : kind

@@ -165,6 +165,9 @@ struct LibraryView: View {
     @State private var confirmAddOnlyHere = false
     /// The photo open in the editor.
     @State private var editingFile: LocalFile?
+    /// Photos chosen for batch editing and export.
+    @State private var batchEditURLs: [URL] = []
+    @State private var showBatchEdit = false
 
     @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
@@ -311,6 +314,9 @@ struct LibraryView: View {
         .fullScreenCover(item: $editingFile) { file in
             PhotoEditorView(source: .file(file.url)) { editingFile = nil }
         }
+        .sheet(isPresented: $showBatchEdit) {
+            PhotoEditBatchView(urls: batchEditURLs) { showBatchEdit = false }
+        }
         .sheet(isPresented: $showBackup) {
             NavigationStack {
                 BackupToDriveView(source: BackupSourceDescription(name: AppTab.onDevice.title,
@@ -439,6 +445,14 @@ struct LibraryView: View {
             Label("Add to Photos", systemImage: "photo.badge.plus")
         }
         .disabled(selected.isEmpty || model.isExporting)
+        Spacer()
+        Button {
+            batchEditURLs = selected.filter { $0.kind != .video }.map(\.url)
+            showBatchEdit = true
+        } label: {
+            Label("Edit", systemImage: "slider.horizontal.3")
+        }
+        .disabled(selected.allSatisfy { $0.kind == .video })
         Spacer()
         Button(role: .destructive) {
             pendingDelete = selected

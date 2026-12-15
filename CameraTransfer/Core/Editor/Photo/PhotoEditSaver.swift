@@ -50,18 +50,30 @@ enum PhotoEditSaveWording {
 
 enum PhotoEditSaver {
     /// Renders the full-resolution result. Call off the main actor.
-    static func renderFull(_ document: PhotoEditDocument, original: PhotoEditOriginal, options: PhotoEditRenderOptions) -> CIImage? {
+    /// `cutout`: a subject mask (on the original, any size); everything outside it becomes
+    /// transparent (background removal).
+    static func renderFull(_ document: PhotoEditDocument, original: PhotoEditOriginal, options: PhotoEditRenderOptions,
+                           cutout: CIImage? = nil) -> CIImage? {
         guard let source = original.image(develop: document.develop) else { return nil }
         var o = options
         o.quality = .final
         o.fullSize = original.fullSize
-        return PhotoEditRenderer.render(document, source: source, options: o)
+        let image = PhotoEditRenderer.render(document, source: source, options: o)
+        guard let cutout else { return image }
+        let e = PhotoEditRenderer.atOrigin(source).extent
+        let m = PhotoEditRenderer.atOrigin(cutout)
+        let stretched = m.transformed(by: CGAffineTransform(scaleX: e.width / max(m.extent.width, 1), y: e.height / max(m.extent.height, 1)))
+            .cropped(to: e)
+        var maskOptions = o
+        maskOptions.includeFinishing = false
+        let placed = PhotoEditRenderer.finish(stretched, document: document, options: maskOptions)
+        return PhotoEditCutout.apply(mask: placed, to: image)
     }
 
     /// Writes the edit to a new temporary file and returns its URL.
     static func writeFile(_ document: PhotoEditDocument, original: PhotoEditOriginal, renderOptions: PhotoEditRenderOptions,
-                          export: PhotoEditExportOptions) throws -> URL {
-        guard let image = renderFull(document, original: original, options: renderOptions) else { throw PhotoEditSaveError.renderFailed }
+                          export: PhotoEditExportOptions, cutout: CIImage? = nil) throws -> URL {
+        guard let image = renderFull(document, original: original, options: renderOptions, cutout: cutout) else { throw PhotoEditSaveError.renderFailed }
         let folder = try PhotoEditExporter.temporaryFolder()
         let url = folder.appendingPathComponent(PhotoEditExporter.fileName(original: original.name, format: export.format))
         try PhotoEditExporter.write(image, originalProperties: original.properties, to: url, options: export)
@@ -70,9 +82,9 @@ enum PhotoEditSaver {
 
     /// Save as New Photo: through the app's checked Photos path. The temporary file is removed after.
     static func saveAsNewPhoto(_ document: PhotoEditDocument, original: PhotoEditOriginal, renderOptions: PhotoEditRenderOptions,
-                               export: PhotoEditExportOptions) async throws -> PhotoExportResult {
+                               export: PhotoEditExportOptions, cutout: CIImage? = nil) async throws -> PhotoExportResult {
         let url = try await Task.detached(priority: .userInitiated) {
-            try PhotoEditSaver.writeFile(document, original: original, renderOptions: renderOptions, export: export)
+            try PhotoEditSaver.writeFile(document, original: original, renderOptions: renderOptions, export: export, cutout: cutout)
         }.value
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         return try await PhotoExporter.export([url], camera: nil)

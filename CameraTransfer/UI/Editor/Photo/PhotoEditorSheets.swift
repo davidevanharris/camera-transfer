@@ -61,8 +61,7 @@ struct PhotoEditSaveSheet: View {
     @State private var exportedFile: URL?
     @State private var showMover = false
     @State private var sizeChoice = 0
-
-    private static let sizes: [(String, Int?)] = [("Full Size", nil), ("4096 px", 4096), ("2048 px", 2048), ("1080 px", 1080)]
+    @State private var removeBackground = false
 
     var body: some View {
         Form {
@@ -80,29 +79,12 @@ struct PhotoEditSaveSheet: View {
                 Text(PhotoEditSaveWording.keepDetail)
             }
             if destination != .original {
-                Section("Format") {
-                    Picker("Format", selection: $options.format) {
-                        ForEach(PhotoEditExportOptions.Format.allCases) { f in Text(f.title).tag(f) }
-                    }
-                    if options.format.hasQuality {
-                        VStack(alignment: .leading) {
-                            Text("Quality \(Int((options.quality * 100).rounded()))")
-                            Slider(value: $options.quality, in: 0.5...1, step: 0.01)
-                                .accessibilityLabel("Quality")
-                                .accessibilityValue("\(Int((options.quality * 100).rounded()))")
-                        }
-                    }
-                    if let deep = options.format.deepColorTitle {
-                        Toggle(deep, isOn: $options.deepColor)
-                    }
-                    Picker("Color Space", selection: $options.colorSpace) {
-                        ForEach(PhotoEditExportOptions.ColorSpaceChoice.allCases) { c in Text(c.title).tag(c) }
-                    }
-                    Picker("Size", selection: $sizeChoice) {
-                        ForEach(Array(Self.sizes.enumerated()), id: \.offset) { index, size in Text(size.0).tag(index) }
-                    }
-                    Picker("Metadata", selection: $options.metadata) {
-                        ForEach(PhotoEditExportOptions.Metadata.allCases) { m in Text(m.title).tag(m) }
+                PhotoEditExportFormatSection(options: $options, sizeChoice: $sizeChoice)
+                if options.format.keepsTransparency {
+                    Section {
+                        Toggle("Remove Background (Transparent)", isOn: $removeBackground)
+                    } footer: {
+                        Text("Keeps only the subject Vision finds on this device; everything else becomes transparent. Check the edges.")
                     }
                 }
             }
@@ -128,10 +110,10 @@ struct PhotoEditSaveSheet: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             options = storedOptions.isEmpty ? .standard : PhotoEditExportDefaults.load(storedOptions)
-            sizeChoice = Self.sizes.firstIndex { $0.1 == options.longEdge } ?? 0
+            sizeChoice = PhotoEditExportFormatSection.sizes.firstIndex { $0.1 == options.longEdge } ?? 0
         }
         .onChange(of: options) { _, new in storedOptions = PhotoEditExportDefaults.encode(new) }
-        .onChange(of: sizeChoice) { _, new in options.longEdge = Self.sizes[min(new, Self.sizes.count - 1)].1 }
+        .onChange(of: sizeChoice) { _, new in options.longEdge = PhotoEditExportFormatSection.sizes[min(new, PhotoEditExportFormatSection.sizes.count - 1)].1 }
         .fileMover(isPresented: $showMover, file: exportedFile) { result in
             if case .success = result {
                 model.recordFileExport(options)
@@ -173,15 +155,51 @@ struct PhotoEditSaveSheet: View {
     private func run() async {
         switch destination {
         case .newPhoto:
-            await model.saveAsNewPhoto(export: options)
+            await model.saveAsNewPhoto(export: options, removeBackground: removeBackground && options.format.keepsTransparency)
             close()
         case .original:
             await model.saveToOriginal()
             close()
         case .files:
-            if let url = await model.exportFile(export: options) {
+            if let url = await model.exportFile(export: options, removeBackground: removeBackground && options.format.keepsTransparency) {
                 exportedFile = url
                 showMover = true
+            }
+        }
+    }
+}
+
+/// Format, quality, bit depth, colour space, size and metadata (save sheet and batch export).
+struct PhotoEditExportFormatSection: View {
+    @Binding var options: PhotoEditExportOptions
+    @Binding var sizeChoice: Int
+
+    static let sizes: [(String, Int?)] = [("Full Size", nil), ("4096 px", 4096), ("2048 px", 2048), ("1080 px", 1080)]
+
+    var body: some View {
+        Section("Format") {
+            Picker("Format", selection: $options.format) {
+                ForEach(PhotoEditExportOptions.Format.allCases) { f in Text(f.title).tag(f) }
+            }
+            if options.format.hasQuality {
+                VStack(alignment: .leading) {
+                    Text("Quality \(Int((options.quality * 100).rounded()))")
+                    Slider(value: $options.quality, in: 0.5...1, step: 0.01)
+                        .accessibilityLabel("Quality")
+                        .accessibilityValue("\(Int((options.quality * 100).rounded()))")
+                }
+            }
+            if let deep = options.format.deepColorTitle {
+                Toggle(deep, isOn: $options.deepColor)
+            }
+            Picker("Color Space", selection: $options.colorSpace) {
+                ForEach(PhotoEditExportOptions.ColorSpaceChoice.allCases) { c in Text(c.title).tag(c) }
+            }
+            Picker("Size", selection: $sizeChoice) {
+                ForEach(Array(Self.sizes.enumerated()), id: \.offset) { index, size in Text(size.0).tag(index) }
+            }
+            Picker("Metadata", selection: $options.metadata) {
+                ForEach(PhotoEditExportOptions.Metadata.allCases) { m in Text(m.title).tag(m) }
             }
         }
     }

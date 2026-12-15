@@ -42,6 +42,10 @@ enum SampleScreen: String, CaseIterable {
     case settings
     case privacy
     case diagnostics
+    /// The photo editor on a generated photo: light tools, masks, crop (see PhotoEditorSampleHost).
+    case photoEditor = "photo-editor"
+    case photoEditorMasks = "photo-editor-masks"
+    case photoEditorCrop = "photo-editor-crop"
 }
 
 enum SampleMode {
@@ -220,6 +224,8 @@ enum SampleData {
         case .diagnostics:
             app.showSettings = true
             app.settingsPath = [.diagnostics]
+        case .photoEditor, .photoEditorMasks, .photoEditorCrop:
+            break
         }
         return app
     }
@@ -460,6 +466,8 @@ struct SampleScreenHost: View {
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
             }
+        case .photoEditor, .photoEditorMasks, .photoEditorCrop:
+            PhotoEditorSampleHost(scene: screen.rawValue)
         default:
             RootView(app: app)
         }
