@@ -64,6 +64,8 @@ struct RootView: View {
                 guard !SampleMode.isActive else { return }
                 app.autoModeChanged(from: oldMode, to: newMode)
             }
+            // App shell (UI/Shell): activity pill, Undo, welcome, What's new, shortcuts, appearance.
+            .shellRoot(app: app)
     }
 
     @ViewBuilder
@@ -98,6 +100,7 @@ struct RootView: View {
 
     private var importTab: some View {
         ImportHomeView(app: app)
+            .shellAccessory(app: app, tab: .importer)
     }
 
     private var onDeviceTab: some View {
@@ -107,12 +110,16 @@ struct RootView: View {
                         rawPairing: app.rawPairingModel,
                         cameras: app.orderedBrowsers,
                         importer: app.importer,
-                        openSettings: { app.showSettings = true })
+                        openSettings: { app.showSettings = true },
+                        openImport: { app.selectedTab = .importer },
+                        app: app)
         }
+        .shellAccessory(app: app, tab: .onDevice)
     }
 
     private var cullTab: some View {
         CullRootView(importer: app.importer, openSettings: { app.showSettings = true }, session: app.sampleCullSession)
+            .shellAccessory(app: app, tab: .cull)
     }
 }
 
@@ -127,12 +134,19 @@ struct SettingsSheet: View {
             SettingsView(app: app)
                 .navigationDestination(for: SettingsRoute.self) { route in
                     route.destination(app: app)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
+                        }
                 }
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
+                        CloseButton { dismiss() }
                     }
                 }
+        }
+        // Undo for settings changes shows inside the sheet, above its content.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            UndoBanner(center: .shared).padding(.bottom, Spacing.s)
         }
     }
 }

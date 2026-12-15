@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import harness
 import test_app  # noqa: F401  (registers the tests)
+import test_batch2  # noqa: F401  (batch 2 features)
 
 args = sys.argv[1:]
 note = ""

@@ -12,15 +12,15 @@ enum AppTab: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .importer: return "Import"
-        case .cull: return "Cull"
+        case .importer: return ShellOptions.importTabTitle
+        case .cull: return ShellOptions.cullTabTitle
         case .onDevice: return AppTab.onDeviceTitle(device: AppIdentity.deviceWord)
         }
     }
 
     /// Pure, for tests: "On iPhone" or "On iPad".
     static func onDeviceTitle(device: String) -> String {
-        "On \(device)"
+        ShellOptions.onDeviceTabTitle(device: device)
     }
 
     var symbol: String {
@@ -81,6 +81,13 @@ final class AppModel {
     /// Settings is a sheet (a gear on each tab's root screen) with its own navigation path.
     var showSettings = false
     var settingsPath: [SettingsRoute] = []
+    /// App shell (UI/Shell): the keyboard shortcuts sheet, the first-launch welcome, the "What's new"
+    /// card, and a Home Screen quick action or App Shortcut for Cull to act on.
+    var showShortcuts = false
+    var showHistory = false
+    var showWelcome = false
+    var whatsNew: WhatsNewEntry?
+    var pendingCullAction: ShellQuickAction?
     /// DJI's official Bluetooth remote (R SDK); shared so a future Apple Watch target can use it too.
     let djiRemote: DJIRemoteController
 

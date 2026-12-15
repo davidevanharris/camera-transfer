@@ -26,7 +26,14 @@ export function caveat(id) {
   return null;
 }
 
-export const act = (id) => ACTS.find((a) => a[0] === id);
+// Activities people add themselves. Stored as {id, name, lo, hi (°F), rain: "little"|"some"|"lot", day: bool}.
+export const RAIN_LEVELS = { little: [0.4, "A little"], some: [0.7, "Somewhat"], lot: [1, "A lot"] };
+let CUSTOM = [];
+export const customToAct = (c) => [c.id, c.name, "🎯", c.lo, c.hi, 20, (RAIN_LEVELS[c.rain] || RAIN_LEVELS.some)[0], c.day ? "day" : "any", 4, []];
+export function setCustom(list) { CUSTOM = (list || []).map(customToAct); }
+export const isCustom = (id) => CUSTOM.some((a) => a[0] === id);
+export const allActs = () => ACTS.concat(CUSTOM);
+export const act = (id) => ACTS.find((a) => a[0] === id) || CUSTOM.find((a) => a[0] === id);
 
 export function score(a, h, units) {
   const kind = condKind(h.code), isDay = h.isDay !== false;

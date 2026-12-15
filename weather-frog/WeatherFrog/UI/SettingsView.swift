@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     /// Shown in a sheet, so it needs its own way out.
     var showsDone = false
+    @State private var shownAnimal: Animal?
 
     var body: some View {
         NavigationStack {
@@ -27,6 +28,34 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    ForEach(model.cardOrder, id: \.self) { id in
+                        HStack {
+                            Text(ForecastCards.title(id))
+                            Spacer()
+                            Button {
+                                model.moveCard(id, by: -1)
+                            } label: {
+                                Image(systemName: "arrow.up").frame(width: 44, height: 44)
+                            }
+                            .disabled(model.cardOrder.first == id)
+                            .accessibilityLabel("Move \(ForecastCards.title(id)) up")
+                            Button {
+                                model.moveCard(id, by: 1)
+                            } label: {
+                                Image(systemName: "arrow.down").frame(width: 44, height: 44)
+                            }
+                            .disabled(model.cardOrder.last == id)
+                            .accessibilityLabel("Move \(ForecastCards.title(id)) down")
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                } header: {
+                    Text("Forecast order")
+                } footer: {
+                    Text("The order of the cards under the animals.")
+                }
+
+                Section {
                     Toggle("Keep the scene still",
                            isOn: Binding(get: { model.calmScene }, set: { model.setCalmScene($0) }))
                 } footer: {
@@ -39,17 +68,26 @@ struct SettingsView: View {
                         if !members.isEmpty {
                             DisclosureGroup(AnimalLibrary.title(for: kind)) {
                                 ForEach(members) { animal in
-                                    HStack(spacing: 12) {
-                                        if let image = SpriteStore.image(for: animal, mood: .sunny) {
-                                            Image(uiImage: image).resizable().scaledToFit().frame(width: 56, height: 56)
-                                                .accessibilityHidden(true)
-                                        }
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(animal.common)
-                                            Text(animal.latin).font(.subheadline).italic().foregroundStyle(.secondary)
+                                    Button { shownAnimal = animal } label: {
+                                        HStack(spacing: 12) {
+                                            if let image = SpriteStore.image(for: animal, mood: .sunny) {
+                                                Image(uiImage: image).resizable().scaledToFit().frame(width: 56, height: 56)
+                                                    .accessibilityHidden(true)
+                                            }
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(animal.common).foregroundStyle(.primary)
+                                                Text(animal.latin).font(.subheadline).italic().foregroundStyle(.secondary)
+                                            }
+                                            Spacer(minLength: 0)
+                                            if model.seenAnimals.contains(animal.id) {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .foregroundStyle(.green)
+                                                    .accessibilityLabel("Met")
+                                            }
                                         }
                                     }
                                     .accessibilityElement(children: .combine)
+                                    .accessibilityHint("Shows this animal's outfits")
                                 }
                             }
                         }
@@ -57,7 +95,7 @@ struct SettingsView: View {
                 } header: {
                     Text("The animals")
                 } footer: {
-                    Text("Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, plus a wildcard guest each day. \(AnimalLibrary.illustrationCount) illustrations so far. You have met \(model.seenAnimals.count) of \(AnimalLibrary.all.count) animals.")
+                    Text("Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, plus a guest each day. A tick marks the ones you have met. \(AnimalLibrary.illustrationCount) illustrations so far. You have met \(model.seenAnimals.count) of \(AnimalLibrary.all.count) animals.")
                 }
 
                 Section {
@@ -71,12 +109,15 @@ struct SettingsView: View {
                 }
 
                 Section("Privacy") {
-                    Text("Weather Frog has no accounts, ads or tracking. Your location is sent only to the weather sources above to fetch a forecast.")
+                    Text("Weather Frog has no accounts, ads or tracking. Your location is sent to the weather sources above to fetch a forecast, and to Apple to name the place and draw the radar map. Only places in or near the United States are sent to the US National Weather Service.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Settings")
+            .sheet(item: $shownAnimal) { animal in
+                AnimalCardView(animal: animal, mood: .sunny)
+            }
             .toolbar {
                 if showsDone {
                     ToolbarItem(placement: .confirmationAction) {

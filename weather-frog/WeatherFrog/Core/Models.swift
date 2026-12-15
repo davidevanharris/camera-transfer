@@ -55,7 +55,7 @@ struct Condition: Equatable {
         case 0: return isDay ? "Sunny" : "Clear"
         case 1: return isDay ? "Mostly sunny" : "Mostly clear"
         case 2: return "Partly cloudy"
-        case 3: return "Overcast"
+        case 3: return "Cloudy"
         case 45, 48: return "Fog"
         case 51, 53, 55: return "Drizzle"
         case 56, 57: return "Freezing drizzle"
@@ -66,7 +66,7 @@ struct Condition: Equatable {
         case 71: return "Light snow"
         case 73: return "Snow"
         case 75: return "Heavy snow"
-        case 77: return "Snow grains"
+        case 77: return "Light snow"
         case 80, 81: return "Showers"
         case 82: return "Heavy showers"
         case 85, 86: return "Snow showers"
@@ -126,6 +126,8 @@ struct HourPoint: Identifiable {
     var dewPoint: Double
     /// Snowfall in this hour (inches, or cm with metric units).
     var snowfall: Double = 0
+    /// Share of the sky covered by cloud, 0 to 100, when the feed has it.
+    var cloudCover: Double? = nil
     var id: Date { time }
 }
 
@@ -261,6 +263,13 @@ enum Fmt {
         return names[max(0, min(7, index))]
     }
 
+    /// "northeast", for sentences and VoiceOver.
+    static func compassWord(_ degrees: Double) -> String {
+        let names = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
+        let index = Int(((degrees + 22.5).truncatingRemainder(dividingBy: 360)) / 45)
+        return names[max(0, min(7, index))]
+    }
+
     static func pressure(_ hPa: Double, units: Units) -> String {
         units == .imperial ? String(format: "%.2f inHg", hPa * 0.02953) : "\(Int(hPa.rounded())) hPa"
     }
@@ -321,6 +330,14 @@ enum Fmt {
         if calendar.isDateInToday(date), hour >= 18 { return "Tonight" }
         if calendar.isDateInTomorrow(date) { return "Tomorrow" }
         return weekday(date, in: zone)
+    }
+
+    /// "Thursday, December 17"
+    static func longDay(_ date: Date, in zone: TimeZone) -> String {
+        let f = DateFormatter()
+        f.timeZone = zone
+        f.setLocalizedDateFormatFromTemplate("EEEEMMMMd")
+        return f.string(from: date)
     }
 
     static func weekday(_ date: Date, in zone: TimeZone) -> String {

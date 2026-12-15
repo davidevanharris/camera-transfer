@@ -9,3 +9,4 @@ fastlane/README.md
 *.ipa
 *.dSYM.zip
 WeatherFrog.xcodeproj/
+shots/

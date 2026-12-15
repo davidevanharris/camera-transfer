@@ -1,0 +1,64 @@
+import SwiftUI
+
+/// The app-wide Undo banner at the bottom of the screen: what just happened and an Undo button, for
+/// six seconds (longer with VoiceOver). Announced to VoiceOver when it appears.
+struct UndoBanner: View {
+    @Bindable var center: UndoCenter
+    /// ⌘Z undoes while the banner shows (off where a screen has its own ⌘Z, such as Cull).
+    var commandZ = true
+    /// Side margin (0 when the row adds its own).
+    var horizontalPadding: CGFloat = Spacing.l
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var focused: Bool
+
+    var body: some View {
+        ZStack {
+            if let action = center.current {
+                HStack(spacing: Spacing.m) {
+                    Image(systemName: "arrow.uturn.backward.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
+                    Text(action.title)
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Undo") { center.undoCurrent() }
+                        .font(.subheadline.weight(.bold))
+                        .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+                        .keyboardShortcut(commandZ ? KeyboardShortcut("z", modifiers: .command) : nil)
+                        .accessibilityLabel("Undo \(action.title)")
+                        .accessibilityFocused($focused)
+                    Button {
+                        center.dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss")
+                }
+                .padding(.leading, Spacing.l)
+                .padding(.trailing, Spacing.xs)
+                .padding(.vertical, Spacing.xs)
+                .frame(minHeight: 56)
+                .frame(maxWidth: 520)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous)
+                    .strokeBorder(Color.dsSeparator.opacity(0.5), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
+                .padding(.horizontal, horizontalPadding)
+                .onLongPressGesture(minimumDuration: 0.2, maximumDistance: 30, perform: {}, onPressingChanged: { pressing in
+                    center.hold(pressing)
+                })
+                .onChange(of: focused) { _, isFocused in center.hold(isFocused) }
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                .id(action.id)
+                .accessibilityElement(children: .contain)
+            }
+        }
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3), value: center.current?.id)
+    }
+}

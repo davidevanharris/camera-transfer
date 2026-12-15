@@ -137,21 +137,33 @@ struct CullCameraMenu: View {
 
 /// Small haptic cues for decisions (no-ops where the hardware has none).
 @MainActor
+/// Cull haptics: the design spec's five kinds (`CullHapticPattern`). The system feedback generators
+/// play nothing when System Haptics is off in Settings.
 enum CullHaptics {
     static func decided(_ decision: CullDecision) {
-        switch decision {
-        case .keep: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        case .reject: UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
-        case .undecided: UISelectionFeedbackGenerator().selectionChanged()
-        }
+        play(.decision)
+    }
+
+    static func favorite(on: Bool) {
+        play(.decision)
     }
 
     static func burstDone() {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        play(.success)
     }
 
     static func undo() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        play(.undo)
+    }
+
+    static func play(_ event: CullHapticEvent) {
+        switch CullHapticPattern.pulse(for: event).style {
+        case .light: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case .medium: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case .selection: UISelectionFeedbackGenerator().selectionChanged()
+        case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .error: UINotificationFeedbackGenerator().notificationOccurred(.error)
+        }
     }
 }
 

@@ -13,6 +13,27 @@ enum SettingsRoute: Hashable {
     case diagnostics
     case firmware
     case supportedCameras
+    case advanced
+    case privacyOffline
+    case autoTransfer
+
+    init(_ page: SettingsPage) {
+        switch page {
+        case .privacy: self = .privacy
+        case .photoSafety: self = .photoSafety
+        case .photosAccess: self = .photosAccess
+        case .rawPairing: self = .rawPairing
+        case .culling: self = .culling
+        case .sonyReceiver: self = .sonyReceiver
+        case .downloadHistory: self = .downloadHistory
+        case .diagnostics: self = .diagnostics
+        case .firmware: self = .firmware
+        case .supportedCameras: self = .supportedCameras
+        case .advanced: self = .advanced
+        case .privacyOffline: self = .privacyOffline
+        case .autoTransfer: self = .autoTransfer
+        }
+    }
 
     @MainActor @ViewBuilder
     func destination(app: AppModel) -> some View {
@@ -41,106 +62,225 @@ enum SettingsRoute: Hashable {
             FirmwarePage()
         case .supportedCameras:
             SupportedCamerasPage()
+        case .advanced:
+            AdvancedSettingsPage()
+        case .privacyOffline:
+            PrivacyOfflinePage()
+        case .autoTransfer:
+            AutoTransferSettingsPage()
         }
     }
 }
 
-/// Settings, grouped: privacy first, then auto-transfer, Photos, cameras, and Diagnostics last.
+/// Settings, grouped: privacy first, then getting photos in, Cull, cameras, help, and Advanced (rarely
+/// used switches) last. Each setting has a one-line explanation; a search field finds any of them.
 struct SettingsView: View {
     let app: AppModel
-    @AppStorage(SettingsKey.exportAfterDownload) private var exportAfterDownload = false
-    @AppStorage(AutoTransferSettings.allowUnknownCameraBatteryKey) private var allowUnknownCameraBattery = true
-    @AppStorage(AutoTransferSettings.keepCopyKey) private var keepCopy = false
     @AppStorage(SettingsKey.photoAccessMode) private var photoMode = PhotoAccessMode.addOnly.rawValue
     @AppStorage(SettingsKey.rawPairingEnabled) private var rawPairingEnabled = false
+    @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
+    @AppStorage(ShellAppearance.key) private var appearance = ShellAppearance.system
+    @State private var query = ShellSamples.settingsQuery
+    @State private var showWelcome = false
+    @State private var showShortcuts = false
+    @State private var showWhatsNew = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Form {
-            Section {
-                NavigationLink(value: SettingsRoute.privacy) {
-                    HStack(spacing: Spacing.m) {
-                        IconTile(symbol: "lock.shield.fill", tint: .green, size: 40, solid: true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Privacy").font(.headline)
-                            Text("Works offline. Never uses the internet.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, Spacing.xs)
-                }
-                NavigationLink(value: SettingsRoute.photoSafety) {
-                    SettingsLabel(title: "What This App Can Do to Your Photos", symbol: "checkmark.shield.fill", tint: .green)
-                }
-            }
-
-            Section {
-                AutoTransferModePicker(cameraBattery: .unknown, showsDecision: false)
-                Toggle("Also When the Camera Battery Is Unknown", isOn: $allowUnknownCameraBattery)
-                Toggle("Keep a Copy in This App", isOn: $keepCopy)
-            } header: {
-                Text("Auto-transfer")
-            } footer: {
-                Text("Adds the JPEG of each new shot to Photos while this app is open. The OM-3 and OM-5 don't report their battery; the second switch decides for them. Without a copy, this app's own file is removed once the photo is in Photos.")
-            }
-
-            Section {
-                Toggle("Save Wi-Fi Downloads to Photos", isOn: Binding(
-                    get: { _ = exportAfterDownload; return WirelessDestination.current().destination == .photos },
-                    set: { WirelessDestination.choose($0 ? .photos : .appOnly); exportAfterDownload = $0 }))
-                NavigationLink(value: SettingsRoute.photosAccess) {
-                    LabeledContent {
-                        Text(PhotoAccessMode(rawValue: photoMode)?.label ?? "Add only")
-                    } label: {
-                        SettingsLabel(title: "Photos Access and Album", symbol: "photo.on.rectangle", tint: .orange)
-                    }
-                }
-                NavigationLink(value: SettingsRoute.rawPairing) {
-                    LabeledContent {
-                        Text(rawPairingEnabled ? "On" : "Off")
-                    } label: {
-                        SettingsLabel(title: "RAW pairing", symbol: "camera.aperture", tint: .indigo)
-                    }
-                }
-                NavigationLink(value: SettingsRoute.culling) {
-                    SettingsLabel(title: "Cull", symbol: "rectangle.stack", tint: .teal)
-                }
-            } header: {
-                Text("Photos")
-            }
-
-            Section {
-                NavigationLink(value: SettingsRoute.sonyReceiver) {
-                    SettingsLabel(title: "Sony A7CR receiver", symbol: "antenna.radiowaves.left.and.right", tint: .blue)
-                }
-                NavigationLink(value: SettingsRoute.downloadHistory) {
-                    SettingsLabel(title: "Wi-Fi Download History", symbol: "clock.arrow.circlepath", tint: .gray)
-                }
-                NavigationLink(value: SettingsRoute.firmware) {
-                    SettingsLabel(title: "Firmware", symbol: "cpu", tint: .gray)
-                }
-                NavigationLink(value: SettingsRoute.supportedCameras) {
-                    SettingsLabel(title: "Supported Cameras", symbol: "camera", tint: .gray)
-                }
-            } header: {
-                Text("Cameras")
-            }
-
-            Section {
-                NavigationLink(value: SettingsRoute.diagnostics) {
-                    SettingsLabel(title: "Diagnostics", symbol: "stethoscope", tint: .gray)
-                }
-            } footer: {
-                Text("For troubleshooting: logs and connection details.")
-            }
-
-            Section {
-                LabeledContent("Version", value: appVersion)
-            } header: {
-                Text("About")
+            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                sections
+            } else {
+                searchResults
             }
         }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Settings")
         .navigationTitle("Settings")
+        .onChange(of: autoMode) { old, new in
+            SettingsUndo.record(key: AutoTransferSettings.modeKey, title: "Auto-transfer: \(new.menuTitle)") {
+                UserDefaults.standard.set(old.rawValue, forKey: AutoTransferSettings.modeKey)
+            }
+        }
+        .onChange(of: appearance) { old, new in
+            SettingsUndo.record(key: ShellAppearance.key, title: "Appearance: \(new.title)") {
+                UserDefaults.standard.set(old.rawValue, forKey: ShellAppearance.key)
+            }
+        }
+        .sheet(isPresented: $showWelcome) {
+            WelcomeView { showWelcome = false }
+        }
+        .sheet(isPresented: $showShortcuts) {
+            KeyboardShortcutsSheet()
+        }
+        .sheet(isPresented: $showWhatsNew) {
+            if let entry = WhatsNew.bundled().first { WhatsNewSheet(entry: entry) }
+        }
+    }
+
+    @ViewBuilder
+    private var sections: some View {
+        Section {
+            NavigationLink(value: SettingsRoute.privacyOffline) {
+                HStack(spacing: Spacing.m) {
+                    if !typeSize.isAccessibilitySize {
+                        IconTile(symbol: "lock.shield.fill", tint: .green, size: 40, solid: true)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Privacy & Offline Use").font(.headline)
+                        Text("What this app can change")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, Spacing.xs)
+            }
+        }
+
+        Section {
+            if typeSize.isAccessibilitySize {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(ShellAppearance.allCases) { Text($0.shortTitle).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } else {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(ShellAppearance.allCases) { Text($0.shortTitle).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+        } header: {
+            Text(SettingsEntry.Group.appearance.rawValue)
+        } footer: {
+            Text(SettingsCatalog.explanation(SettingsCatalog.appearance))
+        }
+
+        Section {
+            NavigationLink(value: SettingsRoute.autoTransfer) {
+                LabeledContent {
+                    Text(autoMode == .manual ? "Off" : "On")
+                } label: {
+                    SettingsLabel(title: "Auto-Transfer", symbol: "bolt.fill", tint: .yellow)
+                }
+            }
+            NavigationLink(value: SettingsRoute.photosAccess) {
+                LabeledContent {
+                    Text(PhotoAccessMode(rawValue: photoMode)?.label ?? "Add only")
+                } label: {
+                    SettingsLabel(title: "Photos Access & Saving", symbol: "photo.on.rectangle", tint: .orange)
+                }
+            }
+            NavigationLink(value: SettingsRoute.rawPairing) {
+                LabeledContent {
+                    Text(rawPairingEnabled ? "On" : "Off")
+                } label: {
+                    SettingsLabel(title: "RAW Pairing", symbol: "camera.aperture", tint: .indigo)
+                }
+            }
+            NavigationLink(value: SettingsRoute.culling) {
+                SettingsLabel(title: "Cull Options", symbol: "rectangle.stack", tint: .teal)
+            }
+            NavigationLink { LibraryToolsView() } label: {
+                SettingsLabel(title: "Library Tools", symbol: "wrench.and.screwdriver", tint: .purple)
+            }
+        } header: {
+            Text(SettingsEntry.Group.importAndCull.rawValue)
+        }
+
+        Section {
+            NavigationLink(value: SettingsRoute.supportedCameras) {
+                LabeledContent {
+                    Text("Compatibility")
+                } label: {
+                    SettingsLabel(title: "Cameras", symbol: "camera", tint: .gray)
+                }
+            }
+            Button { showWhatsNew = true } label: {
+                LabeledContent {
+                    Text("Version \(shortVersion)")
+                } label: {
+                    SettingsLabel(title: "What's New", symbol: "sparkles", tint: .accentColor)
+                }
+            }
+            .foregroundStyle(.primary)
+            NavigationLink(value: SettingsRoute.advanced) {
+                SettingsLabel(title: "Advanced", symbol: "slider.horizontal.3", tint: .gray)
+            }
+        } footer: {
+            Text("Advanced: camera receiver, camera addresses, logs and troubleshooting. Version \(appVersion).")
+        }
+
+        Section {
+            Button { showWelcome = true } label: {
+                SettingsLabel(title: "Show the Welcome Again", symbol: "hand.wave", tint: .accentColor)
+            }
+            .foregroundStyle(.primary)
+            Button { showShortcuts = true } label: {
+                SettingsLabel(title: "Keyboard Shortcuts", symbol: "keyboard", tint: .gray)
+            }
+            .foregroundStyle(.primary)
+        } header: {
+            Text(SettingsEntry.Group.help.rawValue)
+        }
+    }
+
+    @ViewBuilder
+    private var searchResults: some View {
+        let results = SettingsCatalog.search(query)
+        if results.isEmpty {
+            Section {
+                Text("No settings match \u{201C}\(query)\u{201D}").foregroundStyle(.secondary)
+            }
+        } else {
+            Section {
+                ForEach(results) { entry in
+                    result(entry)
+                }
+            } header: {
+                Text(results.count == 1 ? "1 setting" : "\(results.count) settings")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func result(_ entry: SettingsEntry) -> some View {
+        switch entry.place {
+        case .page(let page):
+            NavigationLink(value: SettingsRoute(page)) {
+                SettingText(title: entry.title, explanation: entry.explanation, path: SettingsCatalog.path(entry))
+            }
+        case .inline:
+            switch entry.id {
+            case SettingsCatalog.appearance:
+                Picker(selection: $appearance) {
+                    ForEach(ShellAppearance.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    SettingText(title: entry.title, explanation: entry.explanation)
+                }
+            case SettingsCatalog.whatsNew:
+                Button { showWhatsNew = true } label: {
+                    SettingText(title: entry.title, explanation: entry.explanation)
+                }
+                .foregroundStyle(.primary)
+            case SettingsCatalog.welcome:
+                Button { showWelcome = true } label: {
+                    SettingText(title: entry.title, explanation: entry.explanation)
+                }
+                .foregroundStyle(.primary)
+            case SettingsCatalog.shortcuts:
+                Button { showShortcuts = true } label: {
+                    SettingText(title: entry.title, explanation: entry.explanation)
+                }
+                .foregroundStyle(.primary)
+            default:
+                SettingText(title: entry.title, explanation: entry.explanation)
+            }
+        }
+    }
+
+    private var shortVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
     private var appVersion: String {
@@ -157,9 +297,12 @@ struct PhotosAccessPage: View {
 
     var body: some View {
         Form {
+            Section {
+                WifiToPhotosToggle()
+            }
             PhotoAccessSettingsSection(importer: importer, showAlbumPicker: $showAlbumPicker)
         }
-        .navigationTitle("Library access")
+        .navigationTitle("Photos Access & Saving")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showAlbumPicker) {
             PhotoAlbumPicker { _ in }

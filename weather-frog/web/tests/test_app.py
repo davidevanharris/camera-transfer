@@ -16,11 +16,13 @@ def first_load_location_denied(browser, base):
     s = Session(browser, base, geo="denied")
     p = s.open(wait_forecast=False)
     p.wait_for_selector("#welcome:not([hidden]) .welcome")
-    assert "No place yet" in visible_text(p, "#welcome")
+    # First run: the one-time welcome (three lines and two buttons).
+    assert "Welcome to Weather Frog" in visible_text(p, "#welcome")
     assert "sent only to the weather services" in visible_text(p, "#welcome")
     s.shot("01-first-run")
     p.click("#welcome [data-action=locate]")
     p.wait_for_selector("#welcome [role=alert]")
+    assert "No place yet" in visible_text(p, "#welcome")
     assert "Location is turned off" in visible_text(p, "#welcome")
     assert p.evaluate("JSON.parse(localStorage.getItem('wf-places') || '[]').length") == 0
     # No weather request should have been made without a place.
@@ -394,6 +396,7 @@ def service_worker_offline_reload(browser, base):
     assert visible_text(p, "#placeName") == "Portland"
     cached = p.evaluate("caches.keys().then(async ks => { const c = await caches.open(ks[0]); return (await c.keys()).map(r => r.url); })")
     assert any(u.endswith("/js/app.js") for u in cached)
+    assert any(u.endswith("/js/animalcard.js") for u in cached), "every app module must be in the offline shell"
     assert any("/sprites/" in u for u in cached), "sprites should be cached after use"
     assert not any("open-meteo" in u or "weather.gov" in u for u in cached), "API responses must not be cached by the service worker"
     s.shot("16-sw-offline")
@@ -612,6 +615,8 @@ def live_smoke(browser, base):
     p.wait_for_function("!/Loading|Updating/.test(document.getElementById('status').textContent) && !/Loading/.test(document.getElementById('verdict').textContent)", timeout=30000)
     st = visible_text(p, "#status")
     assert "Offline" not in st and "Couldn't load the forecast" not in st, st
+    assert p.locator("#days .day").count() == 10
+    p.click("#moreDays")
     assert p.locator("#days .day").count() >= 13
     assert re.match(r"^-?\d+°$", visible_text(p, "#temp")), visible_text(p, "#temp")
     p.click("#t-places"); p.fill("#searchInput", "Denver"); p.press("#searchInput", "Enter")
@@ -648,7 +653,7 @@ def contrast_all_moods(browser, base):
     for mood in ["sunny", "clearNight", "cloudy", "foggy", "rainy", "stormy", "snowy", "windy", "hot", "cold"]:
         p.click(f"[data-mood={mood}]")
         p.wait_for_timeout(50)
-        for sel in ("#verdict", "#meta", "#placeName", "#h-next2", "#tiles .tile small >> nth=0", "#days .day .lo >> nth=1", ".tag b >> nth=0", ".tag i >> nth=0"):
+        for sel in ("#verdict", "#meta", "#placeName", "#h-next2", "#tiles .tile small >> nth=0", "#days .day .lo >> nth=1", ".tag b >> nth=0", ".tag i >> nth=0", "#wear li >> nth=0", "#wearCard .foot"):
             loc = p.locator(sel)
             loc.scroll_into_view_if_needed()
             box = loc.bounding_box()
@@ -723,7 +728,8 @@ def plan_sections_and_caveats(browser, base):
     p.click("#t-plan")
     heads = p.eval_on_selector_all("#planList h2.grouphead", "els => els.map(e => e.textContent)")
     assert heads[0].startswith("Good times in") or heads[0] in ("Possible, but not ideal", "Not the weather for"), heads
-    assert all(h.startswith("Good times in") or h in ("Possible, but not ideal", "Not the weather for") for h in heads), heads
+    assert heads[-1] == "Your own activities", heads
+    assert all(h.startswith("Good times in") or h in ("Possible, but not ideal", "Not the weather for") for h in heads[:-1]), heads
     txt = visible_text(p, "#planList")
     assert "to in 2 days" not in txt and "Today 2 PM to tomorrow" not in txt
     if p.locator("#showAllActs").count():
