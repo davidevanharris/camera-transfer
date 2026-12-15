@@ -380,7 +380,7 @@ struct ImportTabView: View {
                     // iPad (spec 2.17): with a status, a trailing inspector holds it (Details open, the
                     // button at its bottom edge) instead of the photo preview.
                     let inspector = usesInspector
-                    let inspectorWidth = min(460, geometry.size.width * 0.45)
+                    let inspectorWidth = min(460, max(320, geometry.size.width * 0.45))
                     HStack(spacing: 0) {
                         ImportGridView(model: model,
                                        header: AnyView(scrollHeader(showsCounts: true, showsState: !inspector)

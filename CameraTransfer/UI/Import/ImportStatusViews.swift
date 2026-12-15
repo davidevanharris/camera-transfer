@@ -568,9 +568,11 @@ struct ImportFigureRow: View {
     let value: String
     var footnote: String?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.importFiguresStacked) private var forcedStacked
 
     var body: some View {
-        let layout = typeSize >= .accessibility1
+        let stacked = typeSize >= .accessibility1 || forcedStacked
+        let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.m))
         layout {
@@ -580,12 +582,12 @@ struct ImportFigureRow: View {
                     Text(footnote).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if typeSize < .accessibility1 { Spacer(minLength: Spacing.s) }
+            if !stacked { Spacer(minLength: Spacing.s) }
             Text(value)
                 .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(typeSize >= .accessibility1 ? .leading : .trailing)
+                .multilineTextAlignment(stacked ? .leading : .trailing)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, Spacing.screen)
@@ -727,6 +729,18 @@ struct ImportFigureListView: View {
     }
 }
 
+private struct ImportFiguresStackedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Figure rows put the label above the value (narrow columns such as the iPad inspector).
+    var importFiguresStacked: Bool {
+        get { self[ImportFiguresStackedKey.self] }
+        set { self[ImportFiguresStackedKey.self] = newValue }
+    }
+}
+
 /// iPad (spec 2.17): the status block, its sentences and Details (always open) in a trailing column,
 /// with the button at its bottom edge.
 struct ImportStatusInspector: View {
@@ -737,6 +751,12 @@ struct ImportStatusInspector: View {
     var onNextStep: (ImportNextStep) -> Void = { _ in }
 
     var body: some View {
+        GeometryReader { geometry in
+            content.environment(\.importFiguresStacked, geometry.size.width < 400)
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.m) {
