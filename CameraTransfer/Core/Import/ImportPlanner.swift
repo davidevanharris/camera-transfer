@@ -95,11 +95,15 @@ struct ImportFilter: Equatable, Sendable {
     var from: Date?
     var to: Date?
     var notYetImported = true
+    /// "Import Rejected Too": photos rejected in Cull earlier are shown and imported. Off by default,
+    /// also with All Photos: a rejected photo is only imported on purpose.
+    var includeRejectedEarlier = false
 
     var isDefault: Bool { self == ImportFilter() }
 
-    func includes(_ item: ImportItem, alreadyImported: Bool) -> Bool {
+    func includes(_ item: ImportItem, alreadyImported: Bool, rejectedEarlier: Bool = false) -> Bool {
         if notYetImported && alreadyImported { return false }
+        if rejectedEarlier && !alreadyImported && !includeRejectedEarlier { return false }
         if !kinds.contains(item.kind) { return false }
         if !extensions.isEmpty && !extensions.contains(item.ext) { return false }
         if !cameraModels.isEmpty && !cameraModels.contains(item.cameraModelName ?? "") { return false }
@@ -133,10 +137,12 @@ enum ImportSectionState: Hashable, Sendable {
     case importedBefore
     /// Imported by this app, then deleted from Photos: shown apart so it never looks safely in Photos.
     case deletedFromPhotos
+    /// Rejected in Cull earlier (shown only with "Import Rejected Too").
+    case rejectedEarlier
 
-    init(reason: ImportedReason?) {
+    init(reason: ImportedReason?, rejectedEarlier: Bool = false) {
         switch reason {
-        case nil: self = .new
+        case nil: self = rejectedEarlier ? .rejectedEarlier : .new
         case .inPhotosLibrary?: self = .inPhotos
         case .deletedByUser?: self = .deletedFromPhotos
         case .importedByImporter?, .legacyCardImport?, .addedByApp?: self = .importedBefore
@@ -196,7 +202,8 @@ enum ImportSections {
         let tail: [(ImportSectionState, String, String)] = [
             (.inPhotos, "state-in-photos", "Already in Photos"),
             (.importedBefore, "state-imported", "Imported Before"),
-            (.deletedFromPhotos, "state-deleted", "Deleted from Photos Since Importing")
+            (.deletedFromPhotos, "state-deleted", "Deleted from Photos Since Importing"),
+            (.rejectedEarlier, "state-rejected", "Rejected Earlier")
         ]
         for (value, id, title) in tail {
             if let ids = buckets[value], !ids.isEmpty {

@@ -297,8 +297,10 @@ final class AutoTransferCoordinator {
                 let downloadedIndex = AutoTransferKeys.Index(downloadedKeys.union(downloadedUpgrade))
                 // Waiting for Photos (a copy is in this app) or failed twice this connection: not again.
                 let pendingKeys = deliveries.pendingKeys(camera: camera)
+                // Rejected in Cull earlier: not new here either.
+                let rejected = ReviewPairRule.rejectedCameraFiles(list, index: ReviewHistoryStore.shared.index())
                 let fresh = list
-                    .filter { $0.kind == .jpeg && !baselineIndex.isKnown($0) && !downloadedIndex.isKnown($0) }
+                    .filter { $0.kind == .jpeg && !baselineIndex.isKnown($0) && !downloadedIndex.isKnown($0) && !rejected.contains($0.id) }
                     .filter { !pendingKeys.contains($0.id) && (failedKeys[AutoTransferKeys.key($0)] ?? 0) < 2 }
                     .sorted { lhs, rhs in
                         if let l = lhs.date, let r = rhs.date, l != r { return l < r }

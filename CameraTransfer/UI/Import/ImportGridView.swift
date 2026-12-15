@@ -472,7 +472,7 @@ final class ImportGridCell: UICollectionViewCell {
         // The section says the state (New / Already in Photos / Imported Before), so a cell needs no
         // mark in the common case. Only "still checking" and "its JPEG is already in Photos" get one,
         // and neither looks like the selection checkmark.
-        dim.isHidden = imported == nil && !(selecting && selected)
+        dim.isHidden = imported == nil && status != .rejectedEarlier && !(selecting && selected)
         newDot.isHidden = true
         switch status {
         case .checking:
@@ -483,6 +483,10 @@ final class ImportGridCell: UICollectionViewCell {
             importedMark.image = UIImage(systemName: "link.circle.fill")
         case .inLibrary, .importedByApp:
             importedMark.isHidden = true
+        case .rejectedEarlier:
+            // Its own section says it; the mark tells it apart when sections are mixed in a selection.
+            importedMark.isHidden = false
+            importedMark.image = UIImage(systemName: "hand.thumbsdown.circle.fill")
         }
         check.isHidden = !selecting || compact && !selected
         check.image = UIImage(systemName: selected ? "checkmark.circle.fill" : "circle")

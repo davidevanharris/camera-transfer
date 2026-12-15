@@ -190,6 +190,8 @@ struct ImportEmptyStatus: Equatable {
     enum Action: Equatable {
         case readAgain
         case showImportedBefore
+        /// Everything left is a photo rejected in Cull earlier: "Import Rejected Too".
+        case showRejectedEarlier
         case none
     }
 
@@ -204,7 +206,9 @@ enum ImportEmptyWording {
     ///   - listFailure: why the card could not be read, if it could not.
     ///   - found: files found on the card.
     ///   - expectedOnCard: items of an unfinished import of this card that need the card.
-    static func status(sourceName: String, listFailure: String?, found: Int, expectedOnCard: Int) -> ImportEmptyStatus {
+    ///   - rejectedEarlier: files left out because they were rejected in Cull earlier.
+    static func status(sourceName: String, listFailure: String?, found: Int, expectedOnCard: Int,
+                       rejectedEarlier: Int = 0) -> ImportEmptyStatus {
         if let listFailure {
             return ImportEmptyStatus(symbol: "exclamationmark.triangle",
                                      title: "Couldn\u{2019}t read \(sourceName)",
@@ -222,6 +226,12 @@ enum ImportEmptyWording {
                                      title: "No photos or videos found",
                                      message: "Nothing on \(sourceName) looks like a photo, RAW file or video. If that seems wrong, read it again.",
                                      action: .readAgain)
+        }
+        if rejectedEarlier > 0 {
+            let files = rejectedEarlier == 1 ? "1 file" : "\(rejectedEarlier.formatted()) files"
+            return ImportEmptyStatus(symbol: "checkmark.circle", title: "Nothing new to import",
+                                     message: "The rest of \(sourceName) was imported before, or you rejected it in Cull earlier (\(files)). Rejected photos stay on the card; you can still import them.",
+                                     action: .showRejectedEarlier)
         }
         return ImportEmptyStatus(symbol: "checkmark.circle", title: "Nothing new to import",
                                  message: "Everything on \(sourceName) was imported before.", action: .showImportedBefore)
