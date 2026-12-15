@@ -27,7 +27,9 @@ enum PhotosDateRangeReader {
         options.predicate = parts.count == 1 ? parts[0] : NSCompoundPredicate(orPredicateWithSubpredicates: parts)
         options.includeHiddenAssets = true
         options.wantsIncrementalChangeDetails = false
-        options.includeAssetSourceTypes = [.typeUserLibrary, .typeCloudShared, .typeiTunesSynced]
+        // Never Shared Album items: they are reduced copies, not the originals this import added
+        // (or that a card holds).
+        options.includeAssetSourceTypes = [.typeUserLibrary, .typeiTunesSynced]
         let assets = PHAsset.fetchAssets(with: options)
         var result: [Candidate] = []
         var index = 0

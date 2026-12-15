@@ -384,6 +384,9 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     struct Event: Codable, Equatable, Sendable {
         var unitID: String
         var status: ImportUnitStatus
+        /// With `.done` for Photos: the item was read back (existence, media type and, for a RAW+JPEG
+        /// pair, its RAW resource). Only such units may ever be deleted from the card.
+        var confirmed: Bool? = nil
     }
 
     var header: Header
@@ -400,6 +403,8 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     /// Units handed to Photos in a change that may have been committed (the app ended inside it) and
     /// never confirmed either way. Try Again does not add them again (finding 12).
     var mayAlreadyBeInDestination: Set<String> = []
+    /// Units recorded done with a read-back confirmation (`Event.confirmed`).
+    var confirmedUnitIDs: Set<String> = []
 
     var unitIDs: [String] { header.units.map { $0.joined(separator: "+") } }
 
@@ -409,6 +414,7 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         switch event.status {
         case .staged(let record): stagedRecords[event.unitID] = record
         case .done:
+            if event.confirmed == true { confirmedUnitIDs.insert(event.unitID) }
             if let staged = stagedRecords[event.unitID] {
                 if staged.isVerified { checksumVerifiedUnitIDs.insert(event.unitID) }
                 for file in staged.files { doneFileRecords[file.id] = file }
@@ -472,8 +478,17 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     }
 
     /// Files whose only copy on this device is in the app's staging folder (not in Photos yet).
+    /// Pairs whose RAW check is pending are counted apart (`filesAwaitingRAWCheck`).
     var filesOnlyInStaging: Int {
-        stagedPendingIDs.reduce(0) { $0 + (stagedRecords[$1]?.files.count ?? 0) }
+        stagedPendingIDs.filter { id in
+            if case .rawCheckPending = status(of: id) { return false }
+            return true
+        }.reduce(0) { $0 + (stagedRecords[$1]?.files.count ?? 0) }
+    }
+
+    /// Staged files of pairs in Photos whose RAW is not checked yet (their RAW may exist only here).
+    var filesAwaitingRAWCheck: Int {
+        rawCheckPendingIDs.reduce(0) { $0 + (stagedRecords[$1]?.files.count ?? 0) }
     }
 
     /// File ids whose import was verified in this session (eligible for deletion from the card):
@@ -484,7 +499,9 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         for files in header.units {
             let id = files.joined(separator: "+")
             guard case .done(let asset) = status(of: id) else { continue }
-            if header.options.destination == .photos && asset == nil { continue }
+            // Photos: only what was read back (with its RAW for a pair), never an item sent with
+            // add-only access or found by existence, name or time alone.
+            if header.options.destination == .photos && (asset == nil || !confirmedUnitIDs.contains(id)) { continue }
             if header.options.deleteAfterImport && !checksumVerifiedUnitIDs.contains(id) { continue }
             result.formUnion(files)
         }

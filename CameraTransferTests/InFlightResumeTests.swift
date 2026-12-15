@@ -162,6 +162,9 @@ final class InFlightResumeTests: XCTestCase {
             XCTAssertEqual(summary.imported, 4)
             XCTAssertTrue(final.isComplete)
             XCTAssertTrue(logText().contains("A.JPG was already added before the app ended"), logText())
+            XCTAssertTrue(final.verifiedFileIDs.isDisjoint(with: units[0].items.map(\.id) + units[1].items.map(\.id)),
+                          "\(mode): found by existence only, never read back: never deletable from the card")
+            XCTAssertTrue(final.verifiedFileIDs.isSuperset(of: units[2].items.map(\.id)), "\(mode): read back: deletable")
         }
     }
 

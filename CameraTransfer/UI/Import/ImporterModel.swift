@@ -1316,6 +1316,31 @@ final class ImporterModel {
     /// how many files exist only there (`ImportSessionWording.discardMessage`).
     func discardUnfinished(_ target: ImportSessionState? = nil) {
         guard !isImporting, let state = target ?? pendingResume else { return }
+        // Pairs in Photos whose RAW is not checked yet: their staged copies may hold the only RAW on
+        // this device. Saved to Files first (never deleted unchecked), then the rest is discarded.
+        if !state.rawCheckPendingIDs.isEmpty {
+            let source = StagedOnlyImportSource(id: state.header.sourceID, displayName: state.header.sourceName)
+            let engine = makeEngine(source: source, options: state.header.options)
+            let pending = state.rawCheckPendingIDs
+            Task {
+                let root = LibraryStore.shared.documentsURL.appendingPathComponent(ImportStagingJanitor.recoveredFolderName, isDirectory: true)
+                let (updated, kept, failures) = await engine.keepStagedInFolder(state: state, unitIDs: pending, root: root)
+                ImportLog.shared.append("Discarding: saved \(kept) pairs whose RAW check was pending to Files"
+                                        + (failures.isEmpty ? "" : "; \(failures.count) could not be saved and stay in the app"))
+                if !failures.isEmpty {
+                    self.message = "\(failures.count) pairs whose RAW files are not checked yet could not be saved to Files; the import is kept so nothing is lost."
+                    self.reloadUnfinishedSessions(forgetFinished: false)
+                    return
+                }
+                self.message = "\(kept == 1 ? "1 pair" : "\(kept) pairs") already in Photos (RAW not checked yet) \(kept == 1 ? "was" : "were") saved to \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
+                self.discardUnfinishedNow(updated)
+            }
+            return
+        }
+        discardUnfinishedNow(state)
+    }
+
+    private func discardUnfinishedNow(_ state: ImportSessionState) {
         let id = state.header.sessionID
         let onlyHere = state.filesOnlyInStaging
         try? FileManager.default.removeItem(at: ImportPaths.staging.appendingPathComponent(ImportJournal.folderName(id), isDirectory: true))

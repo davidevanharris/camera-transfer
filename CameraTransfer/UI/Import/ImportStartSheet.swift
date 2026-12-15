@@ -203,7 +203,16 @@ struct ImportStartSheet: View {
         .disabled(ImportRawChoice(model.options) == .jpegOnly || ImportRawChoice(model.options) == .rawOnly)
         .padding(.horizontal, Spacing.screen)
         .frame(minHeight: HitTarget.minimum)
-        if model.options.allowsDelete {
+        if model.options.allowsDelete && model.options.destination == .photos && !PhotoAccess.canReadOwnAssets {
+            // Add Photos Only: nothing can be read back, so nothing is ever verified for deletion.
+            Divider().padding(.leading, Spacing.screen)
+            Text("Originals stay on the card: with Add Photos Only access the app cannot confirm what Photos kept.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Spacing.screen)
+                .padding(.vertical, Spacing.s)
+        } else if model.options.allowsDelete {
             Divider().padding(.leading, Spacing.screen)
             ImportPickerRow(label: "Originals After Import", selection: Binding(
                 get: { model.options.deleteAfterImport },

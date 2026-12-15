@@ -22,6 +22,15 @@ struct ImportReceipt: Equatable, Sendable {
     /// Photos: in Photos (found, right media type), its RAW still to be checked; not counted as
     /// imported before `confirmResources` says so.
     var resourcesPending = false
+    /// Photos: found by existence (or name and time) only, never read back: recorded as imported
+    /// but never verified (not deletable from the card, not "verified" for formatting).
+    var existenceOnly = false
+
+    /// Whether this receipt is a read-back confirmation for `kind` (other destinations: the copy).
+    func isConfirmed(for kind: ImportDestinationKind) -> Bool {
+        guard kind == .photos else { return true }
+        return !existenceOnly && (check ?? .confirmed) == .confirmed
+    }
 }
 
 /// One unit handed to a destination with its staged files.
@@ -1130,7 +1139,7 @@ final class ImportEngine {
             let (found, readable) = box.sync { ($0.inFlightFound.contains(asset), $0.inFlightReadable) }
             if found {
                 log.append("\(unit.name) was already added before the app ended; not adding it again")
-                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: nil, context: context)
+                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
                 finishCard(unit, bytesBefore: bytesBefore, context: context)
                 return nil
             }
@@ -1142,7 +1151,7 @@ final class ImportEngine {
             switch destination.assetExists(asset) {
             case true?:
                 log.append("\(unit.name) was already added before the app ended; not adding it again")
-                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: nil, context: context)
+                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
                 finishCard(unit, bytesBefore: bytesBefore, context: context)
                 return nil
             case nil:
@@ -1276,7 +1285,7 @@ final class ImportEngine {
             let bytesBefore = box.sync { $0.snapshot.cardBytesDone }
             if case .delivering(let asset?) = box.sync({ $0.state.status(of: entry.unit.id) }), found.contains(asset) {
                 log.append("\(entry.unit.name) was already added before the app ended; not adding it again")
-                complete(entry.unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: nil, context: context)
+                complete(entry.unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
                 finishCard(entry.unit, bytesBefore: bytesBefore, context: context)
             } else {
                 unresolved.append(entry)
@@ -1300,7 +1309,7 @@ final class ImportEngine {
             let bytesBefore = box.sync { $0.snapshot.cardBytesDone }
             if let asset = matches[entry.unit.id] {
                 log.append("\(entry.unit.name) was already added before the app ended (matched by name and time); not adding it again")
-                complete(entry.unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: nil, context: context)
+                complete(entry.unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
                 finishCard(entry.unit, bytesBefore: bytesBefore, context: context)
             } else {
                 log.append("\(entry.unit.name) is not in Photos after the app ended inside its change; adding it now")
@@ -1439,7 +1448,8 @@ final class ImportEngine {
                     ImportLedger.Entry(identity: $0.identity, importedAt: now,
                                        destination: context.options.destination, assetIdentifier: receipt.assetIdentifier,
                                        sha256: hashes[$0.id] ?? nil,
-                                       confirmed: receipt.check.map { $0 == .confirmed })
+                                       confirmed: context.options.destination == .photos
+                                           ? receipt.isConfirmed(for: .photos) : receipt.check.map { $0 == .confirmed })
                 }
             }
             do {
@@ -1456,8 +1466,10 @@ final class ImportEngine {
                 }
             }
         }
-        recordAll(done.map { ImportSessionState.Event(unitID: $0.unit.id, status: .done(assetIdentifier: $0.receipt.assetIdentifier)) },
-                  fullSync: false, context: context)
+        recordAll(done.map {
+            ImportSessionState.Event(unitID: $0.unit.id, status: .done(assetIdentifier: $0.receipt.assetIdentifier),
+                                     confirmed: $0.receipt.isConfirmed(for: destination.kind))
+        }, fullSync: false, context: context)
         for (unit, receipt, staged) in done {
             box.sync { box in
                 box.summary.imported += 1
@@ -1541,7 +1553,7 @@ final class ImportEngine {
                 let landed = landedAfterError(handed.value, units: ready.map(\.unit), context: context)
                 if !landed.isEmpty {
                     completeAll(ready.compactMap { staged in
-                        landed[staged.unit.id].map { (unit: staged.unit, receipt: ImportReceipt(assetIdentifier: $0, files: []), staged: Optional(staged)) }
+                        landed[staged.unit.id].map { (unit: staged.unit, receipt: ImportReceipt(assetIdentifier: $0, files: [], existenceOnly: true), staged: Optional(staged)) }
                     }, context: context)
                     ready.removeAll { landed[$0.unit.id] != nil }
                 }
@@ -1567,7 +1579,7 @@ final class ImportEngine {
                     if let asset = landedAfterError(handed.value, units: [staged.unit], context: context)[staged.unit.id] {
                         box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
                         log.append("\(staged.unit.name): Photos reported an error but has it; not adding it again")
-                        complete(staged.unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: staged, context: context)
+                        complete(staged.unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: staged, context: context)
                         continue
                     }
                     throw error
