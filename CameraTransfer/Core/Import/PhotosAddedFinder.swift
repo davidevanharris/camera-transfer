@@ -158,7 +158,9 @@ enum PhotosAddedFinder {
                 // the simulator).
                 return unit.names.enumerated().allSatisfy { index, name in
                     record.filenames.contains(name)
-                        || (index > 0 && record.filenames.contains { PhotosAddedFinder.stem($0) == PhotosAddedFinder.stem(name) })
+                        || (index > 0 && record.filenames.contains { other in
+                            other != first && PhotosAddedFinder.stem(other) == PhotosAddedFinder.stem(name)
+                        })
                 }
             }
             if match == nil, let sample = named.first, (stats?.pointee.samples.count ?? 3) < 3 {

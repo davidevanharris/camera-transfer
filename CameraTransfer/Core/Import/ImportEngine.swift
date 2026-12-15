@@ -1621,6 +1621,12 @@ final class ImportEngine {
         var stalled = false
         while let jobs = await queue.next() {
             if stalled || context.isCancelled() || box.sync({ $0.stopAll }) { continue }
+            if destination.kind == .photos && PhotoExporter.rawCheckBusy.isSet {
+                // An earlier check is still stuck inside Photos: these wait for a later launch.
+                stalled = true
+                log.append("An earlier RAW check is still waiting for Photos; \(jobs.count) items stay \"RAW check pending\"")
+                continue
+            }
             let pending = jobs.map { (request: requests([$0.staged])[0], asset: $0.asset) }
             let destination = self.destination
             let answer = await PhotosWatchdog.run(seconds: rawCheckTimeout, {
