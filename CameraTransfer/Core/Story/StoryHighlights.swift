@@ -59,3 +59,8 @@ struct StoryBestOfDayScorer: StoryHighlightScoring {
         return StoryVideoScores(curve: curve.map { $0.isFinite ? max(0, min(1, $0)) : 0 }, windows: windows, tags: tags)
     }
 }
+
+/// The scorer Story Edit uses.
+enum StoryDefaultScorer {
+    static func make() -> StoryHighlightScoring { StoryBestOfDayScorer() }
+}

@@ -26,12 +26,23 @@ enum StorySuggestionSource {
         return nil
     }
 
+    /// Pure: a clear, mid-length sentence for the suggestion card (4 to 14 words, most confident).
+    static func heardLine(_ words: [StoryWord]) -> String? {
+        let sentences = StorySentences.sentences(words).filter { (4...14).contains($0.lastWord - $0.firstWord + 1) }
+        return sentences.max { ($0.meanConfidence ?? 0.5) != ($1.meanConfidence ?? 0.5) ? ($0.meanConfidence ?? 0.5) < ($1.meanConfidence ?? 0.5) : $0.start > $1.start }?.text
+    }
+
     static func load(days: Int = 90, store: StoryTranscriptStore = .shared, cache: BestVideoCache = .shared) async -> Library {
         var library = Library()
         let analyzer = StoryWordOverlapAnalyzer()
         var keywordsByKey: [String: Set<String>] = [:]
-        for transcript in store.all() where !transcript.words.isEmpty {
+        var spokenByKey: [String: Int] = [:]
+        var heardByKey: [String: String] = [:]
+        for transcript in store.all() {
+            spokenByKey[transcript.key] = max(spokenByKey[transcript.key] ?? 0, transcript.words.count)
+            guard !transcript.words.isEmpty else { continue }
             keywordsByKey[transcript.key, default: []].formUnion(analyzer.keywords(transcript.text).prefix(10))
+            if heardByKey[transcript.key] == nil, let line = heardLine(transcript.words) { heardByKey[transcript.key] = line }
         }
         var items: [BestVideoItem] = []
         if CullPhotosAccess.level.canRead {
@@ -59,6 +70,8 @@ enum StorySuggestionSource {
                                       latitude: location?.coordinate.latitude, longitude: location?.coordinate.longitude,
                                       camera: item.camera ?? camera(fromName: item.name))
             meta.keywords = keywordsByKey[item.cacheKey] ?? []
+            meta.spokenWords = spokenByKey[item.cacheKey]
+            meta.heard = heardByKey[item.cacheKey]
             if let analysis = cache.analysis(forKey: item.cacheKey) {
                 meta.highlightCount = StoryBestOfDayScorer.scores(from: analysis).windows.count
             }

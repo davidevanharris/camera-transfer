@@ -195,8 +195,19 @@ struct StoryPlan: Hashable, Codable, Sendable {
     var items: [StoryItem]
     var summary: String
     var source: StoryPlanSource
+    /// Moments removed by hand, with where they were (shown at the end of the list with Restore).
+    var removed: [StoryRemovedMoment] = []
 
     var duration: Double { items.reduce(0) { $0 + $1.duration } }
+}
+
+/// A moment removed by hand.
+struct StoryRemovedMoment: Hashable, Codable, Sendable, Identifiable {
+    var item: StoryItem
+    /// Its place in the list when it was removed.
+    var index: Int
+
+    var id: Int { item.candidateID }
 }
 
 /// Length targets.

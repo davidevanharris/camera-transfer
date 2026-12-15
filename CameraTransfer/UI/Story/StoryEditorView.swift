@@ -1,469 +1,953 @@
 import SwiftUI
 import AVKit
 
-/// One story: choose clips and settings, watch the sample edit, say what to change, save.
-struct StoryEditorScreen: View {
-    @Bindable var model: StoryEditorModel
+/// Colours and sizes of the Story screens.
+enum StoryStyle {
+    static let panel = Color(white: 0.11)
+    static let raised = Color(white: 0.17)
+    static let selected = Color(white: 0.23)
+    static let cardRadius: CGFloat = 20
+    static let buttonRadius: CGFloat = 18
+    /// Label on the accent fill: near-black on the light dark-mode accent, white on the deep light-mode one.
+    static let onAccent = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0, green: 0x17 / 255, blue: 0x2E / 255, alpha: 1) : .white })
+    static let needsYou = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 1, green: 0xB3 / 255, blue: 0x40 / 255, alpha: 1) : UIColor(red: 0x9A / 255, green: 0x5B / 255, blue: 0, alpha: 1) })
+    static let done = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255, alpha: 1) : UIColor(red: 0x1D / 255, green: 0x7A / 255, blue: 0x34 / 255, alpha: 1) })
+    static let failure = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 1, green: 0x69 / 255, blue: 0x61 / 255, alpha: 1) : UIColor(red: 0xD7 / 255, green: 0, blue: 0x15 / 255, alpha: 1) })
+}
 
-    var body: some View {
-        Group {
-            switch model.phase {
-            case .setup:
-                StorySetupView(model: model)
-            case .working:
-                StoryWorkingView(model: model)
-            case .ready:
-                StoryResultView(model: model)
-            case .failed(let message):
-                ContentUnavailableView {
-                    Label("No Story Edit", systemImage: "film.stack")
-                } description: {
-                    Text(message)
-                } actions: {
-                    Button("Back to the Clips") { model.phase = .setup }
-                }
-            }
-        }
-        .navigationTitle(model.title)
-        .navigationBarTitleDisplayMode(.inline)
+/// Main buttons (56 pt; the primary one uses the accent).
+struct StoryButtonStyle: ButtonStyle {
+    var primary: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .padding(.horizontal, Spacing.s)
+            .foregroundStyle(primary ? StoryStyle.onAccent : Color.primary)
+            .background(primary ? Color.accentColor : Color(uiColor: .tertiarySystemFill),
+                        in: RoundedRectangle(cornerRadius: StoryStyle.buttonRadius, style: .continuous))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
     }
 }
 
-// MARK: - Setup
-
-struct StorySetupView: View {
-    @Bindable var model: StoryEditorModel
+/// Two bottom buttons side by side; stacked (primary on top) at accessibility sizes.
+struct StoryButtonPair<Secondary: View, Primary: View>: View {
+    @ViewBuilder var secondary: Secondary
+    @ViewBuilder var primary: Primary
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        List {
-            Section {
-                ForEach(model.videos) { item in
-                    Button {
-                        model.toggle(item.id)
-                    } label: {
-                        HStack(spacing: Spacing.m) {
-                            StoryThumbnailView(item: item, side: 48)
-                            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                                Text(item.name).lineLimit(1)
-                                Text(detail(item)).font(.footnote).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: model.included.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
-                                .foregroundStyle(model.included.contains(item.id) ? Color.accentColor : .secondary)
-                                .accessibilityHidden(true)
+        if typeSize >= .accessibility3 {
+            VStack(spacing: Spacing.s) { primary; secondary }
+        } else {
+            HStack(spacing: Spacing.m) { secondary; primary }
+        }
+    }
+}
+
+// MARK: - 73–75 Story editor (dark workspace)
+
+struct StoryEditorWorkspace: View {
+    @Bindable var model: StoryEditorModel
+    var onClose: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @State private var showRefine = false
+    @State private var showVersions = false
+    @State private var showClips = false
+    @State private var showSave = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if verticalSize == .compact {
+                    HStack(alignment: .top, spacing: Spacing.l) {
+                        VStack(spacing: Spacing.s) {
+                            player
+                            transport
+                            if !model.listMode { StoryTimelineStrip(model: model); tools }
                         }
-                        .contentShape(Rectangle())
+                        .frame(maxWidth: .infinity)
+                        VStack(spacing: Spacing.s) {
+                            StoryMomentsList(model: model)
+                            bottom
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(model.included.contains(item.id) ? .isSelected : [])
-                }
-            } header: {
-                Text("Clips (\(model.included.count) of \(model.videos.count))")
-            } footer: {
-                Text("Tap a clip to leave it out or put it back.")
-            }
-
-            subjectsSection
-
-            Section {
-                if !model.languagesLoaded {
-                    ProgressView()
-                } else if model.languages.isEmpty {
-                    Text("No speech language is installed for on-device recognition. The edit will use pictures and sound only.")
-                        .font(.subheadline)
-                    Text(StorySpeechLanguages.installHelp)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    .padding(.horizontal, Spacing.l)
                 } else {
-                    Picker("Spoken language", selection: $model.languageID) {
-                        ForEach(model.languages) { Text($0.name).tag(Optional($0.id)) }
-                    }
-                    Picker("Second language", selection: $model.secondLanguageID) {
-                        Text("None").tag(String?.none)
-                        ForEach(model.languages.filter { $0.id != model.languageID }) { Text($0.name).tag(Optional($0.id)) }
+                    VStack(spacing: Spacing.s) {
+                        player
+                        Group {
+                            transport
+                            if !model.listMode { StoryTimelineStrip(model: model); tools }
+                            StoryMomentsList(model: model)
+                            bottom
+                        }
+                        .padding(.horizontal, Spacing.l)
                     }
                 }
-            } header: {
-                Text("Speech")
-            } footer: {
-                Text("Only languages already on this device are listed. A second language is tried for clips where the first understood little.")
             }
+            .padding(.bottom, Spacing.s)
+            .toolbar { toolbar }
+            .navigationBarTitleDisplayMode(.inline)
+            .cullWorkspace()
+        }
+        .sheet(isPresented: $showRefine) { StoryRefineSheet(model: model) }
+        .sheet(isPresented: $showVersions) { StoryVersionsSheet(model: model) }
+        .sheet(isPresented: $showClips) { StoryClipsSheet(model: model) }
+        .sheet(isPresented: $showSave) { StorySaveSheet(model: model) }
+        .onAppear {
+            if typeSize.isAccessibilitySize { model.listMode = true }
+        }
+    }
 
-            Section {
-                Picker("Length", selection: $model.length) {
-                    ForEach(StoryLength.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                Picker("Transitions", selection: $model.transition) {
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarLeading) {
+            Button { model.undo() } label: {
+                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
+            }
+            .disabled(!model.canUndo)
+            .keyboardShortcut("z", modifiers: .command)
+            .accessibilityLabel("Undo")
+            Menu {
+                Button { showClips = true } label: { Label("Clips in This Story\u{2026}", systemImage: "film.stack") }
+                Toggle(isOn: $model.subtitlesOn) { Label("Subtitles", systemImage: "captions.bubble") }
+                Picker(selection: Binding(get: { model.transition }, set: { model.setTransition($0) })) {
                     ForEach(StoryTransition.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    Label("Transitions", systemImage: "rectangle.2.swap")
                 }
-                Toggle("Fill Quiet Moments", isOn: $model.includeBRoll)
-            } header: {
-                Text("Edit")
-            } footer: {
-                Text("Fill Quiet Moments adds strong shots without talking between the spoken parts.")
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
-            Button {
-                model.start()
+                .pickerStyle(.menu)
+                Button { model.share(file: false, cutList: true) } label: { Label("Share the Cut List as Text\u{2026}", systemImage: "list.bullet.rectangle") }
             } label: {
-                Text(model.included.isEmpty ? "Choose at Least One Clip" : "Make Story Edit")
-                    .frame(maxWidth: .infinity, minHeight: HitTarget.minimum)
+                Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.included.isEmpty)
-            .padding(Spacing.l)
-            .background(.bar)
+            .accessibilityLabel("More")
         }
-        .task { await model.loadLanguages() }
-    }
-
-    @ViewBuilder
-    private var subjectsSection: some View {
-        Section {
-            if model.subjectCounts.isEmpty {
-                Button {
-                    model.findSubjects()
-                } label: {
-                    HStack {
-                        Label("Find People and Animals", systemImage: "person.2.crop.square.stack")
-                        if model.isTagging { Spacer(); ProgressView() }
-                    }
-                }
-                .disabled(model.isTagging)
-            } else {
-                ForEach(model.subjectCounts.sorted { $0.key < $1.key }, id: \.key) { entry in
-                    Button {
-                        model.keepOnly(entry.key)
-                    } label: {
-                        HStack {
-                            Text("Only clips with \(StorySuggester.subjectWording(entry.key).0.lowercased())")
-                            Spacer()
-                            Text("\(entry.value)").foregroundStyle(.secondary)
-                        }
-                    }
-                }
+        ToolbarItem(placement: .principal) {
+            VStack(spacing: 0) {
+                Text("Story Edit").font(.headline)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
-        } footer: {
-            Text("Looks at a few frames of each clip on this device. Nobody is identified or named.")
+            .accessibilityElement(children: .combine)
+        }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button { showVersions = true } label: {
+                Label("Version \(model.current?.id ?? 1)", systemImage: "clock")
+                    .labelStyle(.titleAndIcon)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+            }
+            .accessibilityHint("Shows every version of this story")
+            Button(action: onClose) {
+                Image(systemName: "xmark").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Close")
         }
     }
 
-    private func detail(_ item: BestVideoItem) -> String {
-        var parts: [String] = []
-        if let date = item.date { parts.append(date.formatted(date: .abbreviated, time: .shortened)) }
-        if item.duration > 0 { parts.append(StoryText.length(item.duration)) }
-        return parts.joined(separator: " \u{00B7} ")
-    }
-}
-
-// MARK: - Working
-
-struct StoryWorkingView: View {
-    @Bindable var model: StoryEditorModel
-
-    var body: some View {
-        VStack(spacing: Spacing.l) {
-            Spacer()
-            ProgressView(value: model.progress)
-                .progressViewStyle(.linear)
-                .padding(.horizontal, Spacing.xxl)
-            Text(model.stage)
-                .font(.headline)
-            Text("Listening and looking on this device. Nothing is uploaded.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, Spacing.xl)
-            Button("Stop", role: .cancel) { model.cancel() }
-                .buttonStyle(.bordered)
-            if !model.notes.isEmpty {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        ForEach(model.notes, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
-                    }
-                    .padding(.horizontal, Spacing.xl)
-                }
-                .frame(maxHeight: 160)
-            }
-            Spacer()
-        }
-    }
-}
-
-// MARK: - Result
-
-struct StoryResultView: View {
-    @Bindable var model: StoryEditorModel
-    @State private var editMode: EditMode = .inactive
-    @FocusState private var typing: Bool
-
-    var body: some View {
-        List {
-            Section {
-                VideoPlayer(player: model.player)
-                    .aspectRatio(aspect, contentMode: .fit)
-                    .frame(maxHeight: 420)
-                    .listRowInsets(EdgeInsets())
-                if let plan = model.plan {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(plan.summary).font(.headline)
-                        Text("\(StoryText.length(model.composition?.duration ?? plan.duration)) \u{00B7} \(plan.items.count) moments \u{00B7} version \(model.current?.id ?? 1)")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        Text(plan.source.label)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        if let note = model.planNote {
-                            Text(note).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, Spacing.xs)
-                }
-            }
-
-            feedbackSection
-            timelineSection
-            versionsSection
-            saveSection
-            if !model.notes.isEmpty {
-                Section("Notes") {
-                    ForEach(model.notes, id: \.self) { Text($0).font(.footnote) }
-                }
-            }
-        }
-        .environment(\.editMode, $editMode)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    model.undo()
-                } label: {
-                    Label("Undo", systemImage: "arrow.uturn.backward")
-                }
-                .disabled(!model.history.canUndo || model.isApplying)
-            }
-        }
-        .onDisappear { model.player.pause() }
+    private var subtitle: String {
+        if model.listMode { return "List" }
+        guard let index = model.selectedIndex, let count = model.plan?.items.count else { return model.title }
+        return "Moment \(index + 1) of \(count) selected"
     }
 
     private var aspect: CGFloat {
         guard let size = model.composition?.renderSize, size.height > 0 else { return 16 / 9 }
-        return size.width / size.height
+        return max(9 / 16, min(16 / 9, size.width / size.height))
     }
 
-    private var feedbackSection: some View {
-        Section {
-            let columns = [GridItem(.adaptive(minimum: 140), spacing: Spacing.s)]
-            LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.s) {
-                feedbackButton("Shorter", "minus.circle", .shorter)
-                feedbackButton("Longer", "plus.circle", .longer)
-                feedbackButton("More Talking", "text.bubble", .moreTalking)
-                feedbackButton("More Action", "figure.run", .moreAction)
-                feedbackButton("Different Opening", "arrow.triangle.2.circlepath", .differentOpening)
+    private var player: some View {
+        ZStack(alignment: .bottom) {
+            Color.black
+            VideoPlayer(player: model.player)
+                .aspectRatio(aspect, contentMode: .fit)
+            if let subtitle = model.subtitle {
+                Text("\u{201C}\(subtitle)\u{201D}")
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .shadow(color: .black, radius: 3)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.m)
+                    .allowsHitTesting(false)
             }
-            .padding(.vertical, Spacing.xs)
-            HStack {
-                TextField("Or say what to change", text: $model.feedbackText, axis: .vertical)
-                    .lineLimit(1...4)
-                    .focused($typing)
-                    .submitLabel(.done)
-                    .onSubmit { model.applyText() }
-                Button("Apply") {
-                    typing = false
-                    model.applyText()
+            if let number = model.makingVersion {
+                ZStack {
+                    Color.black.opacity(0.6)
+                    VStack(spacing: Spacing.s) {
+                        ProgressView()
+                        Text("Making version \(number)\u{2026}").font(.headline)
+                    }
                 }
-                .disabled(model.feedbackText.trimmingCharacters(in: .whitespaces).isEmpty || model.isApplying)
+                .accessibilityElement(children: .combine)
             }
-            if model.isApplying {
-                HStack(spacing: Spacing.s) { ProgressView(); Text("Making a new version\u{2026}").foregroundStyle(.secondary) }
+        }
+        .aspectRatio(16 / 9, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var transport: some View {
+        HStack(spacing: Spacing.m) {
+            Button { model.togglePlay() } label: {
+                Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+                    .background(StoryStyle.raised, in: Circle())
             }
-            if let message = model.feedbackMessage {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+            .keyboardShortcut(.space, modifiers: [])
+            .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
+            Text("\(StoryText.clock(model.currentTime)) / \(StoryText.clock(model.composition?.duration ?? 0))")
+                .font(.headline.monospacedDigit())
+            Spacer()
+            if model.listMode {
+                Button { model.listMode = false } label: {
+                    Label("Show Timeline", systemImage: "film")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, Spacing.m)
+                        .frame(minHeight: 44)
+                        .background(StoryStyle.raised, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Text("\(model.plan?.items.count ?? 0) moments").font(.subheadline).foregroundStyle(.secondary)
             }
-        } header: {
-            Text("What Should Change?")
-        } footer: {
-            Text(model.modelStatus.isAvailable
-                 ? "Your words are understood by Apple Intelligence on this device. Each change makes a new version."
-                 : "Try \u{201C}shorter\u{201D}, \u{201C}more talking\u{201D}, \u{201C}start with the waterfall\u{201D} or \u{201C}remove the part about the car\u{201D}. Each change makes a new version.")
         }
     }
 
-    private func feedbackButton(_ title: String, _ symbol: String, _ change: StoryChange) -> some View {
-        Button {
-            model.apply(change)
-        } label: {
-            Label(title, systemImage: symbol)
-                .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+    private var tools: some View {
+        HStack(spacing: 0) {
+            tool("Trim", "scissors", selected: true) { }
+                .accessibilityHint("Drag the yellow handles on the selected moment, or use As List for exact steps")
+            tool("Earlier", "chevron.backward") { if let id = model.selectedID { model.edit(.move(id: id, by: -1)) } }
+                .keyboardShortcut(.leftArrow, modifiers: .option)
+            tool("Later", "chevron.forward") { if let id = model.selectedID { model.edit(.move(id: id, by: 1)) } }
+                .keyboardShortcut(.rightArrow, modifiers: .option)
+            tool("Remove", "xmark") { if let id = model.selectedID { model.edit(.remove(id: id)) } }
+                .keyboardShortcut(.delete, modifiers: [])
+            tool("As List", "list.bullet") { model.listMode = true }
         }
-        .buttonStyle(.bordered)
-        .disabled(model.isApplying)
+        .disabled(model.makingVersion != nil)
+    }
+
+    private func tool(_ title: String, _ symbol: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: symbol).font(.body.weight(.semibold))
+                Text(title).font(.caption)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .foregroundStyle(selected ? Color.primary : Color.secondary)
+            .background(selected ? StoryStyle.raised : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
-    private var timelineSection: some View {
-        if let plan = model.plan {
-            Section {
-                StoryTimelineBar(items: plan.items, entries: model.composition?.entries ?? [])
-                    .frame(height: 28)
-                    .listRowInsets(EdgeInsets(top: Spacing.s, leading: Spacing.l, bottom: Spacing.s, trailing: Spacing.l))
-                ForEach(plan.items) { item in
-                    StoryMomentRow(item: item, name: model.names()[item.videoID] ?? item.videoID,
-                                   start: model.composition?.entries.first { $0.itemID == item.candidateID }?.start)
-                        .contentShape(Rectangle())
-                        .onTapGesture { model.seek(to: item.candidateID) }
-                        .swipeActions {
-                            Button(role: .destructive) {
-                                model.apply(.remove(candidateID: item.candidateID))
-                            } label: {
-                                Label("Remove This Clip", systemImage: "trash")
-                            }
-                        }
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                model.apply(.remove(candidateID: item.candidateID))
-                            } label: {
-                                Label("Remove This Clip", systemImage: "trash")
-                            }
-                        }
+    private var bottom: some View {
+        if let toast = model.toast {
+            HStack {
+                Text(toast).font(.subheadline)
+                Spacer()
+                Button("Undo") {
+                    model.toast = nil
+                    model.undo()
                 }
-                .onMove { from, to in
-                    guard let first = from.first else { return }
-                    model.apply(.move(from: first, to: to))
-                }
-            } header: {
-                HStack {
-                    Text("Timeline")
-                    Spacer()
-                    Button(editMode.isEditing ? "Done" : "Reorder") {
-                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
-                    }
-                    .font(.subheadline)
-                    .textCase(nil)
-                }
-            } footer: {
-                Text("Tap a moment to play it. Swipe left to remove it. Tap Reorder, then drag to change the order.")
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44)
             }
-        }
-    }
-
-    private var versionsSection: some View {
-        Section {
-            ForEach(model.history.versions.reversed()) { version in
-                Button {
-                    model.select(version)
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: Spacing.xxs) {
-                            Text("Version \(version.id): \(version.note)")
-                            Text("\(StoryText.length(version.plan.duration)), \(version.plan.items.count) moments")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if version.id == model.current?.id {
-                            Image(systemName: "checkmark").foregroundStyle(.tint)
-                                .accessibilityLabel("Showing")
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
+            .padding(.horizontal, Spacing.l)
+            .frame(minHeight: 56)
+            .background(StoryStyle.raised, in: RoundedRectangle(cornerRadius: StoryStyle.buttonRadius, style: .continuous))
+        } else {
+            StoryButtonPair {
+                Button("Refine Edit\u{2026}") { showRefine = true }
+                    .buttonStyle(StoryButtonStyle(primary: false))
+                    .disabled(model.makingVersion != nil)
+            } primary: {
+                Button("Save Video\u{2026}") { showSave = true }
+                    .buttonStyle(StoryButtonStyle(primary: true))
+                    .keyboardShortcut("s", modifiers: .command)
+                    .disabled(model.makingVersion != nil)
             }
-        } header: {
-            Text("Versions")
-        }
-    }
-
-    private var saveSection: some View {
-        Section {
-            switch model.saveState {
-            case .idle:
-                Button {
-                    model.save()
-                } label: {
-                    Label("Save to Photos", systemImage: "square.and.arrow.down")
-                }
-            case .saving(let fraction):
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text("Saving a new video\u{2026}")
-                    ProgressView(value: fraction)
-                }
-            case .saved(let line):
-                Text(line).font(.subheadline)
-                Button {
-                    model.share(includeCutList: false)
-                } label: {
-                    Label("Share\u{2026}", systemImage: "square.and.arrow.up")
-                }
-            case .failed(let message):
-                Text("Not saved: \(message)").font(.subheadline)
-                Button("Try Again") { model.save() }
-            }
-            Button {
-                model.share(includeCutList: true)
-            } label: {
-                Label("Share the Cut List as Text\u{2026}", systemImage: "list.bullet.rectangle")
-            }
-        } header: {
-            Text("Save")
-        } footer: {
-            Text("Saves a new HEVC video at your clips\u{2019} resolution (up to 4K) to the album \u{201C}\(StoryAlbum.title)\u{201D}. Your original videos are never changed.")
         }
     }
 }
 
-struct StoryMomentRow: View {
-    let item: StoryItem
-    let name: String
-    let start: Double?
+/// The moments as text: tap to select and play; drag handles reorder; removed moments wait at the end
+/// with Restore. In list mode the selected row opens to steppers and move buttons (75).
+struct StoryMomentsList: View {
+    @Bindable var model: StoryEditorModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
-            HStack(spacing: Spacing.xs) {
+        ScrollViewReader { proxy in
+            List {
+                if let plan = model.plan {
+                    ForEach(Array(plan.items.enumerated()), id: \.element.id) { index, item in
+                        row(index: index, item: item)
+                            .id(item.candidateID)
+                    }
+                    .onMove { from, to in
+                        if let first = from.first { model.edit(.moveTo(from: first, to: to)) }
+                    }
+                    ForEach(plan.removed) { removed in
+                        HStack(spacing: Spacing.m) {
+                            Image(systemName: removed.item.kind == .speech ? "text.bubble" : "film")
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Removed: " + label(removed.item)).foregroundStyle(.secondary).lineLimit(2)
+                                Text("\(model.clipLabel(removed.item.videoID)) \u{00B7} \(StoryText.clock(removed.item.range.start)) \u{2013} \(StoryText.clock(removed.item.range.end))")
+                                    .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Restore") { model.edit(.restore(id: removed.id)) }
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, Spacing.m)
+                                .frame(minHeight: 44)
+                                .background(StoryStyle.raised, in: Capsule())
+                                .buttonStyle(.plain)
+                        }
+                        .listRowBackground(StoryStyle.panel)
+                        .moveDisabled(true)
+                    }
+                }
+                if let note = model.planNote {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                        .listRowBackground(StoryStyle.panel)
+                        .moveDisabled(true)
+                }
+            }
+            .listStyle(.plain)
+            .environment(\.editMode, .constant(.active))
+            .scrollContentBackground(.hidden)
+            .background(StoryStyle.panel)
+            .clipShape(RoundedRectangle(cornerRadius: StoryStyle.cardRadius, style: .continuous))
+            .onChange(of: model.currentItemID) { _, id in
+                guard let id, model.isPlaying else { return }
+                withAnimation { proxy.scrollTo(id, anchor: .center) }
+            }
+        }
+    }
+
+    private func label(_ item: StoryItem) -> String {
+        item.text.isEmpty ? (model.descriptions[item.candidateID] ?? "Quiet moment") : "\u{201C}\(item.text)\u{201D}"
+    }
+
+    @ViewBuilder
+    private func row(index: Int, item: StoryItem) -> some View {
+        let selected = item.candidateID == model.selectedID
+        let playing = item.candidateID == model.currentItemID
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                Text("\(index + 1)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary).frame(minWidth: 20)
                 Image(systemName: item.kind == .speech ? "text.bubble" : "film")
                     .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(start.map { StoryText.clock($0) } ?? "")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Text("\(name) \u{00B7} \(StoryText.clock(item.range.start))\u{2013}\(StoryText.clock(item.range.end))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .accessibilityLabel(item.kind == .speech ? "Speech" : "No speech")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label(item))
+                        .font(.body.weight(playing || selected ? .semibold : .regular))
+                        .foregroundStyle(item.text.isEmpty ? Color.secondary : Color.primary)
+                    Text("\(model.clipLabel(item.videoID)) \u{00B7} \(StoryText.clock(item.range.start)) \u{2013} \(StoryText.clock(item.range.end))"
+                         + (selected ? " \u{00B7} \(StoryText.length(item.duration))" : "")
+                         + (item.kind == .action ? " \u{00B7} no speech" : ""))
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
-            if !item.text.isEmpty {
-                Text("\u{201C}\(item.text)\u{201D}")
-                    .font(.subheadline)
-                    .lineLimit(4)
+            if model.listMode && selected {
+                StoryListControls(model: model, item: item)
             }
-            Text(item.reason)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
-        .padding(.vertical, Spacing.xxs)
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            model.selectedID = item.candidateID
+            model.seek(to: item.candidateID)
+        }
+        .listRowBackground(selected || playing ? StoryStyle.selected : StoryStyle.panel)
+        .accessibilityElement(children: model.listMode && selected ? .contain : .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAction(named: "Play from Here") { model.seek(to: item.candidateID) }
+        .accessibilityAction(named: "Move Up") { model.edit(.move(id: item.candidateID, by: -1)) }
+        .accessibilityAction(named: "Move Down") { model.edit(.move(id: item.candidateID, by: 1)) }
+        .accessibilityAction(named: "Remove") { model.edit(.remove(id: item.candidateID)) }
+    }
+}
+
+/// List mode (75): exact start and end, and moving without dragging.
+struct StoryListControls: View {
+    @Bindable var model: StoryEditorModel
+    let item: StoryItem
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(spacing: Spacing.s) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.m))
+            layout {
+                stepper("Start", item.range.start, start: true)
+                stepper("End", item.range.end, start: false)
+            }
+            let buttons = typeSize >= .accessibility3 ? AnyLayout(VStackLayout(spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.s))
+            buttons {
+                small("Move Up") { model.edit(.move(id: item.candidateID, by: -1)) }
+                small("Move Down") { model.edit(.move(id: item.candidateID, by: 1)) }
+                small("Remove") { model.edit(.remove(id: item.candidateID)) }
+            }
+        }
+    }
+
+    private func stepper(_ title: String, _ value: Double, start: Bool) -> some View {
+        HStack(spacing: Spacing.s) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(StoryText.clock(value)).font(.headline.monospacedDigit())
+            }
+            Spacer(minLength: 0)
+            small("\u{2212}", label: "\(title) 1 second earlier") { model.nudge(start: start, by: -1) }
+                .frame(width: 52)
+            small("+", label: "\(title) 1 second later") { model.nudge(start: start, by: 1) }
+                .frame(width: 52)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func small(_ title: String, label: String? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(StoryStyle.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label ?? title)
+    }
+}
+
+/// One block per moment (width = length): spoken moments with a speech band, quiet ones hatched; tap
+/// selects; the selected moment has yellow trim handles; drag elsewhere to scrub.
+struct StoryTimelineStrip: View {
+    @Bindable var model: StoryEditorModel
+    @State private var dragging: (start: Bool, offset: CGFloat)?
+
+    var body: some View {
+        GeometryReader { proxy in
+            let entries = model.composition?.entries ?? []
+            let total = max(0.1, model.composition?.duration ?? 1)
+            let items = model.plan?.items ?? []
+            let scale = proxy.size.width / total
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                        model.seek(seconds: max(0, min(total, value.location.x / max(1, proxy.size.width) * total)))
+                    })
+                ForEach(entries) { entry in
+                    block(item: items.first { $0.candidateID == entry.itemID }, entry: entry,
+                          width: max(4, entry.duration * scale - 2), height: proxy.size.height)
+                        .offset(x: entry.start * scale)
+                        .onTapGesture {
+                            model.selectedID = entry.itemID
+                            model.seek(to: entry.itemID)
+                        }
+                }
+                if let entry = entries.first(where: { $0.itemID == model.selectedID }) {
+                    handle(start: true, x: entry.start * scale, height: proxy.size.height, scale: scale)
+                    handle(start: false, x: entry.end * scale - 2, height: proxy.size.height, scale: scale)
+                }
+                Rectangle()
+                    .fill(.white)
+                    .frame(width: 2, height: proxy.size.height + 6)
+                    .offset(x: scale * min(total, model.currentTime) - 1, y: -3)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(height: 56)
+        .accessibilityElement()
+        .accessibilityLabel("Timeline")
+        .accessibilityValue("\(StoryText.clock(model.currentTime)) of \(StoryText.clock(model.composition?.duration ?? 0)), \(model.plan?.items.count ?? 0) moments")
+        .accessibilityAdjustableAction { direction in
+            let duration = model.composition?.duration ?? 0
+            switch direction {
+            case .increment: model.seek(seconds: min(duration, model.currentTime + 5))
+            case .decrement: model.seek(seconds: max(0, model.currentTime - 5))
+            @unknown default: break
+            }
+        }
+    }
+
+    private func handle(start: Bool, x: CGFloat, height: CGFloat, scale: CGFloat) -> some View {
+        let offset = dragging?.start == start ? dragging?.offset ?? 0 : 0
+        return RoundedRectangle(cornerRadius: 3)
+            .fill(Color.yellow)
+            .frame(width: 10, height: height + 8)
+            .overlay(Capsule().fill(Color.black).frame(width: 2, height: 14))
+            .frame(width: 44, height: height + 8)
+            .contentShape(Rectangle())
+            .offset(x: x + offset - (start ? 22 : 18), y: -4)
+            .gesture(DragGesture(minimumDistance: 2)
+                .onChanged { value in dragging = (start, value.translation.width) }
+                .onEnded { value in
+                    dragging = nil
+                    let seconds = Double(value.translation.width / max(scale, 0.0001))
+                    if abs(seconds) >= 0.1 { model.nudge(start: start, by: seconds) }
+                })
+            .accessibilityHidden(true)
+    }
+
+    private func block(item: StoryItem?, entry: StoryTimelineEntry, width: CGFloat, height: CGFloat) -> some View {
+        let isSelected = entry.itemID == model.selectedID
+        return ZStack(alignment: .bottom) {
+            if let image = model.thumbnails[entry.itemID] {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                StoryStyle.raised
+            }
+            ZStack {
+                if item?.kind == .speech {
+                    Color.black.opacity(0.75)
+                    Image(systemName: "text.bubble").font(.caption2)
+                } else {
+                    Color.black.opacity(0.6)
+                    StoryHatch().fill(Color.white.opacity(0.45))
+                }
+            }
+            .frame(height: height * 0.35)
+        }
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(isSelected ? Color.yellow : Color.clear, lineWidth: 3))
+    }
+}
+
+/// Diagonal stripes for moments without speech (so the difference is not colour alone).
+struct StoryHatch: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        var x = -rect.height
+        while x < rect.width {
+            path.move(to: CGPoint(x: x, y: rect.maxY))
+            path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+            path.addLine(to: CGPoint(x: x + rect.height + 1.5, y: rect.minY))
+            path.addLine(to: CGPoint(x: x + 1.5, y: rect.maxY))
+            path.closeSubpath()
+            x += 6
+        }
+        return path
+    }
+}
+
+// MARK: - 76 Refine Edit
+
+struct StoryFeedbackChip: Identifiable, Hashable {
+    var change: StoryChange
+    var title: String
+    var id: String { title }
+
+    static let all: [StoryFeedbackChip] = [
+        StoryFeedbackChip(change: .shorter, title: "Shorter"),
+        StoryFeedbackChip(change: .longer, title: "Longer"),
+        StoryFeedbackChip(change: .moreTalking, title: "More Speech"),
+        StoryFeedbackChip(change: .moreAction, title: "More Action"),
+        StoryFeedbackChip(change: .differentOpening, title: "Different Opening")
+    ]
+}
+
+struct StoryRefineSheet: View {
+    @Bindable var model: StoryEditorModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = StoryFeedbackDraft()
+    @State private var messages: [String] = []
+    @State private var task: Task<Void, Never>?
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    StoryChipFlow(spacing: Spacing.s) {
+                        ForEach(StoryFeedbackChip.all) { chip($0) }
+                    }
+                    .padding(.vertical, Spacing.xs)
+                }
+                Section {
+                    TextField("For example: end on the part where the boat comes back", text: $draft.text, axis: .vertical)
+                        .lineLimit(1...5)
+                        .focused($typing)
+                } header: {
+                    Text("Or Say What to Change")
+                } footer: {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        ForEach(messages, id: \.self) { message in
+                            Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(StoryStyle.needsYou)
+                        }
+                        Text("Understood on this device; it may not get everything right. Makes Version \(model.nextVersionNumber). Version \(model.current?.id ?? 1)\((model.current?.handEdits ?? 0) > 0 ? ", with your hand edits," : "") stays in Versions.")
+                    }
+                }
+            }
+            .navigationTitle("Refine Edit")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        task?.cancel()
+                        dismiss()
+                    }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    typing = false
+                    let request = draft
+                    task = Task {
+                        let result = await model.makeVersion(request)
+                        if Task.isCancelled { return }
+                        messages = result
+                        task = nil
+                        if result.isEmpty { dismiss() }
+                    }
+                } label: {
+                    if task != nil {
+                        HStack(spacing: Spacing.s) { ProgressView(); Text("Making Version \(model.nextVersionNumber)\u{2026}") }
+                    } else {
+                        Text("Make Version \(model.nextVersionNumber)")
+                    }
+                }
+                .buttonStyle(StoryButtonStyle(primary: true))
+                .disabled(draft.isEmpty || task != nil)
+                .padding(Spacing.l)
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func chip(_ chip: StoryFeedbackChip) -> some View {
+        let on = draft.chips.contains(chip.change)
+        return Button {
+            draft.toggle(chip.change)
+            messages = []
+        } label: {
+            Label(chip.title, systemImage: on ? "checkmark" : "plus")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, Spacing.m)
+                .frame(minHeight: 44)
+                .foregroundStyle(on ? Color(uiColor: .systemBackground) : Color.primary)
+                .background(on ? Color.primary : Color(uiColor: .tertiarySystemFill), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Wrapping row of chips.
+struct StoryChipFlow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 360
+        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width { x = 0; y += row + spacing; row = 0 }
+            x += size.width + spacing
+            row = max(row, size.height)
+        }
+        return CGSize(width: width, height: y + row)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, row: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX { x = bounds.minX; y += row + spacing; row = 0 }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            row = max(row, size.height)
+        }
+    }
+}
+
+// MARK: - 77 Versions
+
+struct StoryVersionsSheet: View {
+    @Bindable var model: StoryEditorModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(model.history.versions.reversed()) { version in
+                        row(version)
+                    }
+                } footer: {
+                    Text("Versions are kept in this app with this story until you delete the story. Saved videos stay in Photos.")
+                }
+            }
+            .navigationTitle("Versions")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func row(_ version: StoryVersion) -> some View {
+        let showing = version.id == model.current?.id
+        return HStack(spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Version \(version.id)").font(.headline)
+                Text(version.description).font(.subheadline).foregroundStyle(.secondary)
+                Text("\(StoryText.clock(version.plan.duration)) \u{00B7} \(version.plan.items.count) moments \u{00B7} \(version.created.formatted(date: .omitted, time: .shortened))")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if showing {
+                Label("Showing", systemImage: "checkmark").font(.footnote)
+            } else {
+                Button("Restore") {
+                    model.restore(version)
+                    dismiss()
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Restore Version \(version.id)")
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Proportional bar of the moments (speech and quiet moments in two tones).
-struct StoryTimelineBar: View {
-    let items: [StoryItem]
-    let entries: [StoryTimelineEntry]
+// MARK: - Clips in This Story
+
+struct StoryClipsSheet: View {
+    @Bindable var model: StoryEditorModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var excluded: Set<String> = []
+    @State private var messages: [String] = []
 
     var body: some View {
-        GeometryReader { proxy in
-            let total = max(0.1, entries.map(\.end).max() ?? items.reduce(0) { $0 + $1.duration })
-            HStack(spacing: 2) {
-                ForEach(items) { item in
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(item.kind == .speech ? Color.accentColor : Color.accentColor.opacity(0.4))
-                        .frame(width: max(3, proxy.size.width * item.duration / total - 2))
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(model.storyVideos) { video in row(video) }
+                } header: {
+                    Text("Clips \u{00B7} \(model.storyVideos.count - excluded.count) of \(model.storyVideos.count) used")
+                } footer: {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        ForEach(messages, id: \.self) { Text($0).foregroundStyle(StoryStyle.needsYou) }
+                        Text("Leaving a clip out of this story does not change the video file.")
+                    }
+                }
+            }
+            .navigationTitle("Clips in This Story")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Make Version \(model.nextVersionNumber)") {
+                        var draft = StoryFeedbackDraft()
+                        draft.excludedVideos = excluded
+                        Task {
+                            messages = await model.makeVersion(draft)
+                            if messages.isEmpty { dismiss() }
+                        }
+                    }
+                    .disabled(excluded == (model.current?.settings.excludedVideos ?? []) || excluded.count == model.storyVideos.count)
                 }
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel("Timeline: \(items.filter { $0.kind == .speech }.count) spoken moments, \(items.filter { $0.kind == .action }.count) quiet moments")
+        .onAppear { excluded = model.current?.settings.excludedVideos ?? [] }
+    }
+
+    private func row(_ video: StoryVideo) -> some View {
+        let out = excluded.contains(video.id)
+        return Button {
+            if out { excluded.remove(video.id) } else { excluded.insert(video.id) }
+            messages = []
+        } label: {
+            HStack(spacing: Spacing.m) {
+                StoryThumbnailView(item: video.item, side: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.clipLabel(video.id))
+                    Text(detail(video)).font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: out ? "circle" : "checkmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(out ? Color.secondary : Color.accentColor)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(out ? "Left out" : "Used")
+    }
+
+    private func detail(_ video: StoryVideo) -> String {
+        var parts = [video.item.name, StoryText.clock(video.duration)]
+        let subjects = (model.subjectsByVideo[video.id] ?? []).filter { ["people", "animals"].contains($0) }.sorted()
+        if !subjects.isEmpty { parts.append("possible " + subjects.joined(separator: ", ")) }
+        return parts.joined(separator: " \u{00B7} ")
+    }
+}
+
+// MARK: - 78–81 Save Video
+
+struct StorySaveSheet: View {
+    @Bindable var model: StoryEditorModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var choice: StorySaveOption?
+    @State private var free = StorySaveEstimate.freeSpace()
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch model.saveState {
+                case .idle: options
+                case .saving(let fraction, let label, let started): saving(fraction, label, started)
+                case .failed(let reason, let detail, let outOfSpace, let option): failed(reason, detail, outOfSpace, option)
+                case .done(let info): done(info)
+                }
+            }
+            .navigationTitle("Save Video")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if case .idle = model.saveState { Button("Cancel") { dismiss() } }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if case .done = model.saveState { Button("Done") { model.saveState = .idle; dismiss() } }
+                    else if case .failed = model.saveState { Button("Close") { model.saveState = .idle; dismiss() } }
+                }
+            }
+        }
+        .interactiveDismissDisabled(isSaving)
+        .onAppear {
+            free = StorySaveEstimate.freeSpace()
+            if choice == nil { choice = model.saveOptions.first { StorySaveEstimate.fits($0.bytes, free: free) } ?? model.saveOptions.first }
+        }
+    }
+
+    private var isSaving: Bool { if case .saving = model.saveState { return true } else { return false } }
+
+    private var options: some View {
+        Form {
+            Section("Resolution") {
+                ForEach(model.saveOptions) { option in
+                    let fits = StorySaveEstimate.fits(option.bytes, free: free)
+                    Button {
+                        choice = option
+                    } label: {
+                        HStack {
+                            Image(systemName: choice == option ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(choice == option ? Color.accentColor : Color.secondary)
+                                .accessibilityHidden(true)
+                            Text(option.label)
+                            Spacer()
+                            if fits {
+                                Text(StorySaveEstimate.about(option.bytes)).foregroundStyle(.secondary)
+                            } else {
+                                Label("Not enough space for \(option.label)", systemImage: "exclamationmark.triangle")
+                                    .font(.footnote)
+                                    .foregroundStyle(StoryStyle.needsYou)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(choice == option ? .isSelected : [])
+                }
+            }
+            Section {
+                LabeledContent("Duration", value: StoryText.clock(model.composition?.duration ?? 0))
+                LabeledContent("Estimated size", value: choice.map { StorySaveEstimate.about($0.bytes) } ?? "\u{2013}")
+                LabeledContent("Free on this iPhone", value: free.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "Unknown")
+                LabeledContent("Save to", value: "Photos, album \u{201C}\(StoryAlbum.title)\u{201D}")
+            } footer: {
+                Text("Saves Version \(model.current?.id ?? 1) as a new video. Your \(model.storyVideos.count) original video files are not changed.")
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button("Save Video") { if let choice { model.save(choice) } }
+                .buttonStyle(StoryButtonStyle(primary: true))
+                .disabled(choice.map { !StorySaveEstimate.fits($0.bytes, free: free) } ?? true)
+                .padding(Spacing.l)
+        }
+    }
+
+    private func saving(_ fraction: Double, _ label: String, _ started: Date) -> some View {
+        let duration = model.composition?.duration ?? 0
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            Text("Saving video").font(.title2.bold())
+            ProgressView(value: fraction)
+            HStack {
+                Text("\(StoryText.clock(fraction * duration)) of \(StoryText.clock(duration)) \u{00B7} \(label)")
+                Spacer()
+                if let left = StorySaveEstimate.remaining(fraction: fraction, elapsed: Date().timeIntervalSince(started)) { Text(left) }
+            }
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(.secondary)
+            Text("You can keep editing or leave this screen. Cancel discards the unfinished file; your edit and versions stay.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Cancel") { model.stopSaving() }
+                .buttonStyle(StoryButtonStyle(primary: false))
+        }
+        .padding(Spacing.l)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func failed(_ reason: String, _ detail: String, _ outOfSpace: Bool, _ option: StorySaveOption) -> some View {
+        let smaller = model.saveOptions.first { $0.shortEdge < option.shortEdge }
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            Label("Couldn\u{2019}t Save", systemImage: "xmark").font(.title2.bold()).foregroundStyle(StoryStyle.failure)
+            Text(reason).font(.headline)
+            Text(detail)
+            Text("Nothing was saved and nothing was changed. Your edit and its \(model.history.versions.count == 1 ? "version is" : "\(model.history.versions.count) versions are") still here.")
+                .foregroundStyle(.secondary)
+            Spacer()
+            if outOfSpace, let smaller {
+                Button("Save at \(smaller.label) (\(StorySaveEstimate.about(smaller.bytes)))") { model.save(smaller) }
+                    .buttonStyle(StoryButtonStyle(primary: true))
+                Button("Try Again at \(option.label)") { model.save(option) }
+                    .buttonStyle(StoryButtonStyle(primary: false))
+            } else {
+                Button("Try Again") { model.save(option) }
+                    .buttonStyle(StoryButtonStyle(primary: true))
+            }
+        }
+        .padding(Spacing.l)
+    }
+
+    private func done(_ info: StoryEditorModel.SavedInfo) -> some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    Label("Done", systemImage: "checkmark").font(.title3.bold()).foregroundStyle(StoryStyle.done)
+                    Text("Version \(info.version) \u{00B7} \(StoryText.clock(info.duration)) \u{00B7} \(info.resolution) \u{00B7} \(ByteCountFormatter.string(fromByteCount: info.bytes, countStyle: .file)). \(info.line)")
+                }
+                .padding(.vertical, Spacing.xs)
+            }
+            Section {
+                Button { model.showInPhotos() } label: { Label("Show in Photos", systemImage: "photo.on.rectangle") }
+                Button { model.share(file: false, cutList: true) } label: { Label("Share the Cut List as Text\u{2026}", systemImage: "list.bullet.rectangle") }
+            } footer: {
+                Text("Sharing uses Apple\u{2019}s share sheet; anything sent from there leaves this device.")
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button("Share\u{2026}") { model.share(file: true, cutList: false) }
+                .buttonStyle(StoryButtonStyle(primary: true))
+                .padding(Spacing.l)
+        }
     }
 }

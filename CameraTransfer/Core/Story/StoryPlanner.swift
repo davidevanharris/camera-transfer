@@ -79,6 +79,12 @@ struct StoryPlannerSettings: Hashable, Sendable {
     var excluded: Set<Int> = []
     /// Openings already tried ("Different opening").
     var avoidOpenings: Set<Int> = []
+    /// Whole videos left out of this story ("Clips in This Story").
+    var excludedVideos: Set<String> = []
+
+    func allows(_ c: StoryCandidate) -> Bool {
+        !excluded.contains(c.id) && !excludedVideos.contains(c.videoID)
+    }
 
     var limits: StoryLimits { StoryLimits(target: target) }
 }
@@ -167,7 +173,7 @@ enum StoryPlanner {
 
     static func plan(_ candidates: [StoryCandidate], settings: StoryPlannerSettings,
                      analyzer: StoryTextAnalyzing = StoryWordOverlapAnalyzer()) -> StoryPlan {
-        var pool = candidates.filter { !settings.excluded.contains($0.id) }.sorted(by: StoryCandidates.chronological)
+        var pool = candidates.filter { settings.allows($0) }.sorted(by: StoryCandidates.chronological)
         if !settings.includeBRoll, pool.contains(where: { $0.kind == .speech }) {
             pool = pool.filter { $0.kind == .speech }
         }
@@ -264,7 +270,7 @@ enum StoryPlanner {
         case .development:
             if let quote { return "Moves the story on: \(quote)" }
             let tags = c.tags.filter { ["faces", "steady", "lively"].contains($0) }
-            return tags.isEmpty ? "A strong moment without talking" : "A strong moment without talking (\(tags.joined(separator: ", ")))"
+            return tags.isEmpty ? "A strong moment without speech" : "A strong moment without speech (\(tags.joined(separator: ", ")))"
         }
     }
 

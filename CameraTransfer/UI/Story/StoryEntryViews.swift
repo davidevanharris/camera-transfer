@@ -2,16 +2,17 @@ import SwiftUI
 import Photos
 import AVFoundation
 
-/// "Make a Story Edit" on the Best of the Day page of the Cull tab.
+/// "Make a Story Edit" and "Search Videos" on the Best of the Day page of the Cull tab.
 struct StoryEditEntrySection: View {
     @State private var showStory = false
+    @State private var showSearch = false
 
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Label("Story Edit", systemImage: "film.stack")
                     .font(.headline)
-                Text("Strings the best parts of your videos into one short edit, using what is said in them. Then tell it what to change.")
+                Text("Strings the best parts of your videos into one short edit, using what is said in them. Then say what to change.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Button {
@@ -24,11 +25,20 @@ struct StoryEditEntrySection: View {
                 .padding(.top, Spacing.xs)
             }
             .padding(.vertical, Spacing.xs)
+            Button {
+                showSearch = true
+            } label: {
+                Label("Search Videos", systemImage: "magnifyingglass")
+                    .frame(minHeight: HitTarget.minimum)
+            }
         } footer: {
             Text("Runs entirely on this device. Nothing is uploaded.")
         }
         .fullScreenCover(isPresented: $showStory) {
             StoryHomeView(onClose: { showStory = false })
+        }
+        .fullScreenCover(isPresented: $showSearch) {
+            StorySearchView(onClose: { showSearch = false })
         }
     }
 }
@@ -48,23 +58,20 @@ struct StoryIntroView: View {
                     Text("Story Edit")
                         .font(.largeTitle.bold())
                     point("lock.shield", "Everything runs on this device",
-                          "Speech is recognised by iOS on this iPhone or iPad. The story is chosen by Apple Intelligence on the device when it is available, otherwise by the app\u{2019}s own rules. Nothing is uploaded, and no server is ever used.")
+                          "Speech is transcribed by iOS on this iPhone or iPad. The story is chosen by Apple Intelligence on the device when it is available, otherwise by the app\u{2019}s own rules. Your videos and their words are not uploaded.")
                     point("waveform", "Transcripts stay here",
                           "What is said in your videos is kept as text in this app only, so the next edit is faster. You can delete the transcripts at any time.")
-                    point("doc.on.doc", "Your originals are never changed",
-                          "A saved edit is a new video in Photos, in the album \u{201C}Story Edits\u{201D}.")
+                    point("doc.on.doc", "Your original files are not changed",
+                          "A saved edit is a new video in Photos, in the album \u{201C}Story Edits\u{201D}. Your original video files are not changed.")
                     point("gauge.with.dots.needle.33percent", "Quality depends on this device",
                           "Transcription needs the language installed for on-device dictation, and a newer phone listens faster. Without Apple Intelligence, the built-in rules still make a good first edit.")
                 }
                 .padding(Spacing.xl)
             }
             .safeAreaInset(edge: .bottom) {
-                Button(action: onContinue) {
-                    Text("Continue").frame(maxWidth: .infinity, minHeight: HitTarget.minimum)
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(Spacing.l)
-                .background(.bar)
+                Button("Continue", action: onContinue)
+                    .buttonStyle(StoryButtonStyle(primary: true))
+                    .padding(Spacing.l)
             }
         }
     }

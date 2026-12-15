@@ -1,0 +1,343 @@
+import SwiftUI
+import AVKit
+import Observation
+
+/// Search Videos (20): what people say in the videos, from transcripts kept on this device.
+@MainActor
+@Observable
+final class StorySearchModel {
+    var query = ""
+    private(set) var hits: [StorySearchHit] = []
+    private(set) var itemsByKey: [String: BestVideoItem] = [:]
+    private(set) var unlistened: [BestVideoItem] = []
+    private(set) var totalVideos = 0
+    private(set) var loaded = false
+    var listenDone = 0
+    var listenTotal = 0
+    var listenMessage: String?
+    var recent: [String] = UserDefaults.standard.stringArray(forKey: StorySearchModel.recentKey) ?? []
+
+    static let recentKey = "storyRecentSearches"
+    @ObservationIgnored private var transcripts: [StoryTranscript] = []
+    @ObservationIgnored private var listenTask: Task<Void, Never>?
+    private let work: BackgroundWork
+
+    init() {
+        work = BackgroundWork(kind: .storyEdit)
+    }
+
+    var isListening: Bool { listenTask != nil }
+    var listenedCount: Int { totalVideos - unlistened.count }
+
+    func load() async {
+        let library = await StorySuggestionSource.load()
+        var byKey: [String: BestVideoItem] = [:]
+        for item in library.items.values { byKey[item.cacheKey] = item }
+        itemsByKey = byKey
+        totalVideos = byKey.count
+        reloadTranscripts()
+        loaded = true
+    }
+
+    private func reloadTranscripts() {
+        var best: [String: StoryTranscript] = [:]
+        for transcript in StoryTranscriptStore.shared.all() {
+            if let existing = best[transcript.key], existing.words.count >= transcript.words.count { continue }
+            best[transcript.key] = transcript
+        }
+        transcripts = Array(best.values)
+        unlistened = itemsByKey.filter { best[$0.key] == nil }.map(\.value).sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        search()
+    }
+
+    func search() {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { hits = []; return }
+        hits = StorySearch.search(text, transcripts: transcripts)
+            .filter { itemsByKey[$0.key] != nil }
+            .sorted { (itemsByKey[$0.key]?.date ?? .distantPast) > (itemsByKey[$1.key]?.date ?? .distantPast) }
+    }
+
+    func remember() {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        recent.removeAll { $0.caseInsensitiveCompare(text) == .orderedSame }
+        recent.insert(text, at: 0)
+        recent = Array(recent.prefix(8))
+        UserDefaults.standard.set(recent, forKey: Self.recentKey)
+    }
+
+    /// "Listen to the Other 38": transcribes the videos not listened to yet (like Story Edit's listening).
+    func listenToOthers() {
+        guard listenTask == nil, !unlistened.isEmpty else { return }
+        let items = unlistened
+        listenDone = 0
+        listenTotal = items.count
+        listenMessage = nil
+        listenTask = Task { [weak self] in
+            guard let self else { return }
+            KeepAwake.begin(.storyEdit)
+            self.work.begin(title: "Transcribing videos", subtitle: "\(items.count) videos")
+            var outcome = BackgroundWorkOutcome.success
+            _ = await StorySpeechLanguages.authorize()
+            let locales = await StoryLanguageChoice.locales()
+            if locales.isEmpty {
+                self.listenMessage = "No speech language is installed for on-device recognition. \(StorySpeechLanguages.installHelp)"
+                outcome = .failure
+            } else {
+                let transcriber = StoryTranscriber(locales: locales)
+                for item in items {
+                    if Task.isCancelled { outcome = .cancelled; break }
+                    if let asset = try? await BestVideoLibrary.asset(for: item, allowNetwork: false) {
+                        let duration = (try? await asset.load(.duration).seconds) ?? item.duration
+                        let video = StoryVideo(id: "v1", item: item, duration: duration, date: item.date)
+                        _ = try? await transcriber.transcript(for: video, asset: asset, progress: { _ in })
+                    }
+                    self.listenDone += 1
+                    self.work.report(done: self.listenDone, of: items.count, verb: "Transcribing")
+                }
+            }
+            KeepAwake.end(.storyEdit)
+            self.work.finish(outcome)
+            self.reloadTranscripts()
+            self.listenTask = nil
+        }
+    }
+
+    func stopListening() {
+        listenTask?.cancel()
+    }
+}
+
+struct StorySearchView: View {
+    var onClose: () -> Void
+    @State private var model = StorySearchModel()
+    @State private var playing: StorySearchPlayback?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if model.query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    intro
+                } else if model.hits.isEmpty {
+                    Section {
+                        Text("No Matches for \u{201C}\(model.query)\u{201D}." + (model.unlistened.isEmpty ? "" : " \(model.unlistened.count) videos are not transcribed yet."))
+                            .foregroundStyle(.secondary)
+                    }
+                                    } else {
+                    Section {
+                        Text(StorySearch.summary(model.hits) + ". Transcripts can mishear words.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .listRowBackground(Color.clear)
+                    ForEach(model.hits) { hit in
+                        if let item = model.itemsByKey[hit.key] { section(hit, item: item) }
+                    }
+                }
+                coverage
+            }
+            .navigationTitle("Search Videos")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $model.query, prompt: "Words said in your videos")
+            .onSubmit(of: .search) { model.remember() }
+            .onChange(of: model.query) { _, _ in model.search() }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Close")
+                }
+            }
+            .task { await model.load() }
+            .fullScreenCover(item: $playing) { playback in
+                StorySearchPlayer(playback: playback, onClose: { playing = nil })
+            }
+        }
+    }
+
+    private func close() {
+        model.stopListening()
+        onClose()
+    }
+
+    @ViewBuilder
+    private var intro: some View {
+        Section {
+            Text("Searches what was said in your videos, on this device.")
+                .foregroundStyle(.secondary)
+        }
+                if !model.recent.isEmpty {
+            Section("Recent Searches") {
+                ForEach(model.recent, id: \.self) { text in
+                    Button(text) { model.query = text }
+                }
+            }
+                    }
+    }
+
+    private func section(_ hit: StorySearchHit, item: BestVideoItem) -> some View {
+        Section {
+            ForEach(hit.matches) { match in
+                Button {
+                    playing = StorySearchPlayback(item: item, time: max(0, match.time - 2), sentence: match.sentence)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                        Text(StoryText.clock(match.time))
+                            .font(.footnote.monospacedDigit())
+                            .padding(.horizontal, Spacing.s)
+                            .padding(.vertical, 2)
+                            .background(StoryStyle.raised, in: Capsule())
+                        Text(Self.highlighted(match))
+                            .font(.subheadline)
+                        Spacer(minLength: 0)
+                        Image(systemName: "play.fill").foregroundStyle(.secondary).accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Plays from two seconds before")
+            }
+        } header: {
+            HStack(spacing: Spacing.m) {
+                StoryThumbnailView(item: item, side: 44)
+                VStack(alignment: .leading) {
+                    Text(item.date?.formatted(date: .abbreviated, time: .shortened) ?? item.name).font(.subheadline.weight(.semibold))
+                    Text(hit.matches.count == 1 ? "1 moment" : "\(hit.matches.count) moments").font(.caption)
+                }
+            }
+            .textCase(nil)
+            .foregroundStyle(.primary)
+        }
+            }
+
+    /// The sentence in quotes with the matched words bold and underlined.
+    static func highlighted(_ match: StorySearchMatch) -> AttributedString {
+        let text = NSMutableAttributedString(string: match.sentence)
+        for range in match.highlights where range.location + range.length <= text.length {
+            text.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: range)
+            text.addAttribute(.font, value: UIFont.preferredFont(forTextStyle: .subheadline).withBold(), range: range)
+        }
+        var result = (try? AttributedString(text, including: \.uiKit)) ?? AttributedString(match.sentence)
+        result = AttributedString("\u{201C}") + result + AttributedString("\u{201D}")
+        return result
+    }
+
+    @ViewBuilder
+    private var coverage: some View {
+        if model.loaded, model.totalVideos > 0 {
+            Section {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    Label("\(model.listenedCount) of \(model.totalVideos) videos are transcribed.", systemImage: "info.circle")
+                        .font(.subheadline)
+                    if model.isListening {
+                        ProgressView(value: Double(model.listenDone), total: Double(max(1, model.listenTotal)))
+                        HStack {
+                            Text("Transcribing \(model.listenDone) of \(model.listenTotal) videos").font(.footnote.monospacedDigit())
+                            Spacer()
+                            Button("Pause") { model.stopListening() }
+                        }
+                    } else if !model.unlistened.isEmpty {
+                        Button("Transcribe the Other \(model.unlistened.count)") { model.listenToOthers() }
+                            .buttonStyle(StoryButtonStyle(primary: false))
+                    }
+                    if let message = model.listenMessage {
+                        Text(message).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, Spacing.xs)
+            } footer: {
+                Text("Speech is transcribed on this device. Finished transcripts are kept if you pause; the screen stays on while the app is open.")
+            }
+                    }
+    }
+}
+
+private extension UIFont {
+    func withBold() -> UIFont {
+        guard let descriptor = fontDescriptor.withSymbolicTraits(.traitBold) else { return self }
+        return UIFont(descriptor: descriptor, size: 0)
+    }
+}
+
+struct StorySearchPlayback: Identifiable {
+    let id = UUID()
+    let item: BestVideoItem
+    let time: Double
+    let sentence: String
+}
+
+/// Plays a search result from two seconds before the match, with the sentence as a subtitle; from
+/// here the video can become a Story Edit.
+struct StorySearchPlayer: View {
+    let playback: StorySearchPlayback
+    var onClose: () -> Void
+    @State private var player = AVPlayer()
+    @State private var message: String?
+    @State private var story: StoryEditorBox?
+    @State private var openEditor = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: Spacing.l) {
+                ZStack(alignment: .bottom) {
+                    Color.black
+                    VideoPlayer(player: player)
+                    Text("\u{201C}\(StoryText.shorten(playback.sentence, limit: 120))\u{201D}")
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .shadow(color: .black, radius: 3)
+                        .padding(Spacing.m)
+                        .allowsHitTesting(false)
+                }
+                .aspectRatio(16 / 9, contentMode: .fit)
+                if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                Spacer()
+                Button("Story Edit") {
+                    player.pause()
+                    let model = StoryEditorModel(title: playback.item.name, videos: [playback.item])
+                    StorySession.shared.replace(with: model)
+                    model.start()
+                    story = StoryEditorBox(model: model)
+                }
+                .buttonStyle(StoryButtonStyle(primary: true))
+                .padding(Spacing.l)
+            }
+            .navigationTitle(playback.item.date?.formatted(date: .abbreviated, time: .shortened) ?? playback.item.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        player.pause()
+                        onClose()
+                    } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Close")
+                }
+            }
+            .cullWorkspace()
+            .task {
+                do {
+                    let asset = try await BestVideoLibrary.asset(for: playback.item, allowNetwork: false)
+                    player.replaceCurrentItem(with: AVPlayerItem(asset: asset))
+                    await player.seek(to: CMTime(seconds: playback.time, preferredTimescale: 600))
+                    player.play()
+                } catch {
+                    message = "This video could not be played on this device."
+                }
+            }
+            .sheet(item: $story) { box in
+                NavigationStack {
+                    StoryTranscribingView(model: box.model, onReady: { openEditor = true })
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { story = nil } } }
+                }
+                .fullScreenCover(isPresented: $openEditor) {
+                    StoryEditorWorkspace(model: box.model, onClose: { openEditor = false; story = nil })
+                }
+            }
+        }
+    }
+}
+
+/// Box so a model can drive `sheet(item:)`.
+struct StoryEditorBox: Identifiable {
+    let id = UUID()
+    let model: StoryEditorModel
+}

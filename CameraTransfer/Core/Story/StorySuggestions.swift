@@ -19,6 +19,10 @@ struct StoryVideoMeta: Hashable, Sendable, Identifiable {
     var keywords: Set<String> = []
     /// Good highlight windows, when the video was already measured.
     var highlightCount: Int?
+    /// Words recognised (nil: not listened to yet).
+    var spokenWords: Int?
+    /// One clear sentence that was heard, for the suggestion card.
+    var heard: String?
 
     var hasLocation: Bool { latitude != nil && longitude != nil }
 }
@@ -44,7 +48,13 @@ struct StorySuggestion: Identifiable, Hashable, Sendable {
     var kind: StorySuggestionKind
     /// Time order.
     var videoIDs: [String]
+    /// "Sat, Dec 12, morning"
     var title: String
+    /// "6 videos · 7 min · mostly speech"
+    var meta: String
+    /// "Heard: “…”" or "Would be built from picture and sound." (nil: not listened to yet).
+    var heardLine: String?
+    /// Why these belong together ("Shot within an hour at the same place").
     var reason: String
     var totalDuration: Double
     var rank: Double
@@ -123,16 +133,48 @@ enum StorySuggester {
         }
     }
 
-    static func dayName(_ date: Date, now: Date, calendar: Calendar) -> String {
+    static func formatter(_ template: String, calendar: Calendar) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.locale = calendar.locale ?? Locale.current
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        return formatter
+    }
+
+    /// "Today", "Yesterday", "Sat, Dec 12" (with the year when it is not this year).
+    static func dayName(_ date: Date, now: Date, calendar: Calendar) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return "Today" }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 99
-        formatter.setLocalizedDateFormatFromTemplate(days >= 0 && days < 7 ? "EEEE" : (calendar.isDate(date, equalTo: now, toGranularity: .year) ? "MMMd" : "yMMMd"))
-        return formatter.string(from: date)
+        let sameYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
+        return formatter(sameYear ? "EEEMMMd" : "yEEEMMMd", calendar: calendar).string(from: date)
+    }
+
+    /// "Dec 5 \u{2013} 13" or "Nov 28 \u{2013} Dec 3"
+    static func dayRange(_ first: Date, _ last: Date, calendar: Calendar) -> String {
+        let start = formatter("MMMd", calendar: calendar).string(from: first)
+        let sameMonth = calendar.isDate(first, equalTo: last, toGranularity: .month)
+        let end = formatter(sameMonth ? "d" : "MMMd", calendar: calendar).string(from: last)
+        return "\(start) \u{2013} \(end)"
+    }
+
+    /// "45 s", "7 min"
+    static func roughLength(_ seconds: Double) -> String {
+        seconds < 60 ? "\(Int(seconds.rounded())) s" : "\(max(1, Int((seconds / 60).rounded()))) min"
+    }
+
+    /// Meta line and heard line of a set.
+    static func describe(_ set: [StoryVideoMeta], total: Double) -> (meta: String, heard: String?) {
+        var meta = "\(set.count) videos \u{00B7} \(roughLength(total))"
+        let listened = set.filter { $0.spokenWords != nil }
+        guard listened.count * 2 >= set.count, !listened.isEmpty else { return (meta, nil) }
+        let talkers = listened.filter { ($0.spokenWords ?? 0) >= 8 }
+        meta += talkers.count * 2 >= listened.count ? " \u{00B7} mostly speech" : " \u{00B7} mostly action"
+        if let best = set.filter({ $0.heard?.isEmpty == false }).max(by: { ($0.spokenWords ?? 0) < ($1.spokenWords ?? 0) }),
+           let heard = best.heard {
+            return (meta, "Heard: \u{201C}\(StoryText.shorten(heard, limit: 60))\u{201D}")
+        }
+        return (meta, "Would be built from picture and sound.")
     }
 
     static func clipsAndLength(_ count: Int, _ seconds: Double) -> String {
@@ -160,8 +202,9 @@ enum StorySuggester {
             let set = set.sorted { $0.date != $1.date ? $0.date < $1.date : $0.id < $1.id }
             let total = set.reduce(0) { $0 + $1.duration }
             guard set.count >= options.minClips, total >= options.minTotal, let first = set.first, let last = set.last else { return }
+            let described = describe(set, total: total)
             found.append(StorySuggestion(kind: kind, videoIDs: set.map(\.id),
-                                         title: "\(title), \(clipsAndLength(set.count, total))", reason: reason,
+                                         title: title, meta: described.meta, heardLine: described.heard, reason: reason,
                                          totalDuration: total, rank: rank(set, kind: kind),
                                          firstDate: first.date, lastDate: last.date))
         }
@@ -179,7 +222,7 @@ enum StorySuggester {
         for outing in outings {
             guard let first = outing.first, let last = outing.last else { continue }
             let span = last.date.addingTimeInterval(last.duration).timeIntervalSince(first.date)
-            let title = "\(dayName(first.date, now: now, calendar: calendar)) \(partOfDay(first.date, calendar: calendar))"
+            let title = "\(dayName(first.date, now: now, calendar: calendar)), \(partOfDay(first.date, calendar: calendar))"
             let reason = samePlace(outing, radius: options.placeRadius)
                 ? "Shot within \(hours(span)) at the same place"
                 : "Shot within \(hours(span)) of each other"
@@ -193,7 +236,7 @@ enum StorySuggester {
         for (day, set) in days {
             let outingCount = outings.filter { calendar.isDate($0[0].date, inSameDayAs: day) }.count
             guard outingCount > 1 else { continue }
-            make(.day, set, title: dayName(day, now: now, calendar: calendar), reason: "Everything you filmed that day (\(outingCount) outings)")
+            make(.day, set, title: "\(dayName(day, now: now, calendar: calendar)), whole day", reason: "Everything you filmed that day (\(outingCount) outings)")
         }
 
         // Trips: consecutive days away from the usual area.
@@ -209,12 +252,7 @@ enum StorySuggester {
                 defer { run = [] }
                 guard run.count >= 2, let first = run.first, let last = run.last else { return }
                 let set = run.flatMap { days[$0] ?? [] }
-                let formatter = DateFormatter()
-                formatter.calendar = calendar
-                formatter.timeZone = calendar.timeZone
-                formatter.locale = calendar.locale ?? Locale.current
-                formatter.setLocalizedDateFormatFromTemplate("MMMd")
-                make(.trip, set, title: "Trip, \(formatter.string(from: first))\u{2013}\(formatter.string(from: last))",
+                make(.trip, set, title: "\(dayRange(first, last, calendar: calendar)), whole trip",
                      reason: "Filmed over \(run.count) days away from where you usually film")
             }
             for day in sortedDays {

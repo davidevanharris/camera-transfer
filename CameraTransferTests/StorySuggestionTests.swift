@@ -56,12 +56,16 @@ final class StorySuggestionTests: XCTestCase {
         let suggestions = suggest()
         let morning = suggestions.first { $0.videoIDs == ["s1", "s2", "s3"] }
         XCTAssertEqual(morning?.kind, .outing)
-        XCTAssertEqual(morning?.title, "Saturday morning, 3 clips, 1 min 5 s")
+        XCTAssertEqual(morning?.title, "Sat, Mar 7, morning")
+        XCTAssertEqual(morning?.meta, "3 videos \u{00B7} 1 min")
+        XCTAssertNil(morning?.heardLine, "not listened to yet")
         XCTAssertEqual(morning?.reason, "Shot within an hour at the same place")
         let afternoon = suggestions.first { $0.videoIDs == ["s4", "s5"] }
-        XCTAssertEqual(afternoon?.title, "Saturday afternoon, 2 clips, 50 s")
+        XCTAssertEqual(afternoon?.title, "Sat, Mar 7, afternoon")
+        XCTAssertEqual(afternoon?.meta, "2 videos \u{00B7} 50 s")
         let day = suggestions.first { $0.videoIDs == ["s1", "s2", "s3", "s4", "s5"] }
         XCTAssertEqual(day?.kind, .day)
+        XCTAssertEqual(day?.title, "Sat, Mar 7, whole day")
         XCTAssertEqual(day?.reason, "Everything you filmed that day (2 outings)")
     }
 
@@ -74,7 +78,7 @@ final class StorySuggestionTests: XCTestCase {
     func testTripAwayFromTheUsualArea() {
         let trip = suggest().first { $0.kind == .trip }
         XCTAssertEqual(trip?.videoIDs, ["t1", "t2", "t3", "t4", "t5", "t6"])
-        XCTAssertTrue(trip?.title.hasPrefix("Trip, Feb 10") == true, trip?.title ?? "")
+        XCTAssertEqual(trip?.title, "Feb 10 \u{2013} 12, whole trip")
         XCTAssertEqual(trip?.reason, "Filmed over 3 days away from where you usually film")
     }
 
@@ -122,7 +126,9 @@ final class StorySuggestionTests: XCTestCase {
         let now = date("2026-03-10T12:00:00")
         XCTAssertEqual(StorySuggester.dayName(date("2026-03-10T08:00:00"), now: now, calendar: calendar), "Today")
         XCTAssertEqual(StorySuggester.dayName(date("2026-03-09T08:00:00"), now: now, calendar: calendar), "Yesterday")
-        XCTAssertEqual(StorySuggester.dayName(date("2026-02-10T08:00:00"), now: now, calendar: calendar), "Feb 10")
+        XCTAssertEqual(StorySuggester.dayName(date("2026-02-10T08:00:00"), now: now, calendar: calendar), "Tue, Feb 10")
+        XCTAssertEqual(StorySuggester.dayRange(date("2026-02-27T08:00:00"), date("2026-03-02T08:00:00"), calendar: calendar), "Feb 27 \u{2013} Mar 2")
+        XCTAssertEqual(StorySuggester.roughLength(420), "7 min")
     }
 
     func testCameraGuessFromFileNames() {
@@ -140,5 +146,29 @@ final class StorySuggestionTests: XCTestCase {
         XCTAssertEqual(groups["b"], "person-group-1")
         XCTAssertNil(groups["c"])
         XCTAssertNil(groups["d"])
+    }
+
+    func testMetaAndHeardLineAfterListening() {
+        var set = [meta("a", "2026-03-07T09:00:00", 200, at: nil), meta("b", "2026-03-07T09:10:00", 220, at: nil)]
+        XCTAssertNil(StorySuggester.describe(set, total: 420).heard)
+        set[0].spokenWords = 40
+        set[0].heard = "okay, hold on, it's coming back up"
+        set[1].spokenWords = 30
+        let talking = StorySuggester.describe(set, total: 420)
+        XCTAssertEqual(talking.meta, "2 videos \u{00B7} 7 min \u{00B7} mostly speech")
+        XCTAssertEqual(talking.heard, "Heard: \u{201C}okay, hold on, it's coming back up\u{201D}")
+        set[0].spokenWords = 0
+        set[0].heard = nil
+        set[1].spokenWords = 2
+        let quiet = StorySuggester.describe(set, total: 420)
+        XCTAssertEqual(quiet.meta, "2 videos \u{00B7} 7 min \u{00B7} mostly action")
+        XCTAssertEqual(quiet.heard, "Would be built from picture and sound.")
+    }
+
+    func testHeardLinePicksAClearMidLengthSentence() {
+        let words = StoryFixtures.words(["Hi.", "Okay hold on it is coming back up.", "Look look look look look look look look look look look look look look look."],
+                                        pause: 1.0)
+        XCTAssertEqual(StorySuggestionSource.heardLine(words), "Okay hold on it is coming back up.")
+        XCTAssertNil(StorySuggestionSource.heardLine(StoryFixtures.words(["Hi."])))
     }
 }

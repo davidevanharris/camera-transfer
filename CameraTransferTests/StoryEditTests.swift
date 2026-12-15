@@ -579,3 +579,187 @@ final class StoryPlatformTests: XCTestCase {
         XCTAssertTrue(text.contains("on this device"))
     }
 }
+
+final class StoryFeedbackBatchTests: XCTestCase {
+    private func start(_ target: Double) -> (StoryEditState, [StoryCandidate]) {
+        let (_, candidates) = StoryFixtures.day()
+        let settings = StoryPlannerSettings(target: target)
+        return (StoryEditState(plan: StoryPlanner.plan(candidates, settings: settings), settings: settings), candidates)
+    }
+
+    func testChipsExcludeTheirOppositeAndNotesReadNaturally() {
+        var draft = StoryFeedbackDraft()
+        XCTAssertTrue(draft.isEmpty)
+        draft.toggle(.shorter)
+        draft.toggle(.longer)
+        draft.toggle(.moreTalking)
+        draft.toggle(.moreAction)
+        XCTAssertEqual(draft.chips, [.longer, .moreAction])
+        draft.toggle(.longer)
+        XCTAssertEqual(draft.chips, [.moreAction])
+        var note = StoryFeedbackDraft()
+        note.chips = [.shorter, .differentOpening]
+        note.text = "End on the part where the boat comes back."
+        XCTAssertEqual(note.note(textChanges: true), "Refined: shorter, different opening, \u{201C}End on the part where the boat comes back.\u{201D}")
+        var left = StoryFeedbackDraft()
+        left.leaveOut = [3, 4]
+        XCTAssertEqual(left.note(textChanges: false), "Refined: left out 2 moments")
+        XCTAssertFalse(left.isEmpty)
+    }
+
+    func testRequestsThatCannotBeMetAreRefusedWithAReason() {
+        let (state, candidates) = start(120)
+        let result = StoryEditor.applyAll([.longer, .shorter], to: state, candidates: candidates)
+        XCTAssertEqual(result.refused.count, 1)
+        XCTAssertEqual(result.refused.first?.0, .longer)
+        XCTAssertEqual(result.refused.first?.1, "Can\u{2019}t make it longer: all the strong footage is already used.")
+        XCTAssertLessThan(result.state.plan.duration, state.plan.duration, "the other choice still applies")
+    }
+
+    func testReorderAndLeavingOutWholeVideos() {
+        let (state, candidates) = start(60)
+        let reversed = Array(state.plan.items.map(\.candidateID).reversed())
+        let reordered = StoryEditor.apply(.reorder(reversed), to: state, candidates: candidates)
+        XCTAssertEqual(reordered.plan.items.map(\.candidateID), reversed)
+        let without = StoryEditor.apply(.setVideos(excluded: ["v2"]), to: state, candidates: candidates)
+        XCTAssertFalse(without.plan.items.contains { $0.videoID == "v2" })
+        XCTAssertEqual(without.settings.excludedVideos, ["v2"])
+        let longer = StoryEditor.apply(.longer, to: without, candidates: candidates)
+        XCTAssertFalse(longer.plan.items.contains { $0.videoID == "v2" }, "a left-out clip stays out")
+        let back = StoryEditor.apply(.setVideos(excluded: []), to: without, candidates: candidates)
+        XCTAssertTrue(back.plan.items.contains { $0.videoID == "v2" })
+        XCTAssertNoThrow(try StoryValidator.validate(back.plan.items.map(\.candidateID), candidates: candidates,
+                                                     limits: StoryLimits(target: back.settings.target)))
+    }
+
+    func testDeletingVersionsKeepsUndoWorkingAndNeverReusesNumbers() {
+        let (state, candidates) = start(60)
+        var history = StoryVersionHistory()
+        history.add(state, note: "First edit")
+        history.add(StoryEditor.apply(.shorter, to: state, candidates: candidates), note: "Shorter")
+        history.add(StoryEditor.apply(.moreAction, to: state, candidates: candidates), note: "More action")
+        history.delete(3)
+        XCTAssertEqual(history.versions.count, 3, "the version showing cannot be deleted")
+        history.delete(2)
+        XCTAssertEqual(history.versions.map(\.id), [1, 3])
+        XCTAssertEqual(history.current?.parent, 1)
+        history.add(state, note: "Again")
+        XCTAssertEqual(history.current?.id, 4)
+    }
+}
+
+final class StorySearchTests: XCTestCase {
+    private func transcript(_ key: String, _ sentences: [String]) -> StoryTranscript {
+        var t = StoryFixtures.transcript(StoryFixtures.words(sentences, pause: 1.0), duration: 60)
+        t.key = key
+        return t
+    }
+
+    func testWholeWordsSimpleVariantsAndPhrases() {
+        let transcripts = [
+            transcript("a", ["The rocks are slippery here.", "Rockets are loud."]),
+            transcript("b", ["Rock on!", "It is coming back up."]),
+            transcript("c", ["Nothing to see."])
+        ]
+        let hits = StorySearch.search("ROCK", transcripts: transcripts)
+        XCTAssertEqual(hits.map(\.key), ["a", "b"])
+        XCTAssertEqual(hits[0].matches.count, 1, "rockets is another word")
+        XCTAssertEqual(hits[0].matches[0].highlights, [NSRange(location: 4, length: 5)])
+        XCTAssertEqual(hits[0].matches[0].time, 0.35, accuracy: 1e-9)
+        XCTAssertEqual(StorySearch.search("\"coming back\"", transcripts: transcripts).first?.key, "b")
+        XCTAssertTrue(StorySearch.search("\"back coming\"", transcripts: transcripts).isEmpty)
+        XCTAssertTrue(StorySearch.search("rocks slippery", transcripts: transcripts).count == 1, "every word must match")
+        XCTAssertTrue(StorySearch.search("   ", transcripts: transcripts).isEmpty)
+        XCTAssertEqual(StorySearch.summary(hits), "2 moments in 2 videos")
+        XCTAssertEqual(StorySearch.stem("boxes"), "box")
+        XCTAssertEqual(StorySearch.stem("berries"), "berry")
+        XCTAssertEqual(StorySearch.stem("glass"), "glass")
+    }
+
+    func testProgressWording() {
+        XCTAssertEqual(StoryProgressText.amount(done: 185, total: 420), "3 min 5 s of 7 min")
+        XCTAssertNil(StoryProgressText.remaining(done: 60, total: 180, elapsed: 3))
+        XCTAssertEqual(StoryProgressText.remaining(done: 60, total: 180, elapsed: 30), "About 1 min left")
+        XCTAssertEqual(StoryProgressText.remaining(done: 170, total: 180, elapsed: 30), "Less than a minute left")
+        XCTAssertEqual(StoryEditorModel.resolution(CGSize(width: 3840, height: 2160)), "4K")
+        XCTAssertEqual(StoryEditorModel.resolution(CGSize(width: 1080, height: 1920)), "1080p")
+    }
+}
+
+final class StoryHandEditTests: XCTestCase {
+    private func setup() -> (StoryPlan, [String: [StoryWord]], [String: Double]) {
+        let (inputs, candidates) = StoryFixtures.day()
+        let plan = StoryPlanner.plan(candidates, settings: StoryPlannerSettings(target: 120))
+        let words = Dictionary(uniqueKeysWithValues: inputs.map { ($0.video.id, $0.transcript?.words ?? []) })
+        let durations = Dictionary(uniqueKeysWithValues: inputs.map { ($0.video.id, $0.video.duration) })
+        return (plan, words, durations)
+    }
+
+    func testTrimNeverEndsInsideAWordAndRespectsLimits() throws {
+        let (plan, words, durations) = setup()
+        let item = try XCTUnwrap(plan.items.first { $0.kind == .speech && $0.text.split(separator: " ").count >= 6 })
+        let spoken = words[item.videoID] ?? []
+        // Move the end into the middle of a word.
+        let inside = try XCTUnwrap(spoken.first { $0.start > item.range.start + 1.5 && $0.end < item.range.end })
+        let trimmed = try XCTUnwrap(StoryHandEditor.apply(.trim(id: item.candidateID, start: item.range.start, end: (inside.start + inside.end) / 2),
+                                                          to: plan, words: words, durations: durations))
+        let range = try XCTUnwrap(trimmed.items.first { $0.candidateID == item.candidateID }?.range)
+        XCTAssertTrue(StorySentences.cutsCleanly(range, words: spoken))
+        XCTAssertLessThan(range.end, item.range.end)
+        XCTAssertEqual(trimmed.source, .yourEdit)
+        XCTAssertFalse(trimmed.items.first { $0.candidateID == item.candidateID }!.text.isEmpty)
+        // Too short.
+        XCTAssertNil(StoryHandEditor.apply(.trim(id: item.candidateID, start: item.range.start, end: item.range.start + 0.3),
+                                           to: plan, words: words, durations: durations))
+        // Over another moment of the same video.
+        if let neighbour = plan.items.first(where: { $0.videoID == item.videoID && $0.candidateID != item.candidateID && $0.range.start > item.range.end }) {
+            XCTAssertNil(StoryHandEditor.apply(.trim(id: item.candidateID, start: item.range.start, end: neighbour.range.start + 1),
+                                               to: plan, words: words, durations: durations))
+        }
+    }
+
+    func testMoveRemoveAndRestore() throws {
+        let (plan, words, durations) = setup()
+        let first = plan.items[0], second = plan.items[1]
+        XCTAssertNil(StoryHandEditor.apply(.move(id: first.candidateID, by: -1), to: plan, words: words, durations: durations))
+        let moved = try XCTUnwrap(StoryHandEditor.apply(.move(id: first.candidateID, by: 1), to: plan, words: words, durations: durations))
+        XCTAssertEqual(moved.items[0], second)
+        XCTAssertEqual(moved.items[1], first)
+        let removed = try XCTUnwrap(StoryHandEditor.apply(.remove(id: second.candidateID), to: plan, words: words, durations: durations))
+        XCTAssertFalse(removed.items.contains(second))
+        XCTAssertEqual(removed.removed.map(\.id), [second.candidateID])
+        let restored = try XCTUnwrap(StoryHandEditor.apply(.restore(id: second.candidateID), to: removed, words: words, durations: durations))
+        XCTAssertEqual(restored.items, plan.items)
+        XCTAssertTrue(restored.removed.isEmpty)
+        let single = StoryPlan(items: [first], summary: "", source: .builtIn)
+        XCTAssertNil(StoryHandEditor.apply(.remove(id: first.candidateID), to: single, words: words, durations: durations), "an edit keeps one moment")
+        let dragged = try XCTUnwrap(StoryHandEditor.apply(.moveTo(from: 0, to: 3), to: plan, words: words, durations: durations))
+        XCTAssertEqual(dragged.items[2], first)
+    }
+
+    func testHandEditsAreCountedOnTheWorkingVersion() {
+        let (plan, _, _) = setup()
+        var history = StoryVersionHistory()
+        history.add(StoryEditState(plan: plan, settings: StoryPlannerSettings(target: 120)), note: "First edit")
+        history.updateCurrent(plan)
+        history.updateCurrent(plan)
+        XCTAssertEqual(history.current?.description, "First edit. Then 2 edits by hand")
+        XCTAssertEqual(history.versions.count, 1, "hand edits change the working version in place")
+    }
+
+    func testSaveOptionsSizesAndSpace() {
+        let options = StorySaveEstimate.options(renderSize: CGSize(width: 3840, height: 2160), duration: 52)
+        XCTAssertEqual(options.map(\.label), ["4K", "1080p", "720p"])
+        XCTAssertEqual(Double(options[0].bytes), 97_500_000, accuracy: 1_000_000)
+        XCTAssertLessThan(options[1].bytes, options[0].bytes)
+        XCTAssertLessThan(options[2].bytes, options[1].bytes)
+        XCTAssertEqual(StorySaveEstimate.options(renderSize: CGSize(width: 1080, height: 1920), duration: 10).map(\.label), ["1080p", "720p"])
+        XCTAssertFalse(StorySaveEstimate.fits(100_000_000, free: 80_000_000))
+        XCTAssertTrue(StorySaveEstimate.fits(31_000_000, free: 41_000_000_000))
+        XCTAssertTrue(StorySaveEstimate.fits(1, free: nil))
+        XCTAssertEqual(StorySaveEstimate.remaining(fraction: 0.5, elapsed: 20), "About 20 s left")
+        XCTAssertNil(StorySaveEstimate.remaining(fraction: 0.01, elapsed: 20))
+        XCTAssertTrue(StorySaveEstimate.isOutOfSpace(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)))
+        XCTAssertFalse(StorySaveEstimate.isOutOfSpace(NSError(domain: NSCocoaErrorDomain, code: 4)))
+    }
+}

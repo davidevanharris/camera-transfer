@@ -117,8 +117,9 @@ struct StoryComposition: @unchecked Sendable {
 
 /// Builds the edit from the original videos without copying them (instant preview).
 enum StoryComposer {
+    /// `resolution`: the output's short edge (2160, 1080, 720); nil keeps the sources' size (at most 4K).
     static func build(_ items: [StoryItem], assets: [String: AVAsset], names: [String: String] = [:],
-                      transition: StoryTransition) async throws -> StoryComposition {
+                      transition: StoryTransition, resolution: Int? = nil) async throws -> StoryComposition {
         guard !items.isEmpty else { throw StoryComposeError.nothingToPlay }
         struct Source {
             var item: StoryItem
@@ -154,7 +155,9 @@ enum StoryComposer {
 
         let durations = sources.map { $0.range.duration.seconds }
         let layout = StoryTimeline.layout(durations, transition: transition)
-        let renderSize = StoryTimeline.renderSize(sources.map { StoryTimeline.displaySize(natural: $0.natural, preferred: $0.preferred) })
+        let short = CGFloat(min(2160, resolution ?? 2160))
+        let renderSize = StoryTimeline.renderSize(sources.map { StoryTimeline.displaySize(natural: $0.natural, preferred: $0.preferred) },
+                                                  maxLong: (short * 16 / 9).rounded(), maxShort: short)
         var entries: [StoryTimelineEntry] = []
         let mixA = AVMutableAudioMixInputParameters(track: audioTracks[0])
         let mixB = AVMutableAudioMixInputParameters(track: audioTracks[1])

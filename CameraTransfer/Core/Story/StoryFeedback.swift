@@ -15,19 +15,58 @@ enum StoryChange: Hashable, Codable, Sendable {
     /// Puts the moment that mentions this first.
     case startWith(String)
     case setLength(StoryLength)
+    /// The moments in this order (ids of the current items).
+    case reorder([Int])
+    /// Leaves out or brings back whole videos.
+    case setVideos(excluded: Set<String>)
 
     var label: String {
         switch self {
         case .shorter: return "Shorter"
         case .longer: return "Longer"
-        case .moreTalking: return "More talking"
+        case .moreTalking: return "More speech"
         case .moreAction: return "More action"
         case .differentOpening: return "Different opening"
         case .remove: return "Removed a clip"
         case .move: return "Changed the order"
         case .removeMentioning(let word): return "Removed \u{201C}\(word)\u{201D}"
         case .startWith(let word): return "Starts with \u{201C}\(word)\u{201D}"
+        case .reorder(let ids):
+            let byItem = Dictionary(items.map { ($0.candidateID, $0) }, uniquingKeysWith: { first, _ in first })
+            let ordered = ids.compactMap { byItem[$0] }
+            if ordered.count == items.count { items = ordered }
+        case .setVideos(let excludedVideos):
+            let added = settings.excludedVideos.subtracting(excludedVideos).sorted()
+            settings.excludedVideos = excludedVideos
+            items.removeAll { excludedVideos.contains($0.videoID) }
+            // A video brought back gets its best moment.
+            for video in added {
+                if let pick = unused().filter({ $0.videoID == video }).max(by: { $0.score != $1.score ? $0.score < $1.score : $0.id > $1.id }) {
+                    insertChronologically(pick, reason: StoryPlanner.reason(pick, role: .development))
+                }
+            }
         case .setLength(let length): return "Length \(length.label)"
+        case .reorder: return "New order"
+        case .setVideos: return "Changed the clips"
+        }
+    }
+
+    /// Lowercase form for joined notes ("Shorter, different opening").
+    var phrase: String {
+        switch self {
+        case .removeMentioning, .startWith: return label
+        default: return label.prefix(1).lowercased() + label.dropFirst()
+        }
+    }
+
+    /// Choices that cancel each other in the feedback sheet.
+    var opposite: StoryChange? {
+        switch self {
+        case .shorter: return .longer
+        case .longer: return .shorter
+        case .moreTalking: return .moreAction
+        case .moreAction: return .moreTalking
+        default: return nil
         }
     }
 }
@@ -51,7 +90,7 @@ enum StoryEditor {
         func unused() -> [StoryCandidate] {
             let used = Set(items.map(\.candidateID))
             return candidates.filter { c in
-                !used.contains(c.id) && !settings.excluded.contains(c.id)
+                !used.contains(c.id) && settings.allows(c)
                     && !items.contains { $0.videoID == c.videoID && $0.range.start < c.range.end - 0.05 && c.range.start < $0.range.end - 0.05 }
                     && c.duration >= settings.limits.minItem && c.duration <= settings.limits.maxItem
             }
@@ -149,6 +188,20 @@ enum StoryEditor {
                 items.insert(StoryItem(c, reason: StoryPlanner.reason(c, role: .opening)), at: 0)
                 trim(to: settings.limits.maxTotal)
             }
+        case .reorder(let ids):
+            let byItem = Dictionary(items.map { ($0.candidateID, $0) }, uniquingKeysWith: { first, _ in first })
+            let ordered = ids.compactMap { byItem[$0] }
+            if ordered.count == items.count { items = ordered }
+        case .setVideos(let excludedVideos):
+            let added = settings.excludedVideos.subtracting(excludedVideos).sorted()
+            settings.excludedVideos = excludedVideos
+            items.removeAll { excludedVideos.contains($0.videoID) }
+            // A video brought back gets its best moment.
+            for video in added {
+                if let pick = unused().filter({ $0.videoID == video }).max(by: { $0.score != $1.score ? $0.score < $1.score : $0.id > $1.id }) {
+                    insertChronologically(pick, reason: StoryPlanner.reason(pick, role: .development))
+                }
+            }
         case .setLength(let length):
             settings.target = length.seconds
             if current > settings.limits.maxTotal {
@@ -234,6 +287,80 @@ enum StoryEditor {
     }
 }
 
+/// Everything chosen in "Change the Edit" at once: one new version.
+struct StoryFeedbackDraft: Hashable, Sendable {
+    /// Shorter, Longer, More Talking, More Action, Different Opening.
+    var chips: [StoryChange] = []
+    var leaveOut: [Int] = []
+    /// New order of the moments (ids), when the person moved them.
+    var order: [Int]?
+    var text = ""
+    var excludedVideos: Set<String>?
+
+    var isEmpty: Bool {
+        chips.isEmpty && leaveOut.isEmpty && order == nil && excludedVideos == nil
+            && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Turns a chip on or off; Shorter/Longer and More Talking/More Action exclude each other.
+    mutating func toggle(_ chip: StoryChange) {
+        if let index = chips.firstIndex(of: chip) {
+            chips.remove(at: index)
+        } else {
+            if let opposite = chip.opposite { chips.removeAll { $0 == opposite } }
+            chips.append(chip)
+        }
+    }
+
+    /// "Shorter, different opening, “End on the boat.”"
+    func note(textChanges: Bool) -> String {
+        var parts = chips.map(\.phrase)
+        if !leaveOut.isEmpty { parts.append(leaveOut.count == 1 ? "left out 1 moment" : "left out \(leaveOut.count) moments") }
+        if order != nil { parts.append("new order") }
+        if excludedVideos != nil { parts.append("changed the clips") }
+        let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !typed.isEmpty, textChanges { parts.append("\u{201C}\(StoryText.shorten(typed, limit: 80))\u{201D}") }
+        guard !parts.isEmpty else { return "Refined" }
+        return "Refined: " + parts.joined(separator: ", ")
+    }
+}
+
+extension StoryEditor {
+    /// Applies the changes in order. A change that cannot do anything is reported (and the rest still
+    /// apply), so the sheet can say "Can't make it longer: …".
+    static func applyAll(_ changes: [StoryChange], to state: StoryEditState, candidates: [StoryCandidate],
+                         analyzer: StoryTextAnalyzing = StoryWordOverlapAnalyzer()) -> (state: StoryEditState, refused: [(StoryChange, String)]) {
+        var current = state
+        var refused: [(StoryChange, String)] = []
+        for change in changes {
+            let next = apply(change, to: current, candidates: candidates, analyzer: analyzer)
+            if next.plan.items.isEmpty {
+                refused.append((change, "Can\u{2019}t do that: it would leave nothing in the edit."))
+                continue
+            }
+            if next.plan.items == current.plan.items, let reason = refusal(change) {
+                refused.append((change, reason))
+                continue
+            }
+            current = next
+        }
+        return (current, refused)
+    }
+
+    static func refusal(_ change: StoryChange) -> String? {
+        switch change {
+        case .shorter: return "Can\u{2019}t make it shorter: it is already down to its opening and ending."
+        case .longer: return "Can\u{2019}t make it longer: all the strong footage is already used."
+        case .moreTalking: return "Can\u{2019}t add more speech: every spoken moment is already in."
+        case .moreAction: return "Can\u{2019}t add more action: every strong quiet moment is already in."
+        case .differentOpening: return "No other opening is left in these clips."
+        case .startWith(let word): return "No moment mentions \u{201C}\(word)\u{201D}."
+        case .removeMentioning(let word): return "No moment in this version mentions \u{201C}\(word)\u{201D}."
+        case .remove, .move, .reorder, .setVideos, .setLength: return nil
+        }
+    }
+}
+
 /// One version of the edit.
 struct StoryVersion: Identifiable, Hashable, Sendable {
     var id: Int
@@ -243,23 +370,51 @@ struct StoryVersion: Identifiable, Hashable, Sendable {
     var note: String
     /// The version it was made from (nil for the first).
     var parent: Int?
+    var created = Date()
+    /// Edits made by hand on this version after it was made.
+    var handEdits = 0
+
+    /// "Refined: more speech. Then 3 edits by hand"
+    var description: String {
+        switch handEdits {
+        case 0: return note
+        case 1: return note + ". Then 1 edit by hand"
+        default: return note + ". Then \(handEdits) edits by hand"
+        }
+    }
 }
 
 /// Every version is kept; Undo returns to the version the current one was made from.
 struct StoryVersionHistory: Hashable, Sendable {
     private(set) var versions: [StoryVersion] = []
     private(set) var currentID: Int?
+    private var nextID = 1
 
     var current: StoryVersion? { versions.first { $0.id == currentID } }
     var canUndo: Bool { current?.parent != nil }
 
     @discardableResult
     mutating func add(_ state: StoryEditState, note: String) -> StoryVersion {
-        let version = StoryVersion(id: (versions.map(\.id).max() ?? 0) + 1, plan: state.plan, settings: state.settings,
+        let version = StoryVersion(id: nextID, plan: state.plan, settings: state.settings,
                                    note: note, parent: currentID)
+        nextID += 1
         versions.append(version)
         currentID = version.id
         return version
+    }
+
+    /// A hand edit of the working version: it changes in place (the history keeps the count).
+    mutating func updateCurrent(_ plan: StoryPlan) {
+        guard let index = versions.firstIndex(where: { $0.id == currentID }) else { return }
+        versions[index].plan = plan
+        versions[index].handEdits += 1
+    }
+
+    /// Deletes a version (never the one showing). Versions made from it now come from its parent.
+    mutating func delete(_ id: Int) {
+        guard id != currentID, let doomed = versions.first(where: { $0.id == id }) else { return }
+        versions.removeAll { $0.id == id }
+        for index in versions.indices where versions[index].parent == id { versions[index].parent = doomed.parent }
     }
 
     mutating func undo() {

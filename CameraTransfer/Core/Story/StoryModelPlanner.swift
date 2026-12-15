@@ -92,7 +92,7 @@ enum StoryModelPrompt {
     /// fails is refused.
     static func plan(from selection: StoryModelSelection, candidates: [StoryCandidate], settings: StoryPlannerSettings) throws -> StoryPlan {
         let limits = settings.limits
-        let allowed = candidates.filter { !settings.excluded.contains($0.id) }
+        let allowed = candidates.filter { settings.allows($0) }
         var ids = selection.picks.map(\.id)
         let byID = Dictionary(allowed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // Repair only length: drop weakest middle picks while too long (ids must still all be valid).

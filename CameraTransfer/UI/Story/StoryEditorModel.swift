@@ -2,70 +2,107 @@ import Foundation
 import AVFoundation
 import Observation
 import UIKit
+import Vision
 
-/// Drives one Story Edit: transcribe → measure → find the story → preview → feedback → save.
+/// Drives one Story Edit: listen (15) → make the edit → sample edit (16) → Change the Edit (17) /
+/// Versions (18) → Save (19).
 @MainActor
 @Observable
 final class StoryEditorModel {
     enum Phase: Equatable {
-        case setup
-        case working
+        case transcribing
+        /// Paused by the person: finished transcripts are kept; Resume carries on.
+        case paused
+        /// Some videos had speech that could not be transcribed on this device.
+        case needsYou(unrecognized: Int)
+        case making
         case ready
+        /// Ended by the person: finished transcripts are kept.
+        case stopped
         case failed(String)
+    }
+
+    enum VideoStatus: Equatable {
+        case waiting
+        case transcribing(Double)
+        case done(spoken: Int)
+        /// Speech was heard but not recognised (possibly a language not installed).
+        case unrecognized
+        case skipped(String)
+    }
+
+    struct SavedInfo: Equatable {
+        var version: Int
+        var duration: Double
+        var resolution: String
+        var bytes: Int64
+        var line: String
     }
 
     enum SaveState: Equatable {
         case idle
-        case saving(Double)
-        case saved(String)
-        case failed(String)
+        case saving(fraction: Double, label: String, started: Date)
+        case done(SavedInfo)
+        case failed(reason: String, detail: String, outOfSpace: Bool, option: StorySaveOption)
     }
 
     let title: String
-    var videos: [BestVideoItem]
-    var included: Set<CullContentID>
-    var phase: Phase = .setup
+    let videos: [BestVideoItem]
+    var phase: Phase = .transcribing
 
-    // Settings
-    var languages: [StorySpeechLanguages.Language] = []
-    var languageID: String?
-    var secondLanguageID: String?
+    // Settings (from the owner's past choices and the More menu)
     var length: StoryLength
     var transition: StoryTransition
     var includeBRoll: Bool
-    var languagesLoaded = false
+    var subtitlesOn = true
 
-    // Progress
-    var progress = 0.0
-    var stage = ""
-    /// Per-video notes ("IMG_0042: Music only, not transcribed").
+    // Transcribing (71, 72)
+    var status: [CullContentID: VideoStatus] = [:]
+    var currentIndex = 0
+    var justHeard = ""
+    var secondsDone = 0.0
+    var secondsTotal = 0.0
+    @ObservationIgnored private var startedAt = Date()
     var notes: [String] = []
+    var noLanguage = false
 
     // Result
     private(set) var history = StoryVersionHistory()
     private(set) var candidates: [StoryCandidate] = []
     private(set) var storyVideos: [StoryVideo] = []
-    private(set) var transcripts: [String: StoryTranscript] = [:]
     private(set) var composition: StoryComposition?
     let player = AVPlayer()
+    var currentTime = 0.0
+    var isPlaying = false
     var modelStatus: StoryModelAvailability = .unavailable("")
     var planNote: String?
-    var feedbackText = ""
-    var feedbackMessage: String?
-    var isApplying = false
+    /// "Making version 3…" while a new version is built (the old one stays usable).
+    var makingVersion: Int?
     var saveState: SaveState = .idle
     var savedFile: URL?
-
-    // Subjects found in this set (Vision, only after the user opens it).
-    var subjectCounts: [String: Int] = [:]
-    var subjectsByVideo: [CullContentID: Set<String>] = [:]
-    var isTagging = false
+    /// The moment selected in the editor (tools act on it).
+    var selectedID: Int?
+    /// List mode (75): default at accessibility sizes and with VoiceOver.
+    var listMode = false
+    /// The message in the bottom slot with Undo ("Restored Version 1").
+    var toast: String?
+    var thumbnails: [Int: UIImage] = [:]
+    var descriptions: [Int: String] = [:]
+    /// People and animals per story video (Vision, only for sets the user opens).
+    var subjectsByVideo: [String: Set<String>] = [:]
 
     @ObservationIgnored private var assets: [String: AVAsset] = [:]
+    @ObservationIgnored private var pendingInputs: [StoryCandidates.Input] = []
     @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private var tagTask: Task<Void, Never>?
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var timeObserver: Any?
+    @ObservationIgnored private var undoStack: [StoryVersionHistory] = []
+    @ObservationIgnored private var toastTask: Task<Void, Never>?
+    private(set) var canUndo = false
+    /// Words per story video (for trims that never end inside a word).
+    @ObservationIgnored private var wordsByVideo: [String: [StoryWord]] = [:]
     private let work: BackgroundWork
-    @ObservationIgnored var scorer: StoryHighlightScoring = StoryBestOfDayScorer()
+    @ObservationIgnored var scorer: StoryHighlightScoring = StoryDefaultScorer.make()
     @ObservationIgnored var languageModel: StoryLanguageModel = StoryAppleModel()
     let analyzer = StoryNaturalLanguageAnalyzer()
     @ObservationIgnored private var taste: StoryTaste
@@ -73,7 +110,6 @@ final class StoryEditorModel {
     init(title: String, videos: [BestVideoItem]) {
         self.title = title
         self.videos = videos.sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
-        included = Set(videos.map(\.id))
         let taste = StoryTaste.load()
         self.taste = taste
         work = BackgroundWork(kind: .storyEdit)
@@ -81,191 +117,269 @@ final class StoryEditorModel {
         transition = taste.transition
         includeBRoll = taste.includeBRoll
         modelStatus = languageModel.availability()
-        work.onPause = { [weak self] in self?.cancel() }
+        work.onPause = { [weak self] in self?.pause() }
+        listMode = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+        let interval = CMTime(seconds: 0.2, preferredTimescale: 600)
+        timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.currentTime = time.seconds.isFinite ? time.seconds : 0
+                self.isPlaying = self.player.rate != 0
+            }
+        }
     }
 
     var current: StoryVersion? { history.current }
     var plan: StoryPlan? { history.current?.plan }
-    var includedVideos: [BestVideoItem] { videos.filter { included.contains($0.id) } }
-    var includedDuration: Double { includedVideos.reduce(0) { $0 + $1.duration } }
+    var nextVersionNumber: Int { (history.versions.map(\.id).max() ?? 0) + 1 }
 
     func names() -> [String: String] {
         Dictionary(storyVideos.map { ($0.id, $0.item.name) }, uniquingKeysWith: { first, _ in first })
     }
 
-    // MARK: Setup
-
-    func loadLanguages() async {
-        guard !languagesLoaded else { return }
-        languages = await StorySpeechLanguages.installed()
-        languagesLoaded = true
-        if languageID == nil { languageID = languages.first?.id }
+    /// "Clip 1" for the first video of the story.
+    func clipLabel(_ videoID: String) -> String {
+        "Clip " + videoID.dropFirst()
     }
 
-    func toggle(_ id: CullContentID) {
-        if included.contains(id) { included.remove(id) } else { included.insert(id) }
+    // MARK: Playback
+
+    /// The moment playing now.
+    var currentItemID: Int? {
+        guard let entries = composition?.entries else { return nil }
+        return entries.last { $0.start <= currentTime + 0.05 }?.itemID
     }
 
-    func add(_ items: [BestVideoItem]) {
-        let known = Set(videos.map(\.id))
-        let new = items.filter { !known.contains($0.id) }
-        videos = (videos + new).sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
-        for item in new { included.insert(item.id) }
+    var subtitle: String? {
+        guard subtitlesOn, let id = currentItemID, let item = plan?.items.first(where: { $0.candidateID == id }), !item.text.isEmpty else { return nil }
+        return StoryText.shorten(item.text, limit: 90)
     }
 
-    /// Vision subjects for this set (people, animals, faces that look alike), so the user can narrow it.
-    func findSubjects() {
-        guard tagTask == nil else { return }
-        isTagging = true
-        let items = videos
-        tagTask = Task { [weak self] in
-            var subjects: [CullContentID: Set<String>] = [:]
-            var prints: [String: [[Float]]] = [:]
-            for item in items {
-                if Task.isCancelled { break }
-                guard let asset = try? await BestVideoLibrary.asset(for: item, allowNetwork: false) else { continue }
-                let duration = item.duration > 0 ? item.duration : ((try? await asset.load(.duration).seconds) ?? 0)
-                guard duration > 0 else { continue }
-                let found = await StorySubjectTagger.tag(asset, duration: duration)
-                subjects[item.id] = found.subjects
-                if !found.facePrints.isEmpty { prints[item.id.rawValue] = found.facePrints }
-            }
-            for (id, group) in StorySubjectTagger.faceGroups(prints) {
-                subjects[CullContentID(rawValue: id), default: []].insert(group)
-            }
-            guard let self else { return }
-            self.subjectsByVideo = subjects
-            var counts: [String: Int] = [:]
-            for tags in subjects.values { for tag in tags { counts[tag, default: 0] += 1 } }
-            self.subjectCounts = counts
-            self.isTagging = false
-            self.tagTask = nil
+    func togglePlay() {
+        if player.rate != 0 {
+            player.pause()
+        } else {
+            if let duration = composition?.duration, currentTime >= duration - 0.1 { player.seek(to: .zero) }
+            player.play()
         }
+        isPlaying = player.rate != 0
     }
 
-    /// Keeps only the clips with this subject.
-    func keepOnly(_ subject: String) {
-        included = Set(videos.filter { subjectsByVideo[$0.id]?.contains(subject) == true }.map(\.id))
+    func seek(to itemID: Int) {
+        guard let entry = composition?.entries.first(where: { $0.itemID == itemID }) else { return }
+        seek(seconds: entry.start + entry.overlapBefore)
+        player.play()
     }
 
-    // MARK: Making the edit
+    func seek(seconds: Double) {
+        currentTime = seconds
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+
+    // MARK: Transcribing (71)
 
     func start() {
-        guard task == nil else { return }
-        let chosen = includedVideos
-        guard !chosen.isEmpty else { return }
-        phase = .working
-        notes = []
-        progress = 0
-        stage = "Getting ready"
+        guard task == nil, phase == .transcribing, candidates.isEmpty else { return }
+        startedAt = Date()
+        for item in videos where status[item.id] == nil { status[item.id] = .waiting }
+        secondsTotal = videos.reduce(0) { $0 + max(0, $1.duration) }
         task = Task { [weak self] in
-            await self?.run(chosen)
+            await self?.run()
             self?.task = nil
         }
     }
 
-    func cancel() {
+    /// Pause: the work stops; finished transcripts are kept and Resume carries on from there.
+    func pause() {
+        guard phase == .transcribing else { return }
+        pausing = true
         task?.cancel()
-        tagTask?.cancel()
     }
 
-    private func report(_ fraction: Double, _ text: String? = nil) {
-        progress = max(0, min(1, fraction))
-        if let text { stage = text }
-        work.report(fraction: progress, subtitle: text)
+    func resume() {
+        guard phase == .paused || phase == .stopped, task == nil else { return }
+        phase = .transcribing
+        start()
     }
 
-    private func run(_ chosen: [BestVideoItem]) async {
+    /// Stop Transcribing (after confirmation): ends the work; finished transcripts are kept.
+    func stop() {
+        pausing = false
+        task?.cancel()
+        if phase == .paused { phase = .stopped }
+    }
+
+    @ObservationIgnored private var pausing = false
+
+    var finishedTranscripts: Int {
+        status.values.filter { if case .done = $0 { return true } else { return false } }.count
+    }
+
+    var isWorking: Bool { phase == .transcribing || phase == .making || phase == .paused }
+
+    func stopSaving() {
+        saveTask?.cancel()
+    }
+
+    var remainingText: String? {
+        StoryProgressText.remaining(done: secondsDone, total: secondsTotal, elapsed: Date().timeIntervalSince(startedAt))
+    }
+
+    var doneCount: Int {
+        status.values.filter { if case .done = $0 { return true } else { return false } }.count
+    }
+
+    var hasMaterial: Bool { !pendingInputs.isEmpty }
+
+    private func report(_ text: String? = nil) {
+        let fraction = secondsTotal > 0 ? secondsDone / secondsTotal : Double(currentIndex) / Double(max(1, videos.count))
+        work.report(fraction: min(0.95, fraction), subtitle: text)
+    }
+
+    private func run() async {
         KeepAwake.begin(.storyEdit)
-        work.begin(title: "Making a story edit", subtitle: "\(chosen.count) videos")
+        work.begin(title: "Story Edit", subtitle: "Transcribing 1 of \(videos.count)")
         var outcome = BackgroundWorkOutcome.failure
         defer {
             KeepAwake.end(.storyEdit)
             work.finish(outcome)
         }
-        let speechAllowed = await StorySpeechLanguages.authorize()
-        await loadLanguages()
-        var locales: [String] = []
-        if let languageID { locales.append(languageID) }
-        if let secondLanguageID, secondLanguageID != languageID { locales.append(secondLanguageID) }
-        if locales.isEmpty {
-            notes.append("No speech language is installed for on-device recognition, so the edit uses pictures and sound only. \(StorySpeechLanguages.installHelp)")
-        } else if !speechAllowed {
-            notes.append("Speech recognition is off for this app in Settings; it may still work with the newest on-device recogniser. Nothing is ever sent to a server.")
-        }
+        _ = await StorySpeechLanguages.authorize()
+        let locales = await StoryLanguageChoice.locales()
+        noLanguage = locales.isEmpty
         let transcriber = StoryTranscriber(locales: locales)
         var inputs: [StoryCandidates.Input] = []
-        var videos: [StoryVideo] = []
-        assets = [:]
-        transcripts = [:]
-        let count = Double(chosen.count)
-        for (index, item) in chosen.enumerated() {
+        var made: [StoryVideo] = []
+        var finishedSeconds = 0.0
+        for (index, item) in videos.enumerated() {
             if Task.isCancelled { break }
-            let base = Double(index) / count
-            report(base, "Reading video \(index + 1) of \(chosen.count)")
+            currentIndex = index
+            if case .done = status[item.id], let ready = doneInputs[item.id] {
+                made.append(ready.video)
+                inputs.append(ready.input)
+                assets[ready.video.id] = ready.asset
+                finishedSeconds += ready.video.duration
+                continue
+            }
+            status[item.id] = .transcribing(0)
+            report("Transcribing \(index + 1) of \(videos.count)")
             let asset: AVAsset
             do {
                 asset = try await BestVideoLibrary.asset(for: item, allowNetwork: false)
             } catch BestVideoLibrary.LoadError.notOnDevice {
+                status[item.id] = .skipped("Only in iCloud")
                 notes.append("\(item.name): only in iCloud. Story Edit never downloads, so it was left out.")
+                finishedSeconds += max(0, item.duration)
                 continue
             } catch {
-                notes.append("\(item.name): could not be read.")
+                status[item.id] = .skipped("Could not be read")
+                finishedSeconds += max(0, item.duration)
                 continue
             }
             let duration = (try? await asset.load(.duration).seconds) ?? item.duration
-            guard duration.isFinite, duration > 0.5 else { continue }
+            guard duration.isFinite, duration > 0.5 else {
+                status[item.id] = .skipped("Too short")
+                continue
+            }
             var display = CGSize.zero
             if let track = try? await asset.loadTracks(withMediaType: .video).first,
                let loaded = try? await track.load(.naturalSize, .preferredTransform) {
                 display = StoryTimeline.displaySize(natural: loaded.0, preferred: loaded.1)
             }
-            let video = StoryVideo(id: "v\(videos.count + 1)", item: item, duration: duration, date: item.date, displaySize: display)
+            let video = StoryVideo(id: "v\(index + 1)", item: item, duration: duration, date: item.date, displaySize: display)
             var transcript: StoryTranscript?
             if !locales.isEmpty {
-                report(base, "Listening to video \(index + 1) of \(chosen.count)")
+                let base = finishedSeconds
+                let id = item.id
                 do {
-                    transcript = try await transcriber.transcript(for: video, asset: asset) { [weak self] fraction in
-                        Task { @MainActor in self?.report(base + 0.7 * fraction / count) }
-                    }
+                    transcript = try await transcriber.transcript(for: video, asset: asset, progress: { [weak self] fraction in
+                        Task { @MainActor in
+                            guard let self, case .transcribing = self.status[id] else { return }
+                            self.status[id] = .transcribing(fraction)
+                            self.secondsDone = base + fraction * duration
+                        }
+                    }, heard: { [weak self] line in
+                        Task { @MainActor in self?.justHeard = line }
+                    })
                 } catch is CancellationError {
+                    status[item.id] = .waiting
                     break
                 } catch {
                     notes.append("\(item.name): \(error.localizedDescription)")
                 }
-                if let note = transcript?.note, note != .speech {
-                    notes.append("\(item.name): \(note.label).")
-                }
+                if let last = transcript.flatMap({ StorySentences.sentences($0.words).last }) { justHeard = last.text }
             }
-            if Task.isCancelled { break }
-            report(base + 0.75 / count, "Measuring video \(index + 1) of \(chosen.count)")
+            if Task.isCancelled {
+                status[item.id] = .waiting
+                break
+            }
             let scores = (try? await scorer.scores(for: video)) ?? StoryVideoScores.flat(duration: duration)
-            videos.append(video)
+            finishedSeconds += duration
+            secondsDone = finishedSeconds
+            let spoken = StorySentences.sentences(transcript?.words ?? []).count
+            if let transcript, (transcript.note == .speech || transcript.note == .windy), transcript.words.count < 3, !locales.isEmpty {
+                status[item.id] = .unrecognized
+            } else {
+                status[item.id] = .done(spoken: spoken)
+            }
+            if let note = transcript?.note, note != .speech, note != .noSpeech { notes.append("\(item.name): \(note.label).") }
+            made.append(video)
             assets[video.id] = asset
-            if let transcript { transcripts[video.id] = transcript }
-            inputs.append(StoryCandidates.Input(video: video, transcript: transcript, scores: scores))
+            let input = StoryCandidates.Input(video: video, transcript: transcript, scores: scores)
+            inputs.append(input)
+            doneInputs[item.id] = (video, input, asset)
+            wordsByVideo[video.id] = transcript?.words ?? []
         }
+        storyVideos = made
+        pendingInputs = inputs
         if Task.isCancelled {
-            phase = .setup
-            stage = ""
+            phase = pausing ? .paused : .stopped
+            pausing = false
             outcome = .cancelled
             return
         }
-        storyVideos = videos
-        candidates = StoryCandidates.build(inputs)
+        let unrecognized = status.values.filter { $0 == .unrecognized }.count
+        if unrecognized > 0 {
+            phase = .needsYou(unrecognized: unrecognized)
+            outcome = .success
+            return
+        }
+        await makeEdit()
+        outcome = phase == .ready ? .success : .failure
+    }
+
+    @ObservationIgnored private var doneInputs: [CullContentID: (video: StoryVideo, input: StoryCandidates.Input, asset: AVAsset)] = [:]
+
+    /// "Continue with Picture and Sound", or after Stop: build the edit from what is transcribed.
+    func makeFromWhatIsDone() {
+        guard task == nil, hasMaterial || !doneInputs.isEmpty else { return }
+        task = Task { [weak self] in
+            await self?.makeEdit()
+            self?.task = nil
+        }
+    }
+
+    private func makeEdit() async {
+        phase = .making
+        report("Building the edit")
+        candidates = StoryCandidates.build(pendingInputs)
         guard !candidates.isEmpty else {
             phase = .failed("No usable moments were found in these videos.")
             return
         }
-        report(0.97, "Finding the story")
         let settings = StoryPlannerSettings(target: length.seconds, talkBias: taste.talkBias, includeBRoll: includeBRoll)
         let plan = await makePlan(settings: settings)
         history = StoryVersionHistory()
         history.add(StoryEditState(plan: plan, settings: settings), note: "First edit")
+        undoStack = []
+        canUndo = false
         await compose()
         phase = composition == nil ? .failed(planNote ?? "The edit could not be built.") : .ready
-        outcome = .success
-        report(1, "Ready")
+        if phase == .ready {
+            selectedID = plan.items.first?.candidateID
+            player.play()
+            tagSubjects()
+        }
     }
 
     /// Apple's on-device model when available and its answer passes every check; else the built-in story.
@@ -286,12 +400,18 @@ final class StoryEditorModel {
         return StoryPlanner.plan(candidates, settings: settings, analyzer: analyzer)
     }
 
-    private func compose() async {
+    private func compose(keepTime: Bool = false) async {
         guard let plan else { return }
         do {
             let built = try await StoryComposer.build(plan.items, assets: assets, names: names(), transition: transition)
             composition = built
+            let wasPlaying = player.rate != 0
+            let time = keepTime ? min(currentTime, max(0, built.duration - 0.1)) : 0
             player.replaceCurrentItem(with: built.playerItem())
+            if time > 0 { player.seek(to: CMTime(seconds: time, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
+            currentTime = time
+            if wasPlaying { player.play() }
+            await loadThumbnails(plan.items)
         } catch {
             composition = nil
             player.replaceCurrentItem(with: nil)
@@ -299,110 +419,254 @@ final class StoryEditorModel {
         }
     }
 
-    // MARK: Feedback
-
-    func apply(_ change: StoryChange) {
-        guard let current, !isApplying else { return }
-        isApplying = true
-        feedbackMessage = nil
-        let state = StoryEditState(plan: current.plan, settings: current.settings)
-        let next = StoryEditor.apply(change, to: state, candidates: candidates, analyzer: analyzer)
-        if next.plan.items == current.plan.items && change != .shorter && change != .longer {
-            feedbackMessage = "Nothing to change for \u{201C}\(change.label)\u{201D} with these videos."
-        }
-        if next.plan.items.isEmpty {
-            feedbackMessage = "That would leave nothing in the edit, so it was not changed."
-            isApplying = false
-            return
-        }
-        history.add(next, note: change.label)
-        taste.record(change)
-        taste.save()
-        saveState = .idle
-        Task {
-            await compose()
-            isApplying = false
+    /// Thumbnails of the moments, and a few words for quiet moments ("Boat and water") from Vision's
+    /// on-device image classifier.
+    private func loadThumbnails(_ items: [StoryItem]) async {
+        for item in items where thumbnails[item.candidateID] == nil {
+            guard let asset = assets[item.videoID] else { continue }
+            let generator = AVAssetImageGenerator(asset: asset)
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: 240, height: 240)
+            let time = CMTime(seconds: item.range.start + min(1, item.duration / 2), preferredTimescale: 600)
+            guard let image = try? await generator.image(at: time).image else { continue }
+            thumbnails[item.candidateID] = UIImage(cgImage: image)
+            if item.kind == .action, descriptions[item.candidateID] == nil {
+                descriptions[item.candidateID] = await Self.describe(image)
+            }
         }
     }
 
-    func applyText() {
-        let text = feedbackText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let current else { return }
-        isApplying = true
-        Task {
-            var changes: [StoryChange] = []
-            if languageModel.availability().isAvailable,
-               let intent = try? await languageModel.interpret(text, items: current.plan.items),
-               let change = StoryModelPrompt.change(intent) {
-                changes = [change]
+    nonisolated static func describe(_ image: CGImage) async -> String? {
+        let request = VNClassifyImageRequest()
+        try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        let labels = (request.results ?? []).filter { $0.confidence > 0.3 }.prefix(2)
+            .map { $0.identifier.replacingOccurrences(of: "_", with: " ") }
+        guard let first = labels.first else { return nil }
+        let text = labels.count > 1 ? "\(first) and \(labels[1])" : first
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    /// People and animals in the opened set (a few frames per video, on this device).
+    private func tagSubjects() {
+        let videos = storyVideos
+        let assets = self.assets
+        Task { [weak self] in
+            for video in videos {
+                guard let asset = assets[video.id] else { continue }
+                let found = await StorySubjectTagger.tag(asset, duration: video.duration)
+                self?.subjectsByVideo[video.id] = found.subjects
             }
-            if changes.isEmpty { changes = StoryEditor.interpret(text, items: current.plan.items) }
-            isApplying = false
-            guard !changes.isEmpty else {
-                feedbackMessage = "Not sure what to change. Try \u{201C}shorter\u{201D}, \u{201C}more talking\u{201D}, \u{201C}start with the waterfall\u{201D} or \u{201C}remove the part about the car\u{201D}."
-                return
-            }
-            for change in changes { apply(change); while isApplying { try? await Task.sleep(nanoseconds: 50_000_000) } }
-            feedbackText = ""
         }
+    }
+
+    // MARK: Editing by hand (73, 75)
+
+    var selectedIndex: Int? {
+        guard let selectedID else { return nil }
+        return plan?.items.firstIndex { $0.candidateID == selectedID }
+    }
+
+    var durationsByVideo: [String: Double] {
+        Dictionary(storyVideos.map { ($0.id, $0.duration) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private func remember() {
+        undoStack.append(history)
+        if undoStack.count > 50 { undoStack.removeFirst() }
+        canUndo = true
+    }
+
+    /// Applies a hand edit to the working version at once (undoable). False when it is not possible.
+    @discardableResult
+    func edit(_ edit: StoryHandEdit) -> Bool {
+        guard let plan, let changed = StoryHandEditor.apply(edit, to: plan, words: wordsByVideo, durations: durationsByVideo) else {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            return false
+        }
+        remember()
+        history.updateCurrent(changed)
+        saveState = .idle
+        if case .remove(let id) = edit, selectedID == id {
+            selectedID = changed.items.first?.candidateID
+        }
+        if case .restore(let id) = edit { selectedID = id }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        Task { await compose(keepTime: true) }
+        return true
+    }
+
+    /// Start or end of the selected moment by `delta` seconds (steppers, [ and ]).
+    func nudge(start: Bool, by delta: Double) {
+        guard let index = selectedIndex, let item = plan?.items[index] else { return }
+        let range = item.range
+        edit(.trim(id: item.candidateID, start: start ? range.start + delta : range.start, end: start ? range.end : range.end + delta))
+    }
+
+    /// Trim the selected moment's start or end to the playhead.
+    func trimToPlayhead(start: Bool) {
+        guard let index = selectedIndex, let item = plan?.items[index],
+              let entry = composition?.entries.first(where: { $0.itemID == item.candidateID }) else { return }
+        let source = item.range.start + (currentTime - entry.start)
+        edit(.trim(id: item.candidateID, start: start ? source : item.range.start, end: start ? item.range.end : source))
     }
 
     func undo() {
-        history.undo()
+        guard let previous = undoStack.popLast() else { return }
+        history = previous
+        canUndo = !undoStack.isEmpty
         saveState = .idle
-        Task { await compose() }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        if let selectedID, plan?.items.contains(where: { $0.candidateID == selectedID }) != true {
+            self.selectedID = plan?.items.first?.candidateID
+        }
+        Task { await compose(keepTime: true) }
     }
 
-    func select(_ version: StoryVersion) {
+    func showToast(_ text: String) {
+        toast = text
+        toastTask?.cancel()
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UIAccessibility.isVoiceOverRunning ? 20_000_000_000 : 6_000_000_000)
+            if !Task.isCancelled { self?.toast = nil }
+        }
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    // MARK: Refine Edit (76)
+
+    /// Makes one new version from everything chosen. Returns the reasons for choices that could not be
+    /// met (then nothing is made, so the person can adjust and try again).
+    func makeVersion(_ draft: StoryFeedbackDraft) async -> [String] {
+        guard let current else { return [] }
+        var changes: [StoryChange] = []
+        if let excluded = draft.excludedVideos { changes.append(.setVideos(excluded: excluded)) }
+        changes += draft.leaveOut.map { StoryChange.remove(candidateID: $0) }
+        if let order = draft.order { changes.append(.reorder(order.filter { !draft.leaveOut.contains($0) })) }
+        changes += draft.chips
+        let typed = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var understood = false
+        makingVersion = nextVersionNumber
+        defer { makingVersion = nil }
+        if !typed.isEmpty {
+            var fromText: [StoryChange] = []
+            if languageModel.availability().isAvailable,
+               let intent = try? await languageModel.interpret(typed, items: current.plan.items),
+               let change = StoryModelPrompt.change(intent) {
+                fromText = [change]
+            }
+            if Task.isCancelled { return [] }
+            if fromText.isEmpty { fromText = StoryEditor.interpret(typed, items: current.plan.items) }
+            if fromText.isEmpty && changes.isEmpty {
+                return ["Not sure what to change. Try \u{201C}shorter\u{201D}, \u{201C}more speech\u{201D}, \u{201C}start with the waterfall\u{201D} or \u{201C}remove the part about the car\u{201D}."]
+            }
+            understood = !fromText.isEmpty
+            changes += fromText
+        }
+        let state = StoryEditState(plan: current.plan, settings: current.settings)
+        let result = StoryEditor.applyAll(changes, to: state, candidates: candidates, analyzer: analyzer)
+        if !result.refused.isEmpty {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            return result.refused.map { $0.1 }
+        }
+        remember()
+        var next = result.state
+        next.plan.removed = []
+        history.add(next, note: draft.note(textChanges: understood))
+        for change in changes { taste.record(change) }
+        taste.save()
+        saveState = .idle
+        selectedID = next.plan.items.first?.candidateID
+        await compose()
+        return []
+    }
+
+    /// Versions ▸ Restore: makes that version the working one (undoable).
+    func restore(_ version: StoryVersion) {
+        guard version.id != current?.id else { return }
+        remember()
         history.select(version.id)
         saveState = .idle
+        selectedID = plan?.items.first?.candidateID
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        showToast("Restored Version \(version.id)")
         Task { await compose() }
     }
 
-    func seek(to itemID: Int) {
-        guard let entry = composition?.entries.first(where: { $0.itemID == itemID }) else { return }
-        player.seek(to: CMTime(seconds: entry.start + entry.overlapBefore, preferredTimescale: 600))
-        player.play()
+    /// More ▸ Transitions: the same moments, rebuilt.
+    func setTransition(_ value: StoryTransition) {
+        transition = value
+        Task { await compose(keepTime: true) }
     }
 
-    // MARK: Save
+    // MARK: Save Video (78–81)
 
-    func save() {
-        guard let composition, let plan else { return }
-        saveState = .saving(0)
+    var saveOptions: [StorySaveOption] {
+        guard let composition else { return [] }
+        return StorySaveEstimate.options(renderSize: composition.renderSize, duration: composition.duration)
+    }
+
+    func save(_ option: StorySaveOption) {
+        guard let plan, let version = current else { return }
+        saveState = .saving(fraction: 0, label: option.label, started: Date())
         player.pause()
         let lastDate = plan.items.compactMap { item -> Date? in
             guard let video = storyVideos.first(where: { $0.id == item.videoID }), let date = video.date else { return nil }
             return date.addingTimeInterval(item.range.start)
         }.max()
-        Task {
+        let items = plan.items
+        let assets = self.assets
+        let sourceNames = self.names()
+        let transition = self.transition
+        saveTask = Task {
             KeepAwake.begin(.storyEdit)
-            work.begin(title: "Saving a story edit", subtitle: StoryText.length(composition.duration))
+            work.begin(title: "Saving Video", subtitle: option.label)
             defer { KeepAwake.end(.storyEdit) }
+            let started = Date()
             do {
+                let edit = try await StoryComposer.build(items, assets: assets, names: sourceNames, transition: transition, resolution: option.shortEdge)
                 let folder = try StoryExporter.makeFolder()
                 let url = folder.appendingPathComponent("Story Edit \(Self.fileStamp()).mov")
-                try await StoryExporter.export(composition, date: lastDate, to: url) { [weak self] fraction in
+                try await StoryExporter.export(edit, date: lastDate, to: url) { [weak self] fraction in
                     Task { @MainActor in
-                        self?.saveState = .saving(fraction)
-                        self?.work.report(fraction: fraction * 0.9)
+                        guard let self, case .saving = self.saveState else { return }
+                        self.saveState = .saving(fraction: fraction, label: option.label, started: started)
+                        self.work.report(fraction: fraction * 0.9)
                     }
                 }
+                try Task.checkCancellation()
                 work.setPhase("Adding to Photos")
                 let result = try await StoryExporter.addToPhotos(url)
                 savedFile = url
-                saveState = .saved(result.line)
-                taste.recordSave(duration: plan.duration, transition: transition, includeBRoll: current?.settings.includeBRoll ?? includeBRoll)
+                let bytes = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value ?? 0
+                saveState = .done(SavedInfo(version: version.id, duration: edit.duration, resolution: option.label, bytes: bytes, line: result.line))
+                taste.recordSave(duration: plan.duration, transition: transition, includeBRoll: version.settings.includeBRoll)
                 taste.save()
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
                 work.finish(.success)
             } catch is CancellationError {
                 saveState = .idle
+                StoryExporter.removeTemporaryFiles()
                 work.finish(.cancelled)
             } catch {
-                saveState = .failed(error.localizedDescription)
+                StoryExporter.removeTemporaryFiles()
+                let outOfSpace = StorySaveEstimate.isOutOfSpace(error)
+                let free = StorySaveEstimate.freeSpace().map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "less"
+                saveState = .failed(reason: outOfSpace ? "Not enough space" : "The video was not saved",
+                                    detail: outOfSpace
+                                        ? "This video needs about \(ByteCountFormatter.string(fromByteCount: option.bytes, countStyle: .file)). \(free) is free on this iPhone."
+                                        : error.localizedDescription,
+                                    outOfSpace: outOfSpace, option: option)
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
                 work.finish(.failure)
             }
         }
+    }
+
+    /// "4K", "1080p"
+    nonisolated static func resolution(_ size: CGSize) -> String {
+        let long = max(size.width, size.height), short = min(size.width, size.height)
+        if long >= 3800 { return "4K" }
+        return "\(Int(short))p"
     }
 
     static func fileStamp() -> String {
@@ -418,18 +682,47 @@ final class StoryEditorModel {
     }
 
     @discardableResult
-    func share(includeCutList: Bool) -> Bool {
+    func share(file: Bool, cutList includeCutList: Bool) -> Bool {
+        player.pause()
         var items: [Any] = []
-        if let savedFile { items.append(savedFile) }
+        if file, let savedFile { items.append(savedFile) }
         if includeCutList { items.append(cutList()) }
         guard !items.isEmpty else { return false }
         return CullActivityPresenter.present(items: items, excluded: []) { _, _ in }
     }
 
+    func showInPhotos() {
+        if let url = URL(string: "photos-redirect://") { UIApplication.shared.open(url) }
+    }
+
     func close() {
-        cancel()
+        task?.cancel()
+        saveTask?.cancel()
         player.pause()
+        if let timeObserver { player.removeTimeObserver(timeObserver) }
+        timeObserver = nil
         player.replaceCurrentItem(with: nil)
         StoryExporter.removeTemporaryFiles()
+    }
+}
+
+/// The spoken languages chosen in Story Edit's More menu (stored on this device).
+enum StoryLanguageChoice {
+    static let primaryKey = "storyLanguage"
+    static let secondKey = "storySecondLanguage"
+
+    /// The chosen language (else the first installed one), and the second if set.
+    static func locales(_ defaults: UserDefaults = .standard) async -> [String] {
+        let installed = await StorySpeechLanguages.installed().map(\.id)
+        var result: [String] = []
+        if let chosen = defaults.string(forKey: primaryKey), installed.contains(chosen) {
+            result.append(chosen)
+        } else if let first = installed.first {
+            result.append(first)
+        }
+        if let second = defaults.string(forKey: secondKey), installed.contains(second), !result.contains(second) {
+            result.append(second)
+        }
+        return result
     }
 }
