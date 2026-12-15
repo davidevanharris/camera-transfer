@@ -338,7 +338,8 @@ final class DeferringPhotos: ImportDestination {
     var rawMissing: Set<String> = []
     private(set) var blocks = 0
     private(set) var confirmCalls: [Int] = []
-    private(set) var confirmedBeforeCheck: [String] = []
+    /// Pairs checked at once (a block of one item is added and checked as before).
+    private(set) var checkedAtOnce = 0
     private var counter = 0
 
     func deliver(_ unit: ImportUnit, stagedFiles: [URL], camera: CameraModel?) async throws -> ImportReceipt {
@@ -364,6 +365,7 @@ final class DeferringPhotos: ImportDestination {
             let pending = deferringResourceCheck && request.unit.isPair
             var receipt = ImportReceipt(assetIdentifier: identifiers[request.unit.id], files: [], check: .confirmed)
             receipt.resourcesPending = pending
+            if !pending && request.unit.isPair { checkedAtOnce += 1 }
             if !pending && rawMissing.contains(request.unit.id) {
                 receipt.check = .notKept(PhotosVerifier.rawMissingReason(nil))
             }
@@ -415,7 +417,8 @@ final class DeferredRAWCheckTests: XCTestCase {
                                                 isCancelled: { false }, onProgress: { _, _ in })
         XCTAssertEqual(summary.imported, 99, "every pair counted once its RAW was checked")
         XCTAssertEqual(summary.failed.map(\.unitID), [units[42].id], "a missing RAW still fails, never skipped")
-        XCTAssertEqual(photos.confirmCalls.reduce(0, +), 100, "every pair's RAW was checked")
+        XCTAssertEqual(photos.confirmCalls.reduce(0, +) + photos.checkedAtOnce, 100, "every pair's RAW was checked, later or at once")
+        XCTAssertGreaterThan(photos.confirmCalls.reduce(0, +), 0, "the pipelined stage defers them")
         XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks, "checked in batches, never more than once per block")
         if case .failed = final.status(of: units[42].id) {} else { XCTFail("not kept: failed, retryable") }
         XCTAssertEqual(final.stagedRecords[units[42].id] != nil, true, "its copy is kept for Try Again")
