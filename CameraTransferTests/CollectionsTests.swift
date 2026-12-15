@@ -1,0 +1,117 @@
+import XCTest
+import ImageIO
+import UniformTypeIdentifiers
+@testable import CameraTransfer
+
+/// Best Photos and the sharing flow, with synthetic data only.
+final class BestPhotosPlanTests: XCTestCase {
+    private var calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        return calendar
+    }()
+
+    private func id(_ n: Int) -> CullContentID { CullContentID(rawValue: "P|\(n)") }
+
+    func testChooseKeepsAMinimumPerDayThenTheBest() {
+        let day1 = Date(timeIntervalSince1970: 1_765_000_000)
+        let day2 = day1.addingTimeInterval(86_400)
+        // Ranked: day 1 dominates the top.
+        let ranked = (1...10).map(id)
+        var dates: [CullContentID: Date] = [:]
+        for n in 1...8 { dates[id(n)] = day1.addingTimeInterval(Double(n) * 60) }
+        for n in 9...10 { dates[id(n)] = day2.addingTimeInterval(Double(n) * 60) }
+        let picks = BestPhotosPlan.choose(ranked, dates: dates, amount: 5, minPerDay: 2, calendar: calendar)
+        XCTAssertEqual(picks, [id(1), id(2), id(3), id(9), id(10)])
+        let days = BestPhotosPlan.days(picks, dates: dates, calendar: calendar)
+        XCTAssertEqual(days.map(\.ids.count), [2, 3], "newest day first")
+        XCTAssertEqual(BestPhotosPlan.summary(picked: 5, photos: 2846, videos: 64, days: days),
+                       "5 suggested from 2,846 photos and 64 videos, at least 2 from each of the 2 days.")
+        XCTAssertEqual(BestPhotosPlan.summary(picked: 8, photos: 350, videos: 12, days: [BestPhotosPlan.Day(date: day1, ids: Array(ranked.prefix(8)))]),
+                       "8 suggested from 350 photos and 12 videos.")
+        // More days than the amount allows two each: one each.
+        XCTAssertEqual(BestPhotosPlan.choose(ranked, dates: dates, amount: 2, minPerDay: 2, calendar: calendar), [id(1), id(9)])
+        XCTAssertEqual(BestPhotosPlan.choose(ranked, dates: dates, amount: 0, minPerDay: 2, calendar: calendar), [])
+    }
+
+    func testRangesQuestionsAndButtons() {
+        let now = ISO8601DateFormatter().date(from: "2026-12-12T15:00:00Z")!
+        let today = BestPhotosRange.preset(.today, now: now, calendar: calendar)!
+        XCTAssertEqual(today.days(calendar), 1)
+        let week = BestPhotosRange.preset(.thisWeek, now: now, calendar: calendar)!
+        XCTAssertEqual(week.days(calendar), 7)
+        XCTAssertNil(BestPhotosRange.preset(.lastTrip, now: now, calendar: calendar))
+        XCTAssertEqual(BestPhotosRange(start: week.start, end: week.end).label(calendar), "Dec 6 \u{2013} 12")
+        let question = BestPhotosPlan.question(photos: 12_400)
+        XCTAssertEqual(question.title, "Analyze 12,400 photos?")
+        XCTAssertEqual(question.message, "About 21 minutes on this iPhone. You can keep using the app.")
+        XCTAssertEqual(BestPhotosPlan.mainAction(favorites: 1, picked: 40), "Share 1 Favorite\u{2026}")
+        XCTAssertEqual(BestPhotosPlan.mainAction(favorites: 0, picked: 40), "Add 40 to an Album\u{2026}")
+    }
+}
+
+final class ShareFlowTests: XCTestCase {
+    func testWording() {
+        let items: [ShareItem] = (1...8).map { .asset("p\($0)", isVideo: false) } + [.asset("v1", isVideo: true)]
+        XCTAssertEqual(ShareFlowText.items(items).title, "9 items")
+        XCTAssertEqual(ShareFlowText.items(items).detail, "8 photos, 1 video")
+        XCTAssertEqual(ShareFlowText.sheetTitle(9), "Share 9 Items")
+        XCTAssertEqual(ShareFlowText.button(count: 8, destination: .sharedAlbum(id: "a", title: "Family 2026")), "Share 8 Items to Family 2026")
+        XCTAssertEqual(ShareFlowText.button(count: 1, destination: .otherApps), "Share 1 Item\u{2026}")
+        XCTAssertEqual(ShareFlowText.button(count: 3, destination: .photosAlbum(id: "b", title: "To Print")), "Add 3 Items to \u{201C}To Print\u{201D}")
+        XCTAssertEqual(ShareFlowText.footer(.photosAlbum(id: "b", title: "X"), count: 8), "Adds 8 items to the album. Nothing is shared.")
+        XCTAssertTrue(ShareFlowText.footer(.sharedAlbum(id: "a", title: "F"), count: 8).contains("needs the internet"))
+        XCTAssertEqual(ShareFlowText.location(7), "7 items include a location")
+        XCTAssertEqual(ShareFlowText.people(1), "1 photo may show other people")
+        XCTAssertFalse(ShareDestination.photosAlbum(id: "b", title: "X").isShared)
+        XCTAssertEqual(ShareFlowText.items([.text("log")]).detail, "text")
+    }
+
+    func testOtherPeopleAreJudgedOnlyWithinTheSet() {
+        let usual: [Float] = [1, 0, 0, 0]
+        let other: [Float] = [0, 0, 1, 0]
+        let prints: [String: [[Float]]] = [
+            "a": [usual], "b": [usual, [0.98, 0.05, 0, 0]], "c": [usual], "d": [other]
+        ]
+        XCTAssertEqual(SharePeople.unusual(prints), ["d"])
+        // No recurring group: nothing to compare with.
+        XCTAssertEqual(SharePeople.unusual(["a": [usual], "d": [other]]), [])
+        XCTAssertEqual(SharePeople.unusual([:]), [])
+    }
+
+    func testCopiesLoseTheirLocationButOriginalsKeepIt() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("share-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // A tiny JPEG with a made-up GPS position.
+        let context = CGContext(data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        context.setFillColor(gray: 0.5, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        let image = context.makeImage()!
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil)!
+        let gps: [String: Any] = [kCGImagePropertyGPSLatitude as String: 10.0, kCGImagePropertyGPSLatitudeRef as String: "N",
+                                  kCGImagePropertyGPSLongitude as String: 20.0, kCGImagePropertyGPSLongitudeRef as String: "E"]
+        CGImageDestinationAddImage(destination, image, [kCGImagePropertyGPSDictionary as String: gps] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        let original = data as Data
+        func hasGPS(_ url: URL) -> Bool {
+            let source = CGImageSourceCreateWithURL(url as CFURL, nil)!
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any] ?? [:]
+            return properties[kCGImagePropertyGPSDictionary as String] != nil
+        }
+        let kept = folder.appendingPathComponent("kept.jpg")
+        XCTAssertTrue(ShareCopies.writeImage(original, to: kept, keepLocation: true))
+        XCTAssertTrue(hasGPS(kept))
+        let stripped = folder.appendingPathComponent("stripped.jpg")
+        XCTAssertTrue(ShareCopies.writeImage(original, to: stripped, keepLocation: false))
+        XCTAssertFalse(hasGPS(stripped))
+        XCTAssertEqual(ShareInspector.withLocation([.file(kept, isVideo: false), .file(stripped, isVideo: false)]),
+                       [ShareItem.file(kept, isVideo: false).id])
+        let cleaned = ShareCopies.withoutLocation([kCGImagePropertyGPSDictionary as String: gps, "Other": 1])
+        XCTAssertNil(cleaned[kCGImagePropertyGPSDictionary as String])
+        XCTAssertNotNil(cleaned["Other"])
+    }
+}
