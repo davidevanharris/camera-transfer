@@ -53,7 +53,7 @@ struct CullSharedAlbumSheet: View {
             .navigationTitle("Shared Album")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
             }
             .task {
                 probe = await Task.detached(priority: .utility) { CullSharedAlbumProbe.run() }.value

@@ -244,7 +244,7 @@ enum ImportPinnedWording {
 
     /// "466.8 MB of 38.94 GB" (the file name goes on its own line).
     static func bytes(done: Int64, total: Int64) -> String {
-        "\(ImportFormat.bytes(done)) of \(ImportFormat.bytes(total))"
+        "\(ByteText.string(done)) of \(ByteText.string(total))"
     }
 }
 
@@ -266,6 +266,13 @@ enum ImportButtonWording {
         var label: String
         /// Why, for VoiceOver.
         var hint: String
+    }
+
+    /// The card screen's Import button, worded like the Import root's ("Import 46 Photos"): one action,
+    /// the same words wherever it shows. `verb` is Import or Queue; `more` adds "…" when options come first.
+    static func label(verb: String, count: Int, more: Bool) -> String {
+        let noun = count == 1 ? "1 Photo" : "\(count.formatted()) Photos"
+        return "\(verb) \(noun)" + (more ? "\u{2026}" : "")
     }
 
     /// Why Import cannot be tapped now, or nil when it can.

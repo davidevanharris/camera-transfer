@@ -129,6 +129,24 @@ enum SampleScreen: String, CaseIterable {
     case settingsAdvanced = "settings-advanced"
     case settingsOffline = "settings-offline"
     case settingsAutoTransfer = "settings-auto-transfer"
+
+    // UI fixes: states the first QA sweep could not render (UI/Debug/UIFixSamples.swift).
+    case activityPillNeedsYou = "activity-pill-needs-you"
+    case activityPillPaused = "activity-pill-paused"
+    case activityPillDone = "activity-pill-done"
+    /// The video editor with an inspector page (or Export) open.
+    case videoEditorSpeed = "video-editor-speed"
+    case videoEditorColor = "video-editor-color"
+    case videoEditorPicture = "video-editor-picture"
+    case videoEditorProject = "video-editor-project"
+    case videoEditorExport = "video-editor-export"
+    /// Photos-backed screens on a synthetic simulator library (generated images), in Full library mode.
+    case bestPhotosFull = "best-photos-full"
+    case printPicksFull = "print-picks-full"
+    case libraryToolsFull = "library-tools-full"
+    case librarySimilarFull = "library-similar-full"
+    case importAdjustTimeFull = "import-adjust-time-full"
+    case importMatchLocationsFull = "import-match-locations-full"
 }
 
 enum SampleMode {
@@ -188,6 +206,13 @@ enum SampleData {
         defaults.set(true, forKey: SettingsKey.exportAfterDownload)
         defaults.set(true, forKey: WirelessDestination.chosenKey)
         defaults.set(screen == .cullInspect, forKey: "cullInspectOnPhone")
+        // Photos-backed "-full" scenes run in Full library mode on the synthetic library; every other
+        // scene in the default "Add only" mode (the setting persists between launches).
+        if UIFixSamples.usesSampleLibrary(screen) {
+            defaults.set(PhotoAccessMode.fullLibrary.rawValue, forKey: SettingsKey.photoAccessMode)
+        } else {
+            defaults.removeObject(forKey: SettingsKey.photoAccessMode)
+        }
         // Story Edit's list (story-home) comes after the intro; story-intro shows the intro itself.
         defaults.set(screen != .storyIntro, forKey: "storyIntroSeen")
         defaults.removeObject(forKey: SettingsKey.importFolderBookmark)
@@ -302,7 +327,7 @@ enum SampleData {
                 app.sampleCullSession = session
             }
         case .importCardStatus, .importCheckFormat, .importBackup, .importAdjustTime, .importMatchLocations, .importFilter,
-             .importRename, .importPreview, .importReport, .importNoCard:
+             .importRename, .importPreview, .importReport, .importNoCard, .importAdjustTimeFull, .importMatchLocationsFull:
             app.selectedTab = .importer
             app.importer.extraProviders = [SampleImportedProvider()]
             app.importer.useExtraSource(SampleScanSource(mode: .complete))
@@ -348,6 +373,14 @@ enum SampleData {
             break
         case .welcome, .activityPill, .historyTimeline, .settingsSearch, .whatsNew, .undoBanner:
             ShellSamples.prepare(app, screen: screen)
+        case .activityPillNeedsYou, .activityPillPaused, .activityPillDone:
+            UIFixSamples.prepareActivity(app, screen: screen)
+        case .videoEditorSpeed, .videoEditorColor, .videoEditorPicture, .videoEditorProject, .videoEditorExport:
+            break
+        case .bestPhotosFull, .printPicksFull:
+            app.selectedTab = .cull
+        case .libraryToolsFull, .librarySimilarFull:
+            app.selectedTab = .onDevice
         }
         return app
     }
@@ -641,8 +674,11 @@ struct SampleScreenHost: View {
             NavigationStack {
                 HistoryTimelineView(data: ShellSamples.history)
             }
-        case .videoEditor:
+        case .videoEditor, .videoEditorSpeed, .videoEditorColor, .videoEditorPicture, .videoEditorProject, .videoEditorExport:
             SampleVideoEditorHost()
+        case .bestPhotosFull, .printPicksFull, .libraryToolsFull, .librarySimilarFull, .importAdjustTimeFull,
+             .importMatchLocationsFull:
+            UIFixSamples.view(screen, app: app)
         case .importCardStatus, .importCheckFormat, .importBackup, .importAdjustTime, .importMatchLocations, .importFilter,
              .importRename, .importPreview, .importReport, .importNoCard:
             ImportSamples.view(screen, app: app)

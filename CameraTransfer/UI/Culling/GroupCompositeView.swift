@@ -180,8 +180,8 @@ struct GroupCompositeView: View {
             .navigationTitle("Group composite")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                ToolbarItem(placement: .confirmationAction) {
+                    CloseButton { dismiss() }
                 }
             }
             .task { await model.prepare() }

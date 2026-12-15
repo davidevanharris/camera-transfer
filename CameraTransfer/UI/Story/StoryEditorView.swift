@@ -102,10 +102,11 @@ struct StoryEditorWorkspace: View {
             .navigationBarTitleDisplayMode(.inline)
             .cullWorkspace()
         }
-        .sheet(isPresented: $showRefine) { StoryRefineSheet(model: model) }
-        .sheet(isPresented: $showVersions) { StoryVersionsSheet(model: model) }
+        // Forms over the dark editor follow the system appearance on an opaque background (readable).
+        .sheet(isPresented: $showRefine) { StoryRefineSheet(model: model).systemAppearanceSheet() }
+        .sheet(isPresented: $showVersions) { StoryVersionsSheet(model: model).systemAppearanceSheet() }
         .sheet(isPresented: $showClips) { StoryClipsSheet(model: model) }
-        .sheet(isPresented: $showSave) { StorySaveSheet(model: model) }
+        .sheet(isPresented: $showSave) { StorySaveSheet(model: model).systemAppearanceSheet() }
         .fullScreenCover(item: $editorProject) { project in
             VideoEditorScreen(projectID: project.id)
         }
@@ -202,31 +203,54 @@ struct StoryEditorWorkspace: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Play, time and the list toggle on one row when they fit; at large text the toggle goes on its own
+    /// row (its words are never broken).
     private var transport: some View {
-        HStack(spacing: Spacing.m) {
-            Button { model.togglePlay() } label: {
-                Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3)
-                    .frame(width: 44, height: 44)
-                    .background(StoryStyle.raised, in: Circle())
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.m) {
+                playAndTime
+                Spacer()
+                transportTrailing
             }
-            .keyboardShortcut(.space, modifiers: [])
-            .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
-            Text("\(StoryText.clock(model.currentTime)) / \(StoryText.clock(model.composition?.duration ?? 0))")
-                .font(.headline.monospacedDigit())
-            Spacer()
-            if model.listMode {
-                Button { model.listMode = false } label: {
-                    Label("Show Timeline", systemImage: "film")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, Spacing.m)
-                        .frame(minHeight: 44)
-                        .background(StoryStyle.raised, in: Capsule())
-                }
-                .buttonStyle(.plain)
-            } else {
-                Text("\(model.plan?.items.count ?? 0) moments").font(.subheadline).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                HStack(spacing: Spacing.m) { playAndTime }
+                transportTrailing
             }
+        }
+    }
+
+    @ViewBuilder
+    private var playAndTime: some View {
+        Button { model.togglePlay() } label: {
+            Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                .font(.title3)
+                .frame(width: 44, height: 44)
+                .background(StoryStyle.raised, in: Circle())
+        }
+        .keyboardShortcut(.space, modifiers: [])
+        .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
+        Text("\(StoryText.clock(model.currentTime)) / \(StoryText.clock(model.composition?.duration ?? 0))")
+            .font(.headline.monospacedDigit())
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    @ViewBuilder
+    private var transportTrailing: some View {
+        if model.listMode {
+            Button { model.listMode = false } label: {
+                Label("Show Timeline", systemImage: "film")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, Spacing.m)
+                    .frame(minHeight: 44)
+                    .background(StoryStyle.raised, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        } else {
+            Text("\(model.plan?.items.count ?? 0) moments").font(.subheadline).foregroundStyle(.secondary)
+                .lineLimit(1)
         }
     }
 
@@ -727,7 +751,7 @@ struct StoryVersionsSheet: View {
             }
             .navigationTitle("Versions")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -859,8 +883,8 @@ struct StorySaveSheet: View {
                     if case .idle = model.saveState { Button("Cancel") { dismiss() } }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if case .done = model.saveState { Button("Done") { model.saveState = .idle; dismiss() } }
-                    else if case .failed = model.saveState { Button("Close") { model.saveState = .idle; dismiss() } }
+                    if case .done = model.saveState { CloseButton { model.saveState = .idle; dismiss() } }
+                    else if case .failed = model.saveState { CloseButton { model.saveState = .idle; dismiss() } }
                 }
             }
         }
@@ -909,13 +933,15 @@ struct StorySaveSheet: View {
             } footer: {
                 Text("Saves Version \(model.current?.id ?? 1) as a new video. Your \(model.storyVideos.count) original video files are not changed.")
             }
+            BottomActionInlineSection { saveButton }
         }
-        .safeAreaInset(edge: .bottom) {
-            Button("Save Video") { if let choice { model.save(choice) } }
-                .buttonStyle(StoryButtonStyle(primary: true))
-                .disabled(choice.map { !StorySaveEstimate.fits($0.bytes, free: free) } ?? true)
-                .padding(Spacing.l)
-        }
+        .bottomActionBar { saveButton }
+    }
+
+    private var saveButton: some View {
+        Button("Save Video") { if let choice { model.save(choice) } }
+            .buttonStyle(StoryButtonStyle(primary: true))
+            .disabled(choice.map { !StorySaveEstimate.fits($0.bytes, free: free) } ?? true)
     }
 
     private func saving(_ fraction: Double, _ label: String, _ started: Date) -> some View {
@@ -978,6 +1004,7 @@ struct StorySaveSheet: View {
             } footer: {
                 Text("Sharing uses Apple\u{2019}s share sheet; anything sent from there leaves this device.")
             }
+            BottomActionInlineSection { shareFileButton }
         }
         .sheet(isPresented: $showCaption, onDismiss: {
             if let caption = pendingCaption {
@@ -989,11 +1016,12 @@ struct StorySaveSheet: View {
                 pendingCaption = caption
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            Button("Share\u{2026}") { model.share(file: true, cutList: false) }
-                .buttonStyle(StoryButtonStyle(primary: true))
-                .padding(Spacing.l)
-        }
+        .bottomActionBar { shareFileButton }
+    }
+
+    private var shareFileButton: some View {
+        Button("Share\u{2026}") { model.share(file: true, cutList: false) }
+            .buttonStyle(StoryButtonStyle(primary: true))
     }
 }
 

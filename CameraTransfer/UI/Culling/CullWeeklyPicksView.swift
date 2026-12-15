@@ -59,7 +59,7 @@ struct CullWeeklyPicksView: View {
             .navigationTitle("Family Picks")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
             }
             .safeAreaInset(edge: .bottom) {
                 if !picks.isEmpty {

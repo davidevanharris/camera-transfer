@@ -114,12 +114,17 @@ struct RootView: View {
                         openImport: { app.selectedTab = .importer },
                         app: app)
         }
-        .shellAccessory(app: app, tab: .onDevice)
+        .shellAccessory(app: app, tab: .onDevice,
+                        immersive: ShellAccessoryPolicy.isImmersive(tab: .onDevice, cullSourceOpen: false,
+                                                                    librarySelecting: app.libraryModel.isSelecting))
     }
 
     private var cullTab: some View {
-        CullRootView(importer: app.importer, openSettings: { app.showSettings = true }, session: app.sampleCullSession)
-            .shellAccessory(app: app, tab: .cull)
+        let session = app.cullSession
+        return CullRootView(importer: app.importer, openSettings: { app.showSettings = true }, session: session)
+            .shellAccessory(app: app, tab: .cull,
+                            immersive: ShellAccessoryPolicy.isImmersive(tab: .cull, cullSourceOpen: session.hasSession,
+                                                                        librarySelecting: false))
     }
 }
 
@@ -175,7 +180,7 @@ struct CameraDestination: View {
                         .navigationTitle("Firmware")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showFirmware = false } }
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { showFirmware = false } }
                         }
                 }
             }

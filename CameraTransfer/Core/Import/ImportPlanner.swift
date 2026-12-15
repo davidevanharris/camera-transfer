@@ -293,7 +293,12 @@ enum ImportSpace {
         return Int64(capacity)
     }
 
+    /// Screenshot mode only (`-SampleScreen import-storage`): invented free space, so Not Enough Storage
+    /// shows its figures on a simulator with plenty of room. nil (always, in normal use): the device's own.
+    static var sampleAvailableBytes: Int64?
+
     static func availableBytes() -> Int64? {
+        if let sampleAvailableBytes { return sampleAvailableBytes }
         let home = URL(fileURLWithPath: NSHomeDirectory())
         guard let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
               let capacity = values.volumeAvailableCapacityForImportantUsage else {

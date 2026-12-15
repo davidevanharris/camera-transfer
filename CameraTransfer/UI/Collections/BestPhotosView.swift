@@ -165,6 +165,10 @@ struct BestPhotosView: View {
                 Text(BestPhotosPlan.question(photos: model.askCount ?? 0).message)
             }
             .sheet(isPresented: $showDates) { datesSheet }
+            .task {
+                // Screenshot mode only (`best-photos-full`): find the best of the synthetic library.
+                if SampleMode.screen == .bestPhotosFull, !model.started { model.start() }
+            }
             .fullScreenCover(item: $viewer) { target in
                 BestOfDayViewer(model: model.best, start: target.id, onClose: { viewer = nil })
             }
@@ -173,7 +177,7 @@ struct BestPhotosView: View {
                     ScrollView { ClipFinderPanel(model: model.best.clipFinder(for: video), player: nil).padding(Spacing.l) }
                         .navigationTitle("Find Highlights")
                         .navigationBarTitleDisplayMode(.inline)
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { highlights = nil } } }
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { highlights = nil } } }
                 }
             }
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
@@ -191,26 +195,37 @@ struct BestPhotosView: View {
         return facts
     }
 
+    /// Side by side when both fit; stacked at large text (a chip's words are never broken).
     private var chips: some View {
-        HStack(spacing: Spacing.s) {
-            Menu {
-                ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
-                    Button(preset.label) {
-                        if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
-                    }
-                }
-                Button("Choose Dates\u{2026}") { showDates = true }
-            } label: {
-                Label(model.range.label(), systemImage: "calendar").chipStyle()
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.s) {
+                chipMenus
+                Spacer(minLength: 0)
             }
-            Menu {
-                Picker("Amount", selection: Binding(get: { model.amount }, set: { model.amount = $0 })) {
-                    ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0)").tag($0) }
-                }
-            } label: {
-                Label("About \(model.amount)", systemImage: "number").chipStyle()
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                chipMenus
             }
-            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var chipMenus: some View {
+        Menu {
+            ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
+                Button(preset.label) {
+                    if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
+                }
+            }
+            Button("Choose Dates\u{2026}") { showDates = true }
+        } label: {
+            Label(model.range.label(), systemImage: "calendar").chipStyle()
+        }
+        Menu {
+            Picker("Amount", selection: Binding(get: { model.amount }, set: { model.amount = $0 })) {
+                ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0)").tag($0) }
+            }
+        } label: {
+            Label("About \(model.amount)", systemImage: "number").chipStyle()
         }
     }
 
@@ -370,7 +385,9 @@ struct BestPhotosTile: View {
 
 private extension View {
     func chipStyle() -> some View {
-        font(.subheadline.weight(.semibold))
+        lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .font(.subheadline.weight(.semibold))
             .padding(.horizontal, Spacing.m)
             .frame(minHeight: 36)
             .background(Color(uiColor: .tertiarySystemFill), in: Capsule())

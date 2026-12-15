@@ -9,7 +9,6 @@ struct ActivityPill: View {
 
     @State private var showList = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let summary = ActivityCenter.summary(items) {
@@ -40,7 +39,8 @@ struct ActivityPill: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(summary)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 if let detail = ActivityCenter.summaryDetail(items), !detail.isEmpty {
                     Text(detail)
                         .font(.caption)
@@ -79,6 +79,8 @@ struct ActivityPill: View {
         .overlay(Capsule().strokeBorder(Color.dsSeparator.opacity(0.5), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
         .contentShape(Capsule())
+        // One slot row at every text size (like the tab bar): the full text is in Activity and VoiceOver.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     @ViewBuilder

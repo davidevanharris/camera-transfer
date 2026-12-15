@@ -21,6 +21,14 @@ enum ImportSamples {
             } else {
                 summary.stopReason = .photosAccess
             }
+            if screen == .importStorage {
+                // Invented figures: the card's own 40 photos left need more than the 180 MB "free".
+                ImportSpace.sampleAvailableBytes = 180_000_000
+                summary.imported = 20
+                summary.importedFiles = 20
+                importer.showSampleResult(session: SampleData.sampleSession(remaining: 40, done: 20, onCard: true), summary: summary)
+                return true
+            }
             importer.showSampleResult(session: SampleData.sampleSession(remaining: 434, done: 298), summary: summary)
             return true
         case .importPartlyDone:
@@ -63,7 +71,7 @@ enum ImportSamples {
                 if let source = importer.currentSource {
                     NavigationStack {
                         CardStatusView(model: importer, source: source, onCheckBeforeFormatting: {})
-                            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
+                            .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton {} } }
                     }
                 }
             }
@@ -72,7 +80,7 @@ enum ImportSamples {
                 if let source = importer.currentSource {
                     NavigationStack {
                         SafeToFormatView(source: source, items: importer.items)
-                            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
+                            .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton {} } }
                     }
                 }
             }
@@ -85,7 +93,7 @@ enum ImportSamples {
                             .appendingPathComponent("SAMPLE_CARD", isDirectory: true),
                         folderOnDrive: "SD_CARD",
                         knownItems: importer.items))
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton {} } }
                 }
             }
         case .importAdjustTime:
@@ -106,7 +114,7 @@ enum ImportSamples {
                 if let id = importer.currentSourceID {
                     NavigationStack {
                         CardRenameView(model: importer, sourceID: id)
-                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") {} } }
+                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") {} } }
                     }
                 }
             }
@@ -121,7 +129,7 @@ enum ImportSamples {
             SampleSheetHost(base: RootView(app: app)) {
                 NavigationStack {
                     ImportReportView(entry: ShellSamples.sampleEntries(now: Date())[3], onResume: nil)
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {} } }
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton {} } }
                 }
             }
         case .importNoCard:

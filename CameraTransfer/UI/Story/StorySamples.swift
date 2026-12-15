@@ -42,15 +42,15 @@ enum StorySamples {
             StoryEditorWorkspace(model: editing, onClose: {})
         case .storyRefine:
             SampleSheetHost(base: StoryEditorWorkspace(model: editing, onClose: {})) {
-                StoryRefineSheet(model: editing)
+                StoryRefineSheet(model: editing).systemAppearanceSheet()
             }
         case .storyVersions:
             SampleSheetHost(base: StoryEditorWorkspace(model: editing, onClose: {})) {
-                StoryVersionsSheet(model: editing)
+                StoryVersionsSheet(model: editing).systemAppearanceSheet()
             }
         case .storySave:
             SampleSheetHost(base: StoryEditorWorkspace(model: editing, onClose: {})) {
-                StorySaveSheet(model: editing)
+                StorySaveSheet(model: editing).systemAppearanceSheet()
             }
         case .storySearch:
             StorySearchView(onClose: {})

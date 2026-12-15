@@ -68,7 +68,7 @@ struct ImportReportView: View {
                     NavigationLink {
                         ImportProblemsList(problems: entry.problems)
                     } label: {
-                        LabeledContent("Show details", value: "\(entry.problems.count) files")
+                        LabeledContent("Show details", value: CountText.of(entry.problems.count, "file"))
                     }
                 }
             }
