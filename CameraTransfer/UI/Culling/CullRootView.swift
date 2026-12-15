@@ -148,6 +148,7 @@ struct CullSourceChooserView: View {
                 burstSources
             case .best:
                 bestOfDay
+                StoryEditEntrySection()
             }
             if let message = model.message {
                 Section {
