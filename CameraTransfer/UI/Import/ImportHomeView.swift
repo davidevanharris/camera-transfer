@@ -12,7 +12,6 @@ struct ImportHomeView: View {
     @State private var waitingForPickedSource = false
     @State private var showCameraDetails = false
     @State private var browseAfterHelp = false
-    @State private var showHistory = false
     @State private var showLog = false
     @State private var report: ImportHistoryEntry?
     @State private var camerasOpen = false
@@ -68,12 +67,10 @@ struct ImportHomeView: View {
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button { showHistory = true } label: { Label("History", systemImage: "clock.arrow.circlepath") }
+                    // The shell's root More menu (Settings, History, What's New, Help); the Import
+                    // tab's own action first.
+                    RootMoreMenu(app: app) {
                         Button { showLog = true } label: { Label("Import Log", systemImage: "doc.text") }
-                        Button { app.showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
-                    } label: {
-                        Label("More", systemImage: "ellipsis.circle")
                     }
                 }
             }
@@ -110,14 +107,6 @@ struct ImportHomeView: View {
                                  importer.selectionVersion += 1
                              },
                              onStarted: { app.importRoute = .source(target.id) })
-        }
-        .sheet(isPresented: $showHistory) {
-            NavigationStack {
-                ImportHistoryView(model: importer)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showHistory = false } }
-                    }
-            }
         }
         .sheet(isPresented: $showLog) {
             NavigationStack {
@@ -214,7 +203,7 @@ struct ImportHomeView: View {
         var seen = Set<String>()
         if importer.isImporting, let state = importer.session {
             seen.insert(state.header.sessionID)
-            let block = ImportStatusWording.block(runningInput(state))
+            let block = importer.runningBlock
             rows.append(ImportInProgressRow(id: state.header.sessionID, sourceID: state.header.sourceID,
                                             name: importer.displayName(for: state.header.sourceID) ?? state.header.sourceName,
                                             status: .running, word: "Importing",
@@ -238,17 +227,6 @@ struct ImportHomeView: View {
                                             canOpen: isConnected(queued.source.id)))
         }
         return rows
-    }
-
-    private func runningInput(_ state: ImportSessionState) -> ImportStatusInput {
-        var input = importer.statusInput
-        if input.stage != .running {
-            input = ImportStatusInput(cardName: state.header.sourceName, stage: .running, total: importer.runSessionTotal,
-                                      added: min(importer.runSessionTotal, importer.runBaseline + importer.progress.deliveredUnits),
-                                      copied: min(importer.runSessionTotal, importer.runBaseline + importer.progress.cardUnitsDone),
-                                      cardFinished: importer.cardFinished, stagedOnly: importer.addingStagedOnly)
-        }
-        return input
     }
 
     private func isConnected(_ sourceID: String) -> Bool {
@@ -346,7 +324,7 @@ struct ImportHomeView: View {
             HStack {
                 Text("Recent Imports")
                 Spacer()
-                Button("History") { showHistory = true }
+                Button("History") { app.showHistory = true }
                     .font(.subheadline)
                     .textCase(nil)
             }

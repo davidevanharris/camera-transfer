@@ -29,7 +29,7 @@ struct ImportStatusBlockView: View {
             }
             .padding(.top, Spacing.xxs)
             if let fraction = block.fraction {
-                ImportStatusBar(fraction: fraction, color: ImportStatusStyle.color(block.status.tint))
+                ImportStatusBar(fraction: fraction, color: StatusStyle.color(block.status))
                     .padding(.top, 9)
             }
             if block.line != nil || details != nil {
@@ -58,6 +58,7 @@ struct ImportStatusBlockView: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(Color.accentColor)
                         .accessibilityValue(details.wrappedValue ? "Expanded" : "Collapsed")
+                        .keyboardShortcut(.space, modifiers: [])
                     }
                 }
                 .padding(.top, Spacing.xxs)
@@ -72,17 +73,9 @@ struct ImportStatusBlockView: View {
 
     private var statusLine: some View {
         HStack(spacing: Spacing.xs) {
-            Group {
-                if let symbol = block.status.symbol {
-                    Image(systemName: symbol)
-                        .foregroundStyle(ImportStatusStyle.color(block.status.tint))
-                } else {
-                    ProgressView().controlSize(.small)
-                }
-            }
-            .font(.subheadline)
-            .accessibilityHidden(true)
-            Text(block.word).font(.subheadline.weight(.semibold))
+            StatusLabel(kind: block.status, text: block.word,
+                        progress: block.status == .running ? block.fraction : nil,
+                        font: .subheadline.weight(.semibold))
             if let step = block.step {
                 Text("\u{00B7} \(step)").font(.subheadline).foregroundStyle(.secondary)
             }
@@ -176,16 +169,20 @@ struct ImportSlotButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        // iPad keyboard (spec 2.17): Return is the button, Command-Period is Pause.
+        .keyboardShortcut(action == .pause ? KeyboardShortcut(".", modifiers: .command) : .defaultAction)
     }
 }
 
-/// The bottom slot: the button above the tab bar, content scrolling under a soft edge.
+/// The bottom slot: the button above the tab bar, content scrolling under a soft edge (with a text
+/// button under it when the state has a second choice, such as Resume Later).
 struct ImportSlotBar: View {
     let action: ImportSlotAction
+    var secondary: ImportSlotAction? = nil
     let perform: (ImportSlotAction) -> Void
 
     var body: some View {
-        ImportSlotButton(action: action, perform: perform)
+        ImportSlotStack(action: action, secondary: secondary, perform: perform)
             .padding(.horizontal, Spacing.screen)
             .padding(.top, 6)
             .padding(.bottom, Spacing.s)
@@ -201,6 +198,24 @@ struct ImportSlotBar: View {
     }
 }
 
+/// The button, and an optional text button under it.
+struct ImportSlotStack: View {
+    let action: ImportSlotAction
+    var secondary: ImportSlotAction?
+    let perform: (ImportSlotAction) -> Void
+
+    var body: some View {
+        VStack(spacing: Spacing.xs) {
+            ImportSlotButton(action: action, perform: perform)
+            if let secondary {
+                Button(secondary.label) { perform(secondary) }
+                    .font(.body)
+                    .frame(minHeight: HitTarget.minimum)
+            }
+        }
+    }
+}
+
 // MARK: - The scrolling header: status (from AX3), sentences, lists, then counts
 
 struct ImportScrollHeader: View {
@@ -213,17 +228,21 @@ struct ImportScrollHeader: View {
     var onSlot: (ImportSlotAction) -> Void = { _ in }
     /// A row of Next Steps on the finish screen.
     var onNextStep: (ImportNextStep) -> Void = { _ in }
+    /// False when an iPad inspector shows the status beside the grid.
+    var showsState = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            if let block = model.statusBlock {
+            if !showsState {
+                EmptyView()
+            } else if let block = model.statusBlock {
                 if typeSize >= .accessibility3 {
                     ImportStatusBlockView(block: block, details: ImportStatusDetails.binding(for: block, model: model))
                 }
                 ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep)
                 if typeSize >= .accessibility3, let action = block.button {
-                    ImportSlotButton(action: action, perform: onSlot)
+                    ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot)
                         .padding(.horizontal, Spacing.screen)
                 }
             } else {
@@ -294,18 +313,20 @@ struct ImportStateBody: View {
     let block: ImportStatusBlock
     var openCull: (() -> Void)?
     var onNextStep: (ImportNextStep) -> Void = { _ in }
+    /// The iPad inspector keeps Details open.
+    var alwaysShowsDetails = false
     @State private var showsAllFailures = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            if model.showsRunDetails, block.status == .running || block.status == .done {
+            if model.showsRunDetails || alwaysShowsDetails, block.status == .running || block.status == .done {
                 detailsList
             }
             if let line = block.cardDoneLine {
                 Label {
                     Text(line).fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(ImportStatusStyle.color(.green))
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(StatusStyle.green)
                 }
                 .font(.body)
                 .padding(.horizontal, Spacing.screen)
@@ -320,6 +341,9 @@ struct ImportStateBody: View {
                 }
                 .padding(.horizontal, Spacing.screen)
                 .accessibilityElement(children: .combine)
+            }
+            ForEach(Array(block.lists.enumerated()), id: \.offset) { _, list in
+                ImportFigureListView(list: list)
             }
             if block.status == .done {
                 finish
@@ -387,7 +411,8 @@ struct ImportStateBody: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.screen + Spacing.xs)
             ImportList {
-                ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource).enumerated()),
+                ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource,
+                                                    canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty).enumerated()),
                         id: \.element) { index, step in
                     if index > 0 { Divider().padding(.leading, Spacing.screen) }
                     Button {
@@ -422,8 +447,11 @@ struct ImportStateBody: View {
         let total = model.runSessionTotal
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             VStack(spacing: 0) {
+                // Spec 1.4: Details counts files ("474 of 828 files"); the status counts photos.
                 ImportFigureRow(label: "Copied from Card",
-                                value: "\(min(total, model.runBaseline + p.cardUnitsDone).formatted()) of \(ImportCountWording.photos(total))")
+                                value: model.runFilesTotal > 0
+                                    ? "\(min(model.runFilesTotal, model.runFilesBaseline + p.cardFilesDone).formatted()) of \(ImportCountWording.files(model.runFilesTotal))"
+                                    : "\(min(total, model.runBaseline + p.cardUnitsDone).formatted()) of \(ImportCountWording.photos(total))")
                 Divider().padding(.leading, Spacing.screen)
                 ImportFigureRow(label: "Added to Photos",
                                 value: "\(min(total, model.runBaseline + p.deliveredUnits).formatted()) of \(ImportCountWording.photos(total))")
@@ -513,7 +541,7 @@ struct ImportStateBody: View {
 
     private func messageLine(_ message: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.s) {
-            Image(systemName: "info.circle.fill").foregroundStyle(ImportStatusStyle.color(.grey)).accessibilityHidden(true)
+            Image(systemName: "info.circle.fill").foregroundStyle(StatusStyle.grey).accessibilityHidden(true)
             Text(message)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
@@ -540,9 +568,11 @@ struct ImportFigureRow: View {
     let value: String
     var footnote: String?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.importFiguresStacked) private var forcedStacked
 
     var body: some View {
-        let layout = typeSize >= .accessibility1
+        let stacked = typeSize >= .accessibility1 || forcedStacked
+        let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.m))
         layout {
@@ -552,12 +582,12 @@ struct ImportFigureRow: View {
                     Text(footnote).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if typeSize < .accessibility1 { Spacer(minLength: Spacing.s) }
+            if !stacked { Spacer(minLength: Spacing.s) }
             Text(value)
                 .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(typeSize >= .accessibility1 ? .leading : .trailing)
+                .multilineTextAlignment(stacked ? .leading : .trailing)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, Spacing.screen)
@@ -667,5 +697,80 @@ struct ImportStatusConfirmations: ViewModifier {
             } message: {
                 Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card"))
             }
+    }
+}
+
+/// A titled list of figures (storage, why nothing was imported, the two cards).
+struct ImportFigureListView: View {
+    let list: ImportFigureList
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(list.title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.screen + Spacing.xs)
+            ImportList {
+                ForEach(Array(list.rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                    HStack(spacing: 0) {
+                        if row.flagged {
+                            Image(systemName: StatusKind.needsYou.symbol)
+                                .foregroundStyle(StatusStyle.color(.needsYou))
+                                .padding(.leading, Spacing.screen)
+                                .accessibilityLabel("Needs You")
+                        }
+                        ImportFigureRow(label: row.label, value: row.value, footnote: row.footnote)
+                            .fontWeight(row.bold ? .semibold : nil)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct ImportFiguresStackedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Figure rows put the label above the value (narrow columns such as the iPad inspector).
+    var importFiguresStacked: Bool {
+        get { self[ImportFiguresStackedKey.self] }
+        set { self[ImportFiguresStackedKey.self] = newValue }
+    }
+}
+
+/// iPad (spec 2.17): the status block, its sentences and Details (always open) in a trailing column,
+/// with the button at its bottom edge.
+struct ImportStatusInspector: View {
+    @Bindable var model: ImporterModel
+    let block: ImportStatusBlock
+    var openCull: (() -> Void)?
+    let onSlot: (ImportSlotAction) -> Void
+    var onNextStep: (ImportNextStep) -> Void = { _ in }
+
+    var body: some View {
+        GeometryReader { geometry in
+            content.environment(\.importFiguresStacked, geometry.size.width < 400)
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    ImportStatusBlockView(block: block, details: nil)
+                    ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep,
+                                    alwaysShowsDetails: true)
+                }
+                .padding(.top, Spacing.m)
+            }
+            if let action = block.button {
+                ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot)
+                    .padding(Spacing.screen)
+            }
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 }

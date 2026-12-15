@@ -201,10 +201,16 @@ struct BackupToDriveView: View {
                     })
                 }.value
                 report = result
+                // The activity pill: the result, then it leaves by itself.
+                ActivityCenter.shared.finish(.backup, status: flag.isSet ? .paused
+                                                : (result.verifiedCount == result.results.count ? .done : .partlyDone),
+                                             title: flag.isSet ? "Backup paused" : "Backed up \(source.name)",
+                                             detail: result.summaryLine)
                 BackupFolderStore.shared.remember(destination)
                 ImportLog.shared.append("Backup of \(source.name): \(result.summaryLine)")
             } catch {
                 errorText = error.localizedDescription
+                ActivityCenter.shared.finish(.backup, status: .couldnt, title: "Couldn\u{2019}t Back Up", detail: source.name)
             }
             running = false
         }
@@ -213,6 +219,8 @@ struct BackupToDriveView: View {
     @MainActor
     private func update(_ value: BackupProgress) {
         progress = value
+        ActivityCenter.shared.update(.backup, verb: "Backing Up", done: min(value.fileIndex + 1, value.fileCount),
+                                     total: value.fileCount, detail: "\(source.name) \u{00B7} files")
         let input = ImportETAEstimator.Input(cardBytesDone: value.bytesDone, cardBytesTotal: value.bytesTotal,
                                              cardFinished: false,
                                              photosItemsDone: value.fileIndex, photosItemsTotal: value.fileCount,

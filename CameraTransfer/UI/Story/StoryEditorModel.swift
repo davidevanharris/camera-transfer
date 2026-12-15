@@ -681,6 +681,37 @@ final class StoryEditorModel {
         return StoryExporter.cutList(plan, videos: storyVideos, entries: composition?.entries ?? [])
     }
 
+    /// Pure: the working version as a cut for the video editor (source seconds per moment, with the
+    /// recognised sentences as captions).
+    static func editorCut(plan: StoryPlan, videos: [StoryVideo], words: [String: [StoryWord]])
+        -> (clips: [EditorImportClip], captions: [EditorImportCaption]) {
+        let byID = Dictionary(videos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var clips: [EditorImportClip] = []
+        var captions: [EditorImportCaption] = []
+        for (index, item) in plan.items.enumerated() {
+            guard let video = byID[item.videoID] else { continue }
+            let media = EditorProjectImport.mediaRef(photosIdentifier: video.item.assetIdentifier, fileURL: video.item.url)
+            clips.append(EditorImportClip(media: media, start: item.range.start, end: item.range.end, mediaDuration: video.duration,
+                                          label: "Moment \(index + 1)", note: item.text))
+            let inside = (words[item.videoID] ?? []).filter { $0.start >= item.range.start - 0.01 && $0.end <= item.range.end + 0.01 }
+            for sentence in StorySentences.sentences(inside) {
+                captions.append(EditorImportCaption(clipIndex: clips.count - 1, start: sentence.start, end: sentence.end, text: sentence.text))
+            }
+        }
+        return (clips, captions)
+    }
+
+    /// Saves the working version as a video editor project; returns its id.
+    func openInVideoEditor() -> UUID? {
+        guard let plan else { return nil }
+        let cut = Self.editorCut(plan: plan, videos: storyVideos, words: wordsByVideo)
+        player.pause()
+        return try? EditorProjectImport.importAndSave(title: "Story: \(title)", clips: cut.clips,
+                                                      transition: transition == .crossfade ? .crossDissolve : nil,
+                                                      captions: cut.captions, origin: "Story Edit",
+                                                      detail: "Version \(current?.id ?? 1)").id
+    }
+
     /// Facts a caption may be built from (date, time of day, scene words, one heard line).
     func captionFacts() -> CaptionFacts {
         var facts = CaptionFacts()
