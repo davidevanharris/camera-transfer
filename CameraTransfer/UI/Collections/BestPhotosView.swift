@@ -1,0 +1,379 @@
+import SwiftUI
+import Photos
+import Observation
+
+/// Best Photos (40): Best of the Day's ranking for any date range, an amount, a minimum per day, grouped
+/// by day without rank numbers.
+@MainActor
+@Observable
+final class BestPhotosModel {
+    let best: BestOfDayModel
+    var range: BestPhotosRange
+    var amount = 40
+    var started = false
+    var paused = false
+    var askCount: Int?
+    private(set) var photoCount = 0
+    private(set) var videoCount = 0
+
+    init(now: Date = Date()) {
+        best = BestOfDayModel()
+        range = BestPhotosRange.preset(.today, now: now) ?? BestPhotosRange(start: now, end: now)
+    }
+
+    /// Capture dates of everything listed.
+    var dates: [CullContentID: Date] {
+        var result: [CullContentID: Date] = [:]
+        for item in best.session.items { if let date = item.captureDate { result[item.id] = date } }
+        for video in best.videos { if let date = video.date { result[video.id] = date } }
+        return result
+    }
+
+    var picks: [CullContentID] {
+        BestPhotosPlan.choose(best.visible.map(\.id), dates: dates, amount: amount, minPerDay: 2)
+    }
+
+    var days: [BestPhotosPlan.Day] { BestPhotosPlan.days(picks, dates: dates) }
+
+    var favorites: [CullContentID] { picks.filter { best.isFavorite($0) } }
+
+    var summary: String {
+        BestPhotosPlan.summary(picked: picks.count, photos: photoCount, videos: videoCount, days: days)
+    }
+
+    func suggestion(_ id: CullContentID) -> BestSuggestion? { best.visible.first { $0.id == id } }
+
+    /// Counts the range, asks first when it is large, then starts.
+    func start() {
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@", range.start as NSDate, range.end as NSDate)
+        let assets = PHAsset.fetchAssets(with: options)
+        photoCount = assets.countOfAssets(with: .image)
+        videoCount = assets.countOfAssets(with: .video)
+        if photoCount > BestPhotosPlan.askAbove {
+            askCount = photoCount
+        } else {
+            run()
+        }
+    }
+
+    func run() {
+        askCount = nil
+        paused = false
+        started = true
+        best.category = .all
+        best.settings.listLength = max(amount * 3, amount + 20)
+        let calendar = Calendar.current
+        if range.days(calendar) == 1 {
+            best.start(photos: .day(calendar.startOfDay(for: range.start)))
+        } else {
+            best.start(photos: .dateRange(range.start, range.end))
+        }
+    }
+
+    func pause() {
+        paused = true
+        best.stop()
+    }
+
+    func close() {
+        best.close()
+        started = false
+    }
+
+    var shareItems: [ShareItem] {
+        favorites.compactMap { id in
+            if let video = best.video(id) { return video.assetIdentifier.map { ShareItem.asset($0, isVideo: true) } }
+            guard id.isPhotosAsset else { return nil }
+            return .asset(String(id.rawValue.dropFirst(2)), isVideo: false)
+        }
+    }
+
+    var allItems: [ShareItem] {
+        picks.compactMap { id in
+            if let video = best.video(id) { return video.assetIdentifier.map { ShareItem.asset($0, isVideo: true) } }
+            guard id.isPhotosAsset else { return nil }
+            return .asset(String(id.rawValue.dropFirst(2)), isVideo: false)
+        }
+    }
+}
+
+struct BestPhotosView: View {
+    var onClose: () -> Void
+    @State private var model = BestPhotosModel()
+    @State private var showDates = false
+    @State private var customStart = Calendar.current.startOfDay(for: Date())
+    @State private var customEnd = Calendar.current.startOfDay(for: Date())
+    @State private var viewer: BestViewerTarget?
+    @State private var highlights: BestVideoItem?
+    @State private var share: [ShareItem]?
+    @State private var level = CullPhotosAccess.level
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    chips
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: Spacing.xs, leading: Spacing.l, bottom: Spacing.xs, trailing: Spacing.l))
+                if !level.canRead {
+                    Section {
+                        Text("Best Photos reads your library on this device. Allow access to Photos to use it.")
+                        Button("Allow Access to Photos\u{2026}") { Task { level = await CullPhotosAccess.request() } }
+                    }
+                } else if !model.started {
+                    Section {
+                        Button("Find Best Photos") { model.start() }
+                            .buttonStyle(StoryButtonStyle(primary: true))
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    } footer: {
+                        Text("Judged on this device from sharpness, light, faces and framing. Nothing is changed until you tap \u{2665}.")
+                    }
+                } else {
+                    status
+                    ForEach(model.days) { day in
+                        daySection(day)
+                    }
+                }
+            }
+            .navigationTitle("Best Photos")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Close")
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Button { share = model.allItems } label: { Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus") }
+                            .disabled(model.allItems.isEmpty)
+                    } label: {
+                        Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("More")
+                }
+            }
+            .safeAreaInset(edge: .bottom) { footer }
+            .confirmationDialog(BestPhotosPlan.question(photos: model.askCount ?? 0).title,
+                                isPresented: Binding(get: { model.askCount != nil }, set: { if !$0 { model.askCount = nil } }),
+                                titleVisibility: .visible) {
+                Button("Start") { model.run() }
+                Button("Cancel", role: .cancel) { model.askCount = nil }
+            } message: {
+                Text(BestPhotosPlan.question(photos: model.askCount ?? 0).message)
+            }
+            .sheet(isPresented: $showDates) { datesSheet }
+            .fullScreenCover(item: $viewer) { target in
+                BestOfDayViewer(model: model.best, start: target.id, onClose: { viewer = nil })
+            }
+            .sheet(item: $highlights) { video in
+                NavigationStack {
+                    ScrollView { ClipFinderPanel(model: model.best.clipFinder(for: video), player: nil).padding(Spacing.l) }
+                        .navigationTitle("Find Highlights")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { highlights = nil } } }
+                }
+            }
+            .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
+                if let share { ShareFlowView(items: share, captionFacts: captionFacts) }
+            }
+        }
+    }
+
+    private var captionFacts: CaptionFacts {
+        var facts = CaptionFacts()
+        facts.date = model.range.start
+        let items = share ?? []
+        facts.videos = items.filter(\.isVideo).count
+        facts.photos = items.count - facts.videos
+        return facts
+    }
+
+    private var chips: some View {
+        HStack(spacing: Spacing.s) {
+            Menu {
+                ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
+                    Button(preset.label) {
+                        if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
+                    }
+                }
+                Button("Choose Dates\u{2026}") { showDates = true }
+            } label: {
+                Label(model.range.label(), systemImage: "calendar").chipStyle()
+            }
+            Menu {
+                Picker("Amount", selection: Binding(get: { model.amount }, set: { model.amount = $0 })) {
+                    ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0)").tag($0) }
+                }
+            } label: {
+                Label("About \(model.amount)", systemImage: "number").chipStyle()
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func setRange(_ range: BestPhotosRange) {
+        model.range = range
+        if model.started {
+            model.close()
+            model.start()
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        Section {
+            if model.best.isRunning && !model.paused {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    if let progress = model.best.photoProgress {
+                        StatusLabel(kind: .running, text: "Analyzing \(progress.done) of \(progress.total) photos",
+                                    progress: progress.total > 0 ? Double(progress.done) / Double(progress.total) : nil)
+                    } else {
+                        StatusLabel(kind: .running, text: "Analyzing\u{2026}")
+                    }
+                    Button("Pause") { model.pause() }
+                        .buttonStyle(.bordered)
+                }
+            } else if model.paused {
+                HStack {
+                    StatusLabel(kind: .paused)
+                    Spacer()
+                    Button("Resume") { model.run() }.buttonStyle(.bordered)
+                }
+            }
+            if model.best.hasResults {
+                if model.picks.isEmpty && !model.best.isRunning {
+                    Text("No photos or videos in these dates.").foregroundStyle(.secondary)
+                } else if !model.picks.isEmpty {
+                    Text(model.summary).font(.subheadline)
+                }
+            }
+        }
+    }
+
+    private func daySection(_ day: BestPhotosPlan.Day) -> some View {
+        Section {
+            if let first = day.ids.first {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    HStack(alignment: .top, spacing: Spacing.s) {
+                        tile(first, side: 180)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Spacing.s)], spacing: Spacing.s) {
+                            ForEach(day.ids.dropFirst().prefix(4), id: \.self) { tile($0, side: 84) }
+                        }
+                    }
+                    if let reason = model.suggestion(first)?.reason {
+                        Text(reason).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if day.ids.count > 5 {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Spacing.s)], spacing: Spacing.s) {
+                            ForEach(day.ids.dropFirst(5), id: \.self) { tile($0, side: 84) }
+                        }
+                    }
+                }
+                .padding(.vertical, Spacing.xs)
+            }
+        } header: {
+            HStack {
+                Text(day.date == .distantPast ? "No date" : StorySuggester.dayName(day.date, now: Date(), calendar: .current))
+                Spacer()
+                Text("\(day.ids.count) suggested").textCase(nil)
+            }
+        }
+    }
+
+    private func tile(_ id: CullContentID, side: CGFloat) -> some View {
+        BestPhotosTile(model: model.best, id: id, side: side) {
+            if let video = model.best.video(id) { highlights = video } else { viewer = BestViewerTarget(id: id) }
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if model.started, !model.picks.isEmpty {
+            VStack(spacing: Spacing.xs) {
+                Text("A heart sets Favorite in Photos. Image files are not changed.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button(BestPhotosPlan.mainAction(favorites: model.favorites.count, picked: model.picks.count)) {
+                    share = model.favorites.isEmpty ? model.allItems : model.shareItems
+                }
+                .buttonStyle(StoryButtonStyle(primary: true))
+            }
+            .padding(Spacing.l)
+            .background(.bar)
+        }
+    }
+
+    private var datesSheet: some View {
+        NavigationStack {
+            Form {
+                DatePicker("From", selection: $customStart, in: ...Date(), displayedComponents: .date)
+                DatePicker("To", selection: $customEnd, in: customStart...Date(), displayedComponents: .date)
+            }
+            .navigationTitle("Choose Dates")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showDates = false } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Use Dates") {
+                        let calendar = Calendar.current
+                        let start = calendar.startOfDay(for: customStart)
+                        let endDay = calendar.startOfDay(for: max(customEnd, customStart))
+                        let end = calendar.date(byAdding: .day, value: 1, to: endDay) ?? endDay
+                        setRange(BestPhotosRange(start: start, end: end))
+                        showDates = false
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+/// A tile: the photo (or video with its length), a heart; no numbers.
+struct BestPhotosTile: View {
+    let model: BestOfDayModel
+    let id: CullContentID
+    let side: CGFloat
+    var onOpen: () -> Void
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            Button(action: onOpen) {
+                ZStack(alignment: .bottomLeading) {
+                    Group {
+                        if let image { Image(uiImage: image).resizable().scaledToFill() } else { Color.secondary.opacity(0.15) }
+                    }
+                    .frame(width: side, height: side)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    if let video = model.video(id) {
+                        Label(StoryText.clock(video.duration), systemImage: "video.fill")
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .padding(4)
+                            .background(.black.opacity(0.55), in: Capsule())
+                            .foregroundStyle(.white)
+                            .padding(4)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(model.video(id) != nil ? "Video. Find Highlights" : "Photo. Show its evidence")
+            BestHeartButton(model: model, id: id, size: 48)
+                .scaleEffect(side < 100 ? 0.75 : 1)
+        }
+        .frame(width: side, height: side)
+        .task(id: id) { image = await model.image(id, grid: side < 300) }
+    }
+}
+
+private extension View {
+    func chipStyle() -> some View {
+        font(.subheadline.weight(.semibold))
+            .padding(.horizontal, Spacing.m)
+            .frame(minHeight: 36)
+            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+            .contentShape(Capsule().inset(by: -4))
+    }
+}
