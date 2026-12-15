@@ -41,6 +41,8 @@ jobs:
           if ! grep -q "TEST SUCCEEDED" test.log; then
             echo "---- failure detail ----"
             grep -nE "error|failed|Failing|XCTAssert|Restarting|crash|timed out|exceeded" test.log | grep -v "warning:" | head -60
+            echo "---- around crashes, restarts and launch failures ----"
+            grep -nE -B8 "failed to launch|Restarting after|crashed|exceeded|unexpected exit" test.log | grep -v "warning:" | head -120
             echo "---- tail ----"
             tail -40 test.log
             exit 1
