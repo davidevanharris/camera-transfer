@@ -1,4 +1,5 @@
 // Weather Frog for the web: boot, tabs, places, settings and events.
+import { startMotion, speedName } from "./motion.js";
 import { S, persist, currentPlace, currentWeather, CARD_KEYS } from "./state.js";
 import { $, esc, ago, deg, fmtTime, store } from "./util.js";
 import { SPECIES, KINDS, spriteStyle } from "./animals.js";
@@ -248,6 +249,8 @@ async function doCompare() {
 function applyCalm() { document.documentElement.classList.toggle("calm", S.calm); }
 function renderSettings() {
   $("calm").checked = S.calm;
+  $("speed").value = S.speed; $("speed").disabled = S.calm;
+  $("speed").setAttribute("aria-valuetext", speedName(S.speed)); $("speedName").textContent = speedName(S.speed);
   $("unitList").innerHTML = [["imperial", "°F, mph, inches"], ["metric", "°C, km/h, mm"]].map(([v, l]) =>
     `<label class="row"><input type="radio" name="units" value="${v}" ${S.units === v ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">${l}</span></label>`).join("");
   renderOrder();
@@ -381,7 +384,11 @@ function wire() {
     if (!o || (document.activeElement && document.activeElement !== document.body && !$("sheet").contains(document.activeElement))) return;
     for (const sel of o) { const el = sel && document.querySelector(sel); if (el && el.offsetParent !== null) { el.focus(); return; } }
   });
-  $("calm").addEventListener("change", (e) => { S.calm = e.target.checked; persist(); applyCalm(); renderScene(currentWeather()); announce(S.calm ? "The scene is still." : "The scene moves again."); });
+  $("speed").addEventListener("input", (e) => {
+    S.speed = Math.min(3, Math.max(0.25, +e.target.value || 1)); persist();
+    e.target.setAttribute("aria-valuetext", speedName(S.speed)); $("speedName").textContent = speedName(S.speed);
+  });
+  $("calm").addEventListener("change", (e) => { S.calm = e.target.checked; $("speed").disabled = S.calm; persist(); applyCalm(); renderScene(currentWeather()); announce(S.calm ? "The scene is still." : "The scene moves again."); });
   document.addEventListener("change", (e) => { if (e.target.id === "leavingAt") { setLeaving(+e.target.value); renderPlan(currentWeather()); $("leavingAt").focus(); } });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && S.tab === "plan" && detailId() && !$("sheet").open) { e.preventDefault(); $("planBack").click(); }
@@ -448,6 +455,7 @@ wire();
 showTab("forecast");
 render();
 refresh();
+startMotion();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }

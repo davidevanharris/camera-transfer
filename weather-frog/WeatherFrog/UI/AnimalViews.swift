@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// One animal illustration. It bobs gently and hops when tapped.
+/// One animal illustration. It moves in its own way for the weather (see AnimalMotion) and hops when tapped.
 struct AnimalSprite: View {
     var animal: Animal
     var mood: FrogMood
@@ -10,7 +10,6 @@ struct AnimalSprite: View {
     /// Opens this animal's card.
     var onSelect: (Animal) -> Void = { _ in }
 
-    @State private var bobbing = false
     /// 0 = on the horizon, 1 = right in front. Far animals are hazier.
     var depth: CGFloat = 1
 
@@ -20,6 +19,35 @@ struct AnimalSprite: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let moving = !reduceMotion && !model.calmScene && model.animationSpeed > 0
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate * model.animationSpeed + delay
+            let pose = moving ? AnimalMotion.pose(kind: animal.kind, id: animal.id, mood: mood, time: time) : AnimalMotion.Pose()
+            // Movements are designed for a 150-point animal and shrink with distance.
+            let unit = Double(size) / 150
+            picture
+                .scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom)
+                .rotationEffect(.degrees(pose.rotation), anchor: .bottom)
+                .offset(x: pose.dx * unit, y: pose.dy * unit + (hopping ? -26 : 0))
+        }
+        .frame(width: size, height: size)
+        .background(alignment: .bottom) {
+            // Contact shadow, so the animal stands on the ground. It stays put while the animal moves.
+            Ellipse()
+                .fill(.black.opacity(0.12 + 0.10 * depth))
+                .frame(width: size * 0.62, height: size * 0.09)
+                .blur(radius: 3)
+                .offset(y: 2)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { hop() }
+        .accessibilityElement()
+        .accessibilityLabel("\(animal.common), \(animal.latin), \(mood.pose)\(animal.isWildcard ? ", today's guest" : "")")
+        .accessibilityAddTraits(.isImage)
+        .accessibilityAction(named: "Show animal card") { onSelect(animal) }
+    }
+
+    private var picture: some View {
         Group {
             if let image = SpriteStore.image(for: animal, mood: mood) {
                 Image(uiImage: image)
@@ -34,28 +62,6 @@ struct AnimalSprite: View {
         // Distance haze: far animals take on a little of the horizon colour.
         .saturation(1 - 0.3 * (1 - depth))
         .brightness(0.05 * (1 - depth))
-        .background(alignment: .bottom) {
-            // Contact shadow, so the animal stands on the ground.
-            Ellipse()
-                .fill(.black.opacity(0.12 + 0.10 * depth))
-                .frame(width: size * 0.62, height: size * 0.09)
-                .blur(radius: 3)
-                .offset(y: 2)
-        }
-        .offset(y: (bobbing ? -4 : 0) + (hopping ? -26 : 0))
-        .rotationEffect(.degrees(bobbing ? -1 : 0))
-        .contentShape(Rectangle())
-        .onTapGesture { hop() }
-        .accessibilityElement()
-        .accessibilityLabel("\(animal.common), \(animal.latin), \(mood.pose)\(animal.isWildcard ? ", today's guest" : "")")
-        .accessibilityAddTraits(.isImage)
-        .accessibilityAction(named: "Show animal card") { onSelect(animal) }
-        .onAppear {
-            guard !reduceMotion, !model.calmScene else { return }
-            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true).delay(delay)) {
-                bobbing = true
-            }
-        }
     }
 
     private func hop() {

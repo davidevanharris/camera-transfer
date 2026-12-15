@@ -67,9 +67,12 @@ struct CullCameraChips: View {
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
-            .frame(minHeight: 44)
+            // A 34-point capsule inside a 44-point hit target.
+            .frame(minHeight: 34)
             .background(selected ? Color.accentColor : Color(uiColor: .tertiarySystemFill), in: Capsule())
             .foregroundStyle(selected ? Color.white : Color.primary)
+            .frame(minHeight: HitTarget.minimum)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), \(count) photos")
