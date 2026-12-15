@@ -1,0 +1,303 @@
+{
+  "assetsAdded" : 0,
+  "assetsAfter" : 991,
+  "assetsBefore" : 991,
+  "card" : "A",
+  "checks" : [
+    {
+      "detail" : "journal at launch: A: 3 to retry, 3 staged; staged files on disk 3",
+      "name" : "items Photos refused can still be retried after a relaunch",
+      "ok" : true
+    },
+    {
+      "detail" : "phase browsing, 608 items, 3 shown, message: -",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    {
+      "detail" : "304\/304 found",
+      "name" : "every unit in Photos",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "SOLO_0001.DNG: reported (SOLO_0001.DNG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); ZERO_0001.JPG: reported (ZERO_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); TRUNC_0001.JPG: imported; JUNK_0001.JPG: reported (JUNK_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))",
+      "name" : "damaged files imported or reported per file",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "604 distinct files recorded, 604 expected; 604 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : true
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "6 staged files, 6 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "complete, 3 staged",
+      "name" : "journal finished",
+      "ok" : true
+    },
+    {
+      "detail" : "",
+      "name" : "timing line in the report",
+      "ok" : true
+    }
+  ],
+  "expect" : "all",
+  "failedChecks" : 0,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-15T11:10:08Z  Import method: pipelined; reserve 20.35 GB; 39 items, 597 KB",
+    "2026-12-15T11:10:08Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-15T11:10:08Z  20 of 20 items that were inside a Photos change when the app ended are not in Photos yet; looking again for 10 s before adding any of them",
+    "2026-12-15T11:10:08Z  Photos warm-up: 2 resources listed in 0.04 s",
+    "2026-12-15T11:10:08Z  Photos index: paused while an import adds to Photos",
+    "2026-12-15T11:10:08Z  Checked the RAW files of 1 items added earlier: 0.08 s: read+resources(1) 1 ids, 1 found 0.06 s",
+    "2026-12-15T11:10:08Z  Checked the RAW files of 1 items added earlier: 0.03 s: read+resources(1) 1 ids, 1 found 0.02 s",
+    "2026-12-15T11:10:09Z  Checked the RAW files of 17 items added earlier: 0.25 s: read+resources(17) 17 ids, 17 found 0.25 s",
+    "2026-12-15T11:10:18Z  Looked for 20 items by name and capture time: 40 Photos items in their dates, 20 with the same name, 0 the same item (0 changed before this import began); not matched: K8_0002.JPG: asset created 1782036014, capture 1782036014, since 1797332938, names K8_0002.JPG+K8_0002.TIF, used false | K8_0003.JPG: asset created 1782036021, capture 1782036021, since 1797332938, names K8_0003.JPG+K8_0003.TIF, used false | K8_0004.JPG: asset created 1782036028, capture 1782036028, since 1797332938, names K8_0004.JPG+K8_0004.TIF, used false",
+    "2026-12-15T11:10:18Z  K8_0002.JPG + K8_0002.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0003.JPG + K8_0003.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0004.JPG + K8_0004.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0005.JPG + K8_0005.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0006.JPG + K8_0006.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0007.JPG + K8_0007.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0008.JPG + K8_0008.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0009.JPG + K8_0009.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0010.JPG + K8_0010.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0011.JPG + K8_0011.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0012.JPG + K8_0012.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0013.JPG + K8_0013.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0014.JPG + K8_0014.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0015.JPG + K8_0015.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0016.JPG + K8_0016.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0017.JPG + K8_0017.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0018.JPG + K8_0018.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0019.JPG + K8_0019.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0020.JPG + K8_0020.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:18Z  K8_0021.JPG + K8_0021.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T11:10:19Z  Checked the RAW files of 1 items added earlier: 0.19 s: read+resources(1) 1 ids, 1 found 0.17 s",
+    "2026-12-15T11:10:19Z  Checked the RAW files of 1 items added earlier: 0.08 s: read+resources(1) 1 ids, 1 found 0.08 s",
+    "2026-12-15T11:10:20Z  Checked the RAW files of 18 items added earlier: 0.48 s: read+resources(18) 18 ids, 18 found 0.48 s",
+    "2026-12-15T11:10:20Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).",
+    "2026-12-15T11:10:20Z  Timing: wall 12 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 4 blocks, 1.5 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 39 items in 1.2 s (0.03 s per item); recording 0.1 s; checksum Zero KB in 0.0 s; Photos waited 9.9 s; card waited 0.0 s",
+    "2026-12-15T11:10:20Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 42.05 GB",
+    "2026-12-15T11:10:20Z  Speed: Photos 0.04 s per item · verify 0.03 s per item · Photos waited for the card 9.9 s",
+    "2026-12-15T11:10:20Z  Listed 80 files on K8",
+    "2026-12-15T11:10:20Z  Checking 80 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T11:10:20Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T11:10:20Z  Checking 80 files against Photos (2 date ranges, 6 days)",
+    "2026-12-15T11:10:20Z  Checked 80 files against Photos: 60 Photos items at the card's times, 0.5 s",
+    "2026-12-15T11:10:53Z  Listed 608 files on A",
+    "2026-12-15T11:10:53Z  Checking 608 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T11:10:53Z  Checked 608 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T11:10:54Z  Checking 608 files against Photos (2 date ranges, 9 days)",
+    "2026-12-15T11:10:54Z  Checked 608 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T11:10:54Z  Import started from A: 308 items to Photos library",
+    "2026-12-15T11:10:54Z  Import method: pipelined; reserve 20.35 GB; 308 items, 4.6 MB",
+    "2026-12-15T11:10:54Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-15T11:10:54Z  Photos warm-up: 2 resources listed in 0.02 s",
+    "2026-12-15T11:10:56Z  Checked the RAW files of 1 items added earlier: 0.97 s: read+resources(1) 1 ids, 1 found 0.81 s",
+    "2026-12-15T11:10:56Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-15T11:10:57Z  Checked the RAW files of 20 items added earlier: 1.06 s: read+resources(20) 20 ids, 20 found 0.95 s",
+    "2026-12-15T11:10:58Z  Checked the RAW files of 40 items added earlier: 1.06 s: read+resources(40) 40 ids, 40 found 1.06 s",
+    "2026-12-15T11:11:00Z  Checked the RAW files of 40 items added earlier: 1.57 s: read+resources(40) 40 ids, 40 found 1.55 s",
+    "2026-12-15T11:11:03Z  Checked the RAW files of 60 items added earlier: 2.76 s: read+resources(60) 60 ids, 60 found 2.70 s",
+    "2026-12-15T11:11:04Z  A Photos block of 7 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time",
+    "2026-12-15T11:11:05Z  Failed SOLO_0001.DNG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-15T11:11:05Z  Failed ZERO_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-15T11:11:05Z  Failed JUNK_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-15T11:11:05Z  Checked the RAW files of 100 items added earlier: 2.58 s: read+resources(100) 100 ids, 100 found 2.58 s",
+    "2026-12-15T11:11:06Z  Checked the RAW files of 39 items added earlier: 0.79 s: read+resources(39) 39 ids, 39 found 0.79 s",
+    "2026-12-15T11:11:06Z  Import finished (pipelined): 305 imported (605 files: 300 RAW+JPEG pairs, 3 videos), 3 failed.",
+    "2026-12-15T11:11:06Z  Timing: wall 12 s; card 608 files, 4.6 MB in 1.4 s (3.2 MB\/s); Photos 305 items in 20 blocks, 10 s (0.03 s per item); duplicate check 0.0 s; read back from Photos 305 items in 11 s (0.04 s per item); recording 0.4 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-15T11:11:06Z  Outcome finishedWithProblems: 305 imported to Photos library, album “Deep Test Imports”, 3 not imported, 0 still to do; 305 items (605 files: 300 RAW+JPEG pairs, 3 videos); cause: Photos didn't accept it; free space 40.97 GB",
+    "2026-12-15T11:11:06Z  Speed: Card read 3.2 MB\/s · Photos 0.03 s per item · duplicate check 0.1 s · verify 0.04 s per item",
+    "2026-12-15T11:11:27Z  Listed 600 files on B20",
+    "2026-12-15T11:11:27Z  Checking 600 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T11:11:27Z  Checked 600 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T11:11:28Z  Checking 600 files against Photos (2 date ranges, 7 days)",
+    "2026-12-15T11:11:28Z  Checked 600 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T11:11:28Z  Import started from B20: 300 items to Photos library",
+    "2026-12-15T11:11:28Z  Import method: pipelined; reserve 20.35 GB; 300 items, 4.6 MB",
+    "2026-12-15T11:11:28Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-15T11:11:28Z  Photos warm-up: 2 resources listed in 0.03 s",
+    "2026-12-15T11:11:29Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-15T11:11:30Z  Checked the RAW files of 1 items added earlier: 2.24 s: read+resources(1) 1 ids, 1 found 0.19 s",
+    "2026-12-15T11:11:32Z  Checked the RAW files of 40 items added earlier: 2.01 s: read+resources(40) 40 ids, 40 found 1.95 s",
+    "2026-12-15T11:11:36Z  Checked the RAW files of 80 items added earlier: 3.30 s: read+resources(80) 80 ids, 80 found 3.29 s",
+    "2026-12-15T11:11:38Z  Checked the RAW files of 100 items added earlier: 2.39 s: read+resources(100) 100 ids, 100 found 2.37 s",
+    "2026-12-15T11:11:40Z  Checked the RAW files of 79 items added earlier: 1.31 s: read+resources(79) 79 ids, 79 found 1.31 s",
+    "2026-12-15T11:11:40Z  Import finished (pipelined): 300 imported (600 files: 300 RAW+JPEG pairs).",
+    "2026-12-15T11:11:40Z  Timing: wall 12 s; card 600 files, 4.6 MB in 1.2 s (4.0 MB\/s); Photos 300 items in 16 blocks, 9.7 s (0.03 s per item); duplicate check 0.0 s; read back from Photos 300 items in 12 s (0.04 s per item); recording 0.3 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-15T11:11:40Z  Outcome finished: 300 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 300 items (600 files: 300 RAW+JPEG pairs); free space 40.97 GB",
+    "2026-12-15T11:11:40Z  Speed: Card read 4.0 MB\/s · Photos 0.03 s per item · duplicate check 0.1 s · verify 0.04 s per item",
+    "2026-12-15T11:12:03Z  Listed 80 files on BIGS",
+    "2026-12-15T11:12:03Z  Checking 80 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T11:12:03Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T11:12:05Z  Checking 80 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T11:12:05Z  Checked 80 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T11:12:05Z  Import started from BIGS: 40 items to Photos library",
+    "2026-12-15T11:12:05Z  Import method: pipelined; reserve 20.35 GB; 40 items, 1 GB",
+    "2026-12-15T11:12:05Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-15T11:12:05Z  Photos warm-up: 2 resources listed in 0.05 s",
+    "2026-12-15T11:12:10Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-15T11:12:11Z  Checked the RAW files of 1 items added earlier: 4.42 s: read+resources(1) 1 ids, 1 found 3.29 s",
+    "2026-12-15T11:12:12Z  Checked the RAW files of 39 items added earlier: 1.12 s: read+resources(39) 39 ids, 39 found 1.11 s",
+    "2026-12-15T11:12:12Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).",
+    "2026-12-15T11:12:12Z  Timing: wall 7.4 s; card 80 files, 1 GB in 4.8 s (210 MB\/s); Photos 40 items in 6 blocks, 5.4 s (0.13 s per item); duplicate check 0.0 s; read back from Photos 40 items in 5.8 s (0.15 s per item); recording 0.4 s; checksum Zero KB in 0.0 s; Photos waited 0.1 s; card waited 0.0 s",
+    "2026-12-15T11:12:12Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 39.97 GB",
+    "2026-12-15T11:12:12Z  Speed: Card read 210 MB\/s · Photos 0.13 s per item · duplicate check 0.1 s · verify 0.15 s per item",
+    "2026-12-15T11:12:32Z  Listed 608 files on A",
+    "2026-12-15T11:12:32Z  Unfinished import of A: 0 items still to do",
+    "2026-12-15T11:12:32Z  Checking 608 files against Photos (1 date ranges, 3 days)",
+    "2026-12-15T11:12:32Z  Checked 608 files against Photos: 0 Photos items at the card's times, 0.0 s",
+    "2026-12-15T11:12:34Z  Checking 608 files against Photos (2 date ranges, 9 days)",
+    "2026-12-15T11:12:37Z  Checked 608 files against Photos: 302 Photos items at the card's times, 3.3 s",
+    "2026-12-15T11:12:37Z  Import started from A: 3 items to Photos library",
+    "2026-12-15T11:12:37Z  Import method: pipelined; reserve 20.35 GB; 3 items, 10 KB",
+    "2026-12-15T11:12:37Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-15T11:12:37Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-15T11:12:37Z  Photos warm-up: 2 resources listed in 0.03 s",
+    "2026-12-15T11:12:37Z  Failed SOLO_0001.DNG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-15T11:12:37Z  A Photos block of 2 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time",
+    "2026-12-15T11:12:38Z  Failed ZERO_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-15T11:12:38Z  Failed JUNK_0001.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-15T11:12:38Z  Import finished (pipelined): 0 imported, 3 failed.",
+    "2026-12-15T11:12:38Z  Timing: wall 0.3 s; card 3 files, 10 KB in 0.0 s; Photos 0 items in 0 blocks, 0.2 s; duplicate check 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-15T11:12:38Z  Outcome finishedWithProblems: 0 imported to Photos library, album “Deep Test Imports”, 3 not imported, 0 still to do; cause: Photos didn't accept it; free space 39.97 GB",
+    "2026-12-15T11:12:38Z  Speed: duplicate check 0.1 s"
+  ],
+  "journalAtLaunch" : "A: 3 to retry, 3 staged",
+  "label" : "A-again",
+  "listing" : "phase browsing, 608 items, 3 shown, message: -",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "",
+  "run" : {
+    "cardFinishedCheck" : {
+      "detail" : "said so: true; not copied: 0",
+      "name" : "never says all files are off the card when some were not copied",
+      "ok" : true
+    },
+    "causeSummary" : "Photos didn't accept the item; the file may be damaged or in a format Photos can't open.",
+    "ended" : true,
+    "historyHeadline" : "Imported 0, 3 didn't import",
+    "historyOutcome" : "finishedWithProblems",
+    "notCopiedOffCard" : 0,
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 3,
+    "saidAllOffCard" : true,
+    "seconds" : 0.40570509433746338,
+    "started" : true,
+    "stopSentence" : "",
+    "summary" : {
+      "cancelled" : false,
+      "cardBytes" : 10188,
+      "cardFinished" : true,
+      "cardSeconds" : 0.012751936912536621,
+      "failed" : [
+        "SOLO_0001.DNG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)",
+        "ZERO_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)",
+        "JUNK_0001.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)"
+      ],
+      "failedCount" : 3,
+      "imported" : 0,
+      "leftOnCard" : 0,
+      "line" : "0 imported, 3 failed.",
+      "mode" : "pipelined",
+      "photosBlocks" : 0,
+      "photosItems" : 0,
+      "photosSeconds" : 0.1944960355758667,
+      "readBackItems" : 0,
+      "readBackSeconds" : 0,
+      "skippedAlreadyImported" : 0,
+      "skippedForSpace" : [
+
+      ],
+      "skippedForSpaceCount" : 0,
+      "stopCause" : "",
+      "stopReason" : "",
+      "timingLine" : "",
+      "timingLog" : "Timing: wall 0.3 s; card 3 files, 10 KB in 0.0 s; Photos 0 items in 0 blocks, 0.2 s; duplicate check 0.0 s; checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+      "wallSeconds" : 0.26289200782775879
+    }
+  },
+  "seconds" : 18.509511947631836,
+  "stagingAtLaunch" : 3,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 304,
+    "journal" : "complete, 3 staged",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 604,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+
+    ],
+    "missingCount" : 0,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 991,
+    "problemFiles" : [
+      "SOLO_0001.DNG: reported (SOLO_0001.DNG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))",
+      "ZERO_0001.JPG: reported (ZERO_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))",
+      "TRUNC_0001.JPG: imported",
+      "JUNK_0001.JPG: reported (JUNK_0001.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))"
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/90EDB554-72FE-4A4D-BDBB-D88AC9132B95\/307\/JUNK_0001.JPG",
+      "\/90EDB554-72FE-4A4D-BDBB-D88AC9132B95\/306\/ZERO_0001.JPG",
+      "\/90EDB554-72FE-4A4D-BDBB-D88AC9132B95\/305\/SOLO_0001.DNG",
+      "\/229104CB-BB16-4661-BFE2-4991285909AE\/0\/SOLO_0001.DNG",
+      "\/229104CB-BB16-4661-BFE2-4991285909AE\/1\/ZERO_0001.JPG",
+      "\/229104CB-BB16-4661-BFE2-4991285909AE\/2\/JUNK_0001.JPG"
+    ],
+    "units" : 304
+  },
+  "verifySeconds" : 12.470299005508423
+}
