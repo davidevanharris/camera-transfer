@@ -90,6 +90,32 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertTrue(AnimalRoster.animals(day: 1, hour: 1, from: []).isEmpty)
     }
 
+    /// The web and Android app must show the same animals as the iPhone app in the same hour.
+    func testRosterMatchesWebApp() throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let morning = Date(timeIntervalSince1970: 20_802 * 86_400 + 9 * 3_600)
+        XCTAssertEqual(AnimalRoster.dayNumber(for: morning, calendar: utc), 20_802)
+        var west = utc
+        west.timeZone = TimeZone(secondsFromGMT: -8 * 3_600)!
+        let earlyUTC = Date(timeIntervalSince1970: 20_802 * 86_400 + 3 * 3_600)
+        XCTAssertEqual(AnimalRoster.dayNumber(for: earlyUTC, calendar: west), 20_801, "local day, not UTC day")
+
+        let library = AnimalLibrary.all
+        try XCTSkipIf(library.count != 35, "the full illustration library is not in this test bundle")
+        // Reference picks computed with the web app's roster(day, hour).
+        let expected: [(Int, Int, [String])] = [
+            (20_802, 9, ["hourglass", "snake-emerald"]),
+            (20_802, 14, ["hourglass", "koala-qld"]),
+            (20_803, 0, ["koala-vic", "capy-mara", "sloth-brown", "panda-red"]),
+            (20_810, 23, ["golfodulcean", "capy-lesser", "sloth-pygmy"]),
+            (20_900, 6, ["hourglass", "capy-rockcavy", "panda-qinling"])
+        ]
+        for (day, hour, ids) in expected {
+            XCTAssertEqual(AnimalRoster.animals(day: day, hour: hour, from: library).map(\.id), ids, "day \(day) hour \(hour)")
+        }
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,

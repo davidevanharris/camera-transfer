@@ -90,14 +90,20 @@ enum AnimalRoster {
         return result
     }
 
+    /// Days since 1 January 1970 in local time. The web and Android app count the same way, so every version shows the same animals.
+    static func dayNumber(for date: Date, calendar: Calendar = .current) -> Int {
+        let offset = Double(calendar.timeZone.secondsFromGMT(for: date))
+        return Int(((date.timeIntervalSince1970 + offset) / 86_400).rounded(.down))
+    }
+
     /// Whether the scene is mirrored this hour, for variety.
     static func isFlipped(at date: Date, calendar: Calendar = .current) -> Bool {
-        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        let day = dayNumber(for: date, calendar: calendar)
         return (day + calendar.component(.hour, from: date)) % 2 == 1
     }
 
     static func animals(at date: Date, calendar: Calendar = .current, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
-        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        let day = dayNumber(for: date, calendar: calendar)
         let hour = calendar.component(.hour, from: date)
         return animals(day: day, hour: hour, from: library)
     }
