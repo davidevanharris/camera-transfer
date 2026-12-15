@@ -33,6 +33,7 @@ jobs:
             -project CameraTransfer.xcodeproj \
             -scheme CameraTransfer \
             -destination "platform=iOS Simulator,id=$UDID" \
+            -parallel-testing-enabled NO \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 120 \
             -maximum-test-execution-time-allowance 300 \
