@@ -109,6 +109,14 @@ struct ShellBottomAccessory: View {
     var center: ActivityCenter = .shared
     var undo: UndoCenter = .shared
     @State private var showActivity = false
+    @State private var asksToEndImport = false
+
+    /// Pause, Resume and End Import… from the pill: the same actions as on the Import screen.
+    private var importActions: ActivityImportActions {
+        ActivityImportActions(pause: { app.importer.pause() },
+                              resume: { app.importer.resume() },
+                              askToEnd: { asksToEndImport = true })
+    }
 
     var body: some View {
         let items = center.activities.filter { AppModel.tab(for: $0.place) != tab }
@@ -125,7 +133,7 @@ struct ShellBottomAccessory: View {
                 .padding(.horizontal, Spacing.l)
                 .padding(.bottom, Spacing.s)
             case .pill:
-                ActivityPill(items: items) { place in app.open(place) }
+                ActivityPill(items: items, open: { place in app.open(place) }, importActions: importActions)
                     .padding(.horizontal, Spacing.l)
                     .padding(.bottom, Spacing.s)
             case .hidden:
@@ -135,11 +143,19 @@ struct ShellBottomAccessory: View {
         .animation(.default, value: items.map(\.id))
         .animation(.default, value: immersive)
         .sheet(isPresented: $showActivity) {
-            ActivityList(items: items) { place in
+            ActivityList(items: items, importActions: importActions) { place in
                 showActivity = false
                 app.open(place)
             }
             .presentationDetents([.medium, .large])
+        }
+        .alert(ImportEndWording.title, isPresented: $asksToEndImport) {
+            // Not red: ending keeps everything (red is only for deletion and failure).
+            Button("End Import") { app.importer.endImport() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            let counts = app.importer.pillEndCounts
+            Text(ImportEndWording.message(added: counts.added, left: counts.left, cardName: app.importer.pillEndCardName))
         }
     }
 }

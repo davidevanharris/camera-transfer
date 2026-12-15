@@ -1764,6 +1764,20 @@ final class ImporterModel {
         return (added, max(0, total - added))
     }
 
+    /// Counts for End Import… from the activity pill: also for a paused import whose card is not the open one.
+    var pillEndCounts: (added: Int, left: Int) {
+        if isImporting || endableSession != nil { return endCounts }
+        guard let state = pendingResume else { return (0, 0) }
+        let added = ImporterModel.addedCount(state)
+        return (added, max(0, state.header.units.count - added))
+    }
+
+    /// The card's name for End Import… from the activity pill.
+    var pillEndCardName: String {
+        let state = isImporting ? session : (endableSession ?? pendingResume)
+        return state.map { displayName(for: $0.header.sourceID) ?? $0.header.sourceName } ?? "the card"
+    }
+
     /// Photos of a session in Photos (added, or found already there).
     static func addedCount(_ state: ImportSessionState) -> Int {
         state.unitIDs.filter { id in
