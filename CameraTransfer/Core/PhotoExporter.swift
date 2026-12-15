@@ -442,8 +442,11 @@ enum PhotoExporter {
         // answer then holds that queue, never a Swift concurrency thread the import needs).
         let frozen = expectations
         let checks: [String: PhotosCheck] = await withCheckedContinuation { continuation in
+            rawCheckBusy.set(true)
             PhotoExporter.rawCheckQueue.async {
-                continuation.resume(returning: PhotosVerifier.check(frozen, reader: timed))
+                let result = PhotosVerifier.check(frozen, reader: timed)
+                rawCheckBusy.set(false)
+                continuation.resume(returning: result)
             }
         }
         let seconds = Date().timeIntervalSince(start)
@@ -462,6 +465,9 @@ enum PhotoExporter {
 
     /// Where RAW checks read Photos (one at a time).
     static let rawCheckQueue = DispatchQueue(label: "photos-raw-check", qos: .utility)
+    /// A RAW check is inside Photos (still, when a watchdog gave up on it: Photos is stuck in it,
+    /// and a new check would only wait behind it).
+    static let rawCheckBusy = ImportCancelFlag()
 
     /// Records kept photos in `PhotoLinkStore` with one write.
     private static func recordLinks(_ kept: [BatchEntry], identifiers: [String: String], linkStore: PhotoLinkStore) {
