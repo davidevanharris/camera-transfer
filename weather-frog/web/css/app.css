@@ -97,10 +97,9 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .critter.near{z-index:4}
 .critter .shadow{position:absolute;left:19%;right:19%;bottom:-2px;height:9%;border-radius:50%;background:rgba(0,0,0,.22);filter:blur(3px)}
 .critter.far .shadow{background:rgba(0,0,0,.12)}
-.sprite{position:relative;width:100%;aspect-ratio:1;background-repeat:no-repeat;background-size:500% 200%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));animation:bob var(--bob,3.2s) ease-in-out 8 alternate}
-.haze{position:absolute;inset:0;background:var(--horizon);-webkit-mask-size:500% 200%;mask-size:500% 200%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
+.sprite{position:relative;width:100%;aspect-ratio:1;background-repeat:no-repeat;background-size:500% 200%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));transform-origin:50% 100%;will-change:transform}
+.haze{position:absolute;inset:0;transform-origin:50% 100%;background:var(--horizon);-webkit-mask-size:500% 200%;mask-size:500% 200%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
 .critter.hop .sprite{animation:hop .45s ease-out}
-@keyframes bob{to{transform:translateY(var(--amp,-3px)) rotate(-1deg)}}
 @keyframes hop{40%{transform:translateY(-22px) scale(1.04,.98)}100%{transform:none}}
 .particles.front{z-index:5}
 #tags{position:absolute;inset:0;z-index:6;pointer-events:none}
@@ -384,3 +383,9 @@ table.rn .muted{color:var(--muted)}
   .meta{background:rgba(0,0,0,.6)}
   .card h2,.tile h2,.tile small,.hint,.subline,.axis,.chartlabel,.credit,.day .lo,#animalList i{color:#fff}
 }
+
+/* Animal movement speed */
+.speedrow{flex-wrap:wrap}
+.speedrow input[type=range]{flex:1 1 160px;min-width:140px;min-height:44px;margin:0;accent-color:var(--accent)}
+.speedrow input[type=range]:disabled{opacity:.45}
+.speedrow > label{flex:1 1 100%}

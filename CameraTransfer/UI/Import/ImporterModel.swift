@@ -343,6 +343,44 @@ final class ImporterModel {
         }
         #endif
         autoResumeIfNeeded()
+        checkPendingRAWs(trigger: "the app came to the front")
+    }
+
+    /// Sessions with nothing left but pairs whose RAW check is pending (not paused or ended by the
+    /// person): those checks can run on their own.
+    private var sessionsOnlyWaitingForRAWChecks: [ImportSessionState] {
+        unfinishedSessions.filter {
+            !$0.rawCheckPendingIDs.isEmpty && $0.stagedAwaitingIDs.isEmpty && marks.mark(for: $0.header.sessionID) == nil
+        }
+    }
+
+    /// Runs the pending RAW checks of one session when nothing else uses Photos or a card: no import
+    /// running, no card being read, and no earlier check still stuck inside Photos. Each check is
+    /// watched (20 s) by the engine; what Photos does not answer stays pending.
+    @discardableResult
+    func checkPendingRAWs(trigger: String) -> Bool {
+        guard !SampleMode.isActive, !isImporting, !isScanning, enrichProgress == nil,
+              !PhotoExporter.rawCheckBusy.isSet,
+              let state = sessionsOnlyWaitingForRAWChecks.first else { return false }
+        ImportLog.shared.append("Checking the RAW files of \(state.rawCheckPendingIDs.count) pairs (\(trigger))")
+        continueStaged(state)
+        return true
+    }
+
+    /// "Check RAWs Now": the open card's session first, else any session waiting only for RAW checks.
+    func checkRAWsNow() {
+        if PhotoExporter.rawCheckBusy.isSet {
+            message = "Photos has not answered the last RAW check yet. The app checks again the next time it opens."
+            return
+        }
+        if let state = session, !state.rawCheckPendingIDs.isEmpty, !isImporting {
+            ImportLog.shared.append("Checking the RAW files of \(state.rawCheckPendingIDs.count) pairs (Check RAWs Now)")
+            continueStaged(state)
+            return
+        }
+        if !checkPendingRAWs(trigger: "Check RAWs Now") {
+            message = isImporting ? "The RAW files are checked when this import has finished." : "No RAW checks are waiting."
+        }
     }
 
     /// After iOS paused an import (background time ended), carry on as soon as the app is in front:
@@ -1280,6 +1318,31 @@ final class ImporterModel {
     /// how many files exist only there (`ImportSessionWording.discardMessage`).
     func discardUnfinished(_ target: ImportSessionState? = nil) {
         guard !isImporting, let state = target ?? pendingResume else { return }
+        // Pairs in Photos whose RAW is not checked yet: their staged copies may hold the only RAW on
+        // this device. Saved to Files first (never deleted unchecked), then the rest is discarded.
+        if !state.rawCheckPendingIDs.isEmpty {
+            let source = StagedOnlyImportSource(id: state.header.sourceID, displayName: state.header.sourceName)
+            let engine = makeEngine(source: source, options: state.header.options)
+            let pending = state.rawCheckPendingIDs
+            Task {
+                let root = LibraryStore.shared.documentsURL.appendingPathComponent(ImportStagingJanitor.recoveredFolderName, isDirectory: true)
+                let (updated, kept, failures) = await engine.keepStagedInFolder(state: state, unitIDs: pending, root: root)
+                ImportLog.shared.append("Discarding: saved \(kept) pairs whose RAW check was pending to Files"
+                                        + (failures.isEmpty ? "" : "; \(failures.count) could not be saved and stay in the app"))
+                if !failures.isEmpty {
+                    self.message = "\(failures.count) pairs whose RAW files are not checked yet could not be saved to Files; the import is kept so nothing is lost."
+                    self.reloadUnfinishedSessions(forgetFinished: false)
+                    return
+                }
+                self.message = "\(kept == 1 ? "1 pair" : "\(kept) pairs") already in Photos (RAW not checked yet) \(kept == 1 ? "was" : "were") saved to \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
+                self.discardUnfinishedNow(updated)
+            }
+            return
+        }
+        discardUnfinishedNow(state)
+    }
+
+    private func discardUnfinishedNow(_ state: ImportSessionState) {
         let id = state.header.sessionID
         let onlyHere = state.filesOnlyInStaging
         try? FileManager.default.removeItem(at: ImportPaths.staging.appendingPathComponent(ImportJournal.folderName(id), isDirectory: true))
@@ -1465,13 +1528,26 @@ final class ImporterModel {
         cardLibraryTask = Task { [weak self] in
             // PhotoKit blocks: on its own queue, never a Swift concurrency thread that the import
             // and the library walk also need.
-            let records = await withCheckedContinuation { continuation in
-                CardLibraryLookup.queue.async {
-                    continuation.resume(returning: CardLibraryLookup.live(ranges, keep: keep))
+            // Watched like the RAW checks: Photos can be stuck in a resource listing for minutes.
+            let answered = await PhotosWatchdog.run(seconds: 20) {
+                await withCheckedContinuation { continuation in
+                    CardLibraryLookup.queue.async {
+                        continuation.resume(returning: CardLibraryLookup.live(ranges, keep: keep))
+                    }
                 }
             }
             // Only the newest check decides (an older one that ends late changes nothing).
             guard let self, self.cardCheckGeneration == generation else { return }
+            guard let records = answered else {
+                self.cardLibraryCheckPending = false
+                self.cardLibraryTask = nil
+                self.recomputeImported()
+                ImportLog.shared.append("Photos did not answer the check of this card in 20 s; its items are shown as new")
+                if self.message == nil {
+                    self.message = "This card could not be checked against your Photos library (Photos did not answer). Items already in Photos may be imported again."
+                }
+                return
+            }
             self.cardLibraryProvider = LibraryIndexProvider(records: records)
             self.cardLibraryRanges = ranges
             self.cardLibraryCheckPending = false

@@ -24,6 +24,7 @@ jobs:
             2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Run unit tests
+        timeout-minutes: 45
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
@@ -32,11 +33,17 @@ jobs:
             -project CameraTransfer.xcodeproj \
             -scheme CameraTransfer \
             -destination "platform=iOS Simulator,id=$UDID" \
+            -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 \
+            -maximum-test-execution-time-allowance 300 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tee test.log | grep -E "error:|Test Case.*(failed)|Executed|TEST (SUCCEEDED|FAILED)" || true
+            2>&1 | tee test.log | grep -E "error:|Test Case.*(failed)|Test case.*failed|exceeded|Executed|TEST (SUCCEEDED|FAILED)" || true
           if ! grep -q "TEST SUCCEEDED" test.log; then
             echo "---- failure detail ----"
-            grep -nE "error|failed|Failing|XCTAssert|Restarting|crash|timed out" test.log | head -60
+            grep -nE "error|failed|Failing|XCTAssert|Restarting|crash|timed out|exceeded" test.log | grep -v "warning:" | head -60
+            echo "---- around crashes, restarts and launch failures ----"
+            grep -nE -B8 "failed to launch|Restarting after|crashed|exceeded|unexpected exit" test.log | grep -v "warning:" | head -120
             echo "---- tail ----"
             tail -40 test.log
             exit 1

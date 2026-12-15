@@ -75,6 +75,8 @@ enum ImportSlotAction: Equatable {
     case resumeOther(card: String, sessionID: String)
     /// Different card connected: start a new import from this one.
     case openThisCard(String)
+    /// Pairs whose RAW check is pending: check them now.
+    case checkRAWs(pairs: Int)
 
     var label: String {
         switch self {
@@ -89,6 +91,7 @@ enum ImportSlotAction: Equatable {
         case .cull(let n): return n == 1 ? "Cull 1 Photo" : "Cull \(n.formatted()) Photos"
         case .resumeOther(let card, _): return "Resume \(card)"
         case .openThisCard(let card): return "Open \(card)"
+        case .checkRAWs: return "Check RAWs Now"
         }
     }
 
@@ -406,7 +409,8 @@ enum ImportStatusWording {
                                      line: input.tookSeconds.map(ImportTimeLeft.took(seconds:)),
                                      cardDoneLine: "All originals copied. You can remove the card.",
                                      sentences: input.rawCheckPending > 0 ? rawPendingSentences(input.rawCheckPending) : [],
-                                     button: .cull(photos: added))
+                                     button: .cull(photos: added),
+                                     secondaryButton: input.rawCheckPending > 0 ? .checkRAWs(pairs: input.rawCheckPending) : nil)
         }
         let exclusions = input.exclusions ?? ImportExclusions(alreadyInPhotos: input.alreadyInPhotos)
         let why = whyNothing(exclusions)

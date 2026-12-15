@@ -7,6 +7,17 @@ struct SettingsView: View {
     var showsDone = false
     @State private var shownAnimal: Animal?
 
+    /// The speed setting in words.
+    static func speedName(_ speed: Double) -> String {
+        switch speed {
+        case ..<0.75: return "Very slow"
+        case ..<1.25: return speed == 1 ? "Gentle (the usual speed)" : "Slow"
+        case ..<2: return "Moderate"
+        case ..<2.75: return "Lively"
+        default: return "Fast"
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -56,10 +67,28 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Animal movement speed")
+                        Slider(value: Binding(get: { model.animationSpeed }, set: { model.setAnimationSpeed($0) }),
+                               in: 0.25...3, step: 0.25) {
+                            Text("Animal movement speed")
+                        } minimumValueLabel: {
+                            Image(systemName: "tortoise").accessibilityHidden(true)
+                        } maximumValueLabel: {
+                            Image(systemName: "hare").accessibilityHidden(true)
+                        }
+                        .accessibilityValue(Self.speedName(model.animationSpeed))
+                        Text(Self.speedName(model.animationSpeed))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .disabled(model.calmScene)
                     Toggle("Keep the scene still",
                            isOn: Binding(get: { model.calmScene }, set: { model.setCalmScene($0) }))
+                } header: {
+                    Text("Movement")
                 } footer: {
-                    Text("Stops the animals bobbing and the rain and snow falling.")
+                    Text("Each animal moves in its own way, and differently in each kind of weather. Keeping the scene still also stops the rain and snow falling.")
                 }
 
                 Section {

@@ -99,6 +99,12 @@ enum ImportSessionWording {
             let files = onlyHere == 1 ? "1 file exists" : "\(onlyHere) files exist"
             text += " \(files) only in this app (copied off the card, not in Photos) and will be deleted from this device. If the card was erased, they are gone for good."
         }
+        let pending = state.rawCheckPendingIDs.count
+        if pending > 0 {
+            let pairs = pending == 1 ? "1 pair is" : "\(pending) pairs are"
+            let files = state.filesAwaitingRAWCheck
+            text += " \(pairs) already in Photos, but their RAW files are not checked yet: their copies (\(files == 1 ? "1 file" : "\(files) files")) are saved to \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName)), not deleted."
+        }
         return text
     }
 
