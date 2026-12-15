@@ -705,7 +705,7 @@ final class DeepImportRunner {
         }
         result["checks"] = checks.map(\.json)
         result["failedChecks"] = checks.filter { !$0.ok }.count
-        result["importLogTail"] = Array(ImportLog.shared.lines(limit: 400).suffix(40))
+        result["importLogTail"] = Array(ImportLog.shared.lines(limit: 1500).filter { !$0.contains("  Imported ") }.suffix(120))
         return result
     }
 }
