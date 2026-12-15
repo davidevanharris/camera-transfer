@@ -58,6 +58,73 @@ enum SampleScreen: String, CaseIterable {
     case undoBanner = "undo-banner"
     /// The video editor with a generated sample project.
     case videoEditor = "video-editor"
+
+    // QA sweep: every other screen, sheet and state (sample data only).
+    // Import results and states (UI/Import/ImportSamples.swift).
+    case importNeedsReconnect = "import-needs-reconnect"
+    case importStorage = "import-storage"
+    case importPhotosAccess = "import-photos-access"
+    case importPartlyDone = "import-partly-done"
+    case importDifferentCard = "import-different-card"
+    case importNothingNew = "import-nothing-new"
+    // Import sheets and pushed screens.
+    case importCardStatus = "import-card-status"
+    case importCheckFormat = "import-check-format"
+    case importBackup = "import-backup"
+    case importAdjustTime = "import-adjust-time"
+    case importMatchLocations = "import-match-locations"
+    case importFilter = "import-filter"
+    case importRename = "import-rename"
+    case importPreview = "import-preview"
+    case importReport = "import-report"
+    case importNoCard = "import-no-card"
+    // Cull sheets (UI/Culling/CullSamples.swift).
+    case cullFinish = "cull-finish"
+    case cullLastLook = "cull-last-look"
+    case cullBurstVideo = "cull-burst-video"
+    case cullFamilyPicks = "cull-family-picks"
+    case cullSharedAlbum = "cull-shared-album"
+    case cullTuning = "cull-tuning"
+    case cullShortcuts = "cull-shortcuts"
+    // Collections and sharing (UI/Collections/CollectionsSamples.swift).
+    case bestPhotos = "best-photos"
+    case printPicks = "print-picks"
+    case wildlifeLog = "wildlife-log"
+    case shareFlow = "share-flow"
+    case shareReview = "share-review"
+    case captionDrafts = "caption-drafts"
+    // Story Edit (UI/Story/StorySamples.swift).
+    case storyHome = "story-home"
+    case storyIntro = "story-intro"
+    case storyTranscribing = "story-transcribing"
+    case storyEditor = "story-editor"
+    case storyRefine = "story-refine"
+    case storyVersions = "story-versions"
+    case storySave = "story-save"
+    case storySearch = "story-search"
+    // Library Tools (UI/LibraryTools/LibraryToolsSamples.swift).
+    case libraryTools = "library-tools"
+    case librarySimilar = "library-similar"
+    case libraryCheck = "library-check"
+    case librarySubjects = "library-subjects"
+    // App shell extras (UI/Shell/ShellSamples.swift).
+    case welcome2 = "welcome-2"
+    case welcome3 = "welcome-3"
+    case shortcuts
+    case activityList = "activity-list"
+    case historyDetail = "history-detail"
+    // Settings pages.
+    case settingsPhotoSafety = "settings-photo-safety"
+    case settingsPhotosAccess = "settings-photos-access"
+    case settingsRawPairing = "settings-raw-pairing"
+    case settingsCulling = "settings-culling"
+    case settingsSony = "settings-sony"
+    case settingsDownloadHistory = "settings-download-history"
+    case settingsFirmware = "settings-firmware"
+    case settingsCameras = "settings-cameras"
+    case settingsAdvanced = "settings-advanced"
+    case settingsOffline = "settings-offline"
+    case settingsAutoTransfer = "settings-auto-transfer"
 }
 
 enum SampleMode {
@@ -200,7 +267,8 @@ enum SampleData {
             app.importer.useExtraSource(SampleScanSource(mode: .complete))
             app.importRoute = nil
         case .importRunning, .importNothingAdded, .importUnfinished, .importUnreadable, .importStep2, .importPaused,
-             .importStopped, .importDone:
+             .importStopped, .importDone, .importNeedsReconnect, .importStorage, .importPhotosAccess, .importPartlyDone,
+             .importDifferentCard, .importNothingNew:
             app.selectedTab = .importer
             app.importer.extraProviders = [SampleImportedProvider()]
             let mode: SampleScanSource.Mode = screen == .importUnreadable ? .fails : (screen == .importNothingAdded ? .empty : .complete)
@@ -227,6 +295,39 @@ enum SampleData {
                 session.start(FileCullSource(folder: folder))
                 app.sampleCullSession = session
             }
+        case .importCardStatus, .importCheckFormat, .importBackup, .importAdjustTime, .importMatchLocations, .importFilter,
+             .importRename, .importPreview, .importReport, .importNoCard:
+            app.selectedTab = .importer
+            app.importer.extraProviders = [SampleImportedProvider()]
+            app.importer.useExtraSource(SampleScanSource(mode: .complete))
+            app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
+        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
+            app.selectedTab = .cull
+            // Last Look marks photos as rejected: its own card, so other scenes' decisions stay clean.
+            let folder: URL?
+            if screen == .cullLastLook {
+                folder = try? writeSampleBursts(name: "LAST_LOOK_CARD", firstNumber: 6000)
+            } else {
+                folder = try? writeSampleBursts()
+            }
+            if let folder {
+                let session = CullSessionModel()
+                session.skipCameraChooser = true
+                session.start(FileCullSource(folder: folder))
+                app.sampleCullSession = session
+            }
+        case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts,
+             .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySearch:
+            app.selectedTab = .cull
+        case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects:
+            app.selectedTab = .onDevice
+        case .settingsPhotoSafety, .settingsPhotosAccess, .settingsRawPairing, .settingsCulling, .settingsSony,
+             .settingsDownloadHistory, .settingsFirmware, .settingsCameras, .settingsAdvanced, .settingsOffline,
+             .settingsAutoTransfer:
+            app.showSettings = true
+            app.settingsPath = [SampleData.settingsRoute(for: screen)]
+        case .welcome2, .welcome3, .shortcuts, .activityList, .historyDetail:
+            ShellSamples.prepare(app, screen: screen)
         case .videoEditor:
             break
         case .settings:
@@ -260,7 +361,26 @@ enum SampleData {
         return state
     }
 
+    /// The settings page each `settings-…` scene opens.
+    static func settingsRoute(for screen: SampleScreen) -> SettingsRoute {
+        switch screen {
+        case .settingsPhotoSafety: return .photoSafety
+        case .settingsPhotosAccess: return .photosAccess
+        case .settingsRawPairing: return .rawPairing
+        case .settingsCulling: return .culling
+        case .settingsSony: return .sonyReceiver
+        case .settingsDownloadHistory: return .downloadHistory
+        case .settingsFirmware: return .firmware
+        case .settingsCameras: return .supportedCameras
+        case .settingsAdvanced: return .advanced
+        case .settingsOffline: return .privacyOffline
+        case .settingsAutoTransfer: return .autoTransfer
+        default: return .privacy
+        }
+    }
+
     private static func applySampleImportState(_ screen: SampleScreen, to importer: ImporterModel) {
+        if ImportSamples.applyState(screen, to: importer) { return }
         switch screen {
         case .importRunning:
             var progress = ImportProgressSnapshot(unitsDone: 298, unitsTotal: 731, bytesDone: 466_800_000,
@@ -354,13 +474,13 @@ enum SampleData {
 
     /// A fake card of bursts (DCIM/100BURST): six bursts of five frames a second apart, a few minutes
     /// between bursts, plus three single photos. Generated images only.
-    static func writeSampleBursts() throws -> URL {
+    static func writeSampleBursts(name: String = "BURST_CARD", firstNumber: Int = 4000) throws -> URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let card = caches.appendingPathComponent("BURST_CARD", isDirectory: true)
+        let card = caches.appendingPathComponent(name, isDirectory: true)
         let folder = card.appendingPathComponent("DCIM/100BURST", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let base = Date(timeIntervalSince1970: 1_780_000_000)
-        var number = 4000
+        var number = firstNumber
         for burst in 0..<6 {
             for frame in 0..<5 {
                 let url = folder.appendingPathComponent(String(format: "IMG_%04d.JPG", number))
@@ -512,6 +632,19 @@ struct SampleScreenHost: View {
             }
         case .videoEditor:
             SampleVideoEditorHost()
+        case .importCardStatus, .importCheckFormat, .importBackup, .importAdjustTime, .importMatchLocations, .importFilter,
+             .importRename, .importPreview, .importReport, .importNoCard:
+            ImportSamples.view(screen, app: app)
+        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
+            CullSamples.view(screen, app: app)
+        case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts:
+            CollectionsSamples.view(screen)
+        case .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySearch:
+            StorySamples.view(screen)
+        case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects:
+            LibraryToolsSamples.view(screen)
+        case .welcome2, .welcome3, .activityList, .historyDetail:
+            ShellSamples.view(screen, app: app)
         default:
             RootView(app: app)
         }
@@ -673,5 +806,30 @@ struct SampleTextModifier: ViewModifier {
         } else {
             bold
         }
+    }
+}
+
+/// Screenshot mode: `base` with `sheet` presented over it a moment after launch, as the app presents it.
+@MainActor
+struct SampleSheetHost<Base: View, Sheet: View>: View {
+    let fullScreen: Bool
+    let base: Base
+    let makeSheet: () -> Sheet
+    @State private var shown = false
+
+    init(fullScreen: Bool = false, base: Base, @ViewBuilder sheet: @escaping () -> Sheet) {
+        self.fullScreen = fullScreen
+        self.base = base
+        self.makeSheet = sheet
+    }
+
+    var body: some View {
+        base
+            .sheet(isPresented: Binding(get: { shown && !fullScreen }, set: { shown = $0 })) { makeSheet() }
+            .fullScreenCover(isPresented: Binding(get: { shown && fullScreen }, set: { shown = $0 })) { makeSheet() }
+            .task {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                shown = true
+            }
     }
 }

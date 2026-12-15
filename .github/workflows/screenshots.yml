@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "quick or full"
+        description: "quick, full or sweep (QA sweep: every scene; devices, sizes and screens below, screens 'all' = every SampleScreen)"
         default: quick
       devices:
         description: "quick set: devices (std max small pad)"
@@ -170,6 +170,7 @@ jobs:
   # Dynamic Type sizes that must render cleanly, on the small, standard and largest iPhone, plus Bold
   # Text at the owner's size (xLarge). Runs beside the main capture on its own runner.
   text-sizes:
+    if: inputs.set != 'sweep'
     runs-on: xcode-27
     env:
       SET: ${{ inputs.set || 'quick' }}
@@ -293,3 +294,158 @@ jobs:
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
             commit --quiet -m "Text-size screenshots of $SHORT"
           for i in 1 2 3 4 5; do git push --quiet origin screenshots && break; git pull --rebase --quiet origin screenshots || true; done
+
+  # QA sweep (set = sweep): every scene (or the listed ones) on each listed device, one runner per device.
+  # iPhones: light at each listed text size, dark at xLarge (the owner's size), and a few scenes in
+  # landscape at xLarge. iPad: landscape, light at Large and xLarge, dark at xLarge.
+  sweep-plan:
+    if: inputs.set == 'sweep'
+    runs-on: ubuntu-latest
+    outputs:
+      devices: ${{ steps.plan.outputs.devices }}
+    steps:
+      - id: plan
+        env:
+          DEVICES: ${{ inputs.devices }}
+        run: echo "devices=$(echo "$DEVICES" | tr ' ' '\n' | grep -v '^$' | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  sweep:
+    needs: sweep-plan
+    runs-on: xcode-27
+    timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ${{ fromJSON(needs.sweep-plan.outputs.devices) }}
+    env:
+      DEV: ${{ matrix.device }}
+      SIZES: ${{ inputs.sizes }}
+      SCREENS_IN: ${{ inputs.screens }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project CameraTransfer.xcodeproj -scheme CameraTransfer \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          if ! grep -q "BUILD SUCCEEDED" build.log; then
+            grep -nE "error:" build.log | head -60
+            tail -40 build.log
+            exit 1
+          fi
+      - name: Capture
+        shell: bash {0}
+        run: |
+          APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          if [ "$SCREENS_IN" = all ] || [ -z "$SCREENS_IN" ]; then
+            SCREENS=$(awk '/^enum SampleScreen/{f=1;next} f&&/^}/{f=0} f' CameraTransfer/UI/Debug/SampleMode.swift \
+              | grep -E '^[[:space:]]*case ' | sed -E 's/^[[:space:]]*case ([A-Za-z0-9]+)( = "([^"]+)")?.*/\1 \3/' \
+              | awk '{print ($2!=""?$2:$1)}' | tr '\n' ' ')
+          else
+            SCREENS="$SCREENS_IN"
+          fi
+          echo "Scenes ($(echo $SCREENS | wc -w)): $SCREENS"
+          LAND="video-editor cull-full cull-full-compare cull-review cull-inspect import-running story-editor"
+          RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")
+          make() {
+            for PATTERN in "$@"; do
+              TYPE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | head -1 | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
+              [ -z "$TYPE" ] && continue
+              for RT in $RUNTIME $(xcrun simctl list runtimes available | grep -E "^iOS" | sort -r | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+"); do
+                UDID=$(xcrun simctl create "qa-$TYPE" "$TYPE" "$RT" 2>/dev/null) && { echo "$UDID $TYPE"; return; }
+              done
+            done
+          }
+          size_name() {
+            [ "$1" = Large ] && echo large
+            [ "$1" = xLarge ] && echo extra-large
+            [ "$1" = xxLarge ] && echo extra-extra-large
+            [ "$1" = AX1 ] && echo accessibility-medium
+            [ "$1" = AX3 ] && echo accessibility-extra-large
+            return 0
+          }
+          P_MAX='iPhone [0-9]+ Pro Max'; P_SMALL='iPhone SE'; P_SMALL2='iPhone [0-9]+e \('; P_SMALL3='iPhone [0-9]+ mini'
+          P_PAD='iPad Pro 13'; P_PAD2='iPad Pro 11'; P_PAD3='iPad Air'
+          if [ "$DEV" = max ]; then read UDID TYPE <<< "$(make "$P_MAX")"; WIDTH=600; fi
+          if [ "$DEV" = small ]; then read UDID TYPE <<< "$(make "$P_SMALL" "$P_SMALL2" "$P_SMALL3")"; WIDTH=600; fi
+          if [ "$DEV" = pad ]; then read UDID TYPE <<< "$(make "$P_PAD" "$P_PAD2" "$P_PAD3")"; WIDTH=1200; fi
+          echo "Device $DEV: $TYPE ($UDID)"
+          echo "::notice::QA sweep device $DEV = $TYPE"
+          [ -z "$UDID" ] && { echo "::error::no simulator for $DEV"; exit 1; }
+          xcrun simctl boot "$UDID" 2>/dev/null
+          w 900 xcrun simctl bootstatus "$UDID" -b > /dev/null
+          sleep 20
+          for TRY in 1 2 3; do
+            w 400 xcrun simctl install "$UDID" "$APP" && xcrun simctl get_app_container "$UDID" "$BUNDLE" > /dev/null 2>&1 && break
+            w 120 xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID" 2>/dev/null; w 900 xcrun simctl bootstatus "$UDID" -b > /dev/null; sleep 20
+          done
+          for SERVICE in photos photos-add camera; do w 30 xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" > /dev/null 2>&1; done
+          w 30 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
+            --wifiBars 3 --cellularBars 4 > /dev/null 2>&1
+          mkdir -p out
+          START=$(date +%s)
+          shoot() {  # mode size scenes extra-args label
+            local MODE=$1 SIZE=$2 LIST=$3 EXTRA=$4 LABEL=$5
+            w 60 xcrun simctl ui "$UDID" appearance "$MODE"
+            w 30 xcrun simctl ui "$UDID" content_size "$(size_name $SIZE)"
+            for S in $LIST; do
+              F="out/$DEV-$MODE-$SIZE$LABEL-$S.png"
+              xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
+              w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" -SampleTextSize "$SIZE" $EXTRA > /dev/null \
+                || { sleep 5; w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen "$S" -SampleTextSize "$SIZE" $EXTRA > /dev/null; } \
+                || { echo "launch $S failed"; continue; }
+              case "$S" in
+                cull-*) sleep 20 ;;
+                video-editor|story-*|library-*|best-photos|print-picks|wildlife-log|share-*|import-preview) sleep 12 ;;
+                *) sleep 8 ;;
+              esac
+              w 60 xcrun simctl io "$UDID" screenshot "$F" > /dev/null 2>&1 || echo "screenshot $S failed"
+              [ -f "$F" ] && sips --resampleWidth $WIDTH "$F" > /dev/null
+              echo "$(( ($(date +%s) - START) / 60 ))m $DEV $MODE $SIZE$LABEL $S"
+            done
+          }
+          if [ "$DEV" = pad ]; then
+            for SIZE in Large xLarge; do
+              echo " $SIZES " | grep -q " $SIZE " && shoot light $SIZE "$SCREENS" "-SampleLandscape YES" "-land"
+            done
+            shoot dark xLarge "$SCREENS" "-SampleLandscape YES" "-land"
+          else
+            for SIZE in $SIZES; do shoot light $SIZE "$SCREENS"; done
+            shoot dark xLarge "$SCREENS"
+            L=""; for S in $LAND; do echo " $SCREENS " | grep -q " $S " && L="$L $S"; done
+            [ -n "$L" ] && shoot light xLarge "$L" "-SampleLandscape YES" "-land"
+          fi
+          w 120 xcrun simctl shutdown "$UDID"
+          ls out | wc -l
+      - name: Crash reports (app only)
+        if: always()
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/CameraTransfer*; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")"
+            grep -oE '"(type|signal|subtype|indicator|symbol)" *: *"[^"]{0,160}"' "$f" | head -40
+          done
+      - name: Commit to the screenshots branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          DIR=qa-$(git rev-parse --short HEAD)-${{ github.run_id }}/$DEV
+          REMOTE="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone --quiet --depth 1 --branch screenshots "$REMOTE" shots
+          cd shots
+          ls ../out/*.png > /dev/null || exit 1
+          mkdir -p "$DIR" && cp ../out/*.png "$DIR"/
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit --quiet -m "QA sweep screenshots: $DIR"
+          for i in 1 2 3 4 5 6 7 8; do git push --quiet origin screenshots && break; sleep $((i * 3)); git pull --rebase --quiet origin screenshots || true; done
