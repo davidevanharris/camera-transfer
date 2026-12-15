@@ -587,18 +587,25 @@ final class PhotoEditorModel {
 
     var canSaveToOriginal: Bool { original?.linkedAsset != nil }
 
-    func saveToOriginal() async {
-        guard let original else { return }
+    /// Save to Original in Photos. Returns false, having changed nothing, when the item has an edit
+    /// made in Photos or another app: the caller asks the user and calls again with `replacingOtherEdit`.
+    @discardableResult
+    func saveToOriginal(replacingOtherEdit: Bool = false) async -> Bool {
+        guard let original else { return true }
         isSaving = true
         defer { isSaving = false }
         do {
-            try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: renderOptions(quality: .final))
+            try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: renderOptions(quality: .final),
+                                                    replacingOtherEdit: replacingOtherEdit)
             show("Saved to the Photos item. Photos keeps the original: Revert in Photos removes this edit. The file in this app is unchanged.", error: false)
             saves.append(PhotoEditSaveEvent(kind: .photosEdit, date: Date(), asset: original.linkedAsset, detail: "Edited version in Photos"))
             schedulePersist()
+        } catch PhotoEditSaveError.otherEditWouldBeReplaced {
+            return false
         } catch {
             show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
         }
+        return true
     }
 
     /// Writes a new file for the Files app; returns its temporary URL.

@@ -62,6 +62,7 @@ struct PhotoEditSaveSheet: View {
     @State private var showMover = false
     @State private var sizeChoice = 0
     @State private var removeBackground = false
+    @State private var confirmReplaceOtherEdit = false
 
     var body: some View {
         Form {
@@ -114,6 +115,20 @@ struct PhotoEditSaveSheet: View {
         }
         .onChange(of: options) { _, new in storedOptions = PhotoEditExportDefaults.encode(new) }
         .onChange(of: sizeChoice) { _, new in options.longEdge = PhotoEditExportFormatSection.sizes[min(new, PhotoEditExportFormatSection.sizes.count - 1)].1 }
+        .confirmationDialog(PhotoEditSaveWording.replaceOtherEditTitle, isPresented: $confirmReplaceOtherEdit, titleVisibility: .visible) {
+            Button(PhotoEditSaveWording.replaceOtherEditButton) {
+                Task {
+                    await model.saveToOriginal(replacingOtherEdit: true)
+                    close()
+                }
+            }
+            Button("Save as New Photo Instead") {
+                destination = .newPhoto
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(PhotoEditSaveWording.replaceOtherEditMessage)
+        }
         .fileMover(isPresented: $showMover, file: exportedFile) { result in
             if case .success = result {
                 model.recordFileExport(options)
@@ -158,8 +173,11 @@ struct PhotoEditSaveSheet: View {
             await model.saveAsNewPhoto(export: options, removeBackground: removeBackground && options.format.keepsTransparency)
             close()
         case .original:
-            await model.saveToOriginal()
-            close()
+            if await model.saveToOriginal() {
+                close()
+            } else {
+                confirmReplaceOtherEdit = true
+            }
         case .files:
             if let url = await model.exportFile(export: options, removeBackground: removeBackground && options.format.keepsTransparency) {
                 exportedFile = url

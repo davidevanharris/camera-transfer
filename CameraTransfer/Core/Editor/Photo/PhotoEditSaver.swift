@@ -17,6 +17,8 @@ enum PhotoEditSaveError: LocalizedError, Equatable {
     case noLinkedPhotosItem
     case needsReadAccess
     case photosRefused(String)
+    /// The Photos item has an edit made in Photos or another app; saving would replace it.
+    case otherEditWouldBeReplaced
 
     var errorDescription: String? {
         switch self {
@@ -30,6 +32,8 @@ enum PhotoEditSaveError: LocalizedError, Equatable {
             return "Changing a Photos item needs Limited or Full Access to Photos. Nothing was changed."
         case .photosRefused(let reason):
             return "Photos did not accept the edit: \(reason) Nothing was changed."
+        case .otherEditWouldBeReplaced:
+            return PhotoEditSaveWording.replaceOtherEditMessage
         }
     }
 }
@@ -41,11 +45,31 @@ enum PhotoEditSaveWording {
         "Adds a new \(format) to Photos. The original stays unchanged, in Photos and in this app."
     }
     static let originalTitle = "Save to Original in Photos"
-    static let originalDetail = "Photos shows the edited version and keeps the original: Revert in Photos removes the edit. This app can open it again with all settings. The file in this app is not changed."
+    static let originalDetail = "Photos shows the edited version and keeps the original: Revert in Photos removes the edit. This app can open it again with all settings. The file in this app is not changed. If the photo already has an edit made in Photos or another app, you are asked first, because saving replaces that edit."
     static let fileTitle = "Export to Files"
     static let fileDetail = "Writes a new file to a folder you choose. Nothing else changes."
     static let keepTitle = "Keep Editing Later"
     static let keepDetail = "The edit is kept in this app only (as settings, not pixels) and opens again where you left it."
+    static let replaceOtherEditTitle = "Replace the Edit Made Elsewhere?"
+    static let replaceOtherEditMessage = "This photo in Photos already has an edit made in Photos or another app (for example a crop or a filter). Saving here replaces that edit with this one. Photos still keeps the original; Revert in Photos then returns to the original, not to the earlier edit."
+    static let replaceOtherEditButton = "Replace Edit"
+}
+
+/// What a Photos item already carries before Save to Original.
+enum PhotoEditExistingEdit: Equatable, Sendable {
+    /// Unedited.
+    case none
+    /// An edit saved by this app (its recipe is in the adjustment data).
+    case thisApp
+    /// An edit made in Photos or another app: saving replaces it, so the user is asked first.
+    case otherApp
+
+    /// Pure, for tests: `hasAdjustments` from the asset; `ownAdjustmentData` true when the editing
+    /// input carried adjustment data this app can read.
+    static func classify(hasAdjustments: Bool, ownAdjustmentData: Bool) -> PhotoEditExistingEdit {
+        guard hasAdjustments else { return .none }
+        return ownAdjustmentData ? .thisApp : .otherApp
+    }
 }
 
 enum PhotoEditSaver {
@@ -96,13 +120,21 @@ enum PhotoEditSaver {
     }
 
     /// Save to Original in Photos.
+    /// Throws `.otherEditWouldBeReplaced`, changing nothing, when the item has an edit made in Photos
+    /// or another app and `replacingOtherEdit` is false (the caller asks the user, then calls again).
+    /// The item is read again here, so an edit made after the editor opened is seen too.
     static func saveToOriginal(_ document: PhotoEditDocument, original: PhotoEditOriginal,
-                               renderOptions: PhotoEditRenderOptions) async throws {
+                               renderOptions: PhotoEditRenderOptions, replacingOtherEdit: Bool = false) async throws {
         guard let id = targetAsset(for: original) else { throw PhotoEditSaveError.noLinkedPhotosItem }
         guard PhotoAccess.canReadOwnAssets else { throw PhotoEditSaveError.needsReadAccess }
         let asset = try PhotoEditOriginal.fetchAsset(id)
         let adjustment = try PhotoEditPhotosFormat.encode(document)
         let input = try await PhotoEditOriginal.contentEditingInput(for: asset)
+        let existing = PhotoEditExistingEdit.classify(hasAdjustments: asset.hasAdjustments,
+                                                      ownAdjustmentData: input.adjustmentData.map { PhotoEditPhotosFormat.canHandle($0) } ?? false)
+        if existing == .otherApp && !replacingOtherEdit {
+            throw PhotoEditSaveError.otherEditWouldBeReplaced
+        }
         let output = PHContentEditingOutput(contentEditingInput: input)
         output.adjustmentData = PHAdjustmentData(formatIdentifier: PhotoEditPhotosFormat.identifier,
                                                  formatVersion: PhotoEditPhotosFormat.version, data: adjustment)
