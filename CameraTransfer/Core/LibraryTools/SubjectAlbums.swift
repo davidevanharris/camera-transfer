@@ -233,7 +233,8 @@ struct LTSubjectCorrection: Codable, Hashable, Sendable {
 // MARK: - Adding to albums (additive, never duplicates)
 
 /// What the album code needs from Photos (PhotoKit in the app, a fake in tests). There is no way to
-/// delete a photo or an album here: Undo only takes the photos it added out of the album again.
+/// delete a photo here: Undo takes the photos it added out of the album again, and removes the album
+/// itself only when that add created it and nothing is left in it.
 protocol LTAlbumWriting {
     /// The album's identifier when an album with this title exists (inside `folder` when given).
     func findAlbum(title: String, inFolder folder: String?) async -> String?
@@ -244,6 +245,9 @@ protocol LTAlbumWriting {
     func add(_ identifiers: [String], toAlbum albumID: String) async throws
     /// Takes photos out of an album (Undo). The photos stay in the library.
     func remove(_ identifiers: [String], fromAlbum albumID: String) async throws
+    /// Removes the album only when it holds no item at all (the photos are never touched). Returns whether
+    /// it was removed.
+    func removeAlbumIfEmpty(_ albumID: String) async throws -> Bool
 }
 
 struct LTAlbumAddResult: Equatable, Sendable {
@@ -299,10 +303,16 @@ enum LTAlbumAdder {
         return result
     }
 
-    /// Undo: takes exactly the photos a run added out of its album again.
+    /// Undo: takes exactly the photos a run added out of its album again. An album that one of these runs
+    /// created is removed too, but only when it is empty now; an album that existed before, or still
+    /// holds other items, stays.
     static func undo(_ results: [LTAlbumAddResult], writer: LTAlbumWriting, chunkSize: Int = 400) async throws -> Int {
         var removed = 0
+        var createdAlbums: [String] = []
         for result in results {
+            if result.createdAlbum, let albumID = result.albumID, !createdAlbums.contains(albumID) {
+                createdAlbums.append(albumID)
+            }
             guard let albumID = result.albumID, !result.addedIDs.isEmpty else { continue }
             var start = 0
             while start < result.addedIDs.count {
@@ -312,6 +322,8 @@ enum LTAlbumAdder {
                 start += chunk.count
             }
         }
+        // After every run is undone, so a later run that added to the same album is out of it first.
+        for albumID in createdAlbums { _ = try await writer.removeAlbumIfEmpty(albumID) }
         return removed
     }
 }

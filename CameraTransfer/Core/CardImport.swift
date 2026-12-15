@@ -85,14 +85,20 @@ enum CardImport {
         return components.joined(separator: "/")
     }
 
-    /// The URL of a `relativePath` below `root` (the inverse of `relativePath(of:root:)`).
-    static func url(forRelativePath relativePath: String, root: URL) -> URL {
+    /// The URL of a `relativePath` below `root` (the inverse of `relativePath(of:root:)`). Nil for a path
+    /// that is absolute or resolves outside `root` (".." components), so a recorded path can never reach
+    /// a file beyond the card.
+    static func url(forRelativePath relativePath: String, root: URL) -> URL? {
+        if relativePath.hasPrefix("/") { return nil }
         var parts = relativePath.split(separator: "/").map(String.init)
         if root.lastPathComponent.uppercased() == "DCIM", let first = parts.first, first.uppercased() == "DCIM" {
             parts.removeFirst()
         }
         var url = root
         for component in parts { url.appendPathComponent(component) }
+        let rootPath = root.standardizedFileURL.path
+        let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
+        guard url.standardizedFileURL.path.hasPrefix(prefix) else { return nil }
         return url
     }
 }

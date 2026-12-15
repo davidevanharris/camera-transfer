@@ -16,6 +16,12 @@ enum HistoryTimeline {
         }
     }
 
+    /// "2 entries could not be read" (nil when all could be read). The entries stay in the file.
+    static func unreadableNote(_ count: Int) -> String? {
+        guard count > 0 else { return nil }
+        return count == 1 ? "1 entry could not be read" : "\(count) entries could not be read"
+    }
+
     static func filter(_ entries: [ImportHistoryEntry], kind: Kind) -> [ImportHistoryEntry] {
         switch kind {
         case .all: return entries

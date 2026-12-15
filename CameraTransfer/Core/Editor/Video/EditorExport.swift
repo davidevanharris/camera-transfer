@@ -168,7 +168,11 @@ final class EditorExporter: @unchecked Sendable {
     /// `built` must have been made with `preview: false` at the output size.
     func export(_ built: EditorBuiltComposition, settings: EditorExportSettings, frameRate: EditorFrameRate,
                 estimatedBytes: Int64, to url: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
+        // The file is written under a temporary name and moved to `url` only when it is complete, so an
+        // export that is cut short (the app is killed) never leaves something that looks finished.
+        let partialURL = EditorExportFiles.partialURL(for: url)
         try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: partialURL)
         if let free = Self.freeSpace(at: url), free < estimatedBytes + 50_000_000 {
             throw EditorExportError.noSpace(needed: estimatedBytes, free: free)
         }
@@ -178,7 +182,7 @@ final class EditorExporter: @unchecked Sendable {
         let writer: AVAssetWriter
         do {
             reader = try AVAssetReader(asset: composition)
-            writer = try AVAssetWriter(outputURL: url, fileType: settings.fileType)
+            writer = try AVAssetWriter(outputURL: partialURL, fileType: settings.fileType)
         } catch {
             throw EditorExportError.cannotStart(error.localizedDescription)
         }
@@ -322,19 +326,25 @@ final class EditorExporter: @unchecked Sendable {
         if isCancelled {
             reader.cancelReading()
             writer.cancelWriting()
-            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: partialURL)
             throw EditorExportError.cancelled
         }
         if let message = failure.value ?? (reader.status == .failed ? reader.error?.localizedDescription : nil) {
             reader.cancelReading()
             writer.cancelWriting()
-            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: partialURL)
             throw EditorExportError.failed(Self.explain(message))
         }
         await writer.finishWriting()
         guard writer.status == .completed else {
-            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: partialURL)
             throw EditorExportError.failed(Self.explain(writer.error?.localizedDescription ?? "the file could not be finished."))
+        }
+        do {
+            try FileManager.default.moveItem(at: partialURL, to: url)
+        } catch {
+            try? FileManager.default.removeItem(at: partialURL)
+            throw EditorExportError.failed(Self.explain(error.localizedDescription))
         }
         progress(1)
     }
@@ -384,6 +394,36 @@ enum EditorExportFiles {
 
     static func clear() {
         try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// The temporary name an export is written under until it is complete ("Name.mov.partial").
+    static let partialExtension = "partial"
+
+    static func partialURL(for url: URL) -> URL {
+        url.appendingPathExtension(partialExtension)
+    }
+
+    /// Removes the unfinished files ("*.partial") an earlier run left in the export folder, for example
+    /// when the app was ended during an export, and the folders they leave empty. A finished export, or
+    /// anything outside this folder, is never touched. Returns how many files it removed.
+    @discardableResult
+    static func removeLeftoverPartials(in root: URL? = nil) -> Int {
+        let fileManager = FileManager.default
+        let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first ?? fileManager.temporaryDirectory
+        let base = root ?? caches.appendingPathComponent("VideoEditor", isDirectory: true).appendingPathComponent("Exports", isDirectory: true)
+        guard let folders = try? fileManager.contentsOfDirectory(at: base, includingPropertiesForKeys: [.isDirectoryKey]) else { return 0 }
+        var removed = 0
+        for folder in folders where (try? folder.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+            let files = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.pathExtension == partialExtension {
+                if (try? fileManager.removeItem(at: file)) != nil { removed += 1 }
+            }
+            // Only a folder that is now empty goes.
+            if ((try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? ["x"]).isEmpty {
+                try? fileManager.removeItem(at: folder)
+            }
+        }
+        return removed
     }
 }
 

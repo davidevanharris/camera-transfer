@@ -365,6 +365,15 @@ private final class FakeAlbumLibrary: LTAlbumWriting, @unchecked Sendable {
         albums[albumID]?.members.removeAll { gone.contains($0) }
     }
 
+    var removedAlbums: [String] = []
+
+    func removeAlbumIfEmpty(_ albumID: String) async throws -> Bool {
+        guard let album = albums[albumID], album.members.isEmpty else { return false }
+        albums[albumID] = nil
+        removedAlbums.append(albumID)
+        return true
+    }
+
     func members(ofAlbum albumID: String, among identifiers: [String]) async -> Set<String> {
         Set(albums[albumID]?.members ?? []).intersection(identifiers)
     }
@@ -411,6 +420,37 @@ final class LibraryToolsAlbumTests: XCTestCase {
         XCTAssertEqual(Set(library.albums.values.first?.members ?? []), ["old-1", "old-2"], "photos already in the album stay")
         let again = try await LTAlbumAdder.add(["old-1"], toAlbumTitled: LTAlbums.review, writer: library)
         XCTAssertEqual(LTUndoWording.message([again], subjects: false), "All 1 photo were in Review Album already.")
+    }
+
+    func testUndoRemovesTheAlbumItCreatedOnlyWhenEmpty() async throws {
+        let library = FakeAlbumLibrary()
+        let created = try await LTAlbumAdder.add(["a", "b"], toAlbumTitled: "New Album", writer: library)
+        XCTAssertTrue(created.createdAlbum)
+        _ = try await LTAlbumAdder.undo([created], writer: library)
+        XCTAssertTrue(library.albums.isEmpty, "the empty album the add created is removed")
+
+        // Someone put another item in the album after the add: it stays.
+        let shared = try await LTAlbumAdder.add(["a"], toAlbumTitled: "Shared Album", writer: library)
+        library.albums[try XCTUnwrap(shared.albumID)]?.members.append("other")
+        _ = try await LTAlbumAdder.undo([shared], writer: library)
+        XCTAssertEqual(library.albums[try XCTUnwrap(shared.albumID)]?.members, ["other"])
+
+        // An album that existed before is never removed, also when the undo empties it.
+        library.albums["existing"] = FakeAlbumLibrary.Album(title: "Existing", folder: nil)
+        let into = try await LTAlbumAdder.add(["x"], toAlbumTitled: "Existing", writer: library)
+        XCTAssertFalse(into.createdAlbum)
+        _ = try await LTAlbumAdder.undo([into], writer: library)
+        XCTAssertNotNil(library.albums["existing"])
+        XCTAssertFalse(library.removedAlbums.contains("existing"))
+    }
+
+    func testUndoOfTwoRunsOnOneNewAlbumRemovesItAfterBoth() async throws {
+        let library = FakeAlbumLibrary()
+        let first = try await LTAlbumAdder.add(["a"], toAlbumTitled: "Two Runs", writer: library)
+        let second = try await LTAlbumAdder.add(["b"], toAlbumTitled: "Two Runs", writer: library)
+        XCTAssertFalse(second.createdAlbum)
+        _ = try await LTAlbumAdder.undo([first, second], writer: library)
+        XCTAssertTrue(library.albums.isEmpty)
     }
 
     func testSubjectAlbumWording() async throws {
