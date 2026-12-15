@@ -40,13 +40,13 @@ enum FrogBrain {
         case .sunny: parts.append("Blue skies. A good day to be outside.")
         case .clearNight: parts.append("Clear night. Good for stargazing.")
         case .cloudy: parts.append("Grey but dry.")
-        case .foggy: parts.append("Foggy out there. Take it slow.")
+        case .foggy: parts.append("Foggy. Visibility is low.")
         case .rainy: parts.append("Wet one. The frogs are delighted.")
-        case .stormy: parts.append("Thunderstorms around. Best to stay in.")
-        case .snowy: parts.append("Snow is falling. Bundle up.")
-        case .windy: parts.append("Hold on to your hat: gusts to \(Int(now.windGusts.rounded())) \(units.windLabel).")
-        case .hot: parts.append("Hot one. Find some shade and drink water.")
-        case .cold: parts.append("Cold out. Layers today.")
+        case .stormy: parts.append("Thunderstorms nearby.")
+        case .snowy: parts.append("Snow is falling.")
+        case .windy: parts.append("Windy, with gusts to \(Int(now.windGusts.rounded())) \(units.windLabel).")
+        case .hot: parts.append("Hot. Feels like \(Fmt.temp(now.feelsLike)).")
+        case .cold: parts.append("Cold. Feels like \(Fmt.temp(now.feelsLike)).")
         }
 
         if let next = nextRainHour(in: weather) {
@@ -65,7 +65,7 @@ enum FrogBrain {
             }
         }
         if let today = weather.today, today.uvMax >= 8, now.condition.isDay {
-            parts.append("UV is very high: sunscreen.")
+            parts.append("UV is very high around midday.")
         }
         return parts.prefix(2).joined(separator: " ")
     }

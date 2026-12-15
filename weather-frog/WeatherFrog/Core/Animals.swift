@@ -24,6 +24,21 @@ enum AnimalLibrary {
         return list.filter { Bundle.main.url(forResource: $0.id, withExtension: "webp") != nil }
     }()
 
+    /// Section title for a kind. Some groups include close relatives, and say so.
+    static func title(for kind: String) -> String {
+        switch kind {
+        case "Glass frog": return "Glass frogs"
+        case "Sloth": return "Sloths"
+        case "Koala": return "Koalas"
+        case "Panda": return "Pandas and red pandas"
+        case "Capybara": return "Capybaras and relatives"
+        case "Bat": return "Bats"
+        case "Snake": return "Snakes"
+        case wildcardKind: return "Guests"
+        default: return kind
+        }
+    }
+
     static var illustrationCount: Int { all.count * FrogMood.spriteOrder.count }
 }
 

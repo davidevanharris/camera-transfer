@@ -97,7 +97,7 @@ enum ActivityPlanner {
 
     static func rating(_ score: Double) -> String {
         switch score {
-        case 80...: return "Great"
+        case 85...: return "Great"
         case 65...: return "Good"
         case 45...: return "Fair"
         default: return "Poor"
@@ -130,9 +130,14 @@ enum ActivityPlanner {
             break
         }
 
-        // Temperature: full marks inside the comfort range, none 25°F outside it.
-        let feels = fahrenheit(hour.feelsLike, units) + activity.exertion
-        if feels < activity.comfort.lowerBound {
+        // Temperature: best in the middle of the comfort range, a little less at its edges, none 25°F outside it.
+        // (How warm the activity makes you only changes what to wear, not the score.)
+        let feels = fahrenheit(hour.feelsLike, units)
+        if activity.comfort.contains(feels) {
+            let middle = (activity.comfort.lowerBound + activity.comfort.upperBound) / 2
+            let half = max((activity.comfort.upperBound - activity.comfort.lowerBound) / 2, 1)
+            factors.append((0.88 + 0.12 * (1 - abs(feels - middle) / half), "Temperature"))
+        } else if feels < activity.comfort.lowerBound {
             factors.append((max(0, 1 - (activity.comfort.lowerBound - feels) / 25), "Too cold"))
         } else if feels > activity.comfort.upperBound {
             factors.append((max(0, 1 - (feels - activity.comfort.upperBound) / 25), "Too hot"))
@@ -144,7 +149,8 @@ enum ActivityPlanner {
         let amount = units == .imperial ? hour.precipitation : hour.precipitation / 25.4
         if amount > 0.02 { wet = max(wet, 0.8) }
         if kind == .snow && snowSport { wet *= 0.3 }
-        factors.append((1 - wet * activity.rainSensitivity, kind == .snow ? "Snow" : "Rain likely"))
+        let wetLabel = kind == .snow ? "Snow" : (hour.precipProbability >= 50 || amount > 0.02 ? "Rain likely" : "Chance of rain")
+        factors.append((1 - wet * activity.rainSensitivity, wetLabel))
 
         // Wind: fine up to 60% of the limit, hopeless at 160%.
         let wind = max(mph(hour.windSpeed, units), mph(hour.windGusts, units) * 0.7)
@@ -163,8 +169,8 @@ enum ActivityPlanner {
         if kind == .fog {
             factors.append((0.7, "Fog"))
         }
-        if isDay, activity.light != .dark, hour.uvIndex >= 9 {
-            factors.append((0.85, "Very strong sun"))
+        if isDay, activity.light != .dark, hour.uvIndex >= 8 {
+            factors.append((hour.uvIndex >= 10 ? 0.8 : 0.9, "Very strong sun"))
         }
 
         let product = factors.reduce(1.0) { $0 * $1.0 }
@@ -178,7 +184,8 @@ enum ActivityPlanner {
     }
 
     /// Runs of consecutive good hours, best first (at most `limit`), then put back in time order.
-    static func windows(from scores: [HourScore], threshold: Double = 65, limit: Int = 3) -> [Window] {
+    /// With a calendar, a stretch never runs past midnight into the next day, so each one reads cleanly ("Tomorrow 7 AM to 11 AM").
+    static func windows(from scores: [HourScore], threshold: Double = 65, limit: Int = 3, calendar: Calendar? = nil) -> [Window] {
         var found: [Window] = []
         var run: [HourScore] = []
         func close() {
@@ -191,6 +198,7 @@ enum ActivityPlanner {
             if item.score >= threshold {
                 // A gap in the feed also ends the run.
                 if let last = run.last, item.time.timeIntervalSince(last.time) > 3700 { close() }
+                if let last = run.last, let calendar, !calendar.isDate(item.time, inSameDayAs: last.time) { close() }
                 run.append(item)
             } else {
                 close()
@@ -210,10 +218,9 @@ enum ActivityPlanner {
 
     /// The best stretch on each of the next `days` days.
     static func week(_ activity: Activity, weather: Weather, units: Units, days: Int = 7) -> [DayPick] {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = weather.timeZone
+        let cal = calendar(for: weather)
         let all = weather.hours(ahead: days * 24).map { score(activity, hour: $0, units: units) }
-        let grouped = Dictionary(grouping: all) { calendar.startOfDay(for: $0.time) }
+        let grouped = Dictionary(grouping: all) { cal.startOfDay(for: $0.time) }
         return grouped.keys.sorted().prefix(days).map { day in
             DayPick(day: day, window: windows(from: grouped[day] ?? [], limit: 1).first)
         }
@@ -261,8 +268,28 @@ enum ActivityPlanner {
         return items
     }
 
-    /// "Today 4 PM to 7 PM"
+    /// "Today 4 PM to 7 PM", "Tonight 8 PM to 12 AM", "Tomorrow 7 AM to 11 AM"
     static func describe(_ window: Window, in zone: TimeZone) -> String {
-        "\(Fmt.weekday(window.start, in: zone)) \(Fmt.hour(window.start, in: zone)) to \(Fmt.hour(window.end, in: zone))"
+        "\(Fmt.dayPart(window.start, in: zone)) \(Fmt.hour(window.start, in: zone)) to \(Fmt.hour(window.end, in: zone))"
+    }
+
+    static func calendar(for weather: Weather) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = weather.timeZone
+        return calendar
+    }
+
+    /// Things the forecast cannot tell us for this activity, said plainly.
+    static func caveat(for activity: Activity) -> String? {
+        switch activity.id {
+        case "beach", "swim", "paddle", "fishing":
+            return "Based on air and sky only. Water temperature, waves, tides and currents are not included."
+        case "ski", "sled":
+            return "Based on air and sky only. Snow on the ground, lift status and avalanche danger are not included."
+        case "hike", "camp":
+            return "Conditions can differ a lot on higher ground."
+        default:
+            return nil
+        }
     }
 }

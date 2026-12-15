@@ -311,6 +311,16 @@ enum Fmt {
         return f.string(from: date)
     }
 
+    /// "Today", "Tonight", "Tomorrow" or a weekday, for the start of a stretch of time.
+    static func dayPart(_ date: Date, in zone: TimeZone) -> String {
+        var calendar = Calendar.current
+        calendar.timeZone = zone
+        let hour = calendar.component(.hour, from: date)
+        if calendar.isDateInToday(date), hour >= 18 { return "Tonight" }
+        if calendar.isDateInTomorrow(date) { return "Tomorrow" }
+        return weekday(date, in: zone)
+    }
+
     static func weekday(_ date: Date, in zone: TimeZone) -> String {
         var calendar = Calendar.current
         calendar.timeZone = zone

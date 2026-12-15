@@ -30,10 +30,12 @@ struct PlanView: View {
     private func list(weather: Weather, place: Place) -> some View {
         let rows = Activity.all.map { activity -> Row in
             let scores = ActivityPlanner.scores(activity, weather: weather, units: model.units)
-            return Row(activity: activity, scores: scores, windows: ActivityPlanner.windows(from: scores))
+            return Row(activity: activity, scores: scores,
+                       windows: ActivityPlanner.windows(from: scores, calendar: ActivityPlanner.calendar(for: weather)))
         }
         let good = rows.filter { !$0.windows.isEmpty }.sorted { $0.best > $1.best }
-        let poor = rows.filter { $0.windows.isEmpty }
+        let fair = rows.filter { $0.windows.isEmpty && $0.best >= 45 }.sorted { $0.best > $1.best }
+        let poor = rows.filter { $0.windows.isEmpty && $0.best < 45 }
 
         return List {
             if !good.isEmpty {
@@ -45,6 +47,13 @@ struct PlanView: View {
                     Text("Good times in \(place.name)")
                 } footer: {
                     Text("Next two days, best first.")
+                }
+            }
+            if !fair.isEmpty {
+                Section("Possible, but not ideal") {
+                    ForEach(fair) { row in
+                        link(row, weather: weather)
+                    }
                 }
             }
             if !poor.isEmpty {
@@ -115,10 +124,10 @@ struct RatingBadge: View {
 
     private var color: Color {
         switch score {
-        case 80...: return Color(red: 0.13, green: 0.55, blue: 0.33)
-        case 65...: return Color(red: 0.11, green: 0.50, blue: 0.56)
-        case 45...: return Color(red: 0.72, green: 0.47, blue: 0.05)
-        default: return Color(red: 0.55, green: 0.55, blue: 0.58)
+        case 85...: return Color(hex: 0x1E7A47)
+        case 65...: return Color(hex: 0x16707D)
+        case 45...: return Color(hex: 0x9A5B00)
+        default: return Color(hex: 0x6B6B73)
         }
     }
 }
@@ -207,7 +216,7 @@ struct ActivityDetailView: View {
                 } header: {
                     Text("What to wear")
                 } footer: {
-                    Text("For \(Fmt.weekday(hour.time, in: weather.timeZone)) at \(Fmt.hour(hour.time, in: weather.timeZone)): \(hour.condition.title.lowercased()), feels like \(Fmt.temp(hour.feelsLike)). General suggestions from the forecast; use your own judgement for where you're going.")
+                    Text("For \(Fmt.weekday(hour.time, in: weather.timeZone)) at \(Fmt.hour(hour.time, in: weather.timeZone)): \(hour.condition.title.lowercased()), feels like \(Fmt.temp(hour.feelsLike)). General suggestions from the forecast. \(ActivityPlanner.caveat(for: activity) ?? "")")
                 }
             }
         }
@@ -236,7 +245,7 @@ struct ActivityDetailView: View {
 
     private func barColor(_ score: Double) -> Color {
         switch score {
-        case 80...: return Color(red: 0.13, green: 0.62, blue: 0.38)
+        case 85...: return Color(red: 0.13, green: 0.62, blue: 0.38)
         case 65...: return Color(red: 0.16, green: 0.62, blue: 0.68)
         case 45...: return Color(red: 0.90, green: 0.62, blue: 0.14)
         default: return Color(red: 0.70, green: 0.70, blue: 0.73)
@@ -258,7 +267,7 @@ struct FavoritesCard: View {
                     VStack(spacing: 10) {
                         ForEach(favorites) { activity in
                             let scores = Array(ActivityPlanner.scores(activity, weather: weather, units: model.units).prefix(24))
-                            let best = ActivityPlanner.windows(from: scores, limit: 1).first
+                            let best = ActivityPlanner.windows(from: scores, limit: 1, calendar: ActivityPlanner.calendar(for: weather)).first
                             HStack(spacing: 10) {
                                 Image(systemName: activity.symbol).frame(width: 26)
                                 Text(activity.name).font(.body.weight(.medium))

@@ -9,8 +9,13 @@ struct AnimalSprite: View {
     var delay: Double = 0
 
     @State private var bobbing = false
+    /// 0 = on the horizon, 1 = right in front. Far animals are hazier.
+    var depth: CGFloat = 1
+
     @State private var hopping = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.palette) private var palette
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         Group {
@@ -24,7 +29,17 @@ struct AnimalSprite: View {
             }
         }
         .frame(width: size, height: size)
-        .shadow(color: .black.opacity(0.28), radius: 4, y: 5)
+        // Distance haze: far animals take on a little of the horizon colour.
+        .saturation(1 - 0.3 * (1 - depth))
+        .brightness(0.05 * (1 - depth))
+        .background(alignment: .bottom) {
+            // Contact shadow, so the animal stands on the ground.
+            Ellipse()
+                .fill(.black.opacity(0.12 + 0.10 * depth))
+                .frame(width: size * 0.62, height: size * 0.09)
+                .blur(radius: 3)
+                .offset(y: 2)
+        }
         .offset(y: (bobbing ? -4 : 0) + (hopping ? -26 : 0))
         .rotationEffect(.degrees(bobbing ? -1 : 0))
         .contentShape(Rectangle())
@@ -33,7 +48,7 @@ struct AnimalSprite: View {
         .accessibilityLabel("\(animal.common), \(animal.latin)\(animal.isWildcard ? ", today's wildcard" : "")")
         .accessibilityAddTraits(.isImage)
         .onAppear {
-            guard !reduceMotion else { return }
+            guard !reduceMotion, !model.calmScene else { return }
             withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true).delay(delay)) {
                 bobbing = true
             }
@@ -60,17 +75,16 @@ struct NameTag: View {
             Text(animal.common).font((near ? Font.subheadline : Font.footnote).weight(.semibold))
             Text(animal.latin).font(near ? .footnote : .caption).italic()
             if animal.isWildcard {
-                Text("Today's wildcard")
+                Label("Today's guest", systemImage: "star.fill")
                     .font(.caption2.weight(.bold))
-                    .textCase(.uppercase)
                     .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.29))
             }
         }
         .multilineTextAlignment(.center)
         .foregroundStyle(.white)
         .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 11))
+        .padding(.vertical, 4)
+        .background(Color(hex: 0x0A140E).opacity(0.62), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityHidden(true)
     }
@@ -112,6 +126,7 @@ struct HillShape: Shape {
 
 /// The hour's animals in one landscape under one horizon: the first stands closest, the last furthest away.
 struct LandscapeView: View {
+    @Environment(\.palette) private var palette
     var animals: [Animal]
     var mood: FrogMood
     /// Mirrors the arrangement so it varies from hour to hour.
@@ -129,12 +144,12 @@ struct LandscapeView: View {
     static func slots(for count: Int) -> [Slot] {
         switch count {
         case ...2:
-            return [Slot(x: 0.30, depth: 1, size: 158), Slot(x: 0.70, depth: 0.34, size: 98)]
+            return [Slot(x: 0.30, depth: 1, size: 158), Slot(x: 0.72, depth: 0.42, size: 104)]
         case 3:
-            return [Slot(x: 0.27, depth: 1, size: 150), Slot(x: 0.74, depth: 0.55, size: 110), Slot(x: 0.42, depth: 0.12, size: 72)]
+            return [Slot(x: 0.26, depth: 1, size: 150), Slot(x: 0.74, depth: 0.62, size: 116), Slot(x: 0.46, depth: 0.18, size: 74)]
         default:
-            return [Slot(x: 0.25, depth: 1, size: 150), Slot(x: 0.76, depth: 0.66, size: 120),
-                    Slot(x: 0.36, depth: 0.30, size: 86), Slot(x: 0.74, depth: 0.08, size: 64)]
+            return [Slot(x: 0.24, depth: 1, size: 150), Slot(x: 0.77, depth: 0.70, size: 122),
+                    Slot(x: 0.38, depth: 0.34, size: 88), Slot(x: 0.70, depth: 0.10, size: 64)]
         }
     }
 
@@ -151,7 +166,7 @@ struct LandscapeView: View {
             let scale = min(width / 430, 1.5)
             let slots = Self.slots(for: animals.count)
             let placed = animals.prefix(slots.count).enumerated().map { Placed(animal: $1, slot: slots[$0], order: $0) }
-            let colors = groundColors
+            let colors = palette.ground
 
             ZStack {
                 HillShape.far.fill(colors[0])
@@ -161,13 +176,17 @@ struct LandscapeView: View {
                 // Furthest first, so nearer animals overlap them.
                 ForEach(placed.reversed()) { item in
                     let size = item.slot.size * scale
-                    AnimalSprite(animal: item.animal, mood: mood, size: size, delay: Double(item.order) * 0.7)
+                    AnimalSprite(animal: item.animal, mood: mood, size: size, delay: Double(item.order) * 0.7,
+                                 depth: item.slot.depth)
                         .position(x: x(item.slot, width), y: baseline(item.slot, scale) - size / 2)
                 }
                 ForEach(placed) { item in
+                    let tagWidth: CGFloat = item.slot.depth > 0.5 ? 176 : 150
+                    // Keep the whole tag inside the scene on narrow phones.
+                    let tagX = min(max(x(item.slot, width), tagWidth / 2 + 4), width - tagWidth / 2 - 4)
                     NameTag(animal: item.animal, near: item.slot.depth > 0.5)
-                        .frame(width: item.slot.depth > 0.5 ? 176 : 150, height: 64, alignment: .top)
-                        .position(x: x(item.slot, width), y: baseline(item.slot, scale) + 34)
+                        .frame(width: tagWidth, height: 64, alignment: .top)
+                        .position(x: tagX, y: baseline(item.slot, scale) + 36)
                 }
             }
             .animation(.easeInOut(duration: 0.4), value: animals)
@@ -182,19 +201,6 @@ struct LandscapeView: View {
 
     private func baseline(_ slot: Slot, _ scale: CGFloat) -> CGFloat {
         (10 + slot.depth * 335) * scale
-    }
-
-    /// Far, middle and near ground.
-    private var groundColors: [Color] {
-        switch mood {
-        case .snowy: return [Color(hex: 0xDFE9F3), Color(hex: 0xEAF1F8), Color(hex: 0xF6F9FC)]
-        case .clearNight: return [Color(hex: 0x2C5A52), Color(hex: 0x234E42), Color(hex: 0x1A4034)]
-        case .hot: return [Color(hex: 0xD6C27A), Color(hex: 0xC7B05C), Color(hex: 0xB59A44)]
-        case .stormy: return [Color(hex: 0x5C8A6A), Color(hex: 0x4A7C5C), Color(hex: 0x3A6C4C)]
-        case .rainy: return [Color(hex: 0x6C9A78), Color(hex: 0x55886A), Color(hex: 0x44785A)]
-        case .foggy: return [Color(hex: 0xA9BDB0), Color(hex: 0x8FAE98), Color(hex: 0x789F84)]
-        default: return [Color(hex: 0x8CC48C), Color(hex: 0x68B06C), Color(hex: 0x4F9A55)]
-        }
     }
 }
 

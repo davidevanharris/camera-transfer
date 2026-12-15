@@ -17,14 +17,11 @@ struct WeatherFrogApp: App {
                     .tabItem { Label("Plan", systemImage: "figure.hiking") }
                     .tag(1)
                 RadarView()
-                    .tabItem { Label("Radar", systemImage: "dot.radiowaves.left.and.right") }
+                    .tabItem { Label("Radar", systemImage: "map.fill") }
                     .tag(2)
                 PlacesView(onSelect: { tab = 0 })
-                    .tabItem { Label("Places", systemImage: "list.bullet") }
+                    .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
                     .tag(3)
-                SettingsView()
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
-                    .tag(4)
             }
             .environment(model)
             .task {

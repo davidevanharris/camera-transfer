@@ -109,6 +109,8 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(ActivityPlanner.score(run, hour: hour(0, feels: 48), units: .imperial).score, 90)
         XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, code: 95), units: .imperial).score, 0)
         XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, isDay: false), units: .imperial).limit, "Dark")
+        // A run on a mild 62°F day is fine: how warm running makes you changes clothing, not the score.
+        XCTAssertGreaterThanOrEqual(ActivityPlanner.score(run, hour: hour(0, feels: 62), units: .imperial).score, 85)
         let hot = ActivityPlanner.score(run, hour: hour(0, feels: 88), units: .imperial)
         XCTAssertLessThan(hot.score, 30)
         XCTAssertEqual(hot.limit, "Too hot")
@@ -144,7 +146,18 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(windows[2].score, 95)
         XCTAssertEqual(ActivityPlanner.windows(from: scores, limit: 1).first?.score, 95)
         XCTAssertTrue(ActivityPlanner.windows(from: [item(0, 10), item(1, 40)]).isEmpty)
-        XCTAssertEqual(ActivityPlanner.rating(82), "Great")
+        // With a calendar, a good stretch stops at midnight (hour 16 here is midnight in UTC-8... the day changes after item 15).
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: -28_800)!
+        let overnight = (20..<28).map { item($0, 90) }
+        let split = ActivityPlanner.windows(from: overnight, calendar: calendar)
+        XCTAssertEqual(split.count, 2)
+        XCTAssertEqual(split[0].end, split[1].start)
+        XCTAssertEqual(ActivityPlanner.windows(from: overnight).count, 1)
+        XCTAssertNotNil(ActivityPlanner.caveat(for: Activity.all.first { $0.id == "ski" }!))
+        XCTAssertNil(ActivityPlanner.caveat(for: Activity.all.first { $0.id == "walk" }!))
+        XCTAssertEqual(ActivityPlanner.rating(90), "Great")
+        XCTAssertEqual(ActivityPlanner.rating(82), "Good")
         XCTAssertEqual(ActivityPlanner.rating(50), "Fair")
     }
 

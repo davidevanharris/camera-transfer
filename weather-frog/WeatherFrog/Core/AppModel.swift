@@ -16,6 +16,8 @@ final class AppModel {
     var favoriteActivities: [String] = ["walk", "run", "bike"]
     /// Animals that have turned up so far.
     var seenAnimals: Set<String> = []
+    /// Stops the scene's movement (bobbing animals, falling rain).
+    var calmScene = false
 
     private let defaults: UserDefaults
 
@@ -30,6 +32,7 @@ final class AppModel {
             favoriteActivities = saved
         }
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
+        calmScene = defaults.bool(forKey: "calmScene")
         if let raw = defaults.string(forKey: "units"), let saved = Units(rawValue: raw) {
             units = saved
         } else {
@@ -112,6 +115,11 @@ final class AppModel {
             favoriteActivities.append(activity.id)
         }
         defaults.set(favoriteActivities, forKey: "favoriteActivities")
+    }
+
+    func setCalmScene(_ newValue: Bool) {
+        calmScene = newValue
+        defaults.set(newValue, forKey: "calmScene")
     }
 
     func markSeen(_ animals: [Animal]) {
