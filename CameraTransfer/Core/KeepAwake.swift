@@ -6,7 +6,7 @@ import UIKit
 @MainActor
 enum KeepAwake {
     enum Reason: String, CaseIterable {
-        case cardImport, cullImport, wirelessDownload, sonyReceiver, backup
+        case cardImport, cullImport, wirelessDownload, sonyReceiver, backup, libraryTools
     }
 
     private(set) static var active: Set<Reason> = []

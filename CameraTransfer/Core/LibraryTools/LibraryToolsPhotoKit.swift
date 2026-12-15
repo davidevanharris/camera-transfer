@@ -1,0 +1,713 @@
+import Foundation
+import Photos
+import UIKit
+import Vision
+import ImageIO
+import UniformTypeIdentifiers
+
+// The PhotoKit side of Library Tools. Everything runs on a background thread in small chunks that check
+// for Cancel, slow down in Low Power Mode or when the device is warm, and pause when it is hot. Nothing
+// here uses the network: Photos is never asked to download from iCloud (items only in iCloud are skipped
+// and counted).
+
+enum LTError: LocalizedError {
+    case noAccess
+    case albumUnavailable
+
+    var errorDescription: String? {
+        switch self {
+        case .noAccess:
+            return "Library Tools need \u{201C}Full library (offline)\u{201D} access to Photos."
+        case .albumUnavailable:
+            return "The album could not be found or created."
+        }
+    }
+}
+
+// MARK: - Run control (cancel, progress, pacing)
+
+/// Shared between a running tool and its screen. Thread-safe.
+final class LTRunControl: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+    private var estimator = LTETAEstimator()
+    private var lastReport = Date.distantPast
+    private let report: @Sendable (LTProgress) -> Void
+    /// Device state (injectable for tests).
+    var thermal: () -> LTPacer.Thermal = LTRunControl.deviceThermal
+    var lowPower: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
+
+    init(report: @escaping @Sendable (LTProgress) -> Void) {
+        self.report = report
+    }
+
+    static func deviceThermal() -> LTPacer.Thermal {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: return .nominal
+        case .fair: return .fair
+        case .serious: return .serious
+        case .critical: return .critical
+        @unknown default: return .fair
+        }
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+
+    var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
+
+    func check() throws {
+        if isCancelled { throw CancellationError() }
+    }
+
+    /// A new step: the time-remaining estimate starts over.
+    func begin(_ title: String, total: Int) {
+        lock.lock()
+        estimator.reset()
+        lastReport = .distantPast
+        lock.unlock()
+        progress(title, done: 0, total: total, force: true)
+    }
+
+    /// Reports progress (at most four times a second unless `force`).
+    func progress(_ title: String, done: Int, total: Int, force: Bool = false) {
+        let now = Date()
+        lock.lock()
+        let seconds = estimator.update(done: done, total: total, now: now)
+        let due = force || now.timeIntervalSince(lastReport) >= 0.25 || done >= total
+        if due { lastReport = now }
+        lock.unlock()
+        guard due else { return }
+        var detail = LTETAEstimator.text(seconds)
+        if let note = LTPacer.note(thermal: thermal(), lowPower: lowPower()) {
+            detail = detail.map { "\($0) \u{00B7} \(note)" } ?? note
+        }
+        report(LTProgress(title: title, done: done, total: total, detail: detail))
+    }
+
+    /// Between chunks: waits while the device is hot, pauses briefly when it is warm or in Low Power Mode,
+    /// and returns how many items the next chunk may hold. Throws when cancelled.
+    func pace(base: Int, title: String, done: Int, total: Int) throws -> Int {
+        while true {
+            try check()
+            let heat = thermal()
+            let saving = lowPower()
+            switch LTPacer.decide(thermal: heat, lowPower: saving) {
+            case .wait(let reason):
+                report(LTProgress(title: title, done: done, total: total, detail: reason))
+                try sleep(3)
+            case .proceed(let pause):
+                if pause > 0 { try sleep(pause) }
+                return LTPacer.chunkSize(base: base, thermal: heat, lowPower: saving)
+            }
+        }
+    }
+
+    private func sleep(_ seconds: TimeInterval) throws {
+        var left = seconds
+        while left > 0 {
+            try check()
+            let step = min(0.25, left)
+            Thread.sleep(forTimeInterval: step)
+            left -= step
+        }
+    }
+}
+
+// MARK: - Records
+
+enum LTPhotoKit {
+    /// The user's own library and synced items, hidden items included; shared-album items are recorded
+    /// (and marked shared) so they are never suggested.
+    static func fetchOptions() -> PHFetchOptions {
+        let options = PHFetchOptions()
+        options.includeHiddenAssets = true
+        options.includeAssetSourceTypes = [.typeUserLibrary, .typeCloudShared, .typeiTunesSynced]
+        options.wantsIncrementalChangeDetails = false
+        return options
+    }
+
+    static func isRAW(_ resource: PHAssetResource) -> Bool {
+        if let type = UTType(resource.uniformTypeIdentifier), type.conforms(to: .rawImage) { return true }
+        return LTFileNames.isRAW(resource.originalFilename)
+    }
+
+    /// File size of a resource when Photos reports it (0 otherwise).
+    static func size(_ resource: PHAssetResource) -> Int64 {
+        guard resource.responds(to: NSSelectorFromString("fileSize")) else { return 0 }
+        return (resource.value(forKey: "fileSize") as? NSNumber)?.int64Value ?? 0
+    }
+
+    static func record(for asset: PHAsset) -> LTAsset {
+        let resources = PHAssetResource.assetResources(for: asset)
+        var name: String?
+        var rawName: String?
+        var mainIsRAW = false
+        var hasNonRAWPhoto = false
+        var bytes: Int64 = 0
+        for resource in resources {
+            bytes += size(resource)
+            let filename = resource.originalFilename.uppercased()
+            switch resource.type {
+            case .photo:
+                if name == nil { name = filename }
+                if isRAW(resource) {
+                    mainIsRAW = true
+                    if rawName == nil { rawName = filename }
+                } else {
+                    hasNonRAWPhoto = true
+                }
+            case .alternatePhoto:
+                if isRAW(resource) {
+                    if rawName == nil { rawName = filename }
+                } else {
+                    hasNonRAWPhoto = true
+                }
+            case .video:
+                if name == nil { name = filename }
+            default:
+                break
+            }
+        }
+        let kind: LTAsset.Kind
+        switch asset.mediaType {
+        case .image: kind = .photo
+        case .video: kind = .video
+        default: kind = .other
+        }
+        return LTAsset(id: asset.localIdentifier, kind: kind,
+                       created: asset.creationDate.map { Int64($0.timeIntervalSince1970.rounded(.down)) },
+                       width: asset.pixelWidth, height: asset.pixelHeight,
+                       duration: kind == .video ? asset.duration : 0,
+                       favorite: asset.isFavorite, hidden: asset.isHidden, edited: asset.hasAdjustments,
+                       shared: asset.sourceType.contains(.typeCloudShared),
+                       hasLocation: asset.location != nil,
+                       name: name, rawName: rawName, mainIsRAW: mainIsRAW && !hasNonRAWPhoto, bytes: bytes)
+    }
+
+    static func archive(_ token: PHPersistentChangeToken) -> Data? {
+        try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true)
+    }
+
+    static func unarchive(_ data: Data) -> PHPersistentChangeToken? {
+        try? NSKeyedUnarchiver.unarchivedObject(ofClass: PHPersistentChangeToken.self, from: data)
+    }
+
+    /// Fetches assets by identifier in one call, in the given order where found.
+    static func assets(_ identifiers: [String]) -> [PHAsset] {
+        guard !identifiers.isEmpty else { return [] }
+        var found: [PHAsset] = []
+        PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: fetchOptions()).enumerateObjects { asset, _, _ in
+            found.append(asset)
+        }
+        return found
+    }
+
+    static func orientation(_ orientation: UIImage.Orientation) -> CGImagePropertyOrientation {
+        switch orientation {
+        case .up: return .up
+        case .down: return .down
+        case .left: return .left
+        case .right: return .right
+        case .upMirrored: return .upMirrored
+        case .downMirrored: return .downMirrored
+        case .leftMirrored: return .leftMirrored
+        case .rightMirrored: return .rightMirrored
+        @unknown default: return .up
+        }
+    }
+
+    /// A small image of the asset that is already on the device (never downloaded), or nil.
+    static func localImage(_ asset: PHAsset, side: CGFloat) -> (image: CGImage, orientation: CGImagePropertyOrientation)? {
+        let options = PHImageRequestOptions()
+        options.isSynchronous = true
+        options.isNetworkAccessAllowed = false
+        options.deliveryMode = .highQualityFormat
+        options.resizeMode = .fast
+        options.version = .current
+        final class Box: @unchecked Sendable {
+            var image: CGImage?
+            var orientation: CGImagePropertyOrientation = .up
+        }
+        let box = Box()
+        PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: side, height: side),
+                                              contentMode: .aspectFit, options: options) { image, _ in
+            if let image, let cgImage = image.cgImage {
+                box.image = cgImage
+                box.orientation = LTPhotoKit.orientation(image.imageOrientation)
+            }
+        }
+        guard let image = box.image else { return nil }
+        return (image: image, orientation: box.orientation)
+    }
+}
+
+// MARK: - Index updates
+
+enum LTIndexer {
+    static let readTitle = "Reading your library"
+    static let updateTitle = "Updating the library index"
+
+    /// Brings the index up to date: incremental when the saved change token still works, else a full pass
+    /// in month order that resumes where an interrupted pass stopped. Runs on the calling (background)
+    /// thread.
+    @discardableResult
+    static func update(store: LTIndexStore = .shared, control: LTRunControl) throws -> LTIndexStore.Manifest {
+        guard PhotoAccess.hasFullLibrary() else { throw LTError.noAccess }
+        var manifest = store.manifest()
+        if manifest.complete, let data = manifest.token, let token = LTPhotoKit.unarchive(data) {
+            do {
+                return try incremental(since: token, store: store, manifest: manifest, control: control)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                ImportLog.shared.append("Library tools: rebuilding the index (\(error.localizedDescription))")
+                store.reset()
+                manifest = LTIndexStore.Manifest()
+            }
+        }
+        return try fullPass(store: store, manifest: manifest, control: control)
+    }
+
+    private static func fullPass(store: LTIndexStore, manifest start: LTIndexStore.Manifest,
+                                 control: LTRunControl) throws -> LTIndexStore.Manifest {
+        var manifest = start
+        let library = PHPhotoLibrary.shared()
+        if manifest.token == nil {
+            manifest.token = LTPhotoKit.archive(library.currentChangeToken)
+            store.saveManifest(manifest)
+        }
+        let total = PHAsset.fetchAssets(with: LTPhotoKit.fetchOptions()).count
+        var done = manifest.total
+        control.begin(readTitle, total: total)
+
+        let options = LTPhotoKit.fetchOptions()
+        if let last = manifest.lastMonthDone, let next = LTShardKey.startOfNextMonth(after: last) {
+            options.predicate = NSPredicate(format: "creationDate >= %@", Date(timeIntervalSince1970: TimeInterval(next)) as NSDate)
+        }
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+        let dated = PHAsset.fetchAssets(with: options)
+        var month: String?
+        var buffer: [LTAsset] = []
+        var index = 0
+        while index < dated.count {
+            let size = try control.pace(base: 200, title: readTitle, done: done, total: total)
+            let end = min(index + size, dated.count)
+            var chunk: [LTAsset] = []
+            chunk.reserveCapacity(end - index)
+            autoreleasepool {
+                for position in index..<end { chunk.append(LTPhotoKit.record(for: dated.object(at: position))) }
+            }
+            for record in chunk where record.created != nil {
+                let key = LTShardKey.key(for: record.created)
+                if let current = month, key != current {
+                    // A month is written only once it is complete, so an interrupted pass resumes after it.
+                    store.saveAssets(buffer, month: current)
+                    manifest.counts[current] = buffer.isEmpty ? nil : buffer.count
+                    manifest.lastMonthDone = current
+                    store.saveManifest(manifest)
+                    buffer = []
+                }
+                month = key
+                buffer.append(record)
+            }
+            done += end - index
+            index = end
+            control.progress(readTitle, done: min(done, total), total: total)
+        }
+        if let current = month {
+            store.saveAssets(buffer, month: current)
+            manifest.counts[current] = buffer.isEmpty ? nil : buffer.count
+        }
+        // Items without a date (no date predicate is used: PhotoKit's support for nil tests is not
+        // documented): one quick sweep over the creation dates only.
+        var undated: [PHAsset] = []
+        PHAsset.fetchAssets(with: LTPhotoKit.fetchOptions()).enumerateObjects { asset, _, _ in
+            if asset.creationDate == nil { undated.append(asset) }
+        }
+        var undatedRecords: [LTAsset] = []
+        autoreleasepool {
+            for asset in undated { undatedRecords.append(LTPhotoKit.record(for: asset)) }
+        }
+        store.saveAssets(undatedRecords, month: LTShardKey.undated)
+        manifest.counts[LTShardKey.undated] = undatedRecords.isEmpty ? nil : undatedRecords.count
+        manifest.undatedDone = true
+        manifest.complete = true
+        manifest.lastMonthDone = nil
+        manifest.updated = Date()
+        store.saveManifest(manifest)
+        // Catch up with changes made while the pass ran.
+        if let data = manifest.token, let token = LTPhotoKit.unarchive(data) {
+            return try incremental(since: token, store: store, manifest: manifest, control: control)
+        }
+        return manifest
+    }
+
+    private static func incremental(since token: PHPersistentChangeToken, store: LTIndexStore,
+                                    manifest start: LTIndexStore.Manifest, control: LTRunControl) throws -> LTIndexStore.Manifest {
+        var manifest = start
+        let library = PHPhotoLibrary.shared()
+        let newToken = library.currentChangeToken
+        let changes = try library.fetchPersistentChanges(since: token)
+        var deleted: Set<String> = []
+        var touched: Set<String> = []
+        for change in changes {
+            try control.check()
+            let details = try change.changeDetails(for: .asset)
+            deleted.formUnion(details.deletedLocalIdentifiers)
+            touched.formUnion(details.insertedLocalIdentifiers)
+            touched.formUnion(details.updatedLocalIdentifiers)
+        }
+        touched.subtract(deleted)
+        if !deleted.isEmpty || !touched.isEmpty {
+            control.begin(updateTitle, total: touched.count)
+            let old = store.remove(deleted.union(touched), dropAnalysisOf: deleted, manifest: &manifest)
+            let ids = Array(touched)
+            var fresh: [LTAsset] = []
+            var index = 0
+            while index < ids.count {
+                let size = try control.pace(base: 300, title: updateTitle, done: index, total: ids.count)
+                let chunk = Array(ids[index..<min(index + size, ids.count)])
+                autoreleasepool {
+                    for asset in LTPhotoKit.assets(chunk) { fresh.append(LTPhotoKit.record(for: asset)) }
+                }
+                index += chunk.count
+                control.progress(updateTitle, done: index, total: ids.count)
+            }
+            // A changed picture (edited, resized, re-dated) needs new prints and a new subject.
+            let freshIDs = Set(fresh.map(\.id))
+            var stale = touched.subtracting(freshIDs)
+            for record in fresh {
+                if let previous = old[record.id],
+                   previous.width != record.width || previous.height != record.height || previous.edited != record.edited
+                    || LTShardKey.key(for: previous.created) != LTShardKey.key(for: record.created) {
+                    stale.insert(record.id)
+                }
+            }
+            store.dropAnalysis(of: stale, in: Array(Set(old.values.map { LTShardKey.key(for: $0.created) })))
+            store.insert(fresh, manifest: &manifest)
+        }
+        manifest.token = LTPhotoKit.archive(newToken)
+        manifest.updated = Date()
+        store.saveManifest(manifest)
+        return manifest
+    }
+}
+
+// MARK: - On-device analysis (feature prints, subjects)
+
+enum LTAnalysisKind: Sendable {
+    case prints
+    case subjects
+
+    var title: String {
+        switch self {
+        case .prints: return "Comparing photos"
+        case .subjects: return "Recognising subjects"
+        }
+    }
+}
+
+enum LTAnalyzer {
+    /// Image size for Vision (long edge, pixels).
+    static let side: CGFloat = 384
+
+    /// Months of the index the scope touches, with the photos in scope still lacking a result.
+    static func pending(_ kind: LTAnalysisKind, scope: LTScope, store: LTIndexStore) -> [(month: String, ids: [String])] {
+        var result: [(month: String, ids: [String])] = []
+        for month in store.manifest().months {
+            if month == LTShardKey.undated {
+                // Look-alikes need a time; subjects take undated photos only for the whole library.
+                guard kind == .subjects, scope.range == nil else { continue }
+            } else if !LTShardKey.overlaps(month, range: scope.range) {
+                continue
+            }
+            let photos = store.assets(month).filter { $0.kind == .photo && (month == LTShardKey.undated || scope.contains($0.created)) }
+            guard !photos.isEmpty else { continue }
+            let done: Set<String>
+            switch kind {
+            case .prints: done = Set(store.prints(month).keys)
+            case .subjects: done = Set(store.subjects(month).filter { $0.value.version == LTSubjectResult.currentVersion }.keys)
+            }
+            let ids = photos.map(\.id).filter { !done.contains($0) }
+            if !ids.isEmpty { result.append((month, ids)) }
+        }
+        return result
+    }
+
+    /// Analyses every photo in scope that has no result yet. Saves often, so Cancel (or the app being
+    /// closed) loses at most a few photos of work; the next run continues from there.
+    static func run(_ kind: LTAnalysisKind, scope: LTScope, store: LTIndexStore = .shared, control: LTRunControl) throws {
+        let work = pending(kind, scope: scope, store: store)
+        let total = work.reduce(0) { $0 + $1.ids.count }
+        guard total > 0 else { return }
+        control.begin(kind.title, total: total)
+        let config = CullConfig()
+        var done = 0
+        for (month, ids) in work {
+            var prints = kind == .prints ? store.prints(month) : [:]
+            var subjects = kind == .subjects ? store.subjects(month) : [:]
+            var unsaved = 0
+            func save() {
+                switch kind {
+                case .prints: store.savePrints(prints, month: month)
+                case .subjects: store.saveSubjects(subjects, month: month)
+                }
+                unsaved = 0
+            }
+            var index = 0
+            while index < ids.count {
+                let size: Int
+                do {
+                    size = try control.pace(base: 16, title: kind.title, done: done, total: total)
+                } catch {
+                    if unsaved > 0 { save() }
+                    throw error
+                }
+                let chunk = Array(ids[index..<min(index + size, ids.count)])
+                let assets = LTPhotoKit.assets(chunk)
+                let found = Set(assets.map(\.localIdentifier))
+                for asset in assets {
+                    autoreleasepool {
+                        let image = LTPhotoKit.localImage(asset, side: side)
+                        switch kind {
+                        case .prints:
+                            prints[asset.localIdentifier] = image.flatMap { featurePrint($0.image, orientation: $0.orientation) } ?? Data()
+                        case .subjects:
+                            subjects[asset.localIdentifier] = image.map { subject($0.image, orientation: $0.orientation, config: config) }
+                                ?? .unavailable
+                        }
+                    }
+                }
+                // Gone from Photos since the index was read: skipped (the next index update removes them).
+                for id in chunk where !found.contains(id) {
+                    switch kind {
+                    case .prints: prints[id] = Data()
+                    case .subjects: subjects[id] = .unavailable
+                    }
+                }
+                index += chunk.count
+                done += chunk.count
+                unsaved += chunk.count
+                if unsaved >= 64 { save() }
+                control.progress(kind.title, done: done, total: total)
+            }
+            if unsaved > 0 { save() }
+        }
+    }
+
+    static func featurePrint(_ image: CGImage, orientation: CGImagePropertyOrientation) -> Data? {
+        let handler = VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:])
+        let request = VNGenerateImageFeaturePrintRequest()
+        guard (try? handler.perform([request])) != nil, let observation = request.results?.first else { return nil }
+        return VisionFrameAnalyzer.quantizedPrint(observation)
+    }
+
+    /// Faces, bodies, the cat / dog recogniser and the image classifier, decided by the culling code's
+    /// `SubjectKindClassifier`, then sorted into an album.
+    static func subject(_ image: CGImage, orientation: CGImagePropertyOrientation, config: CullConfig) -> LTSubjectResult {
+        let handler = VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:])
+        let faces = VNDetectFaceRectanglesRequest()
+        let faceObservations: [VNFaceObservation] = (try? handler.perform([faces])) != nil ? (faces.results ?? []) : []
+        let humans = VNDetectHumanRectanglesRequest()
+        humans.upperBodyOnly = false
+        var bodies: [CullBody] = []
+        if (try? handler.perform([humans])) != nil, let found = humans.results {
+            bodies = found.prefix(12).map { observation in
+                let b = observation.boundingBox
+                return CullBody(box: NormRect(x: Double(b.minX), y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height)),
+                                confidence: Double(observation.confidence))
+            }
+        }
+        let pose = VisionFrameAnalyzer.animalPose(handler)
+        let evidence = VisionFrameAnalyzer.subjectKind(handler: handler, faces: faceObservations, bodies: bodies, pose: pose, config: config)
+        if evidence.source == .none && evidence.labels.isEmpty {
+            // Vision did not run (for example in the Simulator): treat as unreadable so it is retried.
+            return .unavailable
+        }
+        return LTSubjectClassifier.decide(evidence)
+    }
+}
+
+// MARK: - Camera of a split pair
+
+enum LTCameraReader {
+    /// Reads only the start of the item's main file (where the camera model is stored), from the device
+    /// only, and returns the camera model, or nil when it cannot be read.
+    static func cameraModel(of asset: PHAsset, limit: Int = 512 * 1024, timeout: TimeInterval = 8) -> String? {
+        let resources = PHAssetResource.assetResources(for: asset)
+        guard let resource = resources.first(where: { $0.type == .photo }) ?? resources.first else { return nil }
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = false
+        final class Box: @unchecked Sendable {
+            let lock = NSLock()
+            var data = Data()
+            var requestID: PHAssetResourceDataRequestID?
+            var wantsCancel = false
+        }
+        let box = Box()
+        let manager = PHAssetResourceManager.default()
+        let done = DispatchSemaphore(value: 0)
+        let id = manager.requestData(for: resource, options: options, dataReceivedHandler: { chunk in
+            box.lock.lock()
+            box.data.append(chunk)
+            let full = box.data.count >= limit
+            let requestID = box.requestID
+            if full { box.wantsCancel = true }
+            box.lock.unlock()
+            if full, let requestID { manager.cancelDataRequest(requestID) }
+        }, completionHandler: { _ in
+            done.signal()
+        })
+        box.lock.lock()
+        box.requestID = id
+        let cancelNow = box.wantsCancel
+        box.lock.unlock()
+        if cancelNow { manager.cancelDataRequest(id) }
+        if done.wait(timeout: .now() + timeout) == .timedOut {
+            manager.cancelDataRequest(id)
+            return nil
+        }
+        box.lock.lock()
+        let data = box.data
+        box.lock.unlock()
+        return model(in: data)
+    }
+
+    static func model(in data: Data) -> String? {
+        guard !data.isEmpty, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let indexed = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let container = CGImageSourceCopyProperties(source, nil) as? [CFString: Any]
+        for properties in [indexed, container].compactMap({ $0 }) {
+            if let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any],
+               let model = tiff[kCGImagePropertyTIFFModel] as? String, !model.isEmpty {
+                return model
+            }
+        }
+        return nil
+    }
+
+    /// Camera models for the assets of split-pair candidates (at most `maxPairs` pairs are read).
+    static func cameras(for pairs: [(raw: LTAsset, other: LTAsset)], maxPairs: Int = 300,
+                        control: LTRunControl) throws -> [String: String] {
+        let wanted = Array(pairs.prefix(maxPairs))
+        guard !wanted.isEmpty else { return [:] }
+        let title = "Checking RAW and JPEG pairs"
+        control.begin(title, total: wanted.count)
+        var result: [String: String] = [:]
+        var index = 0
+        while index < wanted.count {
+            let size = try control.pace(base: 8, title: title, done: index, total: wanted.count)
+            let chunk = Array(wanted[index..<min(index + size, wanted.count)])
+            let assets = LTPhotoKit.assets(chunk.flatMap { [$0.raw.id, $0.other.id] })
+            for asset in assets {
+                try control.check()
+                if let model = autoreleasepool(invoking: { cameraModel(of: asset) }) {
+                    result[asset.localIdentifier] = model
+                }
+            }
+            index += chunk.count
+            control.progress(title, done: index, total: wanted.count)
+        }
+        return result
+    }
+}
+
+// MARK: - Albums
+
+/// PhotoKit album writer: finds albums by title (inside a folder when asked), creates what is missing,
+/// and only ever adds. Needs Full library access.
+struct LTLiveAlbumWriter: LTAlbumWriting {
+    func findOrCreateAlbum(title: String, inFolder folder: String?) async throws -> String {
+        guard PhotoAccess.hasFullLibrary() else { throw LTError.noAccess }
+        if let folder {
+            let list = try await findOrCreateFolder(folder)
+            var found: String?
+            PHCollection.fetchCollections(in: list, options: nil).enumerateObjects { collection, _, stop in
+                if let album = collection as? PHAssetCollection, album.localizedTitle == title {
+                    found = album.localIdentifier
+                    stop.pointee = true
+                }
+            }
+            if let found { return found }
+            let box = CreatedAssetBox()
+            try await PHPhotoLibrary.shared().performChanges {
+                let request = PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: title)
+                let placeholder = request.placeholderForCreatedAssetCollection
+                box.localIdentifier = placeholder.localIdentifier
+                PHCollectionListChangeRequest(for: list)?.addChildCollections([placeholder] as NSArray)
+            }
+            guard let identifier = box.localIdentifier else { throw LTError.albumUnavailable }
+            return identifier
+        }
+        var found: String?
+        PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil).enumerateObjects { album, _, stop in
+            if album.localizedTitle == title && album.canPerform(.addContent) {
+                found = album.localIdentifier
+                stop.pointee = true
+            }
+        }
+        if let found { return found }
+        let box = CreatedAssetBox()
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: title)
+            box.localIdentifier = request.placeholderForCreatedAssetCollection.localIdentifier
+        }
+        guard let identifier = box.localIdentifier else { throw LTError.albumUnavailable }
+        return identifier
+    }
+
+    private func findOrCreateFolder(_ title: String) async throws -> PHCollectionList {
+        var found: PHCollectionList?
+        PHCollectionList.fetchTopLevelUserCollections(with: nil).enumerateObjects { collection, _, stop in
+            if let list = collection as? PHCollectionList, list.localizedTitle == title {
+                found = list
+                stop.pointee = true
+            }
+        }
+        if let found { return found }
+        let box = CreatedAssetBox()
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHCollectionListChangeRequest.creationRequestForCollectionList(withTitle: title)
+            box.localIdentifier = request.placeholderForCreatedCollectionList.localIdentifier
+        }
+        guard let identifier = box.localIdentifier,
+              let list = PHCollectionList.fetchCollectionLists(withLocalIdentifiers: [identifier], options: nil).firstObject else {
+            throw LTError.albumUnavailable
+        }
+        return list
+    }
+
+    func members(ofAlbum albumID: String, among identifiers: [String]) async -> Set<String> {
+        guard !identifiers.isEmpty,
+              let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
+            return []
+        }
+        let options = LTPhotoKit.fetchOptions()
+        options.predicate = NSPredicate(format: "localIdentifier IN %@", argumentArray: [identifiers])
+        var found: Set<String> = []
+        PHAsset.fetchAssets(in: album, options: options).enumerateObjects { asset, _, _ in
+            found.insert(asset.localIdentifier)
+        }
+        return found
+    }
+
+    func add(_ identifiers: [String], toAlbum albumID: String) async throws {
+        guard let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
+            throw LTError.albumUnavailable
+        }
+        // Only the user's own items can go into an album (not items of shared albums).
+        let assets = LTPhotoKit.assets(identifiers).filter { $0.sourceType.contains(.typeUserLibrary) }
+        guard !assets.isEmpty else { return }
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetCollectionChangeRequest(for: album)?.addAssets(assets as NSArray)
+        }
+    }
+}
