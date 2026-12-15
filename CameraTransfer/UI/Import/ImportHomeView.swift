@@ -471,6 +471,7 @@ struct NoCardSourceSheet: View {
     let lookAgain: () -> Void
     let browse: () -> Void
     let cancel: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -496,7 +497,8 @@ struct NoCardSourceSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        // At accessibility sizes the text alone fills the half-height detent: open full height.
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         // Opaque: the busy grid behind must not show through the text.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
     }

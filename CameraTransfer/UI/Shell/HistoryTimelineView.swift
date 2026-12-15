@@ -7,6 +7,8 @@ struct HistoryTimelineData: Sendable {
     var loadEntries: @Sendable () -> [ImportHistoryEntry]
     /// Photos identifiers each entry added, by entry id.
     var loadIdentifiers: @Sendable ([ImportHistoryEntry]) -> [String: [String]]
+    /// Entries in the history file this build cannot read.
+    var loadUnreadable: @Sendable () -> Int = { 0 }
 
     static let live = HistoryTimelineData(
         loadEntries: { ImportHistoryStore.shared.entries() },
@@ -21,7 +23,8 @@ struct HistoryTimelineData: Sendable {
                 result[entry.id] = HistoryTimeline.assetIdentifiers(for: entry, ledger: ledger, links: links)
             }
             return result
-        })
+        },
+        loadUnreadable: { ImportHistoryStore.shared.unreadableCount() })
 }
 
 /// History as a day-grouped timeline: imports and Wi-Fi sessions with thumbnails, source, counts, where
@@ -35,6 +38,7 @@ struct HistoryTimelineView: View {
     @State private var query = ""
     @State private var kind = HistoryTimeline.Kind.all
     @State private var loaded = false
+    @State private var unreadable = 0
 
     var body: some View {
         let found = HistoryTimeline.search(HistoryTimeline.filter(entries, kind: kind), query: query)
@@ -63,6 +67,14 @@ struct HistoryTimelineView: View {
                     Button("Show Everything") { query = ""; kind = .all }.buttonStyle(.ds(.secondary))
                 }
                 .listRowBackground(Color.clear)
+            }
+            if let note = HistoryTimeline.unreadableNote(unreadable) {
+                Section {
+                    Label(note, systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             ForEach(days) { day in
                 Section {
@@ -115,12 +127,13 @@ struct HistoryTimelineView: View {
 
     private func reload() async {
         let data = self.data
-        let result = await Task.detached(priority: .userInitiated) { () -> ([ImportHistoryEntry], [String: [String]]) in
+        let result = await Task.detached(priority: .userInitiated) { () -> ([ImportHistoryEntry], [String: [String]], Int) in
             let entries = data.loadEntries()
-            return (entries, data.loadIdentifiers(entries))
+            return (entries, data.loadIdentifiers(entries), data.loadUnreadable())
         }.value
         entries = result.0
         identifiers = result.1
+        unreadable = result.2
         loaded = true
     }
 }
@@ -284,6 +297,7 @@ struct HistoryEntryDetail: View {
                     }
                 }
                 .padding(.horizontal, Spacing.screen)
+                HistoryMetadataChangesSection(entry: entry)
                 if let ordered {
                     if ordered.isEmpty {
                         Footnote(PhotosReadable.canRead

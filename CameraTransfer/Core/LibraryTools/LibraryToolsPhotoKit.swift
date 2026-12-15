@@ -639,7 +639,8 @@ enum LTCameraReader {
 // MARK: - Albums
 
 /// PhotoKit album writer: finds albums by title (inside a folder when asked), creates what is missing,
-/// adds, and for Undo takes back out what it added. It never deletes a photo or an album. Needs Full
+/// adds, and for Undo takes back out what it added. It never deletes a photo; the only album it removes is
+/// an empty one that the undone add created. Needs Full
 /// library access.
 struct LTLiveAlbumWriter: LTAlbumWriting {
     func findAlbum(title: String, inFolder folder: String?) async -> String? {
@@ -749,5 +750,11 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
         try await PHPhotoLibrary.shared().performChanges {
             PHAssetCollectionChangeRequest(for: album)?.removeAssets(assets as NSArray)
         }
+    }
+
+    /// Undo of an add that created the album. Not switched on: this app does not delete albums in Photos,
+    /// and the safety page says nothing about doing so. The empty album stays until the owner decides.
+    func removeAlbumIfEmpty(_ albumID: String) async throws -> Bool {
+        false
     }
 }

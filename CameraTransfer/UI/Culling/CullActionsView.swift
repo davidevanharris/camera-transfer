@@ -133,19 +133,26 @@ struct CullActionsView: View {
     @ViewBuilder
     private var fileActions: some View {
         Section {
-            Button {
-                confirmation = .addToPhotos
-            } label: {
-                Label("Import \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to Photos", systemImage: "photo.badge.plus")
-            }
-            .disabled(keepers.isEmpty || busy)
-            if model.sourceKind == .folder {
+            if keepers.isEmpty {
+                // Nothing to act on: a plain sentence, not an action that cannot be used.
+                Text("No photos are kept yet. Keep photos in the review, then import or copy them from here.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
                 Button {
-                    confirmation = .copyToLibrary
+                    confirmation = .addToPhotos
                 } label: {
-                    Label("Copy \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to This App", systemImage: "folder.badge.plus")
+                    Label("Import \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to Photos", systemImage: "photo.badge.plus")
                 }
                 .disabled(keepers.isEmpty || busy)
+                if model.sourceKind == .folder {
+                    Button {
+                        confirmation = .copyToLibrary
+                    } label: {
+                        Label("Copy \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to This App", systemImage: "folder.badge.plus")
+                    }
+                    .disabled(keepers.isEmpty || busy)
+                }
             }
         } header: {
             Text("Kept Photos")
@@ -194,12 +201,18 @@ struct CullActionsView: View {
     @ViewBuilder
     private var cardOutputs: some View {
         Section {
-            Button {
-                lastLook(.moveRejects)
-            } label: {
-                Label("Move \(rejects.count) Rejected Photos to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
+            if rejects.isEmpty {
+                Text("No photos are rejected yet.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                Button {
+                    lastLook(.moveRejects)
+                } label: {
+                    Label("Move \(rejects.count) Rejected \(rejects.count == 1 ? "Photo" : "Photos") to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
+                }
+                .disabled(busy)
             }
-            .disabled(rejects.isEmpty || busy)
             if rejectedOnCard > 0 {
                 Button {
                     confirmation = .restoreRejects

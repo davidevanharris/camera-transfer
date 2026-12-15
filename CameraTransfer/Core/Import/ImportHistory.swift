@@ -46,6 +46,17 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     var albumProblem: String?
     /// "download", "autoTransfer" or "finishing" for Wi-Fi sessions; nil for card and USB imports.
     var origin: String?
+    /// Pairs counted in `imported` whose RAW check was still to do when this entry was written (nil or 0:
+    /// none; absent in older records). Once the checks have run, `resolvingRAWChecks` replaces them with
+    /// the real result.
+    var rawCheckPendingPairs: Int?
+    /// The files of those pairs, as counted in `countsLine`.
+    var rawCheckPendingFiles: Int?
+    /// The parts `countsLine` was made from (files, RAW+JPEG pairs, videos among `imported`), kept so a
+    /// later RAW check can correct them. Absent in older records and in Wi-Fi sessions.
+    var countedFiles: Int?
+    var countedPairs: Int?
+    var countedVideos: Int?
 
     static let maxProblems = 300
 
@@ -80,19 +91,96 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         let problems = (summary.skippedForSpace + summary.failed).map {
             Problem(name: $0.name, reason: $0.reason, cause: $0.cause, detail: $0.detail)
         }
+        // Pairs in Photos whose RAW check is still to do are added to Photos too: the headline counts
+        // them with the items that are done (one item per pair), as the import screen does.
+        let pendingPairs = summary.rawCheckPending
+        let addedItems = summary.imported + pendingPairs
         self.init(id: state.header.sessionID, sourceName: state.header.sourceName, startedAt: state.header.startedAt,
                   endedAt: endedAt, outcome: outcome, destination: destination,
-                  imported: summary.imported, alreadyImported: summary.skippedAlreadyImported,
+                  imported: addedItems, alreadyImported: summary.skippedAlreadyImported,
                   notImported: summary.notImportedCount, remaining: state.remaining(includingFailed: false).count,
                   cause: cause, problems: problems)
         stopReason = suspendedBySystem ? .systemPaused : summary.stopReason
         timings = summary.timings.isEmpty ? nil : summary.timings
-        countsLine = summary.countsLine
+        if pendingPairs > 0 {
+            let pendingFiles = max(state.filesAwaitingRAWCheck, pendingPairs * 2)
+            countsLine = ImportCounts.line(items: addedItems, files: summary.importedFiles + pendingFiles,
+                                           pairs: summary.importedPairs + pendingPairs, videos: summary.importedVideos)
+            rawCheckPendingPairs = pendingPairs
+            rawCheckPendingFiles = pendingFiles
+            countedFiles = summary.importedFiles + pendingFiles
+            countedPairs = summary.importedPairs + pendingPairs
+            countedVideos = summary.importedVideos
+        } else {
+            countsLine = summary.countsLine
+            if summary.countsLine != nil {
+                countedFiles = summary.importedFiles
+                countedPairs = summary.importedPairs
+                countedVideos = summary.importedVideos
+            }
+        }
         unconfirmed = summary.unconfirmed > 0 ? summary.unconfirmed : nil
         albumProblem = summary.albumProblem
     }
 
     var isWireless: Bool { origin != nil }
+
+    /// This entry still counts pairs whose RAW check was to do.
+    var hasPendingRAWChecks: Bool { (rawCheckPendingPairs ?? 0) > 0 }
+
+    /// The entry after a later run of the same import has checked RAW files that were pending: the
+    /// pairs counted as pending are replaced by what that run found (confirmed ones stay added, ones
+    /// found missing become "didn't import"). `later` is the entry built from that run alone;
+    /// `alreadyImported` and `notImported` are the session's totals now (read from its journal), since
+    /// the later run only knows its own part. Returns `later` unchanged when this entry had no pending
+    /// pairs or was written by an older build (nothing to correct).
+    func resolvingRAWChecks(with later: ImportHistoryEntry, alreadyImported: Int, notImported: Int) -> ImportHistoryEntry {
+        guard hasPendingRAWChecks, later.id == id, !isWireless, !later.isWireless else { return later }
+        let pendingPairs = rawCheckPendingPairs ?? 0
+        let pendingFiles = rawCheckPendingFiles ?? pendingPairs * 2
+        var merged = self
+        merged.endedAt = max(endedAt, later.endedAt)
+        merged.imported = max(0, imported - pendingPairs) + later.imported
+        merged.alreadyImported = alreadyImported
+        merged.notImported = notImported
+        merged.remaining = later.remaining
+        merged.stopReason = later.stopReason
+        // The headline says how it ended: a later run that only checked RAW files does not turn a
+        // stopped import into a finished one while items are still to do.
+        if later.outcome == .stopped {
+            merged.outcome = .stopped
+        } else if outcome == .stopped && later.remaining > 0 {
+            merged.outcome = .stopped
+            merged.stopReason = stopReason
+        } else {
+            merged.outcome = notImported > 0 ? .finishedWithProblems : .finished
+        }
+        merged.cause = notImported > 0 || merged.outcome == .stopped ? (later.cause ?? cause) : nil
+        var seen = Set<String>()
+        merged.problems = Array((problems + later.problems).filter { seen.insert("\($0.name)|\($0.reason)").inserted }
+            .prefix(ImportHistoryEntry.maxProblems))
+        merged.unconfirmed = (unconfirmed ?? 0) + (later.unconfirmed ?? 0) > 0 ? (unconfirmed ?? 0) + (later.unconfirmed ?? 0) : nil
+        merged.albumProblem = later.albumProblem ?? albumProblem
+        let laterPending = later.rawCheckPendingPairs ?? 0
+        let laterPendingFiles = later.rawCheckPendingFiles ?? 0
+        merged.rawCheckPendingPairs = laterPending > 0 ? laterPending : nil
+        merged.rawCheckPendingFiles = laterPending > 0 ? laterPendingFiles : nil
+        let files = max(0, (countedFiles ?? 0) - pendingFiles) + (later.countedFiles ?? 0)
+        let pairs = max(0, (countedPairs ?? 0) - pendingPairs) + (later.countedPairs ?? 0)
+        let videos = (countedVideos ?? 0) + (later.countedVideos ?? 0)
+        if merged.imported > 0, files > 0 {
+            merged.countsLine = ImportCounts.line(items: merged.imported, files: files, pairs: pairs, videos: videos)
+            merged.countedFiles = files
+            merged.countedPairs = pairs
+            merged.countedVideos = videos
+        } else {
+            merged.countsLine = nil
+            merged.countedFiles = nil
+            merged.countedPairs = nil
+            merged.countedVideos = nil
+        }
+        return merged
+    }
 
     var isResumable: Bool { remaining > 0 && outcome != .finished }
 
@@ -138,6 +226,23 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
+extension ImportSessionState {
+    /// The session's totals now, from its journal: units already imported earlier, and units that did not
+    /// go through (failed or skipped for space). Used to finish a History entry after a later run.
+    var historyTotals: (alreadyImported: Int, notImported: Int) {
+        var already = 0
+        var notImported = 0
+        for id in unitIDs {
+            switch status(of: id) {
+            case .alreadyImported: already += 1
+            case .failed, .skippedForSpace: notImported += 1
+            default: break
+            }
+        }
+        return (already, notImported)
+    }
+}
+
 /// The last imports, newest first, stored as JSON next to the import journal.
 final class ImportHistoryStore: @unchecked Sendable {
     static let shared = ImportHistoryStore(fileURL: ImportPaths.root.appendingPathComponent("import-history.json"))
@@ -153,17 +258,46 @@ final class ImportHistoryStore: @unchecked Sendable {
     func entries() -> [ImportHistoryEntry] {
         lock.lock()
         defer { lock.unlock() }
-        return load()
+        return load().entries
     }
 
-    /// Adds or replaces (same id) an entry and keeps the newest `limit`.
+    /// How many entries in the file this build cannot read (damaged, or written by a newer build). They
+    /// are kept in the file as they are and never counted among `entries()`.
+    func unreadableCount() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return load().damaged.count
+    }
+
+    /// Adds or replaces (same id) an entry and keeps the newest `limit`. Entries this build cannot
+    /// read are written back unchanged.
     func record(_ entry: ImportHistoryEntry) {
         lock.lock()
         defer { lock.unlock() }
-        var all = load().filter { $0.id != entry.id }
+        recordLocked(entry, loaded: load())
+    }
+
+    /// Records the entry of a later run of an import whose earlier entry counted pairs as "RAW check
+    /// pending": the earlier entry's counts and headline become final (see `resolvingRAWChecks`). Without
+    /// such an earlier entry it records `entry` as it is. Returns what was recorded.
+    @discardableResult
+    func recordResolvingRAWChecks(_ entry: ImportHistoryEntry, alreadyImported: Int, notImported: Int) -> ImportHistoryEntry {
+        lock.lock()
+        defer { lock.unlock() }
+        let loaded = load()
+        var result = entry
+        if let previous = loaded.entries.first(where: { $0.id == entry.id }) {
+            result = previous.resolvingRAWChecks(with: entry, alreadyImported: alreadyImported, notImported: notImported)
+        }
+        recordLocked(result, loaded: loaded)
+        return result
+    }
+
+    private func recordLocked(_ entry: ImportHistoryEntry, loaded: Loaded) {
+        var all = loaded.entries.filter { $0.id != entry.id }
         all.insert(entry, at: 0)
         all.sort { $0.endedAt > $1.endedAt }
-        save(Array(all.prefix(ImportHistoryStore.limit)))
+        save(Array(all.prefix(ImportHistoryStore.limit)), keeping: loaded.damaged, setAside: loaded.wholeFileUnreadable)
     }
 
     func contains(_ id: String) -> Bool {
@@ -176,18 +310,49 @@ final class ImportHistoryStore: @unchecked Sendable {
         try? FileManager.default.removeItem(at: fileURL)
     }
 
-    private func load() -> [ImportHistoryEntry] {
-        guard let data = try? Data(contentsOf: fileURL) else { return [] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([ImportHistoryEntry].self, from: data)) ?? []
+    private struct Loaded {
+        var entries: [ImportHistoryEntry] = []
+        /// The JSON of each element that could not be decoded, as it was.
+        var damaged: [Any] = []
+        /// The file exists but is not a JSON array at all.
+        var wholeFileUnreadable = false
     }
 
-    private func save(_ entries: [ImportHistoryEntry]) {
+    /// Reads the file entry by entry: an unreadable entry is skipped and kept in `damaged`, the rest is
+    /// still returned.
+    private func load() -> Loaded {
+        guard let data = try? Data(contentsOf: fileURL) else { return Loaded() }
+        guard let elements = (try? JSONSerialization.jsonObject(with: data)) as? [Any] else {
+            return Loaded(wholeFileUnreadable: true)
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        var result = Loaded()
+        for element in elements {
+            if JSONSerialization.isValidJSONObject(element),
+               let elementData = try? JSONSerialization.data(withJSONObject: element),
+               let entry = try? decoder.decode(ImportHistoryEntry.self, from: elementData) {
+                result.entries.append(entry)
+            } else {
+                result.damaged.append(element)
+            }
+        }
+        return result
+    }
+
+    private func save(_ entries: [ImportHistoryEntry], keeping damaged: [Any], setAside: Bool) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(entries) else { return }
-        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard let encoded = try? encoder.encode(entries),
+              let objects = try? JSONSerialization.jsonObject(with: encoded) as? [Any] else { return }
+        guard let data = try? JSONSerialization.data(withJSONObject: objects + damaged) else { return }
+        let fileManager = FileManager.default
+        try? fileManager.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if setAside {
+            // A file that is not a list at all is moved aside, not overwritten.
+            let aside = fileURL.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            guard (try? fileManager.moveItem(at: fileURL, to: aside)) != nil else { return }
+        }
         try? data.write(to: fileURL, options: .atomic)
     }
 }

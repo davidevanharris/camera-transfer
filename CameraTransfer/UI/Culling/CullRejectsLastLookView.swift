@@ -48,9 +48,9 @@ struct CullRejectsLastLookView: View {
                     CloseButton { onCancel() }
                 }
             }
-            // Pinned at the bottom; from AX3 it scrolls with the photos so they stay visible (design rules).
+            // Pinned at the bottom; from AX1 it scrolls with the photos so they stay visible (design rules).
             .safeAreaInset(edge: .bottom) {
-                if !entries.isEmpty && typeSize < .accessibility3 { footer }
+                if !entries.isEmpty && !typeSize.isAccessibilitySize { footer }
             }
             .task {
                 entries = model.rejectsForLastLook()
@@ -93,7 +93,7 @@ struct CullRejectsLastLookView: View {
                         tile(entry)
                     }
                 }
-                if typeSize >= .accessibility3 {
+                if typeSize.isAccessibilitySize {
                     footer
                         .padding(.horizontal, -16)
                 }

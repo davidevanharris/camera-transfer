@@ -39,8 +39,20 @@ struct ImportTabView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if let block = model.statusBlock, dynamicTypeSize < .accessibility3, !usesInspector {
-                        ImportPinnedStatus(model: model, block: block)
+                    VStack(spacing: 0) {
+                        // The bar's title is cut at large text: the card's whole name wraps here instead.
+                        if dynamicTypeSize.isAccessibilitySize, let name = model.displayName(for: model.currentSourceID) {
+                            Text(name)
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, Spacing.l)
+                                .padding(.vertical, Spacing.s)
+                                .background(Color(uiColor: .systemBackground))
+                        }
+                        if let block = model.statusBlock, dynamicTypeSize < .accessibility3, !usesInspector {
+                            ImportPinnedStatus(model: model, block: block)
+                        }
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -97,11 +109,11 @@ struct ImportTabView: View {
             }
             .navigationDestination(isPresented: $showAdjustTime) {
                 AdjustCaptureTimeView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
-                                      assetIdentifiers: model.importedAssetIDs)
+                                      assetIdentifiers: model.importedAssetIDs, sessionID: model.importedSessionID)
             }
             .navigationDestination(isPresented: $showMatchLocations) {
                 MatchLocationsView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
-                                   assetIdentifiers: model.importedAssetIDs,
+                                   assetIdentifiers: model.importedAssetIDs, sessionID: model.importedSessionID,
                                    onAdjustCaptureTime: {
                                        showMatchLocations = false
                                        Task {

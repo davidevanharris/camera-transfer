@@ -42,7 +42,7 @@ enum CardFileLister {
 
     /// The file's URL on the mounted card (also when the picked folder is the DCIM folder itself, whose
     /// paths start with "DCIM/" like the card's; finding 9).
-    static func url(for entry: CardFileEntry, root: URL) -> URL {
+    static func url(for entry: CardFileEntry, root: URL) -> URL? {
         CardImport.url(forRelativePath: entry.relativePath, root: root)
     }
 

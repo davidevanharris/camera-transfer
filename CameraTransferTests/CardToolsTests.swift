@@ -22,7 +22,7 @@ final class CardToolsTests: XCTestCase {
         let files = CardFileLister.allFiles(root: directory)
         // Paths start at DCIM, as the importer's do.
         XCTAssertEqual(files.map(\.relativePath), ["DCIM/100TEST/C1.XMP", "DCIM/100TEST/P1.JPG", "DCIM/100TEST/P1.ORF", "MISC/SETTINGS.BIN"])
-        XCTAssertEqual(CardFileLister.url(for: files[0], root: directory).lastPathComponent, "C1.XMP")
+        XCTAssertEqual(CardFileLister.url(for: files[0], root: directory)?.lastPathComponent, "C1.XMP")
 
         let item = ImportItem(id: "DCIM/100TEST/P1.JPG", filename: "P1.JPG", relativePath: "DCIM/100TEST/P1.JPG", kind: .photo, size: 3,
                               captureDate: Date(timeIntervalSince1970: 1000))

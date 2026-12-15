@@ -156,8 +156,9 @@ struct BackupItem: Codable, Hashable, Sendable {
     /// Items for importer files read from a folder or card mounted at `sourceRoot` (the same mapping
     /// `FolderImportSource` uses: `relativePath` below the root).
     static func items(from importItems: [ImportItem], sourceRoot: URL, under prefix: String = "") -> [BackupItem] {
-        importItems.map { item in
-            let url = CardImport.url(forRelativePath: item.relativePath, root: sourceRoot)
+        importItems.compactMap { item -> BackupItem? in
+            // A path that would leave the root is not backed up.
+            guard let url = CardImport.url(forRelativePath: item.relativePath, root: sourceRoot) else { return nil }
             let path = prefix.isEmpty ? item.relativePath : prefix + "/" + item.relativePath
             return BackupItem(sourceURL: url, relativePath: path, expectedSize: item.size, identity: item.identity)
         }
