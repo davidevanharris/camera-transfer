@@ -181,6 +181,9 @@ struct SettingsView: View {
             NavigationLink(value: SettingsRoute.culling) {
                 SettingsLabel(title: "Cull Options", symbol: "rectangle.stack", tint: .teal)
             }
+            NavigationLink { LibraryToolsView() } label: {
+                SettingsLabel(title: "Library Tools", symbol: "wrench.and.screwdriver", tint: .purple)
+            }
         } header: {
             Text(SettingsEntry.Group.importAndCull.rawValue)
         }
