@@ -109,11 +109,11 @@ struct ImportTabView: View {
             }
             .navigationDestination(isPresented: $showAdjustTime) {
                 AdjustCaptureTimeView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
-                                      assetIdentifiers: model.importedAssetIDs)
+                                      assetIdentifiers: model.importedAssetIDs, sessionID: model.importedSessionID)
             }
             .navigationDestination(isPresented: $showMatchLocations) {
                 MatchLocationsView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
-                                   assetIdentifiers: model.importedAssetIDs,
+                                   assetIdentifiers: model.importedAssetIDs, sessionID: model.importedSessionID,
                                    onAdjustCaptureTime: {
                                        showMatchLocations = false
                                        Task {

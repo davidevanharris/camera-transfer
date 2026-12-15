@@ -2011,6 +2011,12 @@ final class ImporterModel {
         }
     }
 
+    /// The import `importedAssetIDs` belong to (its History entry has the same id).
+    var importedSessionID: String? {
+        guard let state = session, state.header.sourceID == currentSourceID else { return nil }
+        return state.header.sessionID
+    }
+
     /// Photos of the last run that are on the open card's listing (for the finish strip), newest last.
     var addedUnits: [ImportUnit] {
         guard let state = session, state.header.sourceID == currentSourceID else { return [] }
