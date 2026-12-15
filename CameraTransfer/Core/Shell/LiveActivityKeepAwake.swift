@@ -20,7 +20,9 @@ enum LiveActivityKeepAwake {
     static func title(for reason: KeepAwake.Reason) -> String? {
         switch reason {
         case .wirelessDownload: return "Downloading from camera"
-        case .cardImport, .cullImport, .sonyReceiver, .backup: return nil
+        // Imports and culling have BackgroundWork; the Sony receiver waits rather than progresses; clip
+        // finding is short. `default` so a new reason added elsewhere never breaks this file.
+        default: return nil
         }
     }
 
