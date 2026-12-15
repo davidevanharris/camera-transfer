@@ -61,14 +61,15 @@
       <div id="forecastBody">
         <section class="card" id="animalList" aria-labelledby="h-animals" hidden><h2 id="h-animals">Animals here now</h2><ul></ul></section>
         <div id="favs"></div>
+        <section class="card" id="wearCard" aria-labelledby="h-wear" hidden><h2 id="h-wear">What to wear now</h2><ul class="wear" id="wear"></ul><p class="foot">For a walk outside. Suggestions from the forecast only.</p></section>
         <section class="card" id="next2Card" aria-labelledby="h-next2"><h2 id="h-next2">Next 2 hours</h2><div id="next2" class="next2"></div></section>
-        <section class="card wide" aria-labelledby="h-hourly"><h2 id="h-hourly">Hourly</h2>
+        <section class="card wide" id="hourlyCard" aria-labelledby="h-hourly"><h2 id="h-hourly">Hourly</h2>
           <p class="hint" id="hourHint">Tap an hour to see it in the scene.</p>
           <div class="strip" id="strip"></div>
         </section>
         <section class="card" id="snowCard" aria-labelledby="h-snow" hidden><h2 id="h-snow">Snow</h2><div id="snow"></div></section>
-        <section class="card" aria-labelledby="h-days"><h2 id="h-days">14 days</h2><p class="subline" id="compareLine" hidden></p><div id="days" role="list"></div><button type="button" class="more" id="moreDays" aria-expanded="false">Show 14 days</button></section>
-        <section class="card" aria-labelledby="h-uv"><h2 id="h-uv">UV today</h2><div id="uv"></div></section>
+        <section class="card" id="daysCard" aria-labelledby="h-days"><h2 id="h-days">14 days</h2><p class="subline" id="compareLine" hidden></p><div id="days" role="list"></div><button type="button" class="more" id="moreDays" aria-expanded="false">Show 14 days</button></section>
+        <section class="card" id="uvCard" aria-labelledby="h-uv"><h2 id="h-uv">UV today</h2><div id="uv"></div></section>
         <div class="tiles" id="tiles"></div>
         <p class="credit" id="credit"></p>
       </div>
@@ -112,6 +113,8 @@
     <div id="searchResults" aria-live="polite"></div>
     <div class="grouphead" id="gh-saved">Saved places</div>
     <ul class="group list" id="placeList" aria-labelledby="gh-saved"></ul>
+    <div class="grouphead" id="gh-now">Right now</div>
+    <div class="group" id="rightNow" role="region" aria-labelledby="gh-now"></div>
     <div class="grouphead" id="gh-compare">Compare two places</div>
     <div class="group" id="compare"></div>
   </section>
@@ -123,8 +126,13 @@
     <div class="group" id="unitList" role="radiogroup" aria-labelledby="gh-units"></div>
     <div class="grouphead" id="gh-motion">Motion</div>
     <div class="group"><label class="row"><span class="grow">Keep the scene still<small>No bobbing animals or falling rain. Always on when your device asks for reduced motion.</small></span><input type="checkbox" id="calm" class="switch" role="switch"></label></div>
-    <div class="grouphead">Animals</div>
-    <p class="groupfoot">Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, and a guest visits each day.</p>
+    <div class="grouphead" id="gh-order">Forecast order</div>
+    <p class="groupfoot">Choose the order of the cards on Forecast.</p>
+    <ul class="group list" id="orderList" aria-labelledby="gh-order"></ul>
+    <button type="button" class="showall" id="orderReset">Restore the usual order</button>
+    <div class="grouphead" id="gh-animals">Animal library</div>
+    <p class="groupfoot">Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, and a guest visits each day. Tap an animal to see its card.</p>
+    <p class="groupfoot" id="metCount"></p>
     <div id="library"></div>
     <div class="grouphead">Weather data</div>
     <div class="group"><div class="row col prose">
