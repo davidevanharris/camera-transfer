@@ -76,7 +76,8 @@ platform :ios do
   end
 
   # match + archive + export, signed for the App Store. Uploads nothing. Returns the API key.
-  def signed_build(force_profile: false)
+  # readonly: true only reads the certificates branch (the dry run; it never writes signing files).
+  def signed_build(force_profile: false, readonly: false)
     setup_ci
     api_key = asc_key
     connect_spaceship
@@ -88,7 +89,7 @@ platform :ios do
         type: "appstore",
         app_identifier: APP_IDENTIFIERS,
         api_key: api_key,
-        readonly: false,
+        readonly: readonly,
         force: force_profile,
         storage_mode: "git",
         git_url: "https://github.com/#{repo}.git",
@@ -266,9 +267,11 @@ platform :ios do
     upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
   end
 
+  # Runs from .github/workflows/signing-dry-run.yml (its own concurrency group, so it never cancels or
+  # waits for a real upload). Read-only match: the profiles must already exist (beta creates them).
   desc "Sign, build and export exactly like beta, check the IPA, and upload nothing (no testers see it)"
   lane :beta_dry_run do
-    signed_build
+    signed_build(readonly: true)
     verify_export
   end
 end
