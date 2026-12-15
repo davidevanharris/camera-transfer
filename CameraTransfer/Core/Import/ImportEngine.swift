@@ -566,6 +566,14 @@ final class ImportSpaceGauge: @unchecked Sendable {
     }
 }
 
+/// The identifiers a change handed out before it was committed (set inside the change block).
+private final class HandedIdentifiers: @unchecked Sendable {
+    private let lock = NSLock()
+    private var identifiers: [String: String]?
+    var value: [String: String]? { lock.lock(); defer { lock.unlock() }; return identifiers }
+    func set(_ new: [String: String]) { lock.lock(); identifiers = new; lock.unlock() }
+}
+
 /// The run's mutable state, shared by the card stage and the Photos stage (lock-protected).
 private final class ImportRunBox: @unchecked Sendable {
     let lock = NSLock()
@@ -1412,8 +1420,10 @@ final class ImportEngine {
 
         if destination.supportsBatch && ready.count > 1 {
             let start = Date()
+            let handed = HandedIdentifiers()
             do {
                 let receipts = try await destination.deliverBatch(requests(ready), willCommit: { identifiers in
+                    handed.set(identifiers)
                     self.recordDelivering(identifiers, context: context)
                 })
                 box.sync { $0.summary.timings.addPhotosBlock(items: ready.count, seconds: Date().timeIntervalSince(start)) }
@@ -1433,18 +1443,43 @@ final class ImportEngine {
                 return
             } catch {
                 box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
-                // The change threw, so nothing of it was committed: back to staged.
+                // Photos reported an error. Normally nothing of the change was committed, but a change
+                // can be committed and still reported as failed (the app suspended inside it): what
+                // landed is taken as added, never added a second time; the rest goes item by item.
+                let landed = landedAfterError(handed.value, units: ready.map(\.unit), context: context)
+                if !landed.isEmpty {
+                    completeAll(ready.compactMap { staged in
+                        landed[staged.unit.id].map { (unit: staged.unit, receipt: ImportReceipt(assetIdentifier: $0, files: []), staged: Optional(staged)) }
+                    }, context: context)
+                    ready.removeAll { landed[$0.unit.id] != nil }
+                }
                 for staged in ready { record(staged.unit.id, .staged(staged.record), context: context) }
-                log.append("A Photos block of \(ready.count) items failed (\(ImportErrorDetail(error).line)); adding them one at a time")
+                log.append("A Photos block of \(ready.count + landed.count) items failed (\(ImportErrorDetail(error).line))"
+                           + (landed.isEmpty ? "" : "; \(landed.count) of them are in Photos all the same")
+                           + (ready.isEmpty ? "" : "; adding \(ready.count == 1 ? "it" : "them") one at a time"))
             }
         }
         for staged in ready {
             if box.sync({ $0.stopAll }) { break }
             let start = Date()
+            let handed = HandedIdentifiers()
             do {
-                let receipts = try await destination.deliverBatch(requests([staged]), willCommit: { identifiers in
-                    self.recordDelivering(identifiers, context: context)
-                })
+                let receipts: [String: ImportReceipt]
+                do {
+                    receipts = try await destination.deliverBatch(requests([staged]), willCommit: { identifiers in
+                        handed.set(identifiers)
+                        self.recordDelivering(identifiers, context: context)
+                    })
+                } catch {
+                    // Reported as failed, yet committed: it is in Photos, not to be added again.
+                    if let asset = landedAfterError(handed.value, units: [staged.unit], context: context)[staged.unit.id] {
+                        box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
+                        log.append("\(staged.unit.name): Photos reported an error but has it; not adding it again")
+                        complete(staged.unit, receipt: ImportReceipt(assetIdentifier: asset, files: []), staged: staged, context: context)
+                        continue
+                    }
+                    throw error
+                }
                 box.sync { $0.summary.timings.addPhotosBlock(items: 1, seconds: Date().timeIntervalSince(start)) }
                 recordReadBack(receipts, items: 1, context: context)
                 guard let receipt = receipts[staged.unit.id],
@@ -1458,6 +1493,18 @@ final class ImportEngine {
                 failDelivery(staged, error: error, phase: .delivering, context: context)
             }
         }
+    }
+
+    /// After a change reported an error: which units' journaled assets exist after all (one read;
+    /// empty when nothing was handed to Photos or this app cannot read Photos).
+    private func landedAfterError(_ identifiers: [String: String]?, units: [ImportUnit], context: RunContext) -> [String: String] {
+        guard let identifiers, !identifiers.isEmpty,
+              let found = destination.existingAssets(Array(Set(identifiers.values)).sorted()), !found.isEmpty else { return [:] }
+        var landed: [String: String] = [:]
+        for unit in units {
+            if let asset = identifiers[unit.id], found.contains(asset) { landed[unit.id] = asset }
+        }
+        return landed
     }
 
     /// Adds a block's read-back time (once per block) to the timings.

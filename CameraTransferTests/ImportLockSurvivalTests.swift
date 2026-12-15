@@ -967,11 +967,9 @@ final class ImportLockSurvivalTests: XCTestCase {
         XCTAssertTrue(resumed.state.isComplete)
     }
 
-    /// Inside the area of the `fast-verify` branch (ImportEngine.deliver, its catch after a failed
-    /// block): when Photos reports an error for a change it did commit (possible when the app is
-    /// suspended inside the change; to confirm on a device), the engine takes the block as not
-    /// committed and adds each item again one at a time. Marked as an expected failure, not fixed
-    /// here. Non-strict so the fix on that branch does not break this test.
+    /// When Photos reports an error for a change it did commit (possible when the app is suspended
+    /// inside the change; to confirm on a device), what landed is taken as added and only the rest
+    /// is added again, item by item.
     func testChangeReportedAsFailedAfterItWasCommittedIsNotAddedTwice() async throws {
         let card = makeCard()
         let photos = LockTestPhotos()
@@ -980,13 +978,8 @@ final class ImportLockSurvivalTests: XCTestCase {
         let (sessionID, units) = try begin(root, card, photos)
         let run = try await attempt(root, sessionID, units: units, card: card, photos: photos, mode: .pipelined,
                                     photosWaitsForCard: true)
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        XCTExpectFailure("Known (fast-verify area, ImportEngine.deliver): a Photos change that throws after committing is retried item by item, which adds those items twice.",
-                         options: options) {
-            for unit in units {
-                XCTAssertEqual(photos.library.count(unit.id), 1, "\(unit.name) is in Photos \(photos.library.count(unit.id)) times")
-            }
+        for unit in units {
+            XCTAssertEqual(photos.library.count(unit.id), 1, "\(unit.name) is in Photos \(photos.library.count(unit.id)) times")
         }
         XCTAssertTrue(run.state.isComplete)
     }
