@@ -1,0 +1,321 @@
+name: QA deep tests
+# Heavy tests in the iOS Simulator, generated media only (tools/qa-deep):
+#   tsan       the whole unit suite under Thread Sanitizer
+#   asan       the whole unit suite under Address Sanitizer + Undefined Behavior Sanitizer
+#   repeat     the whole unit suite three times in random order (flaky and order-dependent tests)
+#   static-ui  xcodebuild analyze, warnings by kind, strict-concurrency warnings; then launch and
+#              navigation smoke on an iPhone and an iPad (every sample scene, sheets, rotation,
+#              background/foreground, memory warning, peak memory per scene, Last Look delete path)
+#   e2e        Photos library end to end (2,000 synthetic items), video, interruption matrix (in
+#              process and by killing the app), scale, migration from older data, fuzzing
+#   report     summary of all jobs (tools/qa-deep/summarize.py), on Linux
+# Every job has a hard timeout, every test a time allowance (a hang fails in minutes).
+on:
+  push:
+    branches: [qa-deep]
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "jobs: tsan asan repeat static-ui e2e (or all)"
+        default: all
+permissions:
+  contents: read
+concurrency:
+  group: qa-deep
+  cancel-in-progress: true
+env:
+  QA_JOBS: ${{ inputs.jobs || 'all' }}
+jobs:
+  tsan:
+    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'tsan') }}
+    runs-on: xcode-27
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Build for testing with Thread Sanitizer
+        timeout-minutes: 45
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh; export QA_BASE=$(cat tools/qa-deep/base.txt)
+          select_xcode
+          build_tests out/build-tsan.log -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
+            -destination 'generic/platform=iOS Simulator' -enableThreadSanitizer YES CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=""
+      - name: Unit tests under Thread Sanitizer
+        timeout-minutes: 95
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh
+          UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
+          boot_sim "$UDID"
+          TEST_RUNNER_TSAN_OPTIONS="halt_on_error=0 second_deadlock_stack=1 history_size=4" \
+          xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
+            -destination "id=$UDID" -enableThreadSanitizer YES -parallel-testing-enabled NO $TEST_LIMITS \
+            -resultBundlePath out/tsan.xcresult CODE_SIGNING_ALLOWED=NO > out/unit-tsan.log 2>&1
+          echo "exit $?" > out/unit-tsan.exit
+          grep -cE "WARNING: ThreadSanitizer" out/unit-tsan.log || true
+          grep -E "Executed [0-9]+ tests|TEST (EXECUTE )?(SUCCEEDED|FAILED)" out/unit-tsan.log | tail -3
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-tsan
+          path: |
+            out/*.log
+            out/*.exit
+            out/dropped.txt
+          if-no-files-found: ignore
+
+  asan:
+    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'asan') }}
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Build for testing with Address and Undefined Behavior Sanitizers
+        timeout-minutes: 45
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh; export QA_BASE=$(cat tools/qa-deep/base.txt)
+          select_xcode
+          build_tests out/build-asan.log -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
+            -destination 'generic/platform=iOS Simulator' -enableAddressSanitizer YES -enableUndefinedBehaviorSanitizer YES \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=""
+      - name: Unit tests under Address + Undefined Behavior Sanitizers
+        timeout-minutes: 70
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh
+          UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
+          boot_sim "$UDID"
+          TEST_RUNNER_DEEP_FUZZ_ITERATIONS=3000 \
+          xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
+            -destination "id=$UDID" -enableAddressSanitizer YES -enableUndefinedBehaviorSanitizer YES $TEST_LIMITS \
+            -resultBundlePath out/asan.xcresult CODE_SIGNING_ALLOWED=NO > out/unit-asan.log 2>&1
+          echo "exit $?" > out/unit-asan.exit
+          grep -cE "ERROR: AddressSanitizer|runtime error:" out/unit-asan.log || true
+          grep -E "Executed [0-9]+ tests|TEST (EXECUTE )?(SUCCEEDED|FAILED)" out/unit-asan.log | tail -3
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-asan
+          path: |
+            out/*.log
+            out/*.exit
+            out/dropped.txt
+          if-no-files-found: ignore
+
+  repeat:
+    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'repeat') }}
+    runs-on: xcode-27
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Random test order in the scheme
+        run: |
+          # Xcode's "Execute in random order" for the unit test target (this job only).
+          sed -i '' 's/parallelizable = "YES">/parallelizable = "YES"\
+            testExecutionOrdering = "random">/' CameraTransfer.xcodeproj/xcshareddata/xcschemes/CameraTransfer.xcscheme
+          grep -n "testExecutionOrdering" CameraTransfer.xcodeproj/xcshareddata/xcschemes/CameraTransfer.xcscheme
+      - name: Build for testing
+        timeout-minutes: 40
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh; export QA_BASE=$(cat tools/qa-deep/base.txt)
+          select_xcode
+          build_tests out/build-repeat.log -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=""
+      - name: Unit suite three times in random order
+        timeout-minutes: 120
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh
+          UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
+          boot_sim "$UDID"
+          for RUN in 1 2 3; do
+            START=$(date +%s)
+            w 2400 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
+              -destination "id=$UDID" -parallel-testing-enabled NO $TEST_LIMITS \
+              -resultBundlePath out/repeat-$RUN.xcresult CODE_SIGNING_ALLOWED=NO > out/unit-repeat-$RUN.log 2>&1
+            echo "run $RUN exit $? in $(( $(date +%s) - START )) s" | tee -a out/unit-repeat.exit
+            grep -E "Executed [0-9]+ tests|TEST (EXECUTE )?(SUCCEEDED|FAILED)" out/unit-repeat-$RUN.log | tail -2
+          done
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-repeat
+          path: |
+            out/*.log
+            out/*.exit
+            out/dropped.txt
+          if-no-files-found: ignore
+
+  static-ui:
+    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'static-ui') }}
+    runs-on: xcode-27
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Static analysis and warnings
+        timeout-minutes: 60
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh
+          select_xcode
+          mkdir -p out
+          w 1500 xcodebuild analyze -project CameraTransfer.xcodeproj -scheme CameraTransfer -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath dd-analyze CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" > out/static-analyze.log 2>&1
+          echo "analyze exit $?" > out/static.exit
+          w 1500 xcodebuild build -project CameraTransfer.xcodeproj -scheme CameraTransfer -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath dd-warn CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" > out/static-warnings.log 2>&1
+          echo "warnings build exit $?" >> out/static.exit
+          w 1500 xcodebuild build -project CameraTransfer.xcodeproj -scheme CameraTransfer -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath dd-strict SWIFT_STRICT_CONCURRENCY=complete CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" > out/static-strict.log 2>&1
+          echo "strict-concurrency build exit $?" >> out/static.exit
+          cat out/static.exit
+          for f in out/static-*.log; do echo "$f: $(grep -c ': warning:' "$f") warning lines"; done
+          rm -rf dd-analyze dd-warn dd-strict
+      - name: Build app and UI tests
+        timeout-minutes: 40
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh; export QA_BASE=$(cat tools/qa-deep/base.txt)
+          build_tests out/build-ui.log -project CameraTransfer.xcodeproj -scheme DeepUITests -derivedDataPath dd \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=""
+          APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
+      - name: Launch and navigation smoke (iPhone and iPad)
+        timeout-minutes: 75
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh
+          PHONE=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
+          PAD=$(make_sim 'iPad Pro 11' 'iPad Air 11' 'iPad Air' 'iPad \(')
+          echo "phone $PHONE pad $PAD"
+          for UDID in $PHONE $PAD; do
+            boot_sim "$UDID"
+            w 300 xcrun simctl install "$UDID" "$APP"
+            for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
+          done
+          TEST_RUNNER_QA_LASTLOOK=1 w 3000 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
+            -derivedDataPath dd -destination "id=$PHONE" -destination "id=$PAD" -maximum-concurrent-test-simulator-destinations 2 \
+            -only-testing:CameraTransferUITests/QASmokeUITests $TEST_LIMITS -resultBundlePath out/ui.xcresult \
+            CODE_SIGNING_ALLOWED=NO > out/ui-smoke.log 2>&1
+          echo "ui exit $?" > out/ui.exit
+          grep -E "QAUI\|" out/ui-smoke.log | grep -vE "\|ok\||\|same\|" | head -40
+          grep -E "measured \[Duration \(AppLaunch\)|Test Case .*(passed|failed)" out/ui-smoke.log | head -20
+          bash tools/qa-deep/scenes.sh "$PHONE" "$BUNDLE" iPhone out/scenes.txt > /dev/null
+          bash tools/qa-deep/scenes.sh "$PAD" "$BUNDLE" iPad out/scenes.txt > /dev/null
+          grep -c "alive=yes" out/scenes.txt; grep "alive=no" out/scenes.txt || true
+      - name: Crash reports (app only)
+        if: always()
+        run: |
+          mkdir -p out
+          for f in ~/Library/Logs/DiagnosticReports/CameraTransfer*; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")" >> out/crashes-ui.txt
+            grep -oE '"(type|signal|subtype|indicator|symbol|exception)" *: *"[^"]{0,160}"' "$f" | head -40 >> out/crashes-ui.txt
+          done
+          true
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-static-ui
+          path: |
+            out/*.log
+            out/*.exit
+            out/*.txt
+          if-no-files-found: ignore
+
+  e2e:
+    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'e2e') }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Build app and unit tests
+        timeout-minutes: 40
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh; export QA_BASE=$(cat tools/qa-deep/base.txt)
+          select_xcode
+          build_tests out/build-e2e.log -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=""
+          APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
+      - name: Photos library, video, interruption, scale, migration and fuzz tests
+        timeout-minutes: 75
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh
+          UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          boot_sim "$UDID"
+          w 300 xcrun simctl install "$UDID" "$APP"
+          for SERVICE in photos photos-add; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE"; done
+          TEST_RUNNER_QA_DEEP=1 TEST_RUNNER_QA_FUZZ_SECONDS=20 TEST_RUNNER_DEEP_FUZZ_ITERATIONS=20000 \
+          w 4200 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
+            -destination "id=$UDID" -parallel-testing-enabled NO $TEST_LIMITS -resultBundlePath out/e2e.xcresult \
+            -only-testing:CameraTransferTests/QAPhotosE2ETests -only-testing:CameraTransferTests/QAVideoE2ETests \
+            -only-testing:CameraTransferTests/QAInterruptionTests -only-testing:CameraTransferTests/QAScaleTests \
+            -only-testing:CameraTransferTests/QAMigrationTests -only-testing:CameraTransferTests/QAFuzzTests \
+            -only-testing:CameraTransferTests/DeepFuzzTests CODE_SIGNING_ALLOWED=NO > out/e2e-unit.log 2>&1
+          echo "e2e unit exit $?" > out/e2e.exit
+          grep -E "QA\|" out/e2e-unit.log | head -80
+          grep -E "Test Case .*failed|Executed [0-9]+ tests" out/e2e-unit.log | tail -20
+      - name: Kill and relaunch matrix, 3,000-pair import
+        timeout-minutes: 55
+        shell: bash {0}
+        run: |
+          w 3000 bash tools/qa-deep/interrupt.sh "$UDID" "$BUNDLE" out "kills scale"
+          echo "interrupt exit $?" >> out/e2e.exit
+      - name: Crash reports (app only)
+        if: always()
+        run: |
+          mkdir -p out
+          for f in ~/Library/Logs/DiagnosticReports/CameraTransfer*; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")" >> out/crashes-e2e.txt
+            grep -oE '"(type|signal|subtype|indicator|symbol|exception)" *: *"[^"]{0,160}"' "$f" | head -40 >> out/crashes-e2e.txt
+          done
+          true
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-e2e
+          path: |
+            out/*.log
+            out/*.exit
+            out/*.txt
+            out/results
+          if-no-files-found: ignore
+
+  report:
+    needs: [tsan, asan, repeat, static-ui, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Summarize
+        run: |
+          python3 tools/qa-deep/summarize.py artifacts > summary.md || true
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          cat summary.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-summary
+          path: summary.md

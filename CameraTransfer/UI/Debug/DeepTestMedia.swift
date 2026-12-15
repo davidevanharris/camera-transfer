@@ -293,6 +293,12 @@ enum DeepTestCards {
         }
         plans.append(Plan(name: "M", folders: [], pairsPerFolder: 0, prefix: "M_",
                           base: start.addingTimeInterval(20 * 7 * day), extras: false, junkOnly: false, twoCards: true))
+        // QA scale test (tools/qa-deep, launch argument -DeepTestQAScale YES only): 3,000 RAW+JPEG
+        // pairs in 10 folders, the import speed and memory at volume.
+        if DeepTest.value("DeepTestQAScale") == "YES" {
+            plans.append(Plan(name: "S3K", folders: (0..<10).map { "1\(String(format: "%02d", $0))QASCL" }, pairsPerFolder: 300,
+                              prefix: "S3K_", base: start.addingTimeInterval(60 * 7 * day), extras: false, junkOnly: false))
+        }
         return plans
     }
 

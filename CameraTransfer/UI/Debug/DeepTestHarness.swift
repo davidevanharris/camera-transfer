@@ -129,6 +129,9 @@ enum DeepTestRunner {
             result = await DeepImportRunner().run(step: DeepTest.value("DeepTestStep") ?? "import", update: update)
         case "cull":
             result = await DeepCullRunner().run(update: update)
+        case let name? where name.hasPrefix("qa-"):
+            // QA deep tests (tools/qa-deep): kill-and-relaunch scenarios and the Last Look delete check.
+            result = await QADeepScenarios.run(name, update: update)
         default:
             result = ["error": "unknown scenario \(DeepTest.scenario ?? "")"]
         }

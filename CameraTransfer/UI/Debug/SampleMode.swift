@@ -551,6 +551,21 @@ struct SampleScreenHost: View {
                     (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
                 }
             }
+            .task {
+                // QA (tools/qa-deep): `-QAMemoryWarningAfter <seconds>` simulates a memory warning, like
+                // the Simulator's Debug menu, on the sample screen.
+                let arguments = ProcessInfo.processInfo.arguments
+                guard let index = arguments.firstIndex(of: "-QAMemoryWarningAfter"), index + 1 < arguments.count,
+                      let seconds = Double(arguments[index + 1]) else { return }
+                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                let selector = NSSelectorFromString("_performMemoryWarning")
+                if UIApplication.shared.responds(to: selector) {
+                    _ = UIApplication.shared.perform(selector)
+                } else {
+                    NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: UIApplication.shared)
+                }
+                print("QAMEMWARN|sent|\(screen.rawValue)")
+            }
     }
 
     @ViewBuilder
