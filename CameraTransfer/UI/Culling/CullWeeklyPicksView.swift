@@ -1,0 +1,115 @@
+import SwiftUI
+import UIKit
+
+/// "Family Picks" (design spec 10): the best photos with people from the last 7 days of what is open,
+/// spread over the week, ready for the Shared Album share sheet. Faces are only detected to score the
+/// photos; the screen does not talk about faces, and nobody is recognised or named.
+struct CullWeeklyPicksView: View {
+    let model: CullSessionModel
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var picks: [CullContentID] = []
+    @State private var leftOut: Set<CullContentID> = []
+    @State private var shareTarget: CullShareTarget?
+    @State private var loaded = false
+    @State private var weekTotal = 0
+
+    private var chosen: [CullContentID] { picks.filter { !leftOut.contains($0) } }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if loaded && picks.isEmpty {
+                    ContentUnavailableView("No Family Picks This Week", systemImage: "person.2",
+                                           description: Text(model.isRunning
+                                                             ? "Photos with people from the last 7 days appear here once they are analysed."
+                                                             : "Nothing open here has people in it from the last 7 days."))
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(picks.count < 3
+                                 ? "Not much this week: \(picks.count) picks from \(weekTotal) photos."
+                                 : "\(picks.count) picked from \(weekTotal) photos this week. Tap one to leave it out.")
+                                .font(.body)
+                                .monospacedDigit()
+                                .fixedSize(horizontal: false, vertical: true)
+                            Label("Chosen from what was found: people in the photo, appears sharp, at most 3 a day, one from each burst. Rejected photos are left out.",
+                                  systemImage: "sparkles")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if model.isRunning {
+                                Label("Still analysing: the picks may change.", systemImage: "hourglass")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 6) {
+                                ForEach(picks, id: \.self) { id in
+                                    cell(id)
+                                }
+                            }
+                        }
+                        .padding()
+                    }
+                }
+            }
+            .navigationTitle("Family Picks")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if !picks.isEmpty {
+                    Button {
+                        shareTarget = CullShareTarget(ids: chosen)
+                    } label: {
+                        Label("Add \(chosen.count) to Shared Album\u{2026}", systemImage: "rectangle.stack")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(chosen.isEmpty)
+                    .padding(.horizontal)
+                    .padding(.vertical, 10)
+                    .background(.bar)
+                }
+            }
+            .sheet(item: $shareTarget) { target in
+                CullSharedAlbumSheet(model: model, ids: target.ids)
+            }
+            .task {
+                let now = Date()
+                picks = CullWeeklyPicks.select(model.weeklyPickCandidates(), now: now)
+                weekTotal = model.photoCount(lastDays: 7, now: now)
+                loaded = true
+            }
+        }
+    }
+
+    private func cell(_ id: CullContentID) -> some View {
+        let included = !leftOut.contains(id)
+        return Button {
+            if included { leftOut.insert(id) } else { leftOut.remove(id) }
+            UISelectionFeedbackGenerator().selectionChanged()
+        } label: {
+            GeometryReader { geometry in
+                CullThumbnail(model: model, id: id, size: geometry.size.width, showsFormat: false)
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .opacity(included ? 1 : 0.55)
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: included ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(included ? Color.black : Color.white, included ? Color.accentColor : Color.black.opacity(0.4))
+                    .padding(6)
+            }
+        }
+        .buttonStyle(.plain)
+        .cullQuickLook(model: model, id: id)
+        .accessibilityLabel("\(model.item(id)?.name ?? "Photo"), \(included ? "included" : "left out")")
+        .accessibilityHint(included ? "Leaves it out." : "Puts it back in.")
+    }
+}

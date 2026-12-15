@@ -31,11 +31,14 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
     @State private var compositeBurst: GroupCompositeTarget?
+    @State private var clipBurst: GroupCompositeTarget?
     @State private var confirmDeleteBurst = false
     @State private var showKeys = false
     /// Full-screen viewer (one photo, or two with Compare 2) and the panes it opens with.
     @State private var showFullScreen = false
     @State private var fullScreenStart: CullFullScreenPanes?
+    /// "100% on the eye" for a moment after Focus Check.
+    @State private var focusNote: String?
     /// After each Keep or Reject (button, key or swipe): what happened, with Undo in thumb reach.
     @State private var toast: DecisionToast?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -73,6 +76,19 @@ struct BurstReviewView: View {
                         imageArea(burst: burst, wide: wide)
                             .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex))
                             .overlay(alignment: .bottom) { toastView }
+                            .overlay(alignment: .top) {
+                                if let focusNote {
+                                    Text(focusNote)
+                                        .font(.subheadline.weight(.semibold))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .overPhotoBackground(Capsule())
+                                        .foregroundStyle(.white)
+                                        .padding(.top, 8)
+                                        .allowsHitTesting(false)
+                                        .transition(.opacity)
+                                }
+                            }
                         if let stack = burst.stack {
                             stackBar(burst: burst, stack: stack)
                         }
@@ -120,6 +136,9 @@ struct BurstReviewView: View {
                 .toolbar { toolbar(burst: burst) }
                 .sheet(item: $compositeBurst) { target in
                     GroupCompositeView(session: model, burstID: target.id)
+                }
+                .sheet(item: $clipBurst) { target in
+                    BurstVideoSheet(model: model, burstID: target.id)
                 }
                 .confirmationDialog(deleteBurstTitle(burst), isPresented: $confirmDeleteBurst, titleVisibility: .visible) {
                     Button("Delete \(burst.count) photos", role: .destructive) {
@@ -430,9 +449,9 @@ struct BurstReviewView: View {
                 }
             }
             AdaptiveActionRow(actions: [
-                RowAction(id: "zoom", title: model.zoom.isZoomed ? "Fit" : "100%",
-                          symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "plus.magnifyingglass",
-                          accessibilityLabel: model.zoom.isZoomed ? "Fit" : "Zoom to 100%") { toggleDetail() },
+                RowAction(id: "zoom", title: model.zoom.isZoomed ? "Fit" : "Focus Check",
+                          symbol: model.zoom.isZoomed ? "arrow.down.right.and.arrow.up.left" : "viewfinder.circle",
+                          accessibilityLabel: model.zoom.isZoomed ? "Fit" : "Focus Check at 100%") { toggleDetail() },
                 RowAction(id: "compare", title: compareMode ? "Single" : "Compare",
                           symbol: compareMode ? "rectangle" : "rectangle.split.2x2",
                           isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) },
@@ -460,7 +479,7 @@ struct BurstReviewView: View {
                         filmstripCell(id: id, burst: burst, size: thumbSize)
                             .id(id)
                             .onTapGesture { current = id }
-                            .contextMenu {
+                            .cullQuickLook(model: model, id: id) {
                                 Button("Compare with current") {
                                     if !compareIDs.contains(id) { compareIDs = Array((compareIDs + [id]).suffix(3)) }
                                     compareMode = true
@@ -636,6 +655,12 @@ struct BurstReviewView: View {
                     }
                     .disabled(!burst.isReady || burst.count < 2)
                     Button {
+                        clipBurst = GroupCompositeTarget(id: burst.id)
+                    } label: {
+                        Label("Burst to Video\u{2026}", systemImage: "film.stack")
+                    }
+                    .disabled(burst.count < 2)
+                    Button {
                         model.mergeWithPrevious(burst)
                     } label: {
                         Label("Merge with previous burst", systemImage: "arrow.up.to.line")
@@ -664,13 +689,7 @@ struct BurstReviewView: View {
                         Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
                     }
                     .disabled(model.isFullyRejected(burst))
-                    if model.canDeleteDirectly {
-                        Button(role: .destructive) {
-                            confirmDeleteBurst = true
-                        } label: {
-                            Label("Delete whole burst...", systemImage: "trash")
-                        }
-                    }
+                    // Deleting goes only through Finish and Last Look (design spec v2), never from here.
                 }
                 Section("Focus stack") {
                     if burst.stack == nil {
@@ -900,11 +919,22 @@ struct BurstReviewView: View {
         if zoom.isZoomed {
             zoom.scale = nil
         } else {
+            // Focus Check: the eye, head or subject; for plants and scenes the sharpest area.
+            let check = current.map { model.focusCheck(for: $0) }
             zoom.scale = 1
-            zoom.centre = focusPoint(current)
+            zoom.centre = check?.point ?? CGPoint(x: 0.5, y: 0.5)
             zoom.anchor = current.flatMap { model.anchor(for: $0) }
+            if let check { showFocusNote(check.phrase) }
         }
         model.zoom = zoom
+    }
+
+    private func showFocusNote(_ text: String) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { focusNote = text }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            if focusNote == text { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { focusNote = nil } }
+        }
     }
 
     /// Double-tap: zoomed in -> back to fit; at fit -> 100% on the tapped point.
@@ -992,13 +1022,17 @@ struct BurstReviewView: View {
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
         model.setDecision(decision, for: id)
+        CullHaptics.decided(decision)
         if decision != .undecided {
             showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
         }
         guard advance else { return }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
         if undecided.isEmpty {
-            if hadUndecided { goToNextBurst() }
+            if hadUndecided {
+                CullHaptics.burstDone()
+                goToNextBurst()
+            }
             return
         }
         if let index = burst.frameIDs.firstIndex(of: id) {

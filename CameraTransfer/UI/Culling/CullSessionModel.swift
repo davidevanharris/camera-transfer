@@ -938,7 +938,8 @@ final class CullSessionModel {
     var canDeleteDirectly: Bool {
         switch sourceKind {
         case .photos?, .library?: return true
-        case .folder?: return UserDefaults.standard.bool(forKey: SettingsKey.cullAllowCardDelete)
+        // Cull never deletes from a card or folder (design rules §10); the Import tab owns that.
+        case .folder?: return false
         case nil: return false
         }
     }
