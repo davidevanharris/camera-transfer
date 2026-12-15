@@ -165,7 +165,8 @@ struct HistoryTimelineRow: View {
 }
 
 /// Up to `limit` thumbnails and "+N". Nothing when Photos can't be read (add-only access): the counts
-/// say it, and empty placeholders would only suggest something is missing.
+/// say it, and empty placeholders would only suggest something is missing. Never wider than the row:
+/// fewer thumbnails when five do not fit (a small iPhone, large text).
 struct HistoryThumbnailStrip: View {
     let identifiers: [String]
     var limit = 5
@@ -173,21 +174,36 @@ struct HistoryThumbnailStrip: View {
     var body: some View {
         let readable = identifiers.contains { $0.hasPrefix("sample:") } || PhotosReadable.canRead
         if readable && !identifiers.isEmpty {
-            HStack(spacing: Spacing.xs) {
-                ForEach(identifiers.prefix(limit), id: \.self) { identifier in
-                    HistoryThumbnail(identifier: identifier, side: 52)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                }
-                if identifiers.count > limit {
-                    Text("+\(identifiers.count - limit)")
-                        .font(.subheadline.weight(.medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .frame(width: 52, height: 52)
-                        .background(Color.dsFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                }
+            ViewThatFits(in: .horizontal) {
+                strip(limit: min(limit, 5))
+                strip(limit: min(limit, 4))
+                strip(limit: min(limit, 3))
+                strip(limit: min(limit, 2))
+                strip(limit: 1)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
         }
+    }
+
+    private func strip(limit: Int) -> some View {
+        HStack(spacing: Spacing.xs) {
+            ForEach(identifiers.prefix(limit), id: \.self) { identifier in
+                HistoryThumbnail(identifier: identifier, side: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            if identifiers.count > limit {
+                Text("+\(identifiers.count - limit)")
+                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(.horizontal, 2)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 52, height: 52)
+                    .background(Color.dsFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+        }
+        .fixedSize()
     }
 }
 

@@ -17,6 +17,12 @@ struct ShareFlowView: View {
     @State private var showReview = false
     @State private var showAlbumPicker = false
 
+    private var reviewButton: some View {
+        Button("Review Before Sharing") { showReview = true }
+            .buttonStyle(StoryButtonStyle(primary: true))
+            .disabled(destination == nil)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -56,18 +62,14 @@ struct ShareFlowView: View {
                 } footer: {
                     Label(ShareFlowText.sharedAlbumNote, systemImage: "info.circle")
                 }
+                BottomActionInlineSection { reviewButton }
             }
             .navigationTitle(ShareFlowText.sheetTitle(items.filter(\.isMedia).count))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
-            .safeAreaInset(edge: .bottom) {
-                Button("Review Before Sharing") { showReview = true }
-                    .buttonStyle(StoryButtonStyle(primary: true))
-                    .disabled(destination == nil)
-                    .padding(Spacing.l)
-            }
+            .bottomActionBar { reviewButton }
             .navigationDestination(isPresented: $showReview) {
                 if let destination {
                     ReviewBeforeSharingView(items: items, destination: destination, captionFacts: captionFacts,
@@ -217,20 +219,22 @@ struct ReviewBeforeSharingView: View {
             } footer: {
                 Text(ShareFlowText.footer(destination, count: mediaCount))
             }
+            BottomActionInlineSection { shareButton }
         }
         .navigationTitle("Review Before Sharing")
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
-            Button {
-                Task { await finish() }
-            } label: {
-                if let working { HStack(spacing: Spacing.s) { ProgressView(); Text(working) } } else { Text(buttonTitle) }
-            }
-            .buttonStyle(StoryButtonStyle(primary: true))
-            .disabled(working != nil || sharing.isEmpty || checking)
-            .padding(Spacing.l)
-        }
+        .bottomActionBar { shareButton }
         .task { await check() }
+    }
+
+    private var shareButton: some View {
+        Button {
+            Task { await finish() }
+        } label: {
+            if let working { HStack(spacing: Spacing.s) { ProgressView(); Text(working) } } else { Text(buttonTitle) }
+        }
+        .buttonStyle(StoryButtonStyle(primary: true))
+        .disabled(working != nil || sharing.isEmpty || checking)
     }
 
     private var buttonTitle: String {

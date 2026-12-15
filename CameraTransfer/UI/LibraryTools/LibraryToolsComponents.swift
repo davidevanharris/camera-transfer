@@ -18,7 +18,7 @@ enum LTAccessWording {
         case .authorized where mode == .fullLibrary:
             return "Full library access is on."
         case .authorized:
-            return "These tools read your whole Photos library to find duplicates, check for problems and sort photos by subject. iOS already allows this, but \(appName) is set to \u{201C}Add only\u{201D}. Turn on \u{201C}Full library (offline)\u{201D} to use them. Everything stays on this device; nothing is sent anywhere."
+            return "These tools read your whole Photos library to find duplicates, check for problems and sort photos by subject. iOS already allows this, but \(appName) is set to \u{201C}Add only\u{201D}. Turn on \u{201C}Full library (offline)\u{201D} below, or in Settings \u{203A} Photos Access & Saving, to use them. Everything stays on this device; nothing is sent anywhere."
         case .notDetermined:
             return "These tools read your whole Photos library to find duplicates, check for problems and sort photos by subject. It all happens on this device, offline. Choose \u{201C}Allow Full Access\u{201D} when iOS asks."
         case .limited:
@@ -112,32 +112,37 @@ struct LTBottomBar: View {
     var primaryAction: () -> Void = {}
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var showsUndo: Bool { model.undo != nil && model.job == nil }
+    private var showsPrimary: Bool { primaryTitle != nil && model.job == nil && BottomActionLayout.pins(typeSize) }
+
     var body: some View {
-        VStack(spacing: Spacing.s) {
-            if let undo = model.undo, model.job == nil {
-                LTUndoBanner(text: undo.message, undo: { model.performUndo() })
-                    .task(id: undo.id) {
-                        // Longer while VoiceOver is on, so the message can be found and acted on.
-                        let seconds: UInt64 = UIAccessibility.isVoiceOverRunning ? 30 : 8
-                        try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
-                        model.dismissUndo(undo.id)
+        // The shared bottom bar (solid backing): list text never shows through a disabled button.
+        Group {
+            if showsUndo || showsPrimary {
+                BottomActionBar {
+                    if let undo = model.undo, model.job == nil {
+                        LTUndoBanner(text: undo.message, undo: { model.performUndo() })
+                            .task(id: undo.id) {
+                                // Longer while VoiceOver is on, so the message can be found and acted on.
+                                let seconds: UInt64 = UIAccessibility.isVoiceOverRunning ? 30 : 8
+                                try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+                                model.dismissUndo(undo.id)
+                            }
+                            .onAppear {
+                                UIAccessibility.post(notification: .announcement, argument: undo.message + " Undo available.")
+                            }
+                    } else if let primaryTitle {
+                        Button(action: primaryAction) {
+                            Text(primaryTitle)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                        }
+                        .buttonStyle(.dsPrimary)
+                        .disabled(!primaryEnabled)
                     }
-                    .onAppear {
-                        UIAccessibility.post(notification: .announcement, argument: undo.message + " Undo available.")
-                    }
-            } else if let primaryTitle, model.job == nil, typeSize < .accessibility3 {
-                Button(action: primaryAction) {
-                    Text(primaryTitle)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
                 }
-                .buttonStyle(.dsPrimary)
-                .disabled(!primaryEnabled)
             }
         }
-        .padding(.horizontal, Spacing.screen)
-        .padding(.bottom, Spacing.s)
-        .frame(maxWidth: Spacing.readableWidth)
         .animation(.default, value: model.undo?.id)
     }
 }

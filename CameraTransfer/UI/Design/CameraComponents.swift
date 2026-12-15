@@ -133,6 +133,8 @@ struct BatteryReadout: View {
                     Image(systemName: reading.symbolName)
                         .foregroundStyle(color(reading, stale: status.isStale))
                     Text(reading.valueText)
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(status.isStale ? Color.secondary : Color.primary)
                 }
                 .font(.subheadline.weight(.semibold).monospacedDigit())
@@ -161,6 +163,8 @@ struct BatteryReadout: View {
                         .font(.headline)
                         .foregroundStyle(color(reading, stale: status.isStale))
                     Text(reading.valueText)
+                        .lineLimit(1)
+                        .fixedSize()
                         .font(.title3.weight(.semibold).monospacedDigit())
                         .foregroundStyle(status.isStale ? Color.secondary : Color.primary)
                 }
@@ -226,13 +230,18 @@ struct CameraCard: View {
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                    Text(camera.displayName)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: Spacing.s)
-                    BatteryReadout(camera: camera, style: .compact)
+                // Name and battery side by side when the name fits on one line; otherwise the battery
+                // goes under the name (never "Ri-coh" or "8/2/%" at large text).
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                        name.fixedSize()
+                        Spacer(minLength: Spacing.s)
+                        BatteryReadout(camera: camera, style: .compact)
+                    }
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        name.fixedSize(horizontal: false, vertical: true)
+                        BatteryReadout(camera: camera, style: .compact)
+                    }
                 }
                 Text(statusLine)
                     .font(.footnote)
@@ -244,6 +253,12 @@ struct CameraCard: View {
         .padding(.vertical, Spacing.xxs)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var name: some View {
+        Text(camera.displayName)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(.primary)
     }
 
     /// "Connected · 18 new" or "Not connected · Wi-Fi and Bluetooth".

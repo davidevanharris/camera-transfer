@@ -597,6 +597,7 @@ struct CullQuickReviewView: View {
     }
 
     private func goToNextBurst() {
+        model.finishBurstIfStarted(burstID)
         let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1)
         model.selectedBurstID = next
         if next == nil { current = nil }

@@ -76,14 +76,21 @@ struct AdjustCaptureTimeView: View {
     @State private var loaded = false
     @State private var applying = false
     @State private var errorText: String?
+    @State private var enabling = false
+    /// Bumped when the access step finished, so the screen reads the access level again.
+    @State private var accessVersion = 0
 
     var body: some View {
         List {
             if !PhotoAccess.hasFullLibrary() {
                 Section {
-                    Text("Changing capture times needs full access to Photos.").font(.body)
-                    Text("Allow access to all photos in Settings, then come back here.").font(.body)
+                    ForEach(FullLibraryGateWording.lines(feature: "Changing capture times", mode: PhotoAccess.mode(),
+                                                         status: PhotoAccess.readWriteStatus(),
+                                                         appName: AppIdentity.displayName), id: \.self) { line in
+                        Text(line).font(.body).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .id(accessVersion)
             } else if assetIdentifiers.isEmpty {
                 Section {
                     Text("Only photos this app imported from \(cardName) can be adjusted, and none are known from this import.")
@@ -127,13 +134,37 @@ struct AdjustCaptureTimeView: View {
     private var slot: some View {
         Group {
             if !PhotoAccess.hasFullLibrary() {
-                slotButton("Open Settings", enabled: true) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                if let action = FullLibraryGateWording.action(mode: PhotoAccess.mode(), status: PhotoAccess.readWriteStatus()) {
+                    slotButton(accessTitle(action), enabled: !enabling) { performAccess(action) }
                 }
             } else if !assetIdentifiers.isEmpty {
                 slotButton(CaptureTimeShift.buttonLabel(photos: assetIdentifiers.count, hours: hours, minutes: minutes),
                            enabled: hours * 60 + minutes != 0 && !applying && loaded) { apply() }
             }
+        }
+    }
+
+
+    private func accessTitle(_ action: LTAccessWording.Action) -> String {
+        switch action {
+        case .enable(let text), .openSettings(let text): return text
+        }
+    }
+
+    /// The app's own "Full library (offline)" setting (or the iOS request); iOS Settings only when iOS
+    /// access is what is missing.
+    private func performAccess(_ action: LTAccessWording.Action) {
+        switch action {
+        case .enable:
+            enabling = true
+            Task {
+                _ = await FullLibraryEnabler.enable(importer: model)
+                enabling = false
+                accessVersion += 1
+                load()
+            }
+        case .openSettings:
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
         }
     }
 
@@ -243,6 +274,9 @@ struct MatchLocationsView: View {
     @State private var clockLooksWrong = false
     @State private var applying = false
     @State private var errorText: String?
+    @State private var enabling = false
+    /// Bumped when the access step finished, so the screen reads the access level again.
+    @State private var accessVersion = 0
 
     private var selectedCount: Int {
         result?.groups.filter { included.contains($0.id) }.reduce(0) { $0 + $1.matches.count } ?? 0
@@ -252,9 +286,13 @@ struct MatchLocationsView: View {
         List {
             if !PhotoAccess.hasFullLibrary() {
                 Section {
-                    Text("Matching locations needs full access to Photos.").font(.body)
-                    Text("Allow access to all photos in Settings, then come back here.").font(.body)
+                    ForEach(FullLibraryGateWording.lines(feature: "Matching locations", mode: PhotoAccess.mode(),
+                                                         status: PhotoAccess.readWriteStatus(),
+                                                         appName: AppIdentity.displayName), id: \.self) { line in
+                        Text(line).font(.body).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .id(accessVersion)
             } else if clockLooksWrong {
                 Section {
                     StatusLabel(kind: .needsYou, text: "Adjust capture time first", font: .headline)
@@ -328,14 +366,38 @@ struct MatchLocationsView: View {
     private var slot: some View {
         Group {
             if !PhotoAccess.hasFullLibrary() {
-                slotButton("Open Settings", enabled: true) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                if let action = FullLibraryGateWording.action(mode: PhotoAccess.mode(), status: PhotoAccess.readWriteStatus()) {
+                    slotButton(accessTitle(action), enabled: !enabling) { performAccess(action) }
                 }
             } else if clockLooksWrong {
                 slotButton("Adjust Capture Time", enabled: true) { onAdjustCaptureTime() }
             } else if result != nil {
                 slotButton(LocationMatcher.buttonLabel(photos: selectedCount), enabled: selectedCount > 0 && !applying) { apply() }
             }
+        }
+    }
+
+
+    private func accessTitle(_ action: LTAccessWording.Action) -> String {
+        switch action {
+        case .enable(let text), .openSettings(let text): return text
+        }
+    }
+
+    /// The app's own "Full library (offline)" setting (or the iOS request); iOS Settings only when iOS
+    /// access is what is missing.
+    private func performAccess(_ action: LTAccessWording.Action) {
+        switch action {
+        case .enable:
+            enabling = true
+            Task {
+                _ = await FullLibraryEnabler.enable(importer: model)
+                enabling = false
+                accessVersion += 1
+                load()
+            }
+        case .openSettings:
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
         }
     }
 

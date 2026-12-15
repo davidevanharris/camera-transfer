@@ -153,6 +153,8 @@ struct EditorTransport: View {
             }
             Text("\(model.timecode) / \(EditorTimeText.timecode(model.duration, rate: model.project.settings.frameRate))")
                 .font(.subheadline.monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(EditorTimeText.spoken(model.playhead)) of \(EditorTimeText.spoken(model.duration))")
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }

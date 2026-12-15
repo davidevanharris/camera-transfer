@@ -77,7 +77,7 @@ struct ImportTabView: View {
                 NavigationStack {
                     ImportReportView(entry: entry, onResume: { model.resumeFromHistory(entry) })
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { model.report = nil } }
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { model.report = nil } }
                         }
                 }
             }
@@ -121,7 +121,7 @@ struct ImportTabView: View {
                             }
                         })
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showCardStatus = false } }
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { showCardStatus = false } }
                         }
                     }
                 }
@@ -131,7 +131,7 @@ struct ImportTabView: View {
                     NavigationStack {
                         SafeToFormatView(source: source, items: model.items)
                             .toolbar {
-                                ToolbarItem(placement: .confirmationAction) { Button("Done") { showSafeToFormat = false } }
+                                ToolbarItem(placement: .confirmationAction) { CloseButton { showSafeToFormat = false } }
                             }
                     }
                 }
@@ -149,7 +149,7 @@ struct ImportTabView: View {
                             knownItems: model.items,
                             cardIdentity: card.map { $0.identity.kind.rawValue + ":" + $0.identity.key }))
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showBackup = false } }
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { showBackup = false } }
                         }
                     }
                 }
@@ -159,7 +159,7 @@ struct ImportTabView: View {
                     NavigationStack {
                         CardRenameView(model: model, sourceID: id)
                             .toolbar {
-                                ToolbarItem(placement: .cancellationAction) { Button("Done") { showRename = false } }
+                                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showRename = false } }
                             }
                     }
                 }
@@ -172,7 +172,7 @@ struct ImportTabView: View {
                     }
                     .navigationTitle("Import log")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showLog = false } } }
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showLog = false } } }
                 }
             }
             .fullScreenCover(item: Binding(get: { previewID.map(PreviewTarget.init) }, set: { previewID = $0?.id })) { target in
@@ -501,18 +501,23 @@ struct ImportTabView: View {
                 .accessibilityLabel("Destination: \(ImportDestinationSummary.current(model.options))")
                 .accessibilityHint("Shows the import options.")
             }
-            // One row when it fits; the count above the buttons when the text is large.
+            // One row when it fits; the count above the buttons when the text is large; at the largest
+            // sizes the buttons stack, full width, and their words wrap (never cut off at the edges).
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.m) {
                     barCount
                     Spacer(minLength: Spacing.s)
-                    barButtons
+                    barButtons(fixed: true)
                 }
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     barCount
                     HStack(spacing: Spacing.s) {
-                        barButtons
+                        barButtons(fixed: true)
                     }
+                }
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    barCount
+                    barButtons(fixed: false)
                 }
             }
         }
@@ -533,7 +538,7 @@ struct ImportTabView: View {
     }
 
     @ViewBuilder
-    private var barButtons: some View {
+    private func barButtons(fixed: Bool) -> some View {
         if model.isSelecting {
             Menu {
                 Button("Select All") { model.selectAll() }
@@ -549,7 +554,7 @@ struct ImportTabView: View {
             } label: {
                 Label("Cull", systemImage: "rectangle.stack.badge.minus")
                     .lineLimit(1)
-                    .fixedSize()
+                    .fixedSize(horizontal: fixed, vertical: false)
             }
             .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
             .disabled(model.isImporting)
@@ -560,14 +565,16 @@ struct ImportTabView: View {
         Button {
             if model.needsOptionsFirst { showStartSheet() } else { model.startImport() }
         } label: {
-            let more = model.needsOptionsFirst ? "\u{2026}" : ""
             let verb = model.importWouldQueue ? "Queue" : "Import"
-            // Disabled, it says why (for example "Importing…" while an import runs).
-            Text(blocked?.label ?? ((model.selection.isEmpty ? "\(verb) All" : "\(verb) \(model.selection.count)") + more))
-                .lineLimit(1)
-                .fixedSize()
+            let count = model.selection.isEmpty ? model.plannedUnits.count : model.selection.count
+            // Disabled, it says why (for example "Importing…" while an import runs). Worded like the
+            // Import root's button ("Import 46 Photos").
+            Text(blocked?.label ?? ImportButtonWording.label(verb: verb, count: count, more: model.needsOptionsFirst))
+                .lineLimit(fixed ? 1 : 2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: fixed, vertical: !fixed)
         }
-        .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+        .buttonStyle(.ds(.primary, fullWidth: !fixed, compact: true))
         .disabled(blocked != nil)
         .accessibilityHint(blocked?.hint ?? (model.importWouldQueue ? "Starts by itself when the running import has finished." : ""))
     }

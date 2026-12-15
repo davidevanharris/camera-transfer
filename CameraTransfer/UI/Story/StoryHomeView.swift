@@ -399,7 +399,10 @@ struct StoryTranscribingView: View {
         } message: {
             Text(model.finishedTranscripts == 1 ? "The finished transcript is kept." : "The \(model.finishedTranscripts) finished transcripts are kept.")
         }
-        .safeAreaInset(edge: .bottom) { bottom }
+        // Pause / Resume: one short secondary button, pinned at every size on a solid bar.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if hasBottom { BottomActionBar { bottom } }
+        }
         .onChange(of: model.phase) { _, phase in if phase == .ready { onReady() } }
         .onAppear { if model.phase == .ready { onReady() } }
         .task { installedNames = await StorySpeechLanguages.installed().prefix(3).map(\.name).joined(separator: ", ") }
@@ -407,7 +410,10 @@ struct StoryTranscribingView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
+            // Capped so its longest word ("Transcribing") fits a small iPhone's width: never hyphenated.
             Text(title).font(.title2.bold()).monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             if model.phase == .transcribing || model.phase == .paused {
                 ProgressView(value: model.secondsTotal > 0 ? min(1, model.secondsDone / model.secondsTotal) : 0)
                 HStack {
@@ -517,17 +523,22 @@ struct StoryTranscribingView: View {
         }
     }
 
+    private var hasBottom: Bool {
+        switch model.phase {
+        case .transcribing, .paused, .stopped: return true
+        default: return false
+        }
+    }
+
     @ViewBuilder
     private var bottom: some View {
         switch model.phase {
         case .transcribing:
             Button("Pause") { model.pause() }
                 .buttonStyle(StoryButtonStyle(primary: false))
-                .padding(Spacing.l)
         case .paused, .stopped:
             Button("Resume") { model.resume() }
                 .buttonStyle(StoryButtonStyle(primary: false))
-                .padding(Spacing.l)
         default:
             EmptyView()
         }
@@ -553,7 +564,7 @@ struct StoryTranscriptsSheet: View {
             }
             .navigationTitle("Transcripts")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } } }
             .confirmationDialog("Delete all \(count) transcripts?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Delete Transcripts", role: .destructive) {
                     StoryTranscriptStore.shared.deleteAll()
@@ -601,7 +612,7 @@ struct StoryLanguageSheet: View {
             }
             .navigationTitle("Speech Languages")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } } }
             .task {
                 languages = await StorySpeechLanguages.installed()
                 if !languages.contains(where: { $0.id == primary }) { primary = languages.first?.id ?? "" }

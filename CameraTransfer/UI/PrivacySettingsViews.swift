@@ -108,6 +108,12 @@ struct PrivacyView: View {
     @State private var status = PhotoAccess.readWriteStatus()
     @State private var refusedCount = 0
 
+    @ViewBuilder
+    private var privacyPills: some View {
+        StatusPill(text: "\(refusedCount) blocked attempts", tone: .success, symbol: "shield.lefthalf.filled")
+        StatusPill(text: "Photos: \(PhotoAccess.statusText(status))", tone: .neutral, symbol: "photo")
+    }
+
     var body: some View {
         List {
             Section {
@@ -118,9 +124,10 @@ struct PrivacyView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: Spacing.s) {
-                        StatusPill(text: "\(refusedCount) blocked attempts", tone: .success, symbol: "shield.lefthalf.filled")
-                        StatusPill(text: "Photos: \(PhotoAccess.statusText(status))", tone: .neutral, symbol: "photo")
+                    // Side by side when both fit; stacked otherwise (never cut off).
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Spacing.s) { privacyPills }
+                        VStack(alignment: .leading, spacing: Spacing.s) { privacyPills }
                     }
                 }
                 .padding(.vertical, Spacing.s)

@@ -4,7 +4,7 @@ import SwiftUI
 /// place that asks for Photos access. Every line must stay true of the code; the comment above each
 /// line names the code path it rests on. Change the line when the code changes.
 struct PhotoSafetyView: View {
-    /// Changes to details and albums in Photos (audit M5), shown in the section for changes made only on confirmation.
+    /// Changes to details and albums in Photos (audit M5), listed with the changes that need your go-ahead.
     /// - Capture time: AdjustCaptureTimeView -> ImportMetadataPhotos.setDates (PHAssetChangeRequest.creationDate),
     ///   only this import's photos, behind a button that names the count; UndoCenter offers Undo after.
     /// - Location: MatchLocationsView -> ImportMetadataPhotos.setLocations, only photos without a location;

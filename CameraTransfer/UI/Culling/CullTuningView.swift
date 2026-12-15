@@ -219,7 +219,7 @@ struct CullSettingsSection: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Button("Clear analysis cache (\(ByteCountFormatter.string(fromByteCount: CullAnalysisCache.shared.byteSize, countStyle: .file)))") {
+            Button("Clear analysis cache (\(ByteText.string(CullAnalysisCache.shared.byteSize)))") {
                 CullAnalysisCache.shared.clear()
                 CullMetadataCache.shared.clear()
                 message = "Analysis cache cleared. Frames are analysed again next time."

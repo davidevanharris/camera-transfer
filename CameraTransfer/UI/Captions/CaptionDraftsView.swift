@@ -42,6 +42,7 @@ struct CaptionDraftsView: View {
                         Text("Drafts are written on this device and may be wrong. Nobody is named. Read before you share.")
                     }
                 }
+                BottomActionInlineSection { actions }
             }
             .navigationTitle("Caption Drafts")
             .navigationBarTitleDisplayMode(.inline)
@@ -55,24 +56,24 @@ struct CaptionDraftsView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: Spacing.s) {
-                    Button(drafts.count > 1 ? "Use \u{201C}\(chosen.label)\u{201D} Caption" : "Use This Caption") {
-                        onUse(drafts.first { $0.style == chosen }?.text)
-                        dismiss()
-                    }
-                    .buttonStyle(StoryButtonStyle(primary: true))
-                    .disabled(drafts.isEmpty)
-                    Button("No Caption") {
-                        onUse(nil)
-                        dismiss()
-                    }
-                    .frame(minHeight: 44)
-                }
-                .padding(Spacing.l)
-            }
+            .bottomActionBar { actions }
             .task { await load() }
         }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button(drafts.count > 1 ? "Use \u{201C}\(chosen.label)\u{201D} Caption" : "Use This Caption") {
+            onUse(drafts.first { $0.style == chosen }?.text)
+            dismiss()
+        }
+        .buttonStyle(StoryButtonStyle(primary: true))
+        .disabled(drafts.isEmpty)
+        Button("No Caption") {
+            onUse(nil)
+            dismiss()
+        }
+        .frame(minHeight: 44)
     }
 
     private func load() async {
