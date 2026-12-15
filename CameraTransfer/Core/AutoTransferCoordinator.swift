@@ -283,8 +283,18 @@ final class AutoTransferCoordinator {
                 }
                 // Known by path + size + date: a new shot that reuses a path (after a format, a
                 // counter reset, or OM names repeating each year) is new (finding 13).
-                let baselineIndex = AutoTransferKeys.Index(baseline)
-                let downloadedIndex = AutoTransferKeys.Index(store.downloadedIDs(for: camera))
+                var baselineIndex = AutoTransferKeys.Index(baseline)
+                // Paths recorded by older versions without size and date are pinned to the file at that
+                // path in this listing, so a later, different shot at the same path is new (audit L8).
+                let baselineUpgrade = AutoTransferKeys.upgradeLegacy(baseline, listing: list)
+                if !baselineUpgrade.isEmpty {
+                    store.setBaseline(baseline.union(baselineUpgrade), for: camera)
+                    baselineIndex = AutoTransferKeys.Index(baseline.union(baselineUpgrade))
+                }
+                let downloadedKeys = store.downloadedIDs(for: camera)
+                let downloadedUpgrade = AutoTransferKeys.upgradeLegacy(downloadedKeys, listing: list)
+                for key in downloadedUpgrade { store.markDownloaded(key, camera: camera) }
+                let downloadedIndex = AutoTransferKeys.Index(downloadedKeys.union(downloadedUpgrade))
                 // Waiting for Photos (a copy is in this app) or failed twice this connection: not again.
                 let pendingKeys = deliveries.pendingKeys(camera: camera)
                 let fresh = list
@@ -389,6 +399,18 @@ enum AutoTransferKeys {
     /// Keys for a listing (the paths too, for screens that show "downloaded" by path).
     static func record(_ photos: [RemotePhoto]) -> Set<String> {
         Set(photos.map(key(_:))).union(photos.map(\.id))
+    }
+
+    /// Full keys (path + size + date) for the files of `listing` whose path `keys` knows only by
+    /// path (recorded by older versions). Recording them pins each such path to the file there now,
+    /// so a different shot later at that path is no longer taken as known (audit L8).
+    static func upgradeLegacy(_ keys: Set<String>, listing: [RemotePhoto]) -> Set<String> {
+        let index = Index(keys)
+        var upgrades: Set<String> = []
+        for photo in listing where keys.contains(photo.id) && !index.keyedPaths.contains(photo.id) {
+            upgrades.insert(key(photo))
+        }
+        return upgrades
     }
 
     /// A set of recorded keys, indexed once per listing.

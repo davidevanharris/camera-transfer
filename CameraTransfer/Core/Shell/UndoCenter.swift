@@ -19,6 +19,9 @@ struct UndoAction: Identifiable {
     var undo: @MainActor () -> Void
     /// Runs once the action can no longer be undone (timeout or replaced). Optional.
     var commit: (@MainActor () -> Void)?
+    /// The undo finishes later and reports its own outcome with `reportUndoOutcome` (for example
+    /// files moved back on a background queue): nothing says "Undone" before that.
+    var reportsOutcomeLater = false
 }
 
 @MainActor
@@ -58,14 +61,30 @@ final class UndoCenter {
         restartTimer()
     }
 
+    /// Offers Undo for a change whose undo finishes later and then calls `reportUndoOutcome` with what
+    /// really happened ("Undone" is said only by that report, never in advance).
+    func postReportingOutcome(_ title: String, commit: (@MainActor () -> Void)? = nil,
+                              undo: @escaping @MainActor () -> Void) {
+        post(title, commit: commit, undo: undo)
+        current?.reportsOutcomeLater = true
+    }
+
     /// Reverses the current action.
     func undoCurrent() {
         guard let action = current else { return }
         timer?.cancel()
         current = nil
         action.undo()
+        guard !action.reportsOutcomeLater else { return }
         lastUndoneTitle = action.title
         announce("Undone")
+    }
+
+    /// The outcome of an undo posted with `postReportingOutcome`, in words that are true
+    /// ("Undone. All 3 items are back." only when they are).
+    func reportUndoOutcome(_ text: String) {
+        lastUndoneTitle = text
+        announce(text)
     }
 
     /// Hides the banner and keeps the change.

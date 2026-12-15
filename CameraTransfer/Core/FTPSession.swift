@@ -39,7 +39,9 @@ final class FTPSession {
 
     private var pendingUser: String?
     private var renameSource: URL?
-    private var pendingStore: (part: URL, destination: URL, append: Bool)?
+    /// The upload in progress: bytes go to `part` (a hidden scratch file unique to this upload, so it
+    /// can never be a user's file) and are moved to `destination` only when the transfer completes.
+    private var pendingStore: (part: URL, destination: URL, requestedName: String)?
     private let fileManager = FileManager.default
 
     static let greeting = "220 CameraTransfer FTP server ready."
@@ -178,6 +180,12 @@ final class FTPSession {
                 renameSource = nil
                 return [.reply("550 File not found.")]
             }
+            // Like DELE: only a file this connection uploaded may be renamed, so no client can move
+            // an earlier original (possibly the only copy) out from under its name.
+            guard ownUploads.contains(source.url.standardizedFileURL.path) else {
+                renameSource = nil
+                return [.reply("550 Permission denied: only files uploaded in this session can be renamed.")]
+            }
             renameSource = source.url
             return [.reply("350 Ready for RNTO.")]
         case "RNTO":
@@ -241,24 +249,38 @@ final class FTPSession {
         }
         pendingStore = nil
         guard success else {
-            if pending.part != pending.destination {
-                try? fileManager.removeItem(at: pending.part)
-            }
+            // The part file is this connection's own scratch file, never a user's file.
+            try? fileManager.removeItem(at: pending.part)
             return ("426 Connection closed; transfer aborted.", nil)
         }
-        if pending.part != pending.destination {
+        // Never replace a file that is already there: an earlier original with the same name (a
+        // file-number reset, a second body) may be the only copy. A name taken while the bytes were
+        // arriving gets the next free name instead. `moveItem` itself also refuses an existing target.
+        var destination = pending.destination
+        var saved = false
+        for _ in 0..<5 where !saved {
+            if fileManager.fileExists(atPath: destination.path) {
+                destination = ImportStagingJanitor.uniqueURL(for: pending.requestedName,
+                                                             in: pending.destination.deletingLastPathComponent())
+            }
             do {
-                if fileManager.fileExists(atPath: pending.destination.path) {
-                    try fileManager.removeItem(at: pending.destination)
-                }
-                try fileManager.moveItem(at: pending.part, to: pending.destination)
+                try fileManager.moveItem(at: pending.part, to: destination)
+                saved = true
             } catch {
-                try? fileManager.removeItem(at: pending.part)
-                return ("451 Could not save the file.", nil)
+                guard fileManager.fileExists(atPath: destination.path),
+                      fileManager.fileExists(atPath: pending.part.path) else { break }
             }
         }
-        ownUploads.insert(pending.destination.standardizedFileURL.path)
-        return ("226 Transfer complete.", pending.destination)
+        guard saved else {
+            try? fileManager.removeItem(at: pending.part)
+            return ("451 Could not save the file.", nil)
+        }
+        ownUploads.insert(destination.standardizedFileURL.path)
+        if destination.lastPathComponent != pending.requestedName {
+            return ("226 Transfer complete. FILE: \(destination.lastPathComponent) "
+                    + "(\(pending.requestedName) already existed and was not replaced).", destination)
+        }
+        return ("226 Transfer complete.", destination)
     }
 
     /// Called when a LIST/NLST/MLSD data transfer has finished.
@@ -270,7 +292,7 @@ final class FTPSession {
     /// Called when a transfer was aborted (ABOR, timeout, or the control connection closed).
     func transferAborted() {
         dataMode = .inactive
-        if let pending = pendingStore, pending.part != pending.destination {
+        if let pending = pendingStore {
             try? fileManager.removeItem(at: pending.part)
         }
         pendingStore = nil
@@ -360,23 +382,31 @@ final class FTPSession {
               !isDirectory(target.url) else {
             return [.reply("553 File name not allowed.")]
         }
-        let finalURL = target.url
-        let directory = finalURL.deletingLastPathComponent()
+        let requestedName = target.url.lastPathComponent
+        let directory = target.url.deletingLastPathComponent()
+        if append && fileManager.fileExists(atPath: target.url.path) {
+            // APPE would write into an existing file in place. Failed uploads of this connection are
+            // removed (never kept half-written), so an existing file is never this session's own
+            // unfinished upload: refuse. APPE to a new name is handled like STOR below.
+            return [.reply("550 Appending to an existing file is not allowed; it was not changed.")]
+        }
         do {
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         } catch {
             return [.reply("553 Could not create the destination folder.")]
         }
-        let partURL: URL
-        if append {
-            partURL = finalURL
-        } else {
-            partURL = directory.appendingPathComponent("." + finalURL.lastPathComponent + ".part")
-        }
-        pendingStore = (partURL, finalURL, append)
+        // An existing name is never replaced: the upload is stored under the next free name, which
+        // the 150 and 226 replies report (the "FILE:" convention of STOU, RFC 1123 4.1.2.9).
+        let finalURL = ImportStagingJanitor.uniqueURL(for: requestedName, in: directory)
+        let partURL = directory.appendingPathComponent(
+            "." + requestedName + "." + String(UUID().uuidString.prefix(8)) + ".part")
+        pendingStore = (partURL, finalURL, requestedName)
+        let opening = finalURL.lastPathComponent == requestedName
+            ? "150 Opening BINARY mode data connection for \(requestedName)."
+            : "150 FILE: \(finalURL.lastPathComponent) (\(requestedName) already exists and will not be replaced)."
         return [
-            .reply("150 Opening BINARY mode data connection for \(finalURL.lastPathComponent)."),
-            .receiveFile(partURL: partURL, finalURL: finalURL, append: append)
+            .reply(opening),
+            .receiveFile(partURL: partURL, finalURL: finalURL, append: false)
         ]
     }
 
@@ -388,23 +418,22 @@ final class FTPSession {
         guard !argument.isEmpty, let target = resolve(argument), target.url.path != root.path else {
             return [.reply("553 File name not allowed.")]
         }
+        let sourcePath = source.standardizedFileURL.path
+        guard ownUploads.contains(sourcePath) else {
+            return [.reply("550 Permission denied: only files uploaded in this session can be renamed.")]
+        }
+        // Never rename over anything: the existing file may be an earlier original.
+        if fileManager.fileExists(atPath: target.url.path) {
+            return [.reply("553 A file or folder with that name already exists; nothing was replaced.")]
+        }
         do {
-            if fileManager.fileExists(atPath: target.url.path) {
-                guard !isDirectory(target.url) else {
-                    return [.reply("553 A directory with that name exists.")]
-                }
-                try fileManager.removeItem(at: target.url)
-            }
             try fileManager.createDirectory(at: target.url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fileManager.moveItem(at: source, to: target.url)
         } catch {
             return [.reply("550 Rename failed.")]
         }
-        let sourcePath = source.standardizedFileURL.path
-        if ownUploads.contains(sourcePath) {
-            ownUploads.remove(sourcePath)
-            ownUploads.insert(target.url.standardizedFileURL.path)
-        }
+        ownUploads.remove(sourcePath)
+        ownUploads.insert(target.url.standardizedFileURL.path)
         return [.reply("250 Rename successful.")]
     }
 

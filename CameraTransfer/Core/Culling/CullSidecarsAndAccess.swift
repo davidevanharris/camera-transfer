@@ -36,6 +36,22 @@ enum CullSidecarPlanner {
         XMPSidecar.plan(records, naming: .replaceExtension)
     }
 
+    /// How many of `planned` already have a sidecar file under `root` (these are replaced by
+    /// "Write and replace", so the confirmation states the count; audit L3).
+    static func existingCount(_ planned: [XMPSidecar.PlannedSidecar], root: URL) -> Int {
+        planned.filter { FileManager.default.fileExists(atPath: root.appendingPathComponent($0.relativePath).path) }.count
+    }
+
+    /// The confirmation text for writing sidecars.
+    static func confirmationMessage(overwrite: Bool, existing: Int) -> String {
+        guard overwrite else { return "Sidecars already on the card are left as they are." }
+        switch existing {
+        case 0: return "No sidecar for these shots is on the card yet, so none is replaced."
+        case 1: return "Replaces 1 existing sidecar on the card (its earlier ratings and keywords are lost)."
+        default: return "Replaces \(existing) existing sidecars on the card (their earlier ratings and keywords are lost)."
+        }
+    }
+
     struct Outcome: Equatable, Sendable {
         var written = 0
         var skippedExisting = 0

@@ -134,11 +134,15 @@ final class LibraryViewModel {
         await reload()
         guard held.heldCount > 0 else { return }
         let count = held.heldCount
-        UndoCenter.shared.post(count == 1 ? "1 item deleted from this app." : "\(count) items deleted from this app.",
+        UndoCenter.shared.postReportingOutcome(count == 1 ? "1 item deleted from this app." : "\(count) items deleted from this app.",
                                commit: { _ = Task.detached(priority: .utility) { held.commit() } },
                                undo: { [weak self] in
                                    _ = Task {
-                                       _ = await Task.detached(priority: .userInitiated) { held.restore() }.value
+                                       let result = await Task.detached(priority: .userInitiated) { held.restore() }.value
+                                       // Says "Undone" only when every file is back where it was.
+                                       UndoCenter.shared.reportUndoOutcome(result.message)
+                                       self?.message = result.message
+                                       ImportLog.shared.append("\(AppTab.onDevice.title): Undo delete: \(result.restoredInPlace) back in place, \(result.restoredElsewhere.count) back under a new name, \(result.stillHeld) kept aside.")
                                        await self?.reload()
                                    }
                                })

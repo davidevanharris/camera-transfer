@@ -5,7 +5,9 @@ import SwiftUI
 /// - Originals: no code writes into an image file's pixels; Photos deletions go through
 ///   PHAssetChangeRequest.deleteAssets (iOS asks); files in this app and on cards are deleted only after
 ///   the app's own confirmation (On iPhone Delete, Cull's card rejects when that option is on).
-/// - Details: Favorite and star rating are set only when Cull applies picks with that option on.
+/// - Details: Favorite and star rating are set only when Cull applies picks with that option on; capture
+///   time and location only by Adjust Capture Time / Match Locations (ImportMetadataPhotos), with Undo after.
+/// - Albums: photos leave an album only on Undo of an add, or when Cull keeps "Cull – Rejects" in step.
 /// - RAW Pairing adds a RAW+JPEG item and removes the old JPEG only through iOS's confirmation.
 /// - Network: NetworkPolicy allows local addresses only (OfflineGuaranteeTests).
 struct PrivacyOfflinePage: View {
@@ -16,8 +18,10 @@ struct PrivacyOfflinePage: View {
          "Never edited. Deleted only when you choose Delete and see the count: from Photos, iOS asks too; from a card or this app, the app asks."),
         ("Details in Photos", "heart",
          "Favorite and star rating change only when you apply Cull's picks with that option on."),
+        ("Capture time and location in Photos", "clock.arrow.circlepath",
+         "Only when you confirm: Adjust Capture Time changes the date and time of one import's photos, and Match Locations adds a location to those that have none. These are changes to details in Photos, not to image files. The button shows how many photos change, and Undo appears right after."),
         ("Albums", "rectangle.stack.badge.plus",
-         "Adds photos to albums. Nothing is removed from your library."),
+         "Adds photos to albums. Takes photos out of an album only when you undo an add (just the photos that were added), or when Cull updates its \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D} album. Photos taken out of an album stay in your library."),
         ("RAW Pairing", "camera.aperture",
          "Only if you turn it on: adds a RAW+JPEG item and removes the old JPEG only when iOS asks you."),
         ("Keep and Reject", "checkmark.circle",
