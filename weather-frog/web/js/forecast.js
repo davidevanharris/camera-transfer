@@ -65,8 +65,7 @@ export function renderAnimals(date, m) {
   items.slice().sort((a, b) => a.d - b.d).forEach((it, k) => {
     const { s, x, d, size, base, near } = it, guest = s.kind === "Wildcard";
     const haze = (m === "foggy" ? 0.6 : 0.35) * (1 - d);
-    const bob = (2.8 + rnd(k, 4)) * (near ? 1 : 1.2), amp = near ? -2 - rnd(k, 5) * 2 : -1.5;
-    o += `<button type="button" class="critter ${near ? "near" : "far"}" data-id="${s.id}" style="left:${(x - size / 2).toFixed(1)}px;top:${(base - size).toFixed(1)}px;width:${size.toFixed(1)}px;--bob:${bob.toFixed(2)}s;--amp:${amp.toFixed(1)}px" aria-haspopup="dialog" aria-label="${esc(s.common)}, ${POSES[m]}${guest ? ", today's guest" : ""}. Show its card">` +
+    o += `<button type="button" class="critter ${near ? "near" : "far"}" data-id="${s.id}" style="left:${(x - size / 2).toFixed(1)}px;top:${(base - size).toFixed(1)}px;width:${size.toFixed(1)}px" data-kind="${esc(s.kind)}" data-wx="${m}" aria-haspopup="dialog" aria-label="${esc(s.common)}, ${POSES[m]}${guest ? ", today's guest" : ""}. Show its card">` +
       `<span class="shadow"></span><div class="sprite" style="${spriteStyle(s, m)}"></div>` +
       (haze > 0.02 ? `<div class="haze" style="-webkit-mask-image:url(sprites/${s.id}.webp);mask-image:url(sprites/${s.id}.webp);-webkit-mask-position:${maskPos};mask-position:${maskPos};opacity:${haze.toFixed(2)}"></div>` : "") + "</button>";
   });
