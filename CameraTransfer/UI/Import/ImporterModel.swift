@@ -687,6 +687,11 @@ final class ImporterModel {
             message = "Connect the card or camera of the interrupted import first."
             return
         }
+        if isScanning, state.header.sourceID == currentSourceID {
+            // Its files are not all listed yet: resuming now would leave out every file not listed.
+            message = "Still reading \(state.header.sourceName). Tap Resume once its files are listed."
+            return
+        }
         guard let source = currentSource, state.header.sourceID == source.id else {
             if !state.stagedAwaitingIDs.isEmpty {
                 continueStaged(state)
@@ -736,12 +741,9 @@ final class ImporterModel {
     /// The session's units: from the current listing, and from the staged records for units whose
     /// files are already copied (also when the card is not connected).
     private func units(for state: ImportSessionState) -> [ImportUnit] {
-        state.header.units.compactMap { ids in
-            let unitID = ids.joined(separator: "+")
-            let found = ids.compactMap { itemByID[$0] }
-            if found.count == ids.count, state.header.sourceID == currentSourceID { return ImportUnit(items: found) }
-            return state.stagedRecords[unitID]?.unit
-        }
+        // Units the listing does not have and no staged copy covers are passed on as missing: the
+        // engine reports them as still on the card (`unlistedStayOnCard`), never as a finished import.
+        ImportResumeUnits.build(state: state, listed: itemByID, cardIsOpen: state.header.sourceID == currentSourceID).units
     }
 
     private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool,
@@ -798,6 +800,7 @@ final class ImporterModel {
             let (summary, finalState) = await engine.run(
                 state: state, units: units, includeFailed: includeFailed,
                 mode: plan.mode, reserve: plan.reserve, stagedOnly: stagedOnly, retryUncertain: retryUncertain,
+                unlistedStayOnCard: true,
                 isCancelled: { flag.isSet },
                 stopRequest: { flag.stopRequest },
                 onProgress: { snapshot, _ in
@@ -813,7 +816,7 @@ final class ImporterModel {
             self.thumbnails.isPaused = false
             self.importRunning = false
             self.recordOutcome(state: finalState, summary: summary)
-            background.finish(success: summary.stopReason == nil && summary.failed.isEmpty)
+            background.finish(success: summary.isSuccess)
             self.session = finalState
             self.summary = summary
             self.eta = nil
