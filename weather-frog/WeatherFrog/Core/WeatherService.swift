@@ -97,8 +97,21 @@ enum WeatherService {
                           ragweedPollen: current.ragweed_pollen)
     }
 
+    /// A generous box test for the United States and its territories. It errs on the side of asking.
+    static func couldBeInUS(latitude: Double, longitude: Double) -> Bool {
+        // The 50 states, Puerto Rico and the US Virgin Islands.
+        if (17...72).contains(latitude) && (-180 ... -64).contains(longitude) { return true }
+        // The far Aleutians, Guam and the Northern Marianas, American Samoa.
+        if (50...56).contains(latitude) && (170...180).contains(longitude) { return true }
+        if (13...21).contains(latitude) && (144...147).contains(longitude) { return true }
+        if (-15 ... -10).contains(latitude) && (-172 ... -168).contains(longitude) { return true }
+        return false
+    }
+
     /// Official alerts. The National Weather Service only covers the United States.
     private static func alerts(for place: Place) async -> [WeatherAlert] {
+        // Only ask the US service about places it could cover, so other places are never sent to it.
+        guard couldBeInUS(latitude: place.latitude, longitude: place.longitude) else { return [] }
         let point = String(format: "%.4f,%.4f", place.latitude, place.longitude)
         guard let response = try? await get(NWSAlerts.self, "https://api.weather.gov/alerts/active", ["point": point]) else {
             return []

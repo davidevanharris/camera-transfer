@@ -109,7 +109,7 @@ struct SettingsView: View {
                 }
 
                 Section("Privacy") {
-                    Text("Weather Frog has no accounts, ads or tracking. Your location is sent only to the weather sources above to fetch a forecast.")
+                    Text("Weather Frog has no accounts, ads or tracking. Your location is sent to the weather sources above to fetch a forecast, and to Apple to name the place and draw the radar map. Only places in or near the United States are sent to the US National Weather Service.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

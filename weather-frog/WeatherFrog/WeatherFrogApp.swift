@@ -31,6 +31,11 @@ struct WeatherFrogApp: App {
                 }
                 location.start()
                 await model.refresh(force: false)
+                // Keep the forecast fresh while the app stays open.
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(600))
+                    await model.refresh(force: false)
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {

@@ -236,8 +236,11 @@ final class AppModel {
         if weather[place.id] == nil, let saved = WeatherService.cachedWeather(for: place, units: units) {
             weather[place.id] = saved
         }
+        // If the units change while this loads, the numbers would be in the old units: drop them.
+        let requested = units
         do {
-            let result = try await WeatherService.weather(for: place, units: units)
+            let result = try await WeatherService.weather(for: place, units: requested)
+            guard requested == units else { return }
             weather[place.id] = result
             errorMessage = nil
             if place.id == places.first?.id {
@@ -257,7 +260,8 @@ final class AppModel {
     /// Fills in weather for places in the list that have none yet.
     func loadMissing() async {
         for place in places where weather[place.id] == nil {
-            if let result = try? await WeatherService.weather(for: place, units: units) {
+            let requested = units
+            if let result = try? await WeatherService.weather(for: place, units: requested), requested == units {
                 weather[place.id] = result
             }
         }
