@@ -1087,9 +1087,17 @@ final class ImportEngine {
                 let target = unitDirectory.appendingPathComponent(name)
                 let base = bytesBefore + copiedBefore
                 let readStart = Date()
-                try await source.copyOriginal(item, to: target) { bytes in
+                // A RAW's checksum is computed from the bytes as they are written (no second read of
+                // the copy); sources that cannot do that hash the copy afterwards, as before.
+                let onProgress: (Int64) -> Void = { bytes in
                     box.sync { $0.snapshot.cardBytesDone = base + bytes }
                     self.emitProgress(context)
+                }
+                var streamedHash: String?
+                if item.kind == .raw {
+                    streamedHash = try await source.copyOriginalHashing(item, to: target, progress: onProgress)
+                } else {
+                    try await source.copyOriginal(item, to: target, progress: onProgress)
                 }
                 let actual = (try fileManager.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.int64Value ?? -1
                 if item.size > 0 && actual != item.size {
@@ -1108,8 +1116,12 @@ final class ImportEngine {
                 files.append(target)
                 // RAW files of some cameras all have one size, so the ledger keeps their checksum
                 // ("Safe to format?" then compares contents, not only name and size; finding 11).
-                var copyHash = checksum
-                if copyHash == nil && item.kind == .raw { copyHash = try? ImportChecksum.sha256(of: target) }
+                var copyHash = checksum ?? streamedHash
+                if copyHash == nil && item.kind == .raw {
+                    let hashStart = Date()
+                    copyHash = try? ImportChecksum.sha256(of: target)
+                    box.sync { $0.summary.timings.addFingerprint(seconds: Date().timeIntervalSince(hashStart)) }
+                }
                 records.append(StagedFileRecord(item: item, stagedPath: "\(folder)/\(name)", sha256: checksum, copySHA256: copyHash))
             }
             if shouldStopCard(context) && context.isCancelled() { throw CancellationError() }
@@ -1198,9 +1210,11 @@ final class ImportEngine {
         let start = Date()
         let scratch = staged.deletingLastPathComponent().appendingPathComponent(".verify-" + staged.lastPathComponent)
         defer { try? FileManager.default.removeItem(at: scratch) }
-        try await source.copyOriginal(item, to: scratch) { _ in }
+        // The second read of the card is hashed as it is read; the staged copy is read back from
+        // storage and hashed (what will go to Photos must match the card byte for byte).
+        let streamed = try await source.copyOriginalHashing(item, to: scratch) { _ in }
         let stagedHash = try ImportChecksum.sha256(of: staged)
-        let secondHash = try ImportChecksum.sha256(of: scratch)
+        let secondHash = try streamed ?? ImportChecksum.sha256(of: scratch)
         context.box.sync { $0.summary.timings.addVerify(bytes: item.size, seconds: Date().timeIntervalSince(start)) }
         guard stagedHash == secondHash else { throw ImportVerificationError.checksumMismatch(item.filename) }
         return stagedHash
