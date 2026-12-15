@@ -85,7 +85,8 @@ enum BurstVideoPlan {
     static func outputSize(source: CGSize, longEdge: Int = BurstVideoPlan.longEdge) -> CGSize {
         guard source.width > 0, source.height > 0 else { return CGSize(width: 2, height: 2) }
         let scale = min(1, CGFloat(longEdge) / max(source.width, source.height))
-        func even(_ value: CGFloat) -> CGFloat { max(2, (value * scale / 2).rounded(.down) * 2) }
+        // A tiny allowance so 6001 × (1920 / 6001) lands on 1920, not 1918, after floating-point error.
+        func even(_ value: CGFloat) -> CGFloat { max(2, (value * scale / 2 + 1e-6).rounded(.down) * 2) }
         return CGSize(width: even(source.width), height: even(source.height))
     }
 
