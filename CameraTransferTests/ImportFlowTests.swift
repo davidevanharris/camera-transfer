@@ -558,6 +558,8 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.title, "40 photos added")
         XCTAssertEqual(block.sentences.first, "12 pairs: RAW check pending")
         XCTAssertTrue(block.sentences.last?.contains("Check Before Formatting does not count them as verified") == true)
+        XCTAssertEqual(block.secondaryButton, .checkRAWs(pairs: 12))
+        XCTAssertEqual(block.secondaryButton?.label, "Check RAWs Now")
 
         var running = ImportStatusInput(cardName: "Card A")
         running.stage = .running

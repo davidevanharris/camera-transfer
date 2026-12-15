@@ -241,6 +241,7 @@ struct ImportTabView: View {
         case .cull:
             model.done()
             openCull?()
+        case .checkRAWs: model.checkRAWsNow()
         }
     }
 

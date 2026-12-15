@@ -343,6 +343,44 @@ final class ImporterModel {
         }
         #endif
         autoResumeIfNeeded()
+        checkPendingRAWs(trigger: "the app came to the front")
+    }
+
+    /// Sessions with nothing left but pairs whose RAW check is pending (not paused or ended by the
+    /// person): those checks can run on their own.
+    private var sessionsOnlyWaitingForRAWChecks: [ImportSessionState] {
+        unfinishedSessions.filter {
+            !$0.rawCheckPendingIDs.isEmpty && $0.stagedAwaitingIDs.isEmpty && marks.mark(for: $0.header.sessionID) == nil
+        }
+    }
+
+    /// Runs the pending RAW checks of one session when nothing else uses Photos or a card: no import
+    /// running, no card being read, and no earlier check still stuck inside Photos. Each check is
+    /// watched (20 s) by the engine; what Photos does not answer stays pending.
+    @discardableResult
+    func checkPendingRAWs(trigger: String) -> Bool {
+        guard !SampleMode.isActive, !isImporting, !isScanning, enrichProgress == nil,
+              !PhotoExporter.rawCheckBusy.isSet,
+              let state = sessionsOnlyWaitingForRAWChecks.first else { return false }
+        ImportLog.shared.append("Checking the RAW files of \(state.rawCheckPendingIDs.count) pairs (\(trigger))")
+        continueStaged(state)
+        return true
+    }
+
+    /// "Check RAWs Now": the open card's session first, else any session waiting only for RAW checks.
+    func checkRAWsNow() {
+        if PhotoExporter.rawCheckBusy.isSet {
+            message = "Photos has not answered the last RAW check yet. The app checks again the next time it opens."
+            return
+        }
+        if let state = session, !state.rawCheckPendingIDs.isEmpty, !isImporting {
+            ImportLog.shared.append("Checking the RAW files of \(state.rawCheckPendingIDs.count) pairs (Check RAWs Now)")
+            continueStaged(state)
+            return
+        }
+        if !checkPendingRAWs(trigger: "Check RAWs Now") {
+            message = isImporting ? "The RAW files are checked when this import has finished." : "No RAW checks are waiting."
+        }
     }
 
     /// After iOS paused an import (background time ended), carry on as soon as the app is in front:
