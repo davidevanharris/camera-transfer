@@ -67,6 +67,15 @@ final class CameraBrowserViewModel: AutoTransferHost {
     var lastSessionVideosAdded = false
     /// The camera's clock looks wrong for what was just downloaded.
     var clockWarning: CameraClockCheck.Warning?
+    /// iOS ended the background time during a download, which was paused: it resumes by itself when
+    /// the app is back (after listing the camera again).
+    var pausedForBackground = false
+    /// The camera files the paused download was asked for.
+    @ObservationIgnored private var resumeIDs: Set<String> = []
+    /// Background time for the download in progress; its end pauses the download cleanly.
+    @ObservationIgnored let downloadBackground = BackgroundTaskBox()
+    /// Sizes recorded with downloaded paths (see `AutoTransferKeys.DownloadedIndex`).
+    @ObservationIgnored private var downloadedIndex = AutoTransferKeys.DownloadedIndex([])
 
     let thumbnails = RemoteThumbnailLoader()
     let autoTransfer: AutoTransferCoordinator
@@ -90,9 +99,13 @@ final class CameraBrowserViewModel: AutoTransferHost {
         self.transfer = WirelessTransfer(camera: camera, store: store, deliveries: deliveries)
         self.autoTransfer = AutoTransferCoordinator(camera: camera, store: store)
         self.downloadedIDs = store.downloadedIDs(for: camera)
+        self.downloadedIndex = AutoTransferKeys.DownloadedIndex(self.downloadedIDs)
         self.pendingKeys = deliveries.pendingKeys(camera: camera)
         self.pendingCount = deliveries.pending(camera: camera).count
         self.autoTransfer.host = self
+        self.downloadBackground.onExpire = { [weak self] in
+            self?.pauseForBackground()
+        }
         if camera == .ricoh {
             listenForRicohPowerOn()
         }
@@ -127,7 +140,12 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// Not downloaded yet (files downloaded but waiting for Photos are not new: they are finished
     /// from this app's copy, never downloaded again).
     var newPhotos: [RemotePhoto] {
-        photos.filter { !downloadedIDs.contains($0.id) && !isWaitingForPhotos($0) }
+        photos.filter { !isDownloaded($0) && !isWaitingForPhotos($0) }
+    }
+
+    /// Downloaded before: this very file (a new shot at a reused path with another size is new).
+    func isDownloaded(_ photo: RemotePhoto) -> Bool {
+        downloadedIndex.contains(photo, in: downloadedIDs)
     }
 
     func isWaitingForPhotos(_ photo: RemotePhoto) -> Bool {
@@ -137,9 +155,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// What a tile says about a camera file.
     func deliveryState(_ photo: RemotePhoto) -> RemoteDeliveryState {
         if isWaitingForPhotos(photo) { return .waitingForPhotos }
-        guard downloadedIDs.contains(photo.id) else { return .new }
+        guard isDownloaded(photo) else { return .new }
         let key = AutoTransferKeys.key(photo)
-        switch deliveries.delivered(photo.id, camera: camera) ?? deliveries.delivered(key, camera: camera) {
+        switch deliveries.delivered(key, camera: camera) ?? deliveries.delivered(photo.id, camera: camera) {
         case .photosConfirmed?: return .inPhotos
         case .photosUnconfirmed?: return .sentToPhotos
         case .keptInApp?: return .inThisApp
@@ -149,6 +167,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     func refreshDeliveryState() {
         downloadedIDs = store.downloadedIDs(for: camera)
+        downloadedIndex = AutoTransferKeys.DownloadedIndex(downloadedIDs)
         pendingKeys = deliveries.pendingKeys(camera: camera)
         pendingCount = deliveries.pending(camera: camera).count
     }
@@ -391,7 +410,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
         appendLog("Connected: \(info.summary), \(list.count) files")
         startBatteryRefresh()
         await reconcileDownloaded(list)
-        if pendingCount > 0 { finishPending(trigger: "connected") }
+        if pausedForBackground {
+            resumeAfterBackground()
+        } else if pendingCount > 0 {
+            finishPending(trigger: "connected")
+        }
     }
 
     /// Camera files marked downloaded by an earlier version without a confirmed delivery (no copy in
@@ -442,6 +465,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
             self.statusMessage = intro + ": " + session.line
             self.refreshDeliveryState()
             self.isFinishingPending = false
+            if self.pausedForBackground { self.resumeAfterBackground() }
         }
     }
 
@@ -497,6 +521,10 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     /// Called when the app becomes active or the auto mode changes.
     func appBecameActive() {
+        if pausedForBackground {
+            if !isDownloading { resumeAfterBackground() }
+            return
+        }
         guard AutoTransferSettings.mode() != .manual, !isDownloading, connection != .connecting else { return }
         if camera == .ricoh && !RicohBLE.shared.isPaired { return }
         if camera == .djiAction6 && !DJIIdentityStore.isMediaPaired() { return }
@@ -657,7 +685,49 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     func cancelDownloads() {
+        pausedForBackground = false
+        resumeIDs = []
         downloadTask?.cancel()
+    }
+
+    /// iOS is ending the background time: stop the file in flight cleanly now (it stays new on the
+    /// camera; nothing is marked failed), and pick the download up again when the app is back.
+    private func pauseForBackground() {
+        guard isDownloading else { return }
+        pausedForBackground = true
+        appendLog("Background time ended: pausing the download; it continues when the app is back.")
+        downloadTask?.cancel()
+    }
+
+    /// Back in front after a pause: list the camera again (it may have slept or changed its files)
+    /// and download what the paused run still had to do. Without the camera, it waits for the next
+    /// connection.
+    private func resumeAfterBackground() {
+        guard pausedForBackground, !isDownloading, !isFinishingPending else { return }
+        guard let client, isConnected else {
+            statusMessage = "Download paused while the app was in the background. Connect to the camera to continue: the remaining files are still new on it."
+            return
+        }
+        pausedForBackground = false
+        let wanted = resumeIDs
+        appendLog("Back in front: listing the camera to continue the paused download.")
+        Task {
+            do {
+                let list = try await client.listPhotos()
+                self.photos = CameraBrowserViewModel.sortedNewestFirst(list)
+                self.refreshDeliveryState()
+                let items = WirelessResume.items(wanted: wanted, new: self.newPhotos)
+                self.appendLog("Continuing the paused download: \(PhotosWording.items(items.count)) still to do.")
+                if !items.isEmpty || self.pendingCount > 0 {
+                    self.startDownloads(items)
+                } else {
+                    self.resumeIDs = []
+                }
+            } catch {
+                self.pausedForBackground = true
+                self.statusMessage = "Download paused while the app was in the background, and the camera does not answer now (\(CameraError.userMessage(for: error, baseURL: nil))). Connect to it again to continue: the remaining files are still new on it."
+            }
+        }
     }
 
     private func startDownloads(_ items: [RemotePhoto]) {
@@ -675,69 +745,76 @@ final class CameraBrowserViewModel: AutoTransferHost {
         lastSessionVideosAdded = false
         clockWarning = nil
         thumbnails.isPaused = true
+        pausedForBackground = false
+        resumeIDs = Set(items.map(\.id))
 
         let camera = self.camera
         let plan = WirelessDestination.plan(for: camera)
         let units = WirelessUnit.group(items)
         let transfer = self.transfer
+        // Until iOS ends the background time, a locked phone keeps downloading; then it pauses cleanly.
+        downloadBackground.begin("CameraTransfer.\(camera.rawValue).download")
 
         downloadTask = Task {
-            var session = WirelessSession(camera: camera, origin: .download)
-            session.plan = plan
-            session.requested = units.count
-            if hasPending {
-                self.progressVerb = "Adding earlier downloads to Photos"
-                session.results.append(contentsOf: await transfer.finishPending())
-                session.requested += session.results.count
-                self.refreshDeliveryState()
-            }
-            for unit in units {
-                if Task.isCancelled {
-                    session.cancelled = true
-                    break
-                }
-                self.currentFileName = unit.raw == nil ? unit.primary.filename : "\(unit.primary.filename) + RAW"
-                self.currentFileProgress = 0
-                self.progressVerb = WirelessDestination.progressVerb(destination: plan.destination, goesToPhotos: plan.goesToPhotos(unit))
-                let result = await transfer.transfer(unit, plan: plan) { photo, destination in
+            if hasPending { self.progressVerb = "Adding earlier downloads to Photos" }
+            var session = await WirelessRun.run(
+                camera: camera, units: units, plan: plan, transfer: transfer, finishPendingFirst: hasPending,
+                download: { photo, destination in
                     try await client.download(photo, to: destination, progress: { [weak self] fraction in
                         Task { @MainActor in
                             self?.currentFileProgress = fraction
                         }
                     })
-                }
-                session.results.append(result)
-                switch result.outcome {
-                case .downloadFailed(let reason):
-                    self.downloadErrors.append("\(result.name): \(reason)")
-                case .waitingForPhotos(let reason):
-                    self.downloadErrors.append("\(result.name): downloaded, but not in Photos yet (kept in this app): \(reason)")
-                case .inPhotos, .keptInApp:
-                    for file in unit.files { self.selection.remove(file.id) }
-                case .cancelled:
-                    session.cancelled = true
-                }
-                if let note = result.note { self.downloadErrors.append(note) }
-                self.refreshDeliveryState()
-                self.completedCount += unit.files.count
-                self.currentFileProgress = 0
-                if session.cancelled { break }
-            }
+                },
+                pendingFinished: { self.refreshDeliveryState() },
+                willStart: { unit in
+                    self.currentFileName = unit.raw == nil ? unit.primary.filename : "\(unit.primary.filename) + RAW"
+                    self.currentFileProgress = 0
+                    self.progressVerb = WirelessDestination.progressVerb(destination: plan.destination, goesToPhotos: plan.goesToPhotos(unit))
+                },
+                didFinish: { unit, result in
+                    switch result.outcome {
+                    case .downloadFailed(let reason):
+                        self.downloadErrors.append("\(result.name): \(reason)")
+                    case .waitingForPhotos(let reason):
+                        self.downloadErrors.append("\(result.name): downloaded, but not in Photos yet (kept in this app): \(reason)")
+                    case .inPhotos, .keptInApp:
+                        for file in unit.files { self.selection.remove(file.id) }
+                    case .cancelled:
+                        break
+                    }
+                    if let note = result.note { self.downloadErrors.append(note) }
+                    self.refreshDeliveryState()
+                    self.completedCount += unit.files.count
+                    self.currentFileProgress = 0
+                })
+            let paused = self.pausedForBackground && session.cancelled
+            if !paused { self.pausedForBackground = false }
+            session.pausedForBackground = paused
             session.endedAt = Date()
             session.record()
             self.lastSession = session
-            self.statusMessage = session.line
+            self.statusMessage = paused
+                ? session.line + ". The download continues when you come back to the app."
+                : session.line
             let dates = session.results.filter { !$0.localFiles.isEmpty }.compactMap(\.captureDate)
             self.clockWarning = CameraClockCheck.check(dates: dates)
             for line in session.logLines.prefix(200) { self.appendLog(line) }
             self.isDownloading = false
+            self.downloadBackground.end()
             KeepAwake.end(.wirelessDownload)
+            if !paused { self.resumeIDs = [] }
             self.refreshDeliveryState()
-            await self.refreshBatteryNow(reason: "after download")
             self.currentFileName = nil
             self.thumbnails.isPaused = false
             if self.selection.isEmpty {
                 self.isSelecting = false
+            }
+            if paused {
+                // Back in front already (the app returned before the stopped file had wound down).
+                if UIApplication.shared.applicationState == .active { self.resumeAfterBackground() }
+            } else {
+                await self.refreshBatteryNow(reason: "after download")
             }
         }
     }

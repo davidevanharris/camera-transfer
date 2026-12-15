@@ -25,6 +25,7 @@ struct CullQuickReviewView: View {
     @State private var loadedBurst: CullContentID?
     @FocusState private var keyFocus: Bool
     @State private var captionExpanded = false
+    @State private var fullScreenStart: CullFullScreenPanes?
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -76,6 +77,15 @@ struct CullQuickReviewView: View {
             if model.selectedBurstID == nil || burst == nil { pickStartBurst() }
         }
         .task(id: current) { await loadImage() }
+        .fullScreenCover(isPresented: Binding(get: { fullScreenStart != nil }, set: { if !$0 { fullScreenStart = nil } })) {
+            if let start = fullScreenStart, let burstID {
+                CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
+                    current = panes.ids[0]
+                    CullFullScreenPresentation.perform(reduceMotion: reduceMotion) { fullScreenStart = nil }
+                    keyFocus = true
+                }
+            }
+        }
         .sheet(isPresented: $showList) {
             NavigationStack {
                 CullCompactBurstList(model: model) { id in
@@ -434,6 +444,15 @@ struct CullQuickReviewView: View {
             }
         }
         ToolbarItemGroup(placement: .primaryAction) {
+            Button {
+                if let id = current ?? burst?.bestID {
+                    CullFullScreenPresentation.perform(reduceMotion: reduceMotion) { fullScreenStart = CullFullScreenPanes(single: id) }
+                }
+            } label: {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+            }
+            .accessibilityLabel("Full screen")
+            .disabled(burst == nil)
             CullCameraMenu(model: model)
             Button {
                 showList = true
