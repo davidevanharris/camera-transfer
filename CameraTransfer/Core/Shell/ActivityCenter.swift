@@ -300,6 +300,7 @@ extension ActivityKind {
         case .sonyReceiver: return .sonyReceiver
         case .backup: return .backup
         case .clipFinder: return .videoAnalysis
+        case .storyEdit: return .videoAnalysis
         }
     }
 
@@ -313,6 +314,7 @@ extension ActivityKind {
         case .rawPairing: return .rawPairing
         case .cullingAnalysis: return .cullAnalysis
         case .verifiedBackup: return .backup
+        case .storyEdit: return .videoAnalysis
         }
     }
 }
