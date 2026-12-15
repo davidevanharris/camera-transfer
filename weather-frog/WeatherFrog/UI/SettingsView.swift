@@ -40,7 +40,7 @@ struct SettingsView: View {
                 } header: {
                     Text("The animals")
                 } footer: {
-                    Text("Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, plus a wildcard guest each day. \(AnimalLibrary.illustrationCount) illustrations so far.")
+                    Text("Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, plus a wildcard guest each day. \(AnimalLibrary.illustrationCount) illustrations so far. You have met \(model.seenAnimals.count) of \(AnimalLibrary.all.count) animals.")
                 }
 
                 Section {

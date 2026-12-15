@@ -90,6 +90,138 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertTrue(AnimalRoster.animals(day: 1, hour: 1, from: []).isEmpty)
     }
 
+    private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
+                      isDay: Bool = true, uv: Double = 3) -> HourPoint {
+        HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,
+                  feelsLike: feels, precipProbability: pop, precipitation: 0, condition: Condition(code: code, isDay: isDay),
+                  windSpeed: wind, windGusts: wind, uvIndex: uv, visibilityMeters: 20_000, dewPoint: 45)
+    }
+
+    private func activity(_ id: String) -> Activity {
+        Activity.all.first { $0.id == id }!
+    }
+
+    func testActivityScores() {
+        XCTAssertEqual(Set(Activity.all.map(\.id)).count, Activity.all.count)
+        XCTAssertGreaterThanOrEqual(Activity.all.count, 24)
+
+        let run = activity("run")
+        XCTAssertGreaterThanOrEqual(ActivityPlanner.score(run, hour: hour(0, feels: 48), units: .imperial).score, 90)
+        XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, code: 95), units: .imperial).score, 0)
+        XCTAssertEqual(ActivityPlanner.score(run, hour: hour(0, isDay: false), units: .imperial).limit, "Dark")
+        let hot = ActivityPlanner.score(run, hour: hour(0, feels: 88), units: .imperial)
+        XCTAssertLessThan(hot.score, 30)
+        XCTAssertEqual(hot.limit, "Too hot")
+        let wet = ActivityPlanner.score(activity("picnic"), hour: hour(0, feels: 72, pop: 90), units: .imperial)
+        XCTAssertLessThan(wet.score, 20)
+        XCTAssertEqual(wet.limit, "Rain likely")
+        XCTAssertEqual(ActivityPlanner.score(activity("paddle"), hour: hour(0, feels: 74, wind: 20), units: .imperial).limit, "Too windy")
+
+        // Same weather in metric units scores the same.
+        let metric = ActivityPlanner.score(run, hour: hour(0, feels: 9, wind: 6), units: .metric)
+        XCTAssertGreaterThanOrEqual(metric.score, 90)
+
+        let stars = activity("stars")
+        XCTAssertEqual(ActivityPlanner.score(stars, hour: hour(0, feels: 70), units: .imperial).score, 0)
+        XCTAssertGreaterThanOrEqual(ActivityPlanner.score(stars, hour: hour(0, feels: 70, isDay: false), units: .imperial).score, 90)
+        XCTAssertLessThan(ActivityPlanner.score(stars, hour: hour(0, feels: 70, code: 3, isDay: false), units: .imperial).score, 30)
+
+        let ski = activity("ski")
+        XCTAssertGreaterThanOrEqual(ActivityPlanner.score(ski, hour: hour(0, feels: 20, pop: 80, code: 73), units: .imperial).score, 80)
+        XCTAssertLessThan(ActivityPlanner.score(ski, hour: hour(0, feels: 60), units: .imperial).score, 20)
+    }
+
+    func testActivityWindows() {
+        func item(_ offset: Int, _ score: Double) -> ActivityPlanner.HourScore {
+            ActivityPlanner.HourScore(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), score: score, limit: nil)
+        }
+        let scores = [item(0, 20), item(1, 70), item(2, 90), item(3, 80), item(4, 30), item(5, 66), item(6, 10), item(7, 95)]
+        let windows = ActivityPlanner.windows(from: scores)
+        XCTAssertEqual(windows.count, 3)
+        XCTAssertEqual(windows[0].start, scores[1].time)
+        XCTAssertEqual(windows[0].end, scores[3].time.addingTimeInterval(3600))
+        XCTAssertEqual(windows[0].score, 80)
+        XCTAssertEqual(windows[2].score, 95)
+        XCTAssertEqual(ActivityPlanner.windows(from: scores, limit: 1).first?.score, 95)
+        XCTAssertTrue(ActivityPlanner.windows(from: [item(0, 10), item(1, 40)]).isEmpty)
+        XCTAssertEqual(ActivityPlanner.rating(82), "Great")
+        XCTAssertEqual(ActivityPlanner.rating(50), "Fair")
+    }
+
+    func testOutfits() {
+        let walk = activity("walk")
+        let cold = ActivityPlanner.outfit(for: walk, hour: hour(0, feels: 28, pop: 80, wind: 22, code: 63), units: .imperial)
+        XCTAssertTrue(cold.contains("Warm coat, hat and gloves"))
+        XCTAssertTrue(cold.contains("Waterproof jacket and shoes that can get wet"))
+        XCTAssertTrue(cold.contains("Windproof outer layer"))
+        let sunny = ActivityPlanner.outfit(for: activity("beach"), hour: hour(0, feels: 84, uv: 9), units: .imperial)
+        XCTAssertTrue(sunny.contains("Light, breathable top and shorts"))
+        XCTAssertTrue(sunny.contains("Sunscreen, sunglasses and a hat"))
+        XCTAssertTrue(sunny.contains("Swimwear and a towel"))
+        // Running feels warmer than walking in the same air.
+        XCTAssertNotEqual(ActivityPlanner.outfit(for: activity("run"), hour: hour(0, feels: 40), units: .imperial).first,
+                          ActivityPlanner.outfit(for: walk, hour: hour(0, feels: 40), units: .imperial).first)
+        let night = ActivityPlanner.outfit(for: activity("dog"), hour: hour(0, feels: 55, isDay: false), units: .imperial)
+        XCTAssertTrue(night.contains("A light or something reflective"))
+    }
+
+    func testWeekAndYesterday() throws {
+        // Two days of hours, starting at local midnight: good running weather in the mornings only.
+        var hours: [HourPoint] = []
+        for i in 0..<48 {
+            let h = i % 24
+            hours.append(hour(i, feels: (6...10).contains(h) ? 50 : 95, isDay: (6...18).contains(h)))
+        }
+        let start = hours[0].time
+        let current = CurrentWeather(time: start, temperature: 60, feelsLike: 60, humidity: 50, precipitation: 0,
+                                     condition: Condition(code: 0, isDay: false), cloudCover: 0, pressureHPa: 1015,
+                                     windSpeed: 3, windDirection: 0, windGusts: 3)
+        let weather = Weather(current: current, minutely: [], hourly: hours, daily: [],
+                              timeZone: TimeZone(secondsFromGMT: -28_800)!, air: nil, alerts: [], fetchedAt: start)
+        let week = ActivityPlanner.week(activity("run"), weather: weather, units: .imperial)
+        XCTAssertEqual(week.count, 2)
+        XCTAssertEqual(week[0].window?.start, hours[6].time)
+        XCTAssertEqual(week[0].window?.end, hours[10].time.addingTimeInterval(3600))
+        XCTAssertEqual(week[1].window?.start, hours[30].time)
+
+        // A feed that starts yesterday: today is split from yesterday.
+        let json = """
+        {"utc_offset_seconds":0,"timezone":"UTC",
+         "current":{"time":1800100000,"temperature_2m":10,"weather_code":0,"is_day":1},
+         "minutely_15":{"time":[1800010000,1800099900,1800100800],"precipitation":[1.0,0.0,0.0]},
+         "hourly":{"time":[1800097200,1800100800],"temperature_2m":[9,10],"apparent_temperature":[8,9],
+                   "precipitation_probability":[0,0],"precipitation":[0,0],"weather_code":[0,0],
+                   "wind_speed_10m":[5,5],"wind_gusts_10m":[8,8],"uv_index":[1,2],"visibility":[20000,20000],
+                   "dew_point_2m":[4,4],"is_day":[1,1],"snowfall":[0,0.7]},
+         "daily":{"time":[1799971200,1800057600,1800144000],"weather_code":[3,0,71],"temperature_2m_max":[4,12,13],
+                  "temperature_2m_min":[1,6,7],"sunrise":[1,2,3],"sunset":[4,5,6],"uv_index_max":[1,2,3],
+                  "precipitation_sum":[0,0,2],"precipitation_probability_max":[0,0,80],"wind_speed_10m_max":[5,6,7],
+                  "snowfall_sum":[0,0,3.5]}}
+        """
+        let decoded = try JSONDecoder().decode(OMForecast.self, from: Data(json.utf8)).toWeather(air: nil, alerts: [])
+        XCTAssertEqual(decoded.yesterday?.high, 4)
+        XCTAssertEqual(decoded.today?.high, 12)
+        XCTAssertEqual(decoded.daily.count, 2)
+        XCTAssertEqual(decoded.daily.last?.snowSum, 3.5)
+        XCTAssertEqual(decoded.minutely.count, 2, "15-minute steps from before now are dropped")
+        XCTAssertEqual(decoded.hourly.last?.snowfall, 0.7)
+        XCTAssertTrue(FrogBrain.line(for: decoded, units: .metric).contains("8° warmer than yesterday"))
+        XCTAssertEqual(Fmt.windWord(10, units: .imperial), "Gentle breeze")
+        XCTAssertEqual(Fmt.windWord(10, units: .metric), "Light breeze")
+    }
+
+    func testLandscapeSlots() {
+        for count in 2...4 {
+            let slots = LandscapeView.slots(for: count)
+            XCTAssertEqual(slots.count, count)
+            // Nearest first: each one further back and smaller than the one before.
+            for i in 1..<slots.count {
+                XCTAssertLessThan(slots[i].depth, slots[i - 1].depth)
+                XCTAssertLessThan(slots[i].size, slots[i - 1].size)
+            }
+        }
+    }
+
     func testFormatting() {
         XCTAssertEqual(Fmt.temp(71.6), "72°")
         XCTAssertEqual(Fmt.compass(0), "N")

@@ -75,6 +75,12 @@ enum AnimalRoster {
         return result
     }
 
+    /// Whether the scene is mirrored this hour, for variety.
+    static func isFlipped(at date: Date, calendar: Calendar = .current) -> Bool {
+        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        return (day + calendar.component(.hour, from: date)) % 2 == 1
+    }
+
     static func animals(at date: Date, calendar: Calendar = .current, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
         let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
         let hour = calendar.component(.hour, from: date)

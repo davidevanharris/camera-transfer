@@ -124,6 +124,8 @@ struct HourPoint: Identifiable {
     var uvIndex: Double
     var visibilityMeters: Double
     var dewPoint: Double
+    /// Snowfall in this hour (inches, or cm with metric units).
+    var snowfall: Double = 0
     var id: Date { time }
 }
 
@@ -138,6 +140,8 @@ struct DayPoint: Identifiable {
     var precipSum: Double
     var precipProbability: Double
     var windMax: Double
+    /// Snowfall for the day (inches, or cm with metric units).
+    var snowSum: Double = 0
     var id: Date { date }
 }
 
@@ -184,6 +188,8 @@ struct Weather {
     var air: AirQuality?
     var alerts: [WeatherAlert]
     var fetchedAt: Date
+    /// Yesterday's totals, for "warmer than yesterday".
+    var yesterday: DayPoint? = nil
 
     /// Hours from now on (the feed starts at local midnight).
     var upcomingHours: [HourPoint] {
@@ -192,6 +198,12 @@ struct Weather {
     }
 
     var today: DayPoint? { daily.first }
+
+    /// The hours of today and the following days, up to `count`, starting now.
+    func hours(ahead count: Int) -> [HourPoint] {
+        let start = current.time.addingTimeInterval(-3600)
+        return Array(hourly.filter { $0.time > start }.prefix(count))
+    }
 }
 
 // MARK: - Moon
@@ -258,6 +270,26 @@ enum Fmt {
         }
         let km = meters / 1000
         return km >= 10 ? "\(Int(km.rounded())) km" : String(format: "%.1f km", km)
+    }
+
+    static func snow(_ amount: Double, units: Units) -> String {
+        units == .imperial ? String(format: "%.1f in", amount) : String(format: "%.1f cm", amount)
+    }
+
+    /// Everyday word for a wind speed (Beaufort scale names).
+    static func windWord(_ speed: Double, units: Units) -> String {
+        let mph = units == .imperial ? speed : speed / 1.609
+        switch mph {
+        case ..<1: return "Calm"
+        case ..<8: return "Light breeze"
+        case ..<13: return "Gentle breeze"
+        case ..<19: return "Moderate breeze"
+        case ..<25: return "Fresh breeze"
+        case ..<32: return "Strong breeze"
+        case ..<39: return "Near gale"
+        case ..<47: return "Gale"
+        default: return "Storm-force wind"
+        }
     }
 
     static func precip(_ amount: Double, units: Units) -> String {

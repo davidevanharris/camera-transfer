@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var shownAlert: WeatherAlert?
     var openPlaces: () -> Void
+    var openPlan: () -> Void = {}
 
     var body: some View {
         NavigationStack {
@@ -47,28 +48,30 @@ struct HomeView: View {
         let isDay = weather.current.condition.isDay
         let sky = SkyPalette.colors(for: mood, isDay: isDay)
 
-        return ScrollView {
-            VStack(spacing: 14) {
-                header(place: place, weather: weather, mood: mood)
-
-                VStack(spacing: 14) {
-                    ForEach(weather.alerts) { alert in
-                        Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
-                            .buttonStyle(.plain)
+        return GeometryReader { geo in
+            if geo.size.width >= 820 {
+                // iPad and other wide screens: the scene stays on the left, the details scroll on the right.
+                HStack(alignment: .top, spacing: 0) {
+                    ScrollView {
+                        header(place: place, weather: weather, mood: mood)
+                            .padding(.bottom, 24)
                     }
-                    NextHoursRainCard(weather: weather, units: model.units)
-                    HourlyCard(weather: weather)
-                    DailyCard(weather: weather)
-                    DetailGrid(weather: weather, units: model.units)
-                    Text("Forecast: Open-Meteo. Alerts: US National Weather Service. Updated \(Fmt.time(weather.fetchedAt, in: .current)).")
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.75))
-                        .multilineTextAlignment(.center)
-                        .padding(.vertical, 8)
+                    .frame(width: min(geo.size.width * 0.46, 560))
+                    ScrollView {
+                        cards(weather: weather)
+                            .padding(.top, 48)
+                            .padding(.bottom, 24)
+                    }
                 }
-                .padding(.horizontal, 16)
+            } else {
+                ScrollView {
+                    VStack(spacing: 14) {
+                        header(place: place, weather: weather, mood: mood)
+                        cards(weather: weather)
+                    }
+                    .padding(.bottom, 24)
+                }
             }
-            .padding(.bottom, 24)
         }
         .background(
             LinearGradient(colors: [sky[1], sky[0].opacity(0.9)], startPoint: .top, endPoint: .bottom)
@@ -77,6 +80,26 @@ struct HomeView: View {
         .ignoresSafeArea(edges: .top)
         .refreshable { await model.refresh() }
         .environment(\.colorScheme, .dark)
+    }
+
+    private func cards(weather: Weather) -> some View {
+        VStack(spacing: 14) {
+            ForEach(weather.alerts) { alert in
+                Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
+                    .buttonStyle(.plain)
+            }
+            FavoritesCard(weather: weather, openPlan: openPlan)
+            NextHoursRainCard(weather: weather, units: model.units)
+            HourlyCard(weather: weather)
+            DailyCard(weather: weather)
+            DetailGrid(weather: weather, units: model.units)
+            Text("Forecast: Open-Meteo. Alerts: US National Weather Service. Updated \(Fmt.time(weather.fetchedAt, in: .current)).")
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.75))
+                .multilineTextAlignment(.center)
+                .padding(.vertical, 8)
+        }
+        .padding(.horizontal, 16)
     }
 
     private func header(place: Place, weather: Weather, mood: FrogMood) -> some View {
@@ -110,12 +133,14 @@ struct HomeView: View {
                     }
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+                    .padding(.horizontal, 16)
 
-                    AnimalGroup(animals: AnimalRoster.animals(at: timeline.date), mood: mood)
+                    let animals = AnimalRoster.animals(at: timeline.date)
+                    LandscapeView(animals: animals, mood: mood,
+                                  flipped: AnimalRoster.isFlipped(at: timeline.date))
+                        .task(id: animals.map(\.id)) { model.markSeen(animals) }
                 }
                 .padding(.top, 64)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 22)
                 .frame(maxWidth: .infinity)
                 .background {
                     SkyScene(mood: mood, isDay: now.condition.isDay)
@@ -273,6 +298,26 @@ struct HourlyCard: View {
                 .padding(.vertical, 2)
             }
             if hours.count > 2 {
+                Text("Temperature").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                Chart(hours) { hour in
+                    LineMark(x: .value("Time", hour.time), y: .value("Temperature", hour.temperature))
+                        .foregroundStyle(Color(red: 1.0, green: 0.80, blue: 0.36))
+                        .interpolationMethod(.monotone)
+                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                }
+                .chartYScale(domain: .automatic(includesZero: false))
+                .chartYAxis {
+                    AxisMarks(values: .automatic(desiredCount: 3)) { value in
+                        AxisGridLine().foregroundStyle(.white.opacity(0.2))
+                        AxisValueLabel {
+                            if let v = value.as(Double.self) { Text(Fmt.temp(v)).foregroundStyle(.white.opacity(0.7)) }
+                        }
+                    }
+                }
+                .chartXAxis(.hidden)
+                .frame(height: 70)
+                .accessibilityLabel("Temperature over the next 24 hours")
+                Text("Chance of rain").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
                 Chart(hours) { hour in
                     AreaMark(x: .value("Time", hour.time), y: .value("Chance", hour.precipProbability))
                         .foregroundStyle(Color(red: 0.45, green: 0.78, blue: 1.0).opacity(0.35))
@@ -388,14 +433,16 @@ struct DetailGrid: View {
                 Tile(title: "Air quality", symbol: "aqi.medium",
                      value: "\(Int(air.usAQI.rounded()))", note: air.category)
             }
+            Tile(title: "Feels like", symbol: "thermometer.medium",
+                 value: Fmt.temp(now.feelsLike), note: feelsNote)
             if let today = weather.today {
                 Tile(title: "UV index", symbol: "sun.max",
                      value: "\(Int((hour?.uvIndex ?? 0).rounded()))",
-                     note: "Peaks at \(Int(today.uvMax.rounded())) today")
+                     note: uvNote(peak: today.uvMax))
             }
             Tile(title: "Wind", symbol: "wind",
                  value: "\(Int(now.windSpeed.rounded())) \(units.windLabel)",
-                 note: "From the \(Fmt.compass(now.windDirection)), gusts \(Int(now.windGusts.rounded()))")
+                 note: "\(Fmt.windWord(now.windSpeed, units: units)) from the \(Fmt.compass(now.windDirection)), gusts \(Int(now.windGusts.rounded()))")
             Tile(title: "Humidity", symbol: "humidity",
                  value: "\(Int(now.humidity.rounded()))%",
                  note: "Dew point \(Fmt.temp(hour?.dewPoint ?? 0))")
@@ -407,9 +454,17 @@ struct DetailGrid: View {
                 Tile(title: "Sunrise", symbol: "sunrise",
                      value: Fmt.time(today.sunrise, in: weather.timeZone),
                      note: "Sunset \(Fmt.time(today.sunset, in: weather.timeZone))")
+                Tile(title: "Golden hour", symbol: "camera",
+                     value: Fmt.time(goldenStart(today), in: weather.timeZone),
+                     note: goldenNote(today))
                 Tile(title: "Rain today", symbol: "drop",
                      value: Fmt.precip(today.precipSum, units: units),
                      note: "\(Int(today.precipProbability))% chance")
+                if snowAhead > 0 {
+                    Tile(title: "Snow", symbol: "snowflake",
+                         value: Fmt.snow(today.snowSum, units: units),
+                         note: "\(Fmt.snow(snowAhead, units: units)) over the next 3 days")
+                }
             }
             Tile(title: "Moon", symbol: Moon.symbol(for: phase),
                  value: "\(Int((Moon.illumination(for: phase) * 100).rounded()))%",
@@ -420,6 +475,45 @@ struct DetailGrid: View {
                      note: "Grass, birch and ragweed")
             }
         }
+    }
+
+    /// Why it feels different from the thermometer reading.
+    private var feelsNote: String {
+        let now = weather.current
+        let gap = now.feelsLike - now.temperature
+        let threshold: Double = units == .imperial ? 3 : 1.7
+        if gap <= -threshold { return "Wind makes it feel colder than \(Fmt.temp(now.temperature))" }
+        if gap >= threshold { return "Humidity makes it feel warmer than \(Fmt.temp(now.temperature))" }
+        return "About the same as the air temperature"
+    }
+
+    /// When the UV index is 3 or more today.
+    private func uvNote(peak: Double) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = weather.timeZone
+        let strong = weather.hours(ahead: 24).filter {
+            calendar.isDate($0.time, inSameDayAs: weather.current.time) && $0.uvIndex >= 3
+        }
+        guard let first = strong.first, let last = strong.last else {
+            return "Low for the rest of today (peak \(Int(peak.rounded())))"
+        }
+        return "3 or more from \(Fmt.hour(first.time, in: weather.timeZone)) to \(Fmt.hour(last.time.addingTimeInterval(3600), in: weather.timeZone))"
+    }
+
+    /// The warm, low light photographers like: roughly the hour after sunrise and before sunset.
+    private func goldenStart(_ today: DayPoint) -> Date {
+        weather.current.time < today.sunrise.addingTimeInterval(3600) ? today.sunrise : today.sunset.addingTimeInterval(-3600)
+    }
+
+    private func goldenNote(_ today: DayPoint) -> String {
+        if weather.current.time < today.sunrise.addingTimeInterval(3600) {
+            return "For about an hour after sunrise"
+        }
+        return "Until sunset at \(Fmt.time(today.sunset, in: weather.timeZone)), then blue hour"
+    }
+
+    private var snowAhead: Double {
+        weather.daily.prefix(3).reduce(0) { $0 + $1.snowSum }
     }
 
     private func pollenLevel(_ air: AirQuality) -> String {

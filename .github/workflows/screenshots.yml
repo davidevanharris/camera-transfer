@@ -206,9 +206,15 @@ jobs:
                 UDID=$(xcrun simctl create "type-$TYPE" "$TYPE" "$RT" 2>/dev/null) && { echo "$UDID"; return; }
               done
             done
+            # Else a simulator the runner already has, of the first kind that exists.
+            for PATTERN in "$@"; do
+              UDID=$(xcrun simctl list devices available | grep -E "$PATTERN" | head -1 | grep -oE "[0-9A-F-]{36}")
+              [ -n "$UDID" ] && { echo "$UDID"; return; }
+            done
             # Nothing created: say why in the run's annotations (the logs are not always reachable).
             echo "::warning::no simulator for $* (runtimes: $(xcrun simctl list runtimes available | grep -E '^iOS' | tr '\n' ';' | cut -c1-300); types: $(xcrun simctl list devicetypes | grep -E 'iPhone|iPad' | tail -6 | tr '\n' ';' | cut -c1-400))" >&2
           }
+          echo "::group::Device types and runtimes"; xcrun simctl list runtimes; xcrun simctl list devices available | head -40; echo "::endgroup::"
           prepare() {
             xcrun simctl boot "$1" 2>/dev/null
             w 900 xcrun simctl bootstatus "$1" -b > /dev/null

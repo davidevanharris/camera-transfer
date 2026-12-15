@@ -37,11 +37,11 @@ enum FrogBrain {
         let now = weather.current
         var parts: [String] = []
         switch mood(for: weather, units: units) {
-        case .sunny: parts.append("Blue skies. A good day to be out of the pond.")
+        case .sunny: parts.append("Blue skies. A good day to be outside.")
         case .clearNight: parts.append("Clear night. Good for stargazing.")
         case .cloudy: parts.append("Grey but dry.")
         case .foggy: parts.append("Foggy out there. Take it slow.")
-        case .rainy: parts.append("Wet one. Frog weather, honestly.")
+        case .rainy: parts.append("Wet one. The frogs are delighted.")
         case .stormy: parts.append("Thunderstorms around. Best to stay in.")
         case .snowy: parts.append("Snow is falling. Bundle up.")
         case .windy: parts.append("Hold on to your hat: gusts to \(Int(now.windGusts.rounded())) \(units.windLabel).")
@@ -51,6 +51,10 @@ enum FrogBrain {
 
         if let next = nextRainHour(in: weather) {
             parts.append("Rain likely around \(Fmt.hour(next.time, in: weather.timeZone)).")
+        } else if let today = weather.today, let yesterday = weather.yesterday,
+                  abs(today.high - yesterday.high) >= (units == .imperial ? 6 : 3.5) {
+            let change = today.high - yesterday.high
+            parts.append("About \(Int(abs(change).rounded()))° \(change > 0 ? "warmer" : "cooler") than yesterday.")
         } else if weather.daily.count > 1, let today = weather.today {
             let change = weather.daily[1].high - today.high
             let threshold: Double = units == .imperial ? 6 : 3.5

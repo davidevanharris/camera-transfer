@@ -37,8 +37,10 @@ enum WeatherService {
             "current": "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
             "minutely_15": "precipitation",
             "forecast_minutely_15": "8",
-            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day",
-            "daily": "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max",
+            "past_minutely_15": "0",
+            "past_days": "1",
+            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day,snowfall",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,snowfall_sum",
             "timezone": "auto",
             "timeformat": "unixtime",
             "forecast_days": "14",
@@ -154,6 +156,7 @@ struct OMForecast: Decodable {
         let visibility: [Double?]
         let dew_point_2m: [Double?]
         let is_day: [Double?]
+        let snowfall: [Double?]?
     }
     struct Daily: Decodable {
         let time: [Double]
@@ -166,6 +169,7 @@ struct OMForecast: Decodable {
         let precipitation_sum: [Double?]
         let precipitation_probability_max: [Double?]
         let wind_speed_10m_max: [Double?]
+        let snowfall_sum: [Double?]?
     }
 
     let utc_offset_seconds: Int
@@ -218,7 +222,8 @@ struct OMForecast: Decodable {
                 windGusts: value(hourly.wind_gusts_10m, i),
                 uvIndex: value(hourly.uv_index, i),
                 visibilityMeters: value(hourly.visibility, i),
-                dewPoint: value(hourly.dew_point_2m, i)
+                dewPoint: value(hourly.dew_point_2m, i),
+                snowfall: value(hourly.snowfall ?? [], i)
             ))
         }
 
@@ -234,12 +239,23 @@ struct OMForecast: Decodable {
                 uvMax: value(daily.uv_index_max, i),
                 precipSum: value(daily.precipitation_sum, i),
                 precipProbability: value(daily.precipitation_probability_max, i),
-                windMax: value(daily.wind_speed_10m_max, i)
+                windMax: value(daily.wind_speed_10m_max, i),
+                snowSum: value(daily.snowfall_sum ?? [], i)
             ))
         }
 
-        return Weather(current: now, minutely: minutes, hourly: hours, daily: days,
-                       timeZone: zone, air: air, alerts: alerts, fetchedAt: Date())
+        // The feed can start a day early (past_days): keep the next two hours of 15-minute steps,
+        // and split yesterday off from today onwards.
+        let upcomingMinutes = Array(minutes.filter { $0.time >= now.time.addingTimeInterval(-900) }.prefix(8))
+        var todayIndex = 0
+        for (i, day) in days.enumerated() where day.date <= now.time {
+            todayIndex = i
+        }
+        let yesterday = todayIndex > 0 ? days[todayIndex - 1] : nil
+        let fromToday = Array(days[min(todayIndex, max(days.count - 1, 0))...])
+
+        return Weather(current: now, minutely: upcomingMinutes, hourly: hours, daily: fromToday,
+                       timeZone: zone, air: air, alerts: alerts, fetchedAt: Date(), yesterday: yesterday)
     }
 }
 
