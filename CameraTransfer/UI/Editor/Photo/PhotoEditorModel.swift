@@ -1,0 +1,604 @@
+import SwiftUI
+import CoreImage
+import Observation
+import simd
+
+/// Copied edits, shared by every editor while the app runs.
+@MainActor
+final class PhotoEditClipboard {
+    static let shared = PhotoEditClipboard()
+    private(set) var document: PhotoEditDocument?
+    private(set) var sections: Set<PhotoEditSection> = []
+    private(set) var fromRAW = false
+    private(set) var sourceName = ""
+
+    func copy(_ document: PhotoEditDocument, sections: Set<PhotoEditSection>, fromRAW: Bool, name: String) {
+        self.document = document
+        self.sections = sections
+        self.fromRAW = fromRAW
+        sourceName = name
+    }
+
+    var hasContent: Bool { document != nil && !sections.isEmpty }
+}
+
+/// The editor's state: the recipe, its history, the preview and what the user is doing.
+@MainActor
+@Observable
+final class PhotoEditorModel {
+    enum LoadState: Equatable {
+        case loading
+        case ready
+        case failed(String)
+    }
+
+    /// A tool that takes taps on the photo instead of zooming and panning.
+    enum CanvasTool: Equatable {
+        case none
+        case whiteBalancePicker
+    }
+
+    let source: PhotoEditSource
+    private(set) var original: PhotoEditOriginal?
+    private(set) var loadState: LoadState = .loading
+
+    /// The recipe on screen (includes a slider being dragged).
+    private(set) var document = PhotoEditDocument()
+    private(set) var history = PhotoEditHistory(initial: PhotoEditDocument())
+    private(set) var versions: [PhotoEditNamedVersion] = []
+    private(set) var saves: [PhotoEditSaveEvent] = []
+    /// False when a stored edit could not be read (or is from a newer version): nothing is written.
+    private(set) var canPersist = true
+
+    // Tool state
+    var section: PhotoEditSection = .light
+    var selectedParam: [PhotoEditSection: PhotoEditParam] = [:]
+    var groupIndex = 0
+    var curveChannel: PhotoEditCurves.Channel = .rgb
+    var hslBand: PhotoEditHueBand = .red
+    var hslAttribute = 0
+    var gradingRange: PhotoEditToneRange = .midtones
+    var canvasTool: CanvasTool = .none
+
+    // Preview
+    private(set) var preview: CGImage?
+    private(set) var originalPreview: CGImage?
+    private(set) var previewSize: CGSize = .zero
+    private(set) var histogram = PhotoEditHistogram.empty
+    private(set) var clippingOverlay: CGImage?
+    private(set) var detailTile: (image: CGImage, rect: PhotoEditRect)?
+    var showingOriginal = false
+    var splitCompare = false
+    var splitPosition: CGFloat = 0.5
+    private(set) var showClipping = false
+    var showHistogram = true
+    private(set) var isRendering = false
+    /// Increases with every new preview (views watch it to refresh zoomed detail).
+    private(set) var renderGeneration = 0
+
+    // Messages and saving
+    var message: String?
+    var messageIsError = false
+    private(set) var isSaving = false
+    var presets: [PhotoEditPreset] = []
+
+    /// Pixel size the canvas shows the photo at (set by the canvas).
+    private(set) var displayLongEdge: CGFloat = 1600
+
+    func setDisplayLongEdge(_ value: CGFloat) {
+        guard abs(value - displayLongEdge) > 64 else { return }
+        displayLongEdge = value
+        if loadState == .ready { requestRender(interactive: false) }
+    }
+
+    func setShowClipping(_ on: Bool) {
+        showClipping = on
+        updateClippingOverlay()
+    }
+
+    private let store: PhotoEditStore
+    private let service = PhotoEditRenderService.shared
+    @ObservationIgnored private var base: CIImage?
+    @ObservationIgnored private var baseDevelop: PhotoEditRAWDevelop?
+    @ObservationIgnored private var baseIsDraft = false
+    @ObservationIgnored private var lastBitmap: PhotoEditBitmap?
+    @ObservationIgnored private var renderTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingInteractive: Bool?
+    @ObservationIgnored private var persistTask: Task<Void, Never>?
+    @ObservationIgnored private var tileTask: Task<Void, Never>?
+    /// The original as decoded with default RAW settings (for Compare).
+    @ObservationIgnored private var originalBase: CIImage?
+    @ObservationIgnored private var originalGeometry: PhotoEditGeometry?
+    @ObservationIgnored private var originalLongEdge: CGFloat = 0
+    @ObservationIgnored private var baseTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingBaseDraft: Bool?
+
+    /// Longest side of the preview proxy of the original.
+    static let proxyLongEdge: CGFloat = 2560
+
+    init(source: PhotoEditSource, store: PhotoEditStore = .shared) {
+        self.source = source
+        self.store = store
+    }
+
+    var name: String { original?.name ?? "" }
+    var isRAW: Bool { original?.isRAW ?? false }
+    var fullSize: CGSize { original?.fullSize ?? .zero }
+    var group: PhotoEditAdjustmentGroup { document.groups[min(groupIndex, document.groups.count - 1)] }
+    var hasChanges: Bool { !document.isIdentity }
+
+    /// Sections in the tool strip, in order.
+    var toolSections: [PhotoEditSection] {
+        var list: [PhotoEditSection] = []
+        if isRAW { list.append(.rawDevelop) }
+        list += [.light, .color, .curve, .hsl, .grading, .blackWhite, .levels]
+        return list
+    }
+
+    // MARK: Opening
+
+    func open() async {
+        loadState = .loading
+        do {
+            let original = try await PhotoEditOriginal.open(source)
+            self.original = original
+            var initial = PhotoEditDocument()
+            var record: PhotoEditRecord?
+            do {
+                record = try store.load(original.sourceID)
+            } catch {
+                canPersist = false
+                show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
+            }
+            if let record {
+                initial = record.document
+                versions = record.versions
+                saves = record.saves
+                history = record.history ?? PhotoEditHistory(initial: initial)
+                if !history.current.sameEdit(as: initial) {
+                    history = PhotoEditHistory(initial: initial)
+                }
+                if let size = record.sourceSize, let now = original.fileSize, size != now {
+                    show("The original file has changed since this edit was made (different size). The edit is applied to the file as it is now.", error: false)
+                }
+            } else if let fromPhotos = original.recipeFromPhotos {
+                initial = fromPhotos
+                history = PhotoEditHistory(initial: initial, label: "Opened (edit saved in Photos)")
+            } else {
+                history = PhotoEditHistory(initial: initial)
+            }
+            if original.otherAppEdit {
+                show("This photo was edited in another app. Editing starts from that edited version; saving to the original in Photos replaces that edit (Photos keeps the original either way).", error: false)
+            }
+            document = initial
+            presets = store.allPresets()
+            loadState = .ready
+            await rebuildBase(draft: false)
+            if original.isRAW && !initial.develop.isDefault {
+                let service = self.service
+                originalBase = await Task.detached(priority: .utility) { () -> CIImage? in
+                    original.image(develop: PhotoEditRAWDevelop(), maxLongEdge: PhotoEditorModel.proxyLongEdge).flatMap { service.materialize($0) }
+                }.value
+            } else {
+                originalBase = base
+            }
+            requestRender(interactive: false)
+        } catch {
+            loadState = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+        }
+    }
+
+    // MARK: Editing
+
+    func value(_ param: PhotoEditParam) -> Double { group[param] }
+
+    /// A live change (slider moving): renders a fast preview, records nothing yet.
+    func setLive(_ param: PhotoEditParam, _ value: Double) {
+        document.groups[groupIndex][param] = value
+        requestRender(interactive: true)
+    }
+
+    /// Sets a value and records it as one step.
+    func set(_ param: PhotoEditParam, _ value: Double) {
+        document.groups[groupIndex][param] = value
+        commit(label(for: param))
+    }
+
+    func label(for param: PhotoEditParam) -> String {
+        guard let spec = param.spec else { return "Change" }
+        return "\(spec.title) \(spec.format(value(param)))"
+    }
+
+    func setCurveLive(_ curve: PhotoEditCurve) {
+        document.groups[groupIndex].curves[curveChannel] = curve
+        requestRender(interactive: true)
+    }
+
+    func setDevelopLive(_ change: (inout PhotoEditRAWDevelop) -> Void) {
+        change(&document.develop)
+        requestBase(draft: true)
+    }
+
+    func commitDevelop(_ label: String) {
+        commit(label)
+        requestBase(draft: false)
+    }
+
+    /// Re-develops the proxy; one decode at a time, only the newest request kept.
+    func requestBase(draft: Bool) {
+        if baseTask != nil {
+            pendingBaseDraft = (pendingBaseDraft ?? true) && draft
+            return
+        }
+        baseTask = Task { [weak self] in
+            await self?.rebuildBase(draft: draft)
+            guard let self else { return }
+            self.baseTask = nil
+            if let next = self.pendingBaseDraft {
+                self.pendingBaseDraft = nil
+                self.requestBase(draft: next)
+            }
+        }
+    }
+
+    /// Records the current recipe as one history step, saves it, renders at full quality.
+    func commit(_ label: String) {
+        document.modified = Date()
+        if history.commit(document, label: label) {
+            schedulePersist()
+        }
+        requestRender(interactive: false)
+    }
+
+    func resetSection(_ section: PhotoEditSection) {
+        if section == .rawDevelop {
+            document.develop = PhotoEditRAWDevelop()
+            commitDevelop("Reset RAW")
+            return
+        }
+        document.groups[groupIndex].reset(section)
+        commit("Reset \(section.title)")
+    }
+
+    func resetAll() {
+        let developChanged = !document.develop.isDefault
+        document = PhotoEditDocument()
+        groupIndex = 0
+        if developChanged {
+            commitDevelop("Reset All")
+        } else {
+            commit("Reset All")
+        }
+    }
+
+    func undo() {
+        guard let doc = history.undo() else { return }
+        apply(doc)
+    }
+
+    func redo() {
+        guard let doc = history.redo() else { return }
+        apply(doc)
+    }
+
+    func jump(to entry: PhotoEditHistoryEntry) {
+        guard let doc = history.jump(to: entry.id) else { return }
+        apply(doc)
+    }
+
+    private func apply(_ doc: PhotoEditDocument) {
+        let developChanged = doc.develop != document.develop
+        document = doc
+        groupIndex = min(groupIndex, doc.groups.count - 1)
+        schedulePersist()
+        requestRender(interactive: false)
+        if developChanged { requestBase(draft: false) }
+    }
+
+    // MARK: Versions, copy and paste, presets
+
+    func saveVersion(named name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        versions.append(PhotoEditNamedVersion(name: trimmed.isEmpty ? "Version \(versions.count + 1)" : trimmed, document: document))
+        schedulePersist()
+        show("Saved version \u{201C}\(versions.last?.name ?? "")\u{201D}.", error: false)
+    }
+
+    func restore(_ version: PhotoEditNamedVersion) {
+        let developChanged = version.document.develop != document.develop
+        document = version.document
+        groupIndex = 0
+        if developChanged { commitDevelop("Restore Version \(version.name)") } else { commit("Restore Version \(version.name)") }
+    }
+
+    func deleteVersion(_ version: PhotoEditNamedVersion) {
+        versions.removeAll { $0.id == version.id }
+        schedulePersist()
+    }
+
+    func copyEdits(sections: Set<PhotoEditSection>) {
+        PhotoEditClipboard.shared.copy(document, sections: sections, fromRAW: isRAW, name: name)
+        show("Copied \(sections.count == 1 ? "1 part" : "\(sections.count) parts") of the edit.", error: false)
+    }
+
+    var canPaste: Bool { PhotoEditClipboard.shared.hasContent }
+
+    func pasteEdits() {
+        let clipboard = PhotoEditClipboard.shared
+        guard let copied = clipboard.document else { return }
+        let before = document.develop
+        document = PhotoEditSync.apply(copied, to: document, sections: clipboard.sections, bothRAW: clipboard.fromRAW && isRAW)
+        groupIndex = 0
+        if document.develop != before { commitDevelop("Paste Edits") } else { commit("Paste Edits") }
+    }
+
+    func applyPreset(_ preset: PhotoEditPreset) {
+        let before = document.develop
+        document = preset.apply(to: document, bothRAW: isRAW)
+        groupIndex = 0
+        if document.develop != before { commitDevelop("Preset \(preset.name)") } else { commit("Preset \(preset.name)") }
+    }
+
+    func savePreset(named name: String, sections: Set<PhotoEditSection>) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let preset = PhotoEditPreset(name: trimmed.isEmpty ? "My Preset" : trimmed, document: document, sections: sections)
+        let user = store.userPresets() + [preset]
+        do {
+            try store.saveUserPresets(user)
+            presets = store.allPresets()
+            show("Saved preset \u{201C}\(preset.name)\u{201D}.", error: false)
+        } catch {
+            show("The preset could not be saved: \(error.localizedDescription)", error: true)
+        }
+    }
+
+    func deletePreset(_ preset: PhotoEditPreset) {
+        guard !preset.isBuiltIn else { return }
+        let user = store.userPresets().filter { $0.id != preset.id }
+        try? store.saveUserPresets(user)
+        presets = store.allPresets()
+    }
+
+    // MARK: White balance picker
+
+    /// Makes the colour at a point of the shown photo neutral (temperature and tint of the group).
+    func pickNeutral(atOutput point: PhotoEditPoint) {
+        guard let base, let original else { return }
+        let p = PhotoEditGeometryMath.sourcePoint(forOutput: point, source: original.fullSize, geometry: document.geometry)
+        guard (0...1).contains(p.x), (0...1).contains(p.y) else { return }
+        let e = base.extent
+        let size = max(3, max(e.width, e.height) / 300)
+        let centre = CGPoint(x: e.minX + CGFloat(p.x) * e.width, y: e.minY + CGFloat(1 - p.y) * e.height)
+        let rect = CGRect(x: centre.x - size / 2, y: centre.y - size / 2, width: size, height: size)
+        guard let colour = service.averageLinearColor(base, in: rect) else { return }
+        let wb = PhotoEditWhiteBalance.neutralize(colour)
+        document.groups[groupIndex][.temperature] = wb.temperature
+        document.groups[groupIndex][.tint] = wb.tint
+        canvasTool = .none
+        commit("White Balance from Picker")
+    }
+
+    // MARK: Saving
+
+    func renderOptions(quality: PhotoEditRenderOptions.Quality) -> PhotoEditRenderOptions {
+        PhotoEditRenderOptions(quality: quality, fullSize: fullSize)
+    }
+
+    func saveAsNewPhoto(export: PhotoEditExportOptions) async {
+        guard let original else { return }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export)
+            let failed = !result.failures.isEmpty || result.added == 0
+            show(failed ? result.line + " " + result.failures.joined(separator: "; ") : "Saved as a new photo in Photos. " + result.line + " The original is unchanged.", error: failed)
+            if !failed {
+                saves.append(PhotoEditSaveEvent(kind: .newPhoto, date: Date(), asset: result.assets.values.first, detail: export.summary))
+                schedulePersist()
+            }
+        } catch {
+            show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
+        }
+    }
+
+    var canSaveToOriginal: Bool { original?.linkedAsset != nil }
+
+    func saveToOriginal() async {
+        guard let original else { return }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: renderOptions(quality: .final))
+            show("Saved to the Photos item. Photos keeps the original: Revert in Photos removes this edit. The file in this app is unchanged.", error: false)
+            saves.append(PhotoEditSaveEvent(kind: .photosEdit, date: Date(), asset: original.linkedAsset, detail: "Edited version in Photos"))
+            schedulePersist()
+        } catch {
+            show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
+        }
+    }
+
+    /// Writes a new file for the Files app; returns its temporary URL.
+    func exportFile(export: PhotoEditExportOptions) async -> URL? {
+        guard let original else { return nil }
+        isSaving = true
+        defer { isSaving = false }
+        let document = self.document
+        let options = renderOptions(quality: .final)
+        do {
+            let url = try await Task.detached(priority: .userInitiated) {
+                try PhotoEditSaver.writeFile(document, original: original, renderOptions: options, export: export)
+            }.value
+            return url
+        } catch {
+            show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
+            return nil
+        }
+    }
+
+    func recordFileExport(_ export: PhotoEditExportOptions) {
+        saves.append(PhotoEditSaveEvent(kind: .file, date: Date(), asset: nil, detail: export.summary))
+        schedulePersist()
+    }
+
+    func show(_ text: String, error: Bool) {
+        message = text
+        messageIsError = error
+    }
+
+    // MARK: Persistence
+
+    func schedulePersist() {
+        guard canPersist, original != nil else { return }
+        persistTask?.cancel()
+        persistTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled else { return }
+            self?.persistNow()
+        }
+    }
+
+    /// Writes the recipe, history and versions (also called when the editor closes).
+    func persistNow() {
+        guard canPersist, let original else { return }
+        let record = PhotoEditRecord(source: original.sourceID, sourceName: original.name, sourceSize: original.fileSize,
+                                     document: history.current, history: history, versions: versions, saves: saves)
+        do {
+            if record.document.isIdentity && versions.isEmpty && saves.isEmpty {
+                // Nothing worth keeping: no file for an unedited photo.
+                try store.delete(original.sourceID)
+            } else {
+                try store.save(record)
+            }
+        } catch {
+            show("The edit could not be stored: \(error.localizedDescription)", error: true)
+        }
+    }
+
+    // MARK: Rendering
+
+    /// Decodes (or re-develops) the proxy of the original.
+    func rebuildBase(draft: Bool) async {
+        guard let original else { return }
+        let develop = document.develop
+        if !draft, baseDevelop == develop, !baseIsDraft, base != nil { return }
+        let long = draft ? min(Self.proxyLongEdge, 1280) : Self.proxyLongEdge
+        let service = self.service
+        let made = await Task.detached(priority: .userInitiated) { () -> CIImage? in
+            guard let image = original.image(develop: develop, maxLongEdge: long, draft: draft) else { return nil }
+            return service.materialize(image)
+        }.value
+        guard let made else {
+            show("The photo could not be decoded.", error: true)
+            return
+        }
+        base = made
+        baseDevelop = develop
+        baseIsDraft = draft
+        requestRender(interactive: draft)
+    }
+
+    /// Asks for a render; renders run one at a time and only the newest request is kept.
+    func requestRender(interactive: Bool) {
+        detailTile = nil
+        if renderTask != nil {
+            pendingInteractive = (pendingInteractive ?? true) && interactive
+            return
+        }
+        startRender(interactive: interactive)
+    }
+
+    private func startRender(interactive: Bool) {
+        guard let base, let original else { return }
+        let document = self.document
+        let target = min(max(displayLongEdge, 600), Self.proxyLongEdge) * (interactive ? 0.66 : 1)
+        var options = PhotoEditRenderOptions(quality: interactive ? .interactive : .final, fullSize: original.fullSize)
+        options.includeFinishing = true
+        let service = self.service
+        isRendering = true
+        renderTask = Task { [weak self] in
+            let bitmap = await Task.detached(priority: .userInitiated) { () -> PhotoEditBitmap? in
+                let source = PhotoEditRenderService.fit(base, longEdge: target)
+                let image = PhotoEditRenderer.render(document, source: source, options: options)
+                return service.bitmap(image)
+            }.value
+            guard let self else { return }
+            if let bitmap {
+                self.preview = bitmap.image
+                self.previewSize = CGSize(width: bitmap.width, height: bitmap.height)
+                self.histogram = bitmap.histogram
+                self.lastBitmap = bitmap
+                self.renderGeneration += 1
+                self.updateClippingOverlay()
+                if !interactive, self.originalGeometry != document.geometry || self.originalLongEdge != target {
+                    self.renderOriginalPreview(geometry: document.geometry, target: target)
+                }
+            }
+            self.renderTask = nil
+            self.isRendering = false
+            if let next = self.pendingInteractive {
+                self.pendingInteractive = nil
+                self.startRender(interactive: next)
+            }
+        }
+    }
+
+    /// The unedited photo with the same crop and rotation, for Compare and the split view.
+    private func renderOriginalPreview(geometry: PhotoEditGeometry, target: CGFloat) {
+        guard let source = originalBase ?? base, let original else { return }
+        originalGeometry = geometry
+        originalLongEdge = target
+        let service = self.service
+        var document = PhotoEditDocument()
+        document.geometry = geometry
+        let options = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
+        Task { [weak self] in
+            let image = await Task.detached(priority: .utility) { () -> CGImage? in
+                let image = PhotoEditRenderer.render(document, source: PhotoEditRenderService.fit(source, longEdge: target), options: options)
+                return service.bitmap(image, measure: false)?.image
+            }.value
+            self?.originalPreview = image
+        }
+    }
+
+    private func updateClippingOverlay() {
+        guard showClipping, let bitmap = lastBitmap else {
+            clippingOverlay = nil
+            return
+        }
+        clippingOverlay = service.clippingOverlay(bitmap)
+    }
+
+    /// Renders the visible part of the photo from the full-resolution original (zoomed past the
+    /// preview's own pixels). `rect` is normalised on the output; `pixels` the size to fill.
+    func requestDetail(rect: PhotoEditRect, pixels: CGSize) {
+        tileTask?.cancel()
+        guard let original, pixels.width >= 1, pixels.height >= 1 else { return }
+        let document = self.document
+        let service = self.service
+        let options = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
+        tileTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard !Task.isCancelled else { return }
+            let image = await Task.detached(priority: .userInitiated) { () -> CGImage? in
+                guard let full = original.image(develop: document.develop) else { return nil }
+                let rendered = PhotoEditRenderer.render(document, source: full, options: options)
+                let e = rendered.extent
+                let region = CGRect(x: e.minX + CGFloat(rect.x) * e.width, y: e.minY + CGFloat(1 - rect.y - rect.height) * e.height,
+                                    width: CGFloat(rect.width) * e.width, height: CGFloat(rect.height) * e.height).integral
+                guard region.width >= 1, region.height >= 1 else { return nil }
+                let s = min(pixels.width / region.width, pixels.height / region.height, 4)
+                let tile = rendered.cropped(to: region)
+                    .transformed(by: CGAffineTransform(translationX: -region.minX, y: -region.minY))
+                    .transformed(by: CGAffineTransform(scaleX: s, y: s))
+                return service.bitmap(tile, measure: false)?.image
+            }.value
+            guard !Task.isCancelled, let self, let image else { return }
+            self.detailTile = (image, rect)
+        }
+    }
+
+    func clearDetail() {
+        tileTask?.cancel()
+        detailTile = nil
+    }
+}

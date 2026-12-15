@@ -163,6 +163,8 @@ struct LibraryView: View {
     @State private var showDeleteConfirmation = false
     @State private var showBackup = false
     @State private var confirmAddOnlyHere = false
+    /// The photo open in the editor.
+    @State private var editingFile: LocalFile?
 
     @AppStorage(PhotoGridDensity.key) private var density = PhotoGridDensity.defaultLevel
 
@@ -201,6 +203,13 @@ struct LibraryView: View {
                                     }
                                 }
                                 .contextMenu {
+                                    if file.kind != .video {
+                                        Button {
+                                            editingFile = file
+                                        } label: {
+                                            Label("Edit", systemImage: "slider.horizontal.3")
+                                        }
+                                    }
                                     ShareLink(item: file.url) {
                                         Label("Share", systemImage: "square.and.arrow.up")
                                     }
@@ -299,6 +308,9 @@ struct LibraryView: View {
             Task { await model.reload() }
         }
         .quickLookPreview($previewURL)
+        .fullScreenCover(item: $editingFile) { file in
+            PhotoEditorView(source: .file(file.url)) { editingFile = nil }
+        }
         .sheet(isPresented: $showBackup) {
             NavigationStack {
                 BackupToDriveView(source: BackupSourceDescription(name: AppTab.onDevice.title,

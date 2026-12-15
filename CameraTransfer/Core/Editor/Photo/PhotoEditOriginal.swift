@@ -1,0 +1,269 @@
+import Foundation
+import CoreImage
+import ImageIO
+import Photos
+
+// Opening the photo to edit: a file kept in this app, or a Photos item. The original is only ever
+// read. RAW files are developed with the system's RAW decoder (CIRAWFilter) when it supports the
+// camera; otherwise the editor says so and offers the JPEG.
+
+/// What the editor was asked to open.
+enum PhotoEditSource: Hashable, Identifiable, Sendable {
+    case file(URL)
+    case photosAsset(localIdentifier: String)
+
+    var id: String {
+        switch self {
+        case .file(let url): return "file:" + url.path
+        case .photosAsset(let id): return "photos:" + id
+        }
+    }
+}
+
+enum PhotoEditOpenError: LocalizedError, Equatable {
+    case unreadable(String)
+    case rawNotSupported(String)
+    case noPhotosAccess
+    case notInLibrary
+    case inICloudOnly
+    case notAPhoto
+
+    var errorDescription: String? {
+        switch self {
+        case .unreadable(let name):
+            return "\(name) could not be read as an image."
+        case .rawNotSupported(let name):
+            return "This version of iOS can't develop the RAW file \(name) (its camera may be newer than the system's RAW support). Edit its JPEG instead; the RAW stays unchanged."
+        case .noPhotosAccess:
+            return "Editing a Photos item needs access to Photos. Allow Limited or Full Access in \(AppIdentity.settingsPath("Photos")) › \(AppIdentity.displayName)."
+        case .notInLibrary:
+            return "The photo is no longer in Photos."
+        case .inICloudOnly:
+            return "The full-size original of this photo is in iCloud, not on this device. This app works offline and does not download it. Open the photo in Photos once so it is stored on the device, then try again."
+        case .notAPhoto:
+            return "Only photos can be edited here."
+        }
+    }
+}
+
+/// What the system's RAW decoder offers for the open file.
+struct PhotoEditRAWInfo: Sendable, Equatable {
+    var asShotTemperature: Double
+    var asShotTint: Double
+    var supportsLensCorrection: Bool
+    var supportsLuminanceNoiseReduction: Bool
+    var supportsColorNoiseReduction: Bool
+    var supportsLocalToneMap: Bool
+    /// The decoder's own defaults for the camera (0...1).
+    var defaultLuminanceNoiseReduction: Double
+    var defaultColorNoiseReduction: Double
+    var defaultLocalToneMap: Double
+}
+
+/// Identifier of this app's edits in Photos' adjustment data.
+enum PhotoEditPhotosFormat {
+    static let identifier = "com.davidharris.CameraTransfer.photo-edit"
+    static let version = "1"
+
+    static func canHandle(_ data: PHAdjustmentData) -> Bool {
+        data.formatIdentifier == identifier && data.formatVersion == version
+    }
+
+    /// The recipe as adjustment data (JSON, zlib-compressed). Photos limits the size, so very large
+    /// recipes (thousands of brush points) are refused with a clear message instead of truncated.
+    static let maximumBytes = 1_000_000
+
+    static func encode(_ document: PhotoEditDocument) throws -> Data {
+        let json = try document.encoded()
+        let compressed = try (json as NSData).compressed(using: .zlib) as Data
+        guard compressed.count <= maximumBytes else {
+            throw PhotoEditSaveError.recipeTooLarge
+        }
+        return compressed
+    }
+
+    static func decode(_ data: Data) throws -> PhotoEditDocument {
+        let json = try (data as NSData).decompressed(using: .zlib) as Data
+        return try PhotoEditDocument.decode(json)
+    }
+}
+
+/// The opened original. Reads are thread-safe.
+final class PhotoEditOriginal: @unchecked Sendable {
+    let source: PhotoEditSource
+    let sourceID: PhotoEditSourceID
+    let name: String
+    /// The file decoded (for Photos: the original Photos handed over).
+    let url: URL
+    let isRAW: Bool
+    /// Oriented pixel size at full resolution.
+    let fullSize: CGSize
+    let rawInfo: PhotoEditRAWInfo?
+    let fileSize: Int64?
+    /// For files of this app: the Photos item made from the file, when the app recorded one.
+    let linkedAsset: String?
+    /// The Photos item was edited by another app; editing starts from that version.
+    let otherAppEdit: Bool
+    /// The edit stored in Photos' adjustment data by this app.
+    let recipeFromPhotos: PhotoEditDocument?
+
+    private let lock = NSLock()
+    private let rawFilter: CIRAWFilter?
+
+    private init(source: PhotoEditSource, sourceID: PhotoEditSourceID, name: String, url: URL, rawFilter: CIRAWFilter?,
+                 fullSize: CGSize, rawInfo: PhotoEditRAWInfo?, fileSize: Int64?, linkedAsset: String?,
+                 otherAppEdit: Bool, recipeFromPhotos: PhotoEditDocument?) {
+        self.source = source
+        self.sourceID = sourceID
+        self.name = name
+        self.url = url
+        self.rawFilter = rawFilter
+        self.isRAW = rawFilter != nil
+        self.fullSize = fullSize
+        self.rawInfo = rawInfo
+        self.fileSize = fileSize
+        self.linkedAsset = linkedAsset
+        self.otherAppEdit = otherAppEdit
+        self.recipeFromPhotos = recipeFromPhotos
+    }
+
+    // MARK: Opening
+
+    static func open(_ source: PhotoEditSource) async throws -> PhotoEditOriginal {
+        switch source {
+        case .file(let url):
+            let linked = AppFileDeliveries.shared.record(for: url)?.asset
+            return try openFile(url, source: source, sourceID: .forFile(url), linkedAsset: linked)
+        case .photosAsset(let id):
+            return try await openAsset(id)
+        }
+    }
+
+    /// Opens a file. Synchronous; call off the main actor.
+    static func openFile(_ url: URL, source: PhotoEditSource, sourceID: PhotoEditSourceID, linkedAsset: String? = nil,
+                         otherAppEdit: Bool = false, recipeFromPhotos: PhotoEditDocument? = nil) throws -> PhotoEditOriginal {
+        let name = url.lastPathComponent
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+        if FileKind.classify(filename: name) == .video { throw PhotoEditOpenError.notAPhoto }
+        if FileKind.classify(filename: name) == .raw {
+            guard let filter = CIRAWFilter(imageURL: url), let output = filter.outputImage, output.extent.width > 0 else {
+                throw PhotoEditOpenError.rawNotSupported(name)
+            }
+            let info = PhotoEditRAWInfo(asShotTemperature: Double(filter.neutralTemperature),
+                                        asShotTint: Double(filter.neutralTint),
+                                        supportsLensCorrection: filter.isLensCorrectionSupported,
+                                        supportsLuminanceNoiseReduction: filter.isLuminanceNoiseReductionSupported,
+                                        supportsColorNoiseReduction: filter.isColorNoiseReductionSupported,
+                                        supportsLocalToneMap: filter.isLocalToneMapSupported,
+                                        defaultLuminanceNoiseReduction: Double(filter.luminanceNoiseReductionAmount),
+                                        defaultColorNoiseReduction: Double(filter.colorNoiseReductionAmount),
+                                        defaultLocalToneMap: Double(filter.localToneMapAmount))
+            return PhotoEditOriginal(source: source, sourceID: sourceID, name: name, url: url, rawFilter: filter,
+                                     fullSize: output.extent.size, rawInfo: info, fileSize: size, linkedAsset: linkedAsset,
+                                     otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos)
+        }
+        guard let image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]), image.extent.width > 0 else {
+            throw PhotoEditOpenError.unreadable(name)
+        }
+        return PhotoEditOriginal(source: source, sourceID: sourceID, name: name, url: url, rawFilter: nil,
+                                 fullSize: image.extent.size, rawInfo: nil, fileSize: size, linkedAsset: linkedAsset,
+                                 otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos)
+    }
+
+    static func contentEditingInput(for asset: PHAsset) async throws -> PHContentEditingInput {
+        let options = PHContentEditingInputRequestOptions()
+        options.isNetworkAccessAllowed = false
+        options.canHandleAdjustmentData = { PhotoEditPhotosFormat.canHandle($0) }
+        return try await withCheckedThrowingContinuation { continuation in
+            asset.requestContentEditingInput(with: options) { input, info in
+                if let input {
+                    continuation.resume(returning: input)
+                } else if (info[PHContentEditingInputResultIsInCloudKey] as? Bool) == true {
+                    continuation.resume(throwing: PhotoEditOpenError.inICloudOnly)
+                } else if let error = info[PHContentEditingInputErrorKey] as? Error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(throwing: PhotoEditOpenError.unreadable("The photo"))
+                }
+            }
+        }
+    }
+
+    static func fetchAsset(_ id: String) throws -> PHAsset {
+        guard PhotoAccess.canReadOwnAssets else { throw PhotoEditOpenError.noPhotosAccess }
+        guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else {
+            throw PhotoEditOpenError.notInLibrary
+        }
+        guard asset.mediaType == .image else { throw PhotoEditOpenError.notAPhoto }
+        return asset
+    }
+
+    private static func openAsset(_ id: String) async throws -> PhotoEditOriginal {
+        let asset = try fetchAsset(id)
+        let input = try await contentEditingInput(for: asset)
+        guard let url = input.fullSizeImageURL else { throw PhotoEditOpenError.inICloudOnly }
+        var recipe: PhotoEditDocument?
+        if let data = input.adjustmentData, PhotoEditPhotosFormat.canHandle(data) {
+            recipe = try? PhotoEditPhotosFormat.decode(data.data)
+        }
+        let otherApp = asset.hasAdjustments && recipe == nil
+        let source = PhotoEditSource.photosAsset(localIdentifier: id)
+        return try await Task.detached(priority: .userInitiated) {
+            try PhotoEditOriginal.openFile(url, source: source, sourceID: .photos(localIdentifier: id), linkedAsset: id,
+                         otherAppEdit: otherApp, recipeFromPhotos: recipe)
+        }.value
+    }
+
+    // MARK: Images
+
+    /// The oriented original, developed with `develop` when RAW. `maxLongEdge` asks for a smaller
+    /// image (RAW: decoded at a smaller scale; other files: a resampled thumbnail). `draft` uses
+    /// the RAW decoder's faster mode (for interactive proxies).
+    func image(develop: PhotoEditRAWDevelop, maxLongEdge: CGFloat? = nil, draft: Bool = false) -> CIImage? {
+        let longEdge = max(fullSize.width, fullSize.height)
+        let scale = maxLongEdge.map { min(1, $0 / max(longEdge, 1)) } ?? 1
+        if let rawFilter, let info = rawInfo {
+            lock.lock()
+            defer { lock.unlock() }
+            rawFilter.scaleFactor = Float(scale)
+            rawFilter.isDraftModeEnabled = draft
+            rawFilter.exposure = Float(develop.exposure)
+            rawFilter.boostAmount = Float(min(max(develop.boost, 0), 1))
+            rawFilter.boostShadowAmount = Float(min(max(develop.boostShadows, 0), 1))
+            rawFilter.neutralTemperature = Float(develop.temperature ?? info.asShotTemperature)
+            rawFilter.neutralTint = Float(develop.tint ?? info.asShotTint)
+            if info.supportsLensCorrection { rawFilter.isLensCorrectionEnabled = develop.lensCorrection }
+            // The filter is reused: unset values go back to the decoder's defaults.
+            if info.supportsLuminanceNoiseReduction {
+                rawFilter.luminanceNoiseReductionAmount = Float(develop.luminanceNoiseReduction ?? info.defaultLuminanceNoiseReduction)
+            }
+            if info.supportsColorNoiseReduction {
+                rawFilter.colorNoiseReductionAmount = Float(develop.colorNoiseReduction ?? info.defaultColorNoiseReduction)
+            }
+            if info.supportsLocalToneMap {
+                rawFilter.localToneMapAmount = Float(develop.localToneMap ?? info.defaultLocalToneMap)
+            }
+            return rawFilter.outputImage.map { PhotoEditRenderer.atOrigin($0) }
+        }
+        if scale < 0.999, let maxLongEdge {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: Int(maxLongEdge.rounded()),
+                kCGImageSourceShouldCacheImmediately: true
+            ]
+            if let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+               let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary) {
+                return CIImage(cgImage: cg)
+            }
+        }
+        return CIImage(contentsOf: url, options: [.applyOrientationProperty: true]).map { PhotoEditRenderer.atOrigin($0) }
+    }
+
+    /// Metadata of the original (EXIF, TIFF, GPS ...), for export.
+    var properties: [String: Any] {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [String: Any] else { return [:] }
+        return props
+    }
+}

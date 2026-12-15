@@ -1,0 +1,384 @@
+import SwiftUI
+
+/// The photo editor: a full-screen dark workspace. iPhone: the photo on top, the tool strip and one
+/// slider area in thumb reach at the bottom. iPad (regular width): the photo beside an inspector
+/// with every control of the chosen tool, histogram and history. Edits are recipes: closing keeps
+/// them in this app; saving to Photos or Files is a separate, explicit step.
+struct PhotoEditorView: View {
+    let source: PhotoEditSource
+    var onClose: () -> Void
+
+    @State private var model: PhotoEditorModel
+    @State private var sheet: PhotoEditorSheet?
+    @State private var compareHeld = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(source: PhotoEditSource, onClose: @escaping () -> Void) {
+        self.source = source
+        self.onClose = onClose
+        _model = State(initialValue: PhotoEditorModel(source: source))
+    }
+
+    var body: some View {
+        Group {
+            switch model.loadState {
+            case .loading:
+                VStack(spacing: Spacing.m) {
+                    ProgressView().tint(.white)
+                    Text("Opening\u{2026}").font(.subheadline).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .failed(let reason):
+                failed(reason)
+            case .ready:
+                workspace
+            }
+        }
+        .environment(\.colorScheme, .dark)
+        .background(CullWorkspace.surface.ignoresSafeArea())
+        .task { await model.open() }
+        .sheet(item: $sheet) { which in
+            PhotoEditorSheetContent(model: model, sheet: which, close: { sheet = nil })
+                .environment(\.colorScheme, .dark)
+        }
+        .background(shortcuts)
+    }
+
+    private func failed(_ reason: String) -> some View {
+        VStack(spacing: Spacing.l) {
+            Image(systemName: "photo.badge.exclamationmark")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("Couldn't Open the Photo").font(.headline)
+            Text(reason)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Close", action: onClose)
+                .buttonStyle(.ds(.secondary, fullWidth: false))
+        }
+        .padding(Spacing.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var isWide: Bool { sizeClass == .regular }
+
+    @ViewBuilder
+    private var workspace: some View {
+        if isWide {
+            VStack(spacing: 0) {
+                topBar
+                HStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        PhotoEditorCanvas(model: model, compareHeld: compareHeld)
+                        messageBanner
+                    }
+                    Rectangle().fill(CullWorkspace.hairline).frame(width: 1)
+                    PhotoEditorInspector(model: model, openSheet: { sheet = $0 })
+                        .frame(width: typeSize.isAccessibilitySize ? 420 : 340)
+                        .background(CullWorkspace.panel)
+                }
+            }
+        } else {
+            VStack(spacing: 0) {
+                topBar
+                ZStack(alignment: .topLeading) {
+                    PhotoEditorCanvas(model: model, compareHeld: compareHeld)
+                    if model.showHistogram && !typeSize.isAccessibilitySize {
+                        PhotoEditHistogramView(histogram: model.histogram)
+                            .frame(width: 120, height: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .padding(Spacing.s)
+                            .allowsHitTesting(false)
+                    }
+                }
+                messageBanner
+                controlArea
+            }
+        }
+    }
+
+    // MARK: Top bar
+
+    private var topBar: some View {
+        HStack(spacing: Spacing.xs) {
+            Button { close() } label: {
+                Text("Close").font(.body)
+            }
+            .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+            .accessibilityHint("Keeps the edit in this app and closes the editor. Nothing is saved to Photos.")
+            Spacer(minLength: Spacing.s)
+            Button { model.undo() } label: {
+                Image(systemName: "arrow.uturn.backward")
+            }
+            .disabled(!model.history.canUndo)
+            .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+            .accessibilityLabel(model.history.undoLabel.map { "Undo \($0)" } ?? "Undo")
+            Button { model.redo() } label: {
+                Image(systemName: "arrow.uturn.forward")
+            }
+            .disabled(!model.history.canRedo)
+            .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+            .accessibilityLabel(model.history.redoLabel.map { "Redo \($0)" } ?? "Redo")
+            compareButton
+            moreMenu
+            Spacer(minLength: Spacing.s)
+            Button {
+                sheet = .save
+            } label: {
+                Text(model.isSaving ? "Saving\u{2026}" : "Save\u{2026}").fontWeight(.semibold)
+            }
+            .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+            .disabled(model.isSaving || model.loadState != .ready)
+        }
+        .font(.title3)
+        .padding(.horizontal, Spacing.s)
+        .frame(minHeight: 52)
+        .background(CullWorkspace.surface)
+    }
+
+    /// Press and hold shows the original; VoiceOver users get a toggle.
+    private var compareButton: some View {
+        Image(systemName: compareHeld || model.showingOriginal ? "square.lefthalf.filled" : "square.split.2x1")
+            .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+            .contentShape(Rectangle())
+            .onLongPressGesture(minimumDuration: 0, maximumDistance: 40, perform: {}, onPressingChanged: { pressing in
+                compareHeld = pressing
+            })
+            .accessibilityElement()
+            .accessibilityLabel(model.showingOriginal ? "Show Edited" : "Show Original")
+            .accessibilityHint("Press and hold to see the original.")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.showingOriginal.toggle() }
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            Section {
+                Button {
+                    sheet = .copy
+                } label: { Label("Copy Edits\u{2026}", systemImage: "doc.on.doc") }
+                Button {
+                    model.pasteEdits()
+                } label: { Label("Paste Edits", systemImage: "doc.on.clipboard") }
+                .disabled(!model.canPaste)
+            }
+            Section {
+                Button { sheet = .presets } label: { Label("Presets\u{2026}", systemImage: "camera.filters") }
+                Button { sheet = .versions } label: { Label("Versions\u{2026}", systemImage: "square.stack") }
+                Button { sheet = .history } label: { Label("History\u{2026}", systemImage: "clock.arrow.circlepath") }
+            }
+            Section {
+                Toggle(isOn: $model.splitCompare) { Label("Before and After Split", systemImage: "rectangle.split.2x1") }
+                Toggle(isOn: Binding(get: { model.showClipping }, set: { model.setShowClipping($0) })) {
+                    Label("Show Clipping", systemImage: "exclamationmark.triangle")
+                }
+                if !isWide {
+                    Toggle(isOn: $model.showHistogram) { Label("Show Histogram", systemImage: "chart.bar.xaxis") }
+                }
+            }
+            Section {
+                Button {
+                    model.resetAll()
+                } label: { Label("Reset All Edits", systemImage: "arrow.counterclockwise") }
+                .disabled(!model.hasChanges)
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+        }
+        .accessibilityLabel("More")
+    }
+
+    private func close() {
+        model.persistNow()
+        onClose()
+    }
+
+    @ViewBuilder
+    private var messageBanner: some View {
+        if let message = model.message {
+            Banner(kind: model.messageIsError ? .error : .info, message: message, onDismiss: { model.message = nil })
+                .padding(.horizontal, Spacing.s)
+                .padding(.vertical, Spacing.xs)
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    // MARK: Phone controls
+
+    private var controlArea: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(CullWorkspace.hairline).frame(height: 1)
+            if typeSize.isAccessibilitySize {
+                // Largest text: every control of the tool in a scrolling list, labels above values.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.m) {
+                        sectionHeader
+                        PhotoEditorSectionPanel(model: model, section: model.section, layout: .list)
+                    }
+                    .padding(Spacing.l)
+                }
+                .frame(maxHeight: 340)
+            } else {
+                sectionHeader
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.top, Spacing.s)
+                PhotoEditorSectionPanel(model: model, section: model.section, layout: .compact)
+                    .padding(.vertical, Spacing.xs)
+            }
+            toolStrip
+        }
+        .background(CullWorkspace.panel.ignoresSafeArea(edges: .bottom))
+    }
+
+    private var sectionHeader: some View {
+        HStack {
+            Text(model.section.longTitle)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Spacer()
+            if !model.group.isIdentity(in: model.section) || (model.section == .rawDevelop && !model.document.develop.isDefault) {
+                Button("Reset") { model.resetSection(model.section) }
+                    .font(.footnote)
+                    .accessibilityLabel("Reset \(model.section.longTitle)")
+            }
+        }
+    }
+
+    private var toolStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Spacing.xs) {
+                ForEach(model.toolSections) { section in
+                    toolButton(section)
+                }
+            }
+            .padding(.horizontal, Spacing.s)
+        }
+        .padding(.vertical, Spacing.xs)
+    }
+
+    private func toolButton(_ section: PhotoEditSection) -> some View {
+        let isOn = model.section == section
+        let edited = section == .rawDevelop ? !model.document.develop.isDefault : !model.group.isIdentity(in: section)
+        return Button {
+            model.section = section
+            model.canvasTool = .none
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: section.symbol)
+                    .font(.system(size: 20))
+                    .frame(height: 24)
+                Text(section.title)
+                    .font(.caption2.weight(isOn ? .semibold : .regular))
+                    .lineLimit(1)
+                Circle()
+                    .fill(edited ? Color.accentColor : Color.clear)
+                    .frame(width: 4, height: 4)
+            }
+            .frame(minWidth: 56, minHeight: 52)
+            .foregroundStyle(isOn ? Color.white : Color.white.opacity(0.6))
+            .background(isOn ? Color.white.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(section.longTitle + (edited ? ", edited" : ""))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    // MARK: Keyboard (iPad and hardware keyboards)
+
+    private var shortcuts: some View {
+        ZStack {
+            Button("Undo") { model.undo() }.keyboardShortcut("z", modifiers: .command)
+            Button("Redo") { model.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
+            Button("Save") { sheet = .save }.keyboardShortcut("s", modifiers: .command)
+            Button("Copy Edits") { sheet = .copy }.keyboardShortcut("c", modifiers: [.command, .shift])
+            Button("Paste Edits") { model.pasteEdits() }.keyboardShortcut("v", modifiers: [.command, .shift])
+            Button("Show Original") { model.showingOriginal.toggle() }.keyboardShortcut("\\", modifiers: [])
+            Button("Before and After") { model.splitCompare.toggle() }.keyboardShortcut("y", modifiers: [])
+            Button("Clipping") { model.setShowClipping(!model.showClipping) }.keyboardShortcut("j", modifiers: [])
+            Button("Close") { close() }.keyboardShortcut(.escape, modifiers: [])
+            ForEach(Array(model.toolSections.prefix(9).enumerated()), id: \.offset) { index, section in
+                Button(section.title) { model.section = section }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+            }
+        }
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The iPad inspector: histogram or waveform, the tool sections, every control of the chosen one.
+struct PhotoEditorInspector: View {
+    @Bindable var model: PhotoEditorModel
+    var openSheet: (PhotoEditorSheet) -> Void
+    @State private var showWaveform = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Group {
+                        if showWaveform {
+                            PhotoEditWaveformView(histogram: model.histogram)
+                        } else {
+                            PhotoEditHistogramView(histogram: model.histogram)
+                        }
+                    }
+                    .frame(height: 110)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    Picker("Display", selection: $showWaveform) {
+                        Text("Histogram").tag(false)
+                        Text("Waveform").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    Text(PhotoEditHistogram.clippingSentence(highlights: model.histogram.highlightClipped, shadows: model.histogram.shadowClipped))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.xs)], spacing: Spacing.xs) {
+                    ForEach(model.toolSections) { section in
+                        let isOn = model.section == section
+                        Button {
+                            model.section = section
+                            model.canvasTool = .none
+                        } label: {
+                            VStack(spacing: 2) {
+                                Image(systemName: section.symbol)
+                                Text(section.title).font(.caption2).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(isOn ? Color.white.opacity(0.16) : Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(section.longTitle)
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                    }
+                }
+                HStack {
+                    Text(model.section.longTitle).font(.headline)
+                    Spacer()
+                    Button("Reset") { model.resetSection(model.section) }
+                        .font(.footnote)
+                        .disabled(model.section == .rawDevelop ? model.document.develop.isDefault : model.group.isIdentity(in: model.section))
+                }
+                PhotoEditorSectionPanel(model: model, section: model.section, layout: .list)
+                Divider()
+                HStack {
+                    Button("History\u{2026}") { openSheet(.history) }
+                    Spacer()
+                    Button("Versions\u{2026}") { openSheet(.versions) }
+                    Spacer()
+                    Button("Presets\u{2026}") { openSheet(.presets) }
+                }
+                .font(.footnote)
+            }
+            .padding(Spacing.l)
+        }
+    }
+}
