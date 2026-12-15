@@ -37,7 +37,7 @@ struct ImportRecentRow: View {
     let entry: ImportHistoryEntry
 
     var body: some View {
-        let status = ImportRecentWording.status(entry)
+        let status = StatusWording.kind(for: entry)
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(entry.sourceName).font(.body).foregroundStyle(.primary)
@@ -49,7 +49,7 @@ struct ImportRecentRow: View {
             Spacer(minLength: Spacing.s)
             HStack(spacing: Spacing.xs) {
                 ImportStatusIcon(status: status)
-                Text(status.defaultWord).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
@@ -60,19 +60,14 @@ struct ImportRecentRow: View {
     }
 }
 
-/// The status icon in its colour (a small progress indicator for preparing and running).
+/// The status icon in its colour (the shell's symbols and colours).
 struct ImportStatusIcon: View {
-    let status: ImportOperationStatus
+    let status: StatusKind
 
     var body: some View {
-        Group {
-            if let symbol = status.symbol {
-                Image(systemName: symbol).foregroundStyle(ImportStatusStyle.color(status.tint))
-            } else {
-                Image(systemName: "circle.dotted.circle").foregroundStyle(ImportStatusStyle.color(status.tint))
-            }
-        }
-        .accessibilityHidden(true)
+        Image(systemName: status.symbol)
+            .foregroundStyle(StatusStyle.color(status))
+            .accessibilityHidden(true)
     }
 }
 

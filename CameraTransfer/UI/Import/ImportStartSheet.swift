@@ -166,7 +166,7 @@ struct ImportStartSheet: View {
                         Label {
                             Text(warning).fixedSize(horizontal: false, vertical: true)
                         } icon: {
-                            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(ImportStatusStyle.color(.amber))
+                            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(StatusStyle.amber)
                         }
                         .font(.subheadline)
                     }
@@ -393,7 +393,7 @@ struct ImportChevronRow: View {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.xxs) {
                         if warns {
                             Image(systemName: "exclamationmark.circle.fill")
-                                .foregroundStyle(ImportStatusStyle.color(.amber))
+                                .foregroundStyle(StatusStyle.amber)
                                 .accessibilityLabel("Check")
                         }
                         Text(footnote)

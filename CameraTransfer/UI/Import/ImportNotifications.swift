@@ -45,7 +45,7 @@ enum ImportNotificationWording {
             }
         case .couldnt:
             return ImportNotificationContent(title: "\(card): \(block.word)", body: "Open the app to try again.")
-        case .preparing, .running, .nothingNew, .stopped:
+        case .preparing, .waiting, .running, .nothingNew, .stopped:
             return nil
         }
     }
