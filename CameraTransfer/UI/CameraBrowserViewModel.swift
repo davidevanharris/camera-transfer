@@ -787,6 +787,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                     self.refreshDeliveryState()
                     self.completedCount += unit.files.count
                     self.currentFileProgress = 0
+                    LiveActivityKeepAwake.report(.wirelessDownload, done: self.completedCount, total: self.totalCount, phase: self.currentFileName)
                 })
             let paused = self.pausedForBackground && session.cancelled
             if !paused { self.pausedForBackground = false }
@@ -802,6 +803,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
             for line in session.logLines.prefix(200) { self.appendLog(line) }
             self.isDownloading = false
             self.downloadBackground.end()
+            if !paused { LiveActivityKeepAwake.finish(.wirelessDownload, outcome: session.cancelled ? .cancelled : (self.downloadErrors.isEmpty ? .success : .failure)) }
             KeepAwake.end(.wirelessDownload)
             if !paused { self.resumeIDs = [] }
             self.refreshDeliveryState()

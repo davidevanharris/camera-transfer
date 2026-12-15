@@ -1064,6 +1064,7 @@ final class ImporterModel {
         let left = eta?.overallLine.map { " \u{00B7} \($0)" } ?? ""
         let title = cardFinished ? "Adding to Photos" : "Importing from \(sourceName)"
         background.update(bytesDone: snapshot.bytesDone, title: title, subtitle: count + left)
+        background.setTimeRemaining(eta?.photosSecondsLeft ?? eta?.cardSecondsLeft)
     }
 
     private func announce(_ estimate: ImportETA) {
