@@ -257,7 +257,7 @@ final class CameraHTTP: @unchecked Sendable {
 
 /// Wraps a delegate-based URLSessionDownloadTask so that we get streaming progress,
 /// a file on disk (not in memory), and cooperative cancellation.
-final class FileDownloadOperation: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+final class FileDownloadOperation: LocalSessionDelegate, URLSessionDownloadDelegate, @unchecked Sendable {
     private let request: URLRequest
     private let partURL: URL
     private let expectedSize: Int64?

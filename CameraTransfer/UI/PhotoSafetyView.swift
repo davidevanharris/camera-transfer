@@ -4,6 +4,25 @@ import SwiftUI
 /// place that asks for Photos access. Every line must stay true of the code; the comment above each
 /// line names the code path it rests on. Change the line when the code changes.
 struct PhotoSafetyView: View {
+    /// Changes to details and albums in Photos (audit M5), shown under "Only when you confirm".
+    /// - Capture time: AdjustCaptureTimeView -> ImportMetadataPhotos.setDates (PHAssetChangeRequest.creationDate),
+    ///   only this import's photos, behind a button that names the count; UndoCenter offers Undo after.
+    /// - Location: MatchLocationsView -> ImportMetadataPhotos.setLocations, only photos without a location;
+    ///   Undo clears only the locations it added.
+    /// - Album removals: undo of an album add (LibraryToolsPhotoKit.remove, ShareFlow, SubjectAlbums) takes out
+    ///   only what that add put in; Cull's import keeps "Cull – Rejects" in step (CullPhotosActions.removeFromAlbum).
+    static let detailRows: [(symbol: String, title: String, detail: String)] = [
+        ("clock.arrow.circlepath",
+         "Change the capture time of imported photos in Photos",
+         "Adjust Capture Time changes the date and time saved with the photos of one import, in Photos. This is a change to the photo\u{2019}s details, not to the image file. The button shows how many photos change, and Undo appears right after. Later, shift the time back the same way."),
+        ("mappin.and.ellipse",
+         "Add locations to imported photos in Photos",
+         "Match Locations adds a location to photos of one import that have none, in Photos. This is a change to the photo\u{2019}s details, not to the image file. The button shows how many photos change, and Undo appears right after and removes only the locations it added."),
+        ("rectangle.stack.badge.minus",
+         "Take photos out of albums",
+         "Undo after adding photos to an album takes out only the photos that were just added. While Cull imports, it takes photos you no longer reject out of its \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D} album. Photos taken out of an album stay in your library.")
+    ]
+
     var body: some View {
         List {
             Section {
@@ -58,6 +77,9 @@ struct PhotoSafetyView: View {
                 SafetyRow(symbol: "internaldrive",
                           title: "Delete files kept in this app",
                           detail: "Only files that are in this app, not in Photos.")
+                ForEach(Self.detailRows, id: \.title) { row in
+                    SafetyRow(symbol: row.symbol, title: row.title, detail: row.detail)
+                }
             } header: {
                 Text("Only when you confirm")
             }

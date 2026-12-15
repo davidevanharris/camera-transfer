@@ -206,16 +206,30 @@ final class FTPServerController {
                 self.append("\(url.lastPathComponent) kept in the app folder, not added to Photos: \(problem)", isFile: false)
                 return
             }
+            // Size, modification date and content hash of exactly what is handed to Photos, so the app's
+            // copy is removed only if the file at this path is still that one afterwards.
+            let recorded = await Task.detached(priority: .utility) { ExportedFileIdentity.read(url) }.value
             do {
                 let result = try await PhotoExporter.export([url], camera: .sony)
                 if result.confirmed > 0 && result.failures.isEmpty {
                     self.photosAdded += 1
-                    // Only a copy Photos confirmed is removed from this app.
-                    if !AutoTransferSettings.keepCopy() {
-                        try? LibraryStore.shared.deleteFile(at: url)
-                        self.lastReceivedAt = Date()
-                    }
                     self.append("Added \(url.lastPathComponent) to Photos.", isFile: true)
+                    // Only a copy Photos confirmed by reading it back, and still the same file, is removed.
+                    if !AutoTransferSettings.keepCopy() {
+                        let current = await Task.detached(priority: .utility) { ExportedFileIdentity.read(url) }.value
+                        switch AutoAddDeletion.decide(name: url.lastPathComponent, recorded: recorded,
+                                                      current: current, photosConfirmed: true) {
+                        case .delete:
+                            do {
+                                try LibraryStore.shared.deleteFile(at: url)
+                                self.lastReceivedAt = Date()
+                            } catch {
+                                self.append("\(url.lastPathComponent) is in Photos; its copy in the app folder could not be removed and was kept.", isFile: false)
+                            }
+                        case .keep(let reason):
+                            self.append(reason, isFile: false)
+                        }
+                    }
                 } else if result.unconfirmed > 0 && result.failures.isEmpty {
                     self.photosAdded += 1
                     self.append("\(url.lastPathComponent) \(PhotosWording.addOnlyNote); kept in the app folder.", isFile: true)

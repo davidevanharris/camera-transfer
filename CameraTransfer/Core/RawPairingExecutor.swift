@@ -231,7 +231,10 @@ final class RawPairingExecutor {
                       provider: RawFileProvider,
                       work: URL,
                       result: inout RawPairingRunResult) async throws {
-        guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [link.localIdentifier], options: nil).firstObject else {
+        let identifier = link.localIdentifier
+        guard let asset = await RawPairingExecutor.offMain({
+            PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject
+        }) else {
             // Not visible since planning. That does not prove a deletion (finding 7): keep the RAW
             // safe in the app and decide nothing for good.
             try await storeInApp(raw, link: link, newState: .rawStoredSeparately, provider: provider)
@@ -265,7 +268,8 @@ final class RawPairingExecutor {
         } else {
             let name = link.originalFilename.isEmpty ? raw.stem + ".JPG" : link.originalFilename
             jpegURL = work.appendingPathComponent("jpeg", isDirectory: true).appendingPathComponent(name)
-            let resources = PHAssetResource.assetResources(for: asset)
+            // Off the main thread: listing resources can take minutes when Photos is busy (audit L7).
+            let resources = await RawPairingExecutor.offMain { PHAssetResource.assetResources(for: asset) }
             guard let resource = resources.first(where: { $0.type == .photo })
                     ?? resources.first(where: { $0.type == .fullSizePhoto }) else {
                 throw RawPairingError.noOriginalResource
@@ -474,6 +478,29 @@ final class RawPairingExecutor {
         }
     }
 
+    /// Edited / Favorite flags of the assets that exist, by local identifier.
+    struct AssetFlags: Equatable, Sendable {
+        var hasAdjustments: Bool
+        var isFavorite: Bool
+    }
+
+    nonisolated static func assetFlags(_ identifiers: [String]) -> [String: AssetFlags] {
+        guard !identifiers.isEmpty else { return [:] }
+        var flags: [String: AssetFlags] = [:]
+        PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil).enumerateObjects { asset, _, _ in
+            flags[asset.localIdentifier] = AssetFlags(hasAdjustments: asset.hasAdjustments, isFavorite: asset.isFavorite)
+        }
+        return flags
+    }
+
+    /// Runs a PhotoKit read on a background queue, so a slow Photos library never freezes the UI
+    /// (audit L7: resource listings have been seen to stall for minutes).
+    nonisolated static func offMain<T>(_ body: @escaping () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: body()) }
+        }
+    }
+
     /// One delete request for all `identifiers` (iOS shows one confirmation).
     nonisolated static func deleteAssets(_ identifiers: [String]) async throws {
         try await PHPhotoLibrary.shared().performChanges {
@@ -492,11 +519,10 @@ final class RawPairingExecutor {
             return .blocked("Turn on RAW pairing (with Limited or Full Photos access) to remove the replaced JPEGs.")
         }
 
-        let replacements = PHAsset.fetchAssets(withLocalIdentifiers: links.map(\.localIdentifier), options: nil)
-        var existingReplacements: Set<String> = []
-        for index in 0..<replacements.count {
-            existingReplacements.insert(replacements.object(at: index).localIdentifier)
-        }
+        // PhotoKit reads off the main thread (audit L7).
+        let replacementIDs = links.map(\.localIdentifier)
+        let replacements = await RawPairingExecutor.offMain { RawPairingExecutor.assetFlags(replacementIDs) }
+        let existingReplacements = Set(replacements.keys)
         var owner: [String: String] = [:]  // asset id to delete -> link id
         var replacementFor: [String: String] = [:]  // replaced JPEG -> the RAW+JPEG item that replaces it
         for link in links where link.state == .paired && existingReplacements.contains(link.localIdentifier) {
@@ -515,24 +541,21 @@ final class RawPairingExecutor {
             return .blocked("The new RAW+JPEG items could not be found in Photos, so the old JPEGs were kept.")
         }
 
-        let oldAssets = PHAsset.fetchAssets(withLocalIdentifiers: Array(owner.keys), options: nil)
-        var favoriteReplacements: Set<String> = []
-        for index in 0..<replacements.count where replacements.object(at: index).isFavorite {
-            favoriteReplacements.insert(replacements.object(at: index).localIdentifier)
-        }
+        let oldIDs = Array(owner.keys)
+        let oldAssets = await RawPairingExecutor.offMain { RawPairingExecutor.assetFlags(oldIDs) }
+        let favoriteReplacements = Set(replacements.filter { $0.value.isFavorite }.keys)
         var present: Set<String> = []
         var changedSince: Set<String> = []
-        for index in 0..<oldAssets.count {
-            let asset = oldAssets.object(at: index)
+        for (identifier, flags) in oldAssets {
             // Re-checked now, also for JPEGs replaced in an earlier run (finding 15): one edited or
             // favourited since is never deleted; it stays beside its RAW+JPEG item.
-            if let replacement = replacementFor[asset.localIdentifier],
-               !RawReplacedCheck.mayDelete(edited: asset.hasAdjustments, favorite: asset.isFavorite,
+            if let replacement = replacementFor[identifier],
+               !RawReplacedCheck.mayDelete(edited: flags.hasAdjustments, favorite: flags.isFavorite,
                                            replacementFavorite: favoriteReplacements.contains(replacement)) {
-                changedSince.insert(asset.localIdentifier)
+                changedSince.insert(identifier)
                 continue
             }
-            present.insert(asset.localIdentifier)
+            present.insert(identifier)
         }
         for old in changedSince {
             if let linkID = owner[old] { forget(old, in: linkID) }

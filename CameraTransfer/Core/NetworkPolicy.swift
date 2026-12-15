@@ -171,10 +171,28 @@ enum LocalSession {
         return config
     }
 
+    /// Every session gets a `LocalSessionDelegate` (a plain one when the caller has no delegate of its
+    /// own), so no session ever follows a redirect away from the camera: the offline gate checked only
+    /// the first URL, and a router or captive portal at a camera's address can answer with a redirect
+    /// to the internet.
     static func make(configuration: URLSessionConfiguration = configuration(),
-                     delegate: URLSessionDelegate? = nil,
+                     delegate: LocalSessionDelegate? = nil,
                      delegateQueue: OperationQueue? = nil) -> URLSession {
-        URLSession(configuration: configuration, delegate: delegate, delegateQueue: delegateQueue)
+        URLSession(configuration: configuration, delegate: delegate ?? LocalSessionDelegate(), delegateQueue: delegateQueue)
+    }
+
+    /// Whether a session may follow a redirect from `original` to `target`: only to the same scheme,
+    /// IP-literal host and port, and only when that host passes `NetworkPolicy.check` (a host name, a
+    /// public address or any other place is refused, so no DNS lookup can follow from a redirect).
+    static func allowsRedirect(from original: URL?, to target: URL?) -> Bool {
+        guard let original, let target,
+              let scheme = target.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = target.host, !host.isEmpty,
+              NetworkPolicy.check(host: host) == nil else { return false }
+        return original.scheme?.lowercased() == scheme
+            && original.host?.lowercased() == host.lowercased()
+            && original.port == target.port
+            && target.user == nil && target.password == nil
     }
 
     /// Validates `request`'s URL with `NetworkPolicy` (throws before anything is sent).
@@ -188,5 +206,29 @@ enum LocalSession {
     static func localParameters(_ parameters: NWParameters) -> NWParameters {
         parameters.prohibitedInterfaceTypes = [.cellular]
         return parameters
+    }
+}
+
+/// The base of every URLSession delegate in the app (`LocalSession.make` accepts only this type).
+/// It refuses every redirect that `LocalSession.allowsRedirect` does not allow: the task then ends
+/// with the redirect response itself (a 3xx status the callers treat as an error), and nothing is
+/// sent to the redirect's target. Each refusal is written to the network log.
+///
+/// It conforms only to `URLSessionDelegate` and exposes the redirect method by its Objective-C name,
+/// so subclasses that declare `URLSessionDataDelegate` / `URLSessionDownloadDelegate` themselves keep
+/// their own task-delegate methods visible to URLSession (an inherited conformance would hide them).
+class LocalSessionDelegate: NSObject, URLSessionDelegate {
+    @objc(URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:)
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        let original = task.originalRequest?.url ?? response.url
+        if LocalSession.allowsRedirect(from: original, to: request.url) {
+            completionHandler(request)
+            return
+        }
+        NetworkPolicyLog.shared.append("Refused redirect from \(original?.absoluteString ?? "?") to \(request.url?.absoluteString ?? "?"): this app only talks to the camera it connected to.")
+        completionHandler(nil)
     }
 }
