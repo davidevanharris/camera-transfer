@@ -1501,13 +1501,26 @@ final class ImporterModel {
         cardLibraryTask = Task { [weak self] in
             // PhotoKit blocks: on its own queue, never a Swift concurrency thread that the import
             // and the library walk also need.
-            let records = await withCheckedContinuation { continuation in
-                CardLibraryLookup.queue.async {
-                    continuation.resume(returning: CardLibraryLookup.live(ranges, keep: keep))
+            // Watched like the RAW checks: Photos can be stuck in a resource listing for minutes.
+            let answered = await PhotosWatchdog.run(seconds: 20) {
+                await withCheckedContinuation { continuation in
+                    CardLibraryLookup.queue.async {
+                        continuation.resume(returning: CardLibraryLookup.live(ranges, keep: keep))
+                    }
                 }
             }
             // Only the newest check decides (an older one that ends late changes nothing).
             guard let self, self.cardCheckGeneration == generation else { return }
+            guard let records = answered else {
+                self.cardLibraryCheckPending = false
+                self.cardLibraryTask = nil
+                self.recomputeImported()
+                ImportLog.shared.append("Photos did not answer the check of this card in 20 s; its items are shown as new")
+                if self.message == nil {
+                    self.message = "This card could not be checked against your Photos library (Photos did not answer). Items already in Photos may be imported again."
+                }
+                return
+            }
             self.cardLibraryProvider = LibraryIndexProvider(records: records)
             self.cardLibraryRanges = ranges
             self.cardLibraryCheckPending = false
