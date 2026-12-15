@@ -1547,7 +1547,7 @@ final class ImportEngine {
                     receipts = try await destination.deliverBatch(requests([staged]), willCommit: { identifiers in
                         handed.set(identifiers)
                         self.recordDelivering(identifiers, context: context)
-                    })
+                    }, deferringResourceCheck: context.deferResources)
                 } catch {
                     // Reported as failed, yet committed: it is in Photos, not to be added again.
                     if let asset = landedAfterError(handed.value, units: [staged.unit], context: context)[staged.unit.id] {
@@ -1565,6 +1565,12 @@ final class ImportEngine {
                     throw ImportDeliveryError.noAsset
                 }
                 if case .notKept(let reason)? = receipt.check { throw ImportDeliveryError.notKept(reason) }
+                if receipt.resourcesPending {
+                    // Its RAW is checked later, like a block's (a single new pair's resources read
+                    // at once stalled for 9.5 minutes in the simulator).
+                    box.sync { $0.awaitingResources.append((staged: staged, receipt: receipt)) }
+                    continue
+                }
                 complete(staged.unit, receipt: receipt, staged: staged, context: context)
             } catch {
                 box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
