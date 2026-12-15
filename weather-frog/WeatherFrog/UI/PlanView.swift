@@ -91,7 +91,7 @@ struct PlanView: View {
                         Text(row.activity.name).font(.body.weight(.medium))
                         if model.isFavorite(row.activity) {
                             Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
-                                .accessibilityLabel("Favourite")
+                                .accessibilityLabel("Pinned")
                         }
                     }
                     Text(subtitle(row, weather: weather))
@@ -291,7 +291,8 @@ struct AddActivityView: View {
                 }
                 Section {
                     Stepper("Coldest: \(Int(low))\(degree)", value: $low, in: -40...(high - 1), step: 1)
-                    Stepper("Warmest: \(Int(high))\(degree)", value: $high, in: (low + 1)...130, step: 1)
+                    // 130°F or 55°C at most.
+                    Stepper("Warmest: \(Int(high))\(degree)", value: $high, in: (low + 1)...(model.units == .imperial ? 130 : 55), step: 1)
                 } header: {
                     Text("Comfortable temperatures")
                 } footer: {
@@ -349,7 +350,7 @@ struct FavoritesCard: View {
         let favorites = model.allActivities.filter { model.isFavorite($0) }
         if !favorites.isEmpty {
             Button(action: openPlan) {
-                Card(title: "Good times today", symbol: "figure.hiking") {
+                Card(title: "Next good times", symbol: "figure.hiking") {
                     VStack(spacing: 10) {
                         ForEach(favorites) { activity in
                             let scores = Array(ActivityPlanner.scores(activity, weather: weather, units: model.units).prefix(24))
@@ -359,11 +360,12 @@ struct FavoritesCard: View {
                                 Text(activity.name).font(.body.weight(.medium))
                                 Spacer(minLength: 8)
                                 if let best {
-                                    Text("\(Fmt.hour(best.start, in: weather.timeZone)) to \(Fmt.hour(best.end, in: weather.timeZone))")
+                                    Text(ActivityPlanner.describe(best, in: weather.timeZone))
                                         .font(.subheadline)
+                                        .multilineTextAlignment(.trailing)
                                     RatingBadge(score: best.score)
                                 } else {
-                                    Text("Not today").font(.subheadline).foregroundStyle(.white.opacity(0.75))
+                                    Text("Not in the next day").font(.subheadline).foregroundStyle(.white.opacity(0.75))
                                 }
                             }
                             .accessibilityElement(children: .combine)

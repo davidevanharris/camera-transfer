@@ -4,7 +4,7 @@ import SwiftUI
 struct WeatherFrogApp: App {
     @State private var model = AppModel()
     /// Screenshot runs can open on another tab with the launch argument "-startTab 1".
-    @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
+    @State private var tab = min(max(UserDefaults.standard.integer(forKey: "startTab"), 0), 3)
     @Environment(\.scenePhase) private var scenePhase
     private let location = LocationManager()
 
@@ -31,6 +31,11 @@ struct WeatherFrogApp: App {
                 }
                 location.start()
                 await model.refresh(force: false)
+                // Keep the forecast fresh while the app stays open.
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(600))
+                    await model.refresh(force: false)
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {

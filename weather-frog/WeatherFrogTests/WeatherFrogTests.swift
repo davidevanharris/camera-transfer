@@ -186,6 +186,16 @@ final class WeatherFrogTests: XCTestCase {
         }
     }
 
+    func testAlertsOnlyAskedForUSPlaces() {
+        XCTAssertTrue(WeatherService.couldBeInUS(latitude: 39.74, longitude: -104.99))   // Denver
+        XCTAssertTrue(WeatherService.couldBeInUS(latitude: 21.31, longitude: -157.86))   // Honolulu
+        XCTAssertTrue(WeatherService.couldBeInUS(latitude: 18.47, longitude: -66.11))    // San Juan
+        XCTAssertTrue(WeatherService.couldBeInUS(latitude: 13.44, longitude: 144.79))    // Guam
+        XCTAssertFalse(WeatherService.couldBeInUS(latitude: 38.72, longitude: -9.14))    // Lisbon
+        XCTAssertFalse(WeatherService.couldBeInUS(latitude: 35.68, longitude: 139.69))   // Tokyo
+        XCTAssertFalse(WeatherService.couldBeInUS(latitude: -33.87, longitude: 151.21))  // Sydney
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,

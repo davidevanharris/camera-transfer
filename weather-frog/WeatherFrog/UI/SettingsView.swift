@@ -35,14 +35,14 @@ struct SettingsView: View {
                             Button {
                                 model.moveCard(id, by: -1)
                             } label: {
-                                Image(systemName: "arrow.up").frame(width: 44, height: 36)
+                                Image(systemName: "arrow.up").frame(width: 44, height: 44)
                             }
                             .disabled(model.cardOrder.first == id)
                             .accessibilityLabel("Move \(ForecastCards.title(id)) up")
                             Button {
                                 model.moveCard(id, by: 1)
                             } label: {
-                                Image(systemName: "arrow.down").frame(width: 44, height: 36)
+                                Image(systemName: "arrow.down").frame(width: 44, height: 44)
                             }
                             .disabled(model.cardOrder.last == id)
                             .accessibilityLabel("Move \(ForecastCards.title(id)) down")
@@ -109,7 +109,7 @@ struct SettingsView: View {
                 }
 
                 Section("Privacy") {
-                    Text("Weather Frog has no accounts, ads or tracking. Your location is sent only to the weather sources above to fetch a forecast.")
+                    Text("Weather Frog has no accounts, ads or tracking. Your location is sent to the weather sources above to fetch a forecast, and to Apple to name the place and draw the radar map. Only places in or near the United States are sent to the US National Weather Service.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
