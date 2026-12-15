@@ -1276,7 +1276,10 @@ final class ImporterModel {
             entry.timings = timings
             scanCheckReported = true
         }
-        ImportHistoryStore.shared.record(entry)
+        // A later run of an import whose entry counted pairs as "RAW check pending" finishes that entry.
+        let totals = state.historyTotals
+        entry = ImportHistoryStore.shared.recordResolvingRAWChecks(entry, alreadyImported: totals.alreadyImported,
+                                                                   notImported: totals.notImported)
         history = ImportHistoryStore.shared.entries()
         var line = "Outcome \(entry.outcome.rawValue): \(entry.imported) imported to \(destination), \(entry.notImported) not imported, \(entry.remaining) still to do"
         if let counts = summary.countsLine { line += "; \(counts)" }
