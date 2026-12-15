@@ -8,6 +8,41 @@
       "units" : 304,
       "videos" : 3
     },
+    "B20" : {
+      "bytes" : 4588643,
+      "dngDecodes" : false,
+      "files" : 600,
+      "units" : 300,
+      "videos" : 0
+    },
+    "B40" : {
+      "bytes" : 4588643,
+      "dngDecodes" : false,
+      "files" : 600,
+      "units" : 300,
+      "videos" : 0
+    },
+    "B80" : {
+      "bytes" : 4588643,
+      "dngDecodes" : false,
+      "files" : 600,
+      "units" : 300,
+      "videos" : 0
+    },
+    "BIGP" : {
+      "bytes" : 1000614065,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
+    "BIGS" : {
+      "bytes" : 1000614065,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
     "C" : {
       "bytes" : 531733,
       "dngDecodes" : false,
@@ -117,9 +152,9 @@
   "errors" : [
 
   ],
-  "generateSeconds" : 5.8890780210494995,
+  "generateSeconds" : 14.905061006546021,
   "label" : "prepare",
   "photosAccess" : "Full Access",
-  "seconds" : 5.9106379747390747,
+  "seconds" : 14.929955005645752,
   "step" : "prepare"
 }

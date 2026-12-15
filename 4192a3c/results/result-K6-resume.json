@@ -1,0 +1,198 @@
+{
+  "assetsAdded" : 39,
+  "assetsAfter" : 1531,
+  "assetsBefore" : 1492,
+  "card" : "K6",
+  "checks" : [
+    {
+      "detail" : "phase browsing, 80 items, 0 shown, message: -",
+      "name" : "card listed",
+      "ok" : true
+    },
+    {
+      "detail" : "40\/40 found",
+      "name" : "every unit in Photos",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "RAW+JPEG pairs are one asset with the RAW as alternate",
+      "ok" : true
+    },
+    {
+      "detail" : "0 not in album",
+      "name" : "imports are in the album",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "nothing imported twice",
+      "ok" : true
+    },
+    {
+      "detail" : "ok",
+      "name" : "sidecars and litter ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "80 distinct files recorded, 80 expected; 80 entries",
+      "name" : "ledger: one entry per imported file",
+      "ok" : true
+    },
+    {
+      "detail" : "0 dangling",
+      "name" : "ledger entries point at existing assets",
+      "ok" : true
+    },
+    {
+      "detail" : "6 staged files, 6 kept by import records for Try Again; orphaned []",
+      "name" : "no orphaned staged files",
+      "ok" : true
+    },
+    {
+      "detail" : "none",
+      "name" : "journal finished",
+      "ok" : true
+    }
+  ],
+  "continuedStagedAtLaunch" : true,
+  "expect" : "all",
+  "failedChecks" : 0,
+  "fault" : "",
+  "freeSpace" : "",
+  "importLogTail" : [
+    "2026-12-15T05:51:31Z  Imported K6_0010.JPG + K6_0010.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0011.JPG + K6_0011.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0012.JPG + K6_0012.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0013.JPG + K6_0013.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0014.JPG + K6_0014.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0015.JPG + K6_0015.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0016.JPG + K6_0016.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0017.JPG + K6_0017.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0018.JPG + K6_0018.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0019.JPG + K6_0019.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0020.JPG + K6_0020.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0021.JPG + K6_0021.DNG (read back from Photos)",
+    "2026-12-15T05:51:31Z  Imported K6_0022.JPG + K6_0022.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0023.JPG + K6_0023.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0024.JPG + K6_0024.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0025.JPG + K6_0025.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0026.JPG + K6_0026.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0027.JPG + K6_0027.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0028.JPG + K6_0028.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0029.JPG + K6_0029.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0030.JPG + K6_0030.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0031.JPG + K6_0031.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0032.JPG + K6_0032.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0033.JPG + K6_0033.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0034.JPG + K6_0034.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0035.JPG + K6_0035.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0036.JPG + K6_0036.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0037.JPG + K6_0037.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0038.JPG + K6_0038.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0039.JPG + K6_0039.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Imported K6_0040.JPG + K6_0040.DNG (read back from Photos)",
+    "2026-12-15T05:51:32Z  Import finished (pipelined): 40 imported (80 files: 40 RAW+JPEG pairs).",
+    "2026-12-15T05:51:32Z  Timing: wall 2.5 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 3 blocks, 2.2 s (0.06 s per item); duplicate check 0.1 s; read back from Photos 39 items in 0.7 s (0.02 s per item); checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-15T05:51:32Z  Outcome finished: 40 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 40 items (80 files: 40 RAW+JPEG pairs); free space 38.89 GB",
+    "2026-12-15T05:51:32Z  Speed: Photos 0.06 s per item · duplicate check 0.1 s · verify 0.02 s per item",
+    "2026-12-15T05:51:33Z  Listed 80 files on K6",
+    "2026-12-15T05:51:33Z  Checking 80 files against Photos (Dec 14, 2026 to Dec 16, 2026)",
+    "2026-12-15T05:51:33Z  Checked 80 files against Photos: 0 Photos items in the card's dates, 0.0 s",
+    "2026-12-15T05:51:33Z  Checking 80 files against Photos (Jun 6, 2026 to Dec 16, 2026)",
+    "2026-12-15T05:51:45Z  Checked 80 files against Photos: 980 Photos items in the card's dates, 12 s"
+  ],
+  "journalAtLaunch" : "K6: 40 to retry, 40 staged",
+  "label" : "K6-resume",
+  "listing" : "phase browsing, 80 items, 0 shown, message: -",
+  "photosAccess" : "Full Access",
+  "resumingAfter" : "cardFinished:1",
+  "run" : {
+    "causeSummary" : "",
+    "ended" : true,
+    "historyHeadline" : "Imported 40",
+    "historyOutcome" : "finished",
+    "message" : "Nothing to import with the current selection and options.",
+    "path" : "new import",
+    "pipelineNote" : "",
+    "plannedUnits" : 0,
+    "saidAllOffCard" : false,
+    "seconds" : 20.126541018486023,
+    "started" : false,
+    "stopSentence" : "",
+    "summary" : {
+      "none" : true
+    }
+  },
+  "seconds" : 50.751767039299011,
+  "stagedRun" : {
+    "cancelled" : false,
+    "cardBytes" : 0,
+    "cardFinished" : true,
+    "cardSeconds" : 0,
+    "failed" : [
+
+    ],
+    "failedCount" : 0,
+    "imported" : 40,
+    "leftOnCard" : 0,
+    "line" : "40 imported (80 files: 40 RAW+JPEG pairs).",
+    "mode" : "pipelined",
+    "photosBlocks" : 3,
+    "photosItems" : 39,
+    "photosSeconds" : 2.2310590744018555,
+    "readBackItems" : 39,
+    "readBackSeconds" : 0.65561497211456299,
+    "skippedAlreadyImported" : 0,
+    "skippedForSpace" : [
+
+    ],
+    "skippedForSpaceCount" : 0,
+    "stopCause" : "",
+    "stopReason" : "",
+    "timingLine" : "Photos 0.06 s per item · duplicate check 0.1 s · verify 0.02 s per item",
+    "timingLog" : "Timing: wall 2.5 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 3 blocks, 2.2 s (0.06 s per item); duplicate check 0.1 s; read back from Photos 39 items in 0.7 s (0.02 s per item); checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "wallSeconds" : 2.4748640060424805
+  },
+  "stagedRunEnded" : true,
+  "stagingAtLaunch" : 86,
+  "step" : "import",
+  "verify" : {
+    "albumFound" : true,
+    "duplicateCount" : 0,
+    "duplicates" : [
+
+    ],
+    "found" : 40,
+    "journal" : "none",
+    "ledgerDangling" : 0,
+    "ledgerEntries" : 80,
+    "ledgerRepeated" : [
+
+    ],
+    "ledgerRepeatedCount" : 0,
+    "missing" : [
+
+    ],
+    "missingCount" : 0,
+    "notInAlbumCount" : 0,
+    "photosAssetsTotal" : 1531,
+    "problemFiles" : [
+
+    ],
+    "resourceProblemCount" : 0,
+    "resourceProblems" : [
+
+    ],
+    "stagingFiles" : [
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/307\/JUNK_0001.JPG",
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/306\/ZERO_0001.JPG",
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/305\/SOLO_0001.DNG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/0\/SOLO_0001.DNG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/1\/ZERO_0001.JPG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/2\/JUNK_0001.JPG"
+    ],
+    "units" : 40
+  },
+  "verifySeconds" : 14.947505950927734
+}

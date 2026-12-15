@@ -1,7 +1,7 @@
 {
   "assetsAdded" : 20,
-  "assetsAfter" : 723,
-  "assetsBefore" : 703,
+  "assetsAfter" : 1703,
+  "assetsBefore" : 1683,
   "card" : "D",
   "checks" : [
     {
@@ -70,7 +70,7 @@
       "ok" : true
     },
     {
-      "detail" : "4 staged files, 4 kept by import records for Try Again; orphaned []",
+      "detail" : "7 staged files, 7 kept by import records for Try Again; orphaned []",
       "name" : "no orphaned staged files",
       "ok" : true
     },
@@ -80,7 +80,7 @@
       "ok" : true
     },
     {
-      "detail" : "Card read 4.5 MB\/s · Photos 0.04 s per item · verify 0.01 s per item · checksum 0.1 s",
+      "detail" : "Card read 3.9 MB\/s · Photos 0.11 s per item · verify 0.02 s per item · checksum 0.1 s",
       "name" : "timing line in the report",
       "ok" : true
     }
@@ -96,46 +96,46 @@
   "fault" : "",
   "freeSpace" : "",
   "importLogTail" : [
-    "2026-12-15T05:00:33Z  Imported L2_0010.JPG + L2_0010.DNG (read back from Photos)",
-    "2026-12-15T05:00:34Z  Imported L2_0011.JPG + L2_0011.DNG (read back from Photos)",
-    "2026-12-15T05:00:34Z  Imported L2_0012.JPG + L2_0012.DNG (read back from Photos)",
-    "2026-12-15T05:00:34Z  Import finished (oneAtATime): 12 imported (24 files: 12 RAW+JPEG pairs).",
-    "2026-12-15T05:00:34Z  Timing: wall 1.3 s; card 24 files, 183 KB in 0.0 s; Photos 12 items in 12 blocks, 1.2 s (0.10 s per item); duplicate check 0.0 s; read back from Photos 12 items in 0.3 s (0.02 s per item); checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
-    "2026-12-15T05:00:34Z  Outcome finished: 12 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 12 items (24 files: 12 RAW+JPEG pairs); free space 6 GB",
-    "2026-12-15T05:00:34Z  Speed: Photos 0.10 s per item · verify 0.02 s per item",
-    "2026-12-15T05:00:52Z  Listed 41 files on D",
-    "2026-12-15T05:00:52Z  Checked 41 files against Photos: 0 Photos items in the card's dates, 0.0 s",
-    "2026-12-15T05:00:54Z  Checked 41 files against Photos: 140 Photos items in the card's dates, 1.4 s",
-    "2026-12-15T05:00:54Z  Import started from D: 21 items to Photos library",
-    "2026-12-15T05:00:54Z  Import method: pipelined; reserve 20.35 GB; 21 items, 310 KB",
-    "2026-12-15T05:00:54Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
-    "2026-12-15T05:00:54Z  Imported D_0001.JPG + D_0001.DNG (read back from Photos)",
-    "2026-12-15T05:00:54Z  All files of this import are off the card; adding to Photos continues",
-    "2026-12-15T05:00:55Z  Imported D_0002.JPG + D_0002.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0003.JPG + D_0003.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0004.JPG + D_0004.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0005.JPG + D_0005.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0006.JPG + D_0006.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0007.JPG + D_0007.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0008.JPG + D_0008.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0009.JPG + D_0009.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0010.JPG + D_0010.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0011.JPG + D_0011.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0012.JPG + D_0012.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0013.JPG + D_0013.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0014.JPG + D_0014.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0015.JPG + D_0015.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0016.JPG + D_0016.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0017.JPG + D_0017.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0018.JPG + D_0018.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0019.JPG + D_0019.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Imported D_0020.JPG + D_0020.DNG (read back from Photos)",
-    "2026-12-15T05:00:55Z  Failed D_JUNK.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
-    "2026-12-15T05:00:55Z  Import finished (pipelined): 20 imported (40 files: 20 RAW+JPEG pairs), 1 failed.",
-    "2026-12-15T05:00:55Z  Timing: wall 0.9 s; card 41 files, 310 KB in 0.1 s (4.5 MB\/s); Photos 20 items in 2 blocks, 0.8 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 20 items in 0.2 s (0.01 s per item); checksum 310 KB in 0.1 s; Photos waited 0.0 s; card waited 0.0 s",
-    "2026-12-15T05:00:55Z  Outcome finishedWithProblems: 20 imported to Photos library, album “Deep Test Imports”, 1 not imported, 0 still to do; 20 items (40 files: 20 RAW+JPEG pairs); cause: Photos didn't accept it; free space 44.56 GB",
-    "2026-12-15T05:00:55Z  Speed: Card read 4.5 MB\/s · Photos 0.04 s per item · verify 0.01 s per item · checksum 0.1 s",
-    "2026-12-15T05:00:55Z  Deleted 40 files from D; 0 could not be deleted"
+    "2026-12-15T05:56:56Z  Import finished (oneAtATime): 12 imported (24 files: 12 RAW+JPEG pairs).",
+    "2026-12-15T05:56:56Z  Timing: wall 1.4 s; card 24 files, 183 KB in 0.0 s; Photos 12 items in 12 blocks, 1.3 s (0.11 s per item); duplicate check 0.0 s; read back from Photos 12 items in 0.3 s (0.02 s per item); checksum Zero KB in 0.0 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-15T05:56:56Z  Outcome finished: 12 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 12 items (24 files: 12 RAW+JPEG pairs); free space 6 GB",
+    "2026-12-15T05:56:56Z  Speed: Photos 0.11 s per item · duplicate check 0.1 s · verify 0.02 s per item",
+    "2026-12-15T05:57:18Z  Listed 41 files on D",
+    "2026-12-15T05:57:18Z  Checking 41 files against Photos (Dec 14, 2026 to Dec 16, 2026)",
+    "2026-12-15T05:57:18Z  Checked 41 files against Photos: 0 Photos items in the card's dates, 0.0 s",
+    "2026-12-15T05:57:18Z  Checking 41 files against Photos (May 30, 2026 to Dec 16, 2026)",
+    "2026-12-15T05:57:26Z  Checked 41 files against Photos: 1080 Photos items in the card's dates, 7.6 s",
+    "2026-12-15T05:57:26Z  Import started from D: 21 items to Photos library",
+    "2026-12-15T05:57:26Z  Import method: pipelined; reserve 20.35 GB; 21 items, 310 KB",
+    "2026-12-15T05:57:26Z  Background work: Background continuation not available: BGTaskScheduler is not available on this platform.",
+    "2026-12-15T05:57:26Z  All files of this import are off the card; adding to Photos continues",
+    "2026-12-15T05:57:26Z  Imported D_0001.JPG + D_0001.DNG (read back from Photos)",
+    "2026-12-15T05:57:26Z  A Photos block of 20 items failed (PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)); adding them one at a time",
+    "2026-12-15T05:57:26Z  Imported D_0002.JPG + D_0002.DNG (read back from Photos)",
+    "2026-12-15T05:57:26Z  Imported D_0003.JPG + D_0003.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0004.JPG + D_0004.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0005.JPG + D_0005.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0006.JPG + D_0006.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0007.JPG + D_0007.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0008.JPG + D_0008.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0009.JPG + D_0009.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0010.JPG + D_0010.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0011.JPG + D_0011.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0012.JPG + D_0012.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0013.JPG + D_0013.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0014.JPG + D_0014.DNG (read back from Photos)",
+    "2026-12-15T05:57:27Z  Imported D_0015.JPG + D_0015.DNG (read back from Photos)",
+    "2026-12-15T05:57:28Z  Imported D_0016.JPG + D_0016.DNG (read back from Photos)",
+    "2026-12-15T05:57:28Z  Imported D_0017.JPG + D_0017.DNG (read back from Photos)",
+    "2026-12-15T05:57:28Z  Imported D_0018.JPG + D_0018.DNG (read back from Photos)",
+    "2026-12-15T05:57:28Z  Imported D_0019.JPG + D_0019.DNG (read back from Photos)",
+    "2026-12-15T05:57:28Z  Imported D_0020.JPG + D_0020.DNG (read back from Photos)",
+    "2026-12-15T05:57:28Z  Failed D_JUNK.JPG while delivering: Photos didn't accept it; PHPhotosErrorDomain 3302: The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.); the copied file is kept",
+    "2026-12-15T05:57:28Z  Import finished (pipelined): 20 imported (40 files: 20 RAW+JPEG pairs), 1 failed.",
+    "2026-12-15T05:57:28Z  Timing: wall 2.3 s; card 41 files, 310 KB in 0.1 s (3.9 MB\/s); Photos 20 items in 20 blocks, 2.2 s (0.11 s per item); duplicate check 0.0 s; read back from Photos 20 items in 0.3 s (0.02 s per item); checksum 310 KB in 0.1 s; Photos waited 0.0 s; card waited 0.0 s",
+    "2026-12-15T05:57:28Z  Outcome finishedWithProblems: 20 imported to Photos library, album “Deep Test Imports”, 1 not imported, 0 still to do; 20 items (40 files: 20 RAW+JPEG pairs); cause: Photos didn't accept it; free space 40.28 GB",
+    "2026-12-15T05:57:28Z  Speed: Card read 3.9 MB\/s · Photos 0.11 s per item · duplicate check 0.1 s · verify 0.02 s per item · checksum 0.1 s",
+    "2026-12-15T05:57:28Z  Deleted 40 files from D; 0 could not be deleted"
   ],
   "journalAtLaunch" : "none",
   "label" : "D-delete",
@@ -157,14 +157,14 @@
     "pipelineNote" : "",
     "plannedUnits" : 21,
     "saidAllOffCard" : false,
-    "seconds" : 0.97568404674530029,
+    "seconds" : 2.3914788961410522,
     "started" : true,
     "stopSentence" : "",
     "summary" : {
       "cancelled" : false,
       "cardBytes" : 310137,
       "cardFinished" : true,
-      "cardSeconds" : 0.068876147270202637,
+      "cardSeconds" : 0.079815983772277832,
       "failed" : [
         "D_JUNK.JPG: [Photos didn't accept it] The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.)"
       ],
@@ -173,11 +173,11 @@
       "leftOnCard" : 0,
       "line" : "20 imported (40 files: 20 RAW+JPEG pairs), 1 failed.",
       "mode" : "pipelined",
-      "photosBlocks" : 2,
+      "photosBlocks" : 20,
       "photosItems" : 20,
-      "photosSeconds" : 0.8280869722366333,
+      "photosSeconds" : 2.2194682359695435,
       "readBackItems" : 20,
-      "readBackSeconds" : 0.19343197345733643,
+      "readBackSeconds" : 0.34442317485809326,
       "skippedAlreadyImported" : 0,
       "skippedForSpace" : [
 
@@ -185,13 +185,13 @@
       "skippedForSpaceCount" : 0,
       "stopCause" : "",
       "stopReason" : "",
-      "timingLine" : "Card read 4.5 MB\/s · Photos 0.04 s per item · verify 0.01 s per item · checksum 0.1 s",
-      "timingLog" : "Timing: wall 0.9 s; card 41 files, 310 KB in 0.1 s (4.5 MB\/s); Photos 20 items in 2 blocks, 0.8 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 20 items in 0.2 s (0.01 s per item); checksum 310 KB in 0.1 s; Photos waited 0.0 s; card waited 0.0 s",
-      "wallSeconds" : 0.90086793899536133
+      "timingLine" : "Card read 3.9 MB\/s · Photos 0.11 s per item · verify 0.02 s per item · checksum 0.1 s",
+      "timingLog" : "Timing: wall 2.3 s; card 41 files, 310 KB in 0.1 s (3.9 MB\/s); Photos 20 items in 20 blocks, 2.2 s (0.11 s per item); duplicate check 0.0 s; read back from Photos 20 items in 0.3 s (0.02 s per item); checksum 310 KB in 0.1 s; Photos waited 0.0 s; card waited 0.0 s",
+      "wallSeconds" : 2.314208984375
     }
   },
-  "seconds" : 9.7320740222930908,
-  "stagingAtLaunch" : 3,
+  "seconds" : 25.671317934989929,
+  "stagingAtLaunch" : 6,
   "step" : "import",
   "verify" : {
     "albumFound" : true,
@@ -212,7 +212,7 @@
     ],
     "missingCount" : 0,
     "notInAlbumCount" : 0,
-    "photosAssetsTotal" : 723,
+    "photosAssetsTotal" : 1703,
     "problemFiles" : [
       "D_JUNK.JPG: reported (D_JUNK.JPG: Photos didn't accept it The operation couldn’t be completed. (PHPhotosErrorDomain error 3302.))"
     ],
@@ -221,12 +221,15 @@
 
     ],
     "stagingFiles" : [
-      "\/CC0730D5-78BB-46FE-B310-38D1CC9A6A36\/307\/JUNK_0001.JPG",
-      "\/CC0730D5-78BB-46FE-B310-38D1CC9A6A36\/306\/ZERO_0001.JPG",
-      "\/CC0730D5-78BB-46FE-B310-38D1CC9A6A36\/305\/SOLO_0001.DNG",
-      "\/4F202192-3400-48B0-AA76-3FEEC225A616\/20\/D_JUNK.JPG"
+      "\/B1D78EC2-4624-402C-AEC6-608A76E6A784\/20\/D_JUNK.JPG",
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/307\/JUNK_0001.JPG",
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/306\/ZERO_0001.JPG",
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/305\/SOLO_0001.DNG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/0\/SOLO_0001.DNG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/1\/ZERO_0001.JPG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/2\/JUNK_0001.JPG"
     ],
     "units" : 20
   },
-  "verifySeconds" : 6.6901520490646362
+  "verifySeconds" : 15.00552499294281
 }

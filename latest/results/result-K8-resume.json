@@ -1,7 +1,7 @@
 {
   "assetsAdded" : 39,
-  "assetsAfter" : 651,
-  "assetsBefore" : 612,
+  "assetsAfter" : 1631,
+  "assetsBefore" : 1592,
   "card" : "K8",
   "checks" : [
     {
@@ -45,7 +45,7 @@
       "ok" : true
     },
     {
-      "detail" : "3 staged files, 3 kept by import records for Try Again; orphaned []",
+      "detail" : "6 staged files, 6 kept by import records for Try Again; orphaned []",
       "name" : "no orphaned staged files",
       "ok" : true
     },
@@ -61,46 +61,46 @@
   "fault" : "",
   "freeSpace" : "",
   "importLogTail" : [
-    "2026-12-15T04:59:33Z  K8_0009.JPG + K8_0009.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0010.JPG + K8_0010.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0011.JPG + K8_0011.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0012.JPG + K8_0012.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0013.JPG + K8_0013.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0014.JPG + K8_0014.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0015.JPG + K8_0015.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0016.JPG + K8_0016.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0017.JPG + K8_0017.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0018.JPG + K8_0018.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0019.JPG + K8_0019.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0020.JPG + K8_0020.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  K8_0021.JPG + K8_0021.DNG is not in Photos after the app ended inside its change; adding it now",
-    "2026-12-15T04:59:33Z  Imported K8_0002.JPG + K8_0002.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0003.JPG + K8_0003.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0004.JPG + K8_0004.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0005.JPG + K8_0005.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0006.JPG + K8_0006.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0007.JPG + K8_0007.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0008.JPG + K8_0008.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0009.JPG + K8_0009.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0010.JPG + K8_0010.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0011.JPG + K8_0011.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0012.JPG + K8_0012.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0013.JPG + K8_0013.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0014.JPG + K8_0014.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0015.JPG + K8_0015.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0016.JPG + K8_0016.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0017.JPG + K8_0017.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0018.JPG + K8_0018.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0019.JPG + K8_0019.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0020.JPG + K8_0020.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Imported K8_0021.JPG + K8_0021.DNG (read back from Photos)",
-    "2026-12-15T04:59:34Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).",
-    "2026-12-15T04:59:34Z  Timing: wall 11 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 4 blocks, 1.7 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 39 items in 0.5 s (0.01 s per item); checksum Zero KB in 0.0 s; Photos waited 9.7 s; card waited 0.0 s",
-    "2026-12-15T04:59:34Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 44.5 GB",
-    "2026-12-15T04:59:34Z  Speed: Photos 0.04 s per item · verify 0.01 s per item · Photos waited for the card 9.7 s",
-    "2026-12-15T04:59:34Z  Listed 80 files on K8",
-    "2026-12-15T04:59:34Z  Checked 80 files against Photos: 0 Photos items in the card's dates, 0.0 s",
-    "2026-12-15T04:59:35Z  Checked 80 files against Photos: 60 Photos items in the card's dates, 0.3 s"
+    "2026-12-15T05:54:20Z  K8_0011.JPG + K8_0011.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0012.JPG + K8_0012.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0013.JPG + K8_0013.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0014.JPG + K8_0014.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0015.JPG + K8_0015.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0016.JPG + K8_0016.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0017.JPG + K8_0017.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0018.JPG + K8_0018.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0019.JPG + K8_0019.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0020.JPG + K8_0020.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  K8_0021.JPG + K8_0021.DNG is not in Photos after the app ended inside its change; adding it now",
+    "2026-12-15T05:54:20Z  Imported K8_0002.JPG + K8_0002.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0003.JPG + K8_0003.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0004.JPG + K8_0004.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0005.JPG + K8_0005.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0006.JPG + K8_0006.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0007.JPG + K8_0007.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0008.JPG + K8_0008.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0009.JPG + K8_0009.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0010.JPG + K8_0010.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0011.JPG + K8_0011.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0012.JPG + K8_0012.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0013.JPG + K8_0013.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0014.JPG + K8_0014.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0015.JPG + K8_0015.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0016.JPG + K8_0016.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0017.JPG + K8_0017.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0018.JPG + K8_0018.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0019.JPG + K8_0019.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0020.JPG + K8_0020.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Imported K8_0021.JPG + K8_0021.DNG (read back from Photos)",
+    "2026-12-15T05:54:21Z  Import finished (pipelined): 39 imported (78 files: 39 RAW+JPEG pairs).",
+    "2026-12-15T05:54:21Z  Timing: wall 11 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 4 blocks, 1.7 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 39 items in 0.4 s (0.01 s per item); checksum Zero KB in 0.0 s; Photos waited 9.6 s; card waited 0.0 s",
+    "2026-12-15T05:54:21Z  Outcome finished: 39 imported to Photos library, album “Deep Test Imports”, 0 not imported, 0 still to do; 39 items (78 files: 39 RAW+JPEG pairs); free space 40.25 GB",
+    "2026-12-15T05:54:21Z  Speed: Photos 0.04 s per item · verify 0.01 s per item · Photos waited for the card 9.6 s",
+    "2026-12-15T05:54:21Z  Listed 80 files on K8",
+    "2026-12-15T05:54:21Z  Checking 80 files against Photos (Dec 14, 2026 to Dec 16, 2026)",
+    "2026-12-15T05:54:21Z  Checked 80 files against Photos: 0 Photos items in the card's dates, 0.0 s",
+    "2026-12-15T05:54:21Z  Checking 80 files against Photos (Jun 20, 2026 to Dec 16, 2026)",
+    "2026-12-15T05:54:32Z  Checked 80 files against Photos: 1000 Photos items in the card's dates, 11 s"
   ],
   "journalAtLaunch" : "K8: 39 to retry, 39 staged",
   "label" : "K8-resume",
@@ -117,14 +117,14 @@
     "pipelineNote" : "",
     "plannedUnits" : 0,
     "saidAllOffCard" : false,
-    "seconds" : 5.0840100049972534,
+    "seconds" : 20.097033977508545,
     "started" : false,
     "stopSentence" : "",
     "summary" : {
       "none" : true
     }
   },
-  "seconds" : 23.573837995529175,
+  "seconds" : 62.666949987411499,
   "stagedRun" : {
     "cancelled" : false,
     "cardBytes" : 0,
@@ -140,9 +140,9 @@
     "mode" : "pipelined",
     "photosBlocks" : 4,
     "photosItems" : 39,
-    "photosSeconds" : 1.6643610000610352,
+    "photosSeconds" : 1.6658059358596802,
     "readBackItems" : 39,
-    "readBackSeconds" : 0.4514230489730835,
+    "readBackSeconds" : 0.41787707805633545,
     "skippedAlreadyImported" : 0,
     "skippedForSpace" : [
 
@@ -150,12 +150,12 @@
     "skippedForSpaceCount" : 0,
     "stopCause" : "",
     "stopReason" : "",
-    "timingLine" : "Photos 0.04 s per item · verify 0.01 s per item · Photos waited for the card 9.7 s",
-    "timingLog" : "Timing: wall 11 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 4 blocks, 1.7 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 39 items in 0.5 s (0.01 s per item); checksum Zero KB in 0.0 s; Photos waited 9.7 s; card waited 0.0 s",
-    "wallSeconds" : 11.432199954986572
+    "timingLine" : "Photos 0.04 s per item · verify 0.01 s per item · Photos waited for the card 9.6 s",
+    "timingLog" : "Timing: wall 11 s; card 0 files, Zero KB in 0.0 s; Photos 39 items in 4 blocks, 1.7 s (0.04 s per item); duplicate check 0.0 s; read back from Photos 39 items in 0.4 s (0.01 s per item); checksum Zero KB in 0.0 s; Photos waited 9.6 s; card waited 0.0 s",
+    "wallSeconds" : 11.425280928611755
   },
   "stagedRunEnded" : true,
-  "stagingAtLaunch" : 81,
+  "stagingAtLaunch" : 84,
   "step" : "import",
   "verify" : {
     "albumFound" : true,
@@ -195,7 +195,7 @@
     ],
     "missingCount" : 0,
     "notInAlbumCount" : 0,
-    "photosAssetsTotal" : 651,
+    "photosAssetsTotal" : 1631,
     "problemFiles" : [
 
     ],
@@ -204,11 +204,14 @@
 
     ],
     "stagingFiles" : [
-      "\/CC0730D5-78BB-46FE-B310-38D1CC9A6A36\/307\/JUNK_0001.JPG",
-      "\/CC0730D5-78BB-46FE-B310-38D1CC9A6A36\/306\/ZERO_0001.JPG",
-      "\/CC0730D5-78BB-46FE-B310-38D1CC9A6A36\/305\/SOLO_0001.DNG"
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/307\/JUNK_0001.JPG",
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/306\/ZERO_0001.JPG",
+      "\/5DAD2C2A-4DE5-4D12-8608-32E191241882\/305\/SOLO_0001.DNG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/0\/SOLO_0001.DNG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/1\/ZERO_0001.JPG",
+      "\/E4745FE0-1120-4794-A2D6-5A1D7FA09F39\/2\/JUNK_0001.JPG"
     ],
     "units" : 40
   },
-  "verifySeconds" : 6.2022110223770142
+  "verifySeconds" : 19.887845039367676
 }
