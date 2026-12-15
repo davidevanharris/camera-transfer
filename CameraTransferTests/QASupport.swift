@@ -83,6 +83,8 @@ enum QALibrary {
         var plain = 0, pairs = 0, videos = 0, favourites = 0, edited = 0, duplicates = 0, lookAlikes = 0, located = 0
         var seconds = 0.0
         var alreadyThere = false
+        /// Photos refused something while seeding (the stage and the error), printed by the tests.
+        var errors: [String] = []
     }
 
     final class IDs: @unchecked Sendable {
@@ -150,19 +152,36 @@ enum QALibrary {
     /// location), RAW+JPEG pairs, videos, exact duplicates, look-alikes and edited items.
     static func seedIfNeeded() async throws -> Seeded {
         var seeded = Seeded()
-        if UserDefaults.standard.bool(forKey: "QALibrarySeeded"), count() >= target {
+        // Once per simulator (each workflow run starts with a new one); never seeded twice.
+        if UserDefaults.standard.bool(forKey: "QALibrarySeeded") {
             seeded.alreadyThere = true
             return seeded
         }
         let start = Date()
-        var batch: [(data: Data, name: String, date: Date, raw: Data?, favourite: Bool, location: CLLocation?)] = []
+        typealias Item = (data: Data, name: String, date: Date, raw: Data?, favourite: Bool, location: CLLocation?)
         var plainIDs: [String] = []
-        func flush() async throws {
-            guard !batch.isEmpty else { return }
-            let created = try await create(batch)
-            plainIDs.append(contentsOf: created)
-            batch.removeAll()
+        /// Adds a batch; if Photos refuses it, adds its items one by one (and records why).
+        func add(_ stage: String, _ batch: [Item]) async -> [String] {
+            guard !batch.isEmpty else { return [] }
+            do {
+                return try await create(batch)
+            } catch {
+                seeded.errors.append("\(stage) batch of \(batch.count): \(error)")
+                var ids: [String] = []
+                var failedInARow = 0
+                for item in batch where failedInARow < 3 {
+                    do {
+                        ids += try await create([item])
+                        failedInARow = 0
+                    } catch {
+                        failedInARow += 1
+                        if seeded.errors.count < 30 { seeded.errors.append("\(stage) \(item.name): \(error)") }
+                    }
+                }
+                return ids
+            }
         }
+        var batch: [Item] = []
         let plainCount = 1_620
         for index in 0..<plainCount {
             // Shots 40 s apart, in runs of a day; a fraction of a second on purpose (exact time restore).
@@ -171,63 +190,88 @@ enum QALibrary {
             let location: CLLocation? = index % 5 == 0 ? CLLocation(latitude: 45 + Double(index) * 0.0001, longitude: 7) : nil
             batch.append((DeepTestMedia.jpeg(index: index, date: date, width: 160, height: 120), String(format: "QAS_%05d.JPG", index),
                           date, nil, favourite, location))
-            if favourite { seeded.favourites += 1 }
-            if location != nil { seeded.located += 1 }
-            seeded.plain += 1
-            if batch.count >= 60 { try await flush() }
+            if batch.count >= 60 || index == plainCount - 1 {
+                let created = await add("plain", batch)
+                plainIDs += created
+                if created.count == batch.count {
+                    seeded.plain += batch.count
+                    seeded.favourites += batch.filter(\.favourite).count
+                    seeded.located += batch.filter { $0.location != nil }.count
+                }
+                batch.removeAll()
+            }
         }
-        try await flush()
         // RAW+JPEG pairs (the RAW as the alternate resource, as the importer adds them).
         for index in 0..<200 {
             let date = base.addingTimeInterval(20 * 86_400 + Double(index) * 30)
             batch.append((DeepTestMedia.jpeg(index: 5_000 + index, date: date, width: 160, height: 120), String(format: "QAP_%05d.JPG", index),
                           date, DeepTestMedia.dng(index: 5_000 + index, date: date), false, nil))
-            seeded.pairs += 1
-            if batch.count >= 40 { _ = try await create(batch); batch.removeAll() }
+            if batch.count >= 40 {
+                seeded.pairs += await add("pairs", batch).count
+                batch.removeAll()
+            }
         }
-        if !batch.isEmpty { _ = try await create(batch); batch.removeAll() }
+        seeded.pairs += await add("pairs", batch).count
+        batch.removeAll()
         // Exact duplicates (same bytes, same time) and look-alikes (same picture, other size, 2 s later).
         for index in 0..<60 {
             let date = base.addingTimeInterval(Double(index / 200) * 86_400 + Double(index % 200) * 40)
             batch.append((DeepTestMedia.jpeg(index: index, date: date, width: 160, height: 120), String(format: "QAD_%05d.JPG", index),
                           date, nil, false, nil))
-            seeded.duplicates += 1
         }
-        _ = try await create(batch)
+        seeded.duplicates = await add("duplicates", batch).count
         batch.removeAll()
         for index in 60..<120 {
             let date = base.addingTimeInterval(Double(index / 200) * 86_400 + Double(index % 200) * 40 + 2)
             batch.append((DeepTestMedia.jpeg(index: index, date: date, width: 150, height: 112), String(format: "QAL_%05d.JPG", index),
                           date, nil, false, nil))
-            seeded.lookAlikes += 1
         }
-        _ = try await create(batch)
+        seeded.lookAlikes = await add("lookAlikes", batch).count
         batch.removeAll()
         // Videos.
-        let folder = try QA.temporaryFolder("seed-videos")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let videoIDs = IDs()
-        for index in 0..<40 {
-            let url = folder.appendingPathComponent(String(format: "QAV_%05d.MOV", index))
-            let date = base.addingTimeInterval(30 * 86_400 + Double(index) * 90)
-            guard await DeepTestMedia.writeMovie(to: url, index: index, date: date) else { continue }
-            try await PHPhotoLibrary.shared().performChanges {
-                let request = PHAssetCreationRequest.forAsset()
-                let options = PHAssetResourceCreationOptions()
-                options.originalFilename = url.lastPathComponent
-                request.addResource(with: .video, fileURL: url, options: options)
-                request.creationDate = date
-                if let id = request.placeholderForCreatedAsset?.localIdentifier { videoIDs.values.append(id) }
+        if let folder = try? QA.temporaryFolder("seed-videos") {
+            defer { try? FileManager.default.removeItem(at: folder) }
+            for index in 0..<40 {
+                let url = folder.appendingPathComponent(String(format: "QAV_%05d.MOV", index))
+                let date = base.addingTimeInterval(30 * 86_400 + Double(index) * 90)
+                guard await DeepTestMedia.writeMovie(to: url, index: index, date: date) else {
+                    if seeded.errors.count < 30 { seeded.errors.append("video \(index): could not be written") }
+                    continue
+                }
+                do {
+                    try await PHPhotoLibrary.shared().performChanges {
+                        let request = PHAssetCreationRequest.forAsset()
+                        let options = PHAssetResourceCreationOptions()
+                        options.originalFilename = url.lastPathComponent
+                        request.addResource(with: .video, fileURL: url, options: options)
+                        request.creationDate = date
+                    }
+                    seeded.videos += 1
+                } catch {
+                    if seeded.errors.count < 30 { seeded.errors.append("video \(index): \(error)") }
+                    do {
+                        try await PHPhotoLibrary.shared().performChanges {
+                            PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)?.creationDate = date
+                        }
+                        seeded.videos += 1
+                    } catch {
+                        if seeded.errors.count < 30 { seeded.errors.append("video \(index) (second way): \(error)") }
+                    }
+                }
             }
-            seeded.videos += 1
         }
         // Edited items: a rendered version and adjustment data, the original kept.
         for id in plainIDs.prefix(20) {
             guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { continue }
-            if (try? await edit(asset)) == true { seeded.edited += 1 }
+            do {
+                if try await edit(asset) { seeded.edited += 1 }
+            } catch {
+                if seeded.errors.count < 30 { seeded.errors.append("edit: \(error)") }
+            }
         }
         seeded.seconds = Date().timeIntervalSince(start)
         UserDefaults.standard.set(true, forKey: "QALibrarySeeded")
+        for error in seeded.errors { print("QA|photos|seedError|\(error.replacingOccurrences(of: "\n", with: " ").prefix(400))") }
         return seeded
     }
 

@@ -10,6 +10,7 @@ name: QA deep tests
 #              process and by killing the app), scale, migration from older data, fuzzing
 #   report     summary of all jobs (tools/qa-deep/summarize.py), on Linux
 # Every job has a hard timeout, every test a time allowance (a hang fails in minutes).
+# On a push, "+job-e2e +job-static-ui" (and so on) in the commit message runs only those jobs.
 on:
   push:
     branches: [qa-deep]
@@ -27,7 +28,7 @@ env:
   QA_JOBS: ${{ inputs.jobs || 'all' }}
 jobs:
   tsan:
-    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'tsan') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'tsan'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-tsan'))) }}
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -55,6 +56,9 @@ jobs:
           echo "exit $?" > out/unit-tsan.exit
           grep -cE "WARNING: ThreadSanitizer" out/unit-tsan.log || true
           grep -E "Executed [0-9]+ tests|TEST (EXECUTE )?(SUCCEEDED|FAILED)" out/unit-tsan.log | tail -3
+      - name: Summary of this job (also in the report job)
+        if: always()
+        run: python3 tools/qa-deep/summarize.py out || true
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,7 +71,7 @@ jobs:
           if-no-files-found: ignore
 
   asan:
-    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'asan') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'asan'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-asan'))) }}
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
@@ -96,6 +100,9 @@ jobs:
           echo "exit $?" > out/unit-asan.exit
           grep -cE "ERROR: AddressSanitizer|runtime error:" out/unit-asan.log || true
           grep -E "Executed [0-9]+ tests|TEST (EXECUTE )?(SUCCEEDED|FAILED)" out/unit-asan.log | tail -3
+      - name: Summary of this job (also in the report job)
+        if: always()
+        run: python3 tools/qa-deep/summarize.py out || true
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -108,7 +115,7 @@ jobs:
           if-no-files-found: ignore
 
   repeat:
-    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'repeat') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'repeat'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-repeat'))) }}
     runs-on: xcode-27
     timeout-minutes: 170
     steps:
@@ -143,6 +150,9 @@ jobs:
             echo "run $RUN exit $? in $(( $(date +%s) - START )) s" | tee -a out/unit-repeat.exit
             grep -E "Executed [0-9]+ tests|TEST (EXECUTE )?(SUCCEEDED|FAILED)" out/unit-repeat-$RUN.log | tail -2
           done
+      - name: Summary of this job (also in the report job)
+        if: always()
+        run: python3 tools/qa-deep/summarize.py out || true
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -155,7 +165,7 @@ jobs:
           if-no-files-found: ignore
 
   static-ui:
-    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'static-ui') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'static-ui'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-static-ui'))) }}
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -223,6 +233,9 @@ jobs:
             grep -oE '"(type|signal|subtype|indicator|symbol|exception)" *: *"[^"]{0,160}"' "$f" | head -40 >> out/crashes-ui.txt
           done
           true
+      - name: Summary of this job (also in the report job)
+        if: always()
+        run: python3 tools/qa-deep/summarize.py out || true
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -235,7 +248,7 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
-    if: ${{ contains(format(' {0} ', inputs.jobs || 'all'), ' all ') || contains(inputs.jobs, 'e2e') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'e2e'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-e2e'))) }}
     runs-on: xcode-27
     timeout-minutes: 160
     steps:
@@ -270,12 +283,13 @@ jobs:
             -only-testing:CameraTransferTests/QAMigrationTests -only-testing:CameraTransferTests/QAFuzzTests \
             -only-testing:CameraTransferTests/DeepFuzzTests CODE_SIGNING_ALLOWED=NO > out/e2e-unit.log 2>&1
           echo "e2e unit exit $?" > out/e2e.exit
-          grep -E "QA\|" out/e2e-unit.log | head -80
-          grep -E "Test Case .*failed|Executed [0-9]+ tests" out/e2e-unit.log | tail -20
+          grep -E "QA\|" out/e2e-unit.log | head -120
+          grep -E "error: -\[|Test Case .*failed|Executed [0-9]+ tests|DEEPFUZZ" out/e2e-unit.log | cut -c1-600 | tail -80
       - name: Kill and relaunch matrix, 3,000-pair import
         timeout-minutes: 55
         shell: bash {0}
         run: |
+          source tools/qa-deep/ci.sh
           w 3000 bash tools/qa-deep/interrupt.sh "$UDID" "$BUNDLE" out "kills scale"
           echo "interrupt exit $?" >> out/e2e.exit
       - name: Crash reports (app only)
@@ -288,6 +302,9 @@ jobs:
             grep -oE '"(type|signal|subtype|indicator|symbol|exception)" *: *"[^"]{0,160}"' "$f" | head -40 >> out/crashes-e2e.txt
           done
           true
+      - name: Summary of this job (also in the report job)
+        if: always()
+        run: python3 tools/qa-deep/summarize.py out || true
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4

@@ -48,7 +48,7 @@ final class QAPhotosE2ETests: XCTestCase {
         QA.emit("photos", "seed", [("assets", count), ("seconds", String(format: "%.1f", seeded.seconds)), ("plain", seeded.plain),
                                    ("pairs", seeded.pairs), ("videos", seeded.videos), ("favourites", seeded.favourites),
                                    ("edited", seeded.edited), ("duplicates", seeded.duplicates), ("lookAlikes", seeded.lookAlikes),
-                                   ("located", seeded.located), ("reused", seeded.alreadyThere)])
+                                   ("located", seeded.located), ("reused", seeded.alreadyThere), ("errors", seeded.errors.count)])
         XCTAssertGreaterThanOrEqual(count, QALibrary.target - 50, "the synthetic library was not created")
         XCTAssertGreaterThan(seeded.alreadyThere ? 1 : seeded.edited, 0, "no edited item could be made")
     }

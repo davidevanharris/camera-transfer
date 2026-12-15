@@ -1,6 +1,13 @@
 import XCTest
 @testable import CameraTransfer
 
+/// Peak footprint shared between the measured work and the sampling thread.
+final class QAMemorySampler: @unchecked Sendable {
+    let lock = NSLock()
+    var peak = 0.0
+    var running = true
+}
+
 /// Scale and performance on synthetic records (qa-deep workflow only): the Library Tools index at
 /// 5,000 / 10,000 / 20,000 items, an import journal of 50,000 lines, and History with 2,000 sessions.
 /// Times and memory print as QA|scale|… lines; growth above 1.6 (time ratio over size ratio, in
@@ -13,12 +20,7 @@ final class QAScaleTests: XCTestCase {
 
     /// Highest footprint seen while `body` runs (sampled every 20 ms on another thread).
     private func peakMemory<T>(_ body: () throws -> T) rethrows -> (value: T, seconds: Double, peakMB: Double, baseMB: Double) {
-        final class Sampler: @unchecked Sendable {
-            let lock = NSLock()
-            var peak = 0.0
-            var running = true
-        }
-        let sampler = Sampler()
+        let sampler = QAMemorySampler()
         let base = QA.footprintMB()
         let thread = Thread {
             while true {
