@@ -301,6 +301,7 @@ extension ActivityKind {
         case .backup: return .backup
         case .clipFinder: return .videoAnalysis
         case .storyEdit: return .videoAnalysis
+        case .libraryTools: return .cullAnalysis
         }
     }
 
