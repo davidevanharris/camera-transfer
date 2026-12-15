@@ -67,7 +67,13 @@ struct PlanView: View {
                     .foregroundStyle(.tint)
                     .frame(width: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.activity.name).font(.body.weight(.medium))
+                    HStack(spacing: 4) {
+                        Text(row.activity.name).font(.body.weight(.medium))
+                        if model.isFavorite(row.activity) {
+                            Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
+                                .accessibilityLabel("Favourite")
+                        }
+                    }
                     Text(subtitle(row, weather: weather))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -76,6 +82,12 @@ struct PlanView: View {
                 RatingBadge(score: row.best)
             }
             .accessibilityElement(children: .combine)
+        }
+        .swipeActions(edge: .leading) {
+            Button(model.isFavorite(row.activity) ? "Unpin" : "Pin") {
+                model.toggleFavorite(row.activity)
+            }
+            .tint(.yellow)
         }
     }
 
@@ -145,6 +157,29 @@ struct ActivityDetailView: View {
                 }
             }
 
+            Section {
+                ForEach(ActivityPlanner.week(activity, weather: weather, units: model.units)) { pick in
+                    HStack {
+                        Text(Fmt.weekday(pick.day, in: weather.timeZone))
+                            .frame(width: 64, alignment: .leading)
+                        if let window = pick.window {
+                            Text("\(Fmt.hour(window.start, in: weather.timeZone)) to \(Fmt.hour(window.end, in: weather.timeZone))")
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            RatingBadge(score: window.score)
+                        } else {
+                            Text("No good time").foregroundStyle(.secondary)
+                            Spacer()
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } header: {
+                Text("This week")
+            } footer: {
+                Text("The best stretch on each day. Forecasts further out are less certain.")
+            }
+
             Section("Hour by hour") {
                 Chart(scores) { item in
                     BarMark(x: .value("Time", item.time, unit: .hour), y: .value("Score", item.score))
@@ -178,6 +213,16 @@ struct ActivityDetailView: View {
         }
         .navigationTitle(activity.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    model.toggleFavorite(activity)
+                } label: {
+                    Image(systemName: model.isFavorite(activity) ? "star.fill" : "star")
+                }
+                .accessibilityLabel(model.isFavorite(activity) ? "Unpin from Forecast" : "Pin to Forecast")
+            }
+        }
     }
 
     private var noWindowText: String {
@@ -195,6 +240,44 @@ struct ActivityDetailView: View {
         case 65...: return Color(red: 0.16, green: 0.62, blue: 0.68)
         case 45...: return Color(red: 0.90, green: 0.62, blue: 0.14)
         default: return Color(red: 0.70, green: 0.70, blue: 0.73)
+        }
+    }
+}
+
+/// Pinned activities on the forecast screen: the best time for each in the next day.
+struct FavoritesCard: View {
+    var weather: Weather
+    var openPlan: () -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let favorites = Activity.all.filter { model.isFavorite($0) }
+        if !favorites.isEmpty {
+            Button(action: openPlan) {
+                Card(title: "Good times today", symbol: "figure.hiking") {
+                    VStack(spacing: 10) {
+                        ForEach(favorites) { activity in
+                            let scores = Array(ActivityPlanner.scores(activity, weather: weather, units: model.units).prefix(24))
+                            let best = ActivityPlanner.windows(from: scores, limit: 1).first
+                            HStack(spacing: 10) {
+                                Image(systemName: activity.symbol).frame(width: 26)
+                                Text(activity.name).font(.body.weight(.medium))
+                                Spacer(minLength: 8)
+                                if let best {
+                                    Text("\(Fmt.hour(best.start, in: weather.timeZone)) to \(Fmt.hour(best.end, in: weather.timeZone))")
+                                        .font(.subheadline)
+                                    RatingBadge(score: best.score)
+                                } else {
+                                    Text("Not today").font(.subheadline).foregroundStyle(.white.opacity(0.75))
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the planner")
         }
     }
 }

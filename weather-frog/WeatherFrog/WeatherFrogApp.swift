@@ -10,7 +10,7 @@ struct WeatherFrogApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                HomeView(openPlaces: { tab = 3 })
+                HomeView(openPlaces: { tab = 3 }, openPlan: { tab = 1 })
                     .tabItem { Label("Forecast", systemImage: "cloud.sun.fill") }
                     .tag(0)
                 PlanView()

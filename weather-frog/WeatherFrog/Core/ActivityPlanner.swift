@@ -201,6 +201,24 @@ enum ActivityPlanner {
         return best.sorted { $0.start < $1.start }
     }
 
+    struct DayPick: Identifiable, Equatable {
+        let day: Date
+        /// The best stretch that day, if any hour is good enough.
+        let window: Window?
+        var id: Date { day }
+    }
+
+    /// The best stretch on each of the next `days` days.
+    static func week(_ activity: Activity, weather: Weather, units: Units, days: Int = 7) -> [DayPick] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = weather.timeZone
+        let all = weather.hours(ahead: days * 24).map { score(activity, hour: $0, units: units) }
+        let grouped = Dictionary(grouping: all) { calendar.startOfDay(for: $0.time) }
+        return grouped.keys.sorted().prefix(days).map { day in
+            DayPick(day: day, window: windows(from: grouped[day] ?? [], limit: 1).first)
+        }
+    }
+
     /// What to wear and bring for this activity in this hour's weather.
     static func outfit(for activity: Activity, hour: HourPoint, units: Units) -> [String] {
         let feels = fahrenheit(hour.feelsLike, units) + activity.exertion

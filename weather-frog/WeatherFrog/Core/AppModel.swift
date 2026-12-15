@@ -12,6 +12,10 @@ final class AppModel {
     var isLoading = false
     var errorMessage: String?
     var units: Units = .imperial
+    /// Activities pinned to the forecast screen.
+    var favoriteActivities: [String] = ["walk", "run", "bike"]
+    /// Animals that have turned up so far.
+    var seenAnimals: Set<String> = []
 
     private let defaults: UserDefaults
 
@@ -22,6 +26,10 @@ final class AppModel {
             places = saved
         }
         selectedID = defaults.string(forKey: "selectedID") ?? places.first?.id
+        if let saved = defaults.stringArray(forKey: "favoriteActivities") {
+            favoriteActivities = saved
+        }
+        seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
         if let raw = defaults.string(forKey: "units"), let saved = Units(rawValue: raw) {
             units = saved
         } else {
@@ -91,6 +99,26 @@ final class AppModel {
         defaults.set(newValue.rawValue, forKey: "units")
         weather = [:]
         Task { await refresh() }
+    }
+
+    func isFavorite(_ activity: Activity) -> Bool {
+        favoriteActivities.contains(activity.id)
+    }
+
+    func toggleFavorite(_ activity: Activity) {
+        if let index = favoriteActivities.firstIndex(of: activity.id) {
+            favoriteActivities.remove(at: index)
+        } else {
+            favoriteActivities.append(activity.id)
+        }
+        defaults.set(favoriteActivities, forKey: "favoriteActivities")
+    }
+
+    func markSeen(_ animals: [Animal]) {
+        let new = Set(animals.map(\.id)).subtracting(seenAnimals)
+        guard !new.isEmpty else { return }
+        seenAnimals.formUnion(new)
+        defaults.set(Array(seenAnimals).sorted(), forKey: "seenAnimals")
     }
 
     // MARK: Loading
