@@ -118,7 +118,7 @@ struct RootView: View {
     }
 
     private var cullTab: some View {
-        CullRootView(importer: app.importer, openSettings: { app.showSettings = true }, session: app.sampleCullSession)
+        CullRootView(importer: app.importer, openSettings: { app.showSettings = true }, session: app.sampleCullSession, app: app)
             .shellAccessory(app: app, tab: .cull)
     }
 }

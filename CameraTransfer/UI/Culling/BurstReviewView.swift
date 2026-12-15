@@ -1011,12 +1011,9 @@ struct BurstReviewView: View {
     }
 
     private func showToast(_ text: String) {
-        let next = DecisionToast(text: text)
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
-            if toast == next { withAnimation(reduceMotion ? nil : .default) { toast = nil } }
-        }
+        // The shell's Undo message (slot above the tab bar; UndoCenter), not a banner of its own.
+        let model = self.model
+        UndoCenter.shared.post(text) { if model.canUndo { model.undo() } }
     }
 
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {

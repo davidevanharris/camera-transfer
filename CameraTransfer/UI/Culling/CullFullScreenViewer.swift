@@ -685,38 +685,15 @@ struct CullFullScreenViewer: View {
         return parts.joined(separator: ", ")
     }
 
-    @ViewBuilder
+    /// The shell's Undo message, shown here because a full-screen cover hides the tab's slot.
     private var toastView: some View {
-        if let toast {
-            VStack {
-                Spacer()
-                HStack {
-                    if let decision = toast.decision, decision != .undecided {
-                        Image(systemName: decision == .keep ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            .foregroundStyle(CullStyle.color(decision))
-                            .accessibilityHidden(true)
-                    }
-                    Text(toast.text).font(.subheadline).lineLimit(1)
-                    Spacer()
-                    Button("Undo") { undo() }
-                        .font(.subheadline.bold())
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .padding(.horizontal, 14)
-                .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                .overlay {
-                    if let decision = toast.decision, decision != .undecided {
-                        RoundedRectangle(cornerRadius: 12).strokeBorder(CullStyle.color(decision), lineWidth: 2)
-                    }
-                }
-                .frame(maxWidth: 520)
-                .padding(.horizontal, 12)
+        VStack {
+            Spacer()
+            UndoBanner(center: UndoCenter.shared, commandZ: false)
                 // Above the decision buttons when they show.
                 .padding(.bottom, showsOverlay ? 190 : 12)
-            }
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .motionAwareTransition()
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     // MARK: Behaviour
@@ -832,12 +809,9 @@ struct CullFullScreenViewer: View {
     }
 
     private func showToast(_ text: String, decision: CullDecision? = nil, seconds: Double = 6) {
-        let next = Toast(text: text, decision: decision)
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            if toast == next { withAnimation(reduceMotion ? nil : .default) { toast = nil } }
-        }
+        // The shell's Undo message (slot above the tab bar; UndoCenter), not a banner of its own.
+        let model = self.model
+        UndoCenter.shared.post(text) { if model.canUndo { model.undo() } }
     }
 
     /// Double-tap: zoomed in -> fit; at fit -> 100% on the tapped point of that photo. In Focus Check the

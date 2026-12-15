@@ -15,6 +15,8 @@ struct BurstVideoSheet: View {
     @State private var busy = false
     @State private var progress: (Int, Int)?
     @State private var result: String?
+    /// A failed save in plain language (shell `PlainError`).
+    @State private var failure: PlainError?
     @State private var task: Task<Void, Never>?
     @State private var previews: [CullContentID: UIImage] = [:]
     @State private var paused = false
@@ -81,6 +83,10 @@ struct BurstVideoSheet: View {
                     .disabled(busy || photos.count < BurstVideoPlan.minimumPhotos)
                     if busy {
                         Button("Stop", role: .cancel) { task?.cancel() }
+                    }
+                    if let failure {
+                        PlainErrorCard(error: failure, primary: { self.failure = nil; save() }, onDismiss: { self.failure = nil })
+                            .listRowInsets(EdgeInsets())
                     }
                     if let result {
                         Text(result).font(.footnote)
@@ -170,7 +176,15 @@ struct BurstVideoSheet: View {
 
     // MARK: Save
 
+    private func savedFailure(_ reason: String) -> PlainError {
+        PlainError(whatHappened: "Couldn't save the video",
+                   whatIsSafe: "The \(frames.count) photos are not changed. Nothing was added to Photos.",
+                   whatToDo: reason,
+                   primaryTitle: "Try Again")
+    }
+
     private func save() {
+        failure = nil
         guard !busy, let source = model.source else { return }
         let photos = self.photos
         let options = self.options
@@ -201,13 +215,13 @@ struct BurstVideoSheet: View {
                     CullHaptics.play(.success)
                     model.appendLog("Burst to Video: \(photos.count) photos, \(sequence.count) frames at \(options.speed.fps) fps; \(export.line)")
                 } else {
-                    result = "Not saved: Photos did not take the video. " + (export.failures.first ?? export.line)
+                    failure = savedFailure(export.failures.first ?? export.line)
                     CullHaptics.play(.error)
                 }
             } catch is CancellationError {
                 result = "Stopped. Nothing was saved."
             } catch {
-                result = "Not saved: " + error.localizedDescription
+                failure = savedFailure(error.localizedDescription)
                 CullHaptics.play(.error)
             }
             // Only the app's own temporary render is removed; the photos were only read.

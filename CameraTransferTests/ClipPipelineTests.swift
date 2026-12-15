@@ -44,7 +44,13 @@ final class ClipPipelineTests: XCTestCase {
             let source = folder.appendingPathComponent("synthetic.mov")
             try await makeVideo(at: source)
             let originalBytes = try Data(contentsOf: source)
-            let analysis = try await ClipAnalyzer(thermal: { 0 }, lowPower: { false }).analyze(AVURLAsset(url: source)) { _, _ in }
+            // Sound classification is not asserted here and is slow on a busy simulator: loudness only.
+            let analyzer = ClipAnalyzer(thermal: { 0 }, lowPower: { false }, classifiesSound: false)
+            let asset = AVURLAsset(url: source)
+            guard let analysis = await ClipAnalyzer.withDeadline(seconds: 180, { try? await analyzer.analyze(asset) { _, _ in } }) else {
+                throw NSError(domain: "ClipPipelineTests", code: 2,
+                              userInfo: [NSLocalizedDescriptionKey: "the analysis did not finish within 180 s (or failed)"])
+            }
             let fixture = Fixture(folder: folder, source: source, originalBytes: originalBytes, analysis: analysis)
             Self.fixture = fixture
             return fixture
@@ -242,7 +248,11 @@ final class ClipPipelineTests: XCTestCase {
         let format = try makeAudioFormat(sampleRate: sampleRate)
         var frame = 0
         var sample = 0
-        let deadline = Date().addingTimeInterval(240)
+        // Each input is marked finished as soon as it is complete: AVAssetWriter interleaves the inputs
+        // and otherwise waits for more of the finished one, so neither became ready again (the hang).
+        var videoFinished = false
+        var audioFinished = false
+        let deadline = Date().addingTimeInterval(90)
         while (frame < totalFrames || sample < totalSamples) && writer.status == .writing && Date() < deadline {
             let videoTime = Double(frame) / Double(fps)
             let audioTime = Double(sample) / Double(sampleRate)
@@ -256,13 +266,22 @@ final class ClipPipelineTests: XCTestCase {
             } else if sample < totalSamples && audio.isReadyForMoreMediaData {
                 appendAudio(&sample, chunk: chunk, total: totalSamples, sampleRate: sampleRate, format: format, input: audio)
             } else {
-                usleep(1_000)
+                // Waiting for the writer: sleep without holding a thread of the shared pool.
+                try await Task.sleep(nanoseconds: 1_000_000)
+            }
+            if frame >= totalFrames && !videoFinished {
+                video.markAsFinished()
+                videoFinished = true
+            }
+            if sample >= totalSamples && !audioFinished {
+                audio.markAsFinished()
+                audioFinished = true
             }
         }
         XCTAssertEqual(frame, totalFrames, "every frame written in time (\(String(describing: writer.error)))")
         XCTAssertEqual(sample, totalSamples, "all sound written in time")
-        video.markAsFinished()
-        audio.markAsFinished()
+        if !videoFinished { video.markAsFinished() }
+        if !audioFinished { audio.markAsFinished() }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             writer.finishWriting { continuation.resume() }
         }

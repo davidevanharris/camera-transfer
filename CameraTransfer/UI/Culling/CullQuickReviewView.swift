@@ -226,21 +226,13 @@ struct CullQuickReviewView: View {
             }
             .padding(8)
             .allowsHitTesting(false)
-            if let toast {
+            // Presented on its own (a full-screen cover hides the tab's slot): the shell's Undo message here.
+            if onClose != nil {
                 VStack {
                     Spacer()
-                    HStack {
-                        Text(toast.text).font(.subheadline).lineLimit(1)
-                        Spacer()
-                        Button("Undo") { undo() }
-                            .font(.subheadline.bold())
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                    .padding(10)
+                    UndoBanner(center: UndoCenter.shared, commandZ: false)
+                        .padding(.bottom, 10)
                 }
-                .motionAwareTransition()
             }
         }
         .overlay(CullDecisionBorder(decision: model.decision(id)))
@@ -602,13 +594,9 @@ struct CullQuickReviewView: View {
     }
 
     private func showToast(_ text: String) {
-        let next = Toast(text: text)
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
-        Task { @MainActor in
-            // Long enough to reach Undo with a thumb after an accidental swipe.
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
-            if toast == next { withAnimation(reduceMotion ? nil : .default) { toast = nil } }
-        }
+        // The shell's Undo message (slot above the tab bar; UndoCenter), not a banner of its own.
+        let model = self.model
+        UndoCenter.shared.post(text) { if model.canUndo { model.undo() } }
     }
 
     private func goToNextBurst() {
