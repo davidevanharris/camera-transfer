@@ -220,10 +220,10 @@ struct CullShortcutsSheet: View {
                     CullMarkLegend()
                 }
             }
-            .navigationTitle("Keyboard shortcuts")
+            .navigationTitle("Keyboard Shortcuts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() } }
             }
         }
     }

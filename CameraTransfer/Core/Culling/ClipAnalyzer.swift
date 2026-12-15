@@ -68,6 +68,30 @@ struct ClipAnalyzer: Sendable {
     /// Device state, re-read during the work (injectable for tests).
     var thermal: @Sendable () -> Int = { ClipAnalyzer.thermalLevel() }
     var lowPower: @Sendable () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
+    /// Classify the sound (laughter, speech, music...); off in tests that only need loudness.
+    var classifiesSound = true
+    /// Longest wait for one frame from the image generator. A frame that does not come in time is
+    /// skipped like an unreadable one, so a stalled decoder cannot hang the analysis.
+    var frameTimeout: Double = 15
+
+    /// The work's result, or nil when it takes longer than `seconds`. The work is cancelled then, and the
+    /// caller goes on even if the work ignores cancellation (an AVFoundation call that never answers).
+    static func withDeadline<T>(seconds: Double, _ work: @escaping @Sendable () async -> T?) async -> T? {
+        let gate = ClipDeadlineGate()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            let worker = Task {
+                let value = await work()
+                if gate.claim() { continuation.resume(returning: value) }
+            }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                if gate.claim() {
+                    worker.cancel()
+                    continuation.resume(returning: nil)
+                }
+            }
+        }
+    }
 
     static func thermalLevel() -> Int {
         switch ProcessInfo.processInfo.thermalState {
@@ -108,7 +132,10 @@ struct ClipAnalyzer: Sendable {
             let rest = max(pacing.pause, ClipPacing.pause(thermal: thermal()))
             if rest > 0 { try await Task.sleep(nanoseconds: UInt64(rest * 1_000_000_000)) }
             progress(0.8 * Double(index) / Double(max(1, times.count)), "Looking at the picture")
-            guard let frame = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 600)) else { continue }
+            let frameTime = CMTime(seconds: time, preferredTimescale: 600)
+            guard let frame = await ClipAnalyzer.withDeadline(seconds: frameTimeout, { try? await generator.image(at: frameTime) }) else {
+                continue
+            }
             let actual = frame.actualTime.seconds.isFinite ? frame.actualTime.seconds : time
             var sample = measure(frame.image, time: actual,
                                  classify: index % max(1, pacing.classifyEvery) == 0,
@@ -143,7 +170,7 @@ struct ClipAnalyzer: Sendable {
         }
         try Task.checkCancellation()
         progress(0.8, "Listening to the sound")
-        let sound = await ClipAudioReader.read(asset, window: analysis.loudnessWindow, classify: true,
+        let sound = await ClipAudioReader.read(asset, window: analysis.loudnessWindow, classify: classifiesSound,
                                                maxSeconds: maxAudioSeconds) { fraction in
             progress(0.8 + 0.2 * fraction, "Listening to the sound")
         }
@@ -405,5 +432,20 @@ final class ClipSoundClassifier: NSObject, SNResultsObserving, @unchecked Sendab
         lock.lock()
         completed = true
         lock.unlock()
+    }
+}
+
+
+/// Lets exactly one of two racers resume a continuation.
+final class ClipDeadlineGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var claimed = false
+
+    func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if claimed { return false }
+        claimed = true
+        return true
     }
 }

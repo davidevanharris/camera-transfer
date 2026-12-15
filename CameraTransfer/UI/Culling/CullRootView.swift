@@ -18,9 +18,16 @@ struct CullRootView: View {
     /// The automatic "continue where you left off" happens once per launch.
     @MainActor static var didAutoOpen = false
 
-    init(importer: ImporterModel? = nil, openSettings: (() -> Void)? = nil, session: CullSessionModel? = nil) {
+    /// The app (shell): quick actions in `pendingCullAction`, the root More menu.
+    var app: AppModel? = nil
+    /// "Best of Today" quick action.
+    @State private var showBestOfToday = false
+
+    init(importer: ImporterModel? = nil, openSettings: (() -> Void)? = nil, session: CullSessionModel? = nil,
+         app: AppModel? = nil) {
         self.importer = importer
         self.openSettings = openSettings
+        self.app = app
         _model = State(initialValue: session ?? CullSessionModel())
     }
 
@@ -30,7 +37,7 @@ struct CullRootView: View {
                 if model.hasSession {
                     CullBurstListView(model: model, usesThumbBar: sizeClass == .compact)
                 } else {
-                    CullSourceChooserView(model: model, importer: importer, openSettings: openSettings)
+                    CullSourceChooserView(model: model, importer: importer, openSettings: openSettings, app: app)
                 }
             }
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
@@ -57,6 +64,14 @@ struct CullRootView: View {
                 model.start(FileCullSource(folder: folder))
             }
         }
+        // With a source open, Cull is a workspace with its own bottom controls: the shell's slot row
+        // (activity pill, Undo message) steps aside, and the reviews show the Undo message themselves.
+        .shellImmersive(model.hasSession)
+        .onAppear { perform(app?.pendingCullAction) }
+        .onChange(of: app?.pendingCullAction) { _, action in perform(action) }
+        .fullScreenCover(isPresented: $showBestOfToday) {
+            BestOfDayView(onClose: { showBestOfToday = false })
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 model.decisionStore.flush()
@@ -64,6 +79,27 @@ struct CullRootView: View {
             } else if phase == .active {
                 model.resumeIfPaused()
             }
+        }
+    }
+
+    /// Home Screen quick actions and App Shortcuts (shell): "Cull Latest" continues the open source at the
+    /// next burst that needs review, or reopens the last card or folder; "Best of Today" opens Best of
+    /// the Day.
+    private func perform(_ action: ShellQuickAction?) {
+        guard let action, let app else { return }
+        app.pendingCullAction = nil
+        switch action {
+        case .cullLatest:
+            if model.hasSession {
+                model.selectedBurstID = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id
+            } else if let folder = CullFolderBookmark.resolve(), FileManager.default.fileExists(atPath: folder.path) {
+                CullRootView.didAutoOpen = true
+                model.start(FileCullSource(folder: folder))
+            }
+        case .bestOfToday:
+            showBestOfToday = true
+        case .importCard, .history:
+            break
         }
     }
 
@@ -109,6 +145,8 @@ struct CullSourceChooserView: View {
     let model: CullSessionModel
     var importer: ImporterModel? = nil
     var openSettings: (() -> Void)? = nil
+    /// The app (shell), for the root More menu.
+    var app: AppModel? = nil
 
     enum Page: String, CaseIterable, Identifiable {
         case bursts = "Bursts"
@@ -161,13 +199,21 @@ struct CullSourceChooserView: View {
         .navigationTitle("Cull")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    Button { showTuning = true } label: { Label("Tuning\u{2026}", systemImage: "slider.horizontal.3") }
-                    Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
-                } label: {
-                    Label("More", systemImage: "ellipsis.circle")
+                if let app {
+                    // The shell's root More menu: Cull's own items, then Settings, History, What's New, Help.
+                    RootMoreMenu(app: app) {
+                        Button { showTuning = true } label: { Label("Tuning\u{2026}", systemImage: "slider.horizontal.3") }
+                        Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
+                    }
+                } else {
+                    Menu {
+                        Button { showTuning = true } label: { Label("Tuning\u{2026}", systemImage: "slider.horizontal.3") }
+                        Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
+                    }
                 }
-                if let openSettings {
+                if app == nil, let openSettings {
                     Button(action: openSettings) {
                         Label("Settings", systemImage: "gearshape")
                     }
@@ -195,7 +241,7 @@ struct CullSourceChooserView: View {
                 }
                 .navigationTitle("Cull Log")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showLog = false } } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { showLog = false } } }
             }
         }
         .fullScreenCover(isPresented: $showCullImport) {
@@ -425,6 +471,7 @@ struct CullBurstListView: View {
     @State private var confirmClose = false
     @State private var quickReview = false
     @State private var showWeeklyPicks = false
+    @State private var confirmStopAnalysis = false
     @State private var clipBurst: GroupCompositeTarget?
     /// A phone-width window: Review and Finish sit at the bottom in thumb reach. Decided by the window,
     /// not by this list's own size class, which is compact inside an iPad's sidebar too.
@@ -522,6 +569,13 @@ struct CullBurstListView: View {
                         Label("One-Handed Review", systemImage: "hand.point.up.left")
                     }
                     .disabled(model.visibleBursts.isEmpty)
+                    if model.isRunning || model.pausedByYou {
+                        Button(role: .destructive) {
+                            confirmStopAnalysis = true
+                        } label: {
+                            Label("Stop Analysis\u{2026}", systemImage: "stop.circle")
+                        }
+                    }
                     Button {
                         showWeeklyPicks = true
                     } label: {
@@ -555,6 +609,12 @@ struct CullBurstListView: View {
         }
         .sheet(item: $clipBurst) { target in
             BurstVideoSheet(model: model, burstID: target.id)
+        }
+        .confirmationDialog("Stop the analysis?", isPresented: $confirmStopAnalysis, titleVisibility: .visible) {
+            Button("Stop Analysis", role: .destructive) { model.cancelAnalysis() }
+            Button("Keep Analyzing", role: .cancel) {}
+        } message: {
+            Text("Results so far are kept. Suggestions for the rest appear only after you open this source again.")
         }
         .confirmationDialog("Close \(model.sourceTitle)?", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Close") { model.close() }
@@ -624,16 +684,31 @@ struct CullProgressHeader: View {
             case .analysing:
                 ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
                 HStack {
-                    Text("Analysing \(model.progressDone) of \(model.progressTotal)")
-                        .monospacedDigit()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Analyzing \(model.progressDone) of \(model.progressTotal)")
+                            .monospacedDigit()
+                        TimeEstimateText(estimate: model.analysisEstimate)
+                    }
                     Spacer()
-                    Button("Stop") { model.cancelAnalysis() }
+                    // Pause is direct; Stop Analysis is in More and asks first (status rules).
+                    Button("Pause") { model.pauseAnalysis() }
                         .buttonStyle(.borderless)
                         .frame(minHeight: 44)
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             case .finished, .idle:
+                if model.pausedByYou {
+                    HStack {
+                        Label("Paused \u{00B7} \(max(0, model.progressTotal - model.progressDone)) left to analyze", systemImage: StatusKind.paused.symbol)
+                            .monospacedDigit()
+                        Spacer()
+                        Button("Resume Analysis") { model.resumeAnalysis() }
+                            .buttonStyle(.borderless)
+                            .frame(minHeight: 44)
+                    }
+                    .font(.footnote)
+                }
                 let needs = model.visibleBursts.filter { model.needsReview($0) }.count
                 let all = model.visibleBursts.count
                 Text(needs == 0 ? "Every burst is reviewed" : "\(needs) of \(all) bursts to review")

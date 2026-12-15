@@ -108,4 +108,13 @@ extension CullSessionModel {
         guard let analysis = analyses[id], analysis.subjectMethod != .centre else { return nil }
         return focusCheck(for: id).point
     }
+
+    /// What the photo editor may open for this shot: a Photos item, or a file kept in this app. Never a
+    /// file on a card or in a chosen folder (Cull does not change a card; design rules).
+    func editSource(for id: CullContentID) -> PhotoEditSource? {
+        guard let item = item(id) else { return nil }
+        if let asset = item.assetIdentifier { return .photosAsset(localIdentifier: asset) }
+        if sourceKind == .library, let file = item.primaryFile { return .file(file.url) }
+        return nil
+    }
 }

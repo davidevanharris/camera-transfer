@@ -44,12 +44,13 @@ struct CullRejectsLastLookView: View {
             .navigationTitle("Last Look")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { onCancel() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    CloseButton { onCancel() }
                 }
             }
+            // Pinned at the bottom; from AX3 it scrolls with the photos so they stay visible (design rules).
             .safeAreaInset(edge: .bottom) {
-                if !entries.isEmpty { footer }
+                if !entries.isEmpty && typeSize < .accessibility3 { footer }
             }
             .task {
                 entries = model.rejectsForLastLook()
@@ -91,6 +92,10 @@ struct CullRejectsLastLookView: View {
                     ForEach(entries, id: \.id) { entry in
                         tile(entry)
                     }
+                }
+                if typeSize >= .accessibility3 {
+                    footer
+                        .padding(.horizontal, -16)
                 }
             }
             .padding()
