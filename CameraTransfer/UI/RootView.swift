@@ -114,7 +114,9 @@ struct RootView: View {
                         openImport: { app.selectedTab = .importer },
                         app: app)
         }
-        .shellAccessory(app: app, tab: .onDevice)
+        .shellAccessory(app: app, tab: .onDevice,
+                        immersive: ShellAccessoryPolicy.isImmersive(tab: .onDevice,
+                                                                    librarySelecting: app.libraryModel.isSelecting))
     }
 
     private var cullTab: some View {
@@ -175,7 +177,7 @@ struct CameraDestination: View {
                         .navigationTitle("Firmware")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showFirmware = false } }
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { showFirmware = false } }
                         }
                 }
             }

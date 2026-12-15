@@ -102,3 +102,32 @@ extension View {
             .toolbarBackground(.visible, for: .navigationBar)
     }
 }
+
+/// The app's appearance outside media workspaces: the Appearance setting, or the system's.
+enum SystemAppearance {
+    @MainActor static var current: ColorScheme {
+        let raw = UserDefaults.standard.string(forKey: ShellAppearance.key) ?? ShellAppearance.system.rawValue
+        if let forced = ShellAppearance(rawValue: raw)?.colorScheme { return forced }
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return scene?.traitCollection.userInterfaceStyle == .dark ? .dark : .light
+    }
+}
+
+/// A form or list sheet opened from a dark media workspace (design rule 6: lists and forms follow the
+/// system appearance): its own appearance and an opaque grouped background, never a dim glass sheet
+/// over the dark editor.
+struct SystemAppearanceSheet: ViewModifier {
+    func body(content: Content) -> some View {
+        let scheme = SystemAppearance.current
+        content
+            .environment(\.colorScheme, scheme)
+            .preferredColorScheme(scheme)
+            .presentationBackground(Color(uiColor: .systemGroupedBackground))
+    }
+}
+
+extension View {
+    func systemAppearanceSheet() -> some View {
+        modifier(SystemAppearanceSheet())
+    }
+}

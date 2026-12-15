@@ -77,6 +77,36 @@ enum FullLibraryEnabler {
     }
 }
 
+/// What a Full-library feature (Adjust Capture Time, Match Locations) says while it is unavailable, and
+/// the one step that makes it available: the app's own "Full library (offline)" setting when only the
+/// app's "Add only" mode is in the way (iOS already allows Full Access), the iOS request when iOS has not
+/// asked, and iOS Settings only when iOS access is the missing piece.
+enum FullLibraryGateWording {
+    static func lines(feature: String, mode: PhotoAccessMode, status: PHAuthorizationStatus, appName: String) -> [String] {
+        switch status {
+        case .authorized where mode == .fullLibrary:
+            return []
+        case .authorized:
+            return ["\(feature) reads and changes photos in your Photos library. iOS already allows this, but \(appName) is set to \u{201C}Add only\u{201D}.",
+                    "Turn on \u{201C}Full library (offline)\u{201D} below, or in Settings \u{203A} Photos Access & Saving. Everything stays on this device."]
+        case .notDetermined:
+            return ["\(feature) needs full access to Photos.",
+                    "Choose \u{201C}Allow Full Access\u{201D} when iOS asks. Everything stays on this device."]
+        case .limited:
+            return ["\(feature) needs full access to Photos. iOS gave \(appName) Limited Access, which shows only the photos you picked.",
+                    "Choose Full Access for \(appName) in iOS Settings \u{203A} Privacy & Security \u{203A} Photos, then come back here."]
+        default:
+            return ["\(feature) needs full access to Photos. Photos access is off for \(appName) in iOS Settings.",
+                    "Choose Full Access in iOS Settings \u{203A} Privacy & Security \u{203A} Photos, then come back here."]
+        }
+    }
+
+    /// The button: the app's own setting, the iOS request, or iOS Settings (same as Library Tools).
+    static func action(mode: PhotoAccessMode, status: PHAuthorizationStatus) -> LTAccessWording.Action? {
+        LTAccessWording.action(mode: mode, status: status)
+    }
+}
+
 /// Album rows for a Form section: never shows a switch that has no effect. When albums are
 /// unavailable it says why and offers the one step that makes them available, right here.
 /// The container attaches `.navigationDestination(isPresented: showPicker)` with `PhotoAlbumPicker`.

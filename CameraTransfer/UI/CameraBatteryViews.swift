@@ -21,6 +21,8 @@ struct CameraBatteryBadge: View {
             if status.isStale {
                 VStack(alignment: .trailing, spacing: 0) {
                     Label(reading.valueText, systemImage: reading.symbolName)
+                        .lineLimit(1)
+                        .fixedSize()
                     Text(BatteryAge.text(since: reading.date, now: now))
                         .font(.caption2)
                 }
@@ -29,6 +31,8 @@ struct CameraBatteryBadge: View {
                 .opacity(0.7)
             } else {
                 Label(reading.valueText, systemImage: reading.symbolName)
+                    .lineLimit(1)
+                    .fixedSize()
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(reading.isLow ? Color.red : Color.primary)
             }
@@ -56,24 +60,30 @@ struct CameraStatusHeader: View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             let status = store.status(for: camera, now: context.date)
             let connection = CameraConnectionText.text(app: app, camera: camera, battery: status, now: context.date)
-            // One row; stacked only at accessibility text sizes. The pill gives way first.
+            // One row when the whole status line fits beside the battery; otherwise stacked, so the
+            // status ("Connected · Auto-transfer on") wraps over the full width and is never cut off.
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    connectionLabel(connection)
-                    batteryButton(now: context.date, status: status)
-                }
-                .modifier(HeaderStrip())
+                stacked(connection, now: context.date, status: status)
             } else {
-                HStack(spacing: Spacing.m) {
-                    connectionLabel(connection)
-                        .layoutPriority(0)
-                    Spacer(minLength: Spacing.s)
-                    batteryButton(now: context.date, status: status)
-                        .layoutPriority(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.m) {
+                        connectionLabel(connection, oneLine: true)
+                        Spacer(minLength: Spacing.s)
+                        batteryButton(now: context.date, status: status)
+                    }
+                    .modifier(HeaderStrip())
+                    stacked(connection, now: context.date, status: status)
                 }
-                .modifier(HeaderStrip())
             }
         }
+    }
+
+    private func stacked(_ connection: (text: String, isConnected: Bool), now: Date, status: CameraBatteryStatus) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            connectionLabel(connection, oneLine: false)
+            batteryButton(now: now, status: status)
+        }
+        .modifier(HeaderStrip())
     }
 
     private struct HeaderStrip: ViewModifier {
@@ -88,12 +98,13 @@ struct CameraStatusHeader: View {
 
     /// "Connected · Auto-transfer on", plain text; with a details button for Wi-Fi cameras.
     @ViewBuilder
-    private func connectionLabel(_ connection: (text: String, isConnected: Bool)) -> some View {
+    private func connectionLabel(_ connection: (text: String, isConnected: Bool), oneLine: Bool) -> some View {
         let text = connection.text + (app.browsers[camera] != nil && autoMode != .manual ? " \u{00B7} Auto-transfer on" : "")
         let label = Label(text, systemImage: connection.isConnected ? "dot.radiowaves.left.and.right" : "wifi.slash")
             .font(.subheadline)
             .foregroundStyle(connection.isConnected ? Color.primary : Color.secondary)
-            .lineLimit(2)
+            .lineLimit(oneLine ? 1 : nil)
+            .fixedSize(horizontal: oneLine, vertical: !oneLine)
         if let onDetails {
             Button(action: onDetails) {
                 HStack(spacing: Spacing.xs) {

@@ -144,12 +144,19 @@ struct VideoEditorWorkspace: View {
         .focused($keyFocus)
         .onKeyPress(phases: .down) { press in handleKey(press) }
         .onAppear { keyFocus = true }
+        .task {
+            // Screenshot mode only: open an inspector page or Export (`-SampleScreen video-editor-…`).
+            guard SampleMode.isActive, SampleMode.videoEditorInspector != nil || SampleMode.videoEditorOpensExport else { return }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if let focus = SampleMode.videoEditorInspector { sheet = focus }
+            if SampleMode.videoEditorOpensExport { showExport = true }
+        }
         .sheet(item: $sheet) { focus in
             NavigationStack {
                 EditorInspector(model: model, focus: focus)
                     .navigationTitle(sheetTitle(focus))
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { sheet = nil } } }
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { sheet = nil } } }
             }
             .presentationDetents([.medium, .large])
             .presentationBackgroundInteraction(.enabled(upThrough: .medium))
@@ -160,7 +167,7 @@ struct VideoEditorWorkspace: View {
                 EditorMediaBrowser(model: model, dismissAfterAdding: { showBrowser = false })
                     .navigationTitle("Add")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showBrowser = false } } }
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showBrowser = false } } }
             }
             .presentationDetents([.medium, .large])
             .environment(\.colorScheme, .dark)
@@ -278,53 +285,87 @@ struct VideoEditorWorkspace: View {
 
     // MARK: Bars
 
+    /// One row when the title fits beside the buttons; otherwise the buttons on top and the title on
+    /// its own row below (small iPhones, large text, the landscape half): the title is never cut to a
+    /// few letters and Export never wraps.
     private var topBar: some View {
-        HStack(spacing: Spacing.xs) {
-            Button(action: close) {
-                Image(systemName: "xmark").frame(width: 44, height: 44)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.xs) {
+                closeButton
+                titleButton(lines: 1)
+                Spacer(minLength: Spacing.s)
+                barButtons
             }
-            .accessibilityLabel("Close")
-            .accessibilityHint("The project is saved as you go.")
-            Button {
-                newTitle = model.project.title
-                renaming = true
-            } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(model.project.title).font(.headline).lineLimit(1)
-                    Text("\(EditorTimeText.duration(model.duration)) · \(model.project.settings.renderWidth)×\(model.project.settings.renderHeight) · \(model.project.settings.frameRate.label)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Spacing.xs) {
+                    closeButton
+                    Spacer(minLength: Spacing.s)
+                    barButtons
                 }
+                titleButton(lines: 2)
+                    .padding(.horizontal, Spacing.s)
+                    .padding(.bottom, Spacing.xs)
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Rename the project")
-            Spacer(minLength: Spacing.s)
-            Button { model.undo() } label: {
-                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
-            }
-            .disabled(!model.history.canUndo)
-            .accessibilityLabel(model.history.undoName.map { "Undo \($0)" } ?? "Undo")
-            Button { model.redo() } label: {
-                Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44)
-            }
-            .disabled(!model.history.canRedo)
-            .accessibilityLabel(model.history.redoName.map { "Redo \($0)" } ?? "Redo")
-            moreMenu
-            Button {
-                model.pause()
-                showExport = true
-            } label: {
-                Text("Export")
-                    .font(.headline)
-                    .padding(.horizontal, Spacing.m)
-                    .frame(minHeight: 36)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.project.clips.isEmpty)
         }
         .padding(.horizontal, Spacing.s)
         .foregroundStyle(.white)
+    }
+
+    private var closeButton: some View {
+        Button(action: close) {
+            Image(systemName: "xmark").frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Close")
+        .accessibilityHint("The project is saved as you go.")
+    }
+
+    private func titleButton(lines: Int) -> some View {
+        Button {
+            newTitle = model.project.title
+            renaming = true
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(model.project.title).font(.headline).lineLimit(lines)
+                Text("\(EditorTimeText.duration(model.duration)) · \(model.project.settings.renderWidth)×\(model.project.settings.renderHeight) · \(model.project.settings.frameRate.label)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(lines)
+            }
+            .fixedSize(horizontal: lines == 1, vertical: false)
+            .frame(maxWidth: lines == 1 ? nil : .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Rename the project")
+    }
+
+    @ViewBuilder
+    private var barButtons: some View {
+        Button { model.undo() } label: {
+            Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
+        }
+        .disabled(!model.history.canUndo)
+        .accessibilityLabel(model.history.undoName.map { "Undo \($0)" } ?? "Undo")
+        Button { model.redo() } label: {
+            Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44)
+        }
+        .disabled(!model.history.canRedo)
+        .accessibilityLabel(model.history.redoName.map { "Redo \($0)" } ?? "Redo")
+        moreMenu
+        Button {
+            model.pause()
+            showExport = true
+        } label: {
+            Text("Export")
+                .font(.headline)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, Spacing.m)
+                .frame(minHeight: 36)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(model.project.clips.isEmpty)
+        // Like the system's bar buttons: the word stays on one line at every text size.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var moreMenu: some View {
@@ -364,9 +405,21 @@ struct VideoEditorWorkspace: View {
         .accessibilityLabel("More")
     }
 
-    /// One contextual row of tools in thumb reach.
+    /// One contextual row of tools in thumb reach: spread across the width when they fit, otherwise a
+    /// scrolling row (labels capped like a tab bar's, so a tool is never cut to one letter).
     private var toolRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ViewThatFits(in: .horizontal) {
+            toolButtons
+                .frame(maxWidth: .infinity)
+            ScrollView(.horizontal, showsIndicators: false) {
+                toolButtons
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .background(CullWorkspace.surface)
+    }
+
+    private var toolButtons: some View {
             HStack(spacing: Spacing.xs) {
                 switch model.selection {
                 case .clip(let id):
@@ -418,17 +471,15 @@ struct VideoEditorWorkspace: View {
             }
             .padding(.horizontal, Spacing.s)
             .padding(.vertical, Spacing.xs)
-        }
-        .background(CullWorkspace.surface)
     }
 
     private func tool(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.title3)
-                Text(title).font(.caption2).lineLimit(1)
+                Text(title).font(.caption2).lineLimit(1).fixedSize()
             }
-            .frame(minWidth: 60, minHeight: 48)
+            .frame(minWidth: 56, minHeight: 48)
             .padding(.horizontal, 2)
         }
         .foregroundStyle(.white)
@@ -576,7 +627,7 @@ struct EditorShortcutsView: View {
             }
             .navigationTitle("Keyboard Shortcuts")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } } }
         }
     }
 }

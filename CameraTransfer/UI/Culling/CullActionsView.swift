@@ -136,14 +136,14 @@ struct CullActionsView: View {
             Button {
                 confirmation = .addToPhotos
             } label: {
-                Label("Import \(keepers.count) Kept Photos to Photos", systemImage: "photo.badge.plus")
+                Label("Import \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to Photos", systemImage: "photo.badge.plus")
             }
             .disabled(keepers.isEmpty || busy)
             if model.sourceKind == .folder {
                 Button {
                     confirmation = .copyToLibrary
                 } label: {
-                    Label("Copy \(keepers.count) Kept Photos to This App", systemImage: "folder.badge.plus")
+                    Label("Copy \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to This App", systemImage: "folder.badge.plus")
                 }
                 .disabled(keepers.isEmpty || busy)
             }

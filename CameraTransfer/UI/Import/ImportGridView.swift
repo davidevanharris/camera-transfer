@@ -512,7 +512,13 @@ final class ImportGridHeader: UICollectionReusableView {
         backgroundColor = UIColor.systemBackground.withAlphaComponent(0.94)
         label.font = .preferredFont(forTextStyle: .subheadline).withBold()
         label.adjustsFontForContentSizeCategory = true
+        // At large text the date shrinks a little before it is cut; it never runs past the edges.
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.6
         button.titleLabel?.font = .preferredFont(forTextStyle: .footnote)
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.titleLabel?.minimumScaleFactor = 0.7
         button.addTarget(self, action: #selector(tapped), for: .touchUpInside)
         addSubview(label)
         addSubview(button)
@@ -522,8 +528,9 @@ final class ImportGridHeader: UICollectionReusableView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let buttonWidth: CGFloat = 110
-        label.frame = CGRect(x: 8, y: 0, width: bounds.width - buttonWidth - 16, height: bounds.height)
+        // The button as wide as its title (at most a third of the row); the date gets the rest.
+        let buttonWidth = min(max(60, button.intrinsicContentSize.width + 8), bounds.width / 3)
+        label.frame = CGRect(x: 8, y: 0, width: max(0, bounds.width - buttonWidth - 16), height: bounds.height)
         button.frame = CGRect(x: bounds.width - buttonWidth - 8, y: 0, width: buttonWidth, height: bounds.height)
         button.contentHorizontalAlignment = .trailing
     }

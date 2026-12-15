@@ -112,7 +112,7 @@ struct ImportPreviewScreen: View {
                 NavigationStack {
                     ImportInspectorView(model: model, item: item)
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showInfo = false } }
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { showInfo = false } }
                         }
                 }
                 .presentationDetents([.medium, .large])

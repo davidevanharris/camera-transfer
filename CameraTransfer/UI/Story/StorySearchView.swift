@@ -137,7 +137,7 @@ struct StorySearchView: View {
             }
             .navigationTitle("Search Videos")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $model.query, prompt: "Words said in your videos")
+            .searchable(text: $model.query, prompt: "Words said in a video")
             .onSubmit(of: .search) { model.remember() }
             .onChange(of: model.query) { _, _ in model.search() }
             .toolbar {
@@ -340,7 +340,7 @@ struct StorySearchPlayer: View {
             .sheet(item: $story) { box in
                 NavigationStack {
                     StoryTranscribingView(model: box.model, onReady: { openEditor = true })
-                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { story = nil } } }
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { story = nil } } }
                 }
                 .fullScreenCover(isPresented: $openEditor) {
                     StoryEditorWorkspace(model: box.model, onClose: { openEditor = false; story = nil })

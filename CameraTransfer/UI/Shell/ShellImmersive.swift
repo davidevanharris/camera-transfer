@@ -22,13 +22,15 @@ extension View {
 struct ShellAccessoryModifier: ViewModifier {
     let app: AppModel
     let tab: AppTab
+    /// A tab that knows by itself (On iPhone while selecting).
+    var forcedImmersive = false
     @State private var immersive = false
 
     func body(content: Content) -> some View {
         content
             .onPreferenceChange(ShellImmersiveKey.self) { immersive = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !immersive {
+                if !(immersive || forcedImmersive) {
                     ShellBottomAccessory(app: app, tab: tab)
                 }
             }

@@ -8,7 +8,7 @@ enum ShellSamples {
         case .welcome:
             app.selectedTab = .importer
             app.showWelcome = true
-        case .activityPill, .undoBanner:
+        case .activityPill, .undoBanner, .activityList:
             app.selectedTab = .onDevice
             SampleData.writeSampleLibrary()
             // Background-work reports (the model bridge only replaces its own).
@@ -25,11 +25,36 @@ enum ShellSamples {
             app.selectedTab = .onDevice
         case .settingsSearch:
             app.showSettings = true
+        case .shortcuts:
+            app.selectedTab = .importer
+            app.showShortcuts = true
         case .whatsNew:
             app.selectedTab = .importer
             app.whatsNew = WhatsNew.bundled().first
         default:
             break
+        }
+    }
+
+    /// Shell scenes that are not the root view: welcome pages 2 and 3, Activity, an import's details.
+    @ViewBuilder
+    static func view(_ screen: SampleScreen, app: AppModel) -> some View {
+        switch screen {
+        case .welcome2:
+            WelcomeView(startPage: 1, onFinish: {})
+        case .welcome3:
+            WelcomeView(startPage: 2, onFinish: {})
+        case .activityList:
+            SampleSheetHost(base: RootView(app: app)) {
+                ActivityList(items: ActivityCenter.shared.activities, open: { _ in })
+                    .presentationDetents([.medium, .large])
+            }
+        case .historyDetail:
+            NavigationStack {
+                HistoryEntryDetail(entry: sampleEntries(now: Date())[0], identifiers: (0..<12).map { "sample:\($0)" })
+            }
+        default:
+            RootView(app: app)
         }
     }
 

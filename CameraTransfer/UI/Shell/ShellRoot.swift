@@ -68,34 +68,72 @@ struct ShellRootModifier: ViewModifier {
     }
 }
 
+/// What the slot above the tab bar shows (design rules 9 and 10). Pure, so it is unit-tested
+/// (`UIFixesLayoutTests`): an immersive workspace (a screen that hides the tab bar, such as the
+/// Cull review, or a tab whose open workspace owns the bottom edge) never gets the slot, so the pill can
+/// never sit on Keep / Reject, Review / Finish or Next Burst.
+enum ShellAccessoryMode: Equatable {
+    /// Nothing: no inset, no pill, no ring.
+    case hidden
+    /// The activity pill.
+    case pill
+    /// The Undo message alone.
+    case undo
+    /// The Undo message with activity shrunk to a ring at its end.
+    case undoWithRing
+}
+
+enum ShellAccessoryPolicy {
+    static func mode(immersive: Bool, hasUndo: Bool, hasActivity: Bool) -> ShellAccessoryMode {
+        if immersive { return .hidden }
+        if hasUndo { return hasActivity ? .undoWithRing : .undo }
+        return hasActivity ? .pill : .hidden
+    }
+
+    /// Whether the open screens of `tab` form an immersive workspace that the tab itself knows about.
+    /// On iPhone / On iPad while selecting: the selection bar replaces the tab bar. (Cull declares itself
+    /// with `shellImmersive()` while a source is open: the burst list and review own the bottom edge.)
+    static func isImmersive(tab: AppTab, librarySelecting: Bool) -> Bool {
+        tab == .onDevice && librarySelecting
+    }
+}
+
 /// The slot above the tab bar (design spec v2, "bottom stack"): at most one row. Undo message first;
 /// otherwise the activity pill. When Undo takes the row and something runs, activity shrinks to a ring
-/// at the row's end. The pill leaves out work whose own screen is the tab on show.
+/// at the row's end. The pill leaves out work whose own screen is the tab on show, and the whole slot
+/// (with its inset) goes away in an immersive workspace (`ShellAccessoryPolicy`).
 struct ShellBottomAccessory: View {
     let app: AppModel
     let tab: AppTab
+    var immersive = false
     var center: ActivityCenter = .shared
     var undo: UndoCenter = .shared
     @State private var showActivity = false
 
     var body: some View {
         let items = center.activities.filter { AppModel.tab(for: $0.place) != tab }
+        let mode = ShellAccessoryPolicy.mode(immersive: immersive, hasUndo: undo.current != nil, hasActivity: !items.isEmpty)
         Group {
-            if undo.current != nil {
+            switch mode {
+            case .undo, .undoWithRing:
                 HStack(spacing: Spacing.s) {
                     UndoBanner(center: undo, commandZ: tab != .cull, horizontalPadding: 0)
-                    if !items.isEmpty {
+                    if mode == .undoWithRing {
                         ActivityRingButton(items: items) { showActivity = true }
                     }
                 }
                 .padding(.horizontal, Spacing.l)
-            } else {
+                .padding(.bottom, Spacing.s)
+            case .pill:
                 ActivityPill(items: items) { place in app.open(place) }
                     .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.s)
+            case .hidden:
+                EmptyView()
             }
         }
-        .padding(.bottom, items.isEmpty && undo.current == nil ? 0 : Spacing.s)
         .animation(.default, value: items.map(\.id))
+        .animation(.default, value: immersive)
         .sheet(isPresented: $showActivity) {
             ActivityList(items: items) { place in
                 showActivity = false
@@ -135,9 +173,9 @@ extension View {
         modifier(ShellRootModifier(app: app))
     }
 
-    /// The Undo banner and activity pill above the tab bar of `tab`.
-    /// Steps aside while the screen declares itself immersive (`shellImmersive()`).
-    func shellAccessory(app: AppModel, tab: AppTab) -> some View {
-        modifier(ShellAccessoryModifier(app: app, tab: tab))
+    /// The Undo banner and activity pill above the tab bar of `tab`. The slot and its inset go away while
+    /// the screen declares itself immersive (`shellImmersive()`) or `immersive` is set by the tab itself.
+    func shellAccessory(app: AppModel, tab: AppTab, immersive: Bool = false) -> some View {
+        modifier(ShellAccessoryModifier(app: app, tab: tab, forcedImmersive: immersive))
     }
 }
