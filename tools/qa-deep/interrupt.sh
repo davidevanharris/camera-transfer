@@ -66,10 +66,10 @@ has() { case " $PARTS " in *" $1 "*) return 0 ;; esac; return 1; }
 
 if has kills; then
   kill_case qa-index 1
-  kill_case qa-albumadd 2
-  kill_case qa-timeshift 0.2
-  kill_case qa-location 0.2
-  kill_case qa-export 2
+  kill_case qa-albumadd 0.4
+  kill_case qa-timeshift 0.02
+  kill_case qa-location 0.02
+  kill_case qa-export 0.8
 fi
 
 if has scale; then

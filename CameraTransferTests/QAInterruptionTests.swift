@@ -10,6 +10,8 @@ import AVFoundation
 final class QAInterruptionTests: XCTestCase {
     override func setUp() async throws {
         try QA.requireDeep()
+        // The library tools need the app's "Full library" mode as well as iOS's Full Access.
+        PhotoAccess.setMode(.fullLibrary)
         executionTimeAllowance = 600
     }
 

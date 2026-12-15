@@ -128,16 +128,29 @@ enum QALibrary {
 
     private static func create(_ batch: [(data: Data, name: String, date: Date, raw: Data?, favourite: Bool, location: CLLocation?)]) async throws -> [String] {
         let ids = IDs()
+        var rawFiles: [String: URL] = [:]
+        let rawFolder = FileManager.default.temporaryDirectory.appendingPathComponent("qa-seed-raw-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: rawFolder) }
+        for item in batch {
+            guard let raw = item.raw else { continue }
+            try FileManager.default.createDirectory(at: rawFolder, withIntermediateDirectories: true)
+            let url = rawFolder.appendingPathComponent((item.name as NSString).deletingPathExtension + ".DNG")
+            try raw.write(to: url)
+            rawFiles[item.name] = url
+        }
+        let rawFilesForChange = rawFiles
         try await PHPhotoLibrary.shared().performChanges {
+            let rawFiles = rawFilesForChange
             for item in batch {
                 let request = PHAssetCreationRequest.forAsset()
                 let options = PHAssetResourceCreationOptions()
                 options.originalFilename = item.name
                 request.addResource(with: .photo, data: item.data, options: options)
-                if let raw = item.raw {
+                if item.raw != nil, let rawURL = rawFiles[item.name] {
+                    // From a file, as the importer adds RAWs (Photos refuses the DNG given as data: 3300).
                     let rawOptions = PHAssetResourceCreationOptions()
                     rawOptions.originalFilename = (item.name as NSString).deletingPathExtension + ".DNG"
-                    request.addResource(with: .alternatePhoto, data: raw, options: rawOptions)
+                    request.addResource(with: .alternatePhoto, fileURL: rawURL, options: rawOptions)
                 }
                 request.creationDate = item.date
                 request.isFavorite = item.favourite
