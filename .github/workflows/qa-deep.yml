@@ -278,7 +278,7 @@ jobs:
           TEST_RUNNER_QA_DEEP=1 TEST_RUNNER_QA_FUZZ_SECONDS=20 TEST_RUNNER_DEEP_FUZZ_ITERATIONS=20000 \
           w 4200 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd \
             -destination "id=$UDID" -parallel-testing-enabled NO $TEST_LIMITS -resultBundlePath out/e2e.xcresult \
-            -only-testing:CameraTransferTests/QAPhotosE2ETests -only-testing:CameraTransferTests/QAVideoE2ETests \
+            -only-testing:CameraTransferTests/QAPhotosE2ETests -only-testing:CameraTransferTests/QAPhotoEditorE2ETests -only-testing:CameraTransferTests/QAVideoE2ETests \
             -only-testing:CameraTransferTests/QAInterruptionTests -only-testing:CameraTransferTests/QAScaleTests \
             -only-testing:CameraTransferTests/QAMigrationTests -only-testing:CameraTransferTests/QAFuzzTests \
             -only-testing:CameraTransferTests/DeepFuzzTests CODE_SIGNING_ALLOWED=NO > out/e2e-unit.log 2>&1

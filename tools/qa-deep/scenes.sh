@@ -7,7 +7,7 @@ w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 SCENES="cameras ricoh om3 dji sony manual-join auto-transfer import import-empty import-scan import-options import-running
 import-nothing-added import-unfinished import-unreadable import-start import-step2 import-paused import-stopped import-done
 library raw-pairing cull cull-bursts cull-review cull-inspect cull-best cull-full cull-full-compare settings privacy diagnostics
-welcome activity-pill history-timeline settings-search whats-new undo-banner video-editor"
+welcome activity-pill history-timeline settings-search whats-new undo-banner video-editor photo-editor photo-editor-crop photo-editor-masks"
 for SCENE in $SCENES; do
   xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
   sleep 0.5

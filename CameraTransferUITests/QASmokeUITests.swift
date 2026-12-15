@@ -13,7 +13,7 @@ final class QASmokeUITests: XCTestCase {
                          "import-unreadable", "import-start", "import-step2", "import-paused", "import-stopped", "import-done",
                          "library", "raw-pairing", "cull", "cull-bursts", "cull-review", "cull-inspect", "cull-best", "cull-full",
                          "cull-full-compare", "settings", "privacy", "diagnostics", "welcome", "activity-pill", "history-timeline",
-                         "settings-search", "whats-new", "undo-banner", "video-editor"]
+                         "settings-search", "whats-new", "undo-banner", "video-editor", "photo-editor", "photo-editor-crop", "photo-editor-masks"]
 
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
