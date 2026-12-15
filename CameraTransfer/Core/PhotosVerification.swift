@@ -164,7 +164,7 @@ enum PhotosVerifier {
     /// the RAW as alternate resource. A single photo's or a video's resources are not listed: an
     /// image or video asset that Photos created from the one file is that file.
     static func check(_ items: [String: (asset: String?, expect: PhotosExpectation)],
-                      reader: PhotosAssetReading) -> [String: PhotosCheck] {
+                      reader: PhotosAssetReading, listResources: Bool = true) -> [String: PhotosCheck] {
         var result: [String: PhotosCheck] = [:]
         let identifiers = Array(Set(items.values.compactMap(\.asset))).sorted()
         guard reader.canRead else {
@@ -173,7 +173,9 @@ enum PhotosVerifier {
             }
             return result
         }
-        let pairs = Set(items.values.filter { $0.expect.kind == .photo && $0.expect.hasAlternateRAW }.compactMap(\.asset))
+        let pairs = listResources
+            ? Set(items.values.filter { $0.expect.kind == .photo && $0.expect.hasAlternateRAW }.compactMap(\.asset))
+            : []
         let found = identifiers.isEmpty ? [:] : reader.read(identifiers, listResourcesOf: pairs)
         for (id, item) in items {
             guard let asset = item.asset else {
@@ -200,16 +202,19 @@ enum PhotosVerifier {
 
     /// `check`, then items Photos gave a placeholder for but that were not found are read again
     /// (together) after each of `delays`. What is still missing after the last one is "not kept".
+    /// `listResources: false`: existence and media type only (a pair's RAW is then checked later,
+    /// with `check`, once Photos has settled; see `PhotoExporter.confirmResources`).
     static func confirm(_ items: [String: (asset: String?, expect: PhotosExpectation)],
                         reader: PhotosAssetReading,
                         delays: [TimeInterval] = recheckDelays,
+                        listResources: Bool = true,
                         sleep: Sleeper = realSleep) async -> [String: PhotosCheck] {
-        var result = check(items, reader: reader)
+        var result = check(items, reader: reader, listResources: listResources)
         for delay in delays {
             let missing = items.filter { id, item in item.asset != nil && result[id] == .notKept(notKeptReason) }
             if missing.isEmpty { break }
             await sleep(delay)
-            let again = check(missing, reader: reader)
+            let again = check(missing, reader: reader, listResources: listResources)
             for (id, verdict) in again { result[id] = verdict }
         }
         return result
