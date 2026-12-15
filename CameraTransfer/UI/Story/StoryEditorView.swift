@@ -437,6 +437,7 @@ struct StoryListControls: View {
 struct StoryTimelineStrip: View {
     @Bindable var model: StoryEditorModel
     @State private var dragging: (start: Bool, offset: CGFloat)?
+    @State private var reordering: (id: Int, x: CGFloat)?
 
     var body: some View {
         GeometryReader { proxy in
@@ -451,13 +452,29 @@ struct StoryTimelineStrip: View {
                         model.seek(seconds: max(0, min(total, value.location.x / max(1, proxy.size.width) * total)))
                     })
                 ForEach(entries) { entry in
+                    let lifted = reordering?.id == entry.itemID
                     block(item: items.first { $0.candidateID == entry.itemID }, entry: entry,
                           width: max(4, entry.duration * scale - 2), height: proxy.size.height)
-                        .offset(x: entry.start * scale)
+                        .scaleEffect(lifted ? 1.08 : 1)
+                        .shadow(radius: lifted ? 6 : 0)
+                        .offset(x: entry.start * scale + (lifted ? reordering?.x ?? 0 : 0))
+                        .zIndex(lifted ? 1 : 0)
                         .onTapGesture {
                             model.selectedID = entry.itemID
                             model.seek(to: entry.itemID)
                         }
+                        .gesture(LongPressGesture(minimumDuration: 0.3).sequenced(before: DragGesture(minimumDistance: 0))
+                            .onChanged { value in
+                                if case .second(true, let drag) = value {
+                                    reordering = (entry.itemID, drag?.translation.width ?? 0)
+                                }
+                            }
+                            .onEnded { value in
+                                if case .second(true, let drag) = value, let drag {
+                                    drop(entry, dx: drag.translation.width, entries: entries, scale: scale)
+                                }
+                                reordering = nil
+                            })
                 }
                 if let entry = entries.first(where: { $0.itemID == model.selectedID }) {
                     handle(start: true, x: entry.start * scale, height: proxy.size.height, scale: scale)
@@ -482,6 +499,15 @@ struct StoryTimelineStrip: View {
             @unknown default: break
             }
         }
+    }
+
+    /// Drag a block sideways (after a short hold) to move the moment.
+    private func drop(_ entry: StoryTimelineEntry, dx: CGFloat, entries: [StoryTimelineEntry], scale: CGFloat) {
+        guard let from = entries.firstIndex(where: { $0.itemID == entry.itemID }) else { return }
+        let center = (entry.start + entry.duration / 2) * scale + dx
+        let position = entries.filter { $0.itemID != entry.itemID && ($0.start + $0.duration / 2) * scale < center }.count
+        guard position != from else { return }
+        model.edit(.moveTo(from: from, to: position > from ? position + 1 : position))
     }
 
     private func handle(start: Bool, x: CGFloat, height: CGFloat, scale: CGFloat) -> some View {
