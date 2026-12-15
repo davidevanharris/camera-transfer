@@ -31,6 +31,13 @@ struct ImportTabView: View {
     @State private var previewID: String?
     @State private var splitFraction: CGFloat = 0.6
 
+    /// The bar's title: the card's name; at accessibility sizes the name wraps in full in a heading below
+    /// the bar, so the bar then carries a short generic title and the name shows once.
+    private var barTitle: String {
+        guard let name = model.displayName(for: model.currentSourceID) else { return "Import" }
+        return dynamicTypeSize.isAccessibilitySize ? "Card" : name
+    }
+
     var body: some View {
         Group {
             // One scroll view for the whole screen: the status block (pinned up to AX2), its sentences
@@ -78,7 +85,7 @@ struct ImportTabView: View {
                         AccessibilityNotification.Announcement("\(block.word). \(block.title)").post()
                     }
                 }
-            .navigationTitle(model.displayName(for: model.currentSourceID) ?? "Import")
+            .navigationTitle(barTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(.editor)
             .toolbar { toolbar }
