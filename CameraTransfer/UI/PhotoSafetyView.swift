@@ -31,12 +31,12 @@ struct PhotoSafetyView: View {
                 SafetyRow(symbol: "trash.slash",
                           title: "Delete from your Photos library without iOS asking you",
                           detail: "iOS asks before anything is deleted, and deleted items stay in Recently Deleted for about 30 days.")
-                // SEAM (audit H5, branch ship-photo): the photo-editor branch moves the next row to "Only when
-                // you confirm" with new wording. Do not edit it on this branch.
-                // No PHContentEditingOutput anywhere; card files are only moved, deleted or given a sidecar.
+                // No code writes into an original image file: card files are only moved, deleted or given a
+                // sidecar; the photo editor only reads originals (PhotoEditOriginal) and writes new files.
+                // The only PHContentEditingOutput is PhotoEditSaver.saveToOriginal (listed below).
                 SafetyRow(symbol: "wand.and.rays.inverse",
-                          title: "Change what's in a picture",
-                          detail: "It never edits, crops or filters a photo, in Photos or on a card.")
+                          title: "Change a picture's original image",
+                          detail: "Original files on cards, in this app and in Photos keep their pixels. The editor saves new photos or files, or, only when you choose it, an edited version that Photos keeps beside the original (see below).")
                 // NetworkPolicy refuses non-local addresses; OfflineGuaranteeTests scan the code on every build.
                 SafetyRow(symbol: "network.slash",
                           title: "Use the internet",
@@ -67,6 +67,12 @@ struct PhotoSafetyView: View {
                 SafetyRow(symbol: "sdcard",
                           title: "Cull never deletes from a card",
                           detail: "Rejected photos are skipped when you import; the card keeps every file. Only Import can delete from a card, and only when you turn that on.")
+                // PhotoEditSaver.saveToOriginal (PHContentEditingOutput), only from the editor's Save sheet
+                // choice "Save to Original in Photos"; an existing edit made elsewhere is replaced only after
+                // the confirmation PhotoEditSaveWording.replaceOtherEdit*.
+                SafetyRow(symbol: "slider.horizontal.3",
+                          title: "Save an edit onto a photo in Photos",
+                          detail: "Only when you choose \u{201C}Save to Original in Photos\u{201D} in the editor. Photos stores the edited version on that item and keeps the original; Revert in Photos removes the edit. If the photo already has an edit made in Photos or another app, the app asks first, because that edit is replaced.")
                 // LibraryView confirmation dialog before LibraryStore.delete.
                 SafetyRow(symbol: "internaldrive",
                           title: "Delete files kept in this app",

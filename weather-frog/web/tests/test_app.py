@@ -745,15 +745,17 @@ def plan_sections_and_caveats(browser, base):
 def calm_scene_setting(browser, base):
     s = Session(browser, base, places=["pdx"])
     p = s.open()
-    assert p.evaluate("getComputedStyle(document.querySelector('#animals .sprite')).animationName") == "bob"
+    moving = "!!document.querySelector('#animals .sprite').style.transform"
+    p.wait_for_function(moving)
     p.click("#t-places"); p.click("#openSettings")
     p.check("#calm")
     assert p.evaluate("document.documentElement.classList.contains('calm')")
     p.click("#settingsBack")
     p.click("#t-forecast")
-    assert p.evaluate("getComputedStyle(document.querySelector('#animals .sprite')).animationName") == "none"
+    p.wait_for_function("!document.querySelector('#animals .sprite').style.transform")
     p.reload(); p.wait_for_selector("#animals .sprite")
-    assert p.evaluate("getComputedStyle(document.querySelector('#animals .sprite')).animationName") == "none", "setting should persist"
+    p.wait_for_timeout(400)
+    assert not p.evaluate(moving), "setting should persist"
     s.assert_no_console_errors()
     s.close()
 

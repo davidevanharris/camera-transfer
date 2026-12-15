@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 import harness
 import test_app  # noqa: F401  (registers the tests)
 import test_batch2  # noqa: F401  (batch 2 features)
+import test_motion  # noqa: F401  (animal movement)
 
 args = sys.argv[1:]
 note = ""

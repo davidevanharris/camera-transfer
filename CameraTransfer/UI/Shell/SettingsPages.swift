@@ -2,20 +2,25 @@ import SwiftUI
 
 /// Settings › Privacy & Offline Use: the one privacy statement and what this app can change, by kind.
 /// Every line must stay literally true of the code (as `PhotoSafetyView` is):
-/// - Originals: no code writes into an image file's pixels; Photos deletions go through
+/// - Originals: no code writes into an image file's pixels (the photo editor reads originals and
+///   writes new files); Photos deletions go through
 ///   PHAssetChangeRequest.deleteAssets (iOS asks); files in this app and on cards are deleted only after
 ///   the app's own confirmation (On iPhone Delete, Cull's card rejects when that option is on).
 /// - Details: Favorite and star rating are set only when Cull applies picks with that option on; capture
 ///   time and location only by Adjust Capture Time / Match Locations (ImportMetadataPhotos), with Undo after.
 /// - Albums: photos leave an album only on Undo of an add, or when Cull keeps "Cull – Rejects" in step.
 /// - RAW Pairing adds a RAW+JPEG item and removes the old JPEG only through iOS's confirmation.
+/// - Edited versions in Photos: only PhotoEditSaver.saveToOriginal (PHContentEditingOutput), from the
+///   editor's "Save to Original in Photos", asking first when the item has an edit made elsewhere.
 /// - Network: NetworkPolicy allows local addresses only (OfflineGuaranteeTests).
 struct PrivacyOfflinePage: View {
     static let statement = "Photo and video analysis happens on this device. This app does not upload your library. Camera connections use local Wi-Fi or Bluetooth. Apple Photos and sharing may use iCloud or the internet, according to your settings."
 
     static let changes: [(kind: String, symbol: String, text: String)] = [
         ("Original image files", "doc.richtext",
-         "Never edited. Deleted only when you choose Delete and see the count: from Photos, iOS asks too; from a card or this app, the app asks."),
+         "Never overwritten: the editor saves new photos or files, or an edited version that Photos keeps beside the original. Deleted only when you choose Delete and see the count: from Photos, iOS asks too; from a card or this app, the app asks."),
+        ("Edited versions in Photos", "slider.horizontal.3",
+         "Only when you choose Save to Original in Photos in the editor: Photos stores the edited version on that item and keeps the original, and Revert in Photos removes it. An edit made in Photos or another app is replaced only after you confirm."),
         ("Details in Photos", "heart",
          "Favorite and star rating change only when you apply Cull's picks with that option on."),
         ("Capture time and location in Photos", "clock.arrow.circlepath",

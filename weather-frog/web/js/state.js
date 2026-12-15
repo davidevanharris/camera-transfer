@@ -11,6 +11,7 @@ export const S = {
   units: store.get("wf-units", null) || guessUnits(),
   favs: store.get("wf-favs", []),
   calm: store.get("wf-calm", false) === true,
+  speed: store.get("wf-speed", 1), // how fast the animals move: 1 is the gentle default
   custom: store.get("wf-custom", []),
   order: store.get("wf-order", null),
   weather: new Map(), // place id -> normalised weather
@@ -21,6 +22,7 @@ export const S = {
   demoOffset: 0,
   actions: {},
 };
+if (!(typeof S.speed === "number" && S.speed >= 0.25 && S.speed <= 3)) S.speed = 1;
 if (!Array.isArray(S.places)) S.places = [];
 if (!(S.sel >= 0 && S.sel < S.places.length)) S.sel = 0;
 if (!Array.isArray(S.favs)) S.favs = [];
@@ -37,6 +39,7 @@ export function persist() {
   store.set("wf-units", S.units);
   store.set("wf-favs", S.favs);
   store.set("wf-calm", S.calm);
+  store.set("wf-speed", S.speed);
   store.set("wf-custom", S.custom);
   store.set("wf-order", S.order);
 }

@@ -95,6 +95,7 @@ final class OfflineGuaranteeExtraTests: XCTestCase {
     /// user's "Download from iCloud" setting (CullPreferences.allowICloudDownload / PhotoAccess).
     static let allowedNetworkAccessValues: [(file: String, value: String, why: String)] = [
         ("RawPairingExecutor.swift", "PhotoAccess.allowsICloudDownloads()", "the user's iCloud setting"),
+        ("PhotoEditOriginal.swift", "PhotoAccess.allowsICloudDownloads()", "the user's iCloud setting (photo editor opening an original)"),
         ("CullPhotosSource.swift", "network", "PhotosImageRequest.request(network:); callers pass false or allowNetwork (CullPreferences.allowICloudDownload)"),
         ("BestOfDayVideoAnalysis.swift", "allowNetwork", "defaults to CullPreferences.allowICloudDownload()"),
         ("CullSharedAlbum.swift", "allowNetwork", "passed from the share flow's iCloud setting"),
