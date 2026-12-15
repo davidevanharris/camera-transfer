@@ -1,6 +1,7 @@
 import XCTest
 import CoreImage
 import CoreGraphics
+import simd
 @testable import CameraTransfer
 
 /// Crop handles, quarter turns and flips as seen on screen, and the automatic straighten and
