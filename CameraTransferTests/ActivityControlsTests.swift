@@ -54,6 +54,7 @@ final class ActivityControlsTests: XCTestCase {
         XCTAssertEqual(ActivityControls.pausedTitle(left: 0), "Paused")
     }
 
+    @MainActor
     func testAPausedItemKeepsShowingOnThePillUntilEnded() {
         let center = ActivityCenter()
         center.sync(source: .model, items: [item(status: .paused)])
