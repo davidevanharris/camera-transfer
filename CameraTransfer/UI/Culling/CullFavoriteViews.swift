@@ -61,10 +61,7 @@ struct CullHeartBadge: View {
 enum CullHeartFeedback {
     @MainActor
     static func tapped(on: Bool) {
-        if on {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        } else {
-            UISelectionFeedbackGenerator().selectionChanged()
-        }
+        // Its own feel (a soft double tap), unlike Keep's single firm tap.
+        CullHaptics.favorite(on: on)
     }
 }

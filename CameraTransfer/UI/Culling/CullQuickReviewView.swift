@@ -3,7 +3,7 @@ import UIKit
 
 /// One-handed burst review for iPhone (also used on iPad in the import flow): the photo fills the
 /// screen, keep / reject are big buttons in the thumb zone, swipe up = keep, swipe down = reject,
-/// left / right = next / previous frame, tap = 100% on the subject (tap again to fit), double-tap =
+/// left / right = next / previous frame, tap = Check Focus, 100% where focus matters (tap again to fit), double-tap =
 /// 100% where tapped. Every decision gives a haptic and an Undo. Works from the narrowest iPhone in
 /// portrait upwards; sizes follow the available width, not the device.
 struct CullQuickReviewView: View {
@@ -26,6 +26,8 @@ struct CullQuickReviewView: View {
     @FocusState private var keyFocus: Bool
     @State private var captionExpanded = false
     @State private var fullScreenStart: CullFullScreenPanes?
+    /// "100% on the eye" for a moment after a tap (Check Focus).
+    @State private var focusNote: String?
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -242,6 +244,18 @@ struct CullQuickReviewView: View {
             }
         }
         .overlay(CullDecisionBorder(decision: model.decision(id)))
+        .overlay {
+            if let focusNote {
+                Text(focusNote)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .overPhotoBackground(Capsule())
+                    .foregroundStyle(.white)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
         .clipped()
         .frame(maxHeight: .infinity)
     }
@@ -268,7 +282,7 @@ struct CullQuickReviewView: View {
                             .opacity(decision == .reject ? 0.5 : 1)
                             .id(id)
                             .onTapGesture { current = id }
-                            .contextMenu {
+                            .cullQuickLook(model: model, id: id) {
                                 CullFavoriteMenuButton(model: model, id: id)
                                 Button("Keep") { model.setDecision(.keep, for: id) }
                                 Button("Reject") { model.setDecision(.reject, for: id) }
@@ -631,17 +645,22 @@ struct CullQuickReviewView: View {
         if zoom.isZoomed {
             zoom.scale = nil
         } else {
+            // Check Focus: the eye, head or subject; for plants and scenes the sharpest area.
+            let check = model.focusCheck(for: id)
             zoom.scale = 1
-            if let anchor = model.anchor(for: id) {
-                zoom.centre = anchor
-            } else if let box = model.analyses[id]?.subjectBox {
-                zoom.centre = CGPoint(x: box.midX, y: box.midY)
-            } else {
-                zoom.centre = CGPoint(x: 0.5, y: 0.5)
-            }
+            zoom.centre = check.point
             zoom.anchor = model.anchor(for: id)
+            showFocusNote(check.phrase)
         }
         model.zoom = zoom
+    }
+
+    private func showFocusNote(_ text: String) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { focusNote = text }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            if focusNote == text { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { focusNote = nil } }
+        }
     }
 
     private func zoomTo(_ point: CGPoint) {

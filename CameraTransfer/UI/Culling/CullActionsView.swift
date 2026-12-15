@@ -22,6 +22,9 @@ struct CullActionsView: View {
     @State private var overwriteSidecars = false
     @State private var albumReadiness = CullAlbumReadiness.current
     @State private var shareTarget: CullShareTarget?
+    /// "Rejects: Last Look" before an action on rejects, and the action to confirm after it.
+    @State private var lastLookFor: Confirmation?
+    @State private var afterLastLook: Confirmation?
     @Environment(\.openURL) private var openURL
 
     enum Confirmation: String, Identifiable {
@@ -103,6 +106,19 @@ struct CullActionsView: View {
             .sheet(item: $shareTarget) { target in
                 CullSharedAlbumSheet(model: model, ids: target.ids)
             }
+            .sheet(item: $lastLookFor, onDismiss: {
+                // The confirmation comes after the sheet has gone (one presentation at a time).
+                guard let next = afterLastLook else { return }
+                afterLastLook = nil
+                proceed(next)
+            }) { kind in
+                CullRejectsLastLookView(model: model, actionTitle: lastLookTitle(kind),
+                                        onContinue: {
+                                            afterLastLook = kind
+                                            lastLookFor = nil
+                                        },
+                                        onCancel: { lastLookFor = nil })
+            }
             .alert(item: $confirmation) { kind in
                 alert(for: kind)
             }
@@ -144,7 +160,7 @@ struct CullActionsView: View {
         if model.sourceKind == .library || allowCardDelete {
             Section {
                 Button(role: .destructive) {
-                    confirmDelete(.deleteFiles)
+                    lastLook(.deleteFiles)
                 } label: {
                     Label(deleteFilesTitle, systemImage: "trash")
                 }
@@ -179,7 +195,7 @@ struct CullActionsView: View {
     private var cardOutputs: some View {
         Section {
             Button {
-                confirmation = .moveRejects
+                lastLook(.moveRejects)
             } label: {
                 Label("Move \(rejects.count) Rejected Photos to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
             }
@@ -286,7 +302,7 @@ struct CullActionsView: View {
                     .foregroundStyle(.secondary)
             }
             Button {
-                confirmation = .applyPhotos
+                lastLook(.applyPhotos)
             } label: {
                 Label("Apply Without Deleting", systemImage: "rectangle.stack.badge.plus")
             }
@@ -300,7 +316,7 @@ struct CullActionsView: View {
         }
         Section {
             Button(role: .destructive) {
-                confirmDelete(.deletePhotos)
+                lastLook(.deletePhotos)
             } label: {
                 Label("Delete \(rejects.count) Rejected Photos\u{2026}", systemImage: "trash")
             }
@@ -322,6 +338,31 @@ struct CullActionsView: View {
     // MARK: Confirmation
 
     /// Checks the rejects for Apple Reference Images first, so the confirmation can say so.
+    /// Every action that moves, files away or deletes rejects first shows the rejects for a last look.
+    private func lastLook(_ kind: Confirmation) {
+        if kind == .applyPhotos && rejects.isEmpty {
+            proceed(kind)
+            return
+        }
+        lastLookFor = kind
+    }
+
+    private func proceed(_ kind: Confirmation) {
+        switch kind {
+        case .deleteFiles, .deletePhotos: confirmDelete(kind)
+        default: confirmation = kind
+        }
+    }
+
+    private func lastLookTitle(_ kind: Confirmation) -> String {
+        switch kind {
+        case .moveRejects: return "Move Rejected Photos"
+        case .deleteFiles, .deletePhotos: return "Delete Rejected Photos"
+        case .applyPhotos: return "Apply in Photos"
+        default: return "Continue"
+        }
+    }
+
     private func confirmDelete(_ kind: Confirmation) {
         // The rule's wording is about Photos (Recently Deleted); files on a card get no note.
         guard kind == .deletePhotos else {

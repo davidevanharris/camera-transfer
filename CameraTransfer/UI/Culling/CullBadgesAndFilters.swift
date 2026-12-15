@@ -137,21 +137,53 @@ struct CullCameraMenu: View {
 
 /// Small haptic cues for decisions (no-ops where the hardware has none).
 @MainActor
+/// Cull haptics: a distinct feel for Keep, Reject, Favorite and "burst done" (`CullHapticPattern`).
+/// The system feedback generators play nothing when System Haptics is off in Settings.
 enum CullHaptics {
     static func decided(_ decision: CullDecision) {
         switch decision {
-        case .keep: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        case .reject: UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
-        case .undecided: UISelectionFeedbackGenerator().selectionChanged()
+        case .keep: play(.keep)
+        case .reject: play(.reject)
+        case .undecided: play(.unmark)
         }
     }
 
+    static func favorite(on: Bool) {
+        play(on ? .favorite : .unfavorite)
+    }
+
     static func burstDone() {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        play(.burstDone)
     }
 
     static func undo() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        play(.undo)
+    }
+
+    static func play(_ event: CullHapticEvent) {
+        var delay = 0.0
+        for pulse in CullHapticPattern.pulses(for: event) {
+            delay += pulse.delay
+            if delay == 0 {
+                fire(pulse)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { fire(pulse) }
+            }
+        }
+    }
+
+    private static func fire(_ pulse: CullHapticPulse) {
+        let intensity = CGFloat(min(1, max(0, pulse.intensity)))
+        switch pulse.style {
+        case .light: UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: intensity)
+        case .medium: UIImpactFeedbackGenerator(style: .medium).impactOccurred(intensity: intensity)
+        case .heavy: UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: intensity)
+        case .soft: UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: intensity)
+        case .rigid: UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: intensity)
+        case .selection: UISelectionFeedbackGenerator().selectionChanged()
+        case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .warning: UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        }
     }
 }
 
