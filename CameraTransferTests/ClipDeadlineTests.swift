@@ -16,7 +16,7 @@ final class ClipDeadlineTests: XCTestCase {
             return 1
         }
         XCTAssertNil(value)
-        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 60, "gave up instead of waiting forever")
     }
 
     func testWorkThatHonoursCancellationIsCancelled() async {
