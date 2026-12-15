@@ -7,16 +7,16 @@ final class ImportFlowTests: XCTestCase {
     // MARK: Status model
 
     func testStatusColoursFollowTheRules() {
-        XCTAssertEqual(OperationStatus.needsYou.tint, .amber)
-        XCTAssertEqual(OperationStatus.partlyDone.tint, .amber)
-        XCTAssertEqual(OperationStatus.couldnt.tint, .red)
-        XCTAssertEqual(OperationStatus.done.tint, .green)
-        for grey in [OperationStatus.paused, .stopped, .nothingNew] { XCTAssertEqual(grey.tint, .grey) }
-        for status in OperationStatus.allCases where status != .preparing && status != .running {
+        XCTAssertEqual(ImportOperationStatus.needsYou.tint, .amber)
+        XCTAssertEqual(ImportOperationStatus.partlyDone.tint, .amber)
+        XCTAssertEqual(ImportOperationStatus.couldnt.tint, .red)
+        XCTAssertEqual(ImportOperationStatus.done.tint, .green)
+        for grey in [ImportOperationStatus.paused, .stopped, .nothingNew] { XCTAssertEqual(grey.tint, .grey) }
+        for status in ImportOperationStatus.allCases where status != .preparing && status != .running {
             XCTAssertNotNil(status.symbol, "\(status) has an icon, never colour alone")
         }
-        XCTAssertEqual(OperationStatus.couldnt.symbol, "xmark.circle.fill")
-        XCTAssertEqual(OperationStatus.needsYou.symbol, "exclamationmark.circle.fill")
+        XCTAssertEqual(ImportOperationStatus.couldnt.symbol, "xmark.circle.fill")
+        XCTAssertEqual(ImportOperationStatus.needsYou.symbol, "exclamationmark.circle.fill")
     }
 
     // MARK: Time left (spec 2.16)

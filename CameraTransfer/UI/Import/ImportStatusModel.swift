@@ -7,7 +7,7 @@ import SwiftUI
 // MARK: - Status model (DESIGN-RULES section 2)
 
 /// One status model for every long operation. Colour is on the icon only; the word is always shown.
-enum OperationStatus: String, Equatable, CaseIterable {
+enum ImportOperationStatus: String, Equatable, CaseIterable {
     case preparing, running, paused, needsYou, couldnt, partlyDone, done, nothingNew, stopped
 
     /// The word, unless a state names its own ("Couldn't Read Card A", "Backing Up").
@@ -56,11 +56,11 @@ enum OperationStatus: String, Equatable, CaseIterable {
 /// Where the status colours come from. The shared `StatusStyle` (branch app-shell) can replace
 /// `ImportStatusStyle` by conforming to this protocol.
 protocol OperationStatusStyling {
-    static func color(_ tint: OperationStatus.Tint) -> Color
+    static func color(_ tint: ImportOperationStatus.Tint) -> Color
 }
 
 enum ImportStatusStyle: OperationStatusStyling {
-    static func color(_ tint: OperationStatus.Tint) -> Color {
+    static func color(_ tint: ImportOperationStatus.Tint) -> Color {
         switch tint {
         case .accent: return .accentColor
         case .green: return Color(light: 0x248A3D, dark: 0x30D158)
@@ -92,7 +92,7 @@ protocol ActivityReporting: AnyObject {
 struct ActivitySnapshot: Equatable {
     var id: String
     var title: String
-    var status: OperationStatus
+    var status: ImportOperationStatus
     var word: String
     var step: String?
     var count: String?
@@ -218,7 +218,7 @@ enum ImportSlotAction: Equatable {
 }
 
 struct ImportStatusBlock: Equatable {
-    var status: OperationStatus
+    var status: ImportOperationStatus
     var word: String
     var step: String?
     var title: String
@@ -504,7 +504,7 @@ struct ImportInProgressRow: Identifiable, Equatable {
     var id: String
     var sourceID: String
     var name: String
-    var status: OperationStatus
+    var status: ImportOperationStatus
     var word: String
     var detail: String
     /// The card is connected (its screen can be opened).
@@ -552,7 +552,7 @@ enum ImportRecentWording {
     }
 
     /// The status of a past import, in the status model's words.
-    static func status(_ entry: ImportHistoryEntry) -> OperationStatus {
+    static func status(_ entry: ImportHistoryEntry) -> ImportOperationStatus {
         switch entry.outcome {
         case .finished: return entry.imported > 0 ? .done : .nothingNew
         case .finishedWithProblems: return entry.imported > 0 ? .partlyDone : .needsYou

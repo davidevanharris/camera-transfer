@@ -62,7 +62,7 @@ struct ImportRecentRow: View {
 
 /// The status icon in its colour (a small progress indicator for preparing and running).
 struct ImportStatusIcon: View {
-    let status: OperationStatus
+    let status: ImportOperationStatus
 
     var body: some View {
         Group {
