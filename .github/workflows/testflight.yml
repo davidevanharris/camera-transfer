@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       lane:
-        description: "register = set up the bundle ID; beta = build and upload to TestFlight"
+        description: "register = set up the bundle IDs; beta = build and upload to TestFlight (signing check without upload: Signing dry run workflow)"
         type: choice
         options: [beta, beta_refresh_profile, register, status, feedback]
         default: beta

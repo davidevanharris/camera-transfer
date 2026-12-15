@@ -22,6 +22,10 @@ targets:
         excludes:
           - Info.plist
           - CameraTransfer.entitlements
+      - path: LiveActivityShared
+    dependencies:
+      - target: CameraTransferLiveActivity
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.davidharris.CameraTransfer
@@ -31,6 +35,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "Photo Super App"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.photography
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
@@ -41,6 +46,33 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+      configs:
+        Release:
+          # Empty unless fastlane passes it (CI signs manually with match); local builds sign automatically.
+          PROVISIONING_PROFILE_SPECIFIER: "$(CT_APP_PROFILE)"
+  CameraTransferLiveActivity:
+    # Widget extension that draws the import Live Activity (Lock Screen, Dynamic Island). No network.
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CameraTransferLiveActivity
+        excludes:
+          - Info.plist
+      - path: LiveActivityShared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidharris.CameraTransfer.LiveActivity
+        PRODUCT_NAME: CameraTransferLiveActivity
+        INFOPLIST_FILE: CameraTransferLiveActivity/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "Photo Super App"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SKIP_INSTALL: YES
+        SUPPORTS_MACCATALYST: NO
+      configs:
+        Release:
+          PROVISIONING_PROFILE_SPECIFIER: "$(CT_LIVE_ACTIVITY_PROFILE)"
   CameraTransferTests:
     type: bundle.unit-test
     platform: iOS
