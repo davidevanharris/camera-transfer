@@ -314,7 +314,7 @@ enum PhotosKnowledgeLoader {
             var start = 0
             while start < ids.count {
                 let chunk = Array(ids[start..<min(start + 400, ids.count)])
-                found.formUnion(reader.resources(of: chunk).keys)
+                found.formUnion(reader.existing(chunk))
                 start += 400
             }
             existing = found
