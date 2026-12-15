@@ -419,9 +419,9 @@ struct SampleFullScreenHost: View {
             }
         }
         .task {
-            // As soon as the first burst is grouped, stop the sample analysis (the viewer does not need
-            // it, and on a CI simulator it delays decoding) and decode the photos first, so the
-            // screenshot shows them rather than spinners.
+            // As soon as the first burst is grouped: stop the sample analysis (the viewer does not need
+            // it, and on a CI simulator it keeps the decoder busy) and show the viewer, which loads its
+            // photos itself.
             for _ in 0..<40 {
                 guard let session = app.sampleCullSession,
                       let burst = session.visibleBursts.first(where: { $0.count > 2 }) else {
@@ -434,13 +434,6 @@ struct SampleFullScreenHost: View {
                 let start = compare
                     ? CullFullScreenPanes(pinned: frames[0], other: frames[2], frames: frames)
                     : CullFullScreenPanes(single: frames[1])
-                if let source = session.source {
-                    for id in start.ids + frames {
-                        guard let item = session.item(id) else { continue }
-                        if start.ids.contains(id) { _ = await session.images.display(for: item, source: source) }
-                        _ = await session.images.thumbnail(for: item, source: source)
-                    }
-                }
                 if compare {
                     // Zoomed in, so the linked zoom shows in both photos.
                     session.zoom = CullZoomState(scale: 1, centre: CGPoint(x: 0.42, y: 0.45), revision: session.zoom.revision + 1)
