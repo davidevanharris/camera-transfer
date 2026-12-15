@@ -268,6 +268,8 @@ enum PhotoExporter {
         guard !entries.isEmpty else { return PhotosBatchOutcome() }
         let album = target.album
         let box = BatchIdentifierBox()
+        let changeWatch = PhotosWatch.start("a Photos change of \(entries.count) items")
+        defer { changeWatch.cancel() }
         try await PHPhotoLibrary.shared().performChanges {
             var placeholders: [PHObjectPlaceholder] = []
             var identifiers: [String: String] = [:]
@@ -313,7 +315,10 @@ enum PhotoExporter {
         }
         // The read-back: one fetch for the block (plus, only for items not visible yet, one fetch per
         // bounded re-check), and one for album membership. Never on the main actor.
+        changeWatch.cancel()
         let verifyStart = Date()
+        let readWatch = PhotosWatch.start("reading back a Photos block of \(entries.count) items")
+        defer { readWatch.cancel() }
         let timed = TimedPhotosReader(reader)
         let reader: PhotosAssetReading = timed
         // Listing a just-added asset's resources can stall while Photos is still taking its files in
@@ -378,6 +383,8 @@ enum PhotoExporter {
                                  reader: PhotosAssetReading = LivePhotosReader()) async -> (checks: [String: PhotosCheck], seconds: Double) {
         guard !pending.isEmpty else { return ([:], 0) }
         let start = Date()
+        let watch = PhotosWatch.start("checking the RAW files of \(pending.count) items")
+        defer { watch.cancel() }
         let timed = TimedPhotosReader(reader)
         var expectations: [String: (asset: String?, expect: PhotosExpectation)] = [:]
         for (entry, asset) in pending {
@@ -466,4 +473,27 @@ final class TimedPhotosReader: PhotosAssetReading, @unchecked Sendable {
         return reads.map { "\($0.what) \($0.count) ids, \($0.found) found " + String(format: "%.2f s", $0.seconds) }
             .joined(separator: "; ")
     }
+}
+
+/// Logs when Photos has not answered for a long time (10 s, 30 s, then every minute), so a stall
+/// shows in the import log with what the app was waiting for. Changes nothing else.
+final class PhotosWatch: @unchecked Sendable {
+    private let task: Task<Void, Never>
+
+    private init(_ task: Task<Void, Never>) { self.task = task }
+
+    static func start(_ what: String) -> PhotosWatch {
+        let started = Date()
+        return PhotosWatch(Task.detached(priority: .utility) {
+            var marks: [UInt64] = [10, 20]
+            while !Task.isCancelled {
+                let wait = marks.isEmpty ? 60 : marks.removeFirst()
+                try? await Task.sleep(nanoseconds: wait * 1_000_000_000)
+                if Task.isCancelled { return }
+                ImportLog.shared.append("Still waiting for Photos after \(Int(Date().timeIntervalSince(started))) s: \(what)")
+            }
+        })
+    }
+
+    func cancel() { task.cancel() }
 }
