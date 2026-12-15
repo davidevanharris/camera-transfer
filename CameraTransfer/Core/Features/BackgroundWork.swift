@@ -27,6 +27,7 @@ enum BackgroundWorkKind: String, CaseIterable, Sendable {
     case rawPairing
     case cullingAnalysis
     case verifiedBackup
+    case videoExport
 
     /// Unique task identifier. Imports keep the existing `<bundle>.import.<uuid>` pattern; the others
     /// use `<bundle>.work.<kind>-<uuid>` (matched by `$(PRODUCT_BUNDLE_IDENTIFIER).work.*`).
