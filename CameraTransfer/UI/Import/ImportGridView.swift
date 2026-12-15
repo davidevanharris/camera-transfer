@@ -472,7 +472,7 @@ final class ImportGridCell: UICollectionViewCell {
         // The section says the state (New / Already in Photos / Imported Before), so a cell needs no
         // mark in the common case. Only "still checking" and "its JPEG is already in Photos" get one,
         // and neither looks like the selection checkmark.
-        dim.isHidden = imported == nil && !(selecting && selected)
+        dim.isHidden = imported == nil && status != .rejectedEarlier && !(selecting && selected)
         newDot.isHidden = true
         switch status {
         case .checking:
@@ -483,6 +483,10 @@ final class ImportGridCell: UICollectionViewCell {
             importedMark.image = UIImage(systemName: "link.circle.fill")
         case .inLibrary, .importedByApp:
             importedMark.isHidden = true
+        case .rejectedEarlier:
+            // Its own section says it; the mark tells it apart when sections are mixed in a selection.
+            importedMark.isHidden = false
+            importedMark.image = UIImage(systemName: "hand.thumbsdown.circle.fill")
         }
         check.isHidden = !selecting || compact && !selected
         check.image = UIImage(systemName: selected ? "checkmark.circle.fill" : "circle")
@@ -508,7 +512,13 @@ final class ImportGridHeader: UICollectionReusableView {
         backgroundColor = UIColor.systemBackground.withAlphaComponent(0.94)
         label.font = .preferredFont(forTextStyle: .subheadline).withBold()
         label.adjustsFontForContentSizeCategory = true
+        // At large text the date shrinks a little before it is cut; it never runs past the edges.
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.6
         button.titleLabel?.font = .preferredFont(forTextStyle: .footnote)
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.titleLabel?.minimumScaleFactor = 0.7
         button.addTarget(self, action: #selector(tapped), for: .touchUpInside)
         addSubview(label)
         addSubview(button)
@@ -518,8 +528,9 @@ final class ImportGridHeader: UICollectionReusableView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let buttonWidth: CGFloat = 110
-        label.frame = CGRect(x: 8, y: 0, width: bounds.width - buttonWidth - 16, height: bounds.height)
+        // The button as wide as its title (at most a third of the row); the date gets the rest.
+        let buttonWidth = min(max(60, button.intrinsicContentSize.width + 8), bounds.width / 3)
+        label.frame = CGRect(x: 8, y: 0, width: max(0, bounds.width - buttonWidth - 16), height: bounds.height)
         button.frame = CGRect(x: bounds.width - buttonWidth - 8, y: 0, width: buttonWidth, height: bounds.height)
         button.contentHorizontalAlignment = .trailing
     }

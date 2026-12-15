@@ -9,37 +9,13 @@ struct UndoBanner: View {
     /// Side margin (0 when the row adds its own).
     var horizontalPadding: CGFloat = Spacing.l
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AccessibilityFocusState private var focused: Bool
 
     var body: some View {
         ZStack {
             if let action = center.current {
-                HStack(spacing: Spacing.m) {
-                    Image(systemName: "arrow.uturn.backward.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(Color.accentColor)
-                        .accessibilityHidden(true)
-                    Text(action.title)
-                        .font(.subheadline.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Undo") { center.undoCurrent() }
-                        .font(.subheadline.weight(.bold))
-                        .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
-                        .keyboardShortcut(commandZ ? KeyboardShortcut("z", modifiers: .command) : nil)
-                        .accessibilityLabel("Undo \(action.title)")
-                        .accessibilityFocused($focused)
-                    Button {
-                        center.dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: HitTarget.minimum, height: HitTarget.minimum)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Dismiss")
-                }
+                content(action)
                 .padding(.leading, Spacing.l)
                 .padding(.trailing, Spacing.xs)
                 .padding(.vertical, Spacing.xs)
@@ -60,5 +36,69 @@ struct UndoBanner: View {
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3), value: center.current?.id)
+    }
+
+    /// One row; at accessibility sizes the message gets the full width and the buttons go below it
+    /// (never a word broken across lines).
+    @ViewBuilder
+    private func content(_ action: UndoAction) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    icon
+                    message(action)
+                }
+                HStack(spacing: Spacing.m) {
+                    undoButton(action)
+                    Spacer(minLength: 0)
+                    dismissButton
+                }
+            }
+        } else {
+            HStack(spacing: Spacing.m) {
+                icon
+                message(action)
+                undoButton(action)
+                dismissButton
+            }
+        }
+    }
+
+    private var icon: some View {
+        Image(systemName: "arrow.uturn.backward.circle.fill")
+            .font(.title3)
+            .foregroundStyle(Color.accentColor)
+            .accessibilityHidden(true)
+    }
+
+    private func message(_ action: UndoAction) -> some View {
+        Text(action.title)
+            .font(.subheadline.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func undoButton(_ action: UndoAction) -> some View {
+        Button("Undo") { center.undoCurrent() }
+            .font(.subheadline.weight(.bold))
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+            .keyboardShortcut(commandZ ? KeyboardShortcut("z", modifiers: .command) : nil)
+            .accessibilityLabel("Undo \(action.title)")
+            .accessibilityFocused($focused)
+    }
+
+    private var dismissButton: some View {
+        Button {
+            center.dismiss()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Dismiss")
     }
 }

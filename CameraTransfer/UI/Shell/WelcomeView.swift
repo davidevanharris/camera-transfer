@@ -20,8 +20,9 @@ struct WelcomeView: View {
                 ScrollView { whatItTouches.padding(Spacing.xl) }.tag(1)
                 ScrollView { permissions.padding(Spacing.xl) }.tag(2)
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            // The page dots sit in the bottom bar, above Continue: the system's dots float over the
+            // page and covered body text on small iPhones at large text sizes.
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .safeAreaInset(edge: .bottom) { bottomBar }
             .background(Color.dsBackground.ignoresSafeArea())
             .toolbar {
@@ -38,6 +39,7 @@ struct WelcomeView: View {
 
     private var bottomBar: some View {
         VStack(spacing: Spacing.s) {
+            pageDots
             if page < Self.pageCount - 1 {
                 Button("Continue") { withAnimation { page += 1 } }
                     .buttonStyle(.ds(.primary))
@@ -61,6 +63,19 @@ struct WelcomeView: View {
         .padding(.bottom, Spacing.l)
         .frame(maxWidth: Spacing.readableWidth)
         .background(.bar)
+    }
+
+    private var pageDots: some View {
+        HStack(spacing: Spacing.s) {
+            ForEach(0..<Self.pageCount, id: \.self) { index in
+                Circle()
+                    .fill(index == page ? Color.primary : Color.secondary.opacity(0.35))
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .padding(.vertical, Spacing.xxs)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Page \(page + 1) of \(Self.pageCount)")
     }
 
     // MARK: Pages

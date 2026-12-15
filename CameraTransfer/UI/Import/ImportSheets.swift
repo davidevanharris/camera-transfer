@@ -113,6 +113,13 @@ struct ImportFilterSheet: View {
             Form {
                 Section {
                     Toggle("Only Photos Not Imported Yet", isOn: $model.filter.notYetImported)
+                    if !model.rejectedEarlierIDs.isEmpty {
+                        Toggle("Import Rejected Too", isOn: $model.filter.includeRejectedEarlier)
+                    }
+                } footer: {
+                    if !model.rejectedEarlierIDs.isEmpty {
+                        Text(ImportRejectedWording.footnote(files: model.rejectedEarlierIDs.count))
+                    }
                 }
                 Section("Kind") {
                     ForEach(ImportMediaKind.allCases, id: \.self) { kind in
@@ -170,7 +177,7 @@ struct ImportFilterSheet: View {
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
             }
         }
     }

@@ -88,7 +88,7 @@ struct CameraBrowserView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showDetails.wrappedValue = false }
+                        CloseButton { showDetails.wrappedValue = false }
                     }
                 }
             }
@@ -99,7 +99,7 @@ struct CameraBrowserView: View {
                 CameraDiagnosticsView(model: model)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showDiagnostics = false }
+                            CloseButton { showDiagnostics = false }
                         }
                     }
             }
@@ -244,6 +244,14 @@ struct CameraBrowserView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        // The camera's name shrinks a little before it is cut ("Ricoh G…" on a small iPhone).
+        ToolbarItem(placement: .principal) {
+            Text(model.camera.displayName)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+        }
         if model.isConnected && !model.photos.isEmpty {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(model.isSelecting ? "Done" : "Select") {
@@ -316,8 +324,9 @@ struct CameraBrowserView: View {
                 HStack(spacing: Spacing.m) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(description).font(.headline)
-                        Text(model.newPhotos.isEmpty ? "\(model.photos.count) files · none new"
-                             : "\(model.photos.count) files · \(model.newPhotos.count) new")
+                        Text((model.newPhotos.isEmpty ? "\(model.photos.count) files · none new"
+                              : "\(model.photos.count) files · \(model.newPhotos.count) new")
+                             + (model.rejectedEarlierPhotos.isEmpty ? "" : " · \(model.rejectedEarlierPhotos.count) rejected earlier"))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()

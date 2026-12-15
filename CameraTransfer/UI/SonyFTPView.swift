@@ -206,16 +206,30 @@ final class FTPServerController {
                 self.append("\(url.lastPathComponent) kept in the app folder, not added to Photos: \(problem)", isFile: false)
                 return
             }
+            // Size, modification date and content hash of exactly what is handed to Photos, so the app's
+            // copy is removed only if the file at this path is still that one afterwards.
+            let recorded = await Task.detached(priority: .utility) { ExportedFileIdentity.read(url) }.value
             do {
                 let result = try await PhotoExporter.export([url], camera: .sony)
                 if result.confirmed > 0 && result.failures.isEmpty {
                     self.photosAdded += 1
-                    // Only a copy Photos confirmed is removed from this app.
-                    if !AutoTransferSettings.keepCopy() {
-                        try? LibraryStore.shared.deleteFile(at: url)
-                        self.lastReceivedAt = Date()
-                    }
                     self.append("Added \(url.lastPathComponent) to Photos.", isFile: true)
+                    // Only a copy Photos confirmed by reading it back, and still the same file, is removed.
+                    if !AutoTransferSettings.keepCopy() {
+                        let current = await Task.detached(priority: .utility) { ExportedFileIdentity.read(url) }.value
+                        switch AutoAddDeletion.decide(name: url.lastPathComponent, recorded: recorded,
+                                                      current: current, photosConfirmed: true) {
+                        case .delete:
+                            do {
+                                try LibraryStore.shared.deleteFile(at: url)
+                                self.lastReceivedAt = Date()
+                            } catch {
+                                self.append("\(url.lastPathComponent) is in Photos; its copy in the app folder could not be removed and was kept.", isFile: false)
+                            }
+                        case .keep(let reason):
+                            self.append(reason, isFile: false)
+                        }
+                    }
                 } else if result.unconfirmed > 0 && result.failures.isEmpty {
                     self.photosAdded += 1
                     self.append("\(url.lastPathComponent) \(PhotosWording.addOnlyNote); kept in the app folder.", isFile: true)
@@ -321,10 +335,10 @@ struct SonyFTPView: View {
                 Banner(kind: .error, message: error)
             }
             if controller.isRunning {
-                HStack(spacing: Spacing.xl) {
-                    figure("\(controller.connectedClients)", "connected")
-                    figure("\(controller.receivedCount)", "received")
-                    figure(ByteCountFormatter.string(fromByteCount: controller.receivedBytes, countStyle: .file), "in total")
+                // Side by side when they fit; stacked at large text (never a word broken mid-word).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.xl) { figures }
+                    VStack(alignment: .leading, spacing: Spacing.s) { figures }
                 }
             }
             Footnote("Keep this app open while the camera sends. The screen stays on while receiving.")
@@ -332,10 +346,17 @@ struct SonyFTPView: View {
         .dsCard()
     }
 
+    @ViewBuilder
+    private var figures: some View {
+        figure("\(controller.connectedClients)", "connected")
+        figure("\(controller.receivedCount)", "received")
+        figure(ByteCountFormatter.string(fromByteCount: controller.receivedBytes, countStyle: .file), "in total")
+    }
+
     private func figure(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.dsFigure)
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(value).font(.dsFigure).lineLimit(1).fixedSize()
+            Text(label).font(.footnote).foregroundStyle(.secondary).lineLimit(1).fixedSize()
         }
         .accessibilityElement(children: .combine)
     }

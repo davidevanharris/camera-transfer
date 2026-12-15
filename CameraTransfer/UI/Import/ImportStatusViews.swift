@@ -71,18 +71,38 @@ struct ImportStatusBlockView: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// The status word and the step on one row; the step goes under the word when both do not fit
+    /// ("Importing" is never broken).
     private var statusLine: some View {
-        HStack(spacing: Spacing.xs) {
-            StatusLabel(kind: block.status, text: block.word,
-                        progress: block.status == .running ? block.fraction : nil,
-                        font: .subheadline.weight(.semibold))
-            if let step = block.step {
-                Text("\u{00B7} \(step)").font(.subheadline).foregroundStyle(.secondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.xs) {
+                statusWord
+                stepText
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                statusWord
+                stepText
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(block.accessibilityLabel)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    private var statusWord: some View {
+        StatusLabel(kind: block.status, text: block.word,
+                    progress: block.status == .running ? block.fraction : nil,
+                    font: .subheadline.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private var stepText: some View {
+        if let step = block.step {
+            Text("\u{00B7} \(step)").font(.subheadline).foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
     }
 
     private var title: some View {

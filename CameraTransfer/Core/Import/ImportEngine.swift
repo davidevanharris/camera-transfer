@@ -744,19 +744,6 @@ final class ImportEngine {
         stagingRoot.appendingPathComponent(ImportJournal.folderName(sessionID), isDirectory: true)
     }
 
-    /// Removes the staged files of sessions no journal refers to, except `sessionID`. Only for
-    /// flows whose card keeps every file (culling never deletes what it imports); the Import tab
-    /// recovers unreferenced copies instead (`ImportStagingJanitor`).
-    func removeUnreferencedStaging(except sessionID: String?) {
-        let fileManager = FileManager.default
-        let referenced = journal.sessionIDs().map(ImportJournal.folderName)
-        let entries = (try? fileManager.contentsOfDirectory(at: stagingRoot, includingPropertiesForKeys: nil)) ?? []
-        for entry in entries where entry.lastPathComponent != sessionID.map(ImportJournal.folderName)
-            && !referenced.contains(entry.lastPathComponent) {
-            try? fileManager.removeItem(at: entry)
-        }
-    }
-
     /// Runs (or resumes) `state`. `units` must contain the session's units (looked up by id).
     ///
     /// - Parameters:

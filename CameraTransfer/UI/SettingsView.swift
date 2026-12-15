@@ -50,7 +50,7 @@ enum SettingsRoute: Hashable {
                 .navigationBarTitleDisplayMode(.inline)
         case .culling:
             Form { CullSettingsSection() }
-                .navigationTitle("Cull")
+                .navigationTitle("Cull Options")
                 .navigationBarTitleDisplayMode(.inline)
         case .sonyReceiver:
             SonyReceiverSettings(ftpController: app.ftpController)
@@ -316,6 +316,7 @@ struct SonyReceiverSettings: View {
     @AppStorage(SettingsKey.ftpPort) private var ftpPort = AppDefaults.ftpPort
     @AppStorage(SettingsKey.ftpUsername) private var ftpUsername = AppDefaults.ftpUsername
     @AppStorage(SettingsKey.ftpPassword) private var ftpPassword = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var portText: Binding<String> {
         Binding(
@@ -349,16 +350,26 @@ struct SonyReceiverSettings: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// Label and value side by side; at accessibility sizes the label goes above the value (design rule
+    /// 8), so neither is broken mid-word or cut off.
+    @ViewBuilder
     private func field(_ title: String, text: Binding<String>, prompt: String, keyboard: UIKeyboardType) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            TextField(prompt, text: text)
-                .keyboardType(keyboard)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .multilineTextAlignment(.trailing)
-                .font(.body.monospaced())
+        let input = TextField(prompt, text: text)
+            .keyboardType(keyboard)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .font(.body.monospaced())
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(title).lineLimit(1).minimumScaleFactor(0.8)
+                input
+            }
+        } else {
+            HStack {
+                Text(title).lineLimit(1).fixedSize()
+                Spacer()
+                input.multilineTextAlignment(.trailing)
+            }
         }
     }
 }

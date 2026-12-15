@@ -97,4 +97,18 @@ if has scale; then
 fi
 cp "$RES/harness-log.txt" "$OUT/harness-log.txt" 2>/dev/null
 xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
-exit 0
+# Exit code: 1 when a step did not finish (crashed, timeout) or a relaunch check failed.
+BAD=0
+grep -qE "\|(crashed|timeout)" "$LOG" && BAD=1
+for f in "$OUT"/results/result-*.json; do
+  [ -f "$f" ] || continue
+  python3 - "$f" <<'PY' || BAD=1
+import json, sys
+d = json.load(open(sys.argv[1]))
+bad = [c for c in d.get("checks", []) if not c.get("ok")]
+for c in bad:
+    print("FAILED check in %s: %s: %s" % (sys.argv[1].split("/")[-1], c.get("name"), c.get("detail")))
+sys.exit(1 if bad else 0)
+PY
+done
+exit $BAD

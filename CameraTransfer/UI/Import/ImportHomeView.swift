@@ -42,7 +42,9 @@ struct ImportHomeView: View {
                 recentSection
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let action = rootAction {
+                // One primary action on screen: beside an open card or camera (iPad), that screen's own
+                // button is the primary, so the root button steps aside.
+                if let action = rootAction, !(sizeClass == .regular && app.importRoute != nil) {
                     Button {
                         perform(action)
                     } label: {
@@ -116,14 +118,14 @@ struct ImportHomeView: View {
                 }
                 .navigationTitle("Import log")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showLog = false } } }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showLog = false } } }
             }
         }
         .sheet(item: $report) { entry in
             NavigationStack {
                 ImportReportView(entry: entry, onResume: { importer.resumeFromHistory(entry) })
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) { Button("Done") { report = nil } }
+                        ToolbarItem(placement: .confirmationAction) { CloseButton { report = nil } }
                     }
             }
         }
@@ -214,9 +216,13 @@ struct ImportHomeView: View {
             let added = ImporterModel.addedCount(state)
             let total = state.header.units.count
             let ended = importer.marks.mark(for: state.header.sessionID) == .ended
+            // The same word as the card's own screen (Needs You, Partly Done…) when that screen describes
+            // this import; Paused / Stopped otherwise.
+            let block = ended ? nil : cardBlock(for: state)
             rows.append(ImportInProgressRow(id: state.header.sessionID, sourceID: state.header.sourceID,
                                             name: importer.displayName(for: state.header.sourceID) ?? state.header.sourceName,
-                                            status: ended ? .stopped : .paused, word: ended ? "Stopped" : "Paused",
+                                            status: block?.status ?? (ended ? .stopped : .paused),
+                                            word: block?.word ?? (ended ? "Stopped" : "Paused"),
                                             detail: "\(added.formatted()) of \(ImportCountWording.photos(total))",
                                             canOpen: isConnected(state.header.sourceID)))
         }
@@ -227,6 +233,17 @@ struct ImportHomeView: View {
                                             canOpen: isConnected(queued.source.id)))
         }
         return rows
+    }
+
+    /// The open card's status block (`ImporterModel.statusBlock`, the one source of truth for the
+    /// card's screen) when it describes `state`: the ended run of that session or its unfinished resume.
+    private func cardBlock(for state: ImportSessionState) -> ImportStatusBlock? {
+        let id = state.header.sessionID
+        guard importer.currentSource == nil || state.header.sourceID == importer.currentSourceID,
+              importer.session?.header.sessionID == id || importer.pendingResume?.header.sessionID == id,
+              let block = importer.statusBlock,
+              ImportInProgressWording.usesCardStatus(block.status) else { return nil }
+        return block
     }
 
     private func isConnected(_ sourceID: String) -> Bool {
@@ -464,21 +481,43 @@ struct NoCardSourceSheet: View {
                     Text(CardImportRouting.noneFoundMessage(camera: camera))
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Look Again", action: lookAgain)
-                        .buttonStyle(.dsPrimary)
-                    Button("Browse Files\u{2026}", action: browse)
-                        .buttonStyle(.dsSecondary)
+                    BottomActionInline { actions }
                 }
                 .padding(Spacing.screen)
             }
+            // Both ways forward stay in view at the half-height detent: pinned under the text.
+            .bottomActionBar { actions }
             .navigationTitle("Import from Card or USB")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: cancel)
+                // Two bottom controls: a trailing Close instead of Cancel (status language).
+                ToolbarItem(placement: .confirmationAction) {
+                    CloseButton(action: cancel)
                 }
             }
         }
         .presentationDetents([.medium, .large])
+        // Opaque: the busy grid behind must not show through the text.
+        .presentationBackground(Color(uiColor: .systemGroupedBackground))
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button("Look Again", action: lookAgain)
+            .buttonStyle(.dsPrimary)
+        Button("Browse Files\u{2026}", action: browse)
+            .buttonStyle(.dsSecondary)
+    }
+}
+
+/// Which of the card screen's status words an In Progress row repeats: the states of an unfinished
+/// import (Needs You, Partly Done, Paused, Stopped, Couldn't…). Not Done, Nothing New or Running (a
+/// running import has its own row).
+enum ImportInProgressWording {
+    static func usesCardStatus(_ status: StatusKind) -> Bool {
+        switch status {
+        case .needsYou, .partlyDone, .paused, .stopped, .couldnt: return true
+        default: return false
+        }
     }
 }

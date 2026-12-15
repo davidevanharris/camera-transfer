@@ -105,7 +105,7 @@ enum PartFileIdentity {
 }
 
 /// One HTTP GET (optionally ranged) appended to a file as the data arrives.
-final class StreamingFileDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+final class StreamingFileDownload: LocalSessionDelegate, URLSessionDataDelegate, @unchecked Sendable {
     private var request: URLRequest
     private let partURL: URL
     private let offset: Int64

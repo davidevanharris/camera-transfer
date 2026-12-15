@@ -97,8 +97,8 @@ struct CullActionsView: View {
             .navigationTitle("Finish")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.disabled(busy)
+                ToolbarItem(placement: .topBarTrailing) {
+                    CloseButton { dismiss() }.disabled(busy)
                 }
             }
             .interactiveDismissDisabled(busy)
@@ -136,14 +136,14 @@ struct CullActionsView: View {
             Button {
                 confirmation = .addToPhotos
             } label: {
-                Label("Import \(keepers.count) Kept Photos to Photos", systemImage: "photo.badge.plus")
+                Label("Import \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to Photos", systemImage: "photo.badge.plus")
             }
             .disabled(keepers.isEmpty || busy)
             if model.sourceKind == .folder {
                 Button {
                     confirmation = .copyToLibrary
                 } label: {
-                    Label("Copy \(keepers.count) Kept Photos to This App", systemImage: "folder.badge.plus")
+                    Label("Copy \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to This App", systemImage: "folder.badge.plus")
                 }
                 .disabled(keepers.isEmpty || busy)
             }
@@ -438,12 +438,14 @@ struct CullActionsView: View {
                          primaryButton: .default(Text("Apply")) { run(kind) },
                          secondaryButton: .cancel())
         case .writeSidecars:
-            let count = CullSidecarPlanner.plan(sidecarRecords).count
+            let planned = CullSidecarPlanner.plan(sidecarRecords)
+            let count = planned.count
+            let existing = (model.source as? FileCullSource).map { CullSidecarPlanner.existingCount(planned, root: $0.root) } ?? 0
             return Alert(title: Text("Write \(count) XMP sidecars?"),
-                         message: Text(overwriteSidecars
-                                       ? "Sidecars already on the card for these shots are replaced (their earlier ratings and keywords are lost)."
-                                       : "Sidecars already on the card are left as they are."),
-                         primaryButton: overwriteSidecars ? .destructive(Text("Write and replace")) { run(kind) } : .default(Text("Write")) { run(kind) },
+                         message: Text(CullSidecarPlanner.confirmationMessage(overwrite: overwriteSidecars, existing: existing)),
+                         primaryButton: overwriteSidecars && existing > 0
+                            ? .destructive(Text("Write and Replace \(existing)")) { run(kind) }
+                            : .default(Text("Write")) { run(kind) },
                          secondaryButton: .cancel())
         case .fullLibraryMode:
             return Alert(title: Text("Turn on \"Full library\"?"),
@@ -498,6 +500,7 @@ struct CullActionsView: View {
                 if run.alreadyInPhotos > 0 { line += " · \(run.alreadyInPhotos) already in Photos, skipped" }
                 line += "."
                 if let note = run.favoritesNote { line += " " + note }
+                if let note = run.recoveredNote { line += " " + note }
                 report(line, details: result.failed)
             case .copyToLibrary:
                 let result = await CullKeeperImporter.copyToLibrary(keepers,
@@ -532,11 +535,13 @@ struct CullActionsView: View {
                 let planned = CullSidecarPlanner.plan(sidecarRecords)
                 let overwrite = overwriteSidecars
                 let root = source.root
+                let replacing = overwrite ? CullSidecarPlanner.existingCount(planned, root: root) : 0
                 let results = await Task.detached(priority: .userInitiated) {
                     XMPSidecar.write(planned, into: root, overwriteExisting: overwrite)
                 }.value
                 let outcome = CullSidecarPlanner.outcome(results)
-                report(outcome.summary, details: outcome.failures)
+                let replacedNote = replacing > 0 ? " Up to \(replacing) of them replaced sidecars that were already there." : ""
+                report(outcome.summary + replacedNote, details: outcome.failures)
             case .fullLibraryMode:
                 break
             case .restoreRejects:

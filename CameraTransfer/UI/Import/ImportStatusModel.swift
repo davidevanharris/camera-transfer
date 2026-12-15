@@ -155,6 +155,8 @@ struct ImportFigureList: Equatable {
 /// Why nothing (or not everything) on the card was imported (spec 2.9), counted when the import starts.
 struct ImportExclusions: Equatable {
     var alreadyInPhotos = 0
+    /// Photos rejected in Cull earlier, left out unless Import Rejected Too is on.
+    var rejectedEarlier = 0
     /// Videos left out because Include Videos is off.
     var videosNotIncluded = 0
     /// RAW files left out by JPEG Only (files).
@@ -443,6 +445,9 @@ enum ImportStatusWording {
     static func whyNothing(_ e: ImportExclusions) -> ImportFigureList {
         var rows: [ImportFigureList.Row] = []
         if e.alreadyInPhotos > 0 { rows.append(.init(label: "Already in Photos", value: ImportCountWording.photos(e.alreadyInPhotos))) }
+        if e.rejectedEarlier > 0 {
+            rows.append(.init(label: "Rejected Earlier", value: ImportCountWording.photos(e.rejectedEarlier), footnote: "Rejected in Cull; still on the card"))
+        }
         if e.videosNotIncluded > 0 {
             rows.append(.init(label: "Videos Not Included", value: ImportCountWording.videos(e.videosNotIncluded), footnote: "Include Videos is off"))
         }

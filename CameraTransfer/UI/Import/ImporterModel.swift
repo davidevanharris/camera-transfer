@@ -75,6 +75,11 @@ final class ImporterModel {
     var items: [ImportItem] = [] { didSet { rebuildIndex() } }
     @ObservationIgnored private(set) var itemByID: [String: ImportItem] = [:]
     var importedReasons: [String: ImportedReason] = [:]
+    /// Files rejected in Cull earlier (or the unjudged partner of a rejected RAW or JPEG) that are not
+    /// in Photos: not new, left out of the default import, importable with "Import Rejected Too".
+    var rejectedEarlierIDs: Set<String> = []
+    /// What was decided in Cull, per file (replaceable in tests).
+    @ObservationIgnored var reviewHistory: ReviewHistoryStore = .shared
     var fieldJPEGIDs: Set<String> = []
     var enrichProgress: (done: Int, total: Int)?
     /// Items whose date is still being read (their duplicate check may change).
@@ -235,6 +240,9 @@ final class ImporterModel {
     @ObservationIgnored private var observer: UUID?
     #endif
 
+    @ObservationIgnored private var reviewObserver: NSObjectProtocol?
+    @ObservationIgnored private var reviewRecountScheduled = false
+
     init() {}
 
     var currentSource: ImportSource? { sources.first { $0.id == currentSourceID }?.source }
@@ -263,7 +271,7 @@ final class ImporterModel {
         // Undecided while its date is read or while the card is checked against Photos (not while
         // the whole-library index is built: the card's own check does not need it).
         let pending = pendingEnrichIDs.contains(item.id) || (cardLibraryCheckPending && reason == nil)
-        return ImportScanStatus(reason: reason, pending: pending)
+        return ImportScanStatus(reason: reason, pending: pending, rejectedEarlier: rejectedEarlierIDs.contains(item.id))
     }
 
     var statusLine: String? {
@@ -308,6 +316,7 @@ final class ImporterModel {
             }
         }
         rememberedFolderName = rememberedFolder()?.lastPathComponent
+        observeCullDecisions()
         // Files copied off a card before the app ended go on to Photos without the card.
         // Also pairs whose RAW check Photos has not answered yet.
         if !SampleMode.isActive, let pending = unfinishedSessions.first(where: {
@@ -482,6 +491,8 @@ final class ImporterModel {
             options = options.forNewSource()
             optionsTouched = false
             rememberedChoices = nil
+            // Rejected photos are imported on purpose, one card at a time: never carried over.
+            filter.includeRejectedEarlier = false
         }
         currentSourceID = sourceID
         // F1: the card of an unfinished import is back. Unless the person paused or ended it, check
@@ -707,9 +718,44 @@ final class ImporterModel {
             }
         }
         importedReasons = reasons
+        rejectedEarlierIDs = ImporterModel.rejectedEarlier(items, index: reviewHistory.index()).subtracting(reasons.keys)
         fieldJPEGIDs = field
         scanCounts = ImportScanCounts.count(items) { self.scanStatus(of: $0) }
         applyFilter()
+    }
+
+    /// Ids of the listed files rejected in Cull earlier (with the pair rule of `ReviewPairRule`).
+    static func rejectedEarlier(_ items: [ImportItem], index: ReviewHistoryIndex) -> Set<String> {
+        guard !index.isEmpty else { return [] }
+        let listed = items.map { item in
+            ReviewListedFile(key: item.id, filename: item.filename, folder: item.directory,
+                             captureDate: item.captureDate, verdict: index.verdict(for: item.identity))
+        }
+        return ReviewPairRule.rejectedKeys(listed)
+    }
+
+    /// A decision made in Cull (also while this card is open, "Cull While Importing") changes what
+    /// is new here at once.
+    private func observeCullDecisions() {
+        guard reviewObserver == nil else { return }
+        reviewObserver = NotificationCenter.default.addObserver(forName: ReviewHistoryStore.didChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                // One recount for a run of decisions (a swipe each in Cull).
+                guard let self, !self.items.isEmpty, !self.reviewRecountScheduled else { return }
+                self.reviewRecountScheduled = true
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    guard let self else { return }
+                    self.reviewRecountScheduled = false
+                    self.recomputeImported()
+                }
+            }
+        }
+    }
+
+    /// Photos on the open card rejected in Cull earlier and not imported, counted as photos.
+    var rejectedEarlierCount: Int {
+        ImportPlanner.units(for: items.filter { rejectedEarlierIDs.contains($0.id) }, options: options).count
     }
 
     private func rebuildIndex() {
@@ -723,7 +769,9 @@ final class ImporterModel {
     // MARK: Filtering and grouping
 
     func applyFilter() {
-        visible = items.filter { filter.includes($0, alreadyImported: importedReasons[$0.id] != nil) }
+        let rejected = rejectedEarlierIDs
+        visible = items.filter { filter.includes($0, alreadyImported: importedReasons[$0.id] != nil,
+                                                 rejectedEarlier: rejected.contains($0.id)) }
         var map: [String: Int] = [:]
         for (index, item) in visible.enumerated() { map[item.id] = index }
         visibleIndexByID = map
@@ -733,8 +781,9 @@ final class ImporterModel {
 
     private func regroup() {
         let reasons = importedReasons
+        let rejected = rejectedEarlierIDs
         sections = ImportSections.groupByState(visible, by: ImportSections.grouping(forZoomLevel: zoomLevel)) {
-            ImportSectionState(reason: reasons[$0.id])
+            ImportSectionState(reason: reasons[$0.id], rejectedEarlier: rejected.contains($0.id))
         }
         contentVersion += 1
     }
@@ -1791,7 +1840,8 @@ final class ImporterModel {
     var currentExclusions: ImportExclusions {
         var exclusions = ImportExclusions()
         exclusions.alreadyInPhotos = alreadyInPhotosCount
-        let notImported = items.filter { importedReasons[$0.id] == nil }
+        if !filter.includeRejectedEarlier { exclusions.rejectedEarlier = rejectedEarlierCount }
+        let notImported = items.filter { importedReasons[$0.id] == nil && (filter.includeRejectedEarlier || !rejectedEarlierIDs.contains($0.id)) }
         if !ImportOptionsWording.includesVideos(options) {
             exclusions.videosNotIncluded = notImported.filter { $0.kind == .video }.count
         }

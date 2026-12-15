@@ -190,6 +190,8 @@ struct ImportEmptyStatus: Equatable {
     enum Action: Equatable {
         case readAgain
         case showImportedBefore
+        /// Everything left is a photo rejected in Cull earlier: "Import Rejected Too".
+        case showRejectedEarlier
         case none
     }
 
@@ -204,7 +206,9 @@ enum ImportEmptyWording {
     ///   - listFailure: why the card could not be read, if it could not.
     ///   - found: files found on the card.
     ///   - expectedOnCard: items of an unfinished import of this card that need the card.
-    static func status(sourceName: String, listFailure: String?, found: Int, expectedOnCard: Int) -> ImportEmptyStatus {
+    ///   - rejectedEarlier: files left out because they were rejected in Cull earlier.
+    static func status(sourceName: String, listFailure: String?, found: Int, expectedOnCard: Int,
+                       rejectedEarlier: Int = 0) -> ImportEmptyStatus {
         if let listFailure {
             return ImportEmptyStatus(symbol: "exclamationmark.triangle",
                                      title: "Couldn\u{2019}t read \(sourceName)",
@@ -222,6 +226,12 @@ enum ImportEmptyWording {
                                      title: "No photos or videos found",
                                      message: "Nothing on \(sourceName) looks like a photo, RAW file or video. If that seems wrong, read it again.",
                                      action: .readAgain)
+        }
+        if rejectedEarlier > 0 {
+            let files = rejectedEarlier == 1 ? "1 file" : "\(rejectedEarlier.formatted()) files"
+            return ImportEmptyStatus(symbol: "checkmark.circle", title: "Nothing new to import",
+                                     message: "The rest of \(sourceName) was imported before, or you rejected it in Cull earlier (\(files)). Rejected photos stay on the card; you can still import them.",
+                                     action: .showRejectedEarlier)
         }
         return ImportEmptyStatus(symbol: "checkmark.circle", title: "Nothing new to import",
                                  message: "Everything on \(sourceName) was imported before.", action: .showImportedBefore)
@@ -244,7 +254,7 @@ enum ImportPinnedWording {
 
     /// "466.8 MB of 38.94 GB" (the file name goes on its own line).
     static func bytes(done: Int64, total: Int64) -> String {
-        "\(ImportFormat.bytes(done)) of \(ImportFormat.bytes(total))"
+        "\(ByteText.string(done)) of \(ByteText.string(total))"
     }
 }
 
@@ -266,6 +276,13 @@ enum ImportButtonWording {
         var label: String
         /// Why, for VoiceOver.
         var hint: String
+    }
+
+    /// The card screen's Import button, worded like the Import root's ("Import 46 Photos"): one action,
+    /// the same words wherever it shows. `verb` is Import or Queue; `more` adds "…" when options come first.
+    static func label(verb: String, count: Int, more: Bool) -> String {
+        let noun = count == 1 ? "1 Photo" : "\(count.formatted()) Photos"
+        return "\(verb) \(noun)" + (more ? "\u{2026}" : "")
     }
 
     /// Why Import cannot be tapped now, or nil when it can.

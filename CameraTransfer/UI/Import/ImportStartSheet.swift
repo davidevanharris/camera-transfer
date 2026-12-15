@@ -150,7 +150,8 @@ struct ImportStartSheet: View {
                         ImportChevronRow(label: "Options", value: provenance.label, chevron: "chevron.up", bold: true)
                     } else {
                         ImportChevronRow(label: "Options", value: nil,
-                                         footnote: ImportOptionsWording.summary(model.options, newOnly: model.filter.notYetImported),
+                                         footnote: ImportOptionsWording.summary(model.options, newOnly: model.filter.notYetImported,
+                                                                                       rejectedToo: model.filter.includeRejectedEarlier && !model.rejectedEarlierIDs.isEmpty),
                                          chevron: "chevron.down", warns: warning != nil)
                     }
                 }
@@ -189,6 +190,23 @@ struct ImportStartSheet: View {
             get: { model.filter.notYetImported },
             set: { model.filter.notYetImported = $0; model.optionsTouched = true }),
                         values: [(true, "New Photos Only"), (false, "All Photos")])
+        if !model.rejectedEarlierIDs.isEmpty {
+            Divider().padding(.leading, Spacing.screen)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Toggle(isOn: Binding(
+                    get: { model.filter.includeRejectedEarlier },
+                    set: { model.filter.includeRejectedEarlier = $0; model.optionsTouched = true })) {
+                    Text("Import Rejected Too").font(.body)
+                }
+                Text(ImportRejectedWording.footnote(files: model.rejectedEarlierIDs.count))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, Spacing.screen)
+            .padding(.vertical, Spacing.s)
+            .frame(minHeight: HitTarget.minimum)
+        }
         Divider().padding(.leading, Spacing.screen)
         ImportPickerRow(label: "RAW + JPEG", selection: Binding(
             get: { ImportRawChoice(model.options) },

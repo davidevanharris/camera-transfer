@@ -35,6 +35,25 @@ final class FTPSessionTests: XCTestCase {
         XCTAssertEqual(code("PASS secret"), "230")
     }
 
+    /// Uploads `text` as `name` through STOR on this session; returns the 226 reply and the saved file.
+    @discardableResult
+    private func upload(_ name: String, _ text: String, command: String = "STOR") -> (reply: String, saved: URL?) {
+        openPassive()
+        let actions = session.handle(line: "\(command) \(name)")
+        guard case .receiveFile(let partURL, _, let append)? = actions.last else {
+            XCTFail("expected receiveFile for \(name), got \(actions)")
+            return ("", nil)
+        }
+        XCTAssertFalse(append, "nothing is ever appended in place")
+        XCTAssertNoThrow(try Data(text.utf8).write(to: partURL))
+        let result = session.storeFinished(success: true)
+        return (result.reply, result.savedFile)
+    }
+
+    private func contents(_ name: String) -> String? {
+        (try? Data(contentsOf: root.appendingPathComponent(name))).map { String(decoding: $0, as: UTF8.self) }
+    }
+
     private func openPassive() {
         let actions = session.handle(line: "PASV")
         XCTAssertEqual(actions, [.openPassiveListener(extended: false)])
@@ -253,7 +272,7 @@ final class FTPSessionTests: XCTestCase {
 
     func testRenameFromTo() throws {
         login()
-        try Data("x".utf8).write(to: root.appendingPathComponent("tmp.jpg"))
+        upload("tmp.jpg", "x")
         XCTAssertEqual(code("RNTO new.jpg"), "503", "RNTO without RNFR")
         XCTAssertEqual(code("RNFR missing.jpg"), "550")
         XCTAssertEqual(code("RNFR tmp.jpg"), "350")
@@ -299,5 +318,146 @@ final class FTPSessionTests: XCTestCase {
         let abort = session.handle(line: "ABOR")
         XCTAssertEqual(abort.first, .abortTransfer)
         XCTAssertEqual(replies(abort).first?.prefix(3), "226")
+    }
+
+    // MARK: Never overwrite (audit H1)
+
+    func testStorNeverReplacesAnExistingFile() throws {
+        login()
+        try Data("earlier original".utf8).write(to: root.appendingPathComponent("DSC01234.JPG"))
+        openPassive()
+        let actions = session.handle(line: "STOR DSC01234.JPG")
+        let opening = replies(actions).first ?? ""
+        XCTAssertTrue(opening.hasPrefix("150 FILE: DSC01234-2.JPG"), opening)
+        guard case .receiveFile(let partURL, let finalURL, _)? = actions.last else {
+            return XCTFail("expected receiveFile")
+        }
+        XCTAssertEqual(finalURL.lastPathComponent, "DSC01234-2.JPG")
+        XCTAssertNotEqual(partURL.standardizedFileURL.path, finalURL.standardizedFileURL.path)
+        try Data("new upload".utf8).write(to: partURL)
+        let result = session.storeFinished(success: true)
+        XCTAssertTrue(result.reply.hasPrefix("226"), result.reply)
+        XCTAssertTrue(result.reply.contains("FILE: DSC01234-2.JPG"), result.reply)
+        XCTAssertEqual(result.savedFile?.lastPathComponent, "DSC01234-2.JPG")
+        XCTAssertEqual(contents("DSC01234.JPG"), "earlier original")
+        XCTAssertEqual(contents("DSC01234-2.JPG"), "new upload")
+        // Re-sending the same name again never replaces either file, including this session's own.
+        let again = upload("DSC01234.JPG", "third")
+        XCTAssertEqual(again.saved?.lastPathComponent, "DSC01234-3.JPG")
+        XCTAssertEqual(contents("DSC01234.JPG"), "earlier original")
+        XCTAssertEqual(contents("DSC01234-2.JPG"), "new upload")
+    }
+
+    func testNameTakenDuringTransferGetsFreeName() throws {
+        login()
+        openPassive()
+        guard case .receiveFile(let partURL, let finalURL, _)? = session.handle(line: "STOR race.jpg").last else {
+            return XCTFail("expected receiveFile")
+        }
+        XCTAssertEqual(finalURL.lastPathComponent, "race.jpg")
+        try Data("arrived meanwhile".utf8).write(to: root.appendingPathComponent("race.jpg"))
+        try Data("upload".utf8).write(to: partURL)
+        let result = session.storeFinished(success: true)
+        XCTAssertEqual(result.savedFile?.lastPathComponent, "race-2.jpg")
+        XCTAssertTrue(result.reply.contains("FILE: race-2.jpg"), result.reply)
+        XCTAssertEqual(contents("race.jpg"), "arrived meanwhile")
+        XCTAssertEqual(contents("race-2.jpg"), "upload")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: partURL.path))
+    }
+
+    func testAppeOntoExistingFileIsRefused() throws {
+        login()
+        try Data("original".utf8).write(to: root.appendingPathComponent("A.JPG"))
+        openPassive()
+        let actions = session.handle(line: "APPE A.JPG")
+        XCTAssertEqual(replies(actions).first?.prefix(3), "550")
+        XCTAssertFalse(actions.contains { if case .receiveFile = $0 { return true } else { return false } })
+        XCTAssertEqual(contents("A.JPG"), "original")
+        // This session's own finished upload is not appended to either.
+        upload("B.JPG", "mine")
+        openPassive()
+        XCTAssertEqual(code("APPE B.JPG"), "550")
+        XCTAssertEqual(contents("B.JPG"), "mine")
+        // APPE to a new name creates the file like STOR.
+        let created = upload("C.JPG", "fresh", command: "APPE")
+        XCTAssertEqual(created.saved?.lastPathComponent, "C.JPG")
+        XCTAssertEqual(contents("C.JPG"), "fresh")
+    }
+
+    func testRenameOnlyOwnUploadsAndNeverOntoExistingTarget() throws {
+        login()
+        try Data("someone else's".utf8).write(to: root.appendingPathComponent("old.jpg"))
+        XCTAssertEqual(code("RNFR old.jpg"), "550", "a file not uploaded in this session cannot be renamed")
+        XCTAssertEqual(code("RNTO stolen.jpg"), "503")
+        XCTAssertEqual(contents("old.jpg"), "someone else's")
+
+        upload("mine.jpg", "mine")
+        XCTAssertEqual(code("RNFR mine.jpg"), "350")
+        XCTAssertEqual(code("RNTO old.jpg"), "553", "never renamed over an existing file")
+        XCTAssertEqual(contents("old.jpg"), "someone else's")
+        XCTAssertEqual(contents("mine.jpg"), "mine")
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("DIR"), withIntermediateDirectories: true)
+        XCTAssertEqual(code("RNFR mine.jpg"), "350")
+        XCTAssertEqual(code("RNTO DIR"), "553")
+        XCTAssertEqual(contents("mine.jpg"), "mine")
+    }
+
+    func testAbortRemovesOnlyTheScratchFile() throws {
+        login()
+        try Data("keep".utf8).write(to: root.appendingPathComponent("K.JPG"))
+        openPassive()
+        guard case .receiveFile(let partURL, _, _)? = session.handle(line: "STOR K.JPG").last else {
+            return XCTFail("expected receiveFile")
+        }
+        try Data("half".utf8).write(to: partURL)
+        session.transferAborted()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: partURL.path))
+        XCTAssertEqual(contents("K.JPG"), "keep")
+    }
+
+    // MARK: Auto mode removes only the file that went to Photos (audit H1)
+
+    func testAutoAddDeletionRequiresSameFileAndReadBack() throws {
+        let url = root.appendingPathComponent("SYN00001.JPG")
+        try Data("synthetic jpeg one".utf8).write(to: url)
+        let stamp = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: stamp], ofItemAtPath: url.path)
+        let recorded = ExportedFileIdentity.read(url)
+        XCTAssertNotNil(recorded)
+
+        XCTAssertEqual(AutoAddDeletion.decide(name: "SYN00001.JPG", recorded: recorded,
+                                              current: ExportedFileIdentity.read(url), photosConfirmed: true), .delete)
+        guard case .keep = AutoAddDeletion.decide(name: "SYN00001.JPG", recorded: recorded,
+                                                  current: ExportedFileIdentity.read(url), photosConfirmed: false) else {
+            return XCTFail("an add Photos did not read back never removes the app's copy")
+        }
+
+        // Same size and same modification date, different bytes: a different file took the path.
+        try Data("synthetic jpeg two".utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: stamp], ofItemAtPath: url.path)
+        let replaced = ExportedFileIdentity.read(url)
+        XCTAssertEqual(replaced?.size, recorded?.size)
+        guard case .keep(let reason) = AutoAddDeletion.decide(name: "SYN00001.JPG", recorded: recorded,
+                                                               current: replaced, photosConfirmed: true) else {
+            return XCTFail("a changed file must be kept")
+        }
+        XCTAssertTrue(reason.contains("kept"))
+
+        // Same bytes, different date: also kept.
+        try Data("synthetic jpeg one".utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: stamp.addingTimeInterval(60)], ofItemAtPath: url.path)
+        guard case .keep = AutoAddDeletion.decide(name: "SYN00001.JPG", recorded: recorded,
+                                                  current: ExportedFileIdentity.read(url), photosConfirmed: true) else {
+            return XCTFail("a different modification date must be kept")
+        }
+        // Gone or unreadable: kept (nothing to delete safely).
+        try FileManager.default.removeItem(at: url)
+        XCTAssertNil(ExportedFileIdentity.read(url))
+        guard case .keep = AutoAddDeletion.decide(name: "SYN00001.JPG", recorded: recorded, current: nil,
+                                                  photosConfirmed: true),
+              case .keep = AutoAddDeletion.decide(name: "SYN00001.JPG", recorded: nil, current: recorded,
+                                                  photosConfirmed: true) else {
+            return XCTFail("missing identity must keep")
+        }
     }
 }

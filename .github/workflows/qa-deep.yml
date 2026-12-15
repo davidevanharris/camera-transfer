@@ -200,8 +200,8 @@ jobs:
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           echo "APP=$APP" >> "$GITHUB_ENV"
           echo "BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
-      - name: Launch and navigation smoke (iPhone and iPad)
-        timeout-minutes: 75
+      - name: Launch and navigation smoke (iPhone, then iPad)
+        timeout-minutes: 120
         shell: bash {0}
         run: |
           source tools/qa-deep/ci.sh
@@ -213,16 +213,38 @@ jobs:
             w 300 xcrun simctl install "$UDID" "$APP"
             for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
           done
-          TEST_RUNNER_QA_LASTLOOK=1 w 3000 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
-            -derivedDataPath dd -destination "id=$PHONE" -destination "id=$PAD" -maximum-concurrent-test-simulator-destinations 2 \
-            -only-testing:CameraTransferUITests/QASmokeUITests $TEST_LIMITS -resultBundlePath out/ui.xcresult \
-            CODE_SIGNING_ALLOWED=NO > out/ui-smoke.log 2>&1
-          echo "ui exit $?" > out/ui.exit
+          FAIL=0
+          # XCUITest smoke, one device after the other (two destinations at once crashed the test runner),
+          # 25 minutes each at most. No QAUI line at all counts as a failure (one retry), so a dead
+          # test runner can no longer pass as a green job.
+          for DEV in phone pad; do
+            if [ $DEV = phone ]; then UDID=$PHONE; else UDID=$PAD; fi
+            for TRY in 1 2; do
+              TEST_RUNNER_QA_LASTLOOK=1 w 1500 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
+                -derivedDataPath dd -destination "id=$UDID" \
+                -only-testing:CameraTransferUITests/QASmokeUITests $TEST_LIMITS -resultBundlePath out/ui-$DEV-$TRY.xcresult \
+                CODE_SIGNING_ALLOWED=NO > out/ui-smoke-$DEV-$TRY.log 2>&1
+              CODE=$?
+              LINES=$(grep -c "QAUI|" out/ui-smoke-$DEV-$TRY.log)
+              echo "ui $DEV try $TRY: exit $CODE, $LINES QAUI lines" | tee -a out/ui.exit
+              [ "$LINES" -gt 0 ] && break
+            done
+            cat out/ui-smoke-$DEV-*.log >> out/ui-smoke.log
+            [ "$LINES" -gt 0 ] || { echo "FAILED: ui $DEV produced no QAUI lines" | tee -a out/ui.exit; FAIL=1; }
+            [ "$CODE" -eq 0 ] || { echo "FAILED: ui $DEV xcodebuild exit $CODE" | tee -a out/ui.exit; FAIL=1; }
+          done
           grep -E "QAUI\|" out/ui-smoke.log | grep -vE "\|ok\||\|same\|" | head -40
           grep -E "measured \[Duration \(AppLaunch\)|Test Case .*(passed|failed)" out/ui-smoke.log | head -20
-          bash tools/qa-deep/scenes.sh "$PHONE" "$BUNDLE" iPhone out/scenes.txt > /dev/null
-          bash tools/qa-deep/scenes.sh "$PAD" "$BUNDLE" iPad out/scenes.txt > /dev/null
-          grep -c "alive=yes" out/scenes.txt; grep "alive=no" out/scenes.txt || true
+          # Every -SampleScreen scene (all cases of SampleScreen), both devices at the same time.
+          export QA_SCENES=$(grep -oE '^ *case [a-zA-Z]+ = "[a-z0-9-]+"' CameraTransfer/UI/Debug/SampleMode.swift | grep -oE '"[^"]+"' | tr -d '"' | tr '\n' ' ')
+          echo "scenes: $(echo $QA_SCENES | wc -w)"
+          rm -f out/scenes-iPhone.txt out/scenes-iPad.txt
+          w 3000 bash tools/qa-deep/scenes.sh "$PHONE" "$BUNDLE" iPhone out/scenes-iPhone.txt > /dev/null &
+          w 3000 bash tools/qa-deep/scenes.sh "$PAD" "$BUNDLE" iPad out/scenes-iPad.txt > /dev/null &
+          wait
+          cat out/scenes-iPhone.txt out/scenes-iPad.txt > out/scenes.txt
+          echo "alive: $(grep -c 'alive=yes' out/scenes.txt)"; grep "alive=no" out/scenes.txt && FAIL=1
+          exit $FAIL
       - name: Crash reports (app only)
         if: always()
         run: |
@@ -291,7 +313,9 @@ jobs:
         run: |
           source tools/qa-deep/ci.sh
           w 3000 bash tools/qa-deep/interrupt.sh "$UDID" "$BUNDLE" out "kills scale"
-          echo "interrupt exit $?" >> out/e2e.exit
+          CODE=$?
+          echo "interrupt exit $CODE" >> out/e2e.exit
+          exit $CODE
       - name: Crash reports (app only)
         if: always()
         run: |
