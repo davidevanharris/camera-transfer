@@ -64,8 +64,8 @@ jobs:
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           ALL="cameras ricoh om3 dji sony manual-join auto-transfer import import-scan import-options import-empty library raw-pairing cull cull-bursts cull-review cull-best settings privacy diagnostics"
-          KEY="cameras ricoh sony import-scan import-options library cull cull-bursts cull-review cull-inspect cull-best settings"
-          WIDE="cameras ricoh import-scan library cull-bursts cull-review cull-best"
+          KEY="cameras ricoh sony import-scan import-options library cull cull-bursts cull-review cull-inspect cull-best cull-full cull-full-compare settings"
+          WIDE="cameras ricoh import-scan library cull-bursts cull-review cull-best cull-full cull-full-compare"
           w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           echo "::group::Device types and runtimes"; xcrun simctl list devicetypes; xcrun simctl list runtimes; echo "::endgroup::"
           RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")
@@ -201,9 +201,20 @@ jobs:
             for PATTERN in "$@"; do
               TYPE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | head -1 | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
               [ -z "$TYPE" ] && continue
-              UDID=$(xcrun simctl create "type-$TYPE" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "$UDID"; return; }
+              # Some device types need a particular runtime: try each iOS runtime, newest first.
+              for RT in $RUNTIME $(xcrun simctl list runtimes available | grep -E "^iOS" | sort -r | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+"); do
+                UDID=$(xcrun simctl create "type-$TYPE" "$TYPE" "$RT" 2>/dev/null) && { echo "$UDID"; return; }
+              done
             done
+            # Else a simulator the runner already has, of the first kind that exists.
+            for PATTERN in "$@"; do
+              UDID=$(xcrun simctl list devices available | grep -E "$PATTERN" | head -1 | grep -oE "[0-9A-F-]{36}")
+              [ -n "$UDID" ] && { echo "$UDID"; return; }
+            done
+            # Nothing created: say why in the run's annotations (the logs are not always reachable).
+            echo "::warning::no simulator for $* (runtimes: $(xcrun simctl list runtimes available | grep -E '^iOS' | tr '\n' ';' | cut -c1-300); types: $(xcrun simctl list devicetypes | grep -E 'iPhone|iPad' | tail -6 | tr '\n' ';' | cut -c1-400))" >&2
           }
+          echo "::group::Device types and runtimes"; xcrun simctl list runtimes; xcrun simctl list devices available | head -40; echo "::endgroup::"
           prepare() {
             xcrun simctl boot "$1" 2>/dev/null
             w 900 xcrun simctl bootstatus "$1" -b > /dev/null

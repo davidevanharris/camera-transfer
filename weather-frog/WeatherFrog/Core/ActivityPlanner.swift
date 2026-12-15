@@ -1,0 +1,250 @@
+import Foundation
+
+/// An outdoor activity and the weather it likes.
+struct Activity: Identifiable, Equatable {
+    enum Light { case day, dark, any }
+
+    let id: String
+    let name: String
+    let symbol: String
+    /// Comfortable feels-like range in °F.
+    let comfort: ClosedRange<Double>
+    /// Wind (mph) above which it gets unpleasant.
+    let maxWind: Double
+    /// 0 = rain hardly matters, 1 = any rain spoils it.
+    let rainSensitivity: Double
+    let light: Light
+    /// How many °F warmer it feels while doing it (running) or colder (sitting still).
+    let exertion: Double
+    let needsClearSky: Bool
+    /// Extra things to bring or wear, whatever the weather.
+    let extras: [String]
+
+    init(_ id: String, _ name: String, _ symbol: String, comfort: ClosedRange<Double>, maxWind: Double = 20,
+         rain: Double = 0.8, light: Light = .day, exertion: Double = 0, clearSky: Bool = false, extras: [String] = []) {
+        self.id = id
+        self.name = name
+        self.symbol = symbol
+        self.comfort = comfort
+        self.maxWind = maxWind
+        self.rainSensitivity = rain
+        self.light = light
+        self.exertion = exertion
+        self.needsClearSky = clearSky
+        self.extras = extras
+    }
+
+    static let all: [Activity] = [
+        Activity("walk", "Walk", "figure.walk", comfort: 45...78, maxWind: 22, rain: 0.7, exertion: 4),
+        Activity("run", "Run", "figure.run", comfort: 38...65, maxWind: 20, rain: 0.5, exertion: 15),
+        Activity("hike", "Hike", "figure.hiking", comfort: 45...75, maxWind: 20, rain: 0.8, exertion: 8,
+                 extras: ["Sturdy shoes", "A spare layer and water in your pack"]),
+        Activity("bike", "Bike ride", "bicycle", comfort: 50...80, maxWind: 15, rain: 0.9, exertion: 6,
+                 extras: ["Helmet"]),
+        Activity("dog", "Dog walk", "pawprint.fill", comfort: 40...78, maxWind: 25, rain: 0.6, light: .any, exertion: 3),
+        Activity("playground", "Playground", "figure.play", comfort: 50...82, maxWind: 20, rain: 0.9, exertion: 5),
+        Activity("picnic", "Picnic", "basket.fill", comfort: 62...84, maxWind: 12, rain: 1.0, exertion: -3,
+                 extras: ["A blanket to sit on"]),
+        Activity("dining", "Eat outside", "fork.knife", comfort: 62...84, maxWind: 12, rain: 1.0, light: .any, exertion: -4),
+        Activity("bbq", "Barbecue", "flame.fill", comfort: 58...88, maxWind: 15, rain: 0.9, light: .any),
+        Activity("beach", "Beach", "beach.umbrella.fill", comfort: 74...92, maxWind: 15, rain: 1.0,
+                 extras: ["Swimwear and a towel", "Shade and plenty of water"]),
+        Activity("swim", "Outdoor swim", "figure.pool.swim", comfort: 76...95, maxWind: 18, rain: 0.6,
+                 extras: ["Swimwear and a towel"]),
+        Activity("paddle", "Kayak or paddle", "sailboat.fill", comfort: 65...88, maxWind: 10, rain: 0.8, exertion: 4,
+                 extras: ["Life jacket", "Quick-drying layers"]),
+        Activity("fishing", "Fishing", "fish.fill", comfort: 50...82, maxWind: 14, rain: 0.5, exertion: -4,
+                 extras: ["A hat"]),
+        Activity("garden", "Gardening", "leaf.fill", comfort: 50...80, maxWind: 20, rain: 0.8, exertion: 5,
+                 extras: ["Gardening gloves"]),
+        Activity("yard", "Yard work", "wrench.and.screwdriver.fill", comfort: 45...78, maxWind: 20, rain: 0.9, exertion: 8,
+                 extras: ["Work gloves"]),
+        Activity("golf", "Golf", "figure.golf", comfort: 55...84, maxWind: 14, rain: 0.9, exertion: 2),
+        Activity("tennis", "Tennis or pickleball", "tennis.racket", comfort: 50...80, maxWind: 12, rain: 1.0, exertion: 10),
+        Activity("teamsport", "Field sports", "soccerball", comfort: 45...78, maxWind: 20, rain: 0.6, exertion: 12),
+        Activity("ski", "Ski or snowboard", "figure.skiing.downhill", comfort: 10...36, maxWind: 22, rain: 0.2, exertion: 8,
+                 extras: ["Goggles", "Waterproof ski layers and gloves"]),
+        Activity("sled", "Sledding and snow play", "snowflake", comfort: 15...36, maxWind: 18, rain: 0.2, exertion: 5,
+                 extras: ["Waterproof trousers, gloves and boots"]),
+        Activity("birds", "Birdwatching", "binoculars.fill", comfort: 45...80, maxWind: 14, rain: 0.8, exertion: -3,
+                 extras: ["Binoculars"]),
+        Activity("photo", "Photography", "camera.fill", comfort: 40...82, maxWind: 20, rain: 0.7, light: .any, exertion: -2),
+        Activity("stars", "Stargazing", "sparkles", comfort: 45...80, maxWind: 15, rain: 1.0, light: .dark, exertion: -8,
+                 clearSky: true, extras: ["One more warm layer than you think: you'll be sitting still"]),
+        Activity("camp", "Camping evening", "tent.fill", comfort: 50...78, maxWind: 14, rain: 0.9, light: .any, exertion: -4,
+                 extras: ["A warm layer for after dark"]),
+        Activity("laundry", "Dry laundry outside", "tshirt.fill", comfort: 55...100, maxWind: 25, rain: 1.0),
+        Activity("carwash", "Wash the car", "car.fill", comfort: 50...85, maxWind: 20, rain: 1.0),
+    ]
+}
+
+enum ActivityPlanner {
+    struct HourScore: Identifiable, Equatable {
+        let time: Date
+        /// 0 (don't) to 100 (ideal).
+        let score: Double
+        /// The thing holding the score down most, if anything.
+        let limit: String?
+        var id: Date { time }
+    }
+
+    struct Window: Identifiable, Equatable {
+        let start: Date
+        let end: Date
+        let score: Double
+        var id: Date { start }
+    }
+
+    static func rating(_ score: Double) -> String {
+        switch score {
+        case 80...: return "Great"
+        case 65...: return "Good"
+        case 45...: return "Fair"
+        default: return "Poor"
+        }
+    }
+
+    private static func fahrenheit(_ value: Double, _ units: Units) -> Double {
+        units == .imperial ? value : value * 9 / 5 + 32
+    }
+
+    private static func mph(_ value: Double, _ units: Units) -> Double {
+        units == .imperial ? value : value / 1.609
+    }
+
+    /// Scores one hour for one activity.
+    static func score(_ activity: Activity, hour: HourPoint, units: Units) -> HourScore {
+        var factors: [(Double, String)] = []
+        let kind = hour.condition.kind
+        let isDay = hour.condition.isDay
+
+        if kind == .storm {
+            return HourScore(time: hour.time, score: 0, limit: "Thunderstorms")
+        }
+        switch activity.light {
+        case .day where !isDay:
+            return HourScore(time: hour.time, score: 0, limit: "Dark")
+        case .dark where isDay:
+            return HourScore(time: hour.time, score: 0, limit: "Still light")
+        default:
+            break
+        }
+
+        // Temperature: full marks inside the comfort range, none 25°F outside it.
+        let feels = fahrenheit(hour.feelsLike, units) + activity.exertion
+        if feels < activity.comfort.lowerBound {
+            factors.append((max(0, 1 - (activity.comfort.lowerBound - feels) / 25), "Too cold"))
+        } else if feels > activity.comfort.upperBound {
+            factors.append((max(0, 1 - (feels - activity.comfort.upperBound) / 25), "Too hot"))
+        }
+
+        // Rain or snow. Snow is welcome for snow sports.
+        let snowSport = activity.comfort.upperBound <= 36
+        var wet = min(1, hour.precipProbability / 100)
+        let amount = units == .imperial ? hour.precipitation : hour.precipitation / 25.4
+        if amount > 0.02 { wet = max(wet, 0.8) }
+        if kind == .snow && snowSport { wet *= 0.3 }
+        factors.append((1 - wet * activity.rainSensitivity, kind == .snow ? "Snow" : "Rain likely"))
+
+        // Wind: fine up to 60% of the limit, hopeless at 160%.
+        let wind = max(mph(hour.windSpeed, units), mph(hour.windGusts, units) * 0.7)
+        let windFactor = 1 - min(1, max(0, (wind - activity.maxWind * 0.6) / activity.maxWind))
+        factors.append((windFactor, "Too windy"))
+
+        if activity.needsClearSky {
+            let sky: Double
+            switch kind {
+            case .clear: sky = 1
+            case .partlyCloudy: sky = 0.65
+            default: sky = 0.15
+            }
+            factors.append((sky, "Cloudy"))
+        }
+        if kind == .fog {
+            factors.append((0.7, "Fog"))
+        }
+        if isDay, activity.light != .dark, hour.uvIndex >= 9 {
+            factors.append((0.85, "Very strong sun"))
+        }
+
+        let product = factors.reduce(1.0) { $0 * $1.0 }
+        let worst = factors.min { $0.0 < $1.0 }
+        let limit = (worst?.0 ?? 1) < 0.8 ? worst?.1 : nil
+        return HourScore(time: hour.time, score: (product * 100).rounded(), limit: limit)
+    }
+
+    static func scores(_ activity: Activity, weather: Weather, units: Units) -> [HourScore] {
+        weather.upcomingHours.map { score(activity, hour: $0, units: units) }
+    }
+
+    /// Runs of consecutive good hours, best first (at most `limit`), then put back in time order.
+    static func windows(from scores: [HourScore], threshold: Double = 65, limit: Int = 3) -> [Window] {
+        var found: [Window] = []
+        var run: [HourScore] = []
+        func close() {
+            guard let first = run.first, let last = run.last else { return }
+            let average = run.reduce(0) { $0 + $1.score } / Double(run.count)
+            found.append(Window(start: first.time, end: last.time.addingTimeInterval(3600), score: average.rounded()))
+            run = []
+        }
+        for item in scores {
+            if item.score >= threshold {
+                // A gap in the feed also ends the run.
+                if let last = run.last, item.time.timeIntervalSince(last.time) > 3700 { close() }
+                run.append(item)
+            } else {
+                close()
+            }
+        }
+        close()
+        let best = found.sorted { $0.score == $1.score ? $0.start < $1.start : $0.score > $1.score }.prefix(limit)
+        return best.sorted { $0.start < $1.start }
+    }
+
+    /// What to wear and bring for this activity in this hour's weather.
+    static func outfit(for activity: Activity, hour: HourPoint, units: Units) -> [String] {
+        let feels = fahrenheit(hour.feelsLike, units) + activity.exertion
+        let wind = max(mph(hour.windSpeed, units), mph(hour.windGusts, units) * 0.7)
+        let kind = hour.condition.kind
+        var items: [String] = []
+
+        switch feels {
+        case 80...: items.append("Light, breathable top and shorts")
+        case 65...: items.append("T-shirt with shorts or light trousers")
+        case 50...: items.append("Long sleeves or a light layer you can take off")
+        case 38...: items.append("Jacket or fleece over a base layer")
+        case 25...: items.append("Warm coat, hat and gloves")
+        default: items.append("Insulated coat, thermal layers, hat, gloves and warm boots")
+        }
+
+        if kind == .snow {
+            items.append("Waterproof boots and outer layer")
+        } else if hour.precipProbability >= 70 || kind == .rain {
+            items.append("Waterproof jacket and shoes that can get wet")
+        } else if hour.precipProbability >= 40 || kind == .drizzle {
+            items.append("A light waterproof, just in case")
+        }
+        if wind >= 18 {
+            items.append("Windproof outer layer")
+        }
+        if hour.condition.isDay {
+            if hour.uvIndex >= 6 {
+                items.append("Sunscreen, sunglasses and a hat")
+            } else if hour.uvIndex >= 3 {
+                items.append("Sunscreen")
+            }
+        } else if activity.light != .day {
+            items.append("A light or something reflective")
+        }
+        if activity.id == "bike", feels < 50 {
+            items.append("Gloves")
+        }
+        items.append(contentsOf: activity.extras)
+        return items
+    }
+
+    /// "Today 4 PM to 7 PM"
+    static func describe(_ window: Window, in zone: TimeZone) -> String {
+        "\(Fmt.weekday(window.start, in: zone)) \(Fmt.hour(window.start, in: zone)) to \(Fmt.hour(window.end, in: zone))"
+    }
+}

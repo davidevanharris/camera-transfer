@@ -149,6 +149,10 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             device.mediaPresentation = .originalAssets
         }
         if !device.hasOpenSession {
+            // A new session builds a new catalogue: "complete" from an earlier session (iOS closes
+            // the session when the app is suspended, for example during an interrupted import) must
+            // not end the wait at once, or the listing comes back with no files.
+            resetCatalog()
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 device.requestOpenSession(options: nil) { error in
                     if let error {
@@ -205,6 +209,12 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         if !rest.isEmpty { found(rest) }
         progress(items.count)
         return items
+    }
+
+    private func resetCatalog() {
+        lock.lock()
+        catalogComplete = false
+        lock.unlock()
     }
 
     private func signalReady() {
@@ -373,7 +383,10 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     }
 
     func device(_ device: ICDevice, didOpenSessionWithError error: Error?) {}
-    func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {}
+    func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {
+        resetCatalog()
+        ImportLog.shared.append("\(device.name ?? "Device") session closed")
+    }
     func deviceDidBecomeReady(_ device: ICDevice) {}
     func device(_ device: ICDevice, didReceiveStatusInformation status: [ICDeviceStatus: Any]) {}
     func device(_ device: ICDevice, didEncounterError error: Error?) {

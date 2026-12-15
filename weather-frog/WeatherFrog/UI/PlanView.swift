@@ -1,0 +1,200 @@
+import SwiftUI
+import Charts
+
+/// Outdoor planner: for each activity, the best times in the next two days and what to wear.
+struct PlanView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let weather = model.selectedWeather, let place = model.selectedPlace {
+                    list(weather: weather, place: place)
+                } else {
+                    ContentUnavailableView("No forecast yet", systemImage: "figure.hiking",
+                                           description: Text("Once a forecast loads, the best times for each activity show here."))
+                }
+            }
+            .navigationTitle("Plan")
+        }
+    }
+
+    private struct Row: Identifiable {
+        let activity: Activity
+        let scores: [ActivityPlanner.HourScore]
+        let windows: [ActivityPlanner.Window]
+        var id: String { activity.id }
+        var best: Double { windows.map(\.score).max() ?? scores.map(\.score).max() ?? 0 }
+    }
+
+    private func list(weather: Weather, place: Place) -> some View {
+        let rows = Activity.all.map { activity -> Row in
+            let scores = ActivityPlanner.scores(activity, weather: weather, units: model.units)
+            return Row(activity: activity, scores: scores, windows: ActivityPlanner.windows(from: scores))
+        }
+        let good = rows.filter { !$0.windows.isEmpty }.sorted { $0.best > $1.best }
+        let poor = rows.filter { $0.windows.isEmpty }
+
+        return List {
+            if !good.isEmpty {
+                Section {
+                    ForEach(good) { row in
+                        link(row, weather: weather)
+                    }
+                } header: {
+                    Text("Good times in \(place.name)")
+                } footer: {
+                    Text("Next two days, best first.")
+                }
+            }
+            if !poor.isEmpty {
+                Section("Not the weather for") {
+                    ForEach(poor) { row in
+                        link(row, weather: weather)
+                    }
+                }
+            }
+        }
+    }
+
+    private func link(_ row: Row, weather: Weather) -> some View {
+        NavigationLink {
+            ActivityDetailView(activity: row.activity, scores: row.scores, windows: row.windows, weather: weather)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: row.activity.symbol)
+                    .font(.title3)
+                    .foregroundStyle(.tint)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.activity.name).font(.body.weight(.medium))
+                    Text(subtitle(row, weather: weather))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                RatingBadge(score: row.best)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func subtitle(_ row: Row, weather: Weather) -> String {
+        if let first = row.windows.max(by: { $0.score < $1.score }) {
+            return ActivityPlanner.describe(first, in: weather.timeZone)
+        }
+        let reasons = row.scores.prefix(24).compactMap(\.limit)
+        let common = Dictionary(grouping: reasons, by: { $0 }).max { $0.value.count < $1.value.count }?.key
+        return common.map { "\($0) for most of the day" } ?? "No good time in the next two days"
+    }
+}
+
+struct RatingBadge: View {
+    var score: Double
+
+    var body: some View {
+        Text(ActivityPlanner.rating(score))
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 3)
+            .foregroundStyle(.white)
+            .background(color, in: Capsule())
+    }
+
+    private var color: Color {
+        switch score {
+        case 80...: return Color(red: 0.13, green: 0.55, blue: 0.33)
+        case 65...: return Color(red: 0.11, green: 0.50, blue: 0.56)
+        case 45...: return Color(red: 0.72, green: 0.47, blue: 0.05)
+        default: return Color(red: 0.55, green: 0.55, blue: 0.58)
+        }
+    }
+}
+
+struct ActivityDetailView: View {
+    var activity: Activity
+    var scores: [ActivityPlanner.HourScore]
+    var windows: [ActivityPlanner.Window]
+    var weather: Weather
+    @Environment(AppModel.self) private var model
+
+    /// The hour the clothing advice is for: the start of the best window, or right now.
+    private var outfitHour: HourPoint? {
+        let hours = weather.upcomingHours
+        if let best = windows.max(by: { $0.score < $1.score }),
+           let match = hours.first(where: { $0.time >= best.start }) {
+            return match
+        }
+        return hours.first
+    }
+
+    var body: some View {
+        List {
+            Section("Best times") {
+                if windows.isEmpty {
+                    Text(noWindowText).foregroundStyle(.secondary)
+                } else {
+                    ForEach(windows) { window in
+                        HStack {
+                            Text(ActivityPlanner.describe(window, in: weather.timeZone))
+                            Spacer()
+                            RatingBadge(score: window.score)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+
+            Section("Hour by hour") {
+                Chart(scores) { item in
+                    BarMark(x: .value("Time", item.time, unit: .hour), y: .value("Score", item.score))
+                        .foregroundStyle(barColor(item.score))
+                }
+                .chartYScale(domain: 0...100)
+                .chartYAxis {
+                    AxisMarks(values: [0, 50, 100])
+                }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.hour())
+                    }
+                }
+                .frame(height: 140)
+                .accessibilityLabel("How good each of the next \(scores.count) hours is for \(activity.name.lowercased())")
+            }
+
+            if let hour = outfitHour {
+                Section {
+                    ForEach(ActivityPlanner.outfit(for: activity, hour: hour, units: model.units), id: \.self) { item in
+                        Label(item, systemImage: "checkmark.circle")
+                    }
+                } header: {
+                    Text("What to wear")
+                } footer: {
+                    Text("For \(Fmt.weekday(hour.time, in: weather.timeZone)) at \(Fmt.hour(hour.time, in: weather.timeZone)): \(hour.condition.title.lowercased()), feels like \(Fmt.temp(hour.feelsLike)). General suggestions from the forecast; use your own judgement for where you're going.")
+                }
+            }
+        }
+        .navigationTitle(activity.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var noWindowText: String {
+        let reasons = scores.compactMap(\.limit)
+        let common = Dictionary(grouping: reasons, by: { $0 }).max { $0.value.count < $1.value.count }?.key
+        if let common {
+            return "No good time in the next two days. Mostly: \(common.lowercased())."
+        }
+        return "No good time in the next two days."
+    }
+
+    private func barColor(_ score: Double) -> Color {
+        switch score {
+        case 80...: return Color(red: 0.13, green: 0.62, blue: 0.38)
+        case 65...: return Color(red: 0.16, green: 0.62, blue: 0.68)
+        case 45...: return Color(red: 0.90, green: 0.62, blue: 0.14)
+        default: return Color(red: 0.70, green: 0.70, blue: 0.73)
+        }
+    }
+}

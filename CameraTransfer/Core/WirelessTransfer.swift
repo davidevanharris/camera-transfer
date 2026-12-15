@@ -24,7 +24,35 @@ enum DownloadValidator {
         if let problem = problem(header: header, size: size, expectedSize: expected.size, filename: expected.filename) {
             return problem
         }
+        if expected.size == nil, let problem = jpegEndProblem(url, size: size, filename: expected.filename) {
+            // No listed size to compare with: a JPEG cut off mid-file still opens in ImageIO (its
+            // header is whole), so its end marker is what shows it is complete.
+            return problem
+        }
         return imageIOProblem(url, filename: expected.filename)
+    }
+
+    static let jpegCutOffMessage = "the file looks cut off (no JPEG end marker)."
+
+    /// A JPEG must end with its end-of-image marker (FF D9); cameras may pad a little after it, so
+    /// the last 64 KB are searched.
+    static func jpegEndProblem(_ url: URL, size: Int64, filename: String) -> String? {
+        guard ["jpg", "jpeg"].contains((filename as NSString).pathExtension.lowercased()), size > 0 else { return nil }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        let window = min(size, 65_536)
+        guard (try? handle.seek(toOffset: UInt64(size - window))) != nil,
+              let tail = try? handle.read(upToCount: Int(window)) else { return nil }
+        return jpegEndProblem(tail: [UInt8](tail))
+    }
+
+    /// Pure, for tests.
+    static func jpegEndProblem(tail: [UInt8]) -> String? {
+        guard tail.count >= 2 else { return jpegCutOffMessage }
+        for index in stride(from: tail.count - 2, through: 0, by: -1) where tail[index] == 0xFF && tail[index + 1] == 0xD9 {
+            return nil
+        }
+        return jpegCutOffMessage
     }
 
     /// Pure, for tests.
@@ -186,11 +214,27 @@ struct WirelessUnitResult: Equatable, Sendable {
 
 protocol WirelessPhotosSending {
     func send(_ item: PhotoExporter.ExportItem, camera: CameraModel) async throws -> PhotoExportResult
+    /// `willCommit` receives primary file path -> new asset identifier inside the Photos change,
+    /// before Photos commits it.
+    func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
+              willCommit: @escaping ([String: String]) -> Void) async throws -> PhotoExportResult
+}
+
+extension WirelessPhotosSending {
+    func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
+              willCommit: @escaping ([String: String]) -> Void) async throws -> PhotoExportResult {
+        try await send(item, camera: camera)
+    }
 }
 
 struct LivePhotosSender: WirelessPhotosSending {
     func send(_ item: PhotoExporter.ExportItem, camera: CameraModel) async throws -> PhotoExportResult {
         try await PhotoExporter.export(items: [item], camera: camera)
+    }
+
+    func send(_ item: PhotoExporter.ExportItem, camera: CameraModel,
+              willCommit: @escaping ([String: String]) -> Void) async throws -> PhotoExportResult {
+        try await PhotoExporter.export(items: [item], camera: camera, willCommit: willCommit)
     }
 }
 
@@ -203,16 +247,25 @@ final class WirelessTransfer: @unchecked Sendable {
     let store: LibraryStore
     let deliveries: AppFileDeliveries
     let sender: WirelessPhotosSending
+    /// Reads back an item an earlier attempt handed to Photos (before adding it again).
+    let reader: PhotosAssetReading
     let validate: (URL, RemotePhoto) -> String?
+    /// Called at each step boundary (tests cut a run there; nil in the app).
+    var onStep: ((String) -> Void)?
 
     init(camera: CameraModel, store: LibraryStore = .shared, deliveries: AppFileDeliveries = .shared,
-         sender: WirelessPhotosSending = LivePhotosSender(),
+         sender: WirelessPhotosSending = LivePhotosSender(), reader: PhotosAssetReading = LivePhotosReader(),
          validate: @escaping (URL, RemotePhoto) -> String? = { DownloadValidator.problem(at: $0, expected: $1) }) {
         self.camera = camera
         self.store = store
         self.deliveries = deliveries
         self.sender = sender
+        self.reader = reader
         self.validate = validate
+    }
+
+    private func step(_ text: String) {
+        onStep?(text)
     }
 
     // One delivery per pending item at a time, across every caller (launch, connection, button,
@@ -242,32 +295,77 @@ final class WirelessTransfer: @unchecked Sendable {
         photos.flatMap { [$0.id, AutoTransferKeys.key($0)] }
     }
 
-    private static func isCancellation(_ error: Error) -> Bool {
+    static func isCancellation(_ error: Error) -> Bool {
         Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    /// The camera or its Wi-Fi went away (asleep, out of range, the link dropped): worth trying the
+    /// whole item again later, unlike a file the camera cannot send.
+    static func isConnectionLoss(_ error: Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        let lost: [URLError.Code] = [.networkConnectionLost, .timedOut, .notConnectedToInternet,
+                                        .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed,
+                                        .resourceUnavailable, .internationalRoamingOff, .dataNotAllowed]
+        return lost.contains(code)
+    }
+
+    /// A file an earlier, unfinished attempt downloaded and checked (kept in this app), when it is
+    /// certainly the same camera file: same path, size and date, and it still checks out.
+    private func reusablePartial(_ file: RemotePhoto) -> URL? {
+        guard file.size != nil else { return nil }
+        guard let path = deliveries.partialPath(forKey: AutoTransferKeys.key(file)) else { return nil }
+        let url = deliveries.url(forRelativePath: path)
+        guard FileManager.default.fileExists(atPath: url.path), validate(url, file) == nil else { return nil }
+        return url
     }
 
     /// Downloads a unit, checks it, and delivers it to its destination. The camera files are marked
     /// downloaded only when the destination has them (Photos: read back, or sent with add-only access).
+    /// A unit stopped part-way (cancelled, or the camera's Wi-Fi went away before its RAW came) sends
+    /// nothing: the files it has stay in this app and the next attempt uses them, so a RAW+JPEG pair is
+    /// never split by an interruption.
     func transfer(_ unit: WirelessUnit, plan: WirelessPlan, download: Downloader) async -> WirelessUnitResult {
         var saved: [(RemotePhoto, URL)] = []
         var note: String?
+        var stoppedPartWay = false
+        var lostConnection: String?
         for file in unit.files {
-            if Task.isCancelled { break }
+            if Task.isCancelled {
+                stoppedPartWay = true
+                break
+            }
+            if let reused = reusablePartial(file) {
+                saved.append((file, reused))
+                step("transfer: reused \(file.filename)")
+                continue
+            }
             let destination = AutoTransferKeys.freeDestination(store.destination(for: file, camera: camera))
+            let relative = deliveries.relativePath(destination)
+            if let relative { deliveries.addPartial(path: relative, key: AutoTransferKeys.key(file)) }
             do {
                 try await download(file, destination)
             } catch {
-                if WirelessTransfer.isCancellation(error) { break }
+                if WirelessTransfer.isCancellation(error) {
+                    stoppedPartWay = true
+                    break
+                }
                 let message = "Download failed: " + CameraError.userMessage(for: error, baseURL: nil)
                 if saved.isEmpty {
+                    if let relative { deliveries.removePartial(paths: [relative]) }
                     return result(unit, files: [], outcome: .downloadFailed(message))
                 }
+                if WirelessTransfer.isConnectionLoss(error) {
+                    lostConnection = message
+                    break
+                }
+                if let relative { deliveries.removePartial(paths: [relative]) }
                 note = "\(file.filename): \(message). The JPEG went on alone; the RAW stays new on the camera."
                 continue
             }
             if let problem = validate(destination, file) {
                 // Only the bytes this download just wrote are removed; the original is on the camera.
                 try? FileManager.default.removeItem(at: destination)
+                if let relative { deliveries.removePartial(paths: [relative]) }
                 let message = "Download failed: \(problem)"
                 if saved.isEmpty {
                     return result(unit, files: [], outcome: .downloadFailed(message))
@@ -276,8 +374,15 @@ final class WirelessTransfer: @unchecked Sendable {
                 continue
             }
             saved.append((file, destination))
+            step("transfer: saved \(file.filename)")
         }
-        guard !saved.isEmpty else { return result(unit, files: [], outcome: .cancelled) }
+        if let lostConnection {
+            // Nothing is sent or marked: the item stays new on the camera and its JPEG, kept in this
+            // app, is used again next time.
+            return result(unit, files: [], outcome: .downloadFailed(
+                lostConnection + " The camera stopped answering before the RAW came; the pair stays new on the camera and is downloaded together next time."))
+        }
+        if stoppedPartWay || saved.isEmpty { return result(unit, files: [], outcome: .cancelled) }
         // The primary must be there (a RAW alone is kept only with its JPEG).
         guard saved[0].0 == unit.primary else { return result(unit, files: [], outcome: .cancelled) }
         let remoteKeys = WirelessTransfer.keys(saved.map(\.0))
@@ -285,9 +390,10 @@ final class WirelessTransfer: @unchecked Sendable {
         if !plan.goesToPhotos(unit) {
             for key in remoteKeys { store.markDownloaded(key, camera: camera) }
             deliveries.markDelivered(remoteKeys, camera: camera, as: .keptInApp)
+            deliveries.removePartial(paths: urls.compactMap(deliveries.relativePath))
+            step("transfer: kept \(unit.primary.filename)")
             var kept = result(unit, files: urls, outcome: .keptInApp(plan.keptReason(unit)))
             kept.note = note
-            if Task.isCancelled && saved.count < unit.files.count { kept.outcome = .cancelled }
             return kept
         }
         let pending = AppFileDeliveries.Pending(files: urls.compactMap(deliveries.relativePath), camera: camera.rawValue,
@@ -298,6 +404,7 @@ final class WirelessTransfer: @unchecked Sendable {
         }
         // Recorded before the Photos add: if the app ends now, the next launch finishes it.
         deliveries.addPending(pending)
+        step("transfer: pending recorded \(unit.primary.filename)")
         if Task.isCancelled {
             return result(unit, files: urls, outcome: .cancelled)
         }
@@ -307,8 +414,20 @@ final class WirelessTransfer: @unchecked Sendable {
         return delivered
     }
 
+    /// Marks a pending item delivered: camera files downloaded, the pending record removed.
+    private func finishDelivered(_ pending: AppFileDeliveries.Pending, check: PhotosCheck) {
+        let model = pending.cameraModel ?? camera
+        for key in pending.remoteKeys { store.markDownloaded(key, camera: model) }
+        deliveries.markDelivered(pending.remoteKeys, camera: model,
+                                 as: check == .confirmed ? .photosConfirmed : .photosUnconfirmed)
+        step("deliver: marked delivered \(pending.id)")
+        deliveries.removePending(id: pending.id)
+        step("deliver: pending removed \(pending.id)")
+    }
+
     /// Adds a pending download to Photos and reads it back. On success the camera files are marked
     /// downloaded and the pending record goes; otherwise the file stays in this app, still pending.
+    /// An item an earlier attempt already handed to Photos is read back first and never added twice.
     func deliver(_ pending: AppFileDeliveries.Pending) async -> WirelessUnitResult {
         let urls = pending.files.map(deliveries.url(forRelativePath:))
         let name = urls.first?.lastPathComponent ?? pending.id
@@ -326,31 +445,56 @@ final class WirelessTransfer: @unchecked Sendable {
             base.outcome = .downloadFailed("The downloaded file is no longer in this app; download it again from the camera.")
             return base
         }
+        if let earlier = pending.asset {
+            // An earlier attempt was cut off after Photos was handed this item: if Photos kept it,
+            // it is done (adding it again would make a second copy).
+            let expectation = PhotosExpectation(kind: pending.kind, hasAlternateRAW: pending.kind == .photo && urls.count > 1,
+                                                rawName: urls.count > 1 ? urls[1].lastPathComponent : nil)
+            let checks = await PhotosVerifier.confirm([pending.id: (asset: earlier, expect: expectation)], reader: reader, delays: [])
+            if checks[pending.id] == .confirmed {
+                deliveries.recordPhotos(files: urls, asset: earlier, check: .confirmed, album: nil)
+                finishDelivered(pending, check: .confirmed)
+                base.outcome = .inPhotos(.confirmed)
+                return base
+            }
+        }
         let item = PhotoExporter.ExportItem(primary: urls[0], kind: pending.kind == .video ? .video : .photo,
                                             alternateRAW: urls.count > 1 ? urls[1] : nil)
+        let journal = self.deliveries
+        let pendingID = pending.id
+        let primaryPath = urls[0].path
         let result: PhotoExportResult
         do {
-            result = try await sender.send(item, camera: pending.cameraModel ?? camera)
+            result = try await sender.send(item, camera: pending.cameraModel ?? camera, willCommit: { identifiers in
+                if let asset = identifiers[primaryPath] {
+                    journal.updatePending(id: pendingID) { $0.asset = asset }
+                }
+            })
         } catch {
+            if WirelessTransfer.isCancellation(error) {
+                // Suspended or stopped: still pending, finished later (not a failed attempt).
+                return base
+            }
             let reason = CameraError.userMessage(for: error, baseURL: nil)
             deliveries.updatePending(id: pending.id) { $0.attempts += 1; $0.lastError = reason }
             base.outcome = .waitingForPhotos(reason)
             return base
         }
+        step("deliver: Photos answered \(pending.id)")
         let check = result.checks[urls[0]] ?? .notKept(PhotosVerifier.notKeptReason)
         switch check {
         case .confirmed, .unconfirmed:
-            let model = pending.cameraModel ?? camera
-            for key in pending.remoteKeys { store.markDownloaded(key, camera: model) }
-            deliveries.markDelivered(pending.remoteKeys, camera: model,
-                                     as: check == .confirmed ? .photosConfirmed : .photosUnconfirmed)
-            deliveries.removePending(id: pending.id)
+            finishDelivered(pending, check: check)
             base.outcome = .inPhotos(check)
             base.album = result.albumTitle
             base.albumID = result.albumID
             base.albumProblem = result.albumProblem
             base.notInAlbumAsset = result.notInAlbum.first
         case .notKept(let reason):
+            if Task.isCancelled {
+                // The read-back was cut short: the next attempt reads the item back before adding.
+                return base
+            }
             deliveries.updatePending(id: pending.id) { $0.attempts += 1; $0.lastError = reason }
             base.outcome = .waitingForPhotos(reason)
         }
@@ -391,6 +535,8 @@ struct WirelessSession: Sendable {
     var results: [WirelessUnitResult] = []
     var requested = 0
     var cancelled = false
+    /// Stopped because iOS ended the app's background time (it resumes when the app is back).
+    var pausedForBackground = false
     /// The plan of the session (for the per-kind "went to" line).
     var plan: WirelessPlan?
 
@@ -458,7 +604,9 @@ struct WirelessSession: Sendable {
             parts.append("\(PhotosWording.items(downloadFailures.count)) not downloaded (still on the camera)")
         }
         if cancelled || stopped > 0 {
-            parts.append("stopped: \(PhotosWording.items(stopped)) not done")
+            parts.append(pausedForBackground
+                ? "paused while the app was in the background: \(PhotosWording.items(stopped)) not done yet"
+                : "stopped: \(PhotosWording.items(stopped)) not done")
         }
         if parts.isEmpty { return origin == .finishing ? "Nothing was waiting for Photos." : "Nothing was downloaded." }
         var text = parts.joined(separator: " \u{00B7} ")
@@ -532,7 +680,10 @@ struct WirelessSession: Sendable {
             if let note = result.note { problems.append(.init(name: result.name, reason: note)) }
         }
         let notDone = waiting.count + downloadFailures.count
-        let outcome: ImportHistoryEntry.Outcome = cancelled ? .stopped : (notDone > 0 ? .finishedWithProblems : .finished)
+        // An item stopped part-way (also without a Stop tap: auto-transfer, background time ending)
+        // means the session did not run through: never shown as finished.
+        let outcome: ImportHistoryEntry.Outcome = (cancelled || stopped > 0) ? .stopped
+            : (notDone > 0 ? .finishedWithProblems : .finished)
         let keptAll = results.filter { if case .keptInApp = $0.outcome { return true } else { return false } }.count
         var entry = ImportHistoryEntry(id: id, sourceName: sourceName, startedAt: startedAt, endedAt: endedAt,
                                        outcome: outcome, destination: placementLine,
@@ -543,6 +694,7 @@ struct WirelessSession: Sendable {
         entry.unconfirmed = photosUnconfirmed + videosUnconfirmed
         entry.albumProblem = albumProblem
         entry.origin = origin.rawValue
+        if outcome == .stopped && pausedForBackground { entry.stopReason = .systemPaused }
         return entry
     }
 
@@ -567,6 +719,51 @@ struct WirelessSession: Sendable {
         history.record(historyEntry(endedAt: endedAt ?? Date()))
         for line in logLines.prefix(400) { log.append(line) }
         NotificationCenter.default.post(name: .importHistoryChanged, object: nil)
+    }
+}
+
+// MARK: - One Download tap
+
+@MainActor
+enum WirelessRun {
+    /// One Download tap: downloads finished earlier but not in Photos yet go first (from this app's
+    /// copies), then each unit in order. Stops at the first unit that was stopped (cancelled).
+    static func run(camera: CameraModel, units: [WirelessUnit], plan: WirelessPlan, transfer: WirelessTransfer,
+                    finishPendingFirst: Bool, download: @escaping WirelessTransfer.Downloader,
+                    pendingFinished: () -> Void = {},
+                    willStart: (WirelessUnit) -> Void = { _ in },
+                    didFinish: (WirelessUnit, WirelessUnitResult) -> Void = { _, _ in }) async -> WirelessSession {
+        var session = WirelessSession(camera: camera, origin: .download)
+        session.plan = plan
+        session.requested = units.count
+        if finishPendingFirst {
+            let earlier = await transfer.finishPending()
+            session.results.append(contentsOf: earlier)
+            session.requested += earlier.count
+            if earlier.contains(where: { $0.outcome == .cancelled }) { session.cancelled = true }
+            pendingFinished()
+        }
+        for unit in units {
+            if session.cancelled || Task.isCancelled {
+                session.cancelled = true
+                break
+            }
+            willStart(unit)
+            let result = await transfer.transfer(unit, plan: plan, download: download)
+            session.results.append(result)
+            if result.outcome == .cancelled { session.cancelled = true }
+            didFinish(unit, result)
+            if session.cancelled { break }
+        }
+        return session
+    }
+}
+
+/// What a paused download picks up again: the files it was asked for that the camera still lists
+/// and that are still new (not downloaded, not waiting for Photos), in the listing's order.
+enum WirelessResume {
+    static func items(wanted: Set<String>, new: [RemotePhoto]) -> [RemotePhoto] {
+        new.filter { wanted.contains($0.id) }
     }
 }
 
