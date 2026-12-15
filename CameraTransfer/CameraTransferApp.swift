@@ -12,6 +12,8 @@ struct CameraTransferApp: App {
         WelcomeGate.prepare()
         // Files still held for Undo belong to deletions confirmed before the app last ended.
         HeldDeletion.purgeLeftovers()
+        // Unfinished video exports of an earlier run (the app ended during an export); finished ones stay.
+        EditorExportFiles.removeLeftoverPartials()
         AppDefaults.registerAndPrepare()
         AutoTransferSettings.register()
         _ = PhoneBatteryMonitor.shared

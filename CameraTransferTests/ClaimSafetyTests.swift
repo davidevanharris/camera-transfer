@@ -94,7 +94,7 @@ final class ClaimSafetyTests: XCTestCase {
         let entries = CardFileLister.allFiles(root: root)
         XCTAssertEqual(Set(entries.map(\.relativePath)), ["CardA/DCIM/100OMSYS/P1.JPG", "CardB/DCIM/100OMSYS/P1.JPG"])
         for entry in entries {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: CardFileLister.url(for: entry, root: root).path), entry.relativePath)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: CardFileLister.url(for: entry, root: root)?.path ?? ""), entry.relativePath)
         }
         // Copying each item gets its own bytes.
         var copies: [Data] = []
@@ -111,7 +111,7 @@ final class ClaimSafetyTests: XCTestCase {
         _ = try write("100OMSYS/P1.JPG", [3], under: dcim)
         let entries = CardFileLister.allFiles(root: dcim)
         XCTAssertEqual(entries.map(\.relativePath), ["DCIM/100OMSYS/P1.JPG"], "same keys as picking the card")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: CardFileLister.url(for: entries[0], root: dcim).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: CardFileLister.url(for: entries[0], root: dcim)?.path ?? ""))
         let item = ImportItem(id: "DCIM/100OMSYS/P1.JPG", filename: "P1.JPG", relativePath: "DCIM/100OMSYS/P1.JPG", kind: .photo, size: 1)
         XCTAssertTrue(FileManager.default.fileExists(atPath: BackupItem.items(from: [item], sourceRoot: dcim)[0].sourceURL.path))
     }

@@ -651,32 +651,43 @@ struct CullBurstListView: View {
         }
     }
 
+    private var reviewButton: some View {
+        Button {
+            if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
+                model.selectedBurstID = next
+            }
+        } label: {
+            Label("Review", systemImage: "play.fill")
+                .font(.headline)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(maxWidth: .infinity, minHeight: 50)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(model.visibleBursts.isEmpty)
+        .accessibilityHint("Opens the next burst that needs review.")
+    }
+
+    private var finishButton: some View {
+        Button {
+            showActions = true
+        } label: {
+            Text("Finish\u{2026}")
+                .font(.headline)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(maxWidth: .infinity, minHeight: 50)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
+    }
+
     /// iPhone: the two main actions at the bottom of the screen, in thumb reach.
     private var thumbBar: some View {
-        HStack(spacing: 10) {
-            Button {
-                if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
-                    model.selectedBurstID = next
-                }
-            } label: {
-                Label("Review", systemImage: "play.fill")
-                    .font(.headline)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.visibleBursts.isEmpty)
-            .accessibilityHint("Opens the next burst that needs review.")
-            Button {
-                showActions = true
-            } label: {
-                Text("Finish\u{2026}")
-                    .font(.headline)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
+        // Side by side when both words fit; stacked at large text, never cut off ("Re…", "Finis…").
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { reviewButton; finishButton }
+            VStack(spacing: 8) { reviewButton; finishButton }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)

@@ -119,6 +119,12 @@ struct CullFullScreenViewer: View {
         }
     }
 
+    /// Compare 2 with the choices beneath the panes (not over them): accessibility sizes, and xLarge and
+    /// up on a phone, where the overlay would cover most of pane B.
+    private var usesStackedCompare: Bool {
+        panes.isComparing && (typeSize >= .accessibility3 || (typeSize >= .xLarge && sizeClass == .compact))
+    }
+
     private func content(insets: EdgeInsets) -> some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -131,9 +137,10 @@ struct CullFullScreenViewer: View {
                 }
                 .foregroundStyle(.white)
                 .padding()
-            } else if panes.isComparing && typeSize >= .accessibility3 {
-                // AX3 and larger (design spec v2, 19 and 20): the panes pinned on top, the choices as
-                // full-width rows that scroll beneath; Linked Zoom, Undo and the frame menus in More.
+            } else if usesStackedCompare {
+                // AX3 and larger, and large text on a phone (design spec v2, 19 and 20): the panes pinned
+                // on top, the choices as full-width rows that scroll beneath, so nothing covers pane B;
+                // Linked Zoom, Undo and the frame menus in More.
                 GeometryReader { geometry in
                     axCompareLayout(size: geometry.size)
                 }
@@ -318,7 +325,7 @@ struct CullFullScreenViewer: View {
             }
             .accessibilityLabel(chipAccessibilityLabel(id, letter: letter))
             .accessibilityHint("Choose the frame shown in \(letter).")
-            if index == 1 {
+            if index == 1 && !usesStackedCompare {
                 chipStep("chevron.left", label: "Previous Frame in B") { panes.activate(1); step(-1) }
                 chipStep("chevron.right", label: "Next Frame in B") { panes.activate(1); step(1) }
             }
@@ -348,11 +355,15 @@ struct CullFullScreenViewer: View {
                 .background(.white, in: RoundedRectangle(cornerRadius: 4))
             Text(frameText(id))
                 .monospacedDigit()
-            switch model.decision(id) {
+                .lineLimit(1)
+                .fixedSize()
+            // The photo's border shows its decision; the half-width chips of the stacked layout keep to
+            // the letter and the frame so the words never break.
+            switch usesStackedCompare ? CullDecision.undecided : model.decision(id) {
             case .keep: Label("Kept", systemImage: "checkmark").labelStyle(.titleAndIcon)
             case .reject: Label("Rejected", systemImage: "xmark").labelStyle(.titleAndIcon)
             case .undecided:
-                if let suggestion = model.burst(id)?.ranks[id]?.suggestion, suggestion == .best || suggestion == .keep {
+                if !usesStackedCompare, let suggestion = model.burst(id)?.ranks[id]?.suggestion, suggestion == .best || suggestion == .keep {
                     Label("Suggested", systemImage: "sparkles").labelStyle(.titleAndIcon)
                 }
             }
