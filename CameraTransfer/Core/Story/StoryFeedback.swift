@@ -31,20 +31,6 @@ enum StoryChange: Hashable, Codable, Sendable {
         case .move: return "Changed the order"
         case .removeMentioning(let word): return "Removed \u{201C}\(word)\u{201D}"
         case .startWith(let word): return "Starts with \u{201C}\(word)\u{201D}"
-        case .reorder(let ids):
-            let byItem = Dictionary(items.map { ($0.candidateID, $0) }, uniquingKeysWith: { first, _ in first })
-            let ordered = ids.compactMap { byItem[$0] }
-            if ordered.count == items.count { items = ordered }
-        case .setVideos(let excludedVideos):
-            let added = settings.excludedVideos.subtracting(excludedVideos).sorted()
-            settings.excludedVideos = excludedVideos
-            items.removeAll { excludedVideos.contains($0.videoID) }
-            // A video brought back gets its best moment.
-            for video in added {
-                if let pick = unused().filter({ $0.videoID == video }).max(by: { $0.score != $1.score ? $0.score < $1.score : $0.id > $1.id }) {
-                    insertChronologically(pick, reason: StoryPlanner.reason(pick, role: .development))
-                }
-            }
         case .setLength(let length): return "Length \(length.label)"
         case .reorder: return "New order"
         case .setVideos: return "Changed the clips"
