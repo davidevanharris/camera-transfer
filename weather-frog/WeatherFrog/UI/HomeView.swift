@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var shownAlert: WeatherAlert?
     var openPlaces: () -> Void
+    var openPlan: () -> Void = {}
 
     var body: some View {
         NavigationStack {
@@ -87,6 +88,7 @@ struct HomeView: View {
                 Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
                     .buttonStyle(.plain)
             }
+            FavoritesCard(weather: weather, openPlan: openPlan)
             NextHoursRainCard(weather: weather, units: model.units)
             HourlyCard(weather: weather)
             DailyCard(weather: weather)
@@ -133,8 +135,10 @@ struct HomeView: View {
                     .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
                     .padding(.horizontal, 16)
 
-                    LandscapeView(animals: AnimalRoster.animals(at: timeline.date), mood: mood,
+                    let animals = AnimalRoster.animals(at: timeline.date)
+                    LandscapeView(animals: animals, mood: mood,
                                   flipped: AnimalRoster.isFlipped(at: timeline.date))
+                        .task(id: animals.map(\.id)) { model.markSeen(animals) }
                 }
                 .padding(.top, 64)
                 .frame(maxWidth: .infinity)
@@ -429,14 +433,16 @@ struct DetailGrid: View {
                 Tile(title: "Air quality", symbol: "aqi.medium",
                      value: "\(Int(air.usAQI.rounded()))", note: air.category)
             }
+            Tile(title: "Feels like", symbol: "thermometer.medium",
+                 value: Fmt.temp(now.feelsLike), note: feelsNote)
             if let today = weather.today {
                 Tile(title: "UV index", symbol: "sun.max",
                      value: "\(Int((hour?.uvIndex ?? 0).rounded()))",
-                     note: "Peaks at \(Int(today.uvMax.rounded())) today")
+                     note: uvNote(peak: today.uvMax))
             }
             Tile(title: "Wind", symbol: "wind",
                  value: "\(Int(now.windSpeed.rounded())) \(units.windLabel)",
-                 note: "From the \(Fmt.compass(now.windDirection)), gusts \(Int(now.windGusts.rounded()))")
+                 note: "\(Fmt.windWord(now.windSpeed, units: units)) from the \(Fmt.compass(now.windDirection)), gusts \(Int(now.windGusts.rounded()))")
             Tile(title: "Humidity", symbol: "humidity",
                  value: "\(Int(now.humidity.rounded()))%",
                  note: "Dew point \(Fmt.temp(hour?.dewPoint ?? 0))")
@@ -448,9 +454,17 @@ struct DetailGrid: View {
                 Tile(title: "Sunrise", symbol: "sunrise",
                      value: Fmt.time(today.sunrise, in: weather.timeZone),
                      note: "Sunset \(Fmt.time(today.sunset, in: weather.timeZone))")
+                Tile(title: "Golden hour", symbol: "camera",
+                     value: Fmt.time(goldenStart(today), in: weather.timeZone),
+                     note: goldenNote(today))
                 Tile(title: "Rain today", symbol: "drop",
                      value: Fmt.precip(today.precipSum, units: units),
                      note: "\(Int(today.precipProbability))% chance")
+                if snowAhead > 0 {
+                    Tile(title: "Snow", symbol: "snowflake",
+                         value: Fmt.snow(today.snowSum, units: units),
+                         note: "\(Fmt.snow(snowAhead, units: units)) over the next 3 days")
+                }
             }
             Tile(title: "Moon", symbol: Moon.symbol(for: phase),
                  value: "\(Int((Moon.illumination(for: phase) * 100).rounded()))%",
@@ -461,6 +475,45 @@ struct DetailGrid: View {
                      note: "Grass, birch and ragweed")
             }
         }
+    }
+
+    /// Why it feels different from the thermometer reading.
+    private var feelsNote: String {
+        let now = weather.current
+        let gap = now.feelsLike - now.temperature
+        let threshold: Double = units == .imperial ? 3 : 1.7
+        if gap <= -threshold { return "Wind makes it feel colder than \(Fmt.temp(now.temperature))" }
+        if gap >= threshold { return "Humidity makes it feel warmer than \(Fmt.temp(now.temperature))" }
+        return "About the same as the air temperature"
+    }
+
+    /// When the UV index is 3 or more today.
+    private func uvNote(peak: Double) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = weather.timeZone
+        let strong = weather.hours(ahead: 24).filter {
+            calendar.isDate($0.time, inSameDayAs: weather.current.time) && $0.uvIndex >= 3
+        }
+        guard let first = strong.first, let last = strong.last else {
+            return "Low for the rest of today (peak \(Int(peak.rounded())))"
+        }
+        return "3 or more from \(Fmt.hour(first.time, in: weather.timeZone)) to \(Fmt.hour(last.time.addingTimeInterval(3600), in: weather.timeZone))"
+    }
+
+    /// The warm, low light photographers like: roughly the hour after sunrise and before sunset.
+    private func goldenStart(_ today: DayPoint) -> Date {
+        weather.current.time < today.sunrise.addingTimeInterval(3600) ? today.sunrise : today.sunset.addingTimeInterval(-3600)
+    }
+
+    private func goldenNote(_ today: DayPoint) -> String {
+        if weather.current.time < today.sunrise.addingTimeInterval(3600) {
+            return "For about an hour after sunrise"
+        }
+        return "Until sunset at \(Fmt.time(today.sunset, in: weather.timeZone)), then blue hour"
+    }
+
+    private var snowAhead: Double {
+        weather.daily.prefix(3).reduce(0) { $0 + $1.snowSum }
     }
 
     private func pollenLevel(_ air: AirQuality) -> String {

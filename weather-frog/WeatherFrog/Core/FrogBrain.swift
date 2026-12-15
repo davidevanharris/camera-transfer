@@ -51,6 +51,10 @@ enum FrogBrain {
 
         if let next = nextRainHour(in: weather) {
             parts.append("Rain likely around \(Fmt.hour(next.time, in: weather.timeZone)).")
+        } else if let today = weather.today, let yesterday = weather.yesterday,
+                  abs(today.high - yesterday.high) >= (units == .imperial ? 6 : 3.5) {
+            let change = today.high - yesterday.high
+            parts.append("About \(Int(abs(change).rounded()))° \(change > 0 ? "warmer" : "cooler") than yesterday.")
         } else if weather.daily.count > 1, let today = weather.today {
             let change = weather.daily[1].high - today.high
             let threshold: Double = units == .imperial ? 6 : 3.5
