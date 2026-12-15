@@ -43,6 +43,8 @@ enum CullFilter: String, CaseIterable, Identifiable {
     case needsReview = "Needs review"
     case bursts = "Bursts"
     case singles = "Singles"
+    /// Bursts decided on in an earlier session (offered only when there are some).
+    case reviewedEarlier = "Reviewed earlier"
 
     var id: String { rawValue }
 }
@@ -76,6 +78,12 @@ final class CullSessionModel {
     var failures: [CullContentID: String] = [:]
     var bursts: [CullBurstState] = []
     var decisions: [CullContentID: CullDecision] = [:]
+    /// Shots decided on before this session (see `CullReviewedEarlier`); fixed when the source loads.
+    private(set) var reviewedEarlier: Set<CullContentID> = []
+    /// Frames of reviewed-earlier bursts the person opened again to review ("Review Again").
+    private(set) var reopenedFrames: Set<CullContentID> = []
+    /// Bursts the person finished this session with frames left undecided (`finishBurst`).
+    private(set) var finishedFrames: Set<CullContentID> = []
     var loadedCount = 0
     var progressDone = 0
     var progressTotal = 0
@@ -198,12 +206,16 @@ final class CullSessionModel {
         case .needsReview: return visible.filter { needsReview($0) }
         case .bursts: return visible.filter { $0.count > 1 }
         case .singles: return showSingles ? visible.filter { $0.count == 1 } : visible
+        case .reviewedEarlier: return visible.filter { isReviewedEarlier($0) }
         }
     }
 
-    /// Filters offered: "Singles" only when single photos are shown.
+    /// Filters offered: "Singles" only when single photos are shown; "Reviewed earlier" only when the
+    /// source has such bursts.
     var availableFilters: [CullFilter] {
-        showSingles ? CullFilter.allCases : CullFilter.allCases.filter { $0 != .singles }
+        var filters = showSingles ? CullFilter.allCases : CullFilter.allCases.filter { $0 != .singles }
+        if reviewedEarlier.isEmpty { filters.removeAll { $0 == .reviewedEarlier } }
+        return filters
     }
 
     /// Keep / reject / undecided over the frames shown.
@@ -231,7 +243,8 @@ final class CullSessionModel {
     }
 
     func needsReview(_ burst: CullBurstState) -> Bool {
-        burst.isReady && burst.frameIDs.contains { decision($0) == .undecided && burst.ranks[$0]?.suggestion != .failed }
+        guard !isReviewedEarlier(burst), !burst.frameIDs.allSatisfy({ finishedFrames.contains($0) }) else { return false }
+        return burst.isReady && burst.frameIDs.contains { decision($0) == .undecided && burst.ranks[$0]?.suggestion != .failed }
     }
 
     func counts(_ burst: CullBurstState) -> (kept: Int, rejected: Int) {
@@ -343,6 +356,9 @@ final class CullSessionModel {
         failures = [:]
         bursts = []
         decisions = [:]
+        reviewedEarlier = []
+        reopenedFrames = []
+        finishedFrames = []
         favorites = []
         pendingFavorites = [:]
         selectedBurstID = nil
@@ -380,9 +396,12 @@ final class CullSessionModel {
         items = loaded
         itemIndex = Dictionary(loaded.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         decisions = decisionStore.decisions(for: loaded.map(\.id))
+        reviewedEarlier = CullReviewedEarlier.items(loaded, decisions: decisions, index: decisionStore.reviewHistory?.index())
+        reopenedFrames = []
+        finishedFrames = []
         progressTotal = loaded.count
         progressDone = 0
-        appendLog("\(loaded.count) shots (\(loaded.reduce(0) { $0 + $1.files.count }) files); \(decisions.count) already decided")
+        appendLog("\(loaded.count) shots (\(loaded.reduce(0) { $0 + $1.files.count }) files); \(decisions.count) already decided; \(reviewedEarlier.count) reviewed earlier")
         if loaded.isEmpty {
             message = "No photos (JPEG, HEIF or RAW) were found in \(source.title)."
         }
@@ -1213,5 +1232,40 @@ final class CullSessionModel {
         for burst in bursts { if let kind = burst.kind?.kind { kinds[kind, default: 0] += 1 } }
         appendLog("Groups by subject: " + SubjectKind.allCases.map { "\($0.label) \(kinds[$0] ?? 0)" }.joined(separator: ", ")
                   + "; head / eye logic only for people and animals")
+    }
+}
+
+// MARK: - Reviewed earlier
+
+/// Hooks for the burst list and the review: bursts decided on in an earlier session are not offered as
+/// new to review; they can be opened again.
+extension CullSessionModel {
+    /// Every frame was decided on before this session, and the person has not opened it again.
+    func isReviewedEarlier(_ burst: CullBurstState) -> Bool {
+        CullReviewedEarlier.isReviewedEarlier(frameIDs: burst.frameIDs, earlier: reviewedEarlier, reopened: reopenedFrames)
+    }
+
+    var reviewedEarlierBursts: [CullBurstState] {
+        visibleBursts.filter { isReviewedEarlier($0) }
+    }
+
+    /// "Review Again": the burst is offered like a new one (its decisions stay).
+    func reopen(_ burst: CullBurstState) {
+        reopenedFrames.formUnion(burst.frameIDs)
+        finishedFrames.subtract(burst.frameIDs)
+    }
+
+    /// Every reviewed-earlier burst of the source, again.
+    func reopenAllReviewedEarlier() {
+        reopenedFrames.formUnion(reviewedEarlier)
+    }
+
+    /// The person is done with a burst and left some frames undecided (e.g. kept the best and moved
+    /// on): recorded, so opening the source again shows it as reviewed earlier, not as new.
+    func finishBurst(_ burst: CullBurstState) {
+        let undecided = burst.frameIDs.filter { decision($0) == .undecided }
+        finishedFrames.formUnion(burst.frameIDs)
+        guard !undecided.isEmpty, let history = decisionStore.reviewHistory else { return }
+        history.recordReviewed(undecided.flatMap { item($0)?.memberIDs ?? [$0] })
     }
 }

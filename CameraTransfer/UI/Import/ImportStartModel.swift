@@ -124,8 +124,10 @@ enum ImportOptionsWording {
     }
 
     /// "New Photos Only · RAW + JPEG together · Videos included · Originals stay on card · Photos".
-    static func summary(_ options: ImportOptions, newOnly: Bool) -> String {
-        var parts = [newOnly ? "New Photos Only" : "All Photos", ImportRawChoice(options).summary,
+    static func summary(_ options: ImportOptions, newOnly: Bool, rejectedToo: Bool = false) -> String {
+        var parts = [newOnly ? "New Photos Only" : "All Photos"]
+        if rejectedToo { parts.append("Rejected Earlier Included") }
+        parts += [ImportRawChoice(options).summary,
                      includesVideos(options) ? "Videos included" : "No videos",
                      options.deleteAfterImport ? "Originals deleted after verifying" : "Originals stay on card"]
         switch options.destination {
@@ -215,5 +217,15 @@ struct ImportStartFacts: Equatable {
             fit += 1
         }
         return ImportStartFacts(photos: photos, videos: videos, bytesNeeded: needed, available: available, photosThatFit: fit)
+    }
+}
+
+// MARK: - Rejected in Cull earlier
+
+enum ImportRejectedWording {
+    /// Under "Import Rejected Too".
+    static func footnote(files: Int) -> String {
+        let count = files == 1 ? "1 file was" : "\(files.formatted()) files were"
+        return "\(count) rejected in Cull earlier. They are left out of the import and stay on the card. Turn this on to import them anyway."
     }
 }

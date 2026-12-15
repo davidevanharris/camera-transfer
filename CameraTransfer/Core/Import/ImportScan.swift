@@ -10,15 +10,24 @@ enum ImportScanStatus: Equatable, Sendable {
     case inLibrary
     /// Imported or added to Photos by this app before (or deleted from Photos after it was added).
     case importedByApp
+    /// Rejected in Cull earlier (on this card, in a folder or while importing): not new, left out of
+    /// the default import, still importable on purpose ("Import Rejected Too").
+    case rejectedEarlier
 
-    init(reason: ImportedReason?, pending: Bool) {
+    /// `rejectedEarlier`: the file (or its RAW + JPEG partner) was rejected in Cull. Being in Photos
+    /// or imported before wins: that is where the file is.
+    init(reason: ImportedReason?, pending: Bool, rejectedEarlier: Bool = false) {
         switch reason {
         case .inPhotosLibrary?:
             self = .inLibrary
         case .importedByImporter?, .legacyCardImport?, .addedByApp?, .deletedByUser?:
             self = .importedByApp
         case nil:
-            self = pending ? .checking : .new
+            if rejectedEarlier {
+                self = .rejectedEarlier
+            } else {
+                self = pending ? .checking : .new
+            }
         }
     }
 
@@ -28,6 +37,7 @@ enum ImportScanStatus: Equatable, Sendable {
         case .new: return "New"
         case .inLibrary: return "Already in Photos"
         case .importedByApp: return "Imported before"
+        case .rejectedEarlier: return "Rejected earlier"
         }
     }
 }
@@ -38,6 +48,7 @@ struct ImportScanCounts: Equatable, Sendable {
     var new = 0
     var inLibrary = 0
     var importedByApp = 0
+    var rejectedEarlier = 0
     var checking = 0
 
     static func count(_ items: [ImportItem], status: (ImportItem) -> ImportScanStatus) -> ImportScanCounts {
@@ -49,6 +60,7 @@ struct ImportScanCounts: Equatable, Sendable {
             case .new: counts.new += 1
             case .inLibrary: counts.inLibrary += 1
             case .importedByApp: counts.importedByApp += 1
+            case .rejectedEarlier: counts.rejectedEarlier += 1
             }
         }
         return counts
@@ -67,6 +79,7 @@ struct ImportScanCounts: Equatable, Sendable {
         var parts = ["\(found) in all"]
         if inLibrary > 0 { parts.append("\(inLibrary) already in Photos") }
         if importedByApp > 0 { parts.append("\(importedByApp) imported before") }
+        if rejectedEarlier > 0 { parts.append("\(rejectedEarlier) rejected earlier") }
         if checking > 0 { parts.append("\(checking) checking") }
         return parts.joined(separator: " \u{00B7} ")
     }
@@ -77,6 +90,7 @@ struct ImportScanCounts: Equatable, Sendable {
         if new > 0 { parts.append("\(new) new") }
         if inLibrary > 0 { parts.append("\(inLibrary) already in Photos") }
         if importedByApp > 0 { parts.append("\(importedByApp) imported before") }
+        if rejectedEarlier > 0 { parts.append("\(rejectedEarlier) rejected earlier") }
         if checking > 0 { parts.append("\(checking) checking") }
         return parts.joined(separator: " · ")
     }

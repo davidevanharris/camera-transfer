@@ -716,6 +716,10 @@ struct CullBurstRow: View {
     private func statusLine(counts: (kept: Int, rejected: Int)) -> some View {
         if burst.count > 1 && model.isFullyRejected(burst) {
             status("Whole burst rejected", symbol: "xmark.circle.fill", tint: .red)
+        } else if model.isReviewedEarlier(burst) {
+            // Decided on in an earlier session: not new, not to review (open it to review again).
+            status(CullReviewedEarlier.statusLine(kept: counts.kept, rejected: counts.rejected),
+                   symbol: "clock.arrow.circlepath", tint: .secondary)
         } else if !burst.isReady {
             status("Analysing", symbol: "hourglass", tint: .secondary)
         } else if model.needsReview(burst) {
