@@ -141,10 +141,6 @@ enum CaptionWriter {
     }
 }
 
-private extension String {
-    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
-}
-
 /// Apple's on-device model writes the drafts; checked by CaptionWriter.acceptable.
 enum CaptionModel {
     static var isAvailable: Bool { StoryAppleModel().availability().isAvailable }
