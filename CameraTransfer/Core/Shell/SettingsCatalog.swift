@@ -5,8 +5,8 @@ import Foundation
 struct SettingsEntry: Identifiable, Equatable, Sendable {
     enum Group: String, CaseIterable, Sendable {
         case privacy = "Privacy"
-        case gettingPhotos = "Getting Photos In"
-        case cull = "Cull"
+        case appearance = "Appearance"
+        case importAndCull = "Import and Cull"
         case cameras = "Cameras"
         case help = "Help"
         case advanced = "Advanced"
@@ -43,6 +43,7 @@ enum SettingsCatalog {
     static let welcome = "welcome"
     static let shortcuts = "shortcuts"
     static let appearance = "appearance"
+    static let whatsNew = "whatsNew"
 
     static let entries: [SettingsEntry] = [
         SettingsEntry(id: "privacy", title: "Privacy",
@@ -53,22 +54,22 @@ enum SettingsCatalog {
                       group: .privacy, place: .page(.photoSafety), keywords: ["delete", "safety", "permissions"]),
         SettingsEntry(id: wifiToPhotos, title: "Save Wi-Fi Downloads to Photos",
                       explanation: "Off: Wi-Fi downloads stay in this app until you add them.",
-                      group: .gettingPhotos, place: .inline, keywords: ["wifi", "download", "photos", "library"]),
+                      group: .importAndCull, place: .inline, keywords: ["wifi", "download", "photos", "library"]),
         SettingsEntry(id: autoTransfer, title: "Auto-transfer",
                       explanation: "Adds each new shot's JPEG to Photos while this app is open.",
-                      group: .gettingPhotos, place: .inline, keywords: ["automatic", "battery", "jpeg", "wifi"]),
-        SettingsEntry(id: "photosAccess", title: "Photos Access and Album",
+                      group: .importAndCull, place: .inline, keywords: ["automatic", "battery", "jpeg", "wifi"]),
+        SettingsEntry(id: "photosAccess", title: "Saving to Photos",
                       explanation: "Add only, or full library access for albums and duplicate checks.",
-                      group: .gettingPhotos, place: .page(.photosAccess), keywords: ["album", "permission", "icloud", "library", "full access"]),
+                      group: .importAndCull, place: .page(.photosAccess), keywords: ["album", "permission", "icloud", "library", "full access", "photos access"]),
         SettingsEntry(id: "rawPairing", title: "RAW Pairing",
                       explanation: "Replace field JPEGs in Photos with RAW+JPEG pairs.",
-                      group: .cull, place: .page(.rawPairing), keywords: ["raw", "jpeg", "pair", "catch-up"]),
-        SettingsEntry(id: "culling", title: "Cull",
+                      group: .importAndCull, place: .page(.rawPairing), keywords: ["raw", "jpeg", "pair", "catch-up"]),
+        SettingsEntry(id: "culling", title: "Cull Options",
                       explanation: "Ratings, iCloud originals, card deletion and the analysis cache.",
-                      group: .cull, place: .page(.culling), keywords: ["favorites", "ratings", "reject", "cache", "analysis"]),
+                      group: .importAndCull, place: .page(.culling), keywords: ["favorites", "ratings", "reject", "cache", "analysis"]),
         SettingsEntry(id: "sonyReceiver", title: "Sony A7CR Receiver",
                       explanation: "Port, user and password the camera sends photos to.",
-                      group: .cameras, place: .page(.sonyReceiver), keywords: ["ftp", "sony", "password", "port"]),
+                      group: .advanced, place: .page(.sonyReceiver), keywords: ["ftp", "sony", "password", "port"]),
         SettingsEntry(id: "supportedCameras", title: "Supported Cameras",
                       explanation: "Which cameras work, and how each one connects.",
                       group: .cameras, place: .page(.supportedCameras), keywords: ["ricoh", "om system", "dji", "sony"]),
@@ -77,7 +78,10 @@ enum SettingsCatalog {
                       group: .cameras, place: .page(.firmware), keywords: ["update", "version"]),
         SettingsEntry(id: appearance, title: "Appearance",
                       explanation: "Follow the system, or always light or dark. Cull's review stays dark.",
-                      group: .cull, place: .inline, keywords: ["dark mode", "light", "theme", "look", "colour", "color"]),
+                      group: .appearance, place: .inline, keywords: ["dark mode", "light", "theme", "look", "colour", "color"]),
+        SettingsEntry(id: whatsNew, title: "What's New",
+                      explanation: "What changed in this version, and what is not yet checked on real hardware.",
+                      group: .help, place: .inline, keywords: ["release notes", "version", "update", "changes"]),
         SettingsEntry(id: welcome, title: "Show the Welcome Again",
                       explanation: "The three-screen tour: what the app does and what it can touch.",
                       group: .help, place: .inline, keywords: ["intro", "tour", "onboarding", "permissions"]),
@@ -125,6 +129,11 @@ enum SettingsCatalog {
     }
 
     static func entry(_ id: String) -> SettingsEntry? { entries.first { $0.id == id } }
+
+    /// Where a result lives: "Advanced › Sony A7CR Receiver".
+    static func path(_ entry: SettingsEntry) -> String {
+        entry.group == .privacy ? entry.title : "\(entry.group.rawValue) \u{203A} \(entry.title)"
+    }
 
     /// The one-line explanation shown under a setting.
     static func explanation(_ id: String) -> String { entry(id)?.explanation ?? "" }

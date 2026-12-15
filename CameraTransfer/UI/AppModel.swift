@@ -84,6 +84,7 @@ final class AppModel {
     /// App shell (UI/Shell): the keyboard shortcuts sheet, the first-launch welcome, the "What's new"
     /// card, and a Home Screen quick action or App Shortcut for Cull to act on.
     var showShortcuts = false
+    var showHistory = false
     var showWelcome = false
     var whatsNew: WhatsNewEntry?
     var pendingCullAction: ShellQuickAction?

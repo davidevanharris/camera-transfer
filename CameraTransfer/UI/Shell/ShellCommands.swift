@@ -4,7 +4,7 @@ import SwiftUI
 /// (the shortcut overlay, or the menu bar on iPadOS 26 and later). Cull's own keys are unchanged and
 /// listed in the same sheet.
 enum ShellShortcut: CaseIterable {
-    case importTab, cullTab, onDeviceTab, settings, shortcuts, undo
+    case importTab, cullTab, onDeviceTab, settings, history, shortcuts, undo
 
     var keys: String {
         switch self {
@@ -12,6 +12,7 @@ enum ShellShortcut: CaseIterable {
         case .cullTab: return "⌘2"
         case .onDeviceTab: return "⌘3"
         case .settings: return "⌘,"
+        case .history: return "⌘Y"
         case .shortcuts: return "⌘/"
         case .undo: return "⌘Z"
         }
@@ -23,6 +24,7 @@ enum ShellShortcut: CaseIterable {
         case .cullTab: return "Go to Cull"
         case .onDeviceTab: return "Go to \(AppTab.onDevice.title)"
         case .settings: return "Settings"
+        case .history: return "History"
         case .shortcuts: return "Keyboard Shortcuts"
         case .undo: return "Undo (while the Undo banner shows, outside Cull)"
         }
@@ -55,6 +57,8 @@ struct ShellCommands: Commands {
             Divider()
             Button("Settings") { app?.showSettings = true }
                 .keyboardShortcut(",", modifiers: .command)
+            Button("History") { app?.showHistory = true }
+                .keyboardShortcut("y", modifiers: .command)
             Button("Keyboard Shortcuts") { app?.showShortcuts = true }
                 .keyboardShortcut("/", modifiers: .command)
         }
@@ -88,7 +92,7 @@ struct KeyboardShortcutsSheet: View {
             .navigationTitle("Keyboard Shortcuts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
             }
         }
     }

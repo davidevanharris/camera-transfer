@@ -76,6 +76,7 @@ struct SettingsView: View {
     @State private var query = ShellSamples.settingsQuery
     @State private var showWelcome = false
     @State private var showShortcuts = false
+    @State private var showWhatsNew = false
 
     var body: some View {
         Form {
@@ -103,6 +104,9 @@ struct SettingsView: View {
         .sheet(isPresented: $showShortcuts) {
             KeyboardShortcutsSheet()
         }
+        .sheet(isPresented: $showWhatsNew) {
+            if let entry = WhatsNew.bundled().first { WhatsNewSheet(entry: entry) }
+        }
     }
 
     @ViewBuilder
@@ -127,24 +131,26 @@ struct SettingsView: View {
         }
 
         Section {
+            Picker("Appearance", selection: $appearance) {
+                ForEach(ShellAppearance.allCases) { Text($0.shortTitle).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel("Appearance")
+        } header: {
+            Text(SettingsEntry.Group.appearance.rawValue)
+        } footer: {
+            Text(SettingsCatalog.explanation(SettingsCatalog.appearance))
+        }
+
+        Section {
             wifiToPhotosToggle
             AutoTransferModePicker(cameraBattery: .unknown, showsDecision: false)
             NavigationLink(value: SettingsRoute.photosAccess) {
                 LabeledContent {
                     Text(PhotoAccessMode(rawValue: photoMode)?.label ?? "Add only")
                 } label: {
-                    SettingsLabel(title: "Photos Access and Album", symbol: "photo.on.rectangle", tint: .orange)
+                    SettingsLabel(title: "Saving to Photos", symbol: "photo.on.rectangle", tint: .orange)
                 }
-            }
-        } header: {
-            Text(SettingsEntry.Group.gettingPhotos.rawValue)
-        } footer: {
-            Text("Auto-transfer runs while this app is open. The OM-3 and OM-5 battery switch and Keep a Copy are under Advanced.")
-        }
-
-        Section {
-            NavigationLink(value: SettingsRoute.culling) {
-                SettingsLabel(title: "Cull", symbol: "rectangle.stack", tint: .teal)
             }
             NavigationLink(value: SettingsRoute.rawPairing) {
                 LabeledContent {
@@ -153,27 +159,37 @@ struct SettingsView: View {
                     SettingsLabel(title: "RAW Pairing", symbol: "camera.aperture", tint: .indigo)
                 }
             }
-            Picker(selection: $appearance) {
-                ForEach(ShellAppearance.allCases) { Text($0.title).tag($0) }
-            } label: {
-                SettingText(title: "Appearance", explanation: SettingsCatalog.explanation(SettingsCatalog.appearance))
+            NavigationLink(value: SettingsRoute.culling) {
+                SettingsLabel(title: "Cull Options", symbol: "rectangle.stack", tint: .teal)
             }
         } header: {
-            Text("Cull and Look")
+            Text(SettingsEntry.Group.importAndCull.rawValue)
+        } footer: {
+            Text("Auto-transfer runs while this app is open. The OM-3 and OM-5 battery switch and Keep a Copy are under Advanced.")
         }
 
         Section {
-            NavigationLink(value: SettingsRoute.sonyReceiver) {
-                SettingsLabel(title: "Sony A7CR Receiver", symbol: "antenna.radiowaves.left.and.right", tint: .blue)
-            }
             NavigationLink(value: SettingsRoute.supportedCameras) {
                 SettingsLabel(title: "Supported Cameras", symbol: "camera", tint: .gray)
             }
             NavigationLink(value: SettingsRoute.firmware) {
                 SettingsLabel(title: "Firmware", symbol: "cpu", tint: .gray)
             }
+            Button { showWhatsNew = true } label: {
+                LabeledContent {
+                    Text("Version \(shortVersion)")
+                } label: {
+                    SettingsLabel(title: "What's New", symbol: "sparkles", tint: .accentColor)
+                }
+            }
+            .foregroundStyle(.primary)
+            NavigationLink(value: SettingsRoute.advanced) {
+                SettingsLabel(title: "Advanced", symbol: "slider.horizontal.3", tint: .gray)
+            }
         } header: {
             Text(SettingsEntry.Group.cameras.rawValue)
+        } footer: {
+            Text("Advanced: Sony receiver, the OM-3/OM-5 battery switch, Keep a Copy, Wi-Fi download history and troubleshooting.")
         }
 
         Section {
@@ -187,14 +203,6 @@ struct SettingsView: View {
             .foregroundStyle(.primary)
         } header: {
             Text(SettingsEntry.Group.help.rawValue)
-        }
-
-        Section {
-            NavigationLink(value: SettingsRoute.advanced) {
-                SettingsLabel(title: "Advanced", symbol: "slider.horizontal.3", tint: .gray)
-            }
-        } footer: {
-            Text("Rarely needed: the OM-3/OM-5 battery switch, Keep a Copy, Wi-Fi download history and Diagnostics.")
         }
 
         Section {
@@ -228,7 +236,7 @@ struct SettingsView: View {
         let results = SettingsCatalog.search(query)
         if results.isEmpty {
             Section {
-                Text("No setting matches \u{201C}\(query)\u{201D}.").foregroundStyle(.secondary)
+                Text("No settings match \u{201C}\(query)\u{201D}").foregroundStyle(.secondary)
             }
         } else {
             Section {
@@ -246,7 +254,7 @@ struct SettingsView: View {
         switch entry.place {
         case .page(let page):
             NavigationLink(value: SettingsRoute(page)) {
-                SettingText(title: entry.title, explanation: "\(entry.explanation) (\(entry.group.rawValue))")
+                SettingText(title: entry.title, explanation: entry.explanation, path: SettingsCatalog.path(entry))
             }
         case .inline:
             switch entry.id {
@@ -260,6 +268,11 @@ struct SettingsView: View {
                 } label: {
                     SettingText(title: entry.title, explanation: entry.explanation)
                 }
+            case SettingsCatalog.whatsNew:
+                Button { showWhatsNew = true } label: {
+                    SettingText(title: entry.title, explanation: entry.explanation)
+                }
+                .foregroundStyle(.primary)
             case SettingsCatalog.welcome:
                 Button { showWelcome = true } label: {
                     SettingText(title: entry.title, explanation: entry.explanation)
@@ -274,6 +287,10 @@ struct SettingsView: View {
                 SettingText(title: entry.title, explanation: entry.explanation)
             }
         }
+    }
+
+    private var shortVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
     private var appVersion: String {

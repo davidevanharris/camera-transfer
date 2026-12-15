@@ -21,6 +21,7 @@ struct ActivityPill: View {
             .buttonStyle(.plain)
             .accessibilityLabel(accessibilityLabel(summary: summary))
             .accessibilityHint(items.count == 1 ? "Opens its screen" : "Shows what is running")
+            .accessibilityAddTraits(.updatesFrequently)
             .popover(isPresented: $showList, arrowEdge: .bottom) {
                 ActivityList(items: items) { place in
                     showList = false
@@ -40,7 +41,7 @@ struct ActivityPill: View {
                 Text(summary)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                if items.count == 1, let detail = items[0].detail, !detail.isEmpty, !typeSize.isAccessibilitySize {
+                if let detail = ActivityCenter.summaryDetail(items), !detail.isEmpty {
                     Text(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -59,7 +60,7 @@ struct ActivityPill: View {
         }
         .padding(.horizontal, Spacing.l)
         .padding(.vertical, Spacing.s)
-        .frame(minHeight: HitTarget.minimum)
+        .frame(minHeight: 50)
         .frame(maxWidth: 460)
         .background(.regularMaterial, in: Capsule())
         .overlay(alignment: .bottom) {
@@ -82,11 +83,22 @@ struct ActivityPill: View {
 
     @ViewBuilder
     private var icon: some View {
-        if items.count == 1 {
+        if let status = ActivityCenter.leadingStatus(items), status != .running {
+            Image(systemName: status.symbol)
+                .font(.title3)
+                .foregroundStyle(StatusStyle.color(status))
+                .frame(width: 26)
+                .accessibilityHidden(true)
+        } else if let progress = ActivityCenter.overallProgress(items) {
+            ProgressRing(progress: progress, lineWidth: 3)
+                .frame(width: 22, height: 22)
+                .frame(width: 26)
+                .accessibilityHidden(true)
+        } else if items.count == 1 {
             Image(systemName: items[0].kind.symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 24)
+                .frame(width: 26)
                 .accessibilityHidden(true)
         } else {
             Text("\(items.count)")
@@ -100,7 +112,7 @@ struct ActivityPill: View {
 
     private func accessibilityLabel(summary: String) -> String {
         var parts = [summary]
-        if items.count == 1, let detail = items[0].detail, !detail.isEmpty { parts.append(detail) }
+        if let detail = ActivityCenter.summaryDetail(items), !detail.isEmpty { parts.append(detail) }
         if let progress = ActivityCenter.overallProgress(items) { parts.append(StatusWording.percent(progress)) }
         return parts.joined(separator: ", ")
     }
@@ -147,10 +159,10 @@ struct ActivityList: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens its screen")
             }
-            .navigationTitle(StatusWording.running(count: items.count).capitalizedFirst)
+            .navigationTitle("Activity")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
             }
         }
         .frame(minWidth: 320, minHeight: 240)

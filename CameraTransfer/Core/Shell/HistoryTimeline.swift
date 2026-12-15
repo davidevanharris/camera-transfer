@@ -3,6 +3,41 @@ import Foundation
 /// Import History as a timeline: imports and Wi-Fi sessions grouped by day, newest first, with search
 /// by date, camera or album. Pure (tested); the view reads `ImportHistoryStore`.
 enum HistoryTimeline {
+    /// The filter chips.
+    enum Kind: String, CaseIterable, Sendable {
+        case all, cards, wifi
+
+        var title: String {
+            switch self {
+            case .all: return "All"
+            case .cards: return "Cards and Cables"
+            case .wifi: return "Wi-Fi"
+            }
+        }
+    }
+
+    static func filter(_ entries: [ImportHistoryEntry], kind: Kind) -> [ImportHistoryEntry] {
+        switch kind {
+        case .all: return entries
+        case .cards: return entries.filter { !$0.isWireless }
+        case .wifi: return entries.filter(\.isWireless)
+        }
+    }
+
+    /// "14:32 · from OM-3 card" or "07:40 · from GR IV over Wi-Fi".
+    static func metaLine(_ entry: ImportHistoryEntry) -> String {
+        let time = entry.endedAt.formatted(date: .omitted, time: .shortened)
+        return "\(time) \u{00B7} from \(entry.sourceName)\(entry.isWireless ? " over Wi-Fi" : "") \u{00B7} \(countsLine(entry))"
+    }
+
+    /// One VoiceOver sentence: "Done. Imported 124. 14:32, from GR IV. Went to Photos."
+    static func spokenSummary(_ entry: ImportHistoryEntry, status: String) -> String {
+        let time = entry.endedAt.formatted(date: .omitted, time: .shortened)
+        var parts = [status, entry.headline, "\(time), from \(entry.sourceName)", countsLine(entry), "Went to \(wentTo(entry))"]
+        if let detail = StatusWording.detail(for: entry) { parts.insert(detail, at: 2) }
+        return parts.joined(separator: ". ")
+    }
+
     struct Day: Identifiable, Equatable {
         /// Start of the day.
         var date: Date

@@ -36,6 +36,21 @@ enum ActivityKind: String, CaseIterable, Sendable {
         }
     }
 
+    /// One word for the collapsed pill's detail ("Import · Backup").
+    var shortName: String {
+        switch self {
+        case .cardImport: return "Import"
+        case .addingToPhotos: return "Photos"
+        case .wifiDownload: return "Wi-Fi"
+        case .sonyReceiver: return "Sony"
+        case .cullImport: return "Cull import"
+        case .cullAnalysis: return "Cull"
+        case .videoAnalysis: return "Video"
+        case .rawPairing: return "RAW"
+        case .backup: return "Backup"
+        }
+    }
+
     /// Generic title when the reporter gives none.
     var defaultTitle: String {
         switch self {
@@ -227,6 +242,23 @@ final class ActivityCenter {
         case 1: return items[0].title
         default: return StatusWording.running(count: items.count)
         }
+    }
+
+    /// The pill's second line: the one activity's detail, or the kinds running ("Import · Backup").
+    nonisolated static func summaryDetail(_ items: [ActivityItem]) -> String? {
+        if items.count == 1 { return items[0].detail }
+        guard items.count > 1 else { return nil }
+        var names: [String] = []
+        for item in items where !names.contains(item.kind.shortName) { names.append(item.kind.shortName) }
+        return names.joined(separator: " \u{00B7} ")
+    }
+
+    /// The state the pill's icon shows: needs you first, then running, paused, done.
+    nonisolated static func leadingStatus(_ items: [ActivityItem]) -> StatusKind? {
+        for status in [StatusKind.needsYou, .running, .paused, .done] where items.contains(where: { $0.status == status }) {
+            return status
+        }
+        return nil
     }
 
     /// Progress of the collapsed pill: the average of the measurable ones (nil when none is).

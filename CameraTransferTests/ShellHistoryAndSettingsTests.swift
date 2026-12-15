@@ -88,7 +88,8 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
             XCTAssertLessThanOrEqual(entry.explanation.count, 90, "one line: \(entry.id)")
         }
         let advanced = SettingsCatalog.entries.filter { $0.group == .advanced }.map(\.id)
-        XCTAssertEqual(Set(advanced), [SettingsCatalog.unknownBattery, SettingsCatalog.keepCopy, "downloadHistory", "diagnostics"])
+        XCTAssertEqual(Set(advanced), [SettingsCatalog.unknownBattery, SettingsCatalog.keepCopy, "downloadHistory", "diagnostics", "sonyReceiver"])
+        XCTAssertEqual(SettingsCatalog.path(SettingsCatalog.entry("sonyReceiver")!), "Advanced \u{203A} Sony A7CR Receiver")
     }
 
     func testWelcomeGateAndWhatsNew() throws {
@@ -122,6 +123,13 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         let entries = WhatsNew.decode(docs)
         XCTAssertFalse(entries.isEmpty)
         XCTAssertTrue(entries.allSatisfy { !$0.changes.isEmpty })
+    }
+
+    func testHistoryFilterAndMeta() {
+        XCTAssertEqual(HistoryTimeline.filter(sample, kind: .wifi).map(\.id), ["2"])
+        XCTAssertEqual(HistoryTimeline.filter(sample, kind: .cards).map(\.id), ["1", "3"])
+        XCTAssertTrue(HistoryTimeline.metaLine(sample[1]).contains("from GR IV over Wi-Fi"))
+        XCTAssertTrue(HistoryTimeline.spokenSummary(sample[0], status: "Done").hasPrefix("Done. "))
     }
 
     func testQuickActionTypesRoundTrip() {

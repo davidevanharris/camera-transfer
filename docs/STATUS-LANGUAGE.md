@@ -61,12 +61,18 @@ An empty screen says what will appear there and offers the **one** action that f
 
 ## Top bars
 
-- Sheets: **Done** (keeps changes) or **Close** at the top right (`.confirmationAction`); **Cancel** or
-  **Skip** at the top left (`.cancellationAction`). Never both Done and Close.
-- Tab root screens, trailing, in this order: **Select** (text), then the screen's own actions (an icon,
-  or one `…` menu when there are more than two), then the **Settings gear** last.
-- While selecting, Select becomes **Done** in the same place and the actions move to the bottom bar.
-- Titles: inline for pushed pages and sheets; large only for tab roots.
+| Bar | Leading | Title | Trailing |
+|---|---|---|---|
+| Tab root | none | Large | Select (where there is a grid), then **More** (`ellipsis`) |
+| Pushed page | Back | Inline | More, only if it has items |
+| Selecting | Back | "3 Selected" | **Done** (bold, where Select was). Actions move to the bottom bar |
+| Sheet to read or browse (Settings, History, Activity, Shortcuts) | Back on pushed pages | Inline | **Close** (`xmark`, `CloseButton`) on every page |
+| Decision sheet, Welcome, What's New | none (Welcome: Skip at the top right on pages 1 and 2) | none | none: one filled button at the bottom, then Not Now / Cancel |
+
+- The More menu (`RootMoreMenu(app:)`) is the same on every tab root: the screen's own extra items
+  first, then Settings, History, What's New, Help; iPad adds Keyboard Shortcuts. No gear buttons.
+- The primary action is never in the top bar: one filled button at the bottom.
+- Accessibility labels: "More", "Close", "Back", "Select", "Done".
 
 ## The activity pill and Undo (for other areas)
 

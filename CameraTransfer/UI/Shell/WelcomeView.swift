@@ -25,7 +25,7 @@ struct WelcomeView: View {
             .safeAreaInset(edge: .bottom) { bottomBar }
             .background(Color.dsBackground.ignoresSafeArea())
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .confirmationAction) {
                     if page < Self.pageCount - 1 {
                         Button("Skip") { onFinish() }
                     }
@@ -42,8 +42,18 @@ struct WelcomeView: View {
                 Button("Continue") { withAnimation { page += 1 } }
                     .buttonStyle(.ds(.primary))
             } else {
-                Button("Start Using the App") { onFinish() }
-                    .buttonStyle(.ds(.primary))
+                // Continue asks iOS for add-only access (the one prompt the welcome triggers).
+                Button("Continue") {
+                    Task {
+                        _ = await PhotoExporter.requestAddOnlyAccess()
+                        photosStatus = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+                        onFinish()
+                    }
+                }
+                .buttonStyle(.ds(.primary))
+                Button("Not Now") { onFinish() }
+                    .buttonStyle(.ds(.secondary))
+                    .accessibilityHint("Closes the welcome without asking. iOS asks at the first import.")
             }
         }
         .padding(.horizontal, Spacing.xl)
@@ -56,55 +66,47 @@ struct WelcomeView: View {
     // MARK: Pages
 
     private var whatItDoes: some View {
-        infoPage(symbol: "camera.on.rectangle", title: "Photos from your cameras, on this \(AppIdentity.deviceWord)",
-             rows: [
-                ("square.and.arrow.down", "Import", "From a card, a cable, or straight from the camera over its own Wi-Fi."),
-                ("rectangle.stack.badge.minus", "Cull", "Go through bursts, keep the best frames, set aside the rest."),
-                (AppTab.onDevice.symbol, AppTab.onDevice.title, "Files kept in this app that are not in Photos.")
-             ])
+        infoPage(symbol: "camera.on.rectangle", title: "From camera to keepers",
+                 rows: [
+                    ("square.and.arrow.down", "Import", "From a card, a cable or your camera's Wi-Fi."),
+                    ("rectangle.stack.badge.minus", "Cull", "See each burst together and keep the sharpest frame."),
+                    ("wifi.slash", "Works offline", "This app never uses the internet.")
+                 ])
     }
 
+    // Every line here must stay true of the code, as in PhotoSafetyView: deleting from Photos goes
+    // through iOS's own confirmation (PHAssetChangeRequest.deleteAssets); no code edits pixels; network
+    // access is local-only (NetworkPolicy, OfflineGuaranteeTests).
     private var whatItTouches: some View {
-        infoPage(symbol: "checkmark.shield", title: "What it can and can't touch",
-             rows: [
-                ("wifi.slash", "Offline", "It never uses the internet. It talks only to your camera, on its own network."),
-                ("plus.square.on.square", "Adds only", "By default it can add to Photos but can't see your library."),
-                ("hand.raised", "Never deletes without asking", "Nothing on a card, a camera or in Photos is removed unless you confirm it.")
-             ])
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            infoPage(symbol: "checkmark.shield", title: "What this app can and can't touch",
+                     rows: [
+                        ("xmark.circle", "Never", "Delete from Photos without iOS asking you first. Change what's in a picture. Use the internet.")
+                     ])
+            infoPage(symbol: nil, title: nil,
+                     rows: [
+                        ("plus.square.on.square", "Only when you say so", "Add photos and albums to Photos. Set Favorites and star ratings. Delete files kept in this app.")
+                     ])
+            Footnote("The full list is always in Settings.")
+                .frame(maxWidth: Spacing.readableWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+        }
     }
 
     private var permissions: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
-            header(symbol: "lock.open", title: "Permissions, when they are needed")
-            Text("iOS asks for each one the first time a feature needs it. You can say no and still use the rest.")
-                .font(.dsSecondary)
-                .foregroundStyle(.secondary)
+            header(symbol: "photo.badge.plus", title: "Adding to Photos")
+            Text("Next, iOS asks if this app may add to your Photos. It can then add photos, but it can't see or change the ones you already have.")
+                .font(.dsBody)
                 .fixedSize(horizontal: false, vertical: true)
-            permissionRow(symbol: "photo.badge.plus", title: "Add to Photos",
-                          reason: "So imports can go into your library. Add only: the app can't see your photos.",
-                          status: photosStatusText) {
-                if photosStatus == .notDetermined {
-                    Button("Allow Now") {
-                        Task {
-                            _ = await PhotoExporter.requestAddOnlyAccess()
-                            photosStatus = PHPhotoLibrary.authorizationStatus(for: .addOnly)
-                        }
-                    }
-                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
-                }
+            if let photosStatusText {
+                StatusLabel(kind: photosStatusText == "Allowed" ? .done : .needsYou, text: photosStatusText)
             }
-            permissionRow(symbol: "network", title: "Local Network",
-                          reason: "To reach your camera's own Wi-Fi. Asked when you first connect.",
-                          status: nil) { EmptyView() }
-            permissionRow(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth",
-                          reason: "To wake a Ricoh GR IV or control a DJI Osmo Action 6. Asked when you pair one.",
-                          status: nil) { EmptyView() }
-            permissionRow(symbol: "camera", title: "Camera",
-                          reason: "To scan the QR code your camera shows, and to read a card or camera on a cable.",
-                          status: nil) { EmptyView() }
-            Button("Not Now") { onFinish() }
-                .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
-                .accessibilityHint("Closes the welcome. iOS asks when a feature needs a permission.")
+            Text("Asked later, only when you need it").font(.headline).accessibilityAddTraits(.isHeader)
+            permissionRow(symbol: "network", title: "Local Network", reason: "To reach a camera on its Wi-Fi.")
+            permissionRow(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth", reason: "To wake a camera.")
+            permissionRow(symbol: "photo.on.rectangle", title: "Full Photos access", reason: "To cull or check photos already in Photos.")
+            Footnote("If you don't allow it, you can still cull a card and keep photos in this app.")
         }
         .frame(maxWidth: Spacing.readableWidth, alignment: .leading)
         .frame(maxWidth: .infinity)
@@ -120,9 +122,9 @@ struct WelcomeView: View {
 
     // MARK: Building blocks
 
-    private func infoPage(symbol: String, title: String, rows: [(String, String, String)]) -> some View {
+    private func infoPage(symbol: String?, title: String?, rows: [(String, String, String)]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
-            header(symbol: symbol, title: title)
+            if let symbol, let title { header(symbol: symbol, title: title) }
             ForEach(rows, id: \.1) { row in
                 HStack(alignment: .top, spacing: Spacing.m) {
                     Image(systemName: row.0)
@@ -159,24 +161,19 @@ struct WelcomeView: View {
         .padding(.top, Spacing.l)
     }
 
-    private func permissionRow<Action: View>(symbol: String, title: String, reason: String, status: String?,
-                                             @ViewBuilder action: () -> Action) -> some View {
+    private func permissionRow(symbol: String, title: String, reason: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.m) {
             Image(systemName: symbol)
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 32)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title).font(.headline)
                 Text(reason).font(.dsSecondary).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if let status {
-                    StatusLabel(kind: status == "Allowed" ? .done : .needsYou, text: status)
-                }
-                action()
             }
         }
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
     }
 }

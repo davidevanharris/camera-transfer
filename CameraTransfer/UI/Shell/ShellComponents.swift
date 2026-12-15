@@ -58,45 +58,98 @@ struct TimeEstimateText: View {
     }
 }
 
-/// The "What's new" card after an update: what changed, and what is not yet checked on real hardware.
+/// The trailing Close of sheets (U17): an xmark, labelled "Close".
+struct CloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.body.weight(.semibold))
+                .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+        }
+        .accessibilityLabel("Close")
+        .keyboardShortcut(.cancelAction)
+    }
+}
+
+/// The More menu of tab roots (U17): Settings, History, What's New, Help, and Keyboard Shortcuts on
+/// iPad. Import and Cull can adopt it with `RootMoreMenu(app: app)` in place of their gear.
+struct RootMoreMenu<Extra: View>: View {
+    let app: AppModel
+    @ViewBuilder var extra: Extra
+
+    var body: some View {
+        Menu {
+            extra
+            Button { app.showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+            Button { app.showHistory = true } label: { Label("History", systemImage: "clock.arrow.circlepath") }
+            Button { app.whatsNew = WhatsNew.bundled().first } label: { Label("What's New", systemImage: "sparkles") }
+            Button { app.showWelcome = true } label: { Label("Help", systemImage: "questionmark.circle") }
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                Button { app.showShortcuts = true } label: { Label("Keyboard Shortcuts", systemImage: "keyboard") }
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+                .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+        }
+        .accessibilityLabel("More")
+    }
+}
+
+extension RootMoreMenu where Extra == EmptyView {
+    init(app: AppModel) {
+        self.init(app: app) { EmptyView() }
+    }
+}
+
+/// "What's New" after an update (and from More and Settings): what changed, and what nobody has
+/// checked on the real hardware yet. One button at the bottom, no top bar (U17).
 struct WhatsNewSheet: View {
     let entry: WhatsNewEntry
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Text(entry.title).font(.title3.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .listRowBackground(Color.clear)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text("What's New").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
+                    Text("Version \(entry.version)").font(.dsSecondary).foregroundStyle(.secondary)
                 }
-                Section("What changed") {
-                    ForEach(entry.changes, id: \.self) { line in
-                        Label(line, systemImage: "checkmark.circle.fill")
-                            .symbolRenderingMode(.multicolor)
-                            .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, Spacing.xl)
+                Text("New").font(.headline).accessibilityAddTraits(.isHeader)
+                ForEach(entry.changes.prefix(7), id: \.self) { line in
+                    Label {
+                        Text(line).fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: StatusKind.done.symbol).foregroundStyle(StatusStyle.color(.done))
                     }
                 }
                 if !entry.unverified.isEmpty {
-                    Section {
-                        ForEach(entry.unverified, id: \.self) { line in
-                            Label {
-                                Text(line).fixedSize(horizontal: false, vertical: true)
-                            } icon: {
-                                Image(systemName: StatusKind.paused.symbol).foregroundStyle(StatusStyle.color(.paused))
-                            }
+                    Text("Not Yet Verified").font(.headline).padding(.top, Spacing.s).accessibilityAddTraits(.isHeader)
+                    ForEach(entry.unverified, id: \.self) { line in
+                        Label {
+                            Text(line).fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "questionmark.circle").foregroundStyle(.secondary)
                         }
-                    } header: {
-                        Text("Not yet checked on real hardware")
                     }
+                    Footnote("These may work, but nobody has checked them on the real thing yet.")
                 }
             }
-            .navigationTitle("What's New in \(entry.version)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
+            .padding(.horizontal, Spacing.xl)
+            .frame(maxWidth: Spacing.readableWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .bottom) {
+            Button("Continue") { dismiss() }
+                .buttonStyle(.ds(.primary))
+                .padding(.horizontal, Spacing.xl)
+                .padding(.vertical, Spacing.m)
+                .frame(maxWidth: Spacing.readableWidth)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
+        }
+        .background(Color.dsBackground.ignoresSafeArea())
     }
 }

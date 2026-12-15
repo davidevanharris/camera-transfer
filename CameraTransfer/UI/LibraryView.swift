@@ -176,6 +176,8 @@ struct LibraryView: View {
     var openSettings: (() -> Void)? = nil
     /// The empty state's one action: go to Import.
     var openImport: (() -> Void)? = nil
+    /// The root More menu (U17); nil keeps the old gear.
+    var app: AppModel? = nil
 
     @State private var previewURL: URL?
     @State private var pendingDelete: [LocalFile] = []
@@ -253,7 +255,7 @@ struct LibraryView: View {
                         NavigationLink {
                             HistoryTimelineView(openImport: openImport)
                         } label: {
-                            NavigationRowLabel(title: "Import History",
+                            NavigationRowLabel(title: "History",
                                                subtitle: importer.history.first.map { "Last: \($0.headline)" } ?? "Every import, with what went where",
                                                symbol: "clock.arrow.circlepath")
                                 .padding(.horizontal, Spacing.l)
@@ -279,7 +281,18 @@ struct LibraryView: View {
                 .fontWeight(model.isSelecting ? .semibold : .regular)
                 .disabled(model.files.isEmpty)
             }
-            if !model.isSelecting {
+            if !model.isSelecting, let app {
+                // U17: Select, then one More menu (Back Up joins Settings, History, What's New, Help).
+                ToolbarItem(placement: .topBarTrailing) {
+                    RootMoreMenu(app: app) {
+                        Button { showBackup = true } label: {
+                            Label("Back Up to a Drive", systemImage: "externaldrive.badge.checkmark")
+                        }
+                        .disabled(model.files.isEmpty)
+                        Divider()
+                    }
+                }
+            } else if !model.isSelecting {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showBackup = true
@@ -288,11 +301,11 @@ struct LibraryView: View {
                     }
                     .disabled(model.files.isEmpty)
                 }
-            }
-            if let openSettings, !model.isSelecting {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: openSettings) {
-                        Label("Settings", systemImage: "gearshape")
+                if let openSettings {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(action: openSettings) {
+                            Label("Settings", systemImage: "gearshape")
+                        }
                     }
                 }
             }
@@ -353,13 +366,25 @@ struct LibraryView: View {
     @ViewBuilder
     private var emptyState: some View {
         if model.isLoading {
-            EmptyStateView(symbol: "photo.on.rectangle.angled", title: "Loading\u{2026}")
+            // Loading is not an empty state.
+            StatusLabel(kind: .running, text: "Reading what's kept in this app")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.xxl)
+        } else if model.snapshot.files.values.allSatisfy(\.isEmpty) {
+            EmptyStateView(symbol: "photo.on.rectangle.angled",
+                           title: "Nothing kept in this app",
+                           message: "Photos you import go to Photos. A photo shows here when you keep a copy in this app, or when a camera sends it over Wi-Fi.") {
+                if let openImport {
+                    Button("Import Photos", action: openImport)
+                        .buttonStyle(.ds(.primary))
+                }
+            }
         } else if model.allFiles.isEmpty {
             EmptyStateView(symbol: "photo.on.rectangle.angled",
-                           title: "No files from the \(model.camera.shortName) in this app",
-                           message: "Wi-Fi downloads, copies you choose to keep, and photos the camera sends appear here.") {
+                           title: "Nothing from the \(model.camera.shortName) here",
+                           message: "Other cameras have files kept in this app. Pick one above, or import from this one.") {
                 if let openImport {
-                    Button("Get Photos from a Camera", action: openImport)
+                    Button("Import Photos", action: openImport)
                         .buttonStyle(.ds(.primary))
                 }
             }

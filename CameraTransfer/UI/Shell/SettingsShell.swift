@@ -15,6 +15,9 @@ enum ShellAppearance: String, CaseIterable, Identifiable {
         }
     }
 
+    /// For the segmented control.
+    var shortTitle: String { self == .system ? "System" : title }
+
     /// nil follows the system.
     var colorScheme: ColorScheme? {
         switch self {
@@ -29,11 +32,19 @@ enum ShellAppearance: String, CaseIterable, Identifiable {
 struct SettingText: View {
     let title: String
     let explanation: String
+    /// Search results: where the setting lives ("Advanced › Sony A7CR Receiver").
+    var path: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
+            if let path {
+                Text(path)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if !explanation.isEmpty {
                 Text(explanation)
                     .font(.footnote)
@@ -86,12 +97,17 @@ struct AdvancedSettingsPage: View {
                 Text("Without a copy, this app's own file is removed once the photo is in Photos.")
             }
             Section {
+                NavigationLink(value: SettingsRoute.sonyReceiver) {
+                    SettingText(title: "Sony A7CR Receiver", explanation: SettingsCatalog.explanation("sonyReceiver"))
+                }
                 NavigationLink(value: SettingsRoute.downloadHistory) {
                     SettingText(title: "Wi-Fi Download History", explanation: SettingsCatalog.explanation("downloadHistory"))
                 }
                 NavigationLink(value: SettingsRoute.diagnostics) {
                     SettingText(title: "Diagnostics", explanation: SettingsCatalog.explanation("diagnostics"))
                 }
+            } footer: {
+                Text("You don't need these for everyday use. Nothing here deletes photos.")
             }
         }
         .navigationTitle("Advanced")

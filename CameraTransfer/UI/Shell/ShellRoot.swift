@@ -15,6 +15,17 @@ struct ShellRootModifier: ViewModifier {
             .focusedSceneValue(\.shellApp, app)
             .preferredColorScheme(appearance.colorScheme)
             .sheet(isPresented: $app.showShortcuts) { KeyboardShortcutsSheet() }
+            .sheet(isPresented: $app.showHistory) {
+                NavigationStack {
+                    HistoryTimelineView(openImport: {
+                        app.showHistory = false
+                        app.selectedTab = .importer
+                    })
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { CloseButton { app.showHistory = false } }
+                    }
+                }
+            }
             .sheet(item: $app.whatsNew) { entry in WhatsNewSheet(entry: entry) }
             .fullScreenCover(isPresented: $app.showWelcome) {
                 WelcomeView {

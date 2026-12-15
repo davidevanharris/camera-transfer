@@ -111,7 +111,8 @@ struct RootView: View {
                         cameras: app.orderedBrowsers,
                         importer: app.importer,
                         openSettings: { app.showSettings = true },
-                        openImport: { app.selectedTab = .importer })
+                        openImport: { app.selectedTab = .importer },
+                        app: app)
         }
         .shellAccessory(app: app, tab: .onDevice)
     }
@@ -133,10 +134,13 @@ struct SettingsSheet: View {
             SettingsView(app: app)
                 .navigationDestination(for: SettingsRoute.self) { route in
                     route.destination(app: app)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
+                        }
                 }
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
+                        CloseButton { dismiss() }
                     }
                 }
         }
