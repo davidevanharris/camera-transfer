@@ -19,8 +19,8 @@ enum PhotoEditAutoGeometry {
 
     // MARK: Horizon (Vision)
 
-    /// Degrees for `PhotoEditGeometry.straighten` that level the horizon Vision finds, or nil.
-    static func straightenDegrees(for image: CGImage) -> Double? {
+    /// The horizon's angle as Vision reports it, in degrees, or nil.
+    static func horizonDegrees(_ image: CGImage) -> Double? {
         let request = VNDetectHorizonRequest()
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
@@ -29,11 +29,26 @@ enum PhotoEditAutoGeometry {
             return nil
         }
         guard let horizon = request.results?.first else { return nil }
-        // Vision gives the horizon's angle counter-clockwise from horizontal; straightening turns the
-        // picture the other way (positive straighten = clockwise).
         let degrees = Double(horizon.angle) * 180 / .pi
-        guard abs(degrees) < 45 else { return nil }
-        return degrees
+        return abs(degrees) < 45 ? degrees : nil
+    }
+
+    /// Degrees for `PhotoEditGeometry.straighten` that level the horizon Vision finds, or nil.
+    /// The direction is checked rather than assumed: the photo is turned both ways and Vision is
+    /// asked again; the turn that leaves the smaller tilt wins.
+    static func straightenDegrees(for image: CGImage) -> Double? {
+        guard let found = horizonDegrees(image) else { return nil }
+        if abs(found) < 0.2 { return 0 }
+        var best: (degrees: Double, residual: Double)?
+        for candidate in [found, -found] {
+            var g = PhotoEditGeometry()
+            g.straighten = candidate
+            let turned = PhotoEditRenderer.applyGeometry(CIImage(cgImage: image), geometry: g, includeCrop: false)
+            guard let cg = PhotoEditRenderService.shared.bitmap(turned, measure: false)?.image else { continue }
+            let residual = abs(horizonDegrees(cg) ?? 45)
+            if best == nil || residual < best!.residual { best = (candidate, residual) }
+        }
+        return best?.degrees ?? found
     }
 
     // MARK: Lines
@@ -52,11 +67,42 @@ enum PhotoEditAutoGeometry {
         return (values, w, h)
     }
 
+    /// Separable Gaussian blur (sigma 1 pixel), edges clamped.
+    static func blurred(_ input: [Float], width: Int, height: Int) -> [Float] {
+        let kernel: [Float] = [0.0545, 0.2442, 0.4026, 0.2442, 0.0545]
+        var temp = [Float](repeating: 0, count: input.count)
+        var out = [Float](repeating: 0, count: input.count)
+        for y in 0..<height {
+            for x in 0..<width {
+                var acc: Float = 0
+                for i in 0..<5 {
+                    let xx = min(width - 1, max(0, x + i - 2))
+                    acc += kernel[i] * input[y * width + xx]
+                }
+                temp[y * width + x] = acc
+            }
+        }
+        for y in 0..<height {
+            for x in 0..<width {
+                var acc: Float = 0
+                for i in 0..<5 {
+                    let yy = min(height - 1, max(0, y + i - 2))
+                    acc += kernel[i] * temp[yy * width + x]
+                }
+                out[y * width + x] = acc
+            }
+        }
+        return out
+    }
+
     /// Keystone corrections from straight edges in a grey image (rows top to bottom).
     /// `vertical` and `horizontal` are values for `PhotoEditGeometry.perspectiveVertical` /
     /// `perspectiveHorizontal`, nil when too few clear edges were found.
     static func perspective(grey: [Float], width: Int, height: Int, minimumEvidence: Int = 150) -> (vertical: Result?, horizontal: Result?) {
         guard width >= 16, height >= 16, grey.count == width * height else { return (nil, nil) }
+        // A light blur first: Sobel directions on sharp, pixel-stepped edges lean towards the axes,
+        // which made the estimate about 20% short.
+        let grey = blurred(grey, width: width, height: height)
         var magnitudes: [Float] = []
         magnitudes.reserveCapacity(width * height / 4)
         struct Sample { var u: Double; var f: Double; var slope: Double; var weight: Double; var vertical: Bool }

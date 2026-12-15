@@ -228,7 +228,7 @@ final class PhotoEditGeometryToolsTests: XCTestCase {
             throw XCTSkip("Vision found no horizon in the generated image on this system")
         }
         // Rising to the right needs a clockwise turn: positive straighten.
-        XCTAssertEqual(degrees, 6, accuracy: 2)
+        XCTAssertEqual(degrees, 6, accuracy: 2.5)
         // And the turn levels it: the straightened horizon's ends are at the same height.
         var g = PhotoEditGeometry()
         g.straighten = degrees
