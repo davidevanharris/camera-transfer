@@ -54,7 +54,11 @@ final class CullImportRun {
                onProgress: @escaping (CullImportProgress) -> Void = { _ in }) async -> CullImportProgress {
         guard !isRunning else { return progress }
         isRunning = true
-        defer { isRunning = false }
+        KeepAwake.begin(.cullImport)
+        defer {
+            isRunning = false
+            KeepAwake.end(.cullImport)
+        }
         let all = CullImportPlanner.units(for: items)
         let checker = CullImportDuplicates.checker(includeLibraryIndex: PhotoAccess.hasFullLibrary())
         let split = CullImportDuplicates.split(all, checker: checker)

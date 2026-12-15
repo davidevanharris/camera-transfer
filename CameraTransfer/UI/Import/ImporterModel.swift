@@ -789,6 +789,7 @@ final class ImporterModel {
                      stagedOnly: Bool = false, retryUncertain: Bool = false) {
         importRunning = true
         PhotosImportActivity.shared.begin()
+        KeepAwake.begin(.cardImport)
         phase = .importing
         session = state
         pendingResume = nil
@@ -848,6 +849,7 @@ final class ImporterModel {
                 onCardFinished: {
                     Task { @MainActor in self?.cardStageFinished() }
                 })
+            KeepAwake.end(.cardImport)
             guard let self else { return }
             ImportCardActivity.shared.setBusy(false)
             self.thumbnails.isPaused = false
