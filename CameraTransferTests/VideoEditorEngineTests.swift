@@ -542,6 +542,23 @@ final class VideoEditorPureHelperTests: XCTestCase {
         XCTAssertEqual(stabilization.correction(atSource: 1).x, 0)
     }
 
+    func testHighlightsInsideAClip() {
+        var clip = EditorClip.video(.file("/tmp/h.mov"), range: EditorTimeRange(start: t(10), end: t(40)), mediaDuration: t(60), name: "h")
+        clip.transitionToNext = EditorTransition(kind: .crossDissolve, duration: t(1))
+        let found = [EditorHighlight(start: 35, end: 50, reason: "late"), EditorHighlight(start: 2, end: 8, reason: "before"),
+                     EditorHighlight(start: 12, end: 18, reason: "early"), EditorHighlight(start: 39.8, end: 45, reason: "too short")]
+        let parts = EditorHighlights.inside(clip, highlights: found)
+        XCTAssertEqual(parts.map(\.reason), ["early", "late"])
+        XCTAssertEqual(parts.last?.end, 40, "cut to the clip")
+        let pieces = EditorHighlights.cut(clip, to: parts)
+        XCTAssertEqual(pieces.count, 2)
+        XCTAssertEqual(pieces[0].id, clip.id, "the first piece keeps the clip's connections")
+        XCTAssertEqual(pieces[1].sourceRange, EditorTimeRange(start: t(35), end: t(40)))
+        XCTAssertNil(pieces[0].transitionToNext)
+        XCTAssertEqual(pieces[1].transitionToNext?.kind, .crossDissolve)
+        XCTAssertEqual(pieces[0].note, "early")
+    }
+
     func testExportSettingsMaths() {
         let uhd = CGSize(width: 3840, height: 2160)
         XCTAssertEqual(EditorExportSettings.outputSize(project: uhd, resolution: .p1080), CGSize(width: 1920, height: 1080))

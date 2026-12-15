@@ -267,6 +267,10 @@ struct EditorClipInspector: View {
                 if clip.kind == .video, clip.hasAudio, !clip.audio.detached {
                     Button("Detach Audio") { model.detachAudio(id) }
                 }
+                if clip.kind == .video {
+                    Button("Mark Suggested Highlights") { model.findHighlights(id, keepOnly: false) }
+                    Button("Keep Only Suggested Highlights") { model.findHighlights(id, keepOnly: true) }
+                }
             }
             Button("Copy Attributes") { model.copyAttributes() }
             if model.copiedAttributes != nil, connected == nil {

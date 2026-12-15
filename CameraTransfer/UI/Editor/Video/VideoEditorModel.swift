@@ -1020,6 +1020,54 @@ final class VideoEditorModel {
         })
     }
 
+    /// Find Highlights in a storyline clip with the app's video analysis engine: markers at the suggested
+    /// moments, or (keepOnly) the clip cut down to them. Either is one undo step.
+    func findHighlights(_ id: UUID, keepOnly: Bool) {
+        guard let index = project.clipIndex(id), project.clips[index].kind == .video else { return }
+        let clip = project.clips[index]
+        let resolver = self.resolver
+        activity = "Finding the best moments on this device"
+        activityProgress = 0
+        jobs.append(Task {
+            do {
+                let asset = try await resolver.asset(for: clip.media)
+                let found = try await EditorHighlights.find(asset, cacheKey: clip.media.cacheKey) { value in
+                    Task { @MainActor in self.activityProgress = value }
+                }
+                self.activity = nil
+                self.activityProgress = nil
+                let parts = EditorHighlights.inside(clip, highlights: found)
+                guard !parts.isEmpty else {
+                    self.show("No highlight was suggested in this clip. It is short or about the same all the way through.")
+                    return
+                }
+                if keepOnly {
+                    self.edit("Keep Highlights") { project in
+                        guard let i = project.clipIndex(id) else { return }
+                        let pieces = EditorHighlights.cut(project.clips[i], to: parts)
+                        project.clips.remove(at: i)
+                        project.clips.insert(contentsOf: pieces, at: i)
+                    }
+                    self.show("Kept \(parts.count) suggested part\(parts.count == 1 ? "" : "s") of the clip; the rest is left out of the edit. Undo brings it back.", undo: true)
+                } else {
+                    self.edit("Mark Highlights", rebuildAfter: false) { project in
+                        guard let i = project.clipIndex(id) else { return }
+                        for (number, part) in parts.enumerated() {
+                            let local = project.clips[i].localTime(atSource: EditorTime(seconds: part.start))
+                            project.markers.append(EditorMarker(anchor: EditorAnchor(clipID: id, offset: local),
+                                                                name: "Suggested \(number + 1): \(part.reason)", kind: .standard))
+                        }
+                    }
+                    self.show("Marked \(parts.count) suggested moment\(parts.count == 1 ? "" : "s"). Suggestions come from picture and sound measured on this device.")
+                }
+            } catch {
+                self.activity = nil
+                self.activityProgress = nil
+                if !(error is CancellationError) { self.show("Couldn't look at this video: \(error.localizedDescription)", error: true) }
+            }
+        })
+    }
+
     /// Measures loudness (BS.1770, on a mono mix) and sets each clip's gain towards -16 LUFS.
     func normalizeLoudness() {
         let clips = project.clips.filter { $0.playsOwnAudio }
