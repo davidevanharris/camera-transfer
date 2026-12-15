@@ -28,6 +28,9 @@ enum SampleScreen: String, CaseIterable {
     /// The full review on a phone (the "Inspect" choice), as the owner used it.
     case cullInspect = "cull-inspect"
     case cullBest = "cull-best"
+    /// The Cull full-screen viewer: one photo, and Compare 2 zoomed in (linked zoom).
+    case cullFull = "cull-full"
+    case cullFullCompare = "cull-full-compare"
     case settings
     case privacy
     case diagnostics
@@ -179,7 +182,7 @@ enum SampleData {
             writeSampleLibrary()
         case .cull, .cullBest:
             app.selectedTab = .cull
-        case .cullBursts, .cullReview, .cullInspect:
+        case .cullBursts, .cullReview, .cullInspect, .cullFull, .cullFullCompare:
             app.selectedTab = .cull
             if let folder = try? writeSampleBursts() {
                 let session = CullSessionModel()
@@ -386,12 +389,51 @@ struct SampleScreenHost: View {
                         try? await Task.sleep(nanoseconds: 250_000_000)
                     }
                 }
+        case .cullFull, .cullFullCompare:
+            SampleFullScreenHost(app: app, compare: screen == .cullFullCompare)
         case .rawPairing:
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
             }
         default:
             RootView(app: app)
+        }
+    }
+}
+
+/// The Cull full-screen viewer on the first sample burst, once it is analysed.
+@MainActor
+struct SampleFullScreenHost: View {
+    let app: AppModel
+    let compare: Bool
+    @State private var ready: (session: CullSessionModel, burst: CullContentID, start: CullFullScreenPanes)?
+
+    var body: some View {
+        Group {
+            if let ready {
+                CullFullScreenViewer(model: ready.session, burstID: ready.burst, start: ready.start) { _ in }
+            } else {
+                ProgressView().tint(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.ignoresSafeArea())
+            }
+        }
+        .task {
+            for _ in 0..<40 {
+                if let session = app.sampleCullSession, let burst = session.visibleBursts.first(where: { $0.count > 2 }) {
+                    let frames = burst.frameIDs
+                    session.selectedBurstID = burst.id
+                    if compare {
+                        // Zoomed in, so the linked zoom shows in both photos.
+                        session.zoom = CullZoomState(scale: 1, centre: CGPoint(x: 0.42, y: 0.45), revision: session.zoom.revision + 1)
+                        ready = (session, burst.id, CullFullScreenPanes(pinned: frames[0], other: frames[2], frames: frames))
+                    } else {
+                        ready = (session, burst.id, CullFullScreenPanes(single: frames[1]))
+                    }
+                    return
+                }
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
         }
     }
 }

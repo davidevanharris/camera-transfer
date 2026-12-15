@@ -64,8 +64,8 @@ jobs:
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           ALL="cameras ricoh om3 dji sony manual-join auto-transfer import import-scan import-options import-empty library raw-pairing cull cull-bursts cull-review cull-best settings privacy diagnostics"
-          KEY="cameras ricoh sony import-scan import-options library cull cull-bursts cull-review cull-inspect cull-best settings"
-          WIDE="cameras ricoh import-scan library cull-bursts cull-review cull-best"
+          KEY="cameras ricoh sony import-scan import-options library cull cull-bursts cull-review cull-inspect cull-best cull-full cull-full-compare settings"
+          WIDE="cameras ricoh import-scan library cull-bursts cull-review cull-best cull-full cull-full-compare"
           w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           echo "::group::Device types and runtimes"; xcrun simctl list devicetypes; xcrun simctl list runtimes; echo "::endgroup::"
           RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")

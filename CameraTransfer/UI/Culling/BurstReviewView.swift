@@ -33,6 +33,9 @@ struct BurstReviewView: View {
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var confirmDeleteBurst = false
     @State private var showKeys = false
+    /// Full-screen viewer (one photo, or two with Compare 2) and the panes it opens with.
+    @State private var showFullScreen = false
+    @State private var fullScreenStart: CullFullScreenPanes?
     /// After each Keep or Reject (button, key or swipe): what happened, with Undo in thumb reach.
     @State private var toast: DecisionToast?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -85,7 +88,10 @@ struct BurstReviewView: View {
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
                 }
-                .background(shortcuts(burst: burst))
+                // The review's own key shortcuts are off while the full-screen viewer has the keyboard.
+                .background {
+                    if !showFullScreen { shortcuts(burst: burst) }
+                }
                 .focusable()
                 .focusEffectDisabled()
                 .focused($keyFocus)
@@ -97,6 +103,13 @@ struct BurstReviewView: View {
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, _ in keyFocus = true }
                 .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
+                .fullScreenCover(isPresented: $showFullScreen) {
+                    if let start = fullScreenStart {
+                        CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
+                            closeFullScreen(panes)
+                        }
+                    }
+                }
                 .onChange(of: burstID) { _, _ in
                     if let burst = self.burst { resetIfNeeded(burst) }
                     keyFocus = true
@@ -425,7 +438,9 @@ struct BurstReviewView: View {
                           isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) },
                 RowAction(id: "peaking", title: showPeaking ? "Peaking On" : "Peaking", symbol: "scope",
                           accessibilityLabel: showPeaking ? "Focus peaking, on" : "Focus peaking") { showPeaking.toggle() },
-                RowAction(id: "details", title: "Details", symbol: "info.circle") { showDetails = true }
+                RowAction(id: "details", title: "Details", symbol: "info.circle") { showDetails = true },
+                RowAction(id: "fullScreen", title: "Full Screen", symbol: "arrow.up.left.and.arrow.down.right",
+                          isDisabled: current == nil, accessibilityLabel: "Full screen") { openFullScreen(burst: burst) }
             ], width: width - 32, menuTitle: "View", menuSymbol: "eye")
         }
         .font(.subheadline)
@@ -833,6 +848,29 @@ struct BurstReviewView: View {
         if compareMode, let current, compareIDs.filter({ $0 != current }).isEmpty {
             compareIDs = defaultCompare(for: current, burst: burst).map { [$0] } ?? []
         }
+    }
+
+    /// Opens the full-screen viewer on the current frame; from Compare, with Compare 2 on (the current
+    /// frame pinned on one side, the first compare frame on the other).
+    private func openFullScreen(burst: CullBurstState) {
+        guard let current else { return }
+        if compareMode, burst.count > 1 {
+            fullScreenStart = CullFullScreenPanes(pinned: current, other: compareIDs.first { $0 != current }, frames: burst.frameIDs)
+        } else {
+            fullScreenStart = CullFullScreenPanes(single: current)
+        }
+        CullFullScreenPresentation.perform(reduceMotion: reduceMotion) { showFullScreen = true }
+    }
+
+    /// Back from full screen: the review shows what the viewer showed last.
+    private func closeFullScreen(_ panes: CullFullScreenPanes) {
+        current = panes.ids[0]
+        if panes.isComparing {
+            let other = panes.ids[1]
+            compareIDs = Array(([other] + compareIDs.filter { $0 != other && $0 != panes.ids[0] }).prefix(3))
+        }
+        CullFullScreenPresentation.perform(reduceMotion: reduceMotion) { showFullScreen = false }
+        keyFocus = true
     }
 
     private func toggleCompareFrame(_ id: CullContentID) {
