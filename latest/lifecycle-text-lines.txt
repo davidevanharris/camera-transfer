@@ -1,4 +1,0 @@
-DEEPTEXT|OK|cameras
-DEEPTEXT|OK|cull-review
-DEEPTEXT|OK|library
-DEEPTEXT|OK|settings

@@ -1,8 +1,0 @@
-/Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/CullSwipeUITests.swift:8: error: -[CameraTransferUITests.CullSwipeUITests testSwipesPageKeepAndReject] : Failed to resolve query: Timed out while evaluating UI query.
-/Users/runner/work/camera-transfer/camera-transfer/CameraTransferUITests/LifecycleTests.swift:90: error: -[CameraTransferUITests.LifecycleTests testBackgroundForegroundRotateKeepsTab] : XCTAssertEqual failed: ("["Import: app not running after background/foreground (round 0)", "Cull: app not running after background/foreground (round 0)", "Import: app not running after background/foreground (round 1)", "Cull: app not running after background/foreground (round 1)", "On iPhone: app not running after background/foreground (round 1)"]") is not equal to ("[]") - Import: app not running after background/foreground (round 0); Cull: app not running after background/foreground (round 0); Import: app not running after background/foreground (round 1); Cull: app not running after background/foreground (round 1); On iPhone: app not running after background/foreground (round 1)
-DEEPLIFE|iPhone 17|ISSUE|Cull|not running after foreground|state 3
-DEEPLIFE|iPhone 17|ISSUE|Import|not running after foreground|state 3
-DEEPLIFE|iPhone 17|ISSUE|On iPhone|not running after foreground|state 3
-DEEPLIFE|iPhone 17|OK|On iPhone|round 0
-Test Case '-[CameraTransferUITests.CullSwipeUITests testSwipesPageKeepAndReject]' failed (83.279 seconds).
-Test Case '-[CameraTransferUITests.LifecycleTests testBackgroundForegroundRotateKeepsTab]' failed (171.757 seconds).

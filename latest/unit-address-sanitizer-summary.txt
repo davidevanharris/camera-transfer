@@ -1,2 +1,0 @@
-    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild test -project CameraTransfer.xcodeproj -scheme CameraTransfer -derivedDataPath dd-asan -destination id=11588320-AF1C-4871-808A-D22C526DEE33 -enableAddressSanitizer YES CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=
-** TEST SUCCEEDED **

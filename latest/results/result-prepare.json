@@ -64,6 +64,27 @@
       "units" : 40,
       "videos" : 0
     },
+    "K6" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
+    "K7" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
+    "K8" : {
+      "bytes" : 611505,
+      "dngDecodes" : false,
+      "files" : 80,
+      "units" : 40,
+      "videos" : 0
+    },
     "L1" : {
       "bytes" : 122704,
       "dngDecodes" : false,
@@ -96,9 +117,9 @@
   "errors" : [
 
   ],
-  "generateSeconds" : 8.5545110702514648,
+  "generateSeconds" : 5.8890780210494995,
   "label" : "prepare",
   "photosAccess" : "Full Access",
-  "seconds" : 8.5816810131072998,
+  "seconds" : 5.9106379747390747,
   "step" : "prepare"
 }
