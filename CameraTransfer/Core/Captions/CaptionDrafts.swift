@@ -131,6 +131,8 @@ enum CaptionWriter {
     static func containsPersonalName(_ text: String) -> Bool {
         let tagger = NLTagger(tagSchemes: [.nameType])
         tagger.string = text
+        let language = NLLanguageRecognizer.dominantLanguage(for: text) ?? .english
+        tagger.setLanguage(language, range: text.startIndex..<text.endIndex)
         var found = false
         tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType,
                              options: [.omitWhitespace, .omitPunctuation, .joinNames]) { tag, _ in
