@@ -30,7 +30,7 @@ struct SettingsView: View {
                 Section {
                     ForEach(model.cardOrder, id: \.self) { id in
                         HStack {
-                            Text(AppModel.cardTitle(id))
+                            Text(ForecastCards.title(id))
                             Spacer()
                             Button {
                                 model.moveCard(id, by: -1)
@@ -38,14 +38,14 @@ struct SettingsView: View {
                                 Image(systemName: "arrow.up").frame(width: 44, height: 36)
                             }
                             .disabled(model.cardOrder.first == id)
-                            .accessibilityLabel("Move \(AppModel.cardTitle(id)) up")
+                            .accessibilityLabel("Move \(ForecastCards.title(id)) up")
                             Button {
                                 model.moveCard(id, by: 1)
                             } label: {
                                 Image(systemName: "arrow.down").frame(width: 44, height: 36)
                             }
                             .disabled(model.cardOrder.last == id)
-                            .accessibilityLabel("Move \(AppModel.cardTitle(id)) down")
+                            .accessibilityLabel("Move \(ForecastCards.title(id)) down")
                         }
                         .buttonStyle(.borderless)
                     }

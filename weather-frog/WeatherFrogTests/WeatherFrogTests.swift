@@ -178,11 +178,11 @@ final class WeatherFrogTests: XCTestCase {
     }
 
     func testCardOrder() {
-        XCTAssertEqual(AppModel.normalizedCardOrder([]), AppModel.defaultCardOrder)
-        XCTAssertEqual(AppModel.normalizedCardOrder(["daily", "nonsense", "daily", "wear"]),
+        XCTAssertEqual(ForecastCards.normalized([]), ForecastCards.defaultOrder)
+        XCTAssertEqual(ForecastCards.normalized(["daily", "nonsense", "daily", "wear"]),
                        ["daily", "wear", "activities", "rain", "hourly", "details"])
-        for id in AppModel.defaultCardOrder {
-            XCTAssertFalse(AppModel.cardTitle(id).isEmpty)
+        for id in ForecastCards.defaultOrder {
+            XCTAssertFalse(ForecastCards.title(id).isEmpty)
         }
     }
 
