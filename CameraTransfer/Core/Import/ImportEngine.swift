@@ -325,6 +325,8 @@ struct ImportRunSummary: Equatable, Sendable {
     /// Items whose copy stopped because the card or camera went away: still to do (Resume), not
     /// failed, and counted once (in what is left), not also as failures.
     var leftByDisconnect: [ImportFailure] = []
+    /// Pairs in Photos whose RAW check could not run yet (checked again later; not imported).
+    var rawCheckPending = 0
     /// Of `imported`, items sent to Photos with add-only access (cannot be read back).
     var unconfirmed = 0
     /// Files, RAW+JPEG pairs and videos among `imported` (for counts people can reconcile).
@@ -359,6 +361,7 @@ struct ImportRunSummary: Equatable, Sendable {
         if !failed.isEmpty { parts.append("\(failed.count) failed") }
         if leftOnCard > 0 { parts.append("\(leftOnCard) still on the card") }
         if !leftByDisconnect.isEmpty { parts.append("\(leftByDisconnect.count) still to do (the card was disconnected)") }
+        if rawCheckPending > 0 { parts.append("\(rawCheckPending == 1 ? "1 pair" : "\(rawCheckPending) pairs"): RAW check pending") }
         if deletedFromSource > 0 { parts.append("\(deletedFromSource) deleted from the card") }
         if !deleteFailures.isEmpty { parts.append("\(deleteFailures.count) could not be deleted") }
         var text = parts.joined(separator: ", ") + "."
@@ -419,6 +422,8 @@ struct ImportProgressSnapshot: Equatable, Sendable {
     /// Units added to Photos (the destination) in this run, and their bytes.
     var deliveredUnits = 0
     var deliveredBytes: Int64 = 0
+    /// Pairs in Photos whose RAW check has not run yet ("Checking RAWs: N pairs").
+    var rawChecksWaiting = 0
     var mode: ImportPipelineMode = .oneAtATime
 }
 
@@ -645,8 +650,6 @@ private final class ImportRunBox: @unchecked Sendable {
     var inFlightSettled = true
     /// The destination answered the first look for those assets (it can read them).
     var inFlightReadable = false
-    /// Delivered units whose RAW check was deferred (in Photos, not yet counted as imported).
-    var awaitingResources: [(staged: StagedImportUnit, receipt: ImportReceipt)] = []
 
     init(state: ImportSessionState) {
         self.state = state
@@ -691,6 +694,8 @@ final class ImportEngine {
     /// its assets are looked for at once and again after these pauses (0, 2, 5 and 10 s), while
     /// other units go on, before an item is taken as not added.
     var inFlightRecheckDelays: [TimeInterval] = [2, 3, 5]
+    /// A RAW check Photos has not answered in this long is left for later.
+    var rawCheckTimeout: TimeInterval = 20
     var sleep: PhotosVerifier.Sleeper = PhotosVerifier.realSleep
 
     init(source: ImportSource, destination: ImportDestination, journal: ImportJournal = .shared,
@@ -793,6 +798,7 @@ final class ImportEngine {
         // Each unit's staging folder is named after its place in the session (stable across runs, so a
         // resumed run never clears another unit's staged files).
         let folderIndex = Dictionary(initial.unitIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let rawChecks = RAWCheckQueue()
         // Units the app was adding to Photos when it ended (identifiers journaled, outcome unknown).
         // Photos may commit that change after the relaunch, so a missing asset is looked for again
         // over a bounded window while other units go on; none of them is added before that.
@@ -828,6 +834,7 @@ final class ImportEngine {
         let context = RunContext(sessionID: initial.header.sessionID, retryUncertain: retryUncertain, box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
                                  folderIndex: folderIndex, sessionStart: initial.header.startedAt, inFlightChecks: inFlightChecks,
                                  deferResources: mode == .pipelined && destination.defersResourceCheck,
+                                 rawChecks: rawChecks,
                                  isCancelled: isCancelled, onProgress: onProgress, beforeUnit: beforeUnit, afterUnit: afterUnit)
         try? FileManager.default.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
         var backupValues = URLResourceValues()
@@ -836,6 +843,16 @@ final class ImportEngine {
         try? stagingFolder.setResourceValues(backupValues)
 
         emitProgress(context, force: true)
+        // RAW checks run beside the import, never in its way; pairs left pending by an earlier run
+        // (their copies kept in staging) are checked first.
+        let rawWorker = Task { await self.runRAWChecks(rawChecks, context: context) }
+        for id in initial.rawCheckPendingIDs {
+            guard case .rawCheckPending(let asset) = initial.status(of: id), let record = initial.stagedRecords[id],
+                  let staged = existingStaged(record, unit: unitByID[id] ?? record.unit, staging: staging) else { continue }
+            box.sync { $0.snapshot.rawChecksWaiting += 1 }
+            rawChecks.enqueue(RAWCheckJob(staged: staged, asset: asset,
+                                          receipt: ImportReceipt(assetIdentifier: asset, files: [], check: .confirmed)))
+        }
         switch mode {
         case .oneAtATime:
             for (index, unit) in todo.enumerated() {
@@ -916,15 +933,6 @@ final class ImportEngine {
                 group.addTask {
                     while true {
                         if box.sync({ $0.stopAll }) || isCancelled() { break }
-                        // Nothing staged to add right now: do the RAW checks that are waiting (they
-                        // also free their staged copies for a card stage waiting for space).
-                        if queue.count == 0 && box.sync({ !$0.awaitingResources.isEmpty }) {
-                            // The older ones now; the latest block after a short pause, so Photos
-                            // has taken its files in before they are read.
-                            await self.confirmAwaiting(context, keepLatest: self.batchUnits)
-                            await self.sleep(1)
-                            if queue.count == 0 { await self.confirmAwaiting(context) }
-                        }
                         let waitStart = Date()
                         let batch = await queue.take(maxUnits: self.batchUnits, maxBytes: self.batchBytes)
                         let waited = Date().timeIntervalSince(waitStart)
@@ -937,15 +945,20 @@ final class ImportEngine {
                         await self.deliver(batch, context: context)
                         for staged in batch { afterUnit(staged.unit) }
                     }
-                    // Everything added is checked before the run ends (also when it stops: those
-                    // items are in Photos).
-                    await self.confirmAwaiting(context)
                     // Wake the card stage if it waits for space.
                     queue.finish()
                 }
             }
         }
 
+        // The RAW checks still running: at most one watched read (bounded); what is left stays
+        // "RAW check pending" for later.
+        rawChecks.finish()
+        await rawWorker.value
+        box.sync { box in
+            box.summary.rawCheckPending = box.state.rawCheckPendingIDs.count
+            box.snapshot.rawChecksWaiting = box.summary.rawCheckPending
+        }
         // Clean up: the session's staging folder goes once nothing staged is left in it.
         let leftStaged = box.sync { !$0.state.stagedRecords.isEmpty }
         if !leftStaged { try? FileManager.default.removeItem(at: staging) }
@@ -998,6 +1011,8 @@ final class ImportEngine {
         let inFlightChecks: Task<Void, Never>?
         /// Pairs' RAW checks are deferred (pipelined Photos stage only).
         let deferResources: Bool
+        /// Where deferred RAW checks wait for the worker.
+        let rawChecks: RAWCheckQueue
         let isCancelled: () -> Bool
         let onProgress: (ImportProgressSnapshot, ImportSessionState) -> Void
         let beforeUnit: (ImportUnit) -> Void
@@ -1410,7 +1425,8 @@ final class ImportEngine {
     /// lines in one journal write (each synced to storage, as one per unit was before), then the
     /// staged copies go. Same order and guarantees as one unit at a time, two syncs per block
     /// instead of two per unit.
-    private func completeAll(_ done: [(unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?)], context: RunContext) {
+    private func completeAll(_ done: [(unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?)], context: RunContext,
+                             progressCounted: Bool = false) {
         guard !done.isEmpty else { return }
         let box = context.box
         let now = Date()
@@ -1463,7 +1479,7 @@ final class ImportEngine {
                 // grow: Photos now holds its own copy.)
                 try? FileManager.default.removeItem(at: staged.directory)
             }
-            finishProgress(unit, delivered: true, context: context)
+            if !progressCounted { finishProgress(unit, delivered: true, context: context) }
             let camera = ImportEngine.camera(for: unit)
             let how = receipt.check == .unconfirmed ? " (\(PhotosWording.addOnlyNote))" : (receipt.check == .confirmed ? " (read back from Photos)" : "")
             log.append("Imported \(unit.name)\(camera.map { " (\($0.shortName))" } ?? "")\(how)")
@@ -1508,7 +1524,7 @@ final class ImportEngine {
                     if let receipt = receipts[staged.unit.id], case .notKept(let reason)? = receipt.check {
                         failDelivery(staged, error: ImportDeliveryError.notKept(reason), phase: .delivering, context: context)
                     } else if let receipt = receipts[staged.unit.id], receipt.resourcesPending, receipt.assetIdentifier != nil {
-                        box.sync { $0.awaitingResources.append((staged: staged, receipt: receipt)) }
+                        deferRAWCheck(staged, receipt: receipt, context: context)
                     } else if let receipt = receipts[staged.unit.id],
                        !(destination.kind == .photos && receipt.assetIdentifier == nil) {
                         delivered.append((unit: staged.unit, receipt: receipt, staged: Optional(staged)))
@@ -1517,11 +1533,6 @@ final class ImportEngine {
                     }
                 }
                 completeAll(delivered, context: context)
-                // Pairs found in Photos whose RAW is still to be checked: checked a few blocks later,
-                // when Photos has taken their files in (never on the block that added them).
-                if box.sync({ $0.awaitingResources.count }) >= 3 * batchUnits {
-                    await confirmAwaiting(context, keepLatest: ready.count)
-                }
                 return
             } catch {
                 box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
@@ -1572,7 +1583,7 @@ final class ImportEngine {
                 if receipt.resourcesPending {
                     // Its RAW is checked later, like a block's (a single new pair's resources read
                     // at once stalled for 9.5 minutes in the simulator).
-                    box.sync { $0.awaitingResources.append((staged: staged, receipt: receipt)) }
+                    deferRAWCheck(staged, receipt: receipt, context: context)
                     continue
                 }
                 complete(staged.unit, receipt: receipt, staged: staged, context: context)
@@ -1583,37 +1594,58 @@ final class ImportEngine {
         }
     }
 
-    /// The deferred RAW checks: one read for the units waiting (all but the `keepLatest` most
-    /// recent); the confirmed ones are recorded as imported, the others fail as "not kept" (their
-    /// staged copies stay for Try Again), exactly as if checked right after their change.
-    private func confirmAwaiting(_ context: RunContext, keepLatest: Int = 0) async {
+    /// A pair found in Photos whose RAW is still to be checked: recorded as such (never added
+    /// again, not imported), counted for progress (the import never waits for the check), and
+    /// handed to the RAW-check worker.
+    private func deferRAWCheck(_ staged: StagedImportUnit, receipt: ImportReceipt, context: RunContext) {
+        guard let asset = receipt.assetIdentifier else { return }
+        recordAll([ImportSessionState.Event(unitID: staged.unit.id, status: .rawCheckPending(assetIdentifier: asset))],
+                  fullSync: false, context: context)
+        finishProgress(staged.unit, delivered: true, context: context)
+        context.box.sync { $0.snapshot.rawChecksWaiting += 1 }
+        context.rawChecks.enqueue(RAWCheckJob(staged: staged, asset: asset, receipt: receipt))
+    }
+
+    /// The RAW-check worker: one read for whatever is waiting, one read at a time, off the import's
+    /// path. Each read is watched: one that has not answered in `rawCheckTimeout` seconds is left
+    /// (Photos may be stuck in it); its pairs and all later ones stay "RAW check pending", with
+    /// their staged copies, and are checked again later (after the import, at the next launch).
+    private func runRAWChecks(_ queue: RAWCheckQueue, context: RunContext) async {
         let box = context.box
-        let waiting = box.sync { box -> [(staged: StagedImportUnit, receipt: ImportReceipt)] in
-            let count = max(0, box.awaitingResources.count - keepLatest)
-            let taken = Array(box.awaitingResources.prefix(count))
-            box.awaitingResources.removeFirst(count)
-            return taken
-        }
-        guard !waiting.isEmpty else { return }
-        let pending = waiting.compactMap { item -> (request: ImportDeliveryRequest, asset: String)? in
-            guard let asset = item.receipt.assetIdentifier else { return nil }
-            return (request: requests([item.staged])[0], asset: asset)
-        }
-        let (checks, seconds) = await destination.confirmResources(pending)
-        box.sync { $0.summary.timings.addReadBack(items: 0, seconds: seconds) }
-        var delivered: [(unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?)] = []
-        for (staged, receipt) in waiting {
-            let check = checks[staged.unit.id] ?? .notKept(PhotosVerifier.notKeptReason)
-            if case .notKept(let reason) = check {
-                failDelivery(staged, error: ImportDeliveryError.notKept(reason), phase: .delivering, context: context)
-            } else {
-                var confirmed = receipt
-                confirmed.check = check
-                confirmed.resourcesPending = false
-                delivered.append((unit: staged.unit, receipt: confirmed, staged: Optional(staged)))
+        var stalled = false
+        while let jobs = await queue.next() {
+            if stalled || context.isCancelled() || box.sync({ $0.stopAll }) { continue }
+            let pending = jobs.map { (request: requests([$0.staged])[0], asset: $0.asset) }
+            let destination = self.destination
+            let answer = await PhotosWatchdog.run(seconds: rawCheckTimeout, {
+                await destination.confirmResources(pending)
+            })
+            guard let answer else {
+                stalled = true
+                log.append("Photos did not answer the RAW check of \(jobs.count) items in \(Int(rawCheckTimeout)) s; "
+                           + "they stay \"RAW check pending\" and are checked again later")
+                continue
             }
+            let (checks, seconds) = (answer.checks, answer.seconds)
+            box.sync { box in
+                box.summary.timings.addReadBack(items: 0, seconds: seconds)
+                box.snapshot.rawChecksWaiting = max(0, box.snapshot.rawChecksWaiting - jobs.count)
+            }
+            var delivered: [(unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?)] = []
+            for job in jobs {
+                let check = checks[job.staged.unit.id] ?? .notKept(PhotosVerifier.notKeptReason)
+                if case .notKept(let reason) = check {
+                    failDelivery(job.staged, error: ImportDeliveryError.notKept(reason), phase: .delivering, context: context)
+                } else {
+                    var confirmed = job.receipt
+                    confirmed.check = check
+                    confirmed.resourcesPending = false
+                    delivered.append((unit: job.staged.unit, receipt: confirmed, staged: Optional(job.staged)))
+                }
+            }
+            completeAll(delivered, context: context, progressCounted: true)
+            emitProgress(context, force: true)
         }
-        completeAll(delivered, context: context)
     }
 
     /// After a change reported an error: which units' journaled assets exist after all (one read;
@@ -1796,5 +1828,67 @@ final class ImportEngine {
 enum ImportFormat {
     static func bytes(_ value: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
+    }
+}
+
+/// A pair whose RAW check waits for the worker.
+struct RAWCheckJob {
+    var staged: StagedImportUnit
+    var asset: String
+    var receipt: ImportReceipt
+}
+
+/// The RAW-check worker's queue: jobs added by the Photos stage, taken all at once by the worker.
+final class RAWCheckQueue: @unchecked Sendable {
+    private let lock = NSLock()
+    private var jobs: [RAWCheckJob] = []
+    private var finished = false
+    private var waiter: CheckedContinuation<Void, Never>?
+
+    func enqueue(_ job: RAWCheckJob) {
+        lock.lock()
+        jobs.append(job)
+        let waiting = waiter
+        waiter = nil
+        lock.unlock()
+        waiting?.resume()
+    }
+
+    func finish() {
+        lock.lock()
+        finished = true
+        let waiting = waiter
+        waiter = nil
+        lock.unlock()
+        waiting?.resume()
+    }
+
+    private func take() -> (jobs: [RAWCheckJob], done: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        let taken = jobs
+        jobs = []
+        return (taken, finished && taken.isEmpty)
+    }
+
+    private func wait(_ continuation: CheckedContinuation<Void, Never>) {
+        lock.lock()
+        if !jobs.isEmpty || finished {
+            lock.unlock()
+            continuation.resume()
+        } else {
+            waiter = continuation
+            lock.unlock()
+        }
+    }
+
+    /// The jobs waiting (all of them), waiting for some if there are none; nil once finished and empty.
+    func next() async -> [RAWCheckJob]? {
+        while true {
+            let (taken, done) = take()
+            if !taken.isEmpty { return taken }
+            if done { return nil }
+            await withCheckedContinuation { wait($0) }
+        }
     }
 }

@@ -542,6 +542,9 @@ final class ImportLockSurvivalTests: XCTestCase {
             case .delivering:
                 // In a Photos change when the app ended: Resume asks Photos before adding it.
                 needsCopy = true
+            case .rawCheckPending:
+                XCTAssertEqual(inPhotos, 1, "\(context): \(unit.name) waits for its RAW check but is not in Photos", file: file, line: line)
+                needsCopy = true
             case .failed(let reason):
                 let uncertain = !photos.canReadLibrary && state.mayAlreadyBeInDestination.contains(unit.id)
                 XCTAssertTrue(uncertain, "\(context): \(unit.name) was marked failed: \(reason)", file: file, line: line)

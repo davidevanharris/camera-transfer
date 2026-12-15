@@ -336,6 +336,8 @@ final class DeferringPhotos: ImportDestination {
     let supportsBatch = true
     var defersResourceCheck: Bool { true }
     var rawMissing: Set<String> = []
+    /// The RAW check does not answer (like the simulator's stalled resource listing).
+    var hangs = false
     private(set) var blocks = 0
     private(set) var confirmCalls: [Int] = []
     /// Pairs checked at once (a block of one item is added and checked as before).
@@ -375,6 +377,10 @@ final class DeferringPhotos: ImportDestination {
     }
 
     func confirmResources(_ pending: [(request: ImportDeliveryRequest, asset: String)]) async -> (checks: [String: PhotosCheck], seconds: Double) {
+        if hangs {
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            return ([:], 30)
+        }
         confirmCalls.append(pending.count)
         var checks: [String: PhotosCheck] = [:]
         for item in pending {
@@ -422,5 +428,66 @@ final class DeferredRAWCheckTests: XCTestCase {
         XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks, "checked in batches, never more than once per block")
         if case .failed = final.status(of: units[42].id) {} else { XCTFail("not kept: failed, retryable") }
         XCTAssertEqual(final.stagedRecords[units[42].id] != nil, true, "its copy is kept for Try Again")
+    }
+
+    func testAStuckRAWCheckNeverHoldsTheImportAndIsDoneLater() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("stuck-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var items: [ImportItem] = []
+        var files: [String: Data] = [:]
+        for index in 0..<30 {
+            for ext in ["JPG", "DNG"] {
+                let name = String(format: "S_%04d.\(ext)", index)
+                let item = ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name,
+                                      kind: ImportMediaKind.classify(name) ?? .photo, size: 64,
+                                      captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 10)))
+                items.append(item)
+                files[item.id] = Data(repeating: UInt8(index % 250), count: 64)
+            }
+        }
+        let source = InMemoryImportSource(items: items, files: files)
+        let photos = DeferringPhotos()
+        photos.hangs = true
+        func engine(_ source: ImportSource) -> ImportEngine {
+            let engine = ImportEngine(source: source, destination: photos,
+                                      journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                      ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                      log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                      stagingRoot: directory.appendingPathComponent("staging"), freeSpace: { nil })
+            engine.rawCheckTimeout = 0.3
+            return engine
+        }
+        let first = engine(source)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let started = Date()
+        let (summary, state) = await first.run(state: try first.begin(units: units, options: ImportOptions()), units: units,
+                                               mode: .pipelined, isCancelled: { false }, onProgress: { _, _ in })
+        XCTAssertLessThan(Date().timeIntervalSince(started), 10, "the import never waits on a stuck RAW check")
+        XCTAssertEqual(summary.rawCheckPending + summary.imported, 30)
+        XCTAssertGreaterThan(summary.rawCheckPending, 0)
+        XCTAssertTrue(summary.line.contains("RAW check pending"), summary.line)
+        XCTAssertTrue(summary.failed.isEmpty)
+        XCTAssertEqual(photos.blocks > 0, true)
+        for id in state.rawCheckPendingIDs {
+            XCTAssertNotNil(state.stagedRecords[id], "its staged copy is kept")
+        }
+        let pendingFiles = Set(state.rawCheckPendingIDs.flatMap { id in units.first { $0.id == id }?.items.map(\.id) ?? [] })
+        XCTAssertTrue(state.verifiedFileIDs.isDisjoint(with: pendingFiles), "never offered for deletion from the card")
+        XCTAssertTrue(state.remaining(includingFailed: true).isEmpty, "nothing is added again")
+
+        // Later (after the import, or at the next launch), Photos answers: they are done.
+        photos.hangs = false
+        let blocksBefore = photos.blocks
+        let cardless = StagedOnlyImportSource(id: source.id, displayName: source.displayName)
+        let later = engine(cardless)
+        let reloaded = try XCTUnwrap(later.journal.load())
+        let (again, final) = await later.run(state: reloaded, units: units, mode: .pipelined, stagedOnly: true,
+                                             isCancelled: { false }, onProgress: { _, _ in })
+        XCTAssertEqual(photos.blocks, blocksBefore, "nothing added to Photos a second time")
+        XCTAssertEqual(again.imported, summary.rawCheckPending)
+        XCTAssertEqual(again.rawCheckPending, 0)
+        XCTAssertTrue(final.rawCheckPendingIDs.isEmpty)
+        XCTAssertTrue(final.stagedRecords.isEmpty, "the staged copies go once checked")
     }
 }

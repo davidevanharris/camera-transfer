@@ -320,3 +320,31 @@ enum PhotosResourceWarmUp {
                                 + String(format: " in %.2f s", Date().timeIntervalSince(start)))
     }
 }
+
+/// Runs a Photos read with a time limit: nil when it has not answered in `seconds` (it may still be
+/// stuck inside Photos; its result is then ignored). The caller goes on either way.
+enum PhotosWatchdog {
+    private final class Once<T>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<T?, Never>?
+        init(_ continuation: CheckedContinuation<T?, Never>) { self.continuation = continuation }
+        func resume(_ value: T?) {
+            lock.lock()
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(returning: value)
+        }
+    }
+
+    static func run<T>(seconds: TimeInterval, _ body: @escaping @Sendable () async -> T) async -> T? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            let once = Once(continuation)
+            Task.detached { once.resume(await body()) }
+            Task.detached {
+                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                once.resume(nil)
+            }
+        }
+    }
+}
