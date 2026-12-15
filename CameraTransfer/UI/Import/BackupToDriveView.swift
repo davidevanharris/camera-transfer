@@ -188,8 +188,9 @@ struct BackupToDriveView: View {
             defer { if driveAccess { destination.stopAccessingSecurityScopedResource() } }
             let items: [BackupItem] = await Task.detached(priority: .userInitiated) {
                 let entries = CardFileLister.merge(CardFileLister.allFiles(root: source.root), with: source.knownItems)
-                return entries.map { entry in
-                    BackupItem(sourceURL: CardFileLister.url(for: entry, root: source.root), relativePath: entry.relativePath,
+                return entries.compactMap { entry -> BackupItem? in
+                    guard let sourceURL = CardFileLister.url(for: entry, root: source.root) else { return nil }
+                    return BackupItem(sourceURL: sourceURL, relativePath: entry.relativePath,
                                expectedSize: entry.size, identity: entry.identity)
                 }
             }.value

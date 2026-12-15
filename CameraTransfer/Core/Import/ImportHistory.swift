@@ -80,14 +80,24 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         let problems = (summary.skippedForSpace + summary.failed).map {
             Problem(name: $0.name, reason: $0.reason, cause: $0.cause, detail: $0.detail)
         }
+        // Pairs in Photos whose RAW check is still to do are added to Photos too: the headline counts
+        // them with the items that are done (one item per pair), as the import screen does.
+        let pendingPairs = summary.rawCheckPending
+        let addedItems = summary.imported + pendingPairs
         self.init(id: state.header.sessionID, sourceName: state.header.sourceName, startedAt: state.header.startedAt,
                   endedAt: endedAt, outcome: outcome, destination: destination,
-                  imported: summary.imported, alreadyImported: summary.skippedAlreadyImported,
+                  imported: addedItems, alreadyImported: summary.skippedAlreadyImported,
                   notImported: summary.notImportedCount, remaining: state.remaining(includingFailed: false).count,
                   cause: cause, problems: problems)
         stopReason = suspendedBySystem ? .systemPaused : summary.stopReason
         timings = summary.timings.isEmpty ? nil : summary.timings
-        countsLine = summary.countsLine
+        if pendingPairs > 0 {
+            let pendingFiles = max(state.filesAwaitingRAWCheck, pendingPairs * 2)
+            countsLine = ImportCounts.line(items: addedItems, files: summary.importedFiles + pendingFiles,
+                                           pairs: summary.importedPairs + pendingPairs, videos: summary.importedVideos)
+        } else {
+            countsLine = summary.countsLine
+        }
         unconfirmed = summary.unconfirmed > 0 ? summary.unconfirmed : nil
         albumProblem = summary.albumProblem
     }
@@ -153,17 +163,27 @@ final class ImportHistoryStore: @unchecked Sendable {
     func entries() -> [ImportHistoryEntry] {
         lock.lock()
         defer { lock.unlock() }
-        return load()
+        return load().entries
     }
 
-    /// Adds or replaces (same id) an entry and keeps the newest `limit`.
+    /// How many entries in the file this build cannot read (damaged, or written by a newer build). They
+    /// are kept in the file as they are and never counted among `entries()`.
+    func unreadableCount() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return load().damaged.count
+    }
+
+    /// Adds or replaces (same id) an entry and keeps the newest `limit`. Entries this build cannot
+    /// read are written back unchanged.
     func record(_ entry: ImportHistoryEntry) {
         lock.lock()
         defer { lock.unlock() }
-        var all = load().filter { $0.id != entry.id }
+        let loaded = load()
+        var all = loaded.entries.filter { $0.id != entry.id }
         all.insert(entry, at: 0)
         all.sort { $0.endedAt > $1.endedAt }
-        save(Array(all.prefix(ImportHistoryStore.limit)))
+        save(Array(all.prefix(ImportHistoryStore.limit)), keeping: loaded.damaged, setAside: loaded.wholeFileUnreadable)
     }
 
     func contains(_ id: String) -> Bool {
@@ -176,18 +196,49 @@ final class ImportHistoryStore: @unchecked Sendable {
         try? FileManager.default.removeItem(at: fileURL)
     }
 
-    private func load() -> [ImportHistoryEntry] {
-        guard let data = try? Data(contentsOf: fileURL) else { return [] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([ImportHistoryEntry].self, from: data)) ?? []
+    private struct Loaded {
+        var entries: [ImportHistoryEntry] = []
+        /// The JSON of each element that could not be decoded, as it was.
+        var damaged: [Any] = []
+        /// The file exists but is not a JSON array at all.
+        var wholeFileUnreadable = false
     }
 
-    private func save(_ entries: [ImportHistoryEntry]) {
+    /// Reads the file entry by entry: an unreadable entry is skipped and kept in `damaged`, the rest is
+    /// still returned.
+    private func load() -> Loaded {
+        guard let data = try? Data(contentsOf: fileURL) else { return Loaded() }
+        guard let elements = (try? JSONSerialization.jsonObject(with: data)) as? [Any] else {
+            return Loaded(wholeFileUnreadable: true)
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        var result = Loaded()
+        for element in elements {
+            if JSONSerialization.isValidJSONObject(element),
+               let elementData = try? JSONSerialization.data(withJSONObject: element),
+               let entry = try? decoder.decode(ImportHistoryEntry.self, from: elementData) {
+                result.entries.append(entry)
+            } else {
+                result.damaged.append(element)
+            }
+        }
+        return result
+    }
+
+    private func save(_ entries: [ImportHistoryEntry], keeping damaged: [Any], setAside: Bool) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(entries) else { return }
-        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard let encoded = try? encoder.encode(entries),
+              let objects = try? JSONSerialization.jsonObject(with: encoded) as? [Any] else { return }
+        guard let data = try? JSONSerialization.data(withJSONObject: objects + damaged) else { return }
+        let fileManager = FileManager.default
+        try? fileManager.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if setAside {
+            // A file that is not a list at all is moved aside, not overwritten.
+            let aside = fileURL.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            guard (try? fileManager.moveItem(at: fileURL, to: aside)) != nil else { return }
+        }
         try? data.write(to: fileURL, options: .atomic)
     }
 }
