@@ -5,6 +5,7 @@
 #   GITHUB_TOKEN                            - provided by Actions (needs contents: write)
 require "base64"
 require "shellwords"
+require "tempfile"
 
 default_platform(:ios)
 
@@ -16,6 +17,8 @@ LIVE_ACTIVITY_BUNDLE_ID = "#{BUNDLE_ID}.LiveActivity"
 LIVE_ACTIVITY_NAME      = "Photo Super App Live Activity"
 # Every bundle that is signed: the app and its embedded extensions.
 APP_IDENTIFIERS = [BUNDLE_ID, LIVE_ACTIVITY_BUNDLE_ID]
+# Lines of match output that name the signing certificate's holder (see without_account_details).
+ACCOUNT_DETAIL_LINES = /Common Name|Organi[sz]ation|Certificate Name|certificate-name|Apple (Distribution|Development):|Country/
 
 platform :ios do
   def asc_key
@@ -52,6 +55,26 @@ platform :ios do
     end
   end
 
+  # Build logs of this repository are public. match prints the signing certificate's holder (name,
+  # organisation) in its tables; this runs a block with its output filtered so those lines are dropped.
+  def without_account_details
+    capture = Tempfile.new("fastlane-output")
+    saved = $stdout.dup
+    $stdout.flush
+    $stdout.reopen(capture)
+    begin
+      yield
+    ensure
+      $stdout.flush
+      $stdout.reopen(saved)
+      saved.close
+      capture.rewind
+      capture.each_line { |line| $stdout.print(line) unless line =~ ACCOUNT_DETAIL_LINES }
+      $stdout.flush
+      capture.close!
+    end
+  end
+
   # match + archive + export, signed for the App Store. Uploads nothing. Returns the API key.
   def signed_build(force_profile: false)
     setup_ci
@@ -60,17 +83,19 @@ platform :ios do
     # The app's ID exists (see register); the extension's is created on first use.
     ensure_bundle_id(LIVE_ACTIVITY_BUNDLE_ID, LIVE_ACTIVITY_NAME)
     repo = ENV.fetch("GITHUB_REPOSITORY")
-    match(
-      type: "appstore",
-      app_identifier: APP_IDENTIFIERS,
-      api_key: api_key,
-      readonly: false,
-      force: force_profile,
-      storage_mode: "git",
-      git_url: "https://github.com/#{repo}.git",
-      git_branch: "certificates",
-      git_basic_authorization: Base64.strict_encode64("x-access-token:#{ENV.fetch('GITHUB_TOKEN')}")
-    )
+    without_account_details do
+      match(
+        type: "appstore",
+        app_identifier: APP_IDENTIFIERS,
+        api_key: api_key,
+        readonly: false,
+        force: force_profile,
+        storage_mode: "git",
+        git_url: "https://github.com/#{repo}.git",
+        git_branch: "certificates",
+        git_basic_authorization: Base64.strict_encode64("x-access-token:#{ENV.fetch('GITHUB_TOKEN')}")
+      )
+    end
     profiles = APP_IDENTIFIERS.map { |id| [id, ENV.fetch("sigh_#{id}_appstore_profile-name")] }.to_h
     team     = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_team-id")
     build    = ENV.fetch("GITHUB_RUN_NUMBER", "1")
@@ -96,8 +121,9 @@ platform :ios do
   # Checks the exported IPA: the extension is embedded, every bundle carries an App Store profile for
   # its own identifier, versions match and Live Activities are declared. Prints no account details.
   def verify_export
-    ipa = Dir["build/*.ipa"].max_by { |f| File.mtime(f) }
-    UI.user_error!("No IPA in build/") unless ipa
+    # Lanes run inside fastlane/, so the IPA path comes from gym rather than a relative "build/".
+    ipa = lane_context[SharedValues::IPA_OUTPUT_PATH] || Dir["../build/*.ipa"].max_by { |f| File.mtime(f) }
+    UI.user_error!("No IPA was exported") unless ipa && File.exist?(ipa)
     require "tmpdir"
     Dir.mktmpdir do |dir|
       sh("unzip -q #{ipa.shellescape} -d #{dir.shellescape}", log: false)
