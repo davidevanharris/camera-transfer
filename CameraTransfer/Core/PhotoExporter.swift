@@ -61,6 +61,9 @@ struct PhotosBatchOutcome: Sendable {
     var albumProblem: String?
     /// Seconds spent reading the block back from Photos (items and album), for the timing line.
     var verifySeconds: Double = 0
+    /// Entry ids of RAW+JPEG pairs found in Photos whose RAW is still to be checked
+    /// (`addBatch(deferResourceCheck: true)`): not "in Photos" until `confirmResources` says so.
+    var resourcesPending: Set<String> = []
 }
 
 /// Carries the placeholder identifier out of a `performChanges` block.
@@ -260,7 +263,8 @@ enum PhotoExporter {
                          willCommit: @escaping ([String: String]) -> Void,
                          linkStore: PhotoLinkStore = .shared,
                          reader: PhotosAssetReading = LivePhotosReader(),
-                         recheckDelays: [TimeInterval] = PhotosVerifier.recheckDelays) async throws -> PhotosBatchOutcome {
+                         recheckDelays: [TimeInterval] = PhotosVerifier.recheckDelays,
+                         deferResourceCheck: Bool = false) async throws -> PhotosBatchOutcome {
         guard !entries.isEmpty else { return PhotosBatchOutcome() }
         let album = target.album
         let box = BatchIdentifierBox()
@@ -312,7 +316,17 @@ enum PhotoExporter {
         let verifyStart = Date()
         let timed = TimedPhotosReader(reader)
         let reader: PhotosAssetReading = timed
-        outcome.checks = await PhotosVerifier.confirm(expectations, reader: reader, delays: recheckDelays)
+        // Listing a just-added asset's resources can stall while Photos is still taking its files in
+        // (seen for minutes in the simulator with large RAWs and videos). Deferred: existence and
+        // media type now, a pair's RAW checked later by `confirmResources`.
+        let deferring = deferResourceCheck && reader.canRead
+        outcome.checks = await PhotosVerifier.confirm(expectations, reader: reader, delays: recheckDelays,
+                                                      listResources: !deferring)
+        if deferring {
+            outcome.resourcesPending = Set(entries.filter { entry in
+                !entry.isVideo && entry.alternateRAW != nil && outcome.checks[entry.id] == .confirmed
+            }.map(\.id))
+        }
         let kept = entries.filter { outcome.checks[$0.id]?.reachedPhotos == true }
         let keptAssets = kept.compactMap { identifiers[$0.id] }
         if let album {
@@ -352,6 +366,42 @@ enum PhotoExporter {
                 ImportLog.shared.append("\(name): \(reason)")
             }
         }
+        recordLinks(kept.filter { !outcome.resourcesPending.contains($0.id) }, identifiers: identifiers, linkStore: linkStore)
+        return outcome
+    }
+
+    /// The RAW check of pairs `addBatch(deferResourceCheck: true)` left pending: one read listing
+    /// their resources (photo and RAW alternate must be there), then the kept ones are recorded in
+    /// `PhotoLinkStore`. entry id -> verdict.
+    static func confirmResources(_ pending: [(entry: BatchEntry, asset: String)],
+                                 linkStore: PhotoLinkStore = .shared,
+                                 reader: PhotosAssetReading = LivePhotosReader()) async -> (checks: [String: PhotosCheck], seconds: Double) {
+        guard !pending.isEmpty else { return ([:], 0) }
+        let start = Date()
+        let timed = TimedPhotosReader(reader)
+        var expectations: [String: (asset: String?, expect: PhotosExpectation)] = [:]
+        for (entry, asset) in pending {
+            expectations[entry.id] = (asset: asset, expect: PhotosExpectation(kind: .photo, hasAlternateRAW: true,
+                                                                             rawName: entry.alternateRAW?.lastPathComponent))
+        }
+        // They were found already: no waiting, one read.
+        let checks = PhotosVerifier.check(expectations, reader: timed)
+        let seconds = Date().timeIntervalSince(start)
+        ImportLog.shared.append("Checked the RAW files of \(pending.count) items added earlier: "
+                                + String(format: "%.2f s: ", seconds) + timed.summary)
+        for (entry, _) in pending {
+            if case .notKept(let reason)? = checks[entry.id] {
+                ImportLog.shared.append("\(entry.primary.lastPathComponent): \(reason)")
+            }
+        }
+        let kept = pending.filter { checks[$0.entry.id] == .confirmed }
+        recordLinks(kept.map(\.entry), identifiers: Dictionary(kept.map { ($0.entry.id, $0.asset) }, uniquingKeysWith: { first, _ in first }),
+                    linkStore: linkStore)
+        return (checks, seconds)
+    }
+
+    /// Records kept photos in `PhotoLinkStore` with one write.
+    private static func recordLinks(_ kept: [BatchEntry], identifiers: [String: String], linkStore: PhotoLinkStore) {
         let readWrite = PhotoAccess.canReadOwnAssets
         for entry in kept where !entry.isVideo {
             guard let identifier = identifiers[entry.id] else { continue }
@@ -370,7 +420,6 @@ enum PhotoExporter {
         }
         // One write for the whole block (saving the whole link file per item grew with the library).
         linkStore.flush()
-        return outcome
     }
 
     /// Whether an asset exists; nil when this app cannot read its own assets (add-only access).

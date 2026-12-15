@@ -327,3 +327,97 @@ final class InFlightResumeTests: XCTestCase {
                                  "one read bounded by the units' capture times")
     }
 }
+
+/// Photos stand-in whose RAW checks are deferred: blocks come back with pairs pending, and the
+/// later checks are counted.
+final class DeferringPhotos: ImportDestination {
+    let kind: ImportDestinationKind = .photos
+    let keepsStagedFiles = false
+    let supportsBatch = true
+    var defersResourceCheck: Bool { true }
+    var rawMissing: Set<String> = []
+    private(set) var blocks = 0
+    private(set) var confirmCalls: [Int] = []
+    private(set) var confirmedBeforeCheck: [String] = []
+    private var counter = 0
+
+    func deliver(_ unit: ImportUnit, stagedFiles: [URL], camera: CameraModel?) async throws -> ImportReceipt {
+        let receipts = try await deliverBatch([ImportDeliveryRequest(unit: unit, stagedFiles: stagedFiles, camera: camera)], willCommit: { _ in })
+        return receipts[unit.id] ?? ImportReceipt()
+    }
+
+    func deliverBatch(_ batch: [ImportDeliveryRequest], willCommit: @escaping ([String: String]) -> Void) async throws -> [String: ImportReceipt] {
+        try await deliverBatch(batch, willCommit: willCommit, deferringResourceCheck: false)
+    }
+
+    func deliverBatch(_ batch: [ImportDeliveryRequest], willCommit: @escaping ([String: String]) -> Void,
+                      deferringResourceCheck: Bool) async throws -> [String: ImportReceipt] {
+        blocks += 1
+        var identifiers: [String: String] = [:]
+        for request in batch {
+            counter += 1
+            identifiers[request.unit.id] = "asset-\(counter)"
+        }
+        willCommit(identifiers)
+        var receipts: [String: ImportReceipt] = [:]
+        for request in batch {
+            let pending = deferringResourceCheck && request.unit.isPair
+            var receipt = ImportReceipt(assetIdentifier: identifiers[request.unit.id], files: [], check: .confirmed)
+            receipt.resourcesPending = pending
+            if !pending && rawMissing.contains(request.unit.id) {
+                receipt.check = .notKept(PhotosVerifier.rawMissingReason(nil))
+            }
+            receipts[request.unit.id] = receipt
+        }
+        return receipts
+    }
+
+    func confirmResources(_ pending: [(request: ImportDeliveryRequest, asset: String)]) async -> (checks: [String: PhotosCheck], seconds: Double) {
+        confirmCalls.append(pending.count)
+        var checks: [String: PhotosCheck] = [:]
+        for item in pending {
+            checks[item.request.unit.id] = rawMissing.contains(item.request.unit.id)
+                ? .notKept(PhotosVerifier.rawMissingReason(nil)) : .confirmed
+        }
+        return (checks, 0)
+    }
+}
+
+final class DeferredRAWCheckTests: XCTestCase {
+    func testPairsAreCountedOnlyAfterTheirRAWIsCheckedAndChecksAreBatched() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("deferred-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var items: [ImportItem] = []
+        var files: [String: Data] = [:]
+        for index in 0..<100 {
+            for ext in ["JPG", "DNG"] {
+                let name = String(format: "P_%04d.\(ext)", index)
+                let item = ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name,
+                                      kind: ImportMediaKind.classify(name) ?? .photo, size: 64,
+                                      captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 10)))
+                items.append(item)
+                files[item.id] = Data(repeating: UInt8(index % 250), count: 64)
+            }
+        }
+        let source = InMemoryImportSource(items: items, files: files)
+        let photos = DeferringPhotos()
+        let engine = ImportEngine(source: source, destination: photos,
+                                  journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                  ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                  log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                  stagingRoot: directory.appendingPathComponent("staging"), freeSpace: { nil })
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        XCTAssertEqual(units.count, 100)
+        photos.rawMissing = [units[42].id]
+        let state = try engine.begin(units: units, options: ImportOptions())
+        let (summary, final) = await engine.run(state: state, units: units, mode: .pipelined,
+                                                isCancelled: { false }, onProgress: { _, _ in })
+        XCTAssertEqual(summary.imported, 99, "every pair counted once its RAW was checked")
+        XCTAssertEqual(summary.failed.map(\.unitID), [units[42].id], "a missing RAW still fails, never skipped")
+        XCTAssertEqual(photos.confirmCalls.reduce(0, +), 100, "every pair's RAW was checked")
+        XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks, "checked in batches, never more than once per block")
+        if case .failed = final.status(of: units[42].id) {} else { XCTFail("not kept: failed, retryable") }
+        XCTAssertEqual(final.stagedRecords[units[42].id] != nil, true, "its copy is kept for Try Again")
+    }
+}

@@ -19,6 +19,9 @@ struct ImportReceipt: Equatable, Sendable {
     /// Photos: seconds the read-back of this unit's whole change block took (the same on every
     /// receipt of a block; the engine counts it once per block).
     var blockReadBackSeconds: Double? = nil
+    /// Photos: in Photos (found, right media type), its RAW still to be checked; not counted as
+    /// imported before `confirmResources` says so.
+    var resourcesPending = false
 }
 
 /// One unit handed to a destination with its staged files.
@@ -50,6 +53,13 @@ protocol ImportDestination: AnyObject {
     /// For units journaled inside a change whose identifier was not found (nil: cannot tell).
     /// `excluding`: assets already recorded as other items of this import (never taken).
     func findAdded(_ units: [ImportUnit], since: Date, excluding: Set<String>) -> [String: String]?
+    /// Whether `deliverBatch(_:willCommit:deferringResourceCheck:)` can leave a pair's RAW check
+    /// for later (receipts with `resourcesPending`), to be done with `confirmResources`.
+    var defersResourceCheck: Bool { get }
+    func deliverBatch(_ batch: [ImportDeliveryRequest], willCommit: @escaping ([String: String]) -> Void,
+                      deferringResourceCheck: Bool) async throws -> [String: ImportReceipt]
+    /// The deferred checks, one read for all: unit id -> verdict; and the seconds it took.
+    func confirmResources(_ pending: [(request: ImportDeliveryRequest, asset: String)]) async -> (checks: [String: PhotosCheck], seconds: Double)
 }
 
 extension ImportDestination {
@@ -76,6 +86,17 @@ extension ImportDestination {
     }
 
     func findAdded(_ units: [ImportUnit], since: Date, excluding: Set<String>) -> [String: String]? { [:] }
+
+    var defersResourceCheck: Bool { false }
+
+    func deliverBatch(_ batch: [ImportDeliveryRequest], willCommit: @escaping ([String: String]) -> Void,
+                      deferringResourceCheck: Bool) async throws -> [String: ImportReceipt] {
+        try await deliverBatch(batch, willCommit: willCommit)
+    }
+
+    func confirmResources(_ pending: [(request: ImportDeliveryRequest, asset: String)]) async -> (checks: [String: PhotosCheck], seconds: Double) {
+        (Dictionary(pending.map { ($0.request.unit.id, PhotosCheck.confirmed) }, uniquingKeysWith: { first, _ in first }), 0)
+    }
 }
 
 enum ImportDeliveryError: LocalizedError, Equatable {
@@ -129,23 +150,39 @@ final class PhotosImportDestination: ImportDestination {
 
     func deliverBatch(_ batch: [ImportDeliveryRequest],
                       willCommit: @escaping ([String: String]) -> Void) async throws -> [String: ImportReceipt] {
+        try await deliverBatch(batch, willCommit: willCommit, deferringResourceCheck: false)
+    }
+
+    var defersResourceCheck: Bool { true }
+
+    private static func entry(_ request: ImportDeliveryRequest) -> PhotoExporter.BatchEntry {
+        PhotoExporter.BatchEntry(id: request.unit.id,
+                                 primary: request.stagedFiles[0],
+                                 alternateRAW: request.stagedFiles.count > 1 ? request.stagedFiles[1] : nil,
+                                 isVideo: request.unit.isVideo,
+                                 camera: request.camera,
+                                 captureDate: request.unit.primary.captureDate)
+    }
+
+    func confirmResources(_ pending: [(request: ImportDeliveryRequest, asset: String)]) async -> (checks: [String: PhotosCheck], seconds: Double) {
+        await PhotoExporter.confirmResources(pending.map { (entry: PhotosImportDestination.entry($0.request), asset: $0.asset) },
+                                             reader: reader)
+    }
+
+    func deliverBatch(_ batch: [ImportDeliveryRequest], willCommit: @escaping ([String: String]) -> Void,
+                      deferringResourceCheck: Bool) async throws -> [String: ImportReceipt] {
         let album = try await prepare()
-        let entries = batch.map { request in
-            PhotoExporter.BatchEntry(id: request.unit.id,
-                                     primary: request.stagedFiles[0],
-                                     alternateRAW: request.stagedFiles.count > 1 ? request.stagedFiles[1] : nil,
-                                     isVideo: request.unit.isVideo,
-                                     camera: request.camera,
-                                     captureDate: request.unit.primary.captureDate)
-        }
-        let outcome = try await PhotoExporter.addBatch(entries, album: album, willCommit: willCommit, reader: reader)
+        let entries = batch.map(PhotosImportDestination.entry)
+        let outcome = try await PhotoExporter.addBatch(entries, album: album, willCommit: willCommit, reader: reader,
+                                                       deferResourceCheck: deferringResourceCheck)
         var receipts: [String: ImportReceipt] = [:]
         for (unitID, check) in outcome.checks {
             let missed = outcome.notInAlbum.contains(unitID)
             receipts[unitID] = ImportReceipt(assetIdentifier: outcome.identifiers[unitID], files: [], check: check,
                                              album: missed ? nil : outcome.albumTitle, albumID: outcome.albumID,
                                              albumProblem: missed ? outcome.albumProblem : nil, notInAlbum: missed,
-                                             blockReadBackSeconds: outcome.verifySeconds)
+                                             blockReadBackSeconds: outcome.verifySeconds,
+                                             resourcesPending: outcome.resourcesPending.contains(unitID))
         }
         return receipts
     }
@@ -165,7 +202,8 @@ final class PhotosImportDestination: ImportDestination {
         let found = PhotosAddedFinder.find(units.map { PhotosAddedFinder.Wanted($0) }, since: since, excluding: excluding,
                                            candidates: PhotosAddedFinder.liveCandidates, stats: &stats)
         ImportLog.shared.append("Looked for \(units.count) items by name and capture time: \(stats.candidates) Photos items in their dates, "
-                                + "\(stats.sameName) with the same name, \(stats.matched) the same item (\(stats.matchedOlder) changed before this import began)")
+                                + "\(stats.sameName) with the same name, \(stats.matched) the same item (\(stats.matchedOlder) changed before this import began)"
+                                + (stats.samples.isEmpty ? "" : "; not matched: " + stats.samples.joined(separator: " | ")))
         return found
     }
 }
@@ -603,6 +641,8 @@ private final class ImportRunBox: @unchecked Sendable {
     var inFlightSettled = true
     /// The destination answered the first look for those assets (it can read them).
     var inFlightReadable = false
+    /// Delivered units whose RAW check was deferred (in Photos, not yet counted as imported).
+    var awaitingResources: [(staged: StagedImportUnit, receipt: ImportReceipt)] = []
 
     init(state: ImportSessionState) {
         self.state = state
@@ -783,6 +823,7 @@ final class ImportEngine {
         }
         let context = RunContext(sessionID: initial.header.sessionID, retryUncertain: retryUncertain, box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
                                  folderIndex: folderIndex, sessionStart: initial.header.startedAt, inFlightChecks: inFlightChecks,
+                                 deferResources: mode == .pipelined && destination.defersResourceCheck,
                                  isCancelled: isCancelled, onProgress: onProgress, beforeUnit: beforeUnit, afterUnit: afterUnit)
         try? FileManager.default.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
         var backupValues = URLResourceValues()
@@ -871,6 +912,15 @@ final class ImportEngine {
                 group.addTask {
                     while true {
                         if box.sync({ $0.stopAll }) || isCancelled() { break }
+                        // Nothing staged to add right now: do the RAW checks that are waiting (they
+                        // also free their staged copies for a card stage waiting for space).
+                        if queue.count == 0 && box.sync({ !$0.awaitingResources.isEmpty }) {
+                            // The older ones now; the latest block after a short pause, so Photos
+                            // has taken its files in before they are read.
+                            await self.confirmAwaiting(context, keepLatest: self.batchUnits)
+                            await self.sleep(1)
+                            if queue.count == 0 { await self.confirmAwaiting(context) }
+                        }
                         let waitStart = Date()
                         let batch = await queue.take(maxUnits: self.batchUnits, maxBytes: self.batchBytes)
                         let waited = Date().timeIntervalSince(waitStart)
@@ -883,6 +933,9 @@ final class ImportEngine {
                         await self.deliver(batch, context: context)
                         for staged in batch { afterUnit(staged.unit) }
                     }
+                    // Everything added is checked before the run ends (also when it stops: those
+                    // items are in Photos).
+                    await self.confirmAwaiting(context)
                     // Wake the card stage if it waits for space.
                     queue.finish()
                 }
@@ -939,6 +992,8 @@ final class ImportEngine {
         let sessionStart: Date
         /// The re-checks of a change the app was inside when it ended (nil: none needed).
         let inFlightChecks: Task<Void, Never>?
+        /// Pairs' RAW checks are deferred (pipelined Photos stage only).
+        let deferResources: Bool
         let isCancelled: () -> Bool
         let onProgress: (ImportProgressSnapshot, ImportSessionState) -> Void
         let beforeUnit: (ImportUnit) -> Void
@@ -1441,13 +1496,15 @@ final class ImportEngine {
                 let receipts = try await destination.deliverBatch(requests(ready), willCommit: { identifiers in
                     handed.set(identifiers)
                     self.recordDelivering(identifiers, context: context)
-                })
+                }, deferringResourceCheck: context.deferResources)
                 box.sync { $0.summary.timings.addPhotosBlock(items: ready.count, seconds: Date().timeIntervalSince(start)) }
                 recordReadBack(receipts, items: ready.count, context: context)
                 var delivered: [(unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?)] = []
                 for staged in ready {
                     if let receipt = receipts[staged.unit.id], case .notKept(let reason)? = receipt.check {
                         failDelivery(staged, error: ImportDeliveryError.notKept(reason), phase: .delivering, context: context)
+                    } else if let receipt = receipts[staged.unit.id], receipt.resourcesPending, receipt.assetIdentifier != nil {
+                        box.sync { $0.awaitingResources.append((staged: staged, receipt: receipt)) }
                     } else if let receipt = receipts[staged.unit.id],
                        !(destination.kind == .photos && receipt.assetIdentifier == nil) {
                         delivered.append((unit: staged.unit, receipt: receipt, staged: Optional(staged)))
@@ -1456,6 +1513,11 @@ final class ImportEngine {
                     }
                 }
                 completeAll(delivered, context: context)
+                // Pairs found in Photos whose RAW is still to be checked: checked a few blocks later,
+                // when Photos has taken their files in (never on the block that added them).
+                if box.sync({ $0.awaitingResources.count }) >= 3 * batchUnits {
+                    await confirmAwaiting(context, keepLatest: ready.count)
+                }
                 return
             } catch {
                 box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
@@ -1509,6 +1571,39 @@ final class ImportEngine {
                 failDelivery(staged, error: error, phase: .delivering, context: context)
             }
         }
+    }
+
+    /// The deferred RAW checks: one read for the units waiting (all but the `keepLatest` most
+    /// recent); the confirmed ones are recorded as imported, the others fail as "not kept" (their
+    /// staged copies stay for Try Again), exactly as if checked right after their change.
+    private func confirmAwaiting(_ context: RunContext, keepLatest: Int = 0) async {
+        let box = context.box
+        let waiting = box.sync { box -> [(staged: StagedImportUnit, receipt: ImportReceipt)] in
+            let count = max(0, box.awaitingResources.count - keepLatest)
+            let taken = Array(box.awaitingResources.prefix(count))
+            box.awaitingResources.removeFirst(count)
+            return taken
+        }
+        guard !waiting.isEmpty else { return }
+        let pending = waiting.compactMap { item -> (request: ImportDeliveryRequest, asset: String)? in
+            guard let asset = item.receipt.assetIdentifier else { return nil }
+            return (request: requests([item.staged])[0], asset: asset)
+        }
+        let (checks, seconds) = await destination.confirmResources(pending)
+        box.sync { $0.summary.timings.addReadBack(items: 0, seconds: seconds) }
+        var delivered: [(unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?)] = []
+        for (staged, receipt) in waiting {
+            let check = checks[staged.unit.id] ?? .notKept(PhotosVerifier.notKeptReason)
+            if case .notKept(let reason) = check {
+                failDelivery(staged, error: ImportDeliveryError.notKept(reason), phase: .delivering, context: context)
+            } else {
+                var confirmed = receipt
+                confirmed.check = check
+                confirmed.resourcesPending = false
+                delivered.append((unit: staged.unit, receipt: confirmed, staged: Optional(staged)))
+            }
+        }
+        completeAll(delivered, context: context)
     }
 
     /// After a change reported an error: which units' journaled assets exist after all (one read;

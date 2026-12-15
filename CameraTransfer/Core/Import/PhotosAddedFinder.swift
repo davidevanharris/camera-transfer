@@ -63,6 +63,9 @@ enum PhotosAddedFinder {
         /// Capture time in whole seconds (EXIF, zone-less: whole-hour differences are accepted).
         var captureSecond: Int64?
         var captureDate: Date?
+        /// Every time known for the unit's files (capture and file dates), any of which Photos may
+        /// have used as the item's creation date.
+        var otherSeconds: [Int64] = []
 
         init(_ unit: ImportUnit) {
             unitID = unit.id
@@ -70,6 +73,8 @@ enum PhotosAddedFinder {
             let date = unit.primary.captureDate ?? unit.primary.modified
             captureDate = date
             captureSecond = date.map { Int64($0.timeIntervalSince1970.rounded(.down)) }
+            otherSeconds = unit.items.flatMap { [$0.captureDate, $0.modified].compactMap { $0 } }
+                .map { Int64($0.timeIntervalSince1970.rounded(.down)) }
         }
 
         init(unitID: String, names: [String], captureDate: Date?) {
@@ -90,6 +95,8 @@ enum PhotosAddedFinder {
         var sameName = 0
         var matched = 0
         var matchedOlder = 0
+        /// A few same-name candidates that did not match, with their times (diagnostics).
+        var samples: [String] = []
     }
 
     /// Unit id -> asset, with ONE read of candidates (`candidates(range, since)`: creation date in
@@ -108,7 +115,12 @@ enum PhotosAddedFinder {
                      candidates: (ClosedRange<Date>, Date) -> [PhotosDateRangeReader.Candidate],
                      stats: UnsafeMutablePointer<Stats>?) -> [String: String] {
         let dated = wanted.filter { $0.captureSecond != nil && !$0.names.isEmpty }
-        guard let range = PhotosDateRangeReader.range(of: dated.compactMap(\.captureDate), margin: 15 * 3600) else { return [:] }
+        var times: [Date] = []
+        for unit in dated {
+            if let date = unit.captureDate { times.append(date) }
+            for second in unit.otherSeconds { times.append(Date(timeIntervalSince1970: TimeInterval(second))) }
+        }
+        guard let range = PhotosDateRangeReader.range(of: times, margin: 15 * 3600) else { return [:] }
         // Newest first: the session's own items before any older copy.
         let found = candidates(range, since).sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }
         stats?.pointee.candidates = found.count
@@ -124,15 +136,23 @@ enum PhotosAddedFinder {
             guard let second = unit.captureSecond, let first = unit.names.first else { continue }
             let named = byName[first] ?? []
             if !named.isEmpty { stats?.pointee.sameName += 1 }
+            func describe(_ candidate: PhotosDateRangeReader.Candidate) -> String {
+                "\(first): asset created \(candidate.record.created.map(String.init) ?? "none"), capture \(second), "
+                    + "since \(sinceSecond), names \(candidate.record.filenames.joined(separator: "+")), used \(used.contains(candidate.record.id))"
+            }
             let match = named.first { candidate in
                 let record = candidate.record
                 guard !used.contains(record.id), let created = record.created else { return false }
                 // The capture time, or, where Photos dated the item when it was added (no date it
                 // could read in the file), a creation date inside this import's own time.
                 let sameTime = ContentIdentity.timesAgree(created, second, tolerance: 2)
+                    || unit.otherSeconds.contains { ContentIdentity.timesAgree(created, $0, tolerance: 2) }
                 let addedNow = created >= sinceSecond && created <= nowSecond
                 guard sameTime || addedNow else { return false }
                 return unit.names.allSatisfy { record.filenames.contains($0) }
+            }
+            if match == nil, let sample = named.first, (stats?.pointee.samples.count ?? 3) < 3 {
+                stats?.pointee.samples.append(describe(sample))
             }
             if let match {
                 used.insert(match.record.id)
