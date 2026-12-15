@@ -1,8 +1,8 @@
 // Weather Frog service worker. Caches the app itself and the animal drawings so the app opens offline.
 // It never stores weather, radar or map responses: the app keeps its own last forecast in localStorage.
-const VERSION = "wf-web-2";
+const VERSION = "wf-web-3";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/state.js", "js/util.js", "js/animals.js", "js/brain.js", "js/data.js",
-  "js/forecast.js", "js/plan.js", "js/planner.js", "js/radar.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+  "js/forecast.js", "js/animalcard.js", "js/plan.js", "js/planner.js", "js/radar.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
 
 self.addEventListener("install", (e) => {

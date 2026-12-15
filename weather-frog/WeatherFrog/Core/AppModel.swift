@@ -3,6 +3,34 @@ import CoreLocation
 import Observation
 import SwiftUI
 
+/// The cards on the Forecast screen, by name.
+enum ForecastCards {
+    static let defaultOrder = ["activities", "wear", "rain", "hourly", "daily", "details"]
+
+    static func title(_ id: String) -> String {
+        switch id {
+        case "activities": return "Good times today"
+        case "wear": return "What to wear"
+        case "rain": return "Next 2 hours"
+        case "hourly": return "Hourly"
+        case "daily": return "14 days"
+        default: return "Details"
+        }
+    }
+
+    /// A saved order with unknown names dropped, repeats removed and any new cards added at the end.
+    static func normalized(_ saved: [String]) -> [String] {
+        var result: [String] = []
+        for id in saved where defaultOrder.contains(id) && !result.contains(id) {
+            result.append(id)
+        }
+        for id in defaultOrder where !result.contains(id) {
+            result.append(id)
+        }
+        return result
+    }
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -14,6 +42,8 @@ final class AppModel {
     var units: Units = .imperial
     /// Activities pinned to the forecast screen.
     var favoriteActivities: [String] = ["walk", "run", "bike"]
+    /// The order of the cards on the Forecast screen.
+    var cardOrder: [String] = ForecastCards.defaultOrder
     /// Activities the person added themselves.
     var customActivities: [CustomActivity] = []
     /// Animals that have turned up so far.
@@ -34,6 +64,9 @@ final class AppModel {
         selectedID = defaults.string(forKey: "selectedID") ?? places.first?.id
         if let saved = defaults.stringArray(forKey: "favoriteActivities") {
             favoriteActivities = saved
+        }
+        if let saved = defaults.stringArray(forKey: "cardOrder") {
+            cardOrder = ForecastCards.normalized(saved)
         }
         if let data = defaults.data(forKey: "customActivities"),
            let saved = try? JSONDecoder().decode([CustomActivity].self, from: data) {
@@ -111,6 +144,15 @@ final class AppModel {
         defaults.set(newValue.rawValue, forKey: "units")
         weather = [:]
         Task { await refresh() }
+    }
+
+    /// Moves a Forecast card one place up (-1) or down (+1).
+    func moveCard(_ id: String, by offset: Int) {
+        guard let index = cardOrder.firstIndex(of: id) else { return }
+        let target = index + offset
+        guard cardOrder.indices.contains(target) else { return }
+        cardOrder.swapAt(index, target)
+        defaults.set(cardOrder, forKey: "cardOrder")
     }
 
     /// The built-in activities followed by the person's own.

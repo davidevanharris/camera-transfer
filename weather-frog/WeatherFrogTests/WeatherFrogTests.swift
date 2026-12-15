@@ -177,6 +177,15 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(odd.comfort, 60...80)
     }
 
+    func testCardOrder() {
+        XCTAssertEqual(ForecastCards.normalized([]), ForecastCards.defaultOrder)
+        XCTAssertEqual(ForecastCards.normalized(["daily", "nonsense", "daily", "wear"]),
+                       ["daily", "wear", "activities", "rain", "hourly", "details"])
+        for id in ForecastCards.defaultOrder {
+            XCTAssertFalse(ForecastCards.title(id).isEmpty)
+        }
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,

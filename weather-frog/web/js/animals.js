@@ -30,5 +30,6 @@ export function rosterAt(date){return roster(dayNumber(date),date.getHours());}
 export function isFlipped(date){return (dayNumber(date)+date.getHours())%2===1;}
 export function spriteStyle(s,mood){var i=MOOD_ORDER.indexOf(mood);if(i<0)i=0;return 'background-image:url(sprites/'+s.id+'.webp);background-position:'+((i%5)*25)+'% '+(i<5?0:100)+'%';}
 // Hook for animal fact cards. Facts must come from a checked source, so none are written here yet.
-// Return {text, source} for an animal id once real facts exist; the UI shows nothing while this is null.
+// Return {text, source, home} for an animal id once real facts exist (source: a title or an https link;
+// home: where it lives in the wild). The animal card shows nothing while this is null.
 export function factFor(id){return null;}
