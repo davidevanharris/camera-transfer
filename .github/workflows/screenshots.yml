@@ -201,8 +201,13 @@ jobs:
             for PATTERN in "$@"; do
               TYPE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | head -1 | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
               [ -z "$TYPE" ] && continue
-              UDID=$(xcrun simctl create "type-$TYPE" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "$UDID"; return; }
+              # Some device types need a particular runtime: try each iOS runtime, newest first.
+              for RT in $RUNTIME $(xcrun simctl list runtimes available | grep -E "^iOS" | sort -r | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+"); do
+                UDID=$(xcrun simctl create "type-$TYPE" "$TYPE" "$RT" 2>/dev/null) && { echo "$UDID"; return; }
+              done
             done
+            # Nothing created: say why in the run's annotations (the logs are not always reachable).
+            echo "::warning::no simulator for $* (runtimes: $(xcrun simctl list runtimes available | grep -E '^iOS' | tr '\n' ';' | cut -c1-300); types: $(xcrun simctl list devicetypes | grep -E 'iPhone|iPad' | tail -6 | tr '\n' ';' | cut -c1-400))" >&2
           }
           prepare() {
             xcrun simctl boot "$1" 2>/dev/null
