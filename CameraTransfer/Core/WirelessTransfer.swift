@@ -280,6 +280,8 @@ final class WirelessTransfer: @unchecked Sendable {
     let validate: (URL, RemotePhoto) -> String?
     /// Called at each step boundary (tests cut a run there; nil in the app).
     var onStep: ((String) -> Void)?
+    /// A RAW check Photos has not answered in this long is left for later.
+    var rawCheckTimeout: TimeInterval = 20
 
     init(camera: CameraModel, store: LibraryStore = .shared, deliveries: AppFileDeliveries = .shared,
          sender: WirelessPhotosSending = LivePhotosSender(), reader: PhotosAssetReading = LivePhotosReader(),
@@ -540,7 +542,7 @@ final class WirelessTransfer: @unchecked Sendable {
         return base
     }
 
-    static let rawCheckWaiting = "In Photos; its RAW file is checked when this download ends."
+    static let rawCheckWaiting = "In Photos; RAW check pending (checked when the download ends, or later)."
 
     /// The deferred RAW checks of pairs already found in Photos (this camera's, or every camera's):
     /// one read for all; a pair whose RAW is there is delivered (camera files marked downloaded, its
@@ -560,7 +562,20 @@ final class WirelessTransfer: @unchecked Sendable {
         }
         for (model, group) in byCamera {
             step("deliver: checking \(group.count) RAW files")
-            let checks = await sender.checkRAWs(group.map { (item: $0.item, asset: $0.asset) }, camera: model)
+            let sender = self.sender
+            let items = group.map { (item: $0.item, asset: $0.asset) }
+            guard let checks = await PhotosWatchdog.run(seconds: rawCheckTimeout, {
+                await sender.checkRAWs(items, camera: model)
+            }) else {
+                // Photos did not answer: they stay pending (in Photos, not delivered, copies kept)
+                // and are checked again at the next connection or launch.
+                ImportLog.shared.append("Photos did not answer the RAW check of \(group.count) Wi-Fi items in \(Int(rawCheckTimeout)) s; checked again later")
+                for (_, item, _) in group {
+                    results.append(WirelessUnitResult(name: item.primary.lastPathComponent, isVideo: false, isPair: true,
+                                                      localFiles: item.files, outcome: .waitingForPhotos(WirelessTransfer.rawCheckWaiting)))
+                }
+                continue
+            }
             for (pending, item, asset) in group {
                 var result = WirelessUnitResult(name: item.primary.lastPathComponent, isVideo: false, isPair: true,
                                                 localFiles: item.files, outcome: .cancelled)

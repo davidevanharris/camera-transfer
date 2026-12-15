@@ -438,8 +438,14 @@ enum PhotoExporter {
             expectations[entry.id] = (asset: asset, expect: PhotosExpectation(kind: .photo, hasAlternateRAW: true,
                                                                              rawName: entry.alternateRAW?.lastPathComponent))
         }
-        // They were found already: no waiting, one read.
-        let checks = PhotosVerifier.check(expectations, reader: timed)
+        // They were found already: no waiting, one read, on its own queue (a read Photos does not
+        // answer then holds that queue, never a Swift concurrency thread the import needs).
+        let frozen = expectations
+        let checks: [String: PhotosCheck] = await withCheckedContinuation { continuation in
+            PhotoExporter.rawCheckQueue.async {
+                continuation.resume(returning: PhotosVerifier.check(frozen, reader: timed))
+            }
+        }
         let seconds = Date().timeIntervalSince(start)
         ImportLog.shared.append("Checked the RAW files of \(pending.count) items added earlier: "
                                 + String(format: "%.2f s: ", seconds) + timed.summary)
@@ -453,6 +459,9 @@ enum PhotoExporter {
                     linkStore: linkStore)
         return (checks, seconds)
     }
+
+    /// Where RAW checks read Photos (one at a time).
+    static let rawCheckQueue = DispatchQueue(label: "photos-raw-check", qos: .utility)
 
     /// Records kept photos in `PhotoLinkStore` with one write.
     private static func recordLinks(_ kept: [BatchEntry], identifiers: [String: String], linkStore: PhotoLinkStore) {

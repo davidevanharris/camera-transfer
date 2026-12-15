@@ -306,11 +306,15 @@ enum ImportUnitStatus: Codable, Equatable, Sendable {
     /// Handed to Photos in a change that may or may not have been committed (the app ended in
     /// between). Resume checks whether the asset exists before adding it again.
     case delivering(assetIdentifier: String?)
+    /// In Photos (found under the identifier, right media type); a RAW+JPEG pair whose RAW is not
+    /// checked yet. Not imported (never offered for deletion from the card), never added again;
+    /// its staged copy stays until the check passes.
+    case rawCheckPending(assetIdentifier: String)
 
     var isFinished: Bool {
         switch self {
         case .done, .alreadyImported: return true
-        case .pending, .skippedForSpace, .failed, .staged, .delivering: return false
+        case .pending, .skippedForSpace, .failed, .staged, .delivering, .rawCheckPending: return false
         }
     }
 }
@@ -411,11 +415,11 @@ struct ImportSessionState: Codable, Equatable, Sendable {
             }
             stagedRecords[event.unitID] = nil
         case .alreadyImported: stagedRecords[event.unitID] = nil
-        case .pending, .skippedForSpace, .failed: break
+        case .pending, .skippedForSpace, .failed, .rawCheckPending: break
         case .delivering: mayAlreadyBeInDestination.insert(event.unitID)
         }
         switch event.status {
-        case .staged, .done, .alreadyImported, .pending: mayAlreadyBeInDestination.remove(event.unitID)
+        case .staged, .done, .alreadyImported, .pending, .rawCheckPending: mayAlreadyBeInDestination.remove(event.unitID)
         case .delivering, .failed, .skippedForSpace: break
         }
         statuses[event.unitID] = event.status
@@ -435,12 +439,17 @@ struct ImportSessionState: Codable, Equatable, Sendable {
             switch status(of: id) {
             case .pending, .staged, .delivering: return true
             case .failed, .skippedForSpace: return includingFailed
-            case .done, .alreadyImported: return false
+            case .done, .alreadyImported, .rawCheckPending: return false
             }
         }
     }
 
     var isComplete: Bool { remaining(includingFailed: false).isEmpty }
+
+    /// Pairs in Photos whose RAW check is still to be done (`rawCheckPending`).
+    var rawCheckPendingIDs: [String] {
+        unitIDs.filter { if case .rawCheckPending = status(of: $0) { return true } else { return false } }
+    }
 
     /// Whether the session's record may be forgotten: nothing left to do and no copy kept in the
     /// staging folder (a unit Photos rejected keeps its only copy there; finding 2).

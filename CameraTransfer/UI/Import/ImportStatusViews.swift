@@ -277,6 +277,10 @@ struct ImportStatusPanel: View {
                         Text("Reading the card at \(speed)")
                     }
                     Text(ImportPinnedWording.bytes(done: p.bytesDone, total: p.bytesTotal))
+                    if p.rawChecksWaiting > 0 {
+                        // In Photos already; their RAW files are checked beside the import.
+                        Text("Checking RAWs: \(p.rawChecksWaiting == 1 ? "1 pair" : "\(p.rawChecksWaiting) pairs")")
+                    }
                     if !p.currentName.isEmpty {
                         // On its own line, so the numbers above are never cut mid-word.
                         Text("Now: \(p.currentName)")

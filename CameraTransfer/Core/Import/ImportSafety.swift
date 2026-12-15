@@ -17,7 +17,7 @@ enum ImportCardStage {
     static func isOffTheCard(_ unitID: String, state: ImportSessionState) -> Bool {
         if state.stagedRecords[unitID] != nil { return true }
         switch state.status(of: unitID) {
-        case .done, .alreadyImported, .staged, .delivering: return true
+        case .done, .alreadyImported, .staged, .delivering, .rawCheckPending: return true
         case .pending, .failed, .skippedForSpace: return false
         }
     }

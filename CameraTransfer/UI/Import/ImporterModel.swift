@@ -179,6 +179,8 @@ final class ImporterModel {
     @ObservationIgnored private var cardLibraryTask: Task<Void, Never>?
     @ObservationIgnored private var cardLibraryRanges: [ClosedRange<Date>]?
     @ObservationIgnored private var startAfterCardCheck = false
+    /// Sessions whose RAW checks were retried once in this launch.
+    @ObservationIgnored private var rawRecheckDone: Set<String> = []
     @ObservationIgnored private var cardCheckGeneration = 0
     /// Longest Import waits for the card's Photos check before going on without it (and saying so).
     @ObservationIgnored var cardCheckWaitLimit: TimeInterval = 15
@@ -277,7 +279,7 @@ final class ImporterModel {
         }
         rememberedFolderName = rememberedFolder()?.lastPathComponent
         // Files copied off a card before the app ended go on to Photos without the card.
-        if !SampleMode.isActive, let pending = unfinishedSessions.first(where: { !$0.stagedAwaitingIDs.isEmpty }) {
+        if !SampleMode.isActive, let pending = unfinishedSessions.first(where: { !$0.stagedAwaitingIDs.isEmpty || !$0.rawCheckPendingIDs.isEmpty }) {
             continueStaged(pending)
         }
         #if canImport(ImageCaptureCore)
@@ -965,7 +967,21 @@ final class ImporterModel {
                 ImportJournal.shared.clear(sessionID: finalState.header.sessionID)
             }
             self.reloadUnfinishedSessions(forgetFinished: false)
-            self.pendingResume = finalState.canBeForgotten ? nil : finalState
+            // Only RAW checks left (no item to add, none failed): nothing to resume.
+            let onlyRAWChecks = finalState.isComplete && finalState.stagedFailedIDs.isEmpty
+            self.pendingResume = finalState.canBeForgotten || onlyRAWChecks ? nil : finalState
+            if !finalState.rawCheckPendingIDs.isEmpty && summary.stopReason == nil {
+                // Photos did not answer some RAW checks: once more a minute later (and at launch).
+                let id = finalState.header.sessionID
+                Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 60_000_000_000)
+                    guard let self, !self.isImporting, !self.rawRecheckDone.contains(id),
+                          let state = ImportJournal.shared.load(sessionID: id), !state.rawCheckPendingIDs.isEmpty else { return }
+                    self.rawRecheckDone.insert(id)
+                    ImportLog.shared.append("Checking the RAW files of \(state.rawCheckPendingIDs.count) pairs again")
+                    self.continueStaged(state)
+                }
+            }
             if let source = self.currentSource, source.id == finalState.header.sourceID {
                 self.currentVolumeSnapshot = source.volumeIdentity
             }
