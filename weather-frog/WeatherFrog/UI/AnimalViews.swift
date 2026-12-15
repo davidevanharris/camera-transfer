@@ -7,6 +7,8 @@ struct AnimalSprite: View {
     var mood: FrogMood
     var size: CGFloat
     var delay: Double = 0
+    /// Opens this animal's card.
+    var onSelect: (Animal) -> Void = { _ in }
 
     @State private var bobbing = false
     /// 0 = on the horizon, 1 = right in front. Far animals are hazier.
@@ -45,8 +47,9 @@ struct AnimalSprite: View {
         .contentShape(Rectangle())
         .onTapGesture { hop() }
         .accessibilityElement()
-        .accessibilityLabel("\(animal.common), \(animal.latin)\(animal.isWildcard ? ", today's wildcard" : "")")
+        .accessibilityLabel("\(animal.common), \(animal.latin), \(mood.pose)\(animal.isWildcard ? ", today's guest" : "")")
         .accessibilityAddTraits(.isImage)
+        .accessibilityAction(named: "Show animal card") { onSelect(animal) }
         .onAppear {
             guard !reduceMotion, !model.calmScene else { return }
             withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true).delay(delay)) {
@@ -131,6 +134,17 @@ struct LandscapeView: View {
     var mood: FrogMood
     /// Mirrors the arrangement so it varies from hour to hour.
     var flipped: Bool = false
+    /// Opens an animal's card when its name is tapped.
+    var onSelect: (Animal) -> Void = { _ in }
+
+    /// One sentence describing the whole scene, for VoiceOver.
+    static func summary(of animals: [Animal], mood: FrogMood) -> String {
+        guard !animals.isEmpty else { return "An empty landscape." }
+        let all = animals.map(\.common)
+        let names = all.count == 1 ? all[0] : all.dropLast().joined(separator: ", ") + " and " + (all.last ?? "")
+        let count = animals.count == 1 ? "One animal" : "\(animals.count) animals"
+        return "\(count): \(names), \(mood.pose)."
+    }
 
     struct Slot {
         /// 0 to 1 across the scene.
@@ -177,20 +191,28 @@ struct LandscapeView: View {
                 ForEach(placed.reversed()) { item in
                     let size = item.slot.size * scale
                     AnimalSprite(animal: item.animal, mood: mood, size: size, delay: Double(item.order) * 0.7,
-                                 depth: item.slot.depth)
+                                 onSelect: onSelect, depth: item.slot.depth)
                         .position(x: x(item.slot, width), y: baseline(item.slot, scale) - size / 2)
                 }
                 ForEach(placed) { item in
                     let tagWidth: CGFloat = item.slot.depth > 0.5 ? 176 : 150
                     // Keep the whole tag inside the scene on narrow phones.
                     let tagX = min(max(x(item.slot, width), tagWidth / 2 + 4), width - tagWidth / 2 - 4)
-                    NameTag(animal: item.animal, near: item.slot.depth > 0.5)
-                        .frame(width: tagWidth, height: 64, alignment: .top)
-                        .position(x: tagX, y: baseline(item.slot, scale) + 36)
+                    Button { onSelect(item.animal) } label: {
+                        NameTag(animal: item.animal, near: item.slot.depth > 0.5)
+                            .frame(width: tagWidth, height: 64, alignment: .top)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    // VoiceOver reaches the card through the animal itself.
+                    .accessibilityHidden(true)
+                    .position(x: tagX, y: baseline(item.slot, scale) + 36)
                 }
             }
             .animation(.easeInOut(duration: 0.4), value: animals)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Self.summary(of: animals, mood: mood))
         .aspectRatio(430.0 / 432.0, contentMode: .fit)
         .frame(maxHeight: 648)
     }
@@ -201,6 +223,80 @@ struct LandscapeView: View {
 
     private func baseline(_ slot: Slot, _ scale: CGFloat) -> CGFloat {
         (10 + slot.depth * 335) * scale
+    }
+}
+
+/// Everything about one animal: both names, its ten weather outfits, and a checked fact when there is one.
+struct AnimalCardView: View {
+    var animal: Animal
+    var mood: FrogMood
+    @Environment(\.dismiss) private var dismiss
+
+    private let columns = [GridItem(.adaptive(minimum: 96), spacing: 12)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    if let image = SpriteStore.image(for: animal, mood: mood) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(maxWidth: 240)
+                            .accessibilityLabel("\(animal.common), \(mood.pose)")
+                    }
+                    VStack(spacing: 4) {
+                        Text(animal.common).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+                        Text(animal.latin).font(.title3).italic().foregroundStyle(.secondary)
+                        Text(animal.isWildcard ? "Today's guest" : AnimalLibrary.title(for: animal.kind))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+
+                    if let fact = AnimalFacts.all[animal.id] {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if let home = fact.home, !home.isEmpty {
+                                Label(home, systemImage: "globe.americas").font(.subheadline.weight(.semibold))
+                            }
+                            Text(fact.fact)
+                            if let source = fact.source, !source.isEmpty {
+                                Text("Source: \(source)").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Outfits for every weather").font(.headline)
+                        LazyVGrid(columns: columns, spacing: 12) {
+                            ForEach(FrogMood.spriteOrder, id: \.self) { outfit in
+                                VStack(spacing: 4) {
+                                    if let image = SpriteStore.image(for: animal, mood: outfit) {
+                                        Image(uiImage: image).resizable().scaledToFit().frame(width: 88, height: 88)
+                                    }
+                                    Text(outfit.outfitTitle).font(.footnote.weight(.semibold))
+                                }
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("\(outfit.outfitTitle): \(outfit.pose)")
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding()
+            }
+            .navigationTitle(animal.common)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
     }
 }
 

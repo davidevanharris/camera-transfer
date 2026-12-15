@@ -3,6 +3,34 @@ import CoreLocation
 import Observation
 import SwiftUI
 
+/// The cards on the Forecast screen, by name.
+enum ForecastCards {
+    static let defaultOrder = ["activities", "wear", "rain", "hourly", "daily", "details"]
+
+    static func title(_ id: String) -> String {
+        switch id {
+        case "activities": return "Next good times"
+        case "wear": return "What to wear"
+        case "rain": return "Next 2 hours"
+        case "hourly": return "Hourly"
+        case "daily": return "14-day forecast"
+        default: return "Details"
+        }
+    }
+
+    /// A saved order with unknown names dropped, repeats removed and any new cards added at the end.
+    static func normalized(_ saved: [String]) -> [String] {
+        var result: [String] = []
+        for id in saved where defaultOrder.contains(id) && !result.contains(id) {
+            result.append(id)
+        }
+        for id in defaultOrder where !result.contains(id) {
+            result.append(id)
+        }
+        return result
+    }
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -14,6 +42,10 @@ final class AppModel {
     var units: Units = .imperial
     /// Activities pinned to the forecast screen.
     var favoriteActivities: [String] = ["walk", "run", "bike"]
+    /// The order of the cards on the Forecast screen.
+    var cardOrder: [String] = ForecastCards.defaultOrder
+    /// Activities the person added themselves.
+    var customActivities: [CustomActivity] = []
     /// Animals that have turned up so far.
     var seenAnimals: Set<String> = []
     /// Stops the scene's movement (bobbing animals, falling rain).
@@ -32,6 +64,13 @@ final class AppModel {
         selectedID = defaults.string(forKey: "selectedID") ?? places.first?.id
         if let saved = defaults.stringArray(forKey: "favoriteActivities") {
             favoriteActivities = saved
+        }
+        if let saved = defaults.stringArray(forKey: "cardOrder") {
+            cardOrder = ForecastCards.normalized(saved)
+        }
+        if let data = defaults.data(forKey: "customActivities"),
+           let saved = try? JSONDecoder().decode([CustomActivity].self, from: data) {
+            customActivities = saved
         }
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
         calmScene = defaults.bool(forKey: "calmScene")
@@ -107,6 +146,45 @@ final class AppModel {
         Task { await refresh() }
     }
 
+    /// Moves a Forecast card one place up (-1) or down (+1).
+    func moveCard(_ id: String, by offset: Int) {
+        guard let index = cardOrder.firstIndex(of: id) else { return }
+        let target = index + offset
+        guard cardOrder.indices.contains(target) else { return }
+        cardOrder.swapAt(index, target)
+        defaults.set(cardOrder, forKey: "cardOrder")
+    }
+
+    /// The built-in activities followed by the person's own.
+    var allActivities: [Activity] {
+        Activity.all + customActivities.map(\.activity)
+    }
+
+    func isCustom(_ activity: Activity) -> Bool {
+        customActivities.contains { $0.id == activity.id }
+    }
+
+    func addCustomActivity(name: String, low: Double, high: Double, rain: Double, daylightOnly: Bool) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        customActivities.append(CustomActivity(id: "custom-\(UUID().uuidString)", name: String(trimmed.prefix(40)),
+                                               low: low, high: high, rain: rain, daylightOnly: daylightOnly))
+        saveCustomActivities()
+    }
+
+    func removeCustomActivity(id: String) {
+        customActivities.removeAll { $0.id == id }
+        favoriteActivities.removeAll { $0 == id }
+        defaults.set(favoriteActivities, forKey: "favoriteActivities")
+        saveCustomActivities()
+    }
+
+    private func saveCustomActivities() {
+        if let data = try? JSONEncoder().encode(customActivities) {
+            defaults.set(data, forKey: "customActivities")
+        }
+    }
+
     func isFavorite(_ activity: Activity) -> Bool {
         favoriteActivities.contains(activity.id)
     }
@@ -158,8 +236,11 @@ final class AppModel {
         if weather[place.id] == nil, let saved = WeatherService.cachedWeather(for: place, units: units) {
             weather[place.id] = saved
         }
+        // If the units change while this loads, the numbers would be in the old units: drop them.
+        let requested = units
         do {
-            let result = try await WeatherService.weather(for: place, units: units)
+            let result = try await WeatherService.weather(for: place, units: requested)
+            guard requested == units else { return }
             weather[place.id] = result
             errorMessage = nil
             if place.id == places.first?.id {
@@ -179,7 +260,8 @@ final class AppModel {
     /// Fills in weather for places in the list that have none yet.
     func loadMissing() async {
         for place in places where weather[place.id] == nil {
-            if let result = try? await WeatherService.weather(for: place, units: units) {
+            let requested = units
+            if let result = try? await WeatherService.weather(for: place, units: requested), requested == units {
                 weather[place.id] = result
             }
         }
