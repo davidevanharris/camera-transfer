@@ -90,15 +90,11 @@ enum ShellAccessoryPolicy {
         return hasActivity ? .pill : .hidden
     }
 
-    /// Whether the open screens of `tab` form an immersive workspace that owns the bottom edge.
-    /// Cull with a source open: the burst list and review (Review / Finish, Keep / Reject, Next Burst)
-    /// and the analysis it runs. On iPhone / On iPad while selecting: the selection bar replaces the tab bar.
-    static func isImmersive(tab: AppTab, cullSourceOpen: Bool, librarySelecting: Bool) -> Bool {
-        switch tab {
-        case .cull: return cullSourceOpen
-        case .onDevice: return librarySelecting
-        case .importer: return false
-        }
+    /// Whether the open screens of `tab` form an immersive workspace that the tab itself knows about.
+    /// On iPhone / On iPad while selecting: the selection bar replaces the tab bar. (Cull declares itself
+    /// with `shellImmersive()` while a source is open: the burst list and review own the bottom edge.)
+    static func isImmersive(tab: AppTab, librarySelecting: Bool) -> Bool {
+        tab == .onDevice && librarySelecting
     }
 }
 
@@ -177,12 +173,9 @@ extension View {
         modifier(ShellRootModifier(app: app))
     }
 
-    /// The Undo banner and activity pill above the tab bar of `tab`. The content gets a matching bottom
-    /// inset; with `immersive` (a workspace that hides the tab bar or owns the bottom edge) the slot and
-    /// its inset go away, so nothing covers the workspace's own controls.
+    /// The Undo banner and activity pill above the tab bar of `tab`. The slot and its inset go away while
+    /// the screen declares itself immersive (`shellImmersive()`) or `immersive` is set by the tab itself.
     func shellAccessory(app: AppModel, tab: AppTab, immersive: Bool = false) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            ShellBottomAccessory(app: app, tab: tab, immersive: immersive)
-        }
+        modifier(ShellAccessoryModifier(app: app, tab: tab, forcedImmersive: immersive))
     }
 }

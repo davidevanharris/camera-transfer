@@ -84,11 +84,16 @@ enum BurstVideoRenderer {
         for (index, id) in sequence.enumerated() {
             try Task.checkCancellation()
             let image = try await frame(id)
+            // The encoder takes frames at its own pace (slow on a busy device or simulator). Wait as long
+            // as the writer is healthy; give up only if it failed, or after a generous two minutes.
             var waited = 0
             while !input.isReadyForMoreMediaData {
-                try await Task.sleep(nanoseconds: 5_000_000)
+                if writer.status == .failed || writer.status == .cancelled {
+                    throw RenderError.failed(writer.error?.localizedDescription ?? "the video writer stopped")
+                }
+                try await Task.sleep(nanoseconds: 10_000_000)
                 waited += 1
-                if waited > 2_000 { throw RenderError.failed("the video writer stopped taking frames") }
+                if waited > 12_000 { throw RenderError.failed("the video writer stopped taking frames") }
             }
             guard let buffer = pixelBuffer(image, size: size, pool: adaptor.pixelBufferPool) else {
                 throw RenderError.failed("a video frame could not be made")

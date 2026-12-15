@@ -38,7 +38,7 @@ struct BestOfDayVideoDetail: View {
             .navigationTitle(video?.name ?? "Video")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
                     BestHeartButton(model: model, id: id, size: 36)
                 }

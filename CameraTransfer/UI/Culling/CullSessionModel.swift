@@ -72,6 +72,10 @@ final class CullSessionModel {
     private(set) var cameraSelection = CullCameraSelection.all
     /// Analysis was paused because the system ended background time; it resumes in the foreground.
     private(set) var pausedInBackground = false
+    /// The analysis was paused with Pause (it continues only with Resume).
+    private(set) var pausedByYou = false
+    /// "About 4 min left" for the analysis (shell `TimeEstimate`).
+    private(set) var analysisEstimate = TimeEstimate()
     var analyses: [CullContentID: FrameAnalysis] = [:]
     var failures: [CullContentID: String] = [:]
     var bursts: [CullBurstState] = []
@@ -97,6 +101,8 @@ final class CullSessionModel {
     /// Manual merges and splits on top of automatic grouping.
     var burstEdits = BurstEdits()
     private(set) var history = CullUndoStack<CullEdit>()
+    /// The change the shell's Undo message is bound to (`postUndo`).
+    @ObservationIgnored private var postedUndo: (token: Int, actionID: UUID?, center: UndoCenter)?
     /// Shots with a heart: the Photos Favorite (with pending changes on top), or the app's own mark for
     /// card / folder / Library shots.
     private(set) var favorites: Set<CullContentID> = []
@@ -275,6 +281,7 @@ final class CullSessionModel {
         burstEdits = burstEditStore.edits
         showSingles = forceShowSingles || CullPreferences.showSingles()
         history.clear()
+        withdrawPostedUndoIfGone()
         zoom = .fit
         pausedInBackground = false
         appendLog("Opened \(newSource.title) (\(newSource.kind.rawValue))")
@@ -288,7 +295,17 @@ final class CullSessionModel {
         }
     }
 
+    /// The app-wide activity pill (shell): "Analyzing 120 of 350" while the analysis runs.
+    private func reportActivity() {
+        guard phase == .analysing else { return }
+        ActivityCenter.shared.update(.cullAnalysis, verb: "Analyzing", done: progressDone, total: progressTotal, detail: sourceTitle)
+    }
+
     func cancelAnalysis() {
+        if pausedByYou {
+            pausedByYou = false
+            ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis Stopped", detail: sourceTitle)
+        }
         task?.cancel()
         task = nil
         runGeneration += 1
@@ -296,6 +313,7 @@ final class CullSessionModel {
             phase = .finished
             appendLog("Analysis stopped by the user (\(progressDone) of \(progressTotal) done; results so far are kept)")
             message = "Analysis stopped. Results so far are kept; open the source again to continue."
+            ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis Stopped", detail: sourceTitle)
         }
         finishBackgroundWork(.cancelled)
         keepAwake(false)
@@ -313,7 +331,31 @@ final class CullSessionModel {
         backgroundWork = nil
         appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
         message = "Analysis paused while the app was in the background; it continues when you return."
+        ActivityCenter.shared.update(.cullAnalysis, title: "Paused", detail: "Continues when you return to the app", status: .paused)
         keepAwake(false)
+    }
+
+    /// Pause (status rules: Pause is direct; ending the analysis is in More and asks first). Every result
+    /// so far is cached; Resume continues where it stopped.
+    func pauseAnalysis() {
+        guard phase == .analysing else { return }
+        task?.cancel()
+        task = nil
+        runGeneration += 1
+        phase = .finished
+        pausedByYou = true
+        finishBackgroundWork(.cancelled)
+        keepAwake(false)
+        appendLog("Analysis paused (\(progressDone) of \(progressTotal) done)")
+        let left = max(0, progressTotal - progressDone)
+        ActivityCenter.shared.update(.cullAnalysis, title: "Paused", detail: "\(left) left to analyze", status: .paused)
+    }
+
+    func resumeAnalysis() {
+        guard pausedByYou, source != nil, !isRunning else { return }
+        pausedByYou = false
+        message = nil
+        ensureAnalysed()
     }
 
     /// Back in the foreground after a pause: continue the analysis.
@@ -326,6 +368,8 @@ final class CullSessionModel {
 
     /// Ends the session (decisions stay saved).
     func close() {
+        ActivityCenter.shared.end(.cullAnalysis)
+        pausedByYou = false
         if !analyses.isEmpty { TasteLearner.shared.refitInBackground() }
         task?.cancel()
         task = nil
@@ -347,6 +391,7 @@ final class CullSessionModel {
         pendingFavorites = [:]
         selectedBurstID = nil
         history.clear()
+        withdrawPostedUndoIfGone()
         zoom = .fit
         progressDone = 0
         progressTotal = 0
@@ -450,12 +495,15 @@ final class CullSessionModel {
         runGeneration += 1
         let generation = runGeneration
         phase = .analysing
+        pausedByYou = false
+        analysisEstimate = TimeEstimate()
         runStarted = Date()
         analysedThisRun = 0
         progressTotal = list.count
         progressDone = 0
         keepAwake(true)
         beginBackgroundWork(total: list.count)
+        reportActivity()
 
         var pipeline = CullPipeline(source: source, analyzer: analyzer, cache: cache, config: config)
         pipeline.keepOrder = true
@@ -466,6 +514,8 @@ final class CullSessionModel {
         if !Task.isCancelled {
             phase = .finished
             let failed = failures.count
+            ActivityCenter.shared.finish(.cullAnalysis, status: .done,
+                                         title: "Analyzed \(progressTotal) photo\(progressTotal == 1 ? "" : "s")", detail: sourceTitle)
             appendLog("Analysis finished: \(analyses.count) analysed, \(failed) not analysed" + (rate.map { String(format: ", %.1f frames/s", $0) } ?? ""))
             logSummary()
         }
@@ -530,6 +580,8 @@ final class CullSessionModel {
             }
         }
         progressDone = batch.done
+        analysisEstimate.add(done: Double(progressDone), total: Double(progressTotal), at: Date())
+        reportActivity()
         backgroundWork?.report(done: batch.done, of: batch.total, verb: "Analysed", subtitle: sourceTitle)
         scheduleRegroup()
     }
@@ -776,7 +828,31 @@ final class CullSessionModel {
     var canUndo: Bool { history.canUndo }
     var canRedo: Bool { history.canRedo }
 
+    /// Offers the shell's Undo for the change just made, bound to exactly that change: the offer undoes
+    /// nothing else, and is withdrawn as soon as the change is undone another way (in-view Undo, ⌘Z).
+    func postUndo(_ title: String, center: UndoCenter = .shared) {
+        guard let token = history.topID else { return }
+        center.post(title) { [weak self] in _ = self?.undo(onlyIf: token) }
+        postedUndo = (token, center.current?.id, center)
+    }
+
+    /// Undoes the change only while it is the latest one; false (nothing changed) otherwise.
+    @discardableResult
+    func undo(onlyIf token: Int) -> Bool {
+        guard history.topID == token else { return false }
+        undo()
+        return true
+    }
+
+    /// Withdraws the shell's Undo offer once its change is no longer done.
+    private func withdrawPostedUndoIfGone() {
+        guard let posted = postedUndo, !history.isDone(posted.token) else { return }
+        if let id = posted.actionID { posted.center.withdraw(id: id) }
+        postedUndo = nil
+    }
+
     func undo() {
+        defer { withdrawPostedUndoIfGone() }
         guard let edit = history.undo() else { return }
         switch edit {
         case .decisions(let before, _): applyDecisions(before)
@@ -1133,6 +1209,7 @@ final class CullSessionModel {
         let gone = Set(ids)
         guard !gone.isEmpty else { return }
         history.clear()
+        withdrawPostedUndoIfGone()
         for id in ids {
             if forgetDecisions, let item = item(id) { decisionStore.forget(item.memberIDs) }
             decisions[id] = nil

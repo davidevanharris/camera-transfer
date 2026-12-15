@@ -76,17 +76,6 @@ final class AppModel {
     var selectedTab: AppTab = .importer
     /// Screenshot mode only: a culling session with sample bursts for the Cull tab.
     var sampleCullSession: CullSessionModel?
-    /// The Cull tab's session, owned here so the shell can tell when a source is open (the burst list
-    /// and review own the bottom edge: no activity pill over Keep / Reject or Review / Finish). Made on
-    /// first use; the sample session when there is one.
-    @ObservationIgnored private var ownCullSession: CullSessionModel?
-    var cullSession: CullSessionModel {
-        if let sampleCullSession { return sampleCullSession }
-        if let ownCullSession { return ownCullSession }
-        let session = CullSessionModel()
-        ownCullSession = session
-        return session
-    }
     /// What the Import tab shows (nil: the list of sources and cameras).
     var importRoute: ImportRoute?
     /// Settings is a sheet (a gear on each tab's root screen) with its own navigation path.

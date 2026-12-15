@@ -114,22 +114,43 @@ enum BurstEditor {
 struct CullUndoStack<Entry> {
     private(set) var undoEntries: [Entry] = []
     private(set) var redoEntries: [Entry] = []
+    /// A number per recorded change (same order as the entries), so an Undo offer can be bound to
+    /// exactly one change.
+    private(set) var undoIDs: [Int] = []
+    private(set) var redoIDs: [Int] = []
+    private var nextID = 1
     var limit = 200
+
+    /// The change an Undo would reverse now.
+    var topID: Int? { undoIDs.last }
+
+    /// Whether the change is still done (not undone, not dropped).
+    func isDone(_ id: Int) -> Bool { undoIDs.contains(id) }
 
     var canUndo: Bool { !undoEntries.isEmpty }
     var canRedo: Bool { !redoEntries.isEmpty }
 
     /// Records a new change (clears the redo history).
-    mutating func record(_ entry: Entry) {
+    @discardableResult
+    mutating func record(_ entry: Entry) -> Int {
+        let id = nextID
+        nextID += 1
         undoEntries.append(entry)
-        if undoEntries.count > limit { undoEntries.removeFirst(undoEntries.count - limit) }
+        undoIDs.append(id)
+        if undoEntries.count > limit {
+            undoEntries.removeFirst(undoEntries.count - limit)
+            undoIDs.removeFirst(undoIDs.count - limit)
+        }
         redoEntries.removeAll()
+        redoIDs.removeAll()
+        return id
     }
 
     /// The change to undo; it moves to the redo history.
     mutating func undo() -> Entry? {
         guard let entry = undoEntries.popLast() else { return nil }
         redoEntries.append(entry)
+        if let id = undoIDs.popLast() { redoIDs.append(id) }
         return entry
     }
 
@@ -137,12 +158,15 @@ struct CullUndoStack<Entry> {
     mutating func redo() -> Entry? {
         guard let entry = redoEntries.popLast() else { return nil }
         undoEntries.append(entry)
+        if let id = redoIDs.popLast() { undoIDs.append(id) }
         return entry
     }
 
     mutating func clear() {
         undoEntries.removeAll()
         redoEntries.removeAll()
+        undoIDs.removeAll()
+        redoIDs.removeAll()
     }
 }
 

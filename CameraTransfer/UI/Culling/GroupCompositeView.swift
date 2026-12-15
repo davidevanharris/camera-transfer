@@ -180,7 +180,7 @@ struct GroupCompositeView: View {
             .navigationTitle("Group composite")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     CloseButton { dismiss() }
                 }
             }

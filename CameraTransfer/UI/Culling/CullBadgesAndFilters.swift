@@ -223,7 +223,7 @@ struct CullShortcutsSheet: View {
             .navigationTitle("Keyboard Shortcuts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() } }
             }
         }
     }

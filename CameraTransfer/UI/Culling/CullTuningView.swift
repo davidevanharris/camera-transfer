@@ -177,7 +177,7 @@ struct CullTuningView: View {
             .navigationTitle("Tuning")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     CloseButton { dismiss() }
                 }
             }

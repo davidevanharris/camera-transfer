@@ -115,16 +115,13 @@ struct RootView: View {
                         app: app)
         }
         .shellAccessory(app: app, tab: .onDevice,
-                        immersive: ShellAccessoryPolicy.isImmersive(tab: .onDevice, cullSourceOpen: false,
+                        immersive: ShellAccessoryPolicy.isImmersive(tab: .onDevice,
                                                                     librarySelecting: app.libraryModel.isSelecting))
     }
 
     private var cullTab: some View {
-        let session = app.cullSession
-        return CullRootView(importer: app.importer, openSettings: { app.showSettings = true }, session: session)
-            .shellAccessory(app: app, tab: .cull,
-                            immersive: ShellAccessoryPolicy.isImmersive(tab: .cull, cullSourceOpen: session.hasSession,
-                                                                        librarySelecting: false))
+        CullRootView(importer: app.importer, openSettings: { app.showSettings = true }, session: app.sampleCullSession, app: app)
+            .shellAccessory(app: app, tab: .cull)
     }
 }
 

@@ -260,12 +260,17 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
         let identifiers = items.flatMap(\.allAssetIdentifiers)
         var outcome = CullDeleteOutcome()
         guard !identifiers.isEmpty else { return outcome }
+        let found = CullFoundIdentifiers()
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+                var present = Set<String>()
+                assets.enumerateObjects { asset, _, _ in present.insert(asset.localIdentifier) }
+                found.set(present)
                 PHAssetChangeRequest.deleteAssets(assets)
             }
-            outcome.deletedItems = items.filter { $0.assetIdentifier != nil }.count
+            // Count only shots that still had an asset to delete (audit L1); every listed shot is gone now.
+            outcome.deletedItems = PhotosCullSource.deletedShotCount(items, existing: found.value)
             outcome.deletedIDs = items.filter { $0.assetIdentifier != nil }.map(\.id)
         } catch {
             outcome.failures.append("Photos did not delete them: \(error.localizedDescription)")
@@ -274,6 +279,19 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
     }
 
     func close() {}
+
+    /// Shots with at least one asset that still existed when the delete ran (pure, for tests).
+    static func deletedShotCount(_ items: [CullItem], existing: Set<String>) -> Int {
+        items.filter { item in item.allAssetIdentifiers.contains { existing.contains($0) } }.count
+    }
+}
+
+/// The identifiers a Photos change block found (written inside the block, read after it).
+final class CullFoundIdentifiers: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: Set<String> = []
+    func set(_ value: Set<String>) { lock.lock(); storage = value; lock.unlock() }
+    var value: Set<String> { lock.lock(); defer { lock.unlock() }; return storage }
 }
 
 /// Reads the JPEG (or HEIF) resource of an asset straight from this device, downsampled with ImageIO.

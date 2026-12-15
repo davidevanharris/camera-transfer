@@ -33,6 +33,8 @@ struct BurstReviewView: View {
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var clipBurst: GroupCompositeTarget?
     @State private var confirmDeleteBurst = false
+    /// The photo editor (non-destructive; opens Photos items and files kept in this app).
+    @State private var editing: PhotoEditSource?
     @State private var showKeys = false
     /// Full-screen viewer (one photo, or two with Compare 2) and the panes it opens with.
     @State private var showFullScreen = false
@@ -79,7 +81,11 @@ struct BurstReviewView: View {
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
                             .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex))
-                            .overlay(alignment: .bottom) { toastView }
+                            // Cull is immersive (the shell's slot steps aside): the Undo message shows here.
+                            .overlay(alignment: .bottom) {
+                                UndoBanner(center: UndoCenter.shared, commandZ: false)
+                                    .padding(.bottom, 8)
+                            }
                             .overlay(alignment: .top) {
                                 if let focusNote {
                                     Text(focusNote)
@@ -124,6 +130,9 @@ struct BurstReviewView: View {
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, _ in keyFocus = true }
                 .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
+                .fullScreenCover(item: $editing) { source in
+                    PhotoEditorView(source: source) { editing = nil }
+                }
                 .fullScreenCover(isPresented: $showFullScreen) {
                     if let start = fullScreenStart {
                         CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
@@ -311,6 +320,13 @@ struct BurstReviewView: View {
             Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
             Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
             Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
+            if let source = model.editSource(for: id) {
+                Button {
+                    editing = source
+                } label: {
+                    Label("Edit", systemImage: "slider.horizontal.3")
+                }
+            }
             blurButton(id)
             findInPhotosButtons(id)
         }
@@ -887,7 +903,7 @@ struct BurstReviewView: View {
                     Button {
                         showKeys = true
                     } label: {
-                        Label("Keyboard shortcuts", systemImage: "keyboard")
+                        Label("Keyboard Shortcuts", systemImage: "keyboard")
                     }
                 }
             } label: {
@@ -1170,12 +1186,8 @@ struct BurstReviewView: View {
     }
 
     private func showToast(_ text: String) {
-        let next = DecisionToast(text: text)
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
-            if toast == next { withAnimation(reduceMotion ? nil : .default) { toast = nil } }
-        }
+        // The shell's Undo message, bound to exactly this change (see CullSessionModel.postUndo).
+        model.postUndo(text)
     }
 
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {

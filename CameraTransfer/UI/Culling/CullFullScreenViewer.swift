@@ -42,6 +42,8 @@ struct CullFullScreenViewer: View {
     @State private var areaVerdict: CullFocusVerdict.Result?
     @State private var checkCrop: UIImage?
     @State private var showSharpnessList = false
+    /// The photo editor for the steered photo (Photos items and files kept in this app only).
+    @State private var editing: PhotoEditSource?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
@@ -100,6 +102,9 @@ struct CullFullScreenViewer: View {
             }
         }
         .task(id: focusTaskKey) { await updateFocusCheck() }
+        .fullScreenCover(item: $editing) { source in
+            PhotoEditorView(source: source) { editing = nil }
+        }
         .sheet(isPresented: $showSharpnessList) {
             CullSharpnessList(model: model, frames: frames, current: panes.activeID) { id in
                 panes.show(id)
@@ -126,6 +131,13 @@ struct CullFullScreenViewer: View {
                 }
                 .foregroundStyle(.white)
                 .padding()
+            } else if panes.isComparing && typeSize >= .accessibility3 {
+                // AX3 and larger (design spec v2, 19 and 20): the panes pinned on top, the choices as
+                // full-width rows that scroll beneath; Linked Zoom, Undo and the frame menus in More.
+                GeometryReader { geometry in
+                    axCompareLayout(size: geometry.size)
+                }
+                toastView
             } else {
                 GeometryReader { geometry in
                     imageArea(size: geometry.size, insets: insets)
@@ -453,7 +465,22 @@ struct CullFullScreenViewer: View {
             if panes.isComparing {
                 linkedZoomMenu(iconOnly: iconOnlyFocus)
             } else {
+                if !focusCheckOn { zoomCapsule }
                 focusCheckButton(iconOnly: iconOnlyFocus)
+                if let source = model.editSource(for: panes.activeID) {
+                    Button {
+                        editing = source
+                    } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .overPhotoBackground(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.white)
+                    .accessibilityLabel("Edit")
+                    .accessibilityHint("Opens the photo editor. Edits are saved as you choose there; this photo's Keep or Reject stays.")
+                }
             }
             // Close is top-right in workspaces too (design rules §10).
             Button {
@@ -471,6 +498,135 @@ struct CullFullScreenViewer: View {
         }
         .padding(.horizontal, 12)
         .padding(.top, 4)
+    }
+
+    /// "Fit", "100%" or the pinch value (design spec v2, 16); a tap toggles Fit and 100% on the subject.
+    private var zoomCapsule: some View {
+        let text = model.zoom.scale.map { "\(Int(($0 * 100).rounded()))%" } ?? "Fit"
+        return Button {
+            toggleZoom()
+        } label: {
+            Text(text)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(minWidth: 56, minHeight: 44)
+                .overPhotoBackground(Capsule())
+                .foregroundStyle(.white)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Zoom")
+        .accessibilityValue(model.zoom.scale == nil ? "Fit" : text)
+        .accessibilityHint(model.zoom.isZoomed ? "Shows the whole photo." : "Zooms to 100% on the subject.")
+    }
+
+    // MARK: Compare 2 at accessibility sizes
+
+    private func axCompareLayout(size: CGSize) -> some View {
+        let paneHeight = max(140, size.height * 0.45)
+        let paneSize = CGSize(width: max(1, (size.width - 2) / 2), height: paneHeight)
+        return VStack(spacing: 0) {
+            HStack {
+                Text("Compare 2")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 8)
+                axMoreMenu
+                Button {
+                    close()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel("Close Full Screen")
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            HStack(spacing: 2) {
+                ForEach(0..<2, id: \.self) { index in
+                    pane(index, size: paneSize, sideBySide: true, chipInset: EdgeInsets(top: 6, leading: 6, bottom: 0, trailing: 6))
+                }
+            }
+            .frame(height: paneHeight)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    axChoice("Keep A Only", detail: axDetail(keep: 0)) { decideCompare(.keepAOnly) }
+                    axChoice("Keep B Only", detail: axDetail(keep: 1)) { decideCompare(.keepBOnly) }
+                    axChoice("Keep Both", detail: "Both frames are kept.") { decideCompare(.keepBoth) }
+                    Text(compareScopeText)
+                        .font(.body)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+            }
+        }
+    }
+
+    /// "Frame 4 kept, frame 5 rejected."
+    private func axDetail(keep index: Int) -> String {
+        guard panes.ids.count == 2 else { return "" }
+        let kept = frameText(panes.ids[index])
+        let rejected = frameText(panes.ids[1 - index]).lowercased()
+        return "\(kept) kept, \(rejected) rejected."
+    }
+
+    private func axChoice(_ title: String, detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                Text(detail).font(.body).opacity(0.8)
+            }
+            .foregroundStyle(.black)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.white, in: RoundedRectangle(cornerRadius: 14))
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Linked Zoom, Undo, the frame in A and in B, and back to one photo.
+    private var axMoreMenu: some View {
+        let subjectInBoth = panes.ids.allSatisfy { model.subjectPoint(for: $0) != nil }
+        return Menu {
+            Picker("Linked Zoom", selection: $linkMode) {
+                ForEach(CullLinkedZoom.available(subjectInBoth: subjectInBoth)) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            }
+            Button {
+                undo()
+            } label: {
+                Label("Undo", systemImage: "arrow.uturn.backward")
+            }
+            .disabled(!model.canUndo)
+            ForEach(0..<2, id: \.self) { index in
+                Menu(index == 0 ? "Frame in A" : "Frame in B") {
+                    ForEach(frames, id: \.self) { frame in
+                        Button(frameText(frame)) {
+                            panes.activate(index)
+                            panes.show(frame)
+                        }
+                    }
+                }
+            }
+            Button {
+                setCompare(false)
+            } label: {
+                Label("One Photo", systemImage: "rectangle")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("More")
     }
 
     /// Focus Check stays on (filled) across frames until turned off. F on a keyboard.
@@ -529,10 +685,12 @@ struct CullFullScreenViewer: View {
         return VStack(spacing: 8) {
             if focusCheckOn && !panes.isComparing {
                 focusPanel(id)
-            } else {
+            } else if !panes.isComparing {
                 infoLine(id)
                 filmstrip
             }
+            // Compare 2 keeps the panel short so pane B stays visible on a small iPhone: the frames
+            // are chosen with the A / B menus on the panes.
             if panes.isComparing {
                 compareDecisions
                     .padding(.horizontal, 12)
@@ -563,6 +721,11 @@ struct CullFullScreenViewer: View {
                 HStack(spacing: 8) { compareButtons }
                 VStack(spacing: 8) { compareButtons }
             }
+            Text(compareScopeText)
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.85))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button {
                     undo()
@@ -571,11 +734,6 @@ struct CullFullScreenViewer: View {
                         .frame(minHeight: 44)
                 }
                 .disabled(!model.canUndo)
-                Spacer()
-                Text(compareScopeText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
                 Spacer()
                 Button {
                     decideCompare(.keepBoth)
@@ -685,38 +843,15 @@ struct CullFullScreenViewer: View {
         return parts.joined(separator: ", ")
     }
 
-    @ViewBuilder
+    /// The shell's Undo message, shown here because a full-screen cover hides the tab's slot.
     private var toastView: some View {
-        if let toast {
-            VStack {
-                Spacer()
-                HStack {
-                    if let decision = toast.decision, decision != .undecided {
-                        Image(systemName: decision == .keep ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            .foregroundStyle(CullStyle.color(decision))
-                            .accessibilityHidden(true)
-                    }
-                    Text(toast.text).font(.subheadline).lineLimit(1)
-                    Spacer()
-                    Button("Undo") { undo() }
-                        .font(.subheadline.bold())
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .padding(.horizontal, 14)
-                .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                .overlay {
-                    if let decision = toast.decision, decision != .undecided {
-                        RoundedRectangle(cornerRadius: 12).strokeBorder(CullStyle.color(decision), lineWidth: 2)
-                    }
-                }
-                .frame(maxWidth: 520)
-                .padding(.horizontal, 12)
+        VStack {
+            Spacer()
+            UndoBanner(center: UndoCenter.shared, commandZ: false)
                 // Above the decision buttons when they show.
                 .padding(.bottom, showsOverlay ? 190 : 12)
-            }
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .motionAwareTransition()
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     // MARK: Behaviour
@@ -832,12 +967,8 @@ struct CullFullScreenViewer: View {
     }
 
     private func showToast(_ text: String, decision: CullDecision? = nil, seconds: Double = 6) {
-        let next = Toast(text: text, decision: decision)
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            if toast == next { withAnimation(reduceMotion ? nil : .default) { toast = nil } }
-        }
+        // The shell's Undo message, bound to exactly this change (see CullSessionModel.postUndo).
+        model.postUndo(text)
     }
 
     /// Double-tap: zoomed in -> fit; at fit -> 100% on the tapped point of that photo. In Focus Check the

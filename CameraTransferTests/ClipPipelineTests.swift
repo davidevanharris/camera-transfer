@@ -41,10 +41,23 @@ final class ClipPipelineTests: XCTestCase {
         do {
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clip-pipeline-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let source = folder.appendingPathComponent("synthetic.mov")
-            try await makeVideo(at: source)
+            // The simulator's media services can stall under the parallel test load: a stalled write
+            // is abandoned after its deadline and written again once into a new file.
+            var source = folder.appendingPathComponent("synthetic.mov")
+            do {
+                try await makeVideo(at: source)
+            } catch {
+                source = folder.appendingPathComponent("synthetic-2.mov")
+                try await makeVideo(at: source)
+            }
             let originalBytes = try Data(contentsOf: source)
-            let analysis = try await ClipAnalyzer(thermal: { 0 }, lowPower: { false }).analyze(AVURLAsset(url: source)) { _, _ in }
+            // Sound classification is not asserted here and is slow on a busy simulator: loudness only.
+            let analyzer = ClipAnalyzer(thermal: { 0 }, lowPower: { false }, classifiesSound: false)
+            let asset = AVURLAsset(url: source)
+            guard let analysis = await ClipAnalyzer.withDeadline(seconds: 180, { try? await analyzer.analyze(asset) { _, _ in } }) else {
+                throw NSError(domain: "ClipPipelineTests", code: 2,
+                              userInfo: [NSLocalizedDescriptionKey: "the analysis did not finish within 180 s (or failed)"])
+            }
             let fixture = Fixture(folder: folder, source: source, originalBytes: originalBytes, analysis: analysis)
             Self.fixture = fixture
             return fixture
@@ -195,6 +208,11 @@ final class ClipPipelineTests: XCTestCase {
 
     // MARK: Synthetic video
 
+    private struct FixtureError: LocalizedError {
+        let errorDescription: String?
+        init(_ text: String) { errorDescription = "Synthetic video: " + text }
+    }
+
     private func makeVideo(at url: URL) async throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -210,13 +228,13 @@ final class ClipPipelineTests: XCTestCase {
             kCVPixelBufferWidthKey as String: width,
             kCVPixelBufferHeightKey as String: height
         ])
-        XCTAssertTrue(writer.canAdd(video))
+        guard writer.canAdd(video) else { throw FixtureError("the writer refused the video input") }
         writer.add(video)
         // Uncompressed sound (no encoder: the simulator's AAC encoder took minutes).
         let audio = AVAssetWriterInput(mediaType: .audio, outputSettings: nil,
                                        sourceFormatHint: try makeAudioFormat(sampleRate: 44_100))
         audio.expectsMediaDataInRealTime = false
-        XCTAssertTrue(writer.canAdd(audio))
+        guard writer.canAdd(audio) else { throw FixtureError("the writer refused the audio input") }
         writer.add(audio)
 
         let location = AVMutableMetadataItem()
@@ -229,7 +247,7 @@ final class ClipPipelineTests: XCTestCase {
         created.dataType = kCMMetadataBaseDataType_UTF8 as String
         writer.metadata = [location, created]
 
-        XCTAssertTrue(writer.startWriting(), "\(String(describing: writer.error))")
+        guard writer.startWriting() else { throw FixtureError("the writer did not start: \(String(describing: writer.error))") }
         writer.startSession(atSourceTime: .zero)
 
         // One loop in time order (the input that is behind goes next), so neither input waits for the
@@ -242,7 +260,11 @@ final class ClipPipelineTests: XCTestCase {
         let format = try makeAudioFormat(sampleRate: sampleRate)
         var frame = 0
         var sample = 0
-        let deadline = Date().addingTimeInterval(240)
+        // Each input is marked finished as soon as it is complete: AVAssetWriter interleaves the inputs
+        // and otherwise waits for more of the finished one, so neither became ready again (the hang).
+        var videoFinished = false
+        var audioFinished = false
+        let deadline = Date().addingTimeInterval(60)
         while (frame < totalFrames || sample < totalSamples) && writer.status == .writing && Date() < deadline {
             let videoTime = Double(frame) / Double(fps)
             let audioTime = Double(sample) / Double(sampleRate)
@@ -256,17 +278,33 @@ final class ClipPipelineTests: XCTestCase {
             } else if sample < totalSamples && audio.isReadyForMoreMediaData {
                 appendAudio(&sample, chunk: chunk, total: totalSamples, sampleRate: sampleRate, format: format, input: audio)
             } else {
-                usleep(1_000)
+                // Waiting for the writer: sleep without holding a thread of the shared pool.
+                try await Task.sleep(nanoseconds: 1_000_000)
+            }
+            if frame >= totalFrames && !videoFinished {
+                video.markAsFinished()
+                videoFinished = true
+            }
+            if sample >= totalSamples && !audioFinished {
+                audio.markAsFinished()
+                audioFinished = true
             }
         }
-        XCTAssertEqual(frame, totalFrames, "every frame written in time (\(String(describing: writer.error)))")
-        XCTAssertEqual(sample, totalSamples, "all sound written in time")
-        video.markAsFinished()
-        audio.markAsFinished()
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            writer.finishWriting { continuation.resume() }
+        guard frame == totalFrames, sample == totalSamples else {
+            writer.cancelWriting()
+            throw FixtureError("wrote \(frame) of \(totalFrames) frames and \(sample) of \(totalSamples) samples in 60 s (\(String(describing: writer.error)))")
         }
-        XCTAssertEqual(writer.status, .completed, "\(String(describing: writer.error))")
+        if !videoFinished { video.markAsFinished() }
+        if !audioFinished { audio.markAsFinished() }
+        let finished = await ClipAnalyzer.withDeadline(seconds: 30) { () async -> Bool? in
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                writer.finishWriting { continuation.resume() }
+            }
+            return true
+        }
+        guard finished == true, writer.status == .completed else {
+            throw FixtureError("the writer did not finish (\(String(describing: writer.error)))")
+        }
     }
 
     private func appendFrame(_ frame: inout Int, cutFrame: Int, adaptor: AVAssetWriterInputPixelBufferAdaptor) {

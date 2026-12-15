@@ -86,7 +86,7 @@ struct BestOfDayResultsView: View {
             NavigationStack {
                 BestOfDaySettingsForm(settings: model.settings) { model.updateSettings($0) }
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) { CloseButton { showSettings = false } }
+                        ToolbarItem(placement: .topBarTrailing) { CloseButton { showSettings = false } }
                     }
             }
         }
@@ -278,7 +278,7 @@ struct BestOfDayHeader: View {
         var parts = ["\(people) people", "\(others) without people"]
         if videos > 0 { parts.append("\(videos) \(videos == 1 ? "video" : "videos")") }
         let prefix = model.isRunning ? "Best so far" : "\(list.count) picks"
-        return "\(prefix): \(parts.joined(separator: ", ")), from \(CountText.of(model.candidateCount, "candidate")) (one per burst or group of similar shots)."
+        return "\(prefix): \(parts.joined(separator: ", ")), from \(CountText.of(model.candidateCount, "candidate")) (one per burst or group of similar photos)."
     }
 }
 

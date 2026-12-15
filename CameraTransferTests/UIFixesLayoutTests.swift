@@ -24,12 +24,11 @@ final class UIFixesLayoutTests: XCTestCase {
         XCTAssertEqual(ShellAccessoryPolicy.mode(immersive: false, hasUndo: true, hasActivity: true), .undoWithRing)
     }
 
-    func testCullWithASourceOpenIsImmersive() {
-        XCTAssertTrue(ShellAccessoryPolicy.isImmersive(tab: .cull, cullSourceOpen: true, librarySelecting: false))
-        XCTAssertFalse(ShellAccessoryPolicy.isImmersive(tab: .cull, cullSourceOpen: false, librarySelecting: false))
-        XCTAssertTrue(ShellAccessoryPolicy.isImmersive(tab: .onDevice, cullSourceOpen: false, librarySelecting: true))
-        XCTAssertFalse(ShellAccessoryPolicy.isImmersive(tab: .onDevice, cullSourceOpen: true, librarySelecting: false))
-        XCTAssertFalse(ShellAccessoryPolicy.isImmersive(tab: .importer, cullSourceOpen: true, librarySelecting: true))
+    func testOnlyASelectingLibraryForcesImmersive() {
+        XCTAssertTrue(ShellAccessoryPolicy.isImmersive(tab: .onDevice, librarySelecting: true))
+        XCTAssertFalse(ShellAccessoryPolicy.isImmersive(tab: .onDevice, librarySelecting: false))
+        XCTAssertFalse(ShellAccessoryPolicy.isImmersive(tab: .cull, librarySelecting: true))
+        XCTAssertFalse(ShellAccessoryPolicy.isImmersive(tab: .importer, librarySelecting: true))
     }
 
     // MARK: Major 8: bottom actions scroll with the content from AX3

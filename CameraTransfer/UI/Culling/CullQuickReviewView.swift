@@ -97,7 +97,7 @@ struct CullQuickReviewView: View {
                 .navigationTitle("Bursts")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { showList = false } }
+                    ToolbarItem(placement: .topBarTrailing) { CloseButton { showList = false } }
                 }
             }
             .presentationDetents([.medium, .large])
@@ -226,21 +226,11 @@ struct CullQuickReviewView: View {
             }
             .padding(8)
             .allowsHitTesting(false)
-            if let toast {
-                VStack {
-                    Spacer()
-                    HStack {
-                        Text(toast.text).font(.subheadline).lineLimit(1)
-                        Spacer()
-                        Button("Undo") { undo() }
-                            .font(.subheadline.bold())
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                    .padding(10)
-                }
-                .motionAwareTransition()
+            // Cull is immersive (and a full-screen cover hides the tab's slot): the Undo message shows here.
+            VStack {
+                Spacer()
+                UndoBanner(center: UndoCenter.shared, commandZ: false)
+                    .padding(.bottom, 10)
             }
         }
         .overlay(CullDecisionBorder(decision: model.decision(id)))
@@ -602,13 +592,8 @@ struct CullQuickReviewView: View {
     }
 
     private func showToast(_ text: String) {
-        let next = Toast(text: text)
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { toast = next }
-        Task { @MainActor in
-            // Long enough to reach Undo with a thumb after an accidental swipe.
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
-            if toast == next { withAnimation(reduceMotion ? nil : .default) { toast = nil } }
-        }
+        // The shell's Undo message, bound to exactly this change (see CullSessionModel.postUndo).
+        model.postUndo(text)
     }
 
     private func goToNextBurst() {
