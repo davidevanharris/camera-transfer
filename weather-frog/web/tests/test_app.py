@@ -612,6 +612,8 @@ def live_smoke(browser, base):
     p.wait_for_function("!/Loading|Updating/.test(document.getElementById('status').textContent) && !/Loading/.test(document.getElementById('verdict').textContent)", timeout=30000)
     st = visible_text(p, "#status")
     assert "Offline" not in st and "Couldn't load the forecast" not in st, st
+    assert p.locator("#days .day").count() == 10
+    p.click("#moreDays")
     assert p.locator("#days .day").count() >= 13
     assert re.match(r"^-?\d+°$", visible_text(p, "#temp")), visible_text(p, "#temp")
     p.click("#t-places"); p.fill("#searchInput", "Denver"); p.press("#searchInput", "Enter")

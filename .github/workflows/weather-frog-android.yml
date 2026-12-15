@@ -67,6 +67,11 @@ jobs:
           cp www/icons/icon-512.png assets/icon-only.png
           cp www/icons/icon-maskable-512.png assets/icon-foreground.png
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#3f99f2' --iconBackgroundColorDark '#0d1233'
+          # The tool points the adaptive icon at a background picture it only makes when given one.
+          # Use a plain colour instead, so the resources always link.
+          RES=android/app/src/main/res
+          sed -i 's|@mipmap/ic_launcher_background|@color/ic_launcher_background|g' $RES/mipmap-anydpi-v26/ic_launcher.xml $RES/mipmap-anydpi-v26/ic_launcher_round.xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#3f99f2</color>\n</resources>\n' > $RES/values/ic_launcher_background.xml
 
       - name: Build debug APK
         run: |

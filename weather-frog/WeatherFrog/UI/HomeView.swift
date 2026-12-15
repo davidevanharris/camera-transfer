@@ -6,6 +6,7 @@ struct HomeView: View {
     @State private var shownAlert: WeatherAlert?
     /// An hour the person tapped in the hourly strip: the scene shows that hour until they go back to now.
     @State private var previewTime: Date?
+    @State private var shownAnimal: Animal?
     var openPlaces: () -> Void
     var openPlan: () -> Void = {}
 
@@ -17,7 +18,7 @@ struct HomeView: View {
                         forecast(place: place, weather: weather)
                     } else if let message = model.errorMessage {
                         ContentUnavailableView {
-                            Label("No forecast", systemImage: "wifi.slash")
+                            Label("Couldn't load the forecast", systemImage: "wifi.slash")
                         } description: {
                             Text(message)
                         } actions: {
@@ -25,13 +26,13 @@ struct HomeView: View {
                                 .buttonStyle(.borderedProminent)
                         }
                     } else {
-                        ProgressView("Checking the sky…")
+                        LoadingScene()
                     }
                 } else {
                     ContentUnavailableView {
-                        Label("Where are you?", systemImage: "location.slash")
+                        Label("No place yet", systemImage: "location.slash")
                     } description: {
-                        Text("Allow location access, or add a place to see its forecast.")
+                        Text("Turn on location in Settings, or add a place to see its forecast.")
                     } actions: {
                         Button("Add a place", action: openPlaces)
                             .buttonStyle(.borderedProminent)
@@ -43,6 +44,19 @@ struct HomeView: View {
         .sheet(item: $shownAlert) { alert in
             AlertDetailView(alert: alert, timeZone: model.selectedWeather?.timeZone ?? .current)
         }
+        .sheet(item: $shownAnimal) { animal in
+            AnimalCardView(animal: animal, mood: cardMood)
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    /// The outfit shown first on an animal's card: the one it is wearing in the scene.
+    private var cardMood: FrogMood {
+        guard let weather = model.selectedWeather else { return .sunny }
+        if let time = previewTime, let hour = weather.upcomingHours.first(where: { $0.time == time }) {
+            return FrogBrain.mood(for: hour, units: model.units)
+        }
+        return FrogBrain.mood(for: weather, units: model.units)
     }
 
     private func forecast(place: Place, weather: Weather) -> some View {
@@ -114,11 +128,12 @@ struct HomeView: View {
                     .buttonStyle(.plain)
             }
             FavoritesCard(weather: weather, openPlan: openPlan)
+            WearNowCard(weather: weather, units: model.units)
             NextHoursRainCard(weather: weather, units: model.units)
             HourlyCard(weather: weather, selected: $previewTime)
             DailyCard(weather: weather)
             DetailGrid(weather: weather, units: model.units)
-            Text("Forecast: Open-Meteo. Official alerts: US locations only (National Weather Service). Updated \(Fmt.time(weather.fetchedAt, in: .current)).")
+            Text("Updated \(Fmt.time(weather.fetchedAt, in: .current)). Data: Open-Meteo (CC BY 4.0), RainViewer and the US National Weather Service. Official alerts are available for US places only.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))
                 .multilineTextAlignment(.center)
@@ -201,7 +216,8 @@ struct HomeView: View {
                 let sceneTime = preview?.time ?? timeline.date
                 let animals = AnimalRoster.animals(at: sceneTime)
                 LandscapeView(animals: animals, mood: mood,
-                              flipped: AnimalRoster.isFlipped(at: sceneTime))
+                              flipped: AnimalRoster.isFlipped(at: sceneTime),
+                              onSelect: { shownAnimal = $0 })
                     .task(id: animals.map(\.id)) { model.markSeen(animals) }
             }
             .padding(.top, 56)
@@ -286,12 +302,12 @@ struct AlertDetailView: View {
                             .foregroundStyle(.secondary)
                     }
                     if !alert.instruction.isEmpty {
-                        Text("What to do").font(.subheadline.weight(.semibold))
+                        Text("What to do (from \(alert.sender))").font(.subheadline.weight(.semibold))
                         Text(alert.instruction)
                     }
                     Text("Details").font(.subheadline.weight(.semibold))
                     Text(alert.description)
-                    Text("Source: \(alert.sender)").font(.footnote).foregroundStyle(.secondary)
+                    Text("Issued by \(alert.sender).").font(.footnote).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
@@ -316,7 +332,7 @@ struct NextHoursRainCard: View {
         let total = points.reduce(0) { $0 + $1.precipitation }
         Card(title: "Next 2 hours", symbol: "umbrella.fill") {
             if points.isEmpty || total < 0.0005 {
-                Text("No rain or snow expected.").font(.body)
+                Text("No rain or snow expected in the next 2 hours.").font(.body)
             } else {
                 Chart(points) { point in
                     BarMark(x: .value("Time", point.time),
@@ -332,8 +348,8 @@ struct NextHoursRainCard: View {
                 }
                 .chartYAxis(.hidden)
                 .frame(height: 80)
-                .accessibilityLabel("Rain over the next two hours, \(Fmt.precip(total, units: units)) in total")
-                Text("\(Fmt.precip(total, units: units)) expected").font(.footnote).opacity(0.8)
+                .accessibilityLabel("Rain in the next 2 hours: \(Fmt.precip(total, units: units)) in total")
+                Text("\(Fmt.precip(total, units: units)) in the next 2 hours").font(.footnote).opacity(0.8)
             }
         }
     }
@@ -376,7 +392,7 @@ struct HourlyCard: View {
                         .buttonStyle(.plain)
                         .accessibilityHint(index == 0 ? "Shows the scene for now" : "Shows the scene for this hour")
                         .accessibilityAddTraits(selected == hour.time ? .isSelected : [])
-                        .accessibilityLabel("\(Fmt.hour(hour.time, in: weather.timeZone)), \(hour.condition.title), \(Fmt.temp(hour.temperature)), \(Int(hour.precipProbability)) percent chance of rain")
+                        .accessibilityLabel("\(index == 0 ? "Now" : Fmt.hour(hour.time, in: weather.timeZone)). \(hour.condition.title), \(Fmt.temp(hour.temperature)).\(hour.precipProbability >= 10 ? " Chance of rain \(Int(hour.precipProbability)) percent." : "")")
                     }
                 }
                 .padding(.vertical, 2)
@@ -472,7 +488,7 @@ struct DailyCard: View {
                     }
                     .padding(.vertical, 9)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(Fmt.weekday(day.date, in: weather.timeZone)), \(day.condition.title), low \(Fmt.temp(day.low)), high \(Fmt.temp(day.high)), \(Int(day.precipProbability)) percent chance of rain")
+                    .accessibilityLabel("\(Fmt.weekday(day.date, in: weather.timeZone)). \(day.condition.title). High \(Fmt.temp(day.high)), low \(Fmt.temp(day.low)).\(day.precipProbability >= 10 ? " Chance of rain \(Int(day.precipProbability)) percent." : "")")
                     if day.id != days.last?.id {
                         Divider().overlay(.white.opacity(0.2))
                     }
@@ -505,6 +521,55 @@ struct RangeBar: View {
     }
 }
 
+/// What to put on for a walk right now, straight on the Forecast screen.
+struct WearNowCard: View {
+    var weather: Weather
+    var units: Units
+
+    var body: some View {
+        if let hour = weather.upcomingHours.first, let walk = Activity.all.first(where: { $0.id == "walk" }) {
+            let items = ActivityPlanner.outfit(for: walk, hour: hour, units: units)
+            Card(title: "What to wear now", symbol: "tshirt") {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                        Label(item, systemImage: "checkmark")
+                            .font(.subheadline)
+                    }
+                    Text("For a walk outside. Suggestions from the forecast only.")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.8))
+                }
+            }
+        }
+    }
+}
+
+/// Shown while the first forecast loads: the landscape without animals, so the screen never looks blank.
+struct LoadingScene: View {
+    var body: some View {
+        let palette = MoodPalette.make(.cloudy, isDay: true)
+        VStack(spacing: 14) {
+            ProgressView()
+                .controlSize(.large)
+                .tint(.white)
+            Text("Loading forecast…")
+                .font(.headline)
+                .foregroundStyle(.white)
+            Spacer(minLength: 0)
+            LandscapeView(animals: [], mood: .cloudy)
+                .accessibilityHidden(true)
+        }
+        .padding(.top, 140)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background {
+            SkyScene(mood: .cloudy, isDay: true, still: true)
+                .ignoresSafeArea()
+        }
+        .background(palette.ground[2].ignoresSafeArea())
+        .environment(\.palette, palette)
+    }
+}
+
 // MARK: - Detail tiles
 
 struct DetailGrid: View {
@@ -520,7 +585,7 @@ struct DetailGrid: View {
         LazyVGrid(columns: columns, spacing: 14) {
             if let air = weather.air {
                 Tile(title: "Air quality", symbol: "aqi.medium",
-                     value: "\(Int(air.usAQI.rounded()))", note: air.category)
+                     value: "\(Int(air.usAQI.rounded()))", note: "\(air.category) (US AQI)")
             }
             Tile(title: "Feels like", symbol: "thermometer.medium",
                  value: Fmt.temp(now.feelsLike), note: feelsNote)
@@ -531,7 +596,7 @@ struct DetailGrid: View {
             }
             Tile(title: "Wind", symbol: "wind",
                  value: "\(Int(now.windSpeed.rounded())) \(units.windLabel)",
-                 note: "\(Fmt.windWord(now.windSpeed, units: units)) from the \(Fmt.compass(now.windDirection)), gusts \(Int(now.windGusts.rounded()))")
+                 note: "\(Fmt.windWord(now.windSpeed, units: units)) from the \(Fmt.compassWord(now.windDirection)). Gusts \(Int(now.windGusts.rounded())) \(units.windLabel).")
             Tile(title: "Humidity", symbol: "humidity",
                  value: "\(Int(now.humidity.rounded()))%",
                  note: "Dew point \(Fmt.temp(hour?.dewPoint ?? 0))")
@@ -556,12 +621,12 @@ struct DetailGrid: View {
                 }
             }
             Tile(title: "Moon", symbol: Moon.symbol(for: phase),
-                 value: "\(Int((Moon.illumination(for: phase) * 100).rounded()))%",
+                 value: "\(Int((Moon.illumination(for: phase) * 100).rounded()))% lit",
                  note: Moon.name(for: phase))
             if let air = weather.air, air.hasPollen {
                 Tile(title: "Pollen", symbol: "leaf",
                      value: pollenLevel(air),
-                     note: "Grass, birch and ragweed")
+                     note: "Grass, birch, ragweed")
             }
         }
     }
@@ -610,7 +675,7 @@ struct DetailGrid: View {
         switch peak {
         case ..<1: return "None"
         case ..<20: return "Low"
-        case ..<80: return "Medium"
+        case ..<80: return "Moderate"
         default: return "High"
         }
     }

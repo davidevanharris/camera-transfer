@@ -55,7 +55,7 @@ struct Condition: Equatable {
         case 0: return isDay ? "Sunny" : "Clear"
         case 1: return isDay ? "Mostly sunny" : "Mostly clear"
         case 2: return "Partly cloudy"
-        case 3: return "Overcast"
+        case 3: return "Cloudy"
         case 45, 48: return "Fog"
         case 51, 53, 55: return "Drizzle"
         case 56, 57: return "Freezing drizzle"
@@ -66,7 +66,7 @@ struct Condition: Equatable {
         case 71: return "Light snow"
         case 73: return "Snow"
         case 75: return "Heavy snow"
-        case 77: return "Snow grains"
+        case 77: return "Light snow"
         case 80, 81: return "Showers"
         case 82: return "Heavy showers"
         case 85, 86: return "Snow showers"
@@ -257,6 +257,13 @@ enum Fmt {
 
     static func compass(_ degrees: Double) -> String {
         let names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        let index = Int(((degrees + 22.5).truncatingRemainder(dividingBy: 360)) / 45)
+        return names[max(0, min(7, index))]
+    }
+
+    /// "northeast", for sentences and VoiceOver.
+    static func compassWord(_ degrees: Double) -> String {
+        let names = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
         let index = Int(((degrees + 22.5).truncatingRemainder(dividingBy: 360)) / 45)
         return names[max(0, min(7, index))]
     }

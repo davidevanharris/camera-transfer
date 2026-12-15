@@ -116,6 +116,21 @@ final class WeatherFrogTests: XCTestCase {
         }
     }
 
+    func testSceneSummaryAndWording() {
+        let frog = Animal(id: "a", kind: "Glass frog", common: "Emerald glass frog", latin: "Espadarana prosoblepon")
+        let koala = Animal(id: "b", kind: "Koala", common: "Koala", latin: "Phascolarctos cinereus")
+        XCTAssertEqual(LandscapeView.summary(of: [frog, koala], mood: .windy),
+                       "2 animals: Emerald glass frog and Koala, flying a kite.")
+        XCTAssertEqual(LandscapeView.summary(of: [], mood: .sunny), "An empty landscape.")
+        for mood in FrogMood.spriteOrder {
+            XCTAssertFalse(mood.pose.isEmpty)
+            XCTAssertFalse(mood.outfitTitle.isEmpty)
+        }
+        XCTAssertEqual(Fmt.compassWord(45), "northeast")
+        XCTAssertEqual(Fmt.compassWord(350), "north")
+        XCTAssertEqual(Condition(code: 3, isDay: true).title, "Cloudy")
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,
