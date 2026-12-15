@@ -195,6 +195,22 @@ final class ClaimSafetyTests: XCTestCase {
         XCTAssertTrue(AutoTransferKeys.Index([old.id]).isKnown(reused))
     }
 
+    /// Audit L8: a path-only key is pinned to the file at that path on the next listing, so a later
+    /// shot at the same path is new again.
+    func testLegacyPathOnlyKeysArePinnedOnTheNextListing() {
+        let old = RemotePhoto(folder: "/DCIM/100OMSYS", filename: "P3050001.JPG", size: 5_000_000, date: t0)
+        let other = RemotePhoto(folder: "/DCIM/100OMSYS", filename: "P3050002.JPG", size: 4_000_000, date: t0)
+        let reused = RemotePhoto(folder: "/DCIM/100OMSYS", filename: "P3050001.JPG", size: 5_100_000, date: t0.addingTimeInterval(86_400 * 365))
+        let legacy: Set<String> = [old.id]
+        let upgrade = AutoTransferKeys.upgradeLegacy(legacy, listing: [old, other])
+        XCTAssertEqual(upgrade, [AutoTransferKeys.key(old)], "only paths known by path alone are pinned")
+        let index = AutoTransferKeys.Index(legacy.union(upgrade))
+        XCTAssertTrue(index.isKnown(old), "the file that was there is still known: nothing is transferred twice")
+        XCTAssertFalse(index.isKnown(reused), "a later shot at the same path is new")
+        XCTAssertFalse(index.isKnown(other))
+        XCTAssertEqual(AutoTransferKeys.upgradeLegacy(legacy.union(upgrade), listing: [reused]), [], "pinned once")
+    }
+
     func testFinding13DownloadNeverReplacesAKeptFile() throws {
         let kept = try write("OM-3/100OMSYS/P1.JPG", [1], under: directory)
         let free = AutoTransferKeys.freeDestination(kept)

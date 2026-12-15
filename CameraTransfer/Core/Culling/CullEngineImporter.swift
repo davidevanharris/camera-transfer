@@ -74,14 +74,19 @@ final class CullFilesImportSource: ImportSource {
 final class CullEngineImporter: CullUnitImporting {
     let engine: ImportEngine
     private var state: ImportSessionState?
+    /// Where copies left by earlier culling imports go (Files, "Recovered imports").
+    let documentsURL: URL
+    /// How many files of earlier culling imports, never confirmed in Photos, `begin` moved to Files.
+    private(set) var recoveredFromEarlier = 0
 
     /// Culling's own import journal (Application Support/Culling/ImportSession).
     static var journal: ImportJournal {
         ImportJournal(directory: CullStorage.directory.appendingPathComponent("ImportSession", isDirectory: true))
     }
 
-    init(engine: ImportEngine) {
+    init(engine: ImportEngine, documentsURL: URL = LibraryStore.shared.documentsURL) {
         self.engine = engine
+        self.documentsURL = documentsURL
     }
 
     /// Photos import of culled files with the importer's album choice.
@@ -103,12 +108,38 @@ final class CullEngineImporter: CullUnitImporting {
     }
 
     func begin(units: [ImportUnit]) throws {
-        // Culling keeps one session at a time, as before: its imports never delete from the card, so
-        // the card still holds anything an earlier culling import left staged.
-        engine.journal.clear()
-        let started = try engine.begin(units: units, options: CullEngineImporter.options())
-        engine.removeUnreferencedStaging(except: started.header.sessionID)
-        state = started
+        // Culling keeps one session at a time. An earlier session's staged copies are files Photos never
+        // confirmed (failed, rejected, the app ended); the card they came from may since have been
+        // erased, so they can be the only copies: they are moved to Files, never deleted (audit M2).
+        let retired = CullEngineImporter.retireEarlierSessions(journal: engine.journal, stagingRoot: engine.stagingRoot,
+                                                               documents: documentsURL)
+        recoveredFromEarlier = retired.recovered
+        if retired.recovered > 0 || retired.sessions > 0 {
+            engine.log.append("Culling import: \(retired.sessions) earlier culling import record(s) closed; "
+                              + "\(retired.recovered) copied file(s) that never reached Photos moved to "
+                              + "\(ImportStagingJanitor.recoveredFolderName).")
+        }
+        state = try engine.begin(units: units, options: CullEngineImporter.options())
+    }
+
+    /// Closes earlier culling sessions before a new one: their records are forgotten and every complete
+    /// staged file is moved to `documents/Recovered imports/` (`ImportStagingJanitor.recoverOrphans`).
+    /// Only partial copies (".part", ".verify-") are discarded. Returns the sessions closed and the files moved.
+    static func retireEarlierSessions(journal: ImportJournal, stagingRoot: URL, documents: URL) -> (sessions: Int, recovered: Int) {
+        let sessions = journal.sessionIDs().count
+        journal.clear()
+        let recovered = ImportStagingJanitor.recoverOrphans(stagingRoot: stagingRoot, referencedSessionIDs: [],
+                                                            documents: documents)
+        return (sessions, recovered)
+    }
+
+    /// Shown after the run when `begin` moved earlier copies to Files.
+    var recoveredNote: String? {
+        guard recoveredFromEarlier > 0 else { return nil }
+        let files = recoveredFromEarlier == 1 ? "1 file" : "\(recoveredFromEarlier) files"
+        return "\(files) copied by an earlier culling import never reached Photos. "
+            + "\(recoveredFromEarlier == 1 ? "It was" : "They were") kept, not deleted: "
+            + "\(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
     }
 
     func importUnit(_ unit: ImportUnit, isCancelled: @escaping () -> Bool,

@@ -41,7 +41,12 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// The step currently running while connecting (shown under the Connect button).
     var stage: String?
     var cameraInfo: CameraDeviceInfo?
-    var photos: [RemotePhoto] = []
+    var photos: [RemotePhoto] = [] { didSet { refreshRejectedEarlier() } }
+    /// Camera files rejected in Cull earlier (same name, size and capture time, or the partner of a
+    /// rejected RAW or JPEG): not new, left out of "Download all new" and auto-transfer.
+    var rejectedEarlierIDs: Set<String> = []
+    /// What was decided in Cull, per file (replaceable in tests).
+    @ObservationIgnored var reviewHistory: ReviewHistoryStore = .shared
     var filter: Filter = .all
     var isSelecting = false
     var selection: Set<String> = []
@@ -140,7 +145,20 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// Not downloaded yet (files downloaded but waiting for Photos are not new: they are finished
     /// from this app's copy, never downloaded again).
     var newPhotos: [RemotePhoto] {
-        photos.filter { !isDownloaded($0) && !isWaitingForPhotos($0) }
+        photos.filter { !isDownloaded($0) && !isWaitingForPhotos($0) && !rejectedEarlierIDs.contains($0.id) }
+    }
+
+    /// Not downloaded and rejected in Cull earlier (still downloadable by selecting them).
+    var rejectedEarlierPhotos: [RemotePhoto] {
+        photos.filter { rejectedEarlierIDs.contains($0.id) && !isDownloaded($0) && !isWaitingForPhotos($0) }
+    }
+
+    func refreshRejectedEarlier() {
+        rejectedEarlierIDs = CameraBrowserViewModel.rejectedEarlier(photos, index: reviewHistory.index())
+    }
+
+    static func rejectedEarlier(_ photos: [RemotePhoto], index: ReviewHistoryIndex) -> Set<String> {
+        ReviewPairRule.rejectedCameraFiles(photos, index: index)
     }
 
     /// Downloaded before: this very file (a new shot at a reused path with another size is new).
@@ -155,7 +173,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// What a tile says about a camera file.
     func deliveryState(_ photo: RemotePhoto) -> RemoteDeliveryState {
         if isWaitingForPhotos(photo) { return .waitingForPhotos }
-        guard isDownloaded(photo) else { return .new }
+        guard isDownloaded(photo) else { return rejectedEarlierIDs.contains(photo.id) ? .rejectedEarlier : .new }
         let key = AutoTransferKeys.key(photo)
         switch deliveries.delivered(key, camera: camera) ?? deliveries.delivered(photo.id, camera: camera) {
         case .photosConfirmed?: return .inPhotos
@@ -166,6 +184,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     func refreshDeliveryState() {
+        refreshRejectedEarlier()
         downloadedIDs = store.downloadedIDs(for: camera)
         downloadedIndex = AutoTransferKeys.DownloadedIndex(downloadedIDs)
         pendingKeys = deliveries.pendingKeys(camera: camera)
@@ -825,6 +844,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
 /// What a camera file's tile and preview say.
 enum RemoteDeliveryState: Equatable, Sendable {
     case new
+    /// Not downloaded; rejected in Cull earlier (not counted as new).
+    case rejectedEarlier
     /// Downloaded into this app, not in Photos yet (it will be added from this app's copy).
     case waitingForPhotos
     /// Read back from Photos.
@@ -839,6 +860,7 @@ enum RemoteDeliveryState: Equatable, Sendable {
     var label: String {
         switch self {
         case .new: return "Not downloaded yet"
+        case .rejectedEarlier: return "Rejected earlier, not downloaded"
         case .waitingForPhotos: return "Downloaded, not in Photos yet (kept in this app)"
         case .inPhotos: return "In Photos"
         case .sentToPhotos: return "Sent to Photos (cannot confirm with add-only access)"
@@ -849,7 +871,7 @@ enum RemoteDeliveryState: Equatable, Sendable {
 
     var isDone: Bool {
         switch self {
-        case .new, .waitingForPhotos: return false
+        case .new, .rejectedEarlier, .waitingForPhotos: return false
         default: return true
         }
     }

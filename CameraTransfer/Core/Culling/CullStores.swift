@@ -149,17 +149,22 @@ final class CullAnalysisCache: @unchecked Sendable {
 /// Application Support/Culling/decisions.json. This is the API other features (the importer's
 /// "import keepers only") use to read decisions.
 final class CullDecisionStore: @unchecked Sendable {
-    static let shared = CullDecisionStore()
 
     let fileURL: URL
     private let lock = NSLock()
     private var entries: [String: CullDecision]?
     private let writeQueue = DispatchQueue(label: "CullDecisionStore.write", qos: .utility)
     private var generation = 0
+    /// Every change is also written to the per-file record Import and the camera pages read, so a
+    /// photo decided on in Cull is never presented as new again.
+    let reviewHistory: ReviewHistoryStore?
 
-    init(directory: URL? = nil) {
+    static let shared = CullDecisionStore(reviewHistory: .shared)
+
+    init(directory: URL? = nil, reviewHistory: ReviewHistoryStore? = nil) {
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("decisions.json")
+        self.reviewHistory = reviewHistory
     }
 
     func decision(for id: CullContentID) -> CullDecision {
@@ -195,6 +200,7 @@ final class CullDecisionStore: @unchecked Sendable {
     /// Sets one decision for all `ids` (e.g. every file of a RAW+JPEG pair). `.undecided` removes them.
     func set(_ decision: CullDecision, for ids: [CullContentID]) {
         guard !ids.isEmpty else { return }
+        reviewHistory?.record(decision, for: ids)
         lock.lock()
         var all = loadLocked()
         for id in ids {
@@ -229,6 +235,7 @@ final class CullDecisionStore: @unchecked Sendable {
     /// Waits for pending writes (tests, app going to the background).
     func flush() {
         writeQueue.sync {}
+        reviewHistory?.flush()
         lock.lock()
         let snapshot = entries
         lock.unlock()
@@ -248,7 +255,16 @@ final class CullDecisionStore: @unchecked Sendable {
         guard !snapshot.isEmpty else { return }
         lock.lock()
         var all = loadLocked()
+        let current = all
         all.merge(snapshot) { _, old in old }
+        if let reviewHistory {
+            // Only the shots put back (a shot decided since keeps its newer decision).
+            var putBack: [CullDecision: [CullContentID]] = [:]
+            for (key, decision) in snapshot where current[key] == nil {
+                putBack[decision, default: []].append(CullContentID(rawValue: key))
+            }
+            for (decision, ids) in putBack { reviewHistory.record(decision, for: ids) }
+        }
         entries = all
         generation += 1
         lock.unlock()
@@ -256,6 +272,7 @@ final class CullDecisionStore: @unchecked Sendable {
     }
 
     func clearAll() {
+        reviewHistory?.clearAll()
         lock.lock()
         entries = [:]
         generation += 1

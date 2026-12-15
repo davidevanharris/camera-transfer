@@ -136,9 +136,8 @@ extension View {
     }
 
     /// The Undo banner and activity pill above the tab bar of `tab`.
+    /// Steps aside while the screen declares itself immersive (`shellImmersive()`).
     func shellAccessory(app: AppModel, tab: AppTab) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            ShellBottomAccessory(app: app, tab: tab)
-        }
+        modifier(ShellAccessoryModifier(app: app, tab: tab))
     }
 }

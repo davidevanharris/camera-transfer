@@ -21,17 +21,31 @@ final class CullNextTests: XCTestCase {
     }
 
     func testPhotosOnScreenDoNotWaitBehindAnalysis() async throws {
-        // More slow analysis jobs than there are CPU cores (the cooperative pool's size).
+        // More blocked analysis jobs than there are CPU cores (the cooperative pool's size). They stay
+        // blocked until the interactive job has run, so the order says whether it had to wait; the
+        // 60 s timeout only keeps a broken build from hanging. No timing assumptions.
         let count = ProcessInfo.processInfo.activeProcessorCount * 2 + 2
+        let release = DispatchSemaphore(value: 0)
+        let timedOut = TimeoutFlag()
         let jobs = (0..<count).map { _ in
-            Task { await CullBlockingWork.perform(.analysis) { Thread.sleep(forTimeInterval: 1.5) } }
+            Task {
+                await CullBlockingWork.perform(.analysis) {
+                    if release.wait(timeout: .now() + 60) == .timedOut { timedOut.set() }
+                }
+            }
         }
-        try await Task.sleep(nanoseconds: 100_000_000)
-        let start = Date()
         let value = await CullBlockingWork.perform(.interactive) { 42 }
         XCTAssertEqual(value, 42)
-        XCTAssertLessThan(Date().timeIntervalSince(start), 1.0, "a photo on screen waited behind the analysis")
+        XCTAssertFalse(timedOut.isSet, "a photo on screen waited behind the analysis")
+        for _ in 0..<count { release.signal() }
         for job in jobs { await job.value }
+    }
+
+    private final class TimeoutFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = false
+        func set() { lock.lock(); value = true; lock.unlock() }
+        var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
     }
 
     func testBlockingWorkPassesErrorsOn() async {

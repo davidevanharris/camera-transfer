@@ -140,3 +140,27 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         XCTAssertNil(ShellQuickAction(type: "other.importCard"))
     }
 }
+
+/// Audit M5: the safety pages list the bulk metadata rewrites and album removals.
+@MainActor
+final class PhotoSafetyListingTests: XCTestCase {
+    func testYourPhotosListsMetadataAndAlbumChanges() {
+        let titles = PhotoSafetyView.detailRows.map(\.title)
+        XCTAssertTrue(titles.contains { $0.contains("capture time") })
+        XCTAssertTrue(titles.contains { $0.contains("locations") })
+        XCTAssertTrue(titles.contains { $0.contains("out of albums") })
+        for row in PhotoSafetyView.detailRows {
+            XCTAssertTrue(row.detail.contains("stay in your library") || row.detail.contains("not to the image file"), row.title)
+            XCTAssertFalse(row.detail.lowercased().contains("never changes a photo"), "design rules section 5")
+        }
+    }
+
+    func testPrivacyPageNamesCaptureTimeLocationAndAlbumRemovals() {
+        let text = PrivacyOfflinePage.changes.map { $0.kind + ": " + $0.text }.joined(separator: "\n")
+        XCTAssertTrue(text.contains("Adjust Capture Time"), text)
+        XCTAssertTrue(text.contains("Match Locations"), text)
+        XCTAssertTrue(text.contains("Undo appears right after"), text)
+        XCTAssertTrue(text.contains("Takes photos out of an album"), text)
+        XCTAssertFalse(text.contains("Nothing is removed from your library."), "the old, incomplete album line is gone")
+    }
+}

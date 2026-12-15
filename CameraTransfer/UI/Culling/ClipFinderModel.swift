@@ -98,6 +98,7 @@ final class ClipFinderModel {
             KeepAwake.end(.clipFinder)
             guard let self else { return }
             self.task = nil
+            ActivityCenter.shared.end(.videoAnalysis, instance: video.cacheKey)
             switch outcome {
             case .success(let analysis):
                 cache.store(analysis, forKey: video.cacheKey)
@@ -127,6 +128,9 @@ final class ClipFinderModel {
         guard case .analysing(let old, let oldStep) = phase else { return }
         if step == oldStep && fraction - old < 0.01 && fraction < 1 { return }
         phase = .analysing(fraction: min(1, max(0, fraction)), step: step)
+        // The app-wide activity pill (shell).
+        ActivityCenter.shared.update(.videoAnalysis, instance: video.cacheKey, title: "Analyzing \(video.name)",
+                                     detail: step, progress: min(1, max(0, fraction)))
     }
 
     private func apply(_ analysis: ClipAnalysis) {
