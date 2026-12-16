@@ -365,6 +365,7 @@ struct StoryTranscribingView: View {
             .listRowInsets(EdgeInsets(top: Spacing.s, leading: Spacing.l, bottom: Spacing.s, trailing: Spacing.l))
             if case .needsYou(let count) = model.phase { needsYou(count) }
             if model.noLanguage { noLanguage }
+            if model.speechOff { speechOff }
             Section {
                 ForEach(model.videos) { item in row(item) }
             } footer: {
@@ -461,6 +462,20 @@ struct StoryTranscribingView: View {
                 Text("Those videos can still be used for their action. To add a language, turn it on in iOS Settings, then start the story again.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, Spacing.xs)
+        }
+    }
+
+    private var speechOff: some View {
+        Section {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Label("Speech recognition is off for this app", systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                    .foregroundStyle(StoryStyle.needsYou)
+                Text("Nothing is transcribed. The edit will use picture and sound only.")
+                Text("To turn it on: Settings > Privacy & Security > Speech Recognition. Recognition runs on this device only.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.vertical, Spacing.xs)
         }

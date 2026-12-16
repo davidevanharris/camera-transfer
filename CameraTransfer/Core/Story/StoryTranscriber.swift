@@ -10,6 +10,7 @@ import SoundAnalysis
 //  • Every version: SFSpeechRecognizer with requiresOnDeviceRecognition = true, used only when the
 //    recognizer reports supportsOnDeviceRecognition. There is no server fallback: if neither engine
 //    has the language on this device, the error says how to add it in iOS Settings.
+// Neither engine runs unless the owner tapped Allow on the speech recognition prompt.
 
 /// Why a transcription could not run.
 enum StorySpeechError: LocalizedError, Equatable {
@@ -75,6 +76,16 @@ enum StorySpeechLanguages {
         }
     }
 
+    /// Pure: only an explicit "Allow" lets the app transcribe. "Don't Allow", a restriction and
+    /// "not asked yet" all mean no, for BOTH engines.
+    static func allows(_ status: SFSpeechRecognizerAuthorizationStatus) -> Bool {
+        status == .authorized
+    }
+
+    /// True when the owner has allowed speech recognition for this app.
+    static var isAllowed: Bool { allows(SFSpeechRecognizer.authorizationStatus()) }
+
+    /// Asks once (the system prompt) when not asked before. Callers must stop when this is false.
     static func authorize() async -> Bool {
         switch SFSpeechRecognizer.authorizationStatus() {
         case .authorized: return true
@@ -525,6 +536,9 @@ struct StoryTranscriber {
 
     private func recognize(_ asset: AVAsset, duration: Double, locale: Locale, levels: [Double],
                            progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void) async throws -> (words: [StoryWord], engine: String) {
+        // The owner's answer covers both engines. SpeechAnalyzer may not enforce it by itself, so the
+        // app does: without "Allow", nothing is transcribed.
+        guard StorySpeechLanguages.isAllowed else { throw StorySpeechError.notAuthorized }
         if #available(iOS 26.0, *), await StoryAnalyzerEngine.isInstalled(locale) {
             do {
                 let words = try await StoryAnalyzerEngine().transcribe(asset, duration: duration, locale: locale, progress: progress, heard: heard)
@@ -535,7 +549,6 @@ struct StoryTranscriber {
                 // Fall through to the classic on-device recogniser (still never a server).
             }
         }
-        guard SFSpeechRecognizer.authorizationStatus() == .authorized else { throw StorySpeechError.notAuthorized }
         let words = try await StoryClassicEngine().transcribe(asset, duration: duration, locale: locale, levels: levels, progress: progress, heard: heard)
         return (words, StoryClassicEngine.name)
     }

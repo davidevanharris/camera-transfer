@@ -26,7 +26,9 @@ final class StorySearchModel {
         work = BackgroundWork(kind: .storyEdit)
     }
 
-    var isListening: Bool { listenTask != nil }
+    /// True only after the owner allowed speech recognition and transcribing really began.
+    private(set) var listenStarted = false
+    var isListening: Bool { listenStarted }
     var listenedCount: Int { totalVideos - unlistened.count }
 
     func load() async {
@@ -76,10 +78,16 @@ final class StorySearchModel {
         listenMessage = nil
         listenTask = Task { [weak self] in
             guard let self else { return }
+            // Ask first. Nothing is shown as running, and nothing runs, until the answer is Allow.
+            guard await StorySpeechLanguages.authorize() else {
+                self.listenMessage = StorySpeechError.notAuthorized.errorDescription
+                self.listenTask = nil
+                return
+            }
+            self.listenStarted = true
             KeepAwake.begin(.storyEdit)
             self.work.begin(title: "Transcribing videos", subtitle: "\(items.count) videos")
             var outcome = BackgroundWorkOutcome.success
-            _ = await StorySpeechLanguages.authorize()
             let locales = await StoryLanguageChoice.locales()
             if locales.isEmpty {
                 self.listenMessage = "No speech language is installed for on-device recognition. \(StorySpeechLanguages.installHelp)"
@@ -100,6 +108,7 @@ final class StorySearchModel {
             KeepAwake.end(.storyEdit)
             self.work.finish(outcome)
             self.reloadTranscripts()
+            self.listenStarted = false
             self.listenTask = nil
         }
     }

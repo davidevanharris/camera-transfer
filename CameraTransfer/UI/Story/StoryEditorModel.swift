@@ -65,6 +65,8 @@ final class StoryEditorModel {
     @ObservationIgnored private var startedAt = Date()
     var notes: [String] = []
     var noLanguage = false
+    /// The owner did not allow speech recognition: nothing is transcribed.
+    var speechOff = false
 
     // Result
     private(set) var history = StoryVersionHistory()
@@ -237,16 +239,19 @@ final class StoryEditorModel {
     }
 
     private func run() async {
+        // Ask before anything is shown as running. Without "Allow" no speech is transcribed and the
+        // edit is made from picture and sound only.
+        let speechAllowed = await StorySpeechLanguages.authorize()
+        speechOff = !speechAllowed
         KeepAwake.begin(.storyEdit)
-        work.begin(title: "Story Edit", subtitle: "Transcribing 1 of \(videos.count)")
+        work.begin(title: "Story Edit", subtitle: speechAllowed ? "Transcribing 1 of \(videos.count)" : "Looking at 1 of \(videos.count)")
         var outcome = BackgroundWorkOutcome.failure
         defer {
             KeepAwake.end(.storyEdit)
             work.finish(outcome)
         }
-        _ = await StorySpeechLanguages.authorize()
-        let locales = await StoryLanguageChoice.locales()
-        noLanguage = locales.isEmpty
+        let locales = speechAllowed ? await StoryLanguageChoice.locales() : []
+        noLanguage = speechAllowed && locales.isEmpty
         let transcriber = StoryTranscriber(locales: locales)
         var inputs: [StoryCandidates.Input] = []
         var made: [StoryVideo] = []
@@ -262,7 +267,7 @@ final class StoryEditorModel {
                 continue
             }
             status[item.id] = .transcribing(0)
-            report("Transcribing \(index + 1) of \(videos.count)")
+            report("\(speechAllowed ? "Transcribing" : "Looking at") \(index + 1) of \(videos.count)")
             let asset: AVAsset
             do {
                 asset = try await BestVideoLibrary.asset(for: item, allowNetwork: false)

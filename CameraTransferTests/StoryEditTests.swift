@@ -1,5 +1,6 @@
 import XCTest
 import CoreGraphics
+import Speech
 @testable import CameraTransfer
 
 /// Synthetic transcripts and timelines only (no real footage or personal data).
@@ -577,6 +578,34 @@ final class StoryPlatformTests: XCTestCase {
         let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
         let text = try XCTUnwrap(plist["NSSpeechRecognitionUsageDescription"] as? String)
         XCTAssertTrue(text.contains("on this device"))
+        XCTAssertTrue(text.contains("never sent to Apple"))
+    }
+
+    /// Only "Allow" lets either engine transcribe: "Don't Allow" must stop the new engine too.
+    func testOnlyAllowLetsTheAppTranscribe() {
+        XCTAssertTrue(StorySpeechLanguages.allows(.authorized))
+        XCTAssertFalse(StorySpeechLanguages.allows(.denied))
+        XCTAssertFalse(StorySpeechLanguages.allows(.restricted))
+        XCTAssertFalse(StorySpeechLanguages.allows(.notDetermined))
+    }
+
+    /// The permission check comes before both engines in the transcriber, and the search screen asks
+    /// before it shows anything as running.
+    func testPermissionIsCheckedBeforeEitherEngineAndBeforeTheBanner() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let transcriber = try String(contentsOf: root.appendingPathComponent("CameraTransfer/Core/Story/StoryTranscriber.swift"), encoding: .utf8)
+        let recognize = try XCTUnwrap(transcriber.range(of: "private func recognize(_ asset: AVAsset, duration: Double, locale: Locale, levels"))
+        let body = transcriber[recognize.upperBound...]
+        let check = try XCTUnwrap(body.range(of: "guard StorySpeechLanguages.isAllowed else { throw StorySpeechError.notAuthorized }"))
+        let newEngine = try XCTUnwrap(body.range(of: "StoryAnalyzerEngine().transcribe"))
+        let classic = try XCTUnwrap(body.range(of: "StoryClassicEngine().transcribe"))
+        XCTAssertLessThan(check.lowerBound, newEngine.lowerBound)
+        XCTAssertLessThan(check.lowerBound, classic.lowerBound)
+
+        let search = try String(contentsOf: root.appendingPathComponent("CameraTransfer/UI/Story/StorySearchView.swift"), encoding: .utf8)
+        let ask = try XCTUnwrap(search.range(of: "guard await StorySpeechLanguages.authorize() else"))
+        let banner = try XCTUnwrap(search.range(of: "self.work.begin(title: \"Transcribing videos\""))
+        XCTAssertLessThan(ask.lowerBound, banner.lowerBound)
     }
 }
 
