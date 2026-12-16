@@ -5,7 +5,7 @@ import ImageIO
 
 /// What to cull in Apple Photos. Fetches are lazy (`PHFetchResult`): nothing is materialised until a
 /// session starts, and then only the chosen scope.
-enum CullPhotosScope: Hashable, Sendable {
+enum CullPhotosScope: Hashable, Sendable, Codable {
     /// The most recent `count` photos.
     case recent(count: Int)
     /// One calendar day (local time zone), start of day.
@@ -125,6 +125,7 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
     let kind: CullSourceKind = .photos
     let title: String
     let scope: CullPhotosScope
+    let excludeFavorites: Bool
     private let fetchResult: PHFetchResult<PHAsset>
     private let allowNetwork: Bool
     private let lock = NSLock()
@@ -132,6 +133,7 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
 
     init(scope: CullPhotosScope, excludeFavorites: Bool, allowNetwork: Bool = CullPreferences.allowICloudDownload()) {
         self.scope = scope
+        self.excludeFavorites = excludeFavorites
         self.title = scope.title
         self.fetchResult = CullPhotosLibrary.fetch(scope, excludeFavorites: excludeFavorites)
         self.allowNetwork = allowNetwork
@@ -148,10 +150,15 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
             if let camera = link.camera { linkedCameras[link.localIdentifier] = camera }
         }
         let cameras = linkedCameras
+        let resourceCache = CullPhotosResourceCache.shared
         let built = try await Task.detached(priority: .userInitiated) { () throws -> ([CullItem], [String: Int]) in
             var infos: [CullPhotosAssetInfo] = []
             var positions: [Int] = []
-            var modifiedStamps: [String] = []
+            var modifiedDates: [Date?] = []
+            var adjusted: [Bool] = []
+            var learned = 0
+            // Saved when the listing ends, however it ends (a cancelled listing keeps what it learned).
+            defer { resourceCache.flush() }
             infos.reserveCapacity(fetch.count)
             for position in 0..<fetch.count {
                 // Often enough that a slow Photos listing still shows it is moving.
@@ -162,16 +169,30 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                 autoreleasepool {
                     let asset = fetch.object(at: position)
                     guard asset.mediaType == .image else { return }
-                    let resources = PHAssetResource.assetResources(for: asset)
-                    let main = resources.first { $0.type == .photo } ?? resources.first
-                    let alternate = resources.first { $0.type == .alternatePhoto }
+                    // The slow call (minutes on a big library) is made once per asset; a reopen reads the saved answer.
+                    let known: CullPhotosResourceCache.Entry
+                    if let saved = resourceCache.entry(for: asset.localIdentifier) {
+                        known = saved
+                    } else {
+                        let resources = PHAssetResource.assetResources(for: asset)
+                        let main = resources.first { $0.type == .photo } ?? resources.first
+                        let alternate = resources.first { $0.type == .alternatePhoto }
+                        known = CullPhotosResourceCache.Entry(filename: main?.originalFilename ?? asset.localIdentifier,
+                                                              hasAlternateRAW: alternate != nil,
+                                                              alternateFilename: alternate?.originalFilename)
+                        // An asset without resources yet is not remembered.
+                        if main != nil { resourceCache.store(known, for: asset.localIdentifier) }
+                        learned += 1
+                        if learned % 100 == 0 { resourceCache.flush() }
+                    }
                     infos.append(CullPhotosAssetInfo(identifier: asset.localIdentifier,
-                                                     filename: main?.originalFilename ?? asset.localIdentifier,
+                                                     filename: known.filename,
                                                      creationDate: asset.creationDate,
-                                                     hasAlternateRAW: alternate != nil,
-                                                     alternateFilename: alternate?.originalFilename))
+                                                     hasAlternateRAW: known.hasAlternateRAW,
+                                                     alternateFilename: known.alternateFilename))
                     positions.append(position)
-                    modifiedStamps.append(asset.modificationDate.map { String(Int64($0.timeIntervalSince1970 * 1000)) } ?? "-")
+                    modifiedDates.append(asset.modificationDate)
+                    adjusted.append(asset.hasAdjustments)
                 }
             }
             // A RAW and a JPEG of one shot added as two assets become one frame.
@@ -192,7 +213,9 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                 }
                 let linked = group.lazy.compactMap { cameras[infos[$0].identifier] }.first
                 items.append(CullItem(id: .photosAsset(primary.identifier),
-                                      analysisKey: "P|\(primary.identifier)|\(modifiedStamps[group[0]])",
+                                      analysisKey: CullAnalysisKey.photos(identifier: primary.identifier,
+                                                                          modified: modifiedDates[group[0]],
+                                                                          hasAdjustments: adjusted[group[0]]),
                                       name: name,
                                       assetIdentifier: primary.identifier,
                                       captureDate: primary.creationDate,
@@ -203,7 +226,9 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                                       pairedAssetIdentifiers: Array(paired),
                                       photosHasRAWAndJPEG: rawAndJPEG,
                                       cameraName: CullCameraNaming.photosCamera(linked: linked, extensions: extensions),
-                                      photosExtensions: extensions))
+                                      photosExtensions: extensions,
+                                      legacyAnalysisKeys: [CullAnalysisKey.photosLegacy(identifier: primary.identifier,
+                                                                                         modified: modifiedDates[group[0]])]))
             }
             progress(fetch.count)
             return (items, index)

@@ -91,6 +91,10 @@ final class CullSessionModel {
     var loadedCount = 0
     var progressDone = 0
     var progressTotal = 0
+    /// The analysis has started but the saved results are not matched yet ("Checking Saved Analysis…").
+    private(set) var checkingSavedAnalysis = false
+    /// Frames whose analysis was already saved when this run started ("2,340 of 2,400 already analyzed").
+    private(set) var savedAnalysedCount = 0
     var config: CullConfig = CullPreferences.config()
     var filter: CullFilter = .all
     var message: String?
@@ -146,6 +150,12 @@ final class CullSessionModel {
     @ObservationIgnored var makeBackgroundWork: @MainActor () -> BackgroundWork? = { BackgroundWork(kind: .cullingAnalysis) }
     @ObservationIgnored let cameraFilterStore: CullCameraFilterStore
     @ObservationIgnored private var scopedIDs: Set<CullContentID> = []
+    /// Remembers which source is open so the Cull tab can reopen it (set by the Cull tab only).
+    @ObservationIgnored var lastSourceStore: CullLastSourceStore?
+    /// The burst to open once the first results are in (restoring the last session).
+    @ObservationIgnored var restoreBurstID: CullContentID?
+    /// Frames already counted as done before this run's own count starts (a continued run).
+    @ObservationIgnored private var runBaseline = 0
 
     private func setScope(_ list: [CullItem]) {
         scopedItems = list
@@ -282,8 +292,10 @@ final class CullSessionModel {
 
     // MARK: Session
 
-    func start(_ newSource: CullSource) {
+    /// - Parameter openBurst: the burst to open once the first results are in (restoring the last session).
+    func start(_ newSource: CullSource, openBurst: CullContentID? = nil) {
         close()
+        restoreBurstID = openBurst
         source = newSource
         sourceTitle = newSource.title
         sourceKind = newSource.kind
@@ -298,6 +310,10 @@ final class CullSessionModel {
         zoom = .fit
         pausedInBackground = false
         appendLog("Opened \(newSource.title) (\(newSource.kind.rawValue))")
+        if let store = lastSourceStore, var record = CullLastSource.make(for: newSource) {
+            record.openBurst = restoreBurstID?.rawValue
+            store.save(record)
+        }
         // Your taste: fitted in the background before the first ranking needs it.
         TasteLearner.shared.refitInBackground { [weak self] in
             Task { @MainActor in self?.regroup() }
@@ -379,6 +395,19 @@ final class CullSessionModel {
         ensureAnalysed()
     }
 
+    /// The person pressed Close: ends the session and the next launch starts on the list of sources.
+    func closeByUser() {
+        lastSourceStore?.markClosed()
+        restoreBurstID = nil
+        close()
+    }
+
+    /// Saves which burst is open (called when the selection changes).
+    func rememberOpenBurst() {
+        guard source != nil else { return }
+        lastSourceStore?.updateOpenBurst(selectedBurstID?.rawValue)
+    }
+
     /// Ends the session (decisions stay saved).
     func close() {
         ActivityCenter.shared.end(.cullAnalysis)
@@ -411,6 +440,9 @@ final class CullSessionModel {
         zoom = .fit
         progressDone = 0
         progressTotal = 0
+        checkingSavedAnalysis = false
+        savedAnalysedCount = 0
+        runBaseline = 0
         rate = nil
         phase = .idle
         images.removeAll()
@@ -473,7 +505,9 @@ final class CullSessionModel {
         if order.count < scopedItems.count {
             appendLog("\(scopedItems.count - order.count) single photos are not analysed (single photos are hidden)")
         }
-        await analyse(order, from: source)
+        // Frames that could not be analysed earlier in this session are not tried again on their own.
+        let todo = order.filter { failures[$0.id] == nil }
+        await analyse(todo, from: source, alreadyDone: order.count - todo.count)
     }
 
     /// The user chose cameras (from the chooser or the burst list). Remembered for this source; analysis
@@ -510,7 +544,9 @@ final class CullSessionModel {
         return ids.compactMap { item($0) }
     }
 
-    private func analyse(_ list: [CullItem], from source: CullSource) async {
+    /// - Parameter alreadyDone: frames of the whole scope that are done already (a continued run), so the
+    ///   count does not start from zero again.
+    private func analyse(_ list: [CullItem], from source: CullSource, alreadyDone: Int = 0) async {
         runGeneration += 1
         let generation = runGeneration
         phase = .analysing
@@ -518,11 +554,15 @@ final class CullSessionModel {
         analysisEstimate = TimeEstimate()
         runStarted = Date()
         analysedThisRun = 0
-        progressTotal = list.count
-        progressDone = 0
+        runBaseline = alreadyDone
+        progressTotal = list.count + alreadyDone
+        progressDone = alreadyDone
+        savedAnalysedCount = alreadyDone
+        // Until the saved results are matched nothing is "left": the screen says so (and the activity
+        // pill stays quiet) instead of counting from zero.
+        checkingSavedAnalysis = true
         keepAwake(true)
-        beginBackgroundWork(total: list.count)
-        reportActivity()
+        beginBackgroundWork(total: list.count + alreadyDone)
 
         var pipeline = CullPipeline(source: source, analyzer: analyzer, cache: cache, config: config)
         pipeline.keepOrder = true
@@ -571,11 +611,13 @@ final class CullSessionModel {
     @discardableResult
     private func ensureAnalysed(continuing: Bool) -> Bool {
         guard let source, !isRunning, phase != .choosingCameras else { return false }
-        let missing = analysisOrder(for: scopedItems).filter { analyses[$0.id] == nil && failures[$0.id] == nil }
+        let order = analysisOrder(for: scopedItems)
+        let missing = order.filter { analyses[$0.id] == nil && failures[$0.id] == nil }
         guard !missing.isEmpty else { return false }
         appendLog("Analysing \(missing.count) more frames")
+        let done = order.count - missing.count
         task = Task { [weak self] in
-            await self?.analyse(missing, from: source)
+            await self?.analyse(missing, from: source, alreadyDone: done)
         }
         return true
     }
@@ -587,10 +629,12 @@ final class CullSessionModel {
         }
         for (id, reason) in batch.failures {
             failures[id] = reason
-            appendLog("Not analysed: \(item(id)?.name ?? id.rawValue): \(reason)")
+            if !batch.fromCache { appendLog("Not analysed: \(item(id)?.name ?? id.rawValue): \(reason)") }
         }
         if batch.fromCache {
-            appendLog("\(batch.analyses.count) results from the cache")
+            appendLog("\(batch.analyses.count) results from the cache" + (batch.failures.isEmpty ? "" : ", \(batch.failures.count) not analysable earlier"))
+            checkingSavedAnalysis = false
+            savedAnalysedCount = runBaseline + batch.analyses.count
         } else {
             analysedThisRun += batch.analyses.count
             if let runStarted {
@@ -598,11 +642,38 @@ final class CullSessionModel {
                 if elapsed > 1 { rate = Double(analysedThisRun) / elapsed }
             }
         }
-        progressDone = batch.done
+        progressDone = runBaseline + batch.done
         analysisEstimate.add(done: Double(progressDone), total: Double(progressTotal), at: Date())
         reportActivity()
-        backgroundWork?.report(done: batch.done, of: batch.total, verb: "Analysed", subtitle: sourceTitle)
-        scheduleRegroup()
+        backgroundWork?.report(done: progressDone, of: progressTotal, verb: "Analysed", subtitle: sourceTitle)
+        if batch.fromCache {
+            // The saved results are shown at once, not after the regroup delay; then the burst that was
+            // open when the app was last used.
+            regroup()
+            openRestoredBurst()
+        } else {
+            scheduleRegroup()
+        }
+    }
+
+    /// Opens the burst that was open last time, once the first results are in. Does nothing when it is not shown.
+    private func openRestoredBurst() {
+        guard let saved = restoreBurstID else { return }
+        restoreBurstID = nil
+        let shown = visibleBursts.map { (id: $0.id, frames: $0.frameIDs) }
+        if let target = CullRestore.burstToOpen(saved: saved.rawValue, shown: shown) {
+            selectedBurstID = target
+        }
+    }
+
+    /// "Try N Photos Again": forgets the saved "could not analyse" marks of this source and analyses them again.
+    func retryFailures() {
+        guard source != nil, !isRunning, !failures.isEmpty else { return }
+        let ids = Set(failures.keys)
+        cache.forgetFailures(forKeys: items.filter { ids.contains($0.id) }.map(\.analysisKey))
+        failures = [:]
+        appendLog("Trying \(ids.count) photos again")
+        ensureAnalysed()
     }
 
     private func scheduleRegroup() {

@@ -28,7 +28,10 @@ struct CullRootView: View {
         self.importer = importer
         self.openSettings = openSettings
         self.app = app
-        _model = State(initialValue: session ?? CullSessionModel())
+        let created = session ?? CullSessionModel()
+        // The Cull tab's own session remembers what it had open (a sample or another flow's session does not).
+        if session == nil { created.lastSourceStore = .shared }
+        _model = State(initialValue: created)
     }
 
     var body: some View {
@@ -55,14 +58,12 @@ struct CullRootView: View {
             }
         }
         .onAppear {
-            // The Cull tab opens on bursts: continue the card or folder from last time when it is still
-            // there (decisions and analysis are saved, so this is quick). Once per launch; Close returns
-            // to the list of sources.
+            // The Cull tab opens on what was open last time (a card or folder when it is still there, the
+            // photos kept in this app, an Apple Photos scope, and the burst that was open): decisions and
+            // analysis are saved, so this is quick. Once per launch; Close returns to the list of sources.
             guard !CullRootView.didAutoOpen, !model.hasSession, !SampleMode.isActive else { return }
             CullRootView.didAutoOpen = true
-            if let folder = CullFolderBookmark.resolve(), FileManager.default.fileExists(atPath: folder.path) {
-                model.start(FileCullSource(folder: folder))
-            }
+            restoreLastSource(userAsked: false)
         }
         // With a source open, Cull is a workspace with its own bottom controls: the shell's slot row
         // (activity pill, Undo message) steps aside, and the reviews show the Undo message themselves.
@@ -76,9 +77,33 @@ struct CullRootView: View {
             if phase == .background {
                 model.decisionStore.flush()
                 CullAnalysisCache.shared.flush()
+            } else if phase == .inactive {
+                // Results are written as they come; this also covers the app switcher and a call.
+                CullAnalysisCache.shared.flush()
             } else if phase == .active {
                 model.resumeIfPaused()
             }
+        }
+        .onChange(of: model.selectedBurstID) { _, _ in model.rememberOpenBurst() }
+    }
+
+    /// Reopens what was open last time when it is reachable (see `CullRestore`). Never starts a source the
+    /// person did not open before; reopening only reads.
+    private func restoreLastSource(userAsked: Bool) {
+        let last = CullLastSourceStore.shared.load()
+        let folder = CullFolderBookmark.resolve().flatMap { CullFolderBookmark.isReachable($0) ? $0 : nil }
+        let action = CullRestore.decide(last: last, folderReachable: folder != nil,
+                                        photosCanRead: CullPhotosAccess.level.canRead, userAsked: userAsked)
+        let burst = last?.openBurst.map { CullContentID(rawValue: $0) }
+        switch action {
+        case .none:
+            break
+        case .openFolder:
+            if let folder { model.start(FileCullSource(folder: folder), openBurst: burst) }
+        case .openLibrary:
+            model.start(FileCullSource(), openBurst: burst)
+        case .openPhotos(let scope, let excludeFavorites):
+            model.start(PhotosCullSource(scope: scope, excludeFavorites: excludeFavorites), openBurst: burst)
         }
     }
 
@@ -92,9 +117,9 @@ struct CullRootView: View {
         case .cullLatest:
             if model.hasSession {
                 model.selectedBurstID = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id
-            } else if let folder = CullFolderBookmark.resolve(), FileManager.default.fileExists(atPath: folder.path) {
+            } else {
                 CullRootView.didAutoOpen = true
-                model.start(FileCullSource(folder: folder))
+                restoreLastSource(userAsked: true)
             }
         case .bestOfToday:
             showBestOfToday = true
@@ -451,6 +476,13 @@ enum CullFolderBookmark {
         }
     }
 
+    /// Whether the folder is there now. Access is opened for the check: an unopened card can look absent.
+    static func isReachable(_ url: URL) -> Bool {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        return FileManager.default.fileExists(atPath: url.path)
+    }
+
     static func resolve() -> URL? {
         guard let data = UserDefaults.standard.data(forKey: SettingsKey.cullFolderBookmark) else { return nil }
         var stale = false
@@ -672,7 +704,7 @@ struct CullBurstListView: View {
             Text("Results so far are kept. Suggestions for the rest appear only after you open this source again.")
         }
         .confirmationDialog("Close \(model.sourceTitle)?", isPresented: $confirmClose, titleVisibility: .visible) {
-            Button("Close") { model.close() }
+            Button("Close") { model.closeByUser() }
         } message: {
             Text("Your Keep and Reject marks are saved. Open it again to continue where you left off.")
         }
@@ -748,12 +780,21 @@ struct CullProgressHeader: View {
             case .choosingCameras:
                 Text("\(model.items.count) photos found. Choose the cameras to cull.").font(.subheadline)
             case .analysing:
-                ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
+                if model.checkingSavedAnalysis {
+                    ProgressView()
+                } else {
+                    ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
+                }
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Analyzing \(model.progressDone) of \(model.progressTotal)")
+                        Text(CullProgressWording.headline(checkingSaved: model.checkingSavedAnalysis,
+                                                          done: model.progressDone, total: model.progressTotal))
                             .monospacedDigit()
-                        TimeEstimateText(estimate: model.analysisEstimate)
+                        if !model.checkingSavedAnalysis,
+                           let saved = CullProgressWording.savedLine(saved: model.savedAnalysedCount, total: model.progressTotal) {
+                            Text(saved).monospacedDigit()
+                        }
+                        if !model.checkingSavedAnalysis { TimeEstimateText(estimate: model.analysisEstimate) }
                     }
                     Spacer()
                     // Pause is direct; Stop Analysis is in More and asks first (status rules).
@@ -794,6 +835,12 @@ struct CullProgressHeader: View {
                     Text("\(model.failures.count) photos could not be analysed.")
                         .font(.footnote)
                         .foregroundStyle(.orange)
+                    Button(model.failures.count == 1 ? "Try 1 Photo Again" : "Try \(model.failures.count) Photos Again") {
+                        model.retryFailures()
+                    }
+                    .font(.footnote)
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
                 }
             }
             if let message = model.message {
@@ -882,7 +929,7 @@ struct CullBurstRow: View {
             status(CullReviewedEarlier.statusLine(kept: counts.kept, rejected: counts.rejected),
                    symbol: "clock.arrow.circlepath", tint: .secondary)
         } else if !burst.isReady {
-            status("Analysing", symbol: "hourglass", tint: .secondary)
+            status(model.checkingSavedAnalysis ? "Checking saved analysis" : "Analysing", symbol: "hourglass", tint: .secondary)
         } else if model.needsReview(burst) {
             status("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
                    symbol: "circle.dashed", tint: .orange)
