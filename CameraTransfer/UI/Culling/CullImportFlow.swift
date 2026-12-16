@@ -452,7 +452,7 @@ struct CullImportFlowView: View {
             case .loading:
                 HStack {
                     ProgressView()
-                    Text("Reading \(session.sourceTitle)\u{2026} \(session.loadedCount) files").font(.footnote)
+                    Text("Reading \(session.sourceTitle)\u{2026} \(CullProgressWording.readCount(session.loadedCount, of: session.loadedTotal)) files").font(.footnote)
                 }
             case .choosingCameras:
                 Text(flow.mode == .allButRejects ? "Choose the cameras. The import starts after that." : "Choose the cameras to cull.")

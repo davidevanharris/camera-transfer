@@ -26,14 +26,14 @@ def motion_model(browser, base):
               same: key(m.pose('Sloth', 'sloth-brown', 'rainy', 12.5)) === key(m.pose('Sloth', 'sloth-brown', 'rainy', 12.5)),
               ref: m.pose('Sloth', 'sloth-brown', 'rainy', 12.5), names: [m.speedName(0.25), m.speedName(1), m.speedName(3)]};
     }""" % json.dumps(MOODS))
-    assert r["max"]["dx"] <= 6 and r["max"]["dy"] <= 16 and r["max"]["rot"] <= 9, r["max"]
+    assert r["max"]["dx"] <= 8 and r["max"]["dy"] <= 20 and r["max"]["rot"] <= 13, r["max"]
     assert r["max"]["sx"] <= 0.05 and r["max"]["sy"] <= 0.09, r["max"]
     assert r["perMood"] == 10, "one animal answers each weather differently"
     assert r["perAnimal"] == r["animals"] == 35, "every animal moves differently in the same weather"
     assert r["kinds"] == 8 and r["weathers"] == 10
     assert r["same"]
     # The same numbers as the iPhone app for one reference pose.
-    assert abs(r["ref"]["dx"] - 0.3373) < 0.001 and abs(r["ref"]["rotation"] - 1.9775) < 0.001, r["ref"]
+    assert abs(r["ref"]["dx"] - 0.6072) < 0.001 and abs(r["ref"]["rotation"] - 3.3618) < 0.001, r["ref"]
     assert r["names"] == ["Very slow", "Gentle (the usual speed)", "Fast"]
     s.close()
 

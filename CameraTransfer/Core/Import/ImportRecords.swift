@@ -565,6 +565,26 @@ final class ImportJournal: @unchecked Sendable {
         lastBegunID = header.sessionID
     }
 
+    /// Points a session at the same card under a new source id (its picked folder came back under another
+    /// path). Only the header's source id and name change, written atomically; units, events and ids are
+    /// untouched, so nothing is imported twice. Returns the session as now recorded, or nil when it is gone.
+    @discardableResult
+    func rebindSource(sessionID: String, to newSourceID: String, name: String) -> ImportSessionState? {
+        lock.lock()
+        defer { lock.unlock() }
+        let folder = sessionDirectory(sessionID)
+        let headerURL = folder.appendingPathComponent("header.json")
+        guard var header = (try? Data(contentsOf: headerURL)).flatMap({ try? ImportJournal.decoder.decode(ImportSessionState.Header.self, from: $0) }) else {
+            return nil
+        }
+        header.sourceID = newSourceID
+        header.sourceName = name
+        guard let data = try? ImportJournal.encoder.encode(header), (try? data.write(to: headerURL, options: .atomic)) != nil else {
+            return nil
+        }
+        return loadLocked(folder: folder)
+    }
+
     /// Appends one unit's new status to `sessionID`'s record (nil: the session last begun here, else
     /// the newest one on disk).
     func record(_ event: ImportSessionState.Event, sessionID: String? = nil) throws {

@@ -2,7 +2,7 @@ import Foundation
 
 /// How an animal moves: each kind has its own manner, each kind of weather changes it,
 /// and every individual animal differs a little in timing, size of movement and direction.
-/// Everything is small and slow on purpose. Distances are in points for a 150-point animal.
+/// Everything is gentle and slow on purpose, but large enough to notice at a glance. Distances are in points for a 150-point animal.
 enum AnimalMotion {
     /// Where the illustration sits at one moment, relative to standing still on its feet.
     struct Pose: Equatable {
@@ -51,14 +51,14 @@ enum AnimalMotion {
 
     static func manner(for kind: String) -> Manner {
         switch kind {
-        case "Glass frog": return Manner(bob: 1.5, sway: 0.6, breathe: 0.022, drift: 0, period: 2.8, hopEvery: 4, hopHeight: 7)
-        case "Sloth": return Manner(bob: 1.0, sway: 1.8, breathe: 0.012, drift: 0.5, period: 7.5)
-        case "Koala": return Manner(bob: 1.2, sway: 1.4, breathe: 0.016, drift: 0, period: 5.2)
-        case "Panda": return Manner(bob: 1.0, sway: 2.4, breathe: 0.018, drift: 0.8, period: 4.6)
-        case "Capybara": return Manner(bob: 0.6, sway: 0.4, breathe: 0.026, drift: 0, period: 5.6)
-        case "Bat": return Manner(bob: 3.2, sway: 1.2, breathe: 0.010, drift: 2.4, period: 3.4)
-        case "Snake": return Manner(bob: 0.8, sway: 2.0, breathe: 0.008, drift: 2.0, period: 4.2)
-        default: return Manner(bob: 1.8, sway: 1.0, breathe: 0.020, drift: 0.6, period: 3.2, hopEvery: 5, hopHeight: 6)
+        case "Glass frog": return Manner(bob: 3.0, sway: 1.02, breathe: 0.033, drift: 0.0, period: 2.8, hopEvery: 4, hopHeight: 9.8)
+        case "Sloth": return Manner(bob: 2.0, sway: 3.06, breathe: 0.018, drift: 0.9, period: 7.5)
+        case "Koala": return Manner(bob: 2.4, sway: 2.38, breathe: 0.024, drift: 0.0, period: 5.2)
+        case "Panda": return Manner(bob: 2.0, sway: 4.08, breathe: 0.027, drift: 1.44, period: 4.6)
+        case "Capybara": return Manner(bob: 1.2, sway: 0.68, breathe: 0.039, drift: 0.0, period: 5.6)
+        case "Bat": return Manner(bob: 6.4, sway: 2.04, breathe: 0.015, drift: 4.32, period: 3.4)
+        case "Snake": return Manner(bob: 1.6, sway: 3.4, breathe: 0.012, drift: 3.6, period: 4.2)
+        default: return Manner(bob: 3.6, sway: 1.7, breathe: 0.03, drift: 1.08, period: 3.2, hopEvery: 5, hopHeight: 8.4)
         }
     }
 

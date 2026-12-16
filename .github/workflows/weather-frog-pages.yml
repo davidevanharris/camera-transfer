@@ -1,0 +1,49 @@
+# Publishes the Weather Frog web app (weather-frog/web) to GitHub Pages, so it can be opened in a browser
+# and added to a phone or tablet Home Screen. Runs on GitHub's Ubuntu runners.
+name: Weather Frog web site
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "weather-frog/web/**"
+      - "weather-frog/WeatherFrog/Animals/**"
+      - ".github/workflows/weather-frog-pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: weather-frog-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the site together
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          # Only what the app needs: no tests or notes.
+          rsync -a --exclude tests --exclude ci --exclude '*.md' --exclude 'icons/make_icons.py' --exclude '.gitignore' weather-frog/web/ site/
+          mkdir -p site/sprites
+          cp weather-frog/WeatherFrog/Animals/*.webp site/sprites/
+          touch site/.nojekyll
+          ls site
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

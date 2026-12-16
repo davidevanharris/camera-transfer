@@ -20,7 +20,7 @@ struct RadarView: View {
 
                 VStack(spacing: 8) {
                     if failed {
-                        Text("Radar isn't available right now.")
+                        Text("Couldn't load radar. Tap the arrow at the top to try again.")
                             .font(.subheadline)
                     } else if frames.isEmpty {
                         ProgressView()
@@ -101,8 +101,77 @@ struct RadarView: View {
     }
 }
 
-private final class RadarOverlay: MKTileOverlay {
+/// Radar tiles. RainViewer's free tiles stop at zoom 7 and MapKit shows nothing for closer views,
+/// so closer tiles are cut out of the zoom-7 tile and enlarged.
+final class RadarOverlay: MKTileOverlay {
     var frameIndex = 0
+    static let deepestZoom = 7
+    /// How far in the map may go: beyond this a radar tile would be a few blurry pixels.
+    static let closestZoom = 12
+    private static let cache: NSCache<NSString, NSData> = {
+        let cache = NSCache<NSString, NSData>()
+        cache.countLimit = 300
+        return cache
+    }()
+
+    /// The tile RainViewer really has for a map tile, and how many zoom levels it must be enlarged by.
+    static func source(z: Int, x: Int, y: Int) -> (z: Int, x: Int, y: Int, extra: Int) {
+        let extra = max(0, z - deepestZoom)
+        return (z - extra, x >> extra, y >> extra, extra)
+    }
+
+    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
+        let from = Self.source(z: path.z, x: path.x, y: path.y)
+        guard let template = urlTemplate,
+              let url = URL(string: template
+                .replacingOccurrences(of: "{z}", with: String(from.z))
+                .replacingOccurrences(of: "{x}", with: String(from.x))
+                .replacingOccurrences(of: "{y}", with: String(from.y))) else {
+            result(nil, URLError(.badURL))
+            return
+        }
+        let x = path.x, y = path.y
+        func finish(_ data: Data) {
+            if from.extra == 0 {
+                result(data, nil)
+            } else if let piece = Self.cut(data, x: x, y: y, extra: from.extra) {
+                result(piece, nil)
+            } else {
+                result(nil, URLError(.cannotDecodeContentData))
+            }
+        }
+        let key = url.absoluteString as NSString
+        if let cached = Self.cache.object(forKey: key) {
+            finish(cached as Data)
+            return
+        }
+        URLSession.shared.dataTask(with: url) { data, _, error in
+            guard let data else {
+                result(nil, error)
+                return
+            }
+            Self.cache.setObject(data as NSData, forKey: key)
+            finish(data)
+        }.resume()
+    }
+
+    /// The part of a zoom-7 tile that covers the closer tile (x, y), enlarged back to a full tile.
+    static func cut(_ data: Data, x: Int, y: Int, extra: Int) -> Data? {
+        guard let image = UIImage(data: data)?.cgImage else { return nil }
+        let parts = 1 << extra
+        let width = CGFloat(image.width) / CGFloat(parts)
+        let height = CGFloat(image.height) / CGFloat(parts)
+        let rect = CGRect(x: CGFloat(x % parts) * width, y: CGFloat(y % parts) * height, width: width, height: height)
+        guard let piece = image.cropping(to: rect) else { return nil }
+        let size = CGSize(width: 256, height: 256)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            context.cgContext.interpolationQuality = .high
+            UIImage(cgImage: piece).draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
 }
 
 private struct RadarMap: UIViewRepresentable {
@@ -119,6 +188,8 @@ private struct RadarMap: UIViewRepresentable {
         map.delegate = context.coordinator
         map.showsUserLocation = true
         map.pointOfInterestFilter = .excludingAll
+        // Keep the view far enough out that the radar picture still means something.
+        map.setCameraZoomRange(MKMapView.CameraZoomRange(minCenterCoordinateDistance: 40_000), animated: false)
         return map
     }
 
@@ -139,7 +210,7 @@ private struct RadarMap: UIViewRepresentable {
             for (i, frame) in frames.enumerated() {
                 let overlay = RadarOverlay(urlTemplate: frame.urlTemplate)
                 overlay.frameIndex = i
-                overlay.maximumZ = 7 // RainViewer's free tiles stop at zoom 7; MapKit stretches them beyond that.
+                overlay.maximumZ = RadarOverlay.closestZoom
                 overlay.canReplaceMapContent = false
                 map.addOverlay(overlay, level: .aboveRoads)
             }

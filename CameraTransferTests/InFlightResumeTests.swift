@@ -346,11 +346,22 @@ final class DeferringPhotos: ImportDestination {
     var rawMissing: Set<String> = []
     /// The RAW check does not answer (like the simulator's stalled resource listing).
     var hangs = false
-    private(set) var blocks = 0
-    private(set) var confirmCalls: [Int] = []
-    /// Pairs checked at once (a block of one item is added and checked as before).
-    private(set) var checkedAtOnce = 0
+    /// With a count, a RAW check is held back until two more blocks were added since the last check, or
+    /// until that many units were handed to Photos (nothing more is coming). It makes the batching a
+    /// property of the counts, not of how fast the worker and the import happen to run.
+    var holdsChecksUntilAllDelivered: Int?
+    private let lock = NSLock()
+    private var blocksStorage = 0
+    private var confirmCallsStorage: [Int] = []
+    private var checkedAtOnceStorage = 0
+    private var deliveredUnits = 0
+    private var blocksAtLastCheck = 0
     private var counter = 0
+
+    var blocks: Int { lock.lock(); defer { lock.unlock() }; return blocksStorage }
+    var confirmCalls: [Int] { lock.lock(); defer { lock.unlock() }; return confirmCallsStorage }
+    /// Pairs checked at once (a block of one item is added and checked as before).
+    var checkedAtOnce: Int { lock.lock(); defer { lock.unlock() }; return checkedAtOnceStorage }
 
     func deliver(_ unit: ImportUnit, stagedFiles: [URL], camera: CameraModel?) async throws -> ImportReceipt {
         let receipts = try await deliverBatch([ImportDeliveryRequest(unit: unit, stagedFiles: stagedFiles, camera: camera)], willCommit: { _ in })
@@ -363,19 +374,22 @@ final class DeferringPhotos: ImportDestination {
 
     func deliverBatch(_ batch: [ImportDeliveryRequest], willCommit: @escaping ([String: String]) -> Void,
                       deferringResourceCheck: Bool) async throws -> [String: ImportReceipt] {
-        blocks += 1
+        lock.lock()
+        blocksStorage += 1
+        deliveredUnits += batch.count
         var identifiers: [String: String] = [:]
         for request in batch {
             counter += 1
             identifiers[request.unit.id] = "asset-\(counter)"
         }
+        lock.unlock()
         willCommit(identifiers)
         var receipts: [String: ImportReceipt] = [:]
         for request in batch {
             let pending = deferringResourceCheck && request.unit.isPair
             var receipt = ImportReceipt(assetIdentifier: identifiers[request.unit.id], files: [], check: .confirmed)
             receipt.resourcesPending = pending
-            if !pending && request.unit.isPair { checkedAtOnce += 1 }
+            if !pending && request.unit.isPair { lock.lock(); checkedAtOnceStorage += 1; lock.unlock() }
             if !pending && rawMissing.contains(request.unit.id) {
                 receipt.check = .notKept(PhotosVerifier.rawMissingReason(nil))
             }
@@ -389,7 +403,21 @@ final class DeferringPhotos: ImportDestination {
             try? await Task.sleep(nanoseconds: 30_000_000_000)
             return ([:], 30)
         }
-        confirmCalls.append(pending.count)
+        if let total = holdsChecksUntilAllDelivered {
+            var waits = 0
+            while waits < 20_000 {   // a safety valve (about 20 s): a test that cannot finish fails instead of hanging
+                waits += 1
+                lock.lock()
+                let released = blocksStorage >= blocksAtLastCheck + 2 || deliveredUnits >= total
+                if released { blocksAtLastCheck = blocksStorage }
+                lock.unlock()
+                if released { break }
+                try? await Task.sleep(nanoseconds: 1_000_000)
+            }
+        }
+        lock.lock()
+        confirmCallsStorage.append(pending.count)
+        lock.unlock()
         var checks: [String: PhotosCheck] = [:]
         for item in pending {
             checks[item.request.unit.id] = rawMissing.contains(item.request.unit.id)
@@ -418,6 +446,7 @@ final class DeferredRAWCheckTests: XCTestCase {
         }
         let source = InMemoryImportSource(items: items, files: files)
         let photos = DeferringPhotos()
+        photos.holdsChecksUntilAllDelivered = 100
         let engine = ImportEngine(source: source, destination: photos,
                                   journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
                                   ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
@@ -434,6 +463,9 @@ final class DeferredRAWCheckTests: XCTestCase {
         XCTAssertEqual(photos.confirmCalls.reduce(0, +) + photos.checkedAtOnce, 100, "every pair's RAW was checked, later or at once")
         XCTAssertGreaterThan(photos.confirmCalls.reduce(0, +), 0, "the pipelined stage defers them")
         XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks, "checked in batches, never more than once per block")
+        // With the checks held until two more blocks were added (or nothing more is coming), the counts decide:
+        // one check per two blocks at most, plus the last one.
+        XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks / 2 + 1, "a check covers a few blocks, not one each")
         if case .failed = final.status(of: units[42].id) {} else { XCTFail("not kept: failed, retryable") }
         XCTAssertEqual(final.stagedRecords[units[42].id] != nil, true, "its copy is kept for Try Again")
     }

@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import WeatherFrog
 
 final class WeatherFrogTests: XCTestCase {
@@ -203,9 +204,9 @@ final class WeatherFrogTests: XCTestCase {
             for mood in FrogMood.spriteOrder {
                 for step in 0..<400 {
                     let pose = AnimalMotion.pose(kind: kind, id: "\(kind)-1", mood: mood, time: Double(step) * 0.173)
-                    XCTAssertLessThanOrEqual(abs(pose.dx), 6, "\(kind) \(mood)")
-                    XCTAssertLessThanOrEqual(abs(pose.dy), 16, "\(kind) \(mood)")
-                    XCTAssertLessThanOrEqual(abs(pose.rotation), 9, "\(kind) \(mood)")
+                    XCTAssertLessThanOrEqual(abs(pose.dx), 8, "\(kind) \(mood)")
+                    XCTAssertLessThanOrEqual(abs(pose.dy), 20, "\(kind) \(mood)")
+                    XCTAssertLessThanOrEqual(abs(pose.rotation), 13, "\(kind) \(mood)")
                     XCTAssertLessThanOrEqual(abs(pose.scaleY - 1), 0.09, "\(kind) \(mood)")
                     XCTAssertLessThanOrEqual(abs(pose.scaleX - 1), 0.05, "\(kind) \(mood)")
                 }
@@ -232,6 +233,29 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertGreaterThan(AnimalMotion.weather(for: .hot).period, AnimalMotion.weather(for: .rainy).period)
         XCTAssertEqual(SettingsView.speedName(1), "Gentle (the usual speed)")
         XCTAssertEqual(SettingsView.speedName(3), "Fast")
+    }
+
+    func testRadarTilesCloserThanTheSourceHas() {
+        // At or below zoom 7 the tile is used as it is.
+        let same = RadarOverlay.source(z: 6, x: 10, y: 22)
+        XCTAssertEqual([same.z, same.x, same.y, same.extra], [6, 10, 22, 0])
+        // Closer in, the zoom-7 tile that contains it is used and enlarged.
+        let close = RadarOverlay.source(z: 9, x: 83, y: 197)
+        XCTAssertEqual([close.z, close.x, close.y, close.extra], [7, 20, 49, 2])
+
+        // A 256-point picture, red on the left half and blue on the right: the right-hand quarter tile is all blue.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: format).pngData { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 128, height: 256))
+            UIColor.blue.setFill()
+            context.fill(CGRect(x: 128, y: 0, width: 128, height: 256))
+        }
+        let piece = RadarOverlay.cut(picture, x: 1, y: 0, extra: 1).flatMap { UIImage(data: $0)?.cgImage }
+        XCTAssertEqual(piece?.width, 256)
+        XCTAssertEqual(piece?.height, 256)
+        XCTAssertNil(RadarOverlay.cut(Data([1, 2, 3]), x: 0, y: 0, extra: 1))
     }
 
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
