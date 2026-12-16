@@ -146,6 +146,7 @@ struct LandscapeView: View {
     /// One sentence describing the whole scene, for VoiceOver.
     static func summary(of animals: [Animal], mood: FrogMood) -> String {
         guard !animals.isEmpty else { return "An empty landscape." }
+        let count = animals.count == 1 ? "One animal" : "\(animals.count) animals"
         // Each animal does its own thing, so each gets its own clause.
         let each = animals.map { "\($0.common) \(AnimalOutfits.pose(kind: $0.kind, mood: mood))" }
         return "\(count). " + each.joined(separator: "; ") + "."
