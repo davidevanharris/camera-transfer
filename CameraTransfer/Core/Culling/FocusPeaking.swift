@@ -82,9 +82,9 @@ enum FocusPeaking {
     }
 
     /// Peaking overlay for a decoded image (renders it to luminance at `overlaySize`).
-    static func overlay(for image: CGImage) -> CGImage? {
+    static func overlay(for image: CGImage, maxLongEdge: Int = overlaySize) -> CGImage? {
         let full = NormRect(x: 0, y: 0, width: 1, height: 1)
-        guard let luma = LumaRenderer.render(image, region: full, maxLongEdge: overlaySize) else { return nil }
+        guard let luma = LumaRenderer.render(image, region: full, maxLongEdge: maxLongEdge) else { return nil }
         return overlayImage(mask: mask(luma), width: luma.width, height: luma.height)
     }
 }

@@ -2,6 +2,17 @@ import SwiftUI
 import UIKit
 import Observation
 
+/// How long to wait between regroups while the analysis delivers results.
+enum CullRegroupPacing {
+    static let minimum: TimeInterval = 0.4
+    static let maximum: TimeInterval = 5
+    static let share = 4.0
+
+    static func delay(lastDuration: TimeInterval) -> TimeInterval {
+        min(maximum, max(minimum, max(0, lastDuration) * share))
+    }
+}
+
 /// A burst with its ranking, as the review UI sees it.
 struct CullBurstState: Identifiable, Hashable {
     let burst: Burst
@@ -195,7 +206,29 @@ final class CullSessionModel {
     }
 
     func burst(_ id: CullContentID) -> CullBurstState? {
-        bursts.first { $0.id == id } ?? bursts.first { $0.frameIDs.contains(id) }
+        if burstLookupSource != bursts.count { rebuildBurstLookup() }
+        if let index = burstIndexByID[id], bursts.indices.contains(index), bursts[index].id == id { return bursts[index] }
+        if let index = burstIndexByFrame[id], bursts.indices.contains(index), bursts[index].frameIDs.contains(id) { return bursts[index] }
+        // The lookup is stale only if `bursts` changed without a regroup; fall back to the scan.
+        return bursts.first { $0.id == id } ?? bursts.first { $0.frameIDs.contains(id) }
+    }
+
+    /// Burst and frame lookups (each frame is asked about on every render of the filmstrip), rebuilt in
+    /// `regroup()`.
+    @ObservationIgnored private var burstIndexByID: [CullContentID: Int] = [:]
+    @ObservationIgnored private var burstIndexByFrame: [CullContentID: Int] = [:]
+    @ObservationIgnored private var burstLookupSource = -1
+
+    private func rebuildBurstLookup() {
+        var byID: [CullContentID: Int] = [:]
+        var byFrame: [CullContentID: Int] = [:]
+        for (index, burst) in bursts.enumerated() {
+            if byID[burst.id] == nil { byID[burst.id] = index }
+            for frame in burst.frameIDs where byFrame[frame] == nil { byFrame[frame] = index }
+        }
+        burstIndexByID = byID
+        burstIndexByFrame = byFrame
+        burstLookupSource = bursts.count
     }
 
     func decision(_ id: CullContentID) -> CullDecision {
@@ -428,6 +461,7 @@ final class CullSessionModel {
         analyses = [:]
         failures = [:]
         bursts = []
+        rebuildBurstLookup()
         decisions = [:]
         reviewedEarlier = []
         reopenedFrames = []
@@ -679,8 +713,12 @@ final class CullSessionModel {
     private func scheduleRegroup() {
         guard !regroupScheduled else { return }
         regroupScheduled = true
+        // Regrouping runs on the main actor: wait at least four times as long as the last one took, so a
+        // big library cannot spend more than about a fifth of the main thread's time on it while it is
+        // being analysed.
+        let delay = CullRegroupPacing.delay(lastDuration: lastRegroupSeconds)
         Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 400_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             guard let self else { return }
             self.regroupScheduled = false
             self.regroup()
@@ -689,6 +727,7 @@ final class CullSessionModel {
 
     /// Groups and ranks from what is known now. Cheap: no files are read.
     func regroup() {
+        let started = Date()
         let frames = scopedItems.map(BurstFrame.init(item:))
         let analyses = self.analyses
         let distance: BurstGrouper.Distance = { a, b in
@@ -719,9 +758,14 @@ final class CullSessionModel {
             }
             return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack, kind: kind)
         }
+        rebuildBurstLookup()
         selectedBurstID = CullSelection.resolve(selectedBurstID, bursts: bursts.map { ($0.id, $0.frameIDs) },
                                                 visible: Set(visibleBursts.map(\.id)))
+        lastRegroupSeconds = Date().timeIntervalSince(started)
     }
+
+    /// How long the last `regroup()` took (it runs on the main actor).
+    @ObservationIgnored private(set) var lastRegroupSeconds: TimeInterval = 0
 
     private func stackFrame(_ id: CullContentID) -> FocusStackFrame {
         let analysis = analyses[id]
@@ -781,11 +825,14 @@ final class CullSessionModel {
     }
 
     private func applyDecisions(_ changes: [CullContentID: CullDecision]) {
+        // One store update for all of them: a burst can be hundreds of frames, and the store saves and
+        // notifies once per call.
+        var stored: [CullContentID: CullDecision] = [:]
         for (id, decision) in changes {
             decisions[id] = decision == .undecided ? nil : decision
-            let members = item(id)?.memberIDs ?? [id]
-            decisionStore.set(decision, for: members)
+            for member in item(id)?.memberIDs ?? [id] { stored[member] = decision }
         }
+        decisionStore.set(stored)
     }
 
     // MARK: Favorites

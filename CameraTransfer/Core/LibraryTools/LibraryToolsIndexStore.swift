@@ -29,6 +29,9 @@ final class LTIndexStore: @unchecked Sendable {
         var undatedDone = false
         /// Unfinished first pass: the last month written completely.
         var lastMonthDone: String?
+        /// Unfinished first pass: where the month in progress was last saved. Optional so manifests written
+        /// before it existed still decode (the version stays 1).
+        var cursor: LTResumeCursor?
         /// Items per month.
         var counts: [String: Int] = [:]
         var updated: Date?
@@ -246,4 +249,14 @@ final class LTIndexStore: @unchecked Sendable {
         }
         try? FileManager.default.removeItem(at: manifestURL)
     }
+}
+
+/// Where an interrupted first pass stops inside a month: everything created before `created` is saved,
+/// and of the items created in that same second only those already in the month's file are. The pass
+/// resumes by fetching from `created` and skipping identifiers it already holds, so items with identical
+/// dates are neither lost nor doubled. `id` is the last item saved (a reference point for diagnostics).
+struct LTResumeCursor: Codable, Equatable, Sendable {
+    var month: String
+    var created: Int64
+    var id: String
 }

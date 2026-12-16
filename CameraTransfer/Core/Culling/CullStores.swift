@@ -376,10 +376,24 @@ final class CullDecisionStore: @unchecked Sendable {
     /// Sets one decision for all `ids` (e.g. every file of a RAW+JPEG pair). `.undecided` removes them.
     func set(_ decision: CullDecision, for ids: [CullContentID]) {
         guard !ids.isEmpty else { return }
-        reviewHistory?.record(decision, for: ids)
+        set(Dictionary(ids.map { ($0, decision) }, uniquingKeysWith: { first, _ in first }))
+    }
+
+    /// Sets many decisions at once ("Accept Suggestions" for a burst): one lock, one saved snapshot, one
+    /// review-history record per verdict and one change notification, instead of one of each per frame.
+    /// `.undecided` removes a key.
+    func set(_ changes: [CullContentID: CullDecision]) {
+        guard !changes.isEmpty else { return }
+        if let reviewHistory {
+            var byDecision: [CullDecision: [CullContentID]] = [:]
+            for (id, decision) in changes { byDecision[decision, default: []].append(id) }
+            for decision in [CullDecision.keep, .reject, .undecided] {
+                if let ids = byDecision[decision] { reviewHistory.record(decision, for: ids) }
+            }
+        }
         lock.lock()
         var all = loadLocked()
-        for id in ids {
+        for (id, decision) in changes {
             if decision == .undecided {
                 all.removeValue(forKey: id.rawValue)
             } else {
