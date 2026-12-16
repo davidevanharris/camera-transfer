@@ -85,3 +85,26 @@ boot_sim() {
 
 # Per-test limits: a hang fails in minutes, not at the job timeout.
 TEST_LIMITS="-test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 1800"
+
+# preflight <udid> <bundle> <app>: the app installs and launches once on this simulator (the output is
+# printed). Up to three tries, rebooting the simulator between them. Returns 1 with a clear line when it
+# cannot, so a sweep shard fails as "install/launch failed" and not as every scene "alive=no".
+preflight() {
+  local UDID=$1 BUNDLE=$2 APP=$3 TRY OUT PID
+  for TRY in 1 2 3; do
+    OUT=$(w 300 xcrun simctl install "$UDID" "$APP" 2>&1); echo "preflight try $TRY install exit $?: ${OUT:-no output}"
+    for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
+    OUT=$(w 90 xcrun simctl launch "$UDID" "$BUNDLE" -SampleScreen cameras 2>&1); echo "preflight try $TRY launch exit $?: $OUT"
+    PID=$(echo "$OUT" | grep -oE "[0-9]+$")
+    sleep 4
+    if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
+      echo "preflight ok: app installed and running (pid $PID)"
+      xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
+      return 0
+    fi
+    echo "preflight try $TRY: app not running after launch; rebooting the simulator"
+    xcrun simctl shutdown "$UDID" 2>/dev/null; boot_sim "$UDID"
+  done
+  echo "FAILED: install/launch check: the app does not start on simulator $UDID (not a scene problem)"
+  return 1
+}

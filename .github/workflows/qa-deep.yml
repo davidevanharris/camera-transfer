@@ -218,9 +218,15 @@ jobs:
       matrix:
         include:
           - { name: ui-iPhone-scenes, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testEverySampleSceneLaunchesWithoutCrashOrHang" }
-          - { name: ui-iPhone-flows, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testColdLaunchTime -only-testing:CameraTransferUITests/QASmokeUITests/testTabsAndEverySheetOpenAndClose -only-testing:CameraTransferUITests/QASmokeUITests/testBackgroundForegroundAndMemoryWarning -only-testing:CameraTransferUITests/QASmokeUITests/testLastLookDeletesOnlyAfterTheSystemConfirmation" }
+          - { name: ui-iPhone-cold, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testColdLaunchTime" }
+          - { name: ui-iPhone-tabs, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testTabsAndEverySheetOpenAndClose" }
+          - { name: ui-iPhone-background, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testBackgroundForegroundAndMemoryWarning" }
+          - { name: ui-iPhone-lastlook, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testLastLookDeletesOnlyAfterTheSystemConfirmation" }
           - { name: ui-iPad-scenes, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testEverySampleSceneLaunchesWithoutCrashOrHang" }
-          - { name: ui-iPad-flows, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testColdLaunchTime -only-testing:CameraTransferUITests/QASmokeUITests/testTabsAndEverySheetOpenAndClose -only-testing:CameraTransferUITests/QASmokeUITests/testBackgroundForegroundAndMemoryWarning -only-testing:CameraTransferUITests/QASmokeUITests/testLastLookDeletesOnlyAfterTheSystemConfirmation" }
+          - { name: ui-iPad-cold, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testColdLaunchTime" }
+          - { name: ui-iPad-tabs, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testTabsAndEverySheetOpenAndClose" }
+          - { name: ui-iPad-background, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testBackgroundForegroundAndMemoryWarning" }
+          - { name: ui-iPad-lastlook, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testLastLookDeletesOnlyAfterTheSystemConfirmation" }
           - { name: sweep-iPhone-0, kind: sweep, dev: iPhone, shard: 0 }
           - { name: sweep-iPhone-1, kind: sweep, dev: iPhone, shard: 1 }
           - { name: sweep-iPhone-2, kind: sweep, dev: iPhone, shard: 2 }
@@ -233,7 +239,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - name: Build app and UI tests
-        timeout-minutes: 20
+        timeout-minutes: 15
         shell: bash {0}
         run: |
           source tools/qa-deep/ci.sh; export QA_BASE=$(cat tools/qa-deep/base.txt)
@@ -244,7 +250,7 @@ jobs:
           echo "APP=$APP" >> "$GITHUB_ENV"
           echo "BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
       - name: Simulator and run (one device)
-        timeout-minutes: 22
+        timeout-minutes: 40
         shell: bash {0}
         run: |
           source tools/qa-deep/ci.sh
@@ -255,31 +261,27 @@ jobs:
           fi
           echo "device ${{ matrix.dev }} $UDID"
           boot_sim "$UDID"
-          w 300 xcrun simctl install "$UDID" "$APP"
-          for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
           mkdir -p out
+          preflight "$UDID" "$BUNDLE" "$APP" || { echo "preflight failed" > out/ui.exit; exit 1; }
           FAIL=0
           if [ "${{ matrix.kind }}" = ui ]; then
-            for TRY in 1 2; do
-              TEST_RUNNER_QA_LASTLOOK=1 w 1150 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
-                -derivedDataPath dd -destination "id=$UDID" ${{ matrix.tests }} $TEST_LIMITS \
-                -resultBundlePath out/ui-$TRY.xcresult CODE_SIGNING_ALLOWED=NO > out/ui-smoke-$TRY.log 2>&1
-              CODE=$?
-              LINES=$(grep -c "QAUI|" out/ui-smoke-$TRY.log)
-              echo "ui ${{ matrix.name }} try $TRY: exit $CODE, $LINES QAUI lines" | tee -a out/ui.exit
-              [ "$LINES" -gt 0 ] && break
-              [ "$CODE" -eq 142 ] && break
-            done
-            cat out/ui-smoke-*.log > out/ui-smoke.log
+            # The alarm (33 minutes) ends xcodebuild before the step's 40; everything it printed is already
+            # in out/ and, for the lines that matter, in this log (tee, line-buffered grep).
+            TEST_RUNNER_QA_LASTLOOK=1 w 1980 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
+              -derivedDataPath dd -destination "id=$UDID" ${{ matrix.tests }} $TEST_LIMITS \
+              -resultBundlePath out/ui.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
+              | tee out/ui-smoke.log | grep --line-buffered -E "QAUI\||Test Case|error:|Failed to|TEST (EXECUTE )?(SUCCEEDED|FAILED)|measured \[Duration"
+            CODE=${PIPESTATUS[0]}
+            LINES=$(grep -c "QAUI|" out/ui-smoke.log)
+            echo "ui ${{ matrix.name }}: exit $CODE, $LINES QAUI lines" | tee -a out/ui.exit
+            [ "$CODE" -eq 142 ] && echo "FAILED: the test run hit the 33-minute alarm; last scene started: $(grep 'sceneStart' out/ui-smoke.log | tail -1)" | tee -a out/ui.exit
             [ "$LINES" -gt 0 ] || { echo "FAILED: no QAUI lines" | tee -a out/ui.exit; FAIL=1; }
             [ "$CODE" -eq 0 ] || { echo "FAILED: xcodebuild exit $CODE" | tee -a out/ui.exit; FAIL=1; }
-            grep -E "QAUI\|" out/ui-smoke.log | grep -vE "\|ok\||\|same\|" | head -40
-            grep -E "measured \[Duration \(AppLaunch\)|Test Case .*(passed|failed)|sceneStart" out/ui-smoke.log | tail -30
           else
             ALL=$(grep -oE '^ *case [a-zA-Z]+ = "[a-z0-9-]+"' CameraTransfer/UI/Debug/SampleMode.swift | grep -oE '"[^"]+"' | tr -d '"')
             export QA_SCENES=$(echo "$ALL" | awk -v s=${{ matrix.shard }} '(NR - 1) % 4 == s' | tr '\n' ' ')
             echo "scenes in this shard: $(echo $QA_SCENES | wc -w): $QA_SCENES"
-            w 1150 bash tools/qa-deep/scenes.sh "$UDID" "$BUNDLE" ${{ matrix.dev }} out/scenes.txt > /dev/null
+            w 1980 bash tools/qa-deep/scenes.sh "$UDID" "$BUNDLE" ${{ matrix.dev }} out/scenes.txt
             WANT=$(echo $QA_SCENES | wc -w)
             echo "alive: $(grep -c 'alive=yes' out/scenes.txt) of $WANT"
             grep "alive=no" out/scenes.txt && FAIL=1
