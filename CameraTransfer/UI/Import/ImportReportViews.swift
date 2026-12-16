@@ -27,6 +27,10 @@ struct ImportReportView: View {
                             Image(systemName: "lightbulb").foregroundStyle(Color.accentColor)
                         }
                     }
+                    if let whatHappened = entry.whatHappened {
+                        Text(whatHappened).font(.footnote).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let onResume, entry.isResumable {
                         Button(action: onResume) {
                             Label("Resume (\(entry.remaining) to go)", systemImage: "arrow.clockwise")

@@ -63,10 +63,18 @@ protocol ImportSource: AnyObject {
     /// the source cannot tell (cameras over USB). Delete-from-card requires it to match the one
     /// recorded when the import started.
     var volumeIdentity: String? { get }
+    /// Whether the source's root (a card's folder) can be looked at to tell "this file does not read"
+    /// from "the card is gone". Only then does the engine retry a failed read of one file and wait
+    /// for the card to come back before it calls it disconnected.
+    var supportsReadRetry: Bool { get }
+    /// Whether the root is there right now (only meaningful with `supportsReadRetry`).
+    var isReachable: Bool { get }
 }
 
 extension ImportSource {
     var volumeIdentity: String? { nil }
+    var supportsReadRetry: Bool { false }
+    var isReachable: Bool { true }
 
     func copyOriginalHashing(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws -> String? {
         try await copyOriginal(item, to: destination, progress: progress)
@@ -225,6 +233,7 @@ final class FolderImportSource: ImportSource {
     let displayName: String
     let kindLabel = "Folder"
     let supportsDelete = true
+    let supportsReadRetry = true
     private var urlByID: [String: URL] = [:]
     private let lock = NSLock()
     private let accessing: Bool
@@ -411,6 +420,9 @@ final class InMemoryImportSource: ImportSource {
     var cancelledIDs: Set<String> = []
     /// The card's identity as the source reports it (tests swap cards by changing it).
     var volumeIdentity: String?
+    /// Tests: whether failed reads are retried, and whether the card is there right now.
+    var supportsReadRetry = false
+    var isReachable = true
     private(set) var copyCount: [String: Int] = [:]
 
     init(id: String = "memory", displayName: String = "Memory card", items: [ImportItem], files: [String: Data]) {

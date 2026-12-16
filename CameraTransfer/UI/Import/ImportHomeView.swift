@@ -68,6 +68,9 @@ struct ImportHomeView: View {
                     .background(Color(uiColor: .systemGroupedBackground))
                 }
             }
+            // The last row ("Your Cameras") scrolls clear of the tab bar and the activity pill: the
+            // list gets its own room at the bottom instead of relying on the container's inset.
+            .contentMargins(.bottom, Spacing.xxl + Spacing.xl, for: .scrollContent)
             .navigationTitle("Import")
             // At accessibility sizes the sidebar is wider, so card names are not cut off.
             .navigationSplitViewColumnWidth(min: typeSize.isAccessibilitySize ? 380 : 300,
