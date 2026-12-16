@@ -68,7 +68,9 @@ struct ImportRecentRow: View {
 
     var body: some View {
         let status = StatusWording.kind(for: entry)
-        let large = typeSize.isAccessibilitySize
+        // From the owner's text size up the status goes under the name: beside it, it left the count too narrow
+        // and "1,468 photos added" wrapped as "1,468 photos / added".
+        let large = typeSize.isAccessibilitySize || typeSize >= .xLarge
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(entry.sourceName).font(.body).foregroundStyle(.primary)

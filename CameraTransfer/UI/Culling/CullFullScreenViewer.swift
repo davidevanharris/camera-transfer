@@ -113,6 +113,11 @@ struct CullFullScreenViewer: View {
             }
         }
         .task(id: loadKey) { await load() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            // The frames beside the one on screen (and any overlay) go; the photos on screen stay.
+            model.images.releaseNeighbours()
+            neighboursReady += 1
+        }
         .task(id: loadKey) {
             loadingTooLong = false
             try? await Task.sleep(nanoseconds: 4_000_000_000)
@@ -237,8 +242,10 @@ struct CullFullScreenViewer: View {
                               onDoubleTap: { point in doubleTap(at: point, pane: index) },
                               onSingleTap: { _ in tapped(pane: index) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, pane: index) },
-                              previousImage: previousID.flatMap { model.images.cachedDisplay($0)?.image },
-                              nextImage: nextID.flatMap { model.images.cachedDisplay($0)?.image },
+                              previousImage: previousID.flatMap { model.images.cachedReduced($0) },
+                              nextImage: nextID.flatMap { model.images.cachedReduced($0) },
+                              neighboursAreReduced: true,
+                              placeholder: image == nil ? model.images.cachedReduced(id) : nil,
                               canGoPrevious: comparing || previousID != nil,
                               canGoNext: comparing || nextID != nil,
                               request: isActive && !comparing ? swipeRequest : nil)
@@ -252,8 +259,9 @@ struct CullFullScreenViewer: View {
             if image == nil {
                 if let reason = failures[id] ?? model.images.failure(id) {
                     CullImageUnavailable(reason: reason)
-                } else {
-                    // Never blank: the small preview stands in until the full-size photo is decoded.
+                } else if model.images.cachedReduced(id) == nil {
+                    // Never blank: the small preview stands in until the full-size photo is decoded (a
+                    // reduced copy of a neighbour stands in on its own).
                     loadingPlaceholder(id)
                 }
             }
@@ -1192,7 +1200,8 @@ struct CullFullScreenViewer: View {
         let box = currentBox(id: id, pixels: pixels)
         let rect = CGRect(x: box.x * Double(image.width), y: box.y * Double(image.height),
                           width: box.width * Double(image.width), height: box.height * Double(image.height)).integral
-        checkCrop = image.cropping(to: rect).map { UIImage(cgImage: $0) }
+        // A copy in its own bitmap: `cropping` would keep the whole full-size image alive.
+        checkCrop = CullImageResize.copyCrop(image, rect: rect).map { UIImage(cgImage: $0) }
         guard let moved = checkBox else {
             areaVerdict = nil
             return
@@ -1406,12 +1415,13 @@ struct CullFullScreenViewer: View {
                 failures[id] = model.images.failure(id) ?? "\(item.name) could not be shown."
             }
         }
-        // Decode the steered photo's neighbours, so a swipe slides in a photo that is ready.
+        // Reduced copies of the steered photo's neighbours, so a swipe slides in a photo that is ready
+        // (never a second full-size image).
         guard !panes.isComparing else { return }
         for offset in [1, -1] {
-            guard let id = panes.neighbour(offset, frames: frames), model.images.cachedDisplay(id) == nil,
+            guard let id = panes.neighbour(offset, frames: frames), model.images.cachedReduced(id) == nil,
                   let item = model.item(id) else { continue }
-            _ = await model.images.display(for: item, source: source)
+            _ = await model.images.reducedImage(for: item, source: source)
             if Task.isCancelled { return }
         }
         neighboursReady += 1

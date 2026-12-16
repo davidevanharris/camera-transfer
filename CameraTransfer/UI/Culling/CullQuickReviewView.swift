@@ -79,6 +79,11 @@ struct CullQuickReviewView: View {
             if model.selectedBurstID == nil || burst == nil { pickStartBurst() }
         }
         .task(id: current) { await loadImage() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            // The frames beside the one on screen go; the photo on screen stays.
+            model.images.releaseNeighbours()
+            neighboursReady += 1
+        }
         .fullScreenCover(isPresented: Binding(get: { fullScreenStart != nil }, set: { if !$0 { fullScreenStart = nil } })) {
             if let start = fullScreenStart, let burstID {
                 CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
@@ -182,8 +187,10 @@ struct CullQuickReviewView: View {
                                   model.zoom.scale = scale
                                   model.zoom.centre = centre
                               },
-                              previousImage: previousID.flatMap { model.images.cachedDisplay($0)?.image },
-                              nextImage: nextID.flatMap { model.images.cachedDisplay($0)?.image },
+                              previousImage: previousID.flatMap { model.images.cachedReduced($0) },
+                              nextImage: nextID.flatMap { model.images.cachedReduced($0) },
+                              neighboursAreReduced: true,
+                              placeholder: image == nil ? model.images.cachedReduced(id) : nil,
                               canGoPrevious: previousID != nil,
                               canGoNext: nextID != nil,
                               request: swipeRequest)
@@ -198,7 +205,7 @@ struct CullQuickReviewView: View {
             if image == nil {
                 if let imageFailure {
                     CullImageUnavailable(reason: imageFailure)
-                } else {
+                } else if model.images.cachedReduced(id) == nil {
                     ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -278,8 +285,10 @@ struct CullQuickReviewView: View {
                                 Button("Reject") { model.setDecision(.reject, for: id) }
                                 Button("Unmark") { model.setDecision(.undecided, for: id) }
                             }
+                            // One element per frame: the badges and thumbnail inside are decorative.
+                            .accessibilityElement(children: .ignore)
                             .accessibilityLabel("\(model.item(id)?.name ?? ""), \(decision.rawValue)\(model.isFavorite(id) ? ", Favorite" : "")")
-                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAddTraits(id == current ? [.isButton, .isSelected] : .isButton)
                     }
                 }
                 .padding(.horizontal, 8)
@@ -674,11 +683,12 @@ struct CullQuickReviewView: View {
             image = await model.images.display(for: item, source: source)
             if image == nil { imageFailure = model.images.failure(id) ?? "\(item.name) could not be shown." }
         }
-        // Prefetch both neighbours, so a swipe slides in a photo that is already decoded.
+        // Prefetch reduced copies of both neighbours, so a swipe slides in a photo that is already decoded
+        // (never a second full-size image).
         if let burst, let index = burst.frameIDs.firstIndex(of: id) {
             for offset in [1, -1] where burst.frameIDs.indices.contains(index + offset) {
-                if let neighbour = model.item(burst.frameIDs[index + offset]), model.images.cachedDisplay(neighbour.id) == nil {
-                    _ = await model.images.display(for: neighbour, source: source)
+                if let neighbour = model.item(burst.frameIDs[index + offset]), model.images.cachedReduced(neighbour.id) == nil {
+                    _ = await model.images.reducedImage(for: neighbour, source: source)
                 }
             }
             neighboursReady += 1

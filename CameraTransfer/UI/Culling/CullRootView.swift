@@ -832,10 +832,10 @@ struct CullProgressHeader: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                 if !model.failures.isEmpty {
-                    Text("\(model.failures.count) photos could not be analysed.")
+                    Text(model.failures.count == 1 ? "1 photo could not be analyzed." : "\(model.failures.count.formatted()) photos could not be analyzed.")
                         .font(.footnote)
                         .foregroundStyle(.orange)
-                    Button(model.failures.count == 1 ? "Try 1 Photo Again" : "Try \(model.failures.count) Photos Again") {
+                    Button(model.failures.count == 1 ? "Try 1 Photo Again" : "Try \(model.failures.count.formatted()) Photos Again") {
                         model.retryFailures()
                     }
                     .font(.footnote)
@@ -929,7 +929,7 @@ struct CullBurstRow: View {
             status(CullReviewedEarlier.statusLine(kept: counts.kept, rejected: counts.rejected),
                    symbol: "clock.arrow.circlepath", tint: .secondary)
         } else if !burst.isReady {
-            status(model.checkingSavedAnalysis ? "Checking saved analysis" : "Analysing", symbol: "hourglass", tint: .secondary)
+            status(model.checkingSavedAnalysis ? "Checking Saved Analysis" : "Analyzing", symbol: "hourglass", tint: .secondary)
         } else if model.needsReview(burst) {
             status("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
                    symbol: "circle.dashed", tint: .orange)

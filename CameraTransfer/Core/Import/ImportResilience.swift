@@ -143,25 +143,41 @@ struct ImportStopDiagnostics: Codable, Equatable, Sendable {
     /// Reads of the last file that were tried (1 = no retry).
     var readAttempts: Int?
 
-    /// "What happened: ..." in one sentence per fact, only the facts that are known.
+    /// "What happened: ..." a plain sentence or two first (what went wrong, whether the app was in front and the
+    /// phone unlocked), then "Technical detail: ..." with the file, the system error and the timings. Only the
+    /// facts that are known.
     var line: String {
-        var parts: [String] = []
-        if let lastFile { parts.append("the last file was \(lastFile)") }
+        let file = lastFile.map { ($0 as NSString).lastPathComponent }
+        var plain: [String] = []
+        if sourceReachable == false {
+            plain.append("The card stopped answering" + (file.map { " while the app was reading \($0)" } ?? "") + ".")
+        } else if errorDomain != nil, errorCode != nil {
+            plain.append("The app could not read \(file ?? "a file") from the card.")
+        } else {
+            plain.append("The import stopped without a read error" + (file.map { " after \($0)" } ?? "") + ".")
+        }
+        var state: [String] = []
+        if let appInForeground { state.append(appInForeground ? "the app was in front" : "the app was not in front") }
+        if let screenLocked { state.append(screenLocked ? "the phone was locked" : "the phone was unlocked") }
+        if !state.isEmpty {
+            let joined = state.joined(separator: " and ")
+            plain.append(joined.prefix(1).uppercased() + joined.dropFirst() + ".")
+        }
+        var detail: [String] = []
+        if let lastFile { detail.append("last file \(lastFile)") }
         if let errorDomain, let errorCode {
-            parts.append("the error was \(errorDomain) \(errorCode)")
+            detail.append("error \(errorDomain) \(errorCode)")
         } else {
-            parts.append("no read error was reported")
+            detail.append("no read error reported")
         }
-        if let readAttempts, readAttempts > 1 { parts.append("the read was tried \(readAttempts) times") }
+        if let readAttempts, readAttempts > 1 { detail.append("read tried \(readAttempts) times") }
         if let secondsSinceLastRead {
-            parts.append(secondsSinceLastRead == 1 ? "1 second since a read last worked" : "\(secondsSinceLastRead) seconds since a read last worked")
+            detail.append(secondsSinceLastRead == 1 ? "1 second since a read last worked" : "\(secondsSinceLastRead) seconds since a read last worked")
         } else {
-            parts.append("no read had worked yet")
+            detail.append("no read had worked yet")
         }
-        if let appInForeground { parts.append(appInForeground ? "the app was in front" : "the app was not in front") }
-        if let screenLocked { parts.append(screenLocked ? "the phone was locked" : "the phone was unlocked") }
-        if let sourceReachable { parts.append(sourceReachable ? "the card\u{2019}s folder was still reachable" : "the card\u{2019}s folder was not reachable") }
-        return "What happened: " + parts.joined(separator: "; ") + "."
+        if let sourceReachable { detail.append(sourceReachable ? "card folder still reachable" : "card folder not reachable") }
+        return "What happened: " + plain.joined(separator: " ") + " Technical detail: " + detail.joined(separator: "; ") + "."
     }
 
     /// Builds the facts. `now` and `lastRead` give the seconds since a read last worked.

@@ -60,28 +60,41 @@ final class ImportStopDiagnosticsTests: XCTestCase {
                                           secondsSinceLastRead: 12, appInForeground: true, screenLocked: false,
                                           sourceReachable: false, readAttempts: 4)
         let line = facts.line
-        XCTAssertTrue(line.hasPrefix("What happened: "))
-        XCTAssertTrue(line.contains("the last file was DCIM/100TEST/IMG_0042.ARW"))
-        XCTAssertTrue(line.contains("the error was NSPOSIXErrorDomain 5"))
-        XCTAssertTrue(line.contains("tried 4 times"))
+        XCTAssertTrue(line.hasPrefix("What happened: The card stopped answering while the app was reading IMG_0042.ARW."), line)
+        XCTAssertTrue(line.contains("The app was in front and the phone was unlocked."), line)
+        // The plain sentences come before the technical detail.
+        let plainEnd = line.range(of: "Technical detail: ")
+        XCTAssertNotNil(plainEnd)
+        XCTAssertTrue(line.contains("last file DCIM/100TEST/IMG_0042.ARW"))
+        XCTAssertTrue(line.contains("error NSPOSIXErrorDomain 5"))
+        XCTAssertTrue(line.contains("read tried 4 times"))
         XCTAssertTrue(line.contains("12 seconds since a read last worked"))
-        XCTAssertTrue(line.contains("the app was in front"))
-        XCTAssertTrue(line.contains("the phone was unlocked"))
-        XCTAssertTrue(line.contains("folder was not reachable"))
+        XCTAssertTrue(line.contains("card folder not reachable"))
         XCTAssertTrue(line.hasSuffix("."))
+        if let plainEnd {
+            XCTAssertFalse(line[..<plainEnd.lowerBound].contains("NSPOSIXErrorDomain"), "no error code in the plain part")
+        }
+    }
+
+    func testAReadErrorWithTheFolderStillThereSaysTheAppCouldNotReadTheFile() {
+        let facts = ImportStopDiagnostics(lastFile: "A/B.JPG", errorDomain: "TestDomain", errorCode: 3, secondsSinceLastRead: 2,
+                                          appInForeground: nil, screenLocked: nil, sourceReachable: true, readAttempts: 1)
+        XCTAssertTrue(facts.line.contains("The app could not read B.JPG from the card."), facts.line)
+        XCTAssertTrue(facts.line.contains("card folder still reachable"))
+        XCTAssertFalse(facts.line.contains("tried"))
     }
 
     func testUnknownFactsAreLeftOutAndTheOppositesAreWorded() {
         let facts = ImportStopDiagnostics(lastFile: nil, errorDomain: nil, errorCode: nil, secondsSinceLastRead: nil,
                                           appInForeground: false, screenLocked: true, sourceReachable: true, readAttempts: 1)
         let line = facts.line
-        XCTAssertFalse(line.contains("the last file"))
-        XCTAssertTrue(line.contains("no read error was reported"))
+        XCTAssertFalse(line.contains("last file"))
+        XCTAssertTrue(line.contains("The import stopped without a read error."), line)
+        XCTAssertTrue(line.contains("no read error reported"))
         XCTAssertTrue(line.contains("no read had worked yet"))
         XCTAssertFalse(line.contains("tried"))
-        XCTAssertTrue(line.contains("the app was not in front"))
-        XCTAssertTrue(line.contains("the phone was locked"))
-        XCTAssertTrue(line.contains("folder was still reachable"))
+        XCTAssertTrue(line.contains("The app was not in front and the phone was locked."), line)
+        XCTAssertTrue(line.contains("card folder still reachable"))
         let empty = ImportStopDiagnostics(lastFile: nil, errorDomain: nil, errorCode: nil, secondsSinceLastRead: nil,
                                           appInForeground: nil, screenLocked: nil, sourceReachable: nil, readAttempts: nil)
         XCTAssertFalse(empty.line.contains("in front"))
@@ -119,8 +132,8 @@ final class ImportStopDiagnosticsTests: XCTestCase {
                                        destination: "Photos library", imported: 3, alreadyImported: 0, notImported: 0,
                                        remaining: 2, cause: .sourceDisconnected, problems: [])
         XCTAssertFalse(entry.reportText().contains("What happened"))
-        entry.whatHappened = "What happened: the last file was A.JPG."
-        XCTAssertTrue(entry.reportText().contains("What happened: the last file was A.JPG."))
+        entry.whatHappened = "What happened: The card stopped answering while the app was reading A.JPG."
+        XCTAssertTrue(entry.reportText().contains("What happened: The card stopped answering while the app was reading A.JPG."))
         let data = try? JSONEncoder().encode(entry)
         let back = data.flatMap { try? JSONDecoder().decode(ImportHistoryEntry.self, from: $0) }
         XCTAssertEqual(back?.whatHappened, entry.whatHappened)
@@ -305,7 +318,9 @@ final class ImportReadRetryEngineTests: XCTestCase {
         XCTAssertEqual(facts.appInForeground, true)
         XCTAssertEqual(facts.screenLocked, false)
         XCTAssertNotNil(facts.secondsSinceLastRead, "the first file was read")
-        XCTAssertTrue(log.lines().joined(separator: "\n").contains("What happened: the last file was \(b)"))
+        let logged = log.lines().joined(separator: "\n")
+        XCTAssertTrue(logged.contains("What happened: The card stopped answering while the app was reading"), logged)
+        XCTAssertTrue(logged.contains("last file \(b)"), logged)
     }
 
     func testACardThatComesBackWithinTheGraceCarriesOn() async throws {

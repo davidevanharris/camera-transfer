@@ -25,6 +25,9 @@ struct BurstReviewView: View {
     @State private var images: [CullContentID: CullDisplayImage] = [:]
     @State private var imageFailures: [CullContentID: String] = [:]
     @State private var peaks: [CullContentID: UIImage] = [:]
+    /// Long edge of the image area in pixels (sizes the focus-peaking mask at Fit).
+    @State private var viewportLongEdgePixels = 0
+    @Environment(\.displayScale) private var displayScale
     @State private var loadedBurst: CullContentID?
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
@@ -70,7 +73,9 @@ struct BurstReviewView: View {
     }
 
     private var loadKey: String {
-        paneIDs.map(\.rawValue).joined(separator: "|") + (showPeaking ? "|peak" : "")
+        // Peaking is computed at viewport size at Fit and at full mask size zoomed in: crossing between them
+        // recomputes it.
+        paneIDs.map(\.rawValue).joined(separator: "|") + (showPeaking ? "|peak" + (model.zoom.scale != nil ? "z" : "f") : "")
     }
 
     var body: some View {
@@ -114,6 +119,10 @@ struct BurstReviewView: View {
                         filmstrip(burst: burst, thumbSize: wide ? 72 : 56)
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
+                    .onAppear { viewportLongEdgePixels = Int(max(geometry.size.width, geometry.size.height) * displayScale) }
+                    .onChange(of: geometry.size) { _, size in
+                        viewportLongEdgePixels = Int(max(size.width, size.height) * displayScale)
+                    }
                 }
                 // The review's own key shortcuts are off while the full-screen viewer has the keyboard.
                 .background {
@@ -126,6 +135,12 @@ struct BurstReviewView: View {
                 .onAppear {
                     resetIfNeeded(burst)
                     keyFocus = true
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                    // The frames beside the one on screen and the overlays go; the photos on screen stay.
+                    model.images.releaseNeighbours()
+                    peaks = [:]
+                    neighboursReady += 1
                 }
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, _ in keyFocus = true }
@@ -254,11 +269,13 @@ struct BurstReviewView: View {
                               onSwipe: { handleSwipe($0, burst: burst) },
                               onDoubleTap: { point in doubleTap(at: point, on: id) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) },
-                              previousImage: previousID.flatMap { displayImage($0) },
-                              nextImage: nextID.flatMap { displayImage($0) },
+                              previousImage: previousID.flatMap { model.images.cachedReduced($0) },
+                              nextImage: nextID.flatMap { model.images.cachedReduced($0) },
+                              neighboursAreReduced: true,
+                              placeholder: image == nil ? model.images.cachedReduced(id) : nil,
                               canGoPrevious: !single || previousID != nil,
                               canGoNext: !single || nextID != nil,
-                              imageAfterDecision: afterID.flatMap { displayImage($0) },
+                              imageAfterDecision: afterID.flatMap { model.images.cachedReduced($0) },
                               usesImageAfterDecision: single,
                               request: single ? swipeRequest : nil)
                 .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
@@ -274,7 +291,7 @@ struct BurstReviewView: View {
             if image == nil {
                 if let reason = imageFailures[id] {
                     CullImageUnavailable(reason: reason)
-                } else {
+                } else if model.images.cachedReduced(id) == nil {
                     ProgressView().tint(.white)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -706,7 +723,10 @@ struct BurstReviewView: View {
                 }
             }
             .contentShape(Rectangle())
-            .accessibilityAddTraits(id == current ? .isSelected : [])
+            // One element per frame (the badges, ranks and thumbnail inside are decorative): hundreds of
+            // frames would otherwise be thousands of accessibility elements.
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(id == current ? [.isSelected, .isButton] : .isButton)
             .accessibilityLabel("\(model.item(id)?.name ?? ""), \(model.item(id)?.format.accessibilityLabel ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
     }
 
@@ -1243,24 +1263,30 @@ struct BurstReviewView: View {
         }
         if showPeaking {
             var overlays: [CullContentID: UIImage] = [:]
+            let edge = CullImageSizing.peakingEdge(zoomed: model.zoom.scale != nil,
+                                                   viewportLongEdgePixels: viewportLongEdgePixels)
             for id in ids {
                 guard let display = loaded[id] else { continue }
-                if let overlay = await model.images.peaking(for: id, display: display) {
+                if let overlay = await model.images.peaking(for: id, display: display, edge: edge) {
                     if Task.isCancelled { return }
                     overlays[id] = overlay
                     peaks = overlays
                 }
             }
             peaks = overlays
+        } else if !peaks.isEmpty {
+            // Peaking is off: the overlays are dropped, not just hidden.
+            peaks = [:]
+            model.images.releasePeaking()
         }
-        // Decode both neighbours and the frame a decision moves to, so a swipe slides in a photo that
-        // is ready (next first: it is the likeliest).
+        // Reduced copies of both neighbours and of the frame a decision moves to, so a swipe slides in a
+        // photo that is ready (next first: it is the likeliest). Never a second full-size image.
         if let current, let burst, let index = burst.frameIDs.firstIndex(of: current) {
             var wanted = [1, -1].compactMap { burst.frameIDs.indices.contains(index + $0) ? burst.frameIDs[index + $0] : nil }
             if let after = frameAfterDecision(on: current, burst: burst), !wanted.contains(after) { wanted.append(after) }
-            for id in wanted where model.images.cachedDisplay(id) == nil {
+            for id in wanted where model.images.cachedReduced(id) == nil {
                 guard let item = model.item(id) else { continue }
-                _ = await model.images.display(for: item, source: source)
+                _ = await model.images.reducedImage(for: item, source: source)
                 if Task.isCancelled { return }
             }
             neighboursReady += 1
