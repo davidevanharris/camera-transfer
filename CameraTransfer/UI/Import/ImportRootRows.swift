@@ -80,6 +80,14 @@ struct ImportRecentRow: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
+                // What to do, in words, when the row's status asks for the person.
+                if let step = ImportRecentWording.nextStep(remaining: entry.remaining, notImported: entry.notImported,
+                                                           needsPerson: status == .needsYou) {
+                    Text(step)
+                        .font(.footnote)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 // At accessibility sizes the status goes under the name instead of squeezing it.
                 if large {
                     HStack(spacing: Spacing.xs) {
@@ -88,12 +96,15 @@ struct ImportRecentRow: View {
                     }
                 }
             }
+            .layoutPriority(1)
             Spacer(minLength: Spacing.s)
             if !large {
                 HStack(spacing: Spacing.xs) {
                     ImportStatusIcon(status: status)
                     Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        .lineLimit(1)
                 }
+                .fixedSize()
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
@@ -174,5 +185,20 @@ struct ImportAssetThumb: View {
                 continuation.resume(returning: image)
             }
         }
+    }
+}
+
+/// The one line under a Recent Imports row that says what "Needs You" is asking for.
+enum ImportRecentWording {
+    static func nextStep(remaining: Int, notImported: Int, needsPerson: Bool) -> String? {
+        guard needsPerson else { return nil }
+        if remaining > 0 {
+            let rest = remaining == 1 ? "the last 1" : "the other \(remaining.formatted())"
+            return "Reconnect the card, then tap here to import \(rest)."
+        }
+        if notImported > 0 {
+            return notImported == 1 ? "1 item didn\u{2019}t import. Tap to see why." : "\(notImported.formatted()) items didn\u{2019}t import. Tap to see why."
+        }
+        return "Tap to see what is needed."
     }
 }
