@@ -774,7 +774,7 @@ struct CullProgressHeader: View {
             case .loading:
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Reading \(model.sourceTitle)\u{2026} \(model.loadedCount) files")
+                    Text("Reading \(model.sourceTitle)\u{2026} \(CullProgressWording.readCount(model.loadedCount, of: model.loadedTotal)) files")
                 }
                 .font(.subheadline)
             case .choosingCameras:

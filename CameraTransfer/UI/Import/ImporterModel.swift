@@ -125,6 +125,8 @@ final class ImporterModel {
     /// Every unfinished import (newest first). Each keeps its own record and copies; starting another
     /// import never touches them (finding 3).
     var unfinishedSessions: [ImportSessionState] = []
+    /// Moved-card checks that did not prove the same card (session id + candidate id), so they are not repeated every few seconds.
+    @ObservationIgnored private var movedCardChecked: Set<String> = []
     /// Card reading ended with items not copied off the card (finding 1): the card must be kept.
     var cardKeepWarning: String?
     /// Delete from card: files checked so far (each is read again before it is deleted).
@@ -461,6 +463,29 @@ final class ImporterModel {
                     reopenURL = url
                 }
             }
+            // The card came back under another path (a picked folder): carry on only when it is proven
+            // to be the same card (same volume identity and the files still to do there, same sizes).
+            if sourceID.hasPrefix("folder:"), !reachable, let url = rememberedFolder(), canOpenAnotherSource,
+               let moved = movedCardMatch(state: state, url: url) {
+                let movedInput = ImportAutoResumeDecision.Input(
+                    appActive: active, isImporting: isImporting, isScanning: isScanning,
+                    resumeAlreadyWaiting: resumeAfterListing != nil,
+                    markedByPerson: marks.mark(for: id) != nil,
+                    sessionHasWorkLeft: !state.isComplete && !state.remaining(includingFailed: false).isEmpty,
+                    stopReason: stopReason, sourceListed: true, sourceReachable: true, sameVolume: true,
+                    autoResumesSoFar: autoResumeCounts[id, default: 0],
+                    secondsSinceLastAutoResume: lastAutoResume[id].map { Date().timeIntervalSince($0) })
+                if ImportAutoResumeDecision.decideForMovedCard(movedInput, verdict: moved.verdict) == .reopenAndResume,
+                   let rebound = ImportJournal.shared.rebindSource(sessionID: id, to: moved.sourceID, name: moved.name) {
+                    autoResumeCounts[id, default: 0] += 1
+                    lastAutoResume[id] = Date()
+                    unfinishedSessions = unfinishedSessions.map { $0.header.sessionID == id ? rebound : $0 }
+                    if pendingResume?.header.sessionID == id { pendingResume = rebound }
+                    ImportLog.shared.append("Auto-resume: the card is back under another path (\(trigger)); same volume and files, reading it again, then continuing")
+                    useFolder(url)
+                    return
+                }
+            }
             let input = ImportAutoResumeDecision.Input(
                 appActive: active, isImporting: isImporting, isScanning: isScanning,
                 resumeAlreadyWaiting: resumeAfterListing != nil,
@@ -484,6 +509,28 @@ final class ImporterModel {
             }
             return
         }
+    }
+
+    /// Checks the remembered folder against an unfinished session whose source id (its old path) is gone:
+    /// its volume identity and a sample of the files still to do (at most 20 paths, plus a few finished
+    /// ones for their recorded sizes). Each folder is checked once per session while it stays unproven.
+    private func movedCardMatch(state: ImportSessionState, url: URL) -> (verdict: ImportCardRematch.Verdict, sourceID: String, name: String)? {
+        let probe = FolderImportSource(root: url)
+        guard probe.id != state.header.sourceID, probe.isReachable else { return nil }
+        let key = state.header.sessionID + "|" + probe.id
+        guard !movedCardChecked.contains(key) else { return nil }
+        let samples: [ImportCardRematch.Sample] = ImportCardRematch.samplesToCheck(state).map { entry in
+            guard ImportCardRematch.isSafeRelativePath(entry.path) else {
+                return ImportCardRematch.Sample(relativePath: entry.path, recordedSize: entry.recordedSize, foundSize: nil)
+            }
+            let size = (try? FileManager.default.attributesOfItem(atPath: url.appendingPathComponent(entry.path).path))?[.size] as? NSNumber
+            return ImportCardRematch.Sample(relativePath: entry.path, recordedSize: entry.recordedSize, foundSize: size?.int64Value)
+        }
+        let verdict = ImportCardRematch.verdict(recordedVolume: state.header.sourceVolume, candidateVolume: probe.volumeIdentity,
+                                                recordedName: state.header.sourceName, candidateName: probe.displayName,
+                                                samples: samples)
+        if verdict != .sameCard { movedCardChecked.insert(key) }
+        return (verdict, probe.id, probe.displayName)
     }
 
     // MARK: Sources

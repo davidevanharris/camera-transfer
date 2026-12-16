@@ -139,6 +139,11 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
         self.allowNetwork = allowNetwork
     }
 
+    /// Resource reads per batch, batches in flight, and the time one batch gets before it is skipped.
+    static let resourceBatchSize = 20
+    static let resourceConcurrency = 3
+    static let resourceBatchSeconds: TimeInterval = 20
+
     var count: Int { fetchResult.count }
     var canDelete: Bool { true }
 
@@ -151,49 +156,80 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
         }
         let cameras = linkedCameras
         let resourceCache = CullPhotosResourceCache.shared
-        let built = try await Task.detached(priority: .userInitiated) { () throws -> ([CullItem], [String: Int]) in
+        let built = try await Task.detached(priority: .userInitiated) { () async throws -> ([CullItem], [String: Int]) in
             var infos: [CullPhotosAssetInfo] = []
             var positions: [Int] = []
             var modifiedDates: [Date?] = []
             var adjusted: [Bool] = []
-            var learned = 0
             // Saved when the listing ends, however it ends (a cancelled listing keeps what it learned).
             defer { resourceCache.flush() }
             infos.reserveCapacity(fetch.count)
-            for position in 0..<fetch.count {
-                // Often enough that a slow Photos listing still shows it is moving.
-                if position % 20 == 0 {
+            // Pass 1 (fast): the asset's own fields, and which assets the saved cache does not know yet.
+            var rows: [(identifier: String, created: Date?)] = []
+            var missing: [PhotosAssetBox] = []
+            var missingPositions: [Int] = []
+            let total = fetch.count
+            let counter = CullReadCounter()
+            for position in 0..<total {
+                if position % 500 == 0 {
                     try Task.checkCancellation()
-                    progress(position)
+                    progress(counter.add(0))
                 }
                 autoreleasepool {
                     let asset = fetch.object(at: position)
                     guard asset.mediaType == .image else { return }
-                    // The slow call (minutes on a big library) is made once per asset; a reopen reads the saved answer.
-                    let known: CullPhotosResourceCache.Entry
-                    if let saved = resourceCache.entry(for: asset.localIdentifier) {
-                        known = saved
-                    } else {
-                        let resources = PHAssetResource.assetResources(for: asset)
-                        let main = resources.first { $0.type == .photo } ?? resources.first
-                        let alternate = resources.first { $0.type == .alternatePhoto }
-                        known = CullPhotosResourceCache.Entry(filename: main?.originalFilename ?? asset.localIdentifier,
-                                                              hasAlternateRAW: alternate != nil,
-                                                              alternateFilename: alternate?.originalFilename)
-                        // An asset without resources yet is not remembered.
-                        if main != nil { resourceCache.store(known, for: asset.localIdentifier) }
-                        learned += 1
-                        if learned % 100 == 0 { resourceCache.flush() }
-                    }
-                    infos.append(CullPhotosAssetInfo(identifier: asset.localIdentifier,
-                                                     filename: known.filename,
-                                                     creationDate: asset.creationDate,
-                                                     hasAlternateRAW: known.hasAlternateRAW,
-                                                     alternateFilename: known.alternateFilename))
+                    rows.append((asset.localIdentifier, asset.creationDate))
                     positions.append(position)
                     modifiedDates.append(asset.modificationDate)
                     adjusted.append(asset.hasAdjustments)
+                    if resourceCache.entry(for: asset.localIdentifier) != nil {
+                        _ = counter.add(1)
+                    } else {
+                        missing.append(PhotosAssetBox(asset))
+                        missingPositions.append(missing.count - 1)
+                    }
                 }
+            }
+            progress(counter.add(0))
+            // Pass 2 (slow on a first listing): the file names, a few batches at a time, each under 20 s.
+            // A batch Photos does not answer is skipped, tried once more after the others, and otherwise
+            // listed under its identifier this time (not remembered, so the next listing asks again).
+            let toRead = missing
+            let work: @Sendable ([Int]) -> Void = { batch in
+                var learned = false
+                for index in batch {
+                    autoreleasepool {
+                        let asset = toRead[index].asset
+                        if resourceCache.entry(for: asset.localIdentifier) != nil { return }
+                        let resources = PHAssetResource.assetResources(for: asset)
+                        let main = resources.first { $0.type == .photo } ?? resources.first
+                        let alternate = resources.first { $0.type == .alternatePhoto }
+                        // An asset without resources yet is not remembered.
+                        if let main {
+                            resourceCache.store(CullPhotosResourceCache.Entry(filename: main.originalFilename,
+                                                                              hasAlternateRAW: alternate != nil,
+                                                                              alternateFilename: alternate?.originalFilename),
+                                                for: asset.localIdentifier)
+                            learned = true
+                        }
+                    }
+                }
+                if learned { resourceCache.flush() }
+            }
+            let finished: @Sendable ([Int]) -> Void = { batch in progress(counter.add(batch.count)) }
+            var pending = CullBoundedBatchRunner.batches(of: missingPositions, size: PhotosCullSource.resourceBatchSize)
+            for _ in 0..<2 where !pending.isEmpty {
+                pending = try await CullBoundedBatchRunner.run(batches: pending, concurrency: PhotosCullSource.resourceConcurrency,
+                                                               seconds: PhotosCullSource.resourceBatchSeconds, work: work, finished: finished)
+            }
+            for index in rows.indices {
+                let known = resourceCache.entry(for: rows[index].identifier)
+                    ?? CullPhotosResourceCache.Entry(filename: rows[index].identifier, hasAlternateRAW: false, alternateFilename: nil)
+                infos.append(CullPhotosAssetInfo(identifier: rows[index].identifier,
+                                                 filename: known.filename,
+                                                 creationDate: rows[index].created,
+                                                 hasAlternateRAW: known.hasAlternateRAW,
+                                                 alternateFilename: known.alternateFilename))
             }
             // A RAW and a JPEG of one shot added as two assets become one frame.
             var items: [CullItem] = []
@@ -310,6 +346,12 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
     static func deletedShotCount(_ items: [CullItem], existing: Set<String>) -> Int {
         items.filter { item in item.allAssetIdentifiers.contains { existing.contains($0) } }.count
     }
+}
+
+/// A PHAsset carried into batch reads (PhotoKit objects are safe to read from several threads).
+struct PhotosAssetBox: @unchecked Sendable {
+    let asset: PHAsset
+    init(_ asset: PHAsset) { self.asset = asset }
 }
 
 /// The identifiers a Photos change block found (written inside the block, read after it).

@@ -226,7 +226,7 @@ struct BestOfDayHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             if session.phase == .loading {
-                ProgressRow(title: "Reading \(session.sourceTitle)\u{2026} \(session.loadedCount.formatted())", value: nil)
+                ProgressRow(title: "Reading \(session.sourceTitle)\u{2026} \(CullProgressWording.readCount(session.loadedCount, of: session.loadedTotal))", value: nil)
             }
             if let progress = model.photoProgress {
                 ProgressRow(title: "Analysed \(progress.done.formatted()) of \(progress.total.formatted())",
