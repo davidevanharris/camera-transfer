@@ -243,8 +243,8 @@ struct BestPhotosView: View {
             if model.best.isRunning && !model.paused {
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     if let progress = model.best.photoProgress {
-                        StatusLabel(kind: .running, text: "Analyzing \(progress.done) of \(progress.total) photos",
-                                    progress: progress.total > 0 ? Double(progress.done) / Double(progress.total) : nil)
+                        StatusLabel(kind: .running, text: CullProgressWording.line(loading: false, done: progress.done, total: progress.total),
+                                    progress: CullProgressWording.fraction(loading: false, done: progress.done, total: progress.total))
                     } else {
                         StatusLabel(kind: .running, text: "Analyzing\u{2026}")
                     }
