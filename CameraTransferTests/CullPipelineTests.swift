@@ -64,7 +64,7 @@ final class CullPipelineTests: XCTestCase {
         await pipeline2.run(items: list) { collector2.add($0) }
         XCTAssertTrue(collector2.sawCache)
         XCTAssertEqual(analyzer2.calls, 0)
-        XCTAssertEqual(source2.imageRequests, 1, "only the uncached (failed) item is read again")
+        XCTAssertEqual(source2.imageRequests, 1, "an item that is not on the device (iCloud) is tried again; only unreadable ones are remembered")
         XCTAssertEqual(collector2.analysed[list[0].id]?.subjectSharpness, 2)
     }
 

@@ -15,6 +15,8 @@ struct ImportHomeView: View {
     @State private var showLog = false
     @State private var report: ImportHistoryEntry?
     @State private var camerasOpen = false
+    /// The unfinished import the person asked to remove from In Progress (confirmed before anything happens).
+    @State private var removeTarget: ImportSessionState?
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
     @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -66,6 +68,9 @@ struct ImportHomeView: View {
                     .background(Color(uiColor: .systemGroupedBackground))
                 }
             }
+            // The last row ("Your Cameras") scrolls clear of the tab bar and the activity pill: the
+            // list gets its own room at the bottom instead of relying on the container's inset.
+            .contentMargins(.bottom, Spacing.xxl + Spacing.xl, for: .scrollContent)
             .navigationTitle("Import")
             // At accessibility sizes the sidebar is wider, so card names are not cut off.
             .navigationSplitViewColumnWidth(min: typeSize.isAccessibilitySize ? 380 : 300,
@@ -190,17 +195,69 @@ struct ImportHomeView: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(rows) { row in
-                if row.canOpen {
-                    NavigationLink(value: ImportRoute.source(row.sourceID)) {
-                        ImportProgressRow(row: row)
+                let removable = removableSession(for: row)
+                Group {
+                    if row.canOpen {
+                        NavigationLink(value: ImportRoute.source(row.sourceID)) {
+                            ImportProgressRow(row: row)
+                        }
+                    } else {
+                        // The card is away, so its own screen (where Discard lives) can't be opened:
+                        // the row carries the way out itself.
+                        HStack(spacing: Spacing.s) {
+                            ImportProgressRow(row: row)
+                            if let removable {
+                                Spacer(minLength: 0)
+                                Menu {
+                                    Button(ImportInProgressWording.removeTitle, systemImage: "xmark.circle", role: .destructive) {
+                                        removeTarget = removable
+                                    }
+                                } label: {
+                                    Image(systemName: "ellipsis.circle")
+                                        .font(.title3)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .accessibilityLabel("More for \(row.name)")
+                            }
+                        }
                     }
-                } else {
-                    ImportProgressRow(row: row)
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    if let removable {
+                        Button(ImportInProgressWording.removeShortTitle, role: .destructive) { removeTarget = removable }
+                    }
+                }
+                .contextMenu {
+                    if let removable {
+                        Button(ImportInProgressWording.removeTitle, systemImage: "xmark.circle", role: .destructive) {
+                            removeTarget = removable
+                        }
+                    }
                 }
             }
         } header: {
             Text("In Progress")
         }
+        .confirmationDialog(ImportInProgressWording.removeQuestion,
+                            isPresented: Binding(get: { removeTarget != nil }, set: { if !$0 { removeTarget = nil } }),
+                            titleVisibility: .visible, presenting: removeTarget) { state in
+            Button(ImportSessionWording.discardButtonTitle(state), role: .destructive) {
+                importer.discardUnfinished(state)
+            }
+            Button("Keep It", role: .cancel) {}
+        } message: { state in
+            Text(ImportSessionWording.discardMessage(state))
+        }
+    }
+
+    /// The unfinished import behind a row, when it can be removed now: not the one running, and not
+    /// while another import runs (discarding waits for it).
+    private func removableSession(for row: ImportInProgressRow) -> ImportSessionState? {
+        let running = importer.isImporting ? importer.session?.header.sessionID : nil
+        return ImportInProgressWording.removable(rowID: row.id, unfinishedIDs: importer.unfinishedSessions.map(\.header.sessionID),
+                                                 runningID: running, importing: importer.isImporting)
+            .flatMap { id in importer.unfinishedSessions.first { $0.header.sessionID == id } }
     }
 
     private var inProgressRows: [ImportInProgressRow] {
@@ -530,5 +587,16 @@ enum ImportInProgressWording {
         case .needsYou, .partlyDone, .paused, .stopped, .couldnt: return true
         default: return false
         }
+    }
+
+    static let removeTitle = "Remove From List\u{2026}"
+    static let removeShortTitle = "Remove"
+    static let removeQuestion = "Remove this unfinished import?"
+
+    /// The id of the unfinished import a row may remove now: one of the unfinished imports, never the
+    /// one that is running, and none while any import runs (the discard would be ignored).
+    static func removable(rowID: String, unfinishedIDs: [String], runningID: String?, importing: Bool) -> String? {
+        guard !importing, rowID != runningID, unfinishedIDs.contains(rowID) else { return nil }
+        return rowID
     }
 }

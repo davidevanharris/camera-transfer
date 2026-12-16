@@ -514,7 +514,7 @@ struct CullImportFlowView: View {
                 if session.phase == .analysing {
                     ProgressView(value: Double(session.progressDone), total: Double(max(1, session.progressTotal)))
                         .frame(maxWidth: 120)
-                    Text("Analysed \(session.progressDone) of \(session.progressTotal)").font(.footnote).foregroundStyle(.secondary)
+                    Text(CullProgressWording.headline(checkingSaved: session.checkingSavedAnalysis, done: session.progressDone, total: session.progressTotal)).font(.footnote).foregroundStyle(.secondary)
                 } else {
                     let totals = session.totals
                     Text("\(totals.keep) kept \u{00B7} \(totals.reject) rejected \u{00B7} \(totals.undecided) not reviewed")

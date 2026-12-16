@@ -33,6 +33,8 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     var problems: [Problem]
     /// Why it stopped, in words (nil when it ran through; absent in older records).
     var stopReason: ImportStopReason?
+    /// "What happened: ..." plain facts about why it stopped (absent when it did not stop, and in older records).
+    var whatHappened: String?
     /// Where the time went (absent in older records).
     var timings: ImportTimings?
     /// What happened, per kind ("18 photos added to Photos (album “X”) · 4 videos kept in this app");
@@ -102,6 +104,7 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
                   cause: cause, problems: problems)
         stopReason = suspendedBySystem ? .systemPaused : summary.stopReason
         timings = summary.timings.isEmpty ? nil : summary.timings
+        whatHappened = summary.stopDiagnostics?.line
         if pendingPairs > 0 {
             let pendingFiles = max(state.filesAwaitingRAWCheck, pendingPairs * 2)
             countsLine = ImportCounts.line(items: addedItems, files: summary.importedFiles + pendingFiles,
@@ -145,6 +148,7 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         merged.notImported = notImported
         merged.remaining = later.remaining
         merged.stopReason = later.stopReason
+        merged.whatHappened = later.whatHappened ?? whatHappened
         // The headline says how it ended: a later run that only checked RAW files does not turn a
         // stopped import into a finished one while items are still to do.
         if later.outcome == .stopped {
@@ -152,6 +156,7 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         } else if outcome == .stopped && later.remaining > 0 {
             merged.outcome = .stopped
             merged.stopReason = stopReason
+            merged.whatHappened = whatHappened
         } else {
             merged.outcome = notImported > 0 ? .finishedWithProblems : .finished
         }
@@ -208,6 +213,7 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         if let unconfirmed, unconfirmed > 0 { lines.append("\(unconfirmed) \(PhotosWording.addOnlyNote)") }
         if let albumProblem { lines.append(albumProblem) }
         if let stopReason { lines.append(stopReason.sentence) }
+        if let whatHappened { lines.append(whatHappened) }
         if let timings {
             if !timings.line.isEmpty { lines.append("Speed: \(timings.line)") }
             lines.append(timings.logLine)

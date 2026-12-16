@@ -21,17 +21,32 @@ struct ImportProgressRow: View {
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : nil)
                     .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.6 : 1)
                 // At accessibility sizes the status goes under the name, the count under the status.
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-                    : AnyLayout(HStackLayout(spacing: Spacing.xs))
-                layout {
-                    HStack(spacing: Spacing.xs) {
-                        ImportStatusIcon(status: row.status)
-                        Text(row.word).fontWeight(.semibold)
+                // On one line when it fits; otherwise the count goes under the status (never wrapped
+                // beside it).
+                let status = HStack(spacing: Spacing.xs) {
+                    ImportStatusIcon(status: row.status)
+                    Text(row.word).fontWeight(.semibold)
+                }
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            status
+                            Text(row.detail).foregroundStyle(.secondary).monospacedDigit()
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: Spacing.xs) {
+                                status
+                                Text("\u{00B7} \(row.detail)").foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                            }
+                            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                                status
+                                Text(row.detail).foregroundStyle(.secondary).monospacedDigit()
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
                     }
-                    Text(typeSize.isAccessibilitySize ? row.detail : "\u{00B7} \(row.detail)")
-                        .foregroundStyle(.secondary).monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.subheadline)
                 if !row.canOpen {
@@ -65,6 +80,14 @@ struct ImportRecentRow: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
+                // What to do, in words, when the row's status asks for the person.
+                if let step = ImportRecentWording.nextStep(remaining: entry.remaining, notImported: entry.notImported,
+                                                           needsPerson: status == .needsYou) {
+                    Text(step)
+                        .font(.footnote)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 // At accessibility sizes the status goes under the name instead of squeezing it.
                 if large {
                     HStack(spacing: Spacing.xs) {
@@ -73,12 +96,15 @@ struct ImportRecentRow: View {
                     }
                 }
             }
+            .layoutPriority(1)
             Spacer(minLength: Spacing.s)
             if !large {
                 HStack(spacing: Spacing.xs) {
                     ImportStatusIcon(status: status)
                     Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        .lineLimit(1)
                 }
+                .fixedSize()
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
@@ -159,5 +185,20 @@ struct ImportAssetThumb: View {
                 continuation.resume(returning: image)
             }
         }
+    }
+}
+
+/// The one line under a Recent Imports row that says what "Needs You" is asking for.
+extension ImportRecentWording {
+    static func nextStep(remaining: Int, notImported: Int, needsPerson: Bool) -> String? {
+        guard needsPerson else { return nil }
+        if remaining > 0 {
+            let rest = remaining == 1 ? "the last 1" : "the other \(remaining.formatted())"
+            return "Reconnect the card, then tap here to import \(rest)."
+        }
+        if notImported > 0 {
+            return notImported == 1 ? "1 item didn\u{2019}t import. Tap to see why." : "\(notImported.formatted()) items didn\u{2019}t import. Tap to see why."
+        }
+        return "Tap to see what is needed."
     }
 }

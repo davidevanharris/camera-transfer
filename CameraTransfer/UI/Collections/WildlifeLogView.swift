@@ -127,12 +127,21 @@ struct WildlifeLogView: View {
                 } else {
                     if model.session.isRunning {
                         Section {
-                            StatusLabel(kind: .running, text: "Analyzing \(model.session.progressDone) of \(model.session.progressTotal) photos",
-                                        progress: model.session.progressTotal > 0 ? Double(model.session.progressDone) / Double(model.session.progressTotal) : nil)
+                            let loading = model.session.phase == .loading
+                            StatusLabel(kind: .running,
+                                        text: CullProgressWording.line(loading: loading, done: model.session.progressDone, total: model.session.progressTotal,
+                                                                       readSoFar: model.session.loadedCount),
+                                        progress: CullProgressWording.fraction(loading: loading, done: model.session.progressDone, total: model.session.progressTotal))
                         }
                     }
+                    if let message = model.session.message, !model.session.isRunning {
+                        Section { Text(message).foregroundStyle(.secondary) }
+                    }
                     if model.entries.isEmpty && !model.session.isRunning {
-                        Section { Text("No wildlife yet. Bursts with possible animals appear here after they are analyzed.").foregroundStyle(.secondary) }
+                        Section {
+                            Text(CullProgressWording.nothingFound(photosRead: model.session.items.count, noun: "wildlife"))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     ForEach(days, id: \.self) { day in
                         Section(StorySuggester.dayName(day, now: Date(), calendar: .current)) {

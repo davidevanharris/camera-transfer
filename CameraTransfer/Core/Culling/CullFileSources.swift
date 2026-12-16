@@ -173,10 +173,19 @@ final class FileCullSource: CullSource, @unchecked Sendable {
             }
             var read = 0
             var keys: Set<String> = []
+            let volume = root.lastPathComponent
             let items = CullItemBuilder.items(from: files) { file in
-                let key = CullMetadataCache.key(path: file.url.path, size: file.size, modified: file.modified)
+                // By where the file sits below the chosen folder, not by its absolute path: the path of a
+                // card changes on every connection. The old absolute-path key is still read once.
+                let key = CullMetadataCache.key(volume: volume, relativePath: file.relativePath, size: file.size, modified: file.modified)
                 if let cached = cache.metadata(forKey: key), cached.isCurrent {
                     keys.formUnion(cached.makerNoteKeys ?? [])
+                    return cached
+                }
+                let oldKey = CullMetadataCache.key(path: file.url.path, size: file.size, modified: file.modified)
+                if let cached = cache.metadata(forKey: oldKey), cached.isCurrent {
+                    keys.formUnion(cached.makerNoteKeys ?? [])
+                    cache.store(cached, forKey: key)
                     return cached
                 }
                 let metadata = CullMetadataReader.read(file.url)
@@ -184,6 +193,8 @@ final class FileCullSource: CullSource, @unchecked Sendable {
                 cache.store(metadata, forKey: key)
                 read += 1
                 if read % 100 == 0 { progress(scan.files.count + read) }
+                // Saved as it goes: a scan the system ends early keeps what it read.
+                if read % 500 == 0 { cache.flush() }
                 return metadata
             }
             cache.flush()
