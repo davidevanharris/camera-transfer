@@ -154,7 +154,8 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
             var modifiedStamps: [String] = []
             infos.reserveCapacity(fetch.count)
             for position in 0..<fetch.count {
-                if position % 200 == 0 {
+                // Often enough that a slow Photos listing still shows it is moving.
+                if position % 20 == 0 {
                     try Task.checkCancellation()
                     progress(position)
                 }
