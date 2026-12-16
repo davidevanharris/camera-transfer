@@ -509,7 +509,8 @@ final class ImporterModel {
         // the card has an unfinished import (that comes first) or an import is running.
         if !startSheetShownFor.contains(sourceID), !isImporting, otherCardWaitingIgnoringOpen(sourceID) == nil,
            !unfinishedSessions.contains(where: { $0.header.sourceID == sourceID }),
-           !SampleMode.isActive || SampleMode.screen == .importStart || SampleMode.screen == .importOptions {
+           !SampleMode.isActive || SampleMode.screen == .importStart || SampleMode.screen == .importOptions
+               || SampleMode.screen == .importStartRejected {
             startSheetShownFor.insert(sourceID)
             startSheetSourceID = sourceID
         }

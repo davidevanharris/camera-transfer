@@ -63,6 +63,10 @@ struct ImportStartSheet: View {
                 ImportAlbumChoiceScreen(model: model)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .task {
+                // Screenshot mode only: the scene that shows "Import Rejected Too" opens Options.
+                if SampleMode.screen == .importStartRejected { optionsOpen = true }
+            }
         }
         .presentationDetents(optionsOpen ? Set<PresentationDetent>([.large]) : Set<PresentationDetent>([.medium, .large]))
         .presentationDragIndicator(.visible)

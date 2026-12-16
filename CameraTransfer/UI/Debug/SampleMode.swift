@@ -147,6 +147,20 @@ enum SampleScreen: String, CaseIterable {
     case librarySimilarFull = "library-similar-full"
     case importAdjustTimeFull = "import-adjust-time-full"
     case importMatchLocationsFull = "import-match-locations-full"
+
+    // Screens added later (sample data only; UI/Debug/PolishSamples.swift).
+    /// The activity pill with a running import (Pause and More) and a paused one (Resume and More).
+    case activityPillImportRunning = "activity-pill-import-running"
+    case activityPillImportPaused = "activity-pill-import-paused"
+    /// A History entry with a capture-time change and a location change, each with Undo This Change.
+    case historyEntryChanges = "history-entry-changes"
+    /// History with the note that some entries could not be read.
+    case historyUnreadableNote = "history-unreadable-note"
+    /// The Import grid with its Rejected Earlier section, and the start sheet with Import Rejected Too.
+    case importRejectedEarlier = "import-rejected-earlier"
+    case importStartRejected = "import-start-rejected"
+    /// The Cull burst list filtered to Reviewed earlier.
+    case cullReviewedEarlier = "cull-reviewed-earlier"
 }
 
 enum SampleMode {
@@ -163,6 +177,11 @@ enum SampleMode {
 
     /// `-SampleLandscape YES`: turn the window to landscape.
     static var landscape: Bool { UserDefaults.standard.bool(forKey: "SampleLandscape") }
+
+    /// `-SampleLandscape NO` given explicitly: turn the window back to portrait (the iPad portrait captures).
+    static var portrait: Bool {
+        UserDefaults.standard.object(forKey: "SampleLandscape") != nil && !landscape
+    }
 
     /// `-SampleTextSize AX3` (names as in `ControlLayout.sizeNames`): the text size to render with, on
     /// top of the simulator's own setting.
@@ -451,6 +470,9 @@ enum SampleData {
             app.selectedTab = .cull
         case .libraryToolsFull, .librarySimilarFull:
             app.selectedTab = .onDevice
+        case .activityPillImportRunning, .activityPillImportPaused, .historyEntryChanges, .historyUnreadableNote,
+             .importRejectedEarlier, .importStartRejected, .cullReviewedEarlier:
+            PolishSamples.prepare(app, screen: screen)
         }
         return app
     }
@@ -707,10 +729,11 @@ struct SampleScreenHost: View {
         content
             .modifier(SampleTextModifier())
             .task {
-                guard SampleMode.landscape else { return }
+                guard SampleMode.landscape || SampleMode.portrait else { return }
                 try? await Task.sleep(nanoseconds: 500_000_000)
+                let mask: UIInterfaceOrientationMask = SampleMode.landscape ? .landscapeRight : .portrait
                 for scene in UIApplication.shared.connectedScenes {
-                    (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+                    (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
                 }
             }
             .task {
@@ -777,6 +800,8 @@ struct SampleScreenHost: View {
             LibraryToolsSamples.view(screen)
         case .welcome2, .welcome3, .activityList, .historyDetail:
             ShellSamples.view(screen, app: app)
+        case .historyEntryChanges, .historyUnreadableNote:
+            PolishSamples.view(screen, app: app)
         default:
             RootView(app: app)
         }
@@ -853,15 +878,18 @@ final class SampleScanSource: ImportSource {
     let kindLabel = "Card or drive"
     let supportsDelete = false
     let mode: Mode
+    /// How many sample files the card holds (60 unless a scene wants a short card).
+    let itemCount: Int
 
-    init(mode: Mode = .keepsReading) {
+    init(mode: Mode = .keepsReading, itemCount: Int = 60) {
         self.mode = mode
+        self.itemCount = itemCount
     }
 
-    static func makeItems() -> [ImportItem] {
+    static func makeItems(count: Int = 60) -> [ImportItem] {
         let base = Date(timeIntervalSince1970: 1_780_000_000)
         let long = SampleMode.long
-        return (0..<(long ? 3_000 : 60)).map { index in
+        return (0..<count).map { index in
             let raw = index % 6 == 5
             let name = long
                 ? String(format: raw ? "IMG_%04d_20260314_HDR_PANORAMA_FINAL.ARW" : "IMG_%04d_20260314_HDR_PANORAMA_FINAL.JPG", 3000 + index)
@@ -877,7 +905,7 @@ final class SampleScanSource: ImportSource {
     }
 
     func listItems(progress: @escaping (Int) -> Void, found: @escaping ([ImportItem]) -> Void) async throws -> [ImportItem] {
-        let all = SampleScanSource.makeItems()
+        let all = SampleScanSource.makeItems(count: itemCount)
         switch mode {
         case .keepsReading:
             break

@@ -271,6 +271,8 @@ struct HistoryThumbnail: View {
 struct HistoryEntryDetail: View {
     let entry: ImportHistoryEntry
     let identifiers: [String]
+    /// Where the entry's capture-time and location changes are read from (screenshot mode passes its own).
+    var changeStore: MetadataChangeStore = .shared
     @State private var ordered: [String]?
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -297,7 +299,7 @@ struct HistoryEntryDetail: View {
                     }
                 }
                 .padding(.horizontal, Spacing.screen)
-                HistoryMetadataChangesSection(entry: entry)
+                HistoryMetadataChangesSection(entry: entry, store: changeStore)
                 if let ordered {
                     if ordered.isEmpty {
                         Footnote(PhotosReadable.canRead

@@ -51,6 +51,7 @@ struct CullFullScreenViewer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     struct Toast: Equatable {
         let text: String
@@ -122,7 +123,7 @@ struct CullFullScreenViewer: View {
     /// Compare 2 with the choices beneath the panes (not over them): accessibility sizes, and xLarge and
     /// up on a phone, where the overlay would cover most of pane B.
     private var usesStackedCompare: Bool {
-        panes.isComparing && (typeSize >= .accessibility3 || (typeSize >= .xLarge && sizeClass == .compact))
+        panes.isComparing && (typeSize >= .accessibility3 || (typeSize >= .xLarge && (sizeClass == .compact || verticalSizeClass == .compact)))
     }
 
     private func content(insets: EdgeInsets) -> some View {
@@ -535,46 +536,81 @@ struct CullFullScreenViewer: View {
     // MARK: Compare 2 at accessibility sizes
 
     private func axCompareLayout(size: CGSize) -> some View {
+        // Landscape on a phone (compact height): photos on the left (about 60% of the width), the title
+        // row and the scrolling choices on the right. Portrait: photos on top, choices beneath.
+        if verticalSizeClass == .compact || size.width > size.height {
+            return AnyView(axCompareLandscape(size: size))
+        }
+        return AnyView(axComparePortrait(size: size))
+    }
+
+    private var axHeader: some View {
+        HStack {
+            Text("Compare 2")
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 8)
+            axMoreMenu
+            Button {
+                close()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+            }
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel("Close Full Screen")
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+    }
+
+    private var axChoices: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                axChoice("Keep A Only", detail: axDetail(keep: 0)) { decideCompare(.keepAOnly) }
+                axChoice("Keep B Only", detail: axDetail(keep: 1)) { decideCompare(.keepBOnly) }
+                axChoice("Keep Both", detail: "Both frames are kept.") { decideCompare(.keepBoth) }
+                Text(compareScopeText)
+                    .font(.body)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+        }
+    }
+
+    private func axComparePortrait(size: CGSize) -> some View {
         let paneHeight = max(140, size.height * 0.45)
         let paneSize = CGSize(width: max(1, (size.width - 2) / 2), height: paneHeight)
         return VStack(spacing: 0) {
-            HStack {
-                Text("Compare 2")
-                    .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: 8)
-                axMoreMenu
-                Button {
-                    close()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 44, height: 44)
-                }
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel("Close Full Screen")
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 12)
+            axHeader
             HStack(spacing: 2) {
                 ForEach(0..<2, id: \.self) { index in
                     pane(index, size: paneSize, sideBySide: true, chipInset: EdgeInsets(top: 6, leading: 6, bottom: 0, trailing: 6))
                 }
             }
             .frame(height: paneHeight)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    axChoice("Keep A Only", detail: axDetail(keep: 0)) { decideCompare(.keepAOnly) }
-                    axChoice("Keep B Only", detail: axDetail(keep: 1)) { decideCompare(.keepBOnly) }
-                    axChoice("Keep Both", detail: "Both frames are kept.") { decideCompare(.keepBoth) }
-                    Text(compareScopeText)
-                        .font(.body)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
+            axChoices
+        }
+    }
+
+    private func axCompareLandscape(size: CGSize) -> some View {
+        let photosWidth = size.width * 0.6
+        let paneSize = CGSize(width: max(1, (photosWidth - 2) / 2), height: max(1, size.height))
+        return HStack(spacing: 0) {
+            HStack(spacing: 2) {
+                ForEach(0..<2, id: \.self) { index in
+                    pane(index, size: paneSize, sideBySide: true, chipInset: EdgeInsets(top: 6, leading: 6, bottom: 0, trailing: 6))
                 }
-                .padding(12)
             }
+            .frame(width: photosWidth, height: size.height)
+            VStack(spacing: 0) {
+                axHeader
+                axChoices
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 

@@ -12,7 +12,7 @@ enum UIFixSamples {
     nonisolated static func usesSampleLibrary(_ screen: SampleScreen) -> Bool {
         switch screen {
         case .bestPhotosFull, .printPicksFull, .libraryToolsFull, .librarySimilarFull, .importAdjustTimeFull,
-             .importMatchLocationsFull:
+             .importMatchLocationsFull, .historyEntryChanges:
             return true
         default:
             return false
