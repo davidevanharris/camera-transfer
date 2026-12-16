@@ -29,37 +29,81 @@ struct CullPipeline: Sendable {
         min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
     }
 
+    /// What the cache already knows about a list of items.
+    struct Partition {
+        /// Items with a saved analysis.
+        var cached: [(CullContentID, FrameAnalysis)] = []
+        /// Items an earlier run could not analyse (same app version): not tried again.
+        var failed: [(CullContentID, String)] = []
+        /// The rest, to analyse.
+        var remaining: [CullItem] = []
+    }
+
     /// Items with a cached analysis, and the rest in capture order.
     static func partition(_ items: [CullItem], cache: CullAnalysisCache, keepOrder: Bool = false) -> (cached: [(CullContentID, FrameAnalysis)], remaining: [CullItem]) {
-        let found = cache.analyses(forKeys: items.map(\.analysisKey))
-        var cached: [(CullContentID, FrameAnalysis)] = []
-        var remaining: [CullItem] = []
+        let result = partitionAll(items, cache: cache, keepOrder: keepOrder)
+        return (result.cached, result.remaining)
+    }
+
+    /// Saved results (also under an older key format, which is then saved under the current key), frames
+    /// that failed before, and the rest.
+    static func partitionAll(_ items: [CullItem], cache: CullAnalysisCache, keepOrder: Bool = false) -> Partition {
+        let found = cache.analyses(forKeys: items.flatMap { [$0.analysisKey] + $0.legacyAnalysisKeys })
+        var result = Partition()
+        var undecided: [CullItem] = []
         for item in items {
             if let analysis = found[item.analysisKey] {
-                cached.append((item.id, analysis))
+                result.cached.append((item.id, analysis))
+            } else if let analysis = item.legacyAnalysisKeys.lazy.compactMap({ found[$0] }).first {
+                // Found under the older key format: keep it under the key that survives a Favorite or a rating.
+                cache.store(analysis, forKey: item.analysisKey)
+                result.cached.append((item.id, analysis))
             } else {
-                remaining.append(item)
+                undecided.append(item)
             }
         }
-        if keepOrder { return (cached, remaining) }
-        remaining.sort { lhs, rhs in
-            switch (lhs.captureDate, rhs.captureDate) {
-            case let (l?, r?) where l != r: return l < r
-            case (nil, _?): return false
-            case (_?, nil): return true
-            default: return lhs.name < rhs.name
+        let failedBefore = cache.failures(forKeys: undecided.map(\.analysisKey))
+        for item in undecided {
+            if let reason = failedBefore[item.analysisKey] {
+                result.failed.append((item.id, reason))
+            } else {
+                result.remaining.append(item)
             }
         }
-        return (cached, remaining)
+        if !keepOrder {
+            result.remaining.sort { lhs, rhs in
+                switch (lhs.captureDate, rhs.captureDate) {
+                case let (l?, r?) where l != r: return l < r
+                case (nil, _?): return false
+                case (_?, nil): return true
+                default: return lhs.name < rhs.name
+                }
+            }
+        }
+        return result
+    }
+
+    /// A failure worth remembering across launches: the file was there and could not be read or analysed.
+    /// Not an iCloud original that is simply not on the device, or a file that is gone (those can change).
+    static func isPermanentFailure(_ error: Error) -> Bool {
+        if error is CancellationError { return false }
+        if let imageError = error as? CullImageError {
+            switch imageError {
+            case .unreadable: return true
+            case .notOnDevice, .gone: return false
+            }
+        }
+        return true
     }
 
     func run(items: [CullItem], deliver: @escaping @Sendable (CullAnalysisBatch) async -> Void) async {
         let total = items.count
-        let (cached, remaining) = CullPipeline.partition(items, cache: cache, keepOrder: keepOrder)
-        var done = cached.count
-        if !cached.isEmpty || remaining.isEmpty {
-            await deliver(CullAnalysisBatch(analyses: cached, failures: [], done: done, total: total, fromCache: true))
-        }
+        let partition = CullPipeline.partitionAll(items, cache: cache, keepOrder: keepOrder)
+        let remaining = partition.remaining
+        var done = partition.cached.count + partition.failed.count
+        // Always delivered first, even when nothing is saved, so the screen can stop saying
+        // "Checking saved analysis" and show how much is already done.
+        await deliver(CullAnalysisBatch(analyses: partition.cached, failures: partition.failed, done: done, total: total, fromCache: true))
         guard !remaining.isEmpty else { return }
         // Load the learned models once before the first frame (their first prediction is slow).
         _ = await CullBlockingWork.perform(.analysis) { AssessmentModels.shared.warmUp() }
@@ -82,6 +126,9 @@ struct CullPipeline: Sendable {
                 cache.store(analysis, forKey: item.analysisKey)
                 return (item.id, .success(analysis))
             } catch {
+                if CullPipeline.isPermanentFailure(error) {
+                    cache.storeFailure(error.localizedDescription, forKey: item.analysisKey)
+                }
                 return (item.id, .failure(error))
             }
         }

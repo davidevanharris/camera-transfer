@@ -5,7 +5,7 @@ import ImageIO
 
 /// What to cull in Apple Photos. Fetches are lazy (`PHFetchResult`): nothing is materialised until a
 /// session starts, and then only the chosen scope.
-enum CullPhotosScope: Hashable, Sendable {
+enum CullPhotosScope: Hashable, Sendable, Codable {
     /// The most recent `count` photos.
     case recent(count: Int)
     /// One calendar day (local time zone), start of day.
@@ -125,6 +125,7 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
     let kind: CullSourceKind = .photos
     let title: String
     let scope: CullPhotosScope
+    let excludeFavorites: Bool
     private let fetchResult: PHFetchResult<PHAsset>
     private let allowNetwork: Bool
     private let lock = NSLock()
@@ -132,6 +133,7 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
 
     init(scope: CullPhotosScope, excludeFavorites: Bool, allowNetwork: Bool = CullPreferences.allowICloudDownload()) {
         self.scope = scope
+        self.excludeFavorites = excludeFavorites
         self.title = scope.title
         self.fetchResult = CullPhotosLibrary.fetch(scope, excludeFavorites: excludeFavorites)
         self.allowNetwork = allowNetwork
@@ -151,7 +153,8 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
         let built = try await Task.detached(priority: .userInitiated) { () throws -> ([CullItem], [String: Int]) in
             var infos: [CullPhotosAssetInfo] = []
             var positions: [Int] = []
-            var modifiedStamps: [String] = []
+            var modifiedDates: [Date?] = []
+            var adjusted: [Bool] = []
             infos.reserveCapacity(fetch.count)
             for position in 0..<fetch.count {
                 if position % 200 == 0 {
@@ -170,7 +173,8 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                                                      hasAlternateRAW: alternate != nil,
                                                      alternateFilename: alternate?.originalFilename))
                     positions.append(position)
-                    modifiedStamps.append(asset.modificationDate.map { String(Int64($0.timeIntervalSince1970 * 1000)) } ?? "-")
+                    modifiedDates.append(asset.modificationDate)
+                    adjusted.append(asset.hasAdjustments)
                 }
             }
             // A RAW and a JPEG of one shot added as two assets become one frame.
@@ -191,7 +195,9 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                 }
                 let linked = group.lazy.compactMap { cameras[infos[$0].identifier] }.first
                 items.append(CullItem(id: .photosAsset(primary.identifier),
-                                      analysisKey: "P|\(primary.identifier)|\(modifiedStamps[group[0]])",
+                                      analysisKey: CullAnalysisKey.photos(identifier: primary.identifier,
+                                                                          modified: modifiedDates[group[0]],
+                                                                          hasAdjustments: adjusted[group[0]]),
                                       name: name,
                                       assetIdentifier: primary.identifier,
                                       captureDate: primary.creationDate,
@@ -202,7 +208,9 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                                       pairedAssetIdentifiers: Array(paired),
                                       photosHasRAWAndJPEG: rawAndJPEG,
                                       cameraName: CullCameraNaming.photosCamera(linked: linked, extensions: extensions),
-                                      photosExtensions: extensions))
+                                      photosExtensions: extensions,
+                                      legacyAnalysisKeys: [CullAnalysisKey.photosLegacy(identifier: primary.identifier,
+                                                                                         modified: modifiedDates[group[0]])]))
             }
             progress(fetch.count)
             return (items, index)

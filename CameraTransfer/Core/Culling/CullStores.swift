@@ -1,64 +1,152 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// A frame that could not be analysed, remembered so it is not tried again on every open. Valid only for the
+/// app version that wrote it: a new version retries (it may read the file better).
+struct CullFailureMark: Codable, Hashable, Sendable {
+    var app: String
+    var why: String
+}
 
 /// Analysis results on disk, keyed by `CullItem.analysisKey` (content identity for files; local identifier
-/// + modification date for Photos). An append-only JSON-lines file, so a result survives the app being
-/// killed right after it was computed; re-opening a card is then instant.
+/// for Photos, plus the modification stamp only when the asset has adjustments, see `CullAnalysisKey`).
+/// An append-only JSON-lines file, so a result survives the app being killed right after it was
+/// computed; re-opening a card is then instant.
+///
+/// Durability: a result is buffered and appended after `batchSize` lines or `maxPendingAge` seconds,
+/// whichever comes first, and on memory warnings, when the app resigns active and in the background. A
+/// failed write keeps the lines and tries again at the next flush. Photos and files are never touched.
 final class CullAnalysisCache: @unchecked Sendable {
-    static let shared = CullAnalysisCache()
+    static let shared: CullAnalysisCache = {
+        let cache = CullAnalysisCache()
+        cache.observeSystemEvents()
+        return cache
+    }()
+
+    /// "1.2(345)": a failure mark is valid for this string only.
+    static var currentAppVersion: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "0"
+        let build = info?["CFBundleVersion"] as? String ?? "0"
+        return "\(short)(\(build))"
+    }
+
 
     let fileURL: URL
+    let appVersion: String
     private let lock = NSLock()
     private var entries: [String: FrameAnalysis]?
+    private var failureMarks: [String: CullFailureMark] = [:]
     private var pending: [Data] = []
+    private var pendingSince: Date?
+    private var timerGeneration = 0
     private var lineCount = 0
+    /// The file may end in a torn or half-written line: the next write starts a new line.
+    private var needsLeadingNewline = false
+    private let appender: @Sendable (URL, Data) throws -> Void
     /// Lines buffered before they are appended to the file.
     var batchSize = 16
+    /// Seconds the first buffered line may wait before everything buffered is appended.
+    var maxPendingAge: TimeInterval
+    /// Never keep more than this many unwritten lines when the disk keeps refusing writes.
+    var maxPendingLines = 4000
+    /// After a failed write the next try is by the timer or a flush, not on every new result.
+    private var retryNotBefore: Date?
 
     private struct Record: Codable {
         var k: String
-        var a: FrameAnalysis
+        var a: FrameAnalysis?
+        var f: CullFailureMark?
     }
 
-    init(directory: URL? = nil) {
+    init(directory: URL? = nil,
+         appVersion: String = CullAnalysisCache.currentAppVersion,
+         maxPendingAge: TimeInterval = 2,
+         appender: (@Sendable (URL, Data) throws -> Void)? = nil) {
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("analysis.jsonl")
+        self.appVersion = appVersion
+        self.maxPendingAge = maxPendingAge
+        self.appender = appender ?? { try CullAnalysisCache.appendToFile($0, $1) }
     }
 
     func analysis(forKey key: String) -> FrameAnalysis? {
         lock.lock()
         defer { lock.unlock() }
-        return loadLocked()[key]
+        ensureLoadedLocked()
+        return entries?[key]
     }
 
     func analyses(forKeys keys: [String]) -> [String: FrameAnalysis] {
         lock.lock()
         defer { lock.unlock() }
-        let all = loadLocked()
+        ensureLoadedLocked()
         var result: [String: FrameAnalysis] = [:]
         for key in keys {
-            if let value = all[key] { result[key] = value }
+            if let value = entries?[key] { result[key] = value }
         }
         return result
+    }
+
+    /// Frames that could not be analysed by this app version (for the keys given).
+    func failures(forKeys keys: [String]) -> [String: String] {
+        lock.lock()
+        defer { lock.unlock() }
+        ensureLoadedLocked()
+        var result: [String: String] = [:]
+        for key in keys {
+            if let mark = failureMarks[key], mark.app == appVersion, entries?[key] == nil { result[key] = mark.why }
+        }
+        return result
+    }
+
+    func failure(forKey key: String) -> String? {
+        failures(forKeys: [key])[key]
     }
 
     var count: Int {
         lock.lock()
         defer { lock.unlock() }
-        return loadLocked().count
+        ensureLoadedLocked()
+        return entries?.count ?? 0
+    }
+
+    /// Number of failure marks for this app version.
+    var failureCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        ensureLoadedLocked()
+        return failureMarks.values.filter { $0.app == appVersion }.count
     }
 
     func store(_ analysis: FrameAnalysis, forKey key: String) {
         lock.lock()
         defer { lock.unlock() }
-        var all = loadLocked()
-        all[key] = analysis
-        entries = all
-        if let line = try? JSONEncoder().encode(Record(k: key, a: analysis)) {
-            pending.append(line)
-        }
-        if pending.count >= batchSize {
-            writePendingLocked()
-        }
+        ensureLoadedLocked()
+        entries?[key] = analysis
+        failureMarks[key] = nil
+        append(Record(k: key, a: analysis, f: nil))
+    }
+
+    /// Remembers that this frame could not be analysed (by this app version).
+    func storeFailure(_ reason: String, forKey key: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        ensureLoadedLocked()
+        let mark = CullFailureMark(app: appVersion, why: reason)
+        failureMarks[key] = mark
+        append(Record(k: key, a: nil, f: mark))
+    }
+
+    /// Forgets failure marks (a person asked to try those frames again). A later result for the key
+    /// supersedes the mark on disk too.
+    func forgetFailures(forKeys keys: [String]) {
+        lock.lock()
+        defer { lock.unlock() }
+        ensureLoadedLocked()
+        for key in keys { failureMarks[key] = nil }
     }
 
     func flush() {
@@ -71,9 +159,21 @@ final class CullAnalysisCache: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         entries = [:]
+        failureMarks = [:]
         pending = []
+        pendingSince = nil
+        timerGeneration += 1
         lineCount = 0
+        needsLeadingNewline = false
+        retryNotBefore = nil
         try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    /// Lines waiting to be written (tests).
+    var pendingLineCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return pending.count
     }
 
     /// Approximate size on disk.
@@ -82,65 +182,141 @@ final class CullAnalysisCache: @unchecked Sendable {
         return size?.int64Value ?? 0
     }
 
+    /// Writes what is buffered when the system is about to take memory or time away.
+    func observeSystemEvents() {
+        #if canImport(UIKit)
+        let names: [Notification.Name] = [UIApplication.didReceiveMemoryWarningNotification,
+                                          UIApplication.willResignActiveNotification,
+                                          UIApplication.didEnterBackgroundNotification]
+        for name in names {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                self?.flush()
+            }
+        }
+        #endif
+    }
+
+    static func appendToFile(_ url: URL, _ blob: Data) throws {
+        let fileManager = FileManager.default
+        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if !fileManager.fileExists(atPath: url.path) {
+            try blob.write(to: url)
+        } else {
+            let handle = try FileHandle(forWritingTo: url)
+            defer { try? handle.close() }
+            _ = try handle.seekToEnd()
+            try handle.write(contentsOf: blob)
+        }
+    }
+
+    private func append(_ record: Record) {
+        guard let line = try? JSONEncoder().encode(record) else { return }
+        pending.append(line)
+        if pending.count > maxPendingLines { pending.removeFirst(pending.count - maxPendingLines) }
+        if pending.count >= batchSize {
+            if let retryNotBefore, retryNotBefore > Date() { return }
+            writePendingLocked()
+        } else if pendingSince == nil {
+            pendingSince = Date()
+            scheduleTimerLocked()
+        }
+    }
+
+    /// A buffered line never waits longer than `maxPendingAge`, even when no further result arrives.
+    private func scheduleTimerLocked() {
+        timerGeneration += 1
+        let generation = timerGeneration
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + maxPendingAge) { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            guard generation == self.timerGeneration else { return }
+            self.writePendingLocked()
+        }
+    }
+
     private func writePendingLocked() {
         guard !pending.isEmpty else { return }
         var blob = Data()
+        if needsLeadingNewline { blob.append(0x0A) }
         for line in pending {
             blob.append(line)
             blob.append(0x0A)
         }
-        let fileManager = FileManager.default
         do {
-            try fileManager.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if !fileManager.fileExists(atPath: fileURL.path) {
-                try blob.write(to: fileURL)
-            } else {
-                let handle = try FileHandle(forWritingTo: fileURL)
-                defer { try? handle.close() }
-                _ = try handle.seekToEnd()
-                try handle.write(contentsOf: blob)
-            }
+            try appender(fileURL, blob)
             lineCount += pending.count
             pending = []
+            pendingSince = nil
+            needsLeadingNewline = false
+            retryNotBefore = nil
+            timerGeneration += 1  // cancels the waiting timer
         } catch {
-            pending = []  // a cache: dropping a few results only means analysing those frames again
+            // Keep the lines: the next flush (or the timer, set again now) tries again. A failed write may have
+            // left half a line behind, so the next write starts on a new line.
+            needsLeadingNewline = true
+            if pending.count > maxPendingLines {
+                pending.removeFirst(pending.count - maxPendingLines)
+            }
+            retryNotBefore = Date().addingTimeInterval(maxPendingAge)
+            pendingSince = Date()
+            scheduleTimerLocked()
         }
     }
 
-    private func loadLocked() -> [String: FrameAnalysis] {
-        if let entries { return entries }
+    private func ensureLoadedLocked() {
+        guard entries == nil else { return }
         var loaded: [String: FrameAnalysis] = [:]
+        var marks: [String: CullFailureMark] = [:]
         var lines = 0
         if let data = try? Data(contentsOf: fileURL) {
             let decoder = JSONDecoder()
             for slice in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
                 lines += 1
                 // A torn last line (app killed mid-write) or an older format is skipped.
-                guard let record = try? decoder.decode(Record.self, from: Data(slice)),
-                      record.a.version == FrameAnalysis.currentVersion else { continue }
-                loaded[record.k] = record.a
+                guard let record = try? decoder.decode(Record.self, from: Data(slice)) else { continue }
+                if let analysis = record.a {
+                    // Results of another analysis version are dropped (see `FrameAnalysis.currentVersion`).
+                    guard analysis.version == FrameAnalysis.currentVersion else { continue }
+                    loaded[record.k] = analysis
+                    marks[record.k] = nil
+                } else if let mark = record.f, loaded[record.k] == nil {
+                    marks[record.k] = mark
+                }
             }
+            if let last = data.last, last != 0x0A { needsLeadingNewline = true }
         }
         entries = loaded
+        failureMarks = marks
         lineCount = lines
         // Rewrite when mostly superseded or stale lines.
-        if lines > 1000 && lines > loaded.count * 2 {
-            compactLocked(loaded)
+        if lines > 1000 && lines > (loaded.count + marks.count) * 2 {
+            compactLocked()
         }
-        return loaded
     }
 
-    private func compactLocked(_ all: [String: FrameAnalysis]) {
+    private func compactLocked() {
+        guard let entries else { return }
         var blob = Data()
         let encoder = JSONEncoder()
-        for (key, value) in all {
-            if let line = try? encoder.encode(Record(k: key, a: value)) {
+        var written = 0
+        for (key, value) in entries {
+            if let line = try? encoder.encode(Record(k: key, a: value, f: nil)) {
                 blob.append(line)
                 blob.append(0x0A)
+                written += 1
+            }
+        }
+        for (key, mark) in failureMarks where mark.app == appVersion && entries[key] == nil {
+            if let line = try? encoder.encode(Record(k: key, a: nil, f: mark)) {
+                blob.append(line)
+                blob.append(0x0A)
+                written += 1
             }
         }
         if (try? blob.write(to: fileURL, options: .atomic)) != nil {
-            lineCount = all.count
+            lineCount = written
+            needsLeadingNewline = false
         }
     }
 }

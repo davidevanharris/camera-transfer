@@ -155,7 +155,7 @@ struct CullQuickReviewView: View {
     private var analysingIndicator: some View {
         if model.phase == .analysing {
             ProgressView().controlSize(.small)
-                .accessibilityLabel("Analysing \(model.progressDone) of \(model.progressTotal)")
+                .accessibilityLabel(CullProgressWording.headline(checkingSaved: model.checkingSavedAnalysis, done: model.progressDone, total: model.progressTotal))
         }
     }
 

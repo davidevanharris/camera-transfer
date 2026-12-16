@@ -62,8 +62,10 @@ struct CullFileRef: Hashable, Sendable {
 struct CullItem: Identifiable, Hashable, Sendable {
     /// Decision key (the primary file's identity, or the Photos asset).
     let id: CullContentID
-    /// Analysis cache key: the identity for files; local identifier + modification date for Photos.
+    /// Analysis cache key: the identity for files; for Photos see `CullAnalysisKey.photos`.
     let analysisKey: String
+    /// Older formats of the key, looked up when `analysisKey` finds nothing (a hit is stored under `analysisKey`).
+    let legacyAnalysisKeys: [String]
     /// Display name ("P1010001" for a RAW+JPEG pair).
     let name: String
     /// Files, primary (analysed and shown) first. Empty for Photos assets.
@@ -126,8 +128,10 @@ struct CullItem: Identifiable, Hashable, Sendable {
          photosHasRAWAndJPEG: Bool = false,
          shot: CullShotInfo? = nil,
          cameraName: String? = nil,
-         photosExtensions: [String] = []) {
+         photosExtensions: [String] = [],
+         legacyAnalysisKeys: [String] = []) {
         self.id = id
+        self.legacyAnalysisKeys = legacyAnalysisKeys
         self.analysisKey = analysisKey ?? id.rawValue
         self.name = name
         self.files = files
@@ -268,6 +272,10 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// 2: texture-normalised subject sharpness, eye observation, animal-pose subject; 3: head / rest /
     /// background regions (deliberate blur); 4: subject kind, sharpest-area regions, scene measures and
     /// learned assessment scores.
+    ///
+    /// Changing this number makes `CullAnalysisCache` drop every saved result, so every card and every Photos
+    /// scope is analysed again from nothing. Bump it only when the measures really changed, and say so in
+    /// What's New. A test pins the value (`CullKeepAnalysisTests.testAnalysisVersionIsPinned`).
     static let currentVersion = 4
 
     var version: Int = FrameAnalysis.currentVersion
