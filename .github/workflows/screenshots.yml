@@ -28,6 +28,12 @@ on:
       recheck:
         description: "sweep set: scenes for the devices not listed in 'full'"
         default: ""
+      pad_sizes:
+        description: "sweep set, iPad: text sizes for the landscape captures (xSmall Large xLarge xxLarge AX1 AX3)"
+        default: "Large xLarge"
+      pad_portrait:
+        description: "sweep set, iPad: text sizes to also capture in portrait (empty = none; e.g. 'Large AX3')"
+        default: ""
   push:
     branches: [design, round2]
 permissions:
@@ -303,7 +309,8 @@ jobs:
 
   # QA sweep (set = sweep): every scene (or the listed ones) on each listed device, one runner per device.
   # iPhones: light at each listed text size, dark at xLarge (the owner's size), and a few scenes in
-  # landscape at xLarge. iPad: landscape, light at Large and xLarge, dark at xLarge.
+  # landscape at xLarge. iPad: landscape, light at the sizes in pad_sizes (Large and xLarge unless changed),
+  # portrait at the sizes in pad_portrait (none unless listed), dark at xLarge.
   sweep-plan:
     if: inputs.set == 'sweep'
     runs-on: ubuntu-latest
@@ -329,6 +336,8 @@ jobs:
       SCREENS_IN: ${{ inputs.screens }}
       FULL: ${{ inputs.full }}
       RECHECK: ${{ inputs.recheck }}
+      PAD_SIZES: ${{ inputs.pad_sizes || 'Large xLarge' }}
+      PAD_PORTRAIT: ${{ inputs.pad_portrait }}
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode
@@ -422,8 +431,12 @@ jobs:
             done
           }
           if [ "$DEV" = pad ]; then
-            for SIZE in Large xLarge; do
-              echo " $SIZES " | grep -q " $SIZE " && shoot light $SIZE "$SCREENS" "-SampleLandscape YES" "-land"
+            # Portrait first (on a simulator still in its first orientation), only for the sizes asked for.
+            for SIZE in $PAD_PORTRAIT; do
+              shoot light $SIZE "$SCREENS" "-SampleLandscape NO" "-port"
+            done
+            for SIZE in $PAD_SIZES; do
+              shoot light $SIZE "$SCREENS" "-SampleLandscape YES" "-land"
             done
             shoot dark xLarge "$SCREENS" "-SampleLandscape YES" "-land"
           else

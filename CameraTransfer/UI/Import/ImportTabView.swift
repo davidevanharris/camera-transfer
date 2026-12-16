@@ -31,6 +31,13 @@ struct ImportTabView: View {
     @State private var previewID: String?
     @State private var splitFraction: CGFloat = 0.6
 
+    /// The bar's title: the card's name; at accessibility sizes the name wraps in full in a heading below
+    /// the bar, so the bar then carries a short generic title and the name shows once.
+    private var barTitle: String {
+        guard let name = model.displayName(for: model.currentSourceID) else { return "Import" }
+        return dynamicTypeSize.isAccessibilitySize ? "Card" : name
+    }
+
     var body: some View {
         Group {
             // One scroll view for the whole screen: the status block (pinned up to AX2), its sentences
@@ -78,7 +85,7 @@ struct ImportTabView: View {
                         AccessibilityNotification.Announcement("\(block.word). \(block.title)").post()
                     }
                 }
-            .navigationTitle(model.displayName(for: model.currentSourceID) ?? "Import")
+            .navigationTitle(barTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(.editor)
             .toolbar { toolbar }
@@ -491,45 +498,42 @@ struct ImportTabView: View {
     /// One bottom action area: where the photos go (tap to change the options), what is chosen, and
     /// one primary Import button. Cull is the second path, with a label.
     private var bottomBar: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            // While an import runs its destination is in Details: the bar stays small.
-            if !model.isImporting {
-                Button {
-                    showStartSheet()
-                } label: {
-                    HStack(spacing: Spacing.xs) {
-                        Image(systemName: "arrow.down.to.line.compact").accessibilityHidden(true)
-                        Text(ImportDestinationSummary.current(model.options))
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                        Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Destination: \(ImportDestinationSummary.current(model.options))")
-                .accessibilityHint("Shows the import options.")
-            }
-            // One row when it fits; the count above the buttons when the text is large; at the largest
-            // sizes the buttons stack, full width, and their words wrap (never cut off at the edges).
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.m) {
-                    barCount
-                    Spacer(minLength: Spacing.s)
-                    barButtons(fixed: true)
-                }
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    barCount
-                    HStack(spacing: Spacing.s) {
-                        barButtons(fixed: true)
+        Group {
+            if dynamicTypeSize >= .accessibility3 {
+                // Largest text: the bar keeps to under half the screen and scrolls inside, with the
+                // count and the two buttons first and the destination last, so the grid stays in view.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        barCount
+                        barPrimary(fixed: false)
+                        barSecondary(fixed: false)
+                        if !model.isImporting { destinationButton }
                     }
                 }
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    barCount
-                    barButtons(fixed: false)
+                .frame(height: UIScreen.main.bounds.height * 0.42)
+            } else {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    // While an import runs its destination is in Details: the bar stays small.
+                    if !model.isImporting { destinationButton }
+                    // One row when it fits; the count above the buttons when the text is large; the
+                    // buttons stack, full width, and their words wrap (never cut off at the edges).
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Spacing.m) {
+                            barCount
+                            Spacer(minLength: Spacing.s)
+                            barButtons(fixed: true)
+                        }
+                        VStack(alignment: .leading, spacing: Spacing.s) {
+                            barCount
+                            HStack(spacing: Spacing.s) {
+                                barButtons(fixed: true)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: Spacing.s) {
+                            barCount
+                            barButtons(fixed: false)
+                        }
+                    }
                 }
             }
         }
@@ -542,6 +546,27 @@ struct ImportTabView: View {
         .dsReadableWidth()
     }
 
+    private var destinationButton: some View {
+        Button {
+            showStartSheet()
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "arrow.down.to.line.compact").accessibilityHidden(true)
+                Text(ImportDestinationSummary.current(model.options))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+            }
+            .font(.footnote)
+            .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Destination: \(ImportDestinationSummary.current(model.options))")
+        .accessibilityHint("Shows the import options.")
+    }
+
     private var barCount: some View {
         Text(model.isSelecting ? "\(model.selection.count) selected" : (model.isScanning ? "Finding photos\u{2026}" : "\(model.visible.count) shown"))
             .font(.subheadline.weight(.semibold))
@@ -551,6 +576,12 @@ struct ImportTabView: View {
 
     @ViewBuilder
     private func barButtons(fixed: Bool) -> some View {
+        barSecondary(fixed: fixed)
+        barPrimary(fixed: fixed)
+    }
+
+    @ViewBuilder
+    private func barSecondary(fixed: Bool) -> some View {
         if model.isSelecting {
             Menu {
                 Button("Select All") { model.selectAll() }
@@ -572,6 +603,10 @@ struct ImportTabView: View {
             .disabled(model.isImporting)
             .accessibilityHint("Review the bursts before importing.")
         }
+    }
+
+    @ViewBuilder
+    private func barPrimary(fixed: Bool) -> some View {
         let blocked = ImportButtonWording.blockedReason(isImporting: model.isImporting, wouldQueue: model.importWouldQueue,
                                                         isScanning: model.isScanning, nothingShown: model.visible.isEmpty)
         Button {

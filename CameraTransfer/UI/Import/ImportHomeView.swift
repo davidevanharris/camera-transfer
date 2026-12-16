@@ -482,12 +482,12 @@ struct NoCardSourceSheet: View {
                     Text(CardImportRouting.noneFoundMessage(camera: camera))
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
-                    BottomActionInline { actions }
                 }
                 .padding(Spacing.screen)
             }
-            // Both ways forward stay in view at the half-height detent: pinned under the text.
-            .bottomActionBar { actions }
+            // Both ways forward stay in view at every text size (also AX3 on a small iPhone): the text
+            // scrolls, the two buttons stay pinned in the shared bar.
+            .bottomActionBar(scrollsAtLargeText: false) { actions }
             .navigationTitle("Import from Card or USB")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
