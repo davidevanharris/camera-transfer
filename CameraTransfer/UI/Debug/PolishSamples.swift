@@ -58,6 +58,9 @@ enum PolishSamples {
     private static func prepareActivityPill(_ app: AppModel, paused: Bool) {
         app.selectedTab = .onDevice
         SampleData.writeSampleLibrary()
+        // Only the import on the pill: the sample Sony receiver (on in every scene) would make it "2 Running".
+        app.ftpController.wantsRunning = false
+        app.ftpController.isRunning = false
         let importer = app.importer
         importer.extraProviders = [SampleImportedProvider()]
         importer.useExtraSource(SampleScanSource(mode: .complete))

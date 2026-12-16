@@ -10,10 +10,17 @@ struct HistoryMetadataChangesSection: View {
     let entry: ImportHistoryEntry
     var store: MetadataChangeStore = .shared
 
-    @State private var records: [MetadataChangeRecord] = []
+    @State private var records: [MetadataChangeRecord]
     @State private var asking: Asking?
     @State private var working = false
     @State private var message: String?
+
+    init(entry: ImportHistoryEntry, store: MetadataChangeStore = .shared) {
+        self.entry = entry
+        self.store = store
+        // Read at once (not only in .task): a view with nothing to show may never run its task.
+        _records = State(initialValue: store.records(forSession: entry.id))
+    }
 
     private struct Asking: Identifiable {
         var record: MetadataChangeRecord
