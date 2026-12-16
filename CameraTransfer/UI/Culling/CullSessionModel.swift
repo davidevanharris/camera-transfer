@@ -100,6 +100,8 @@ final class CullSessionModel {
     /// Bursts the person finished this session with frames left undecided (`finishBurst`).
     private(set) var finishedFrames: Set<CullContentID> = []
     var loadedCount = 0
+    /// How many photos the listing will read, when known up front (Apple Photos); 0 otherwise.
+    var loadedTotal = 0
     var progressDone = 0
     var progressTotal = 0
     /// The analysis has started but the saved results are not matched yet ("Checking Saved Analysis…").
@@ -335,6 +337,7 @@ final class CullSessionModel {
         phase = .loading
         message = nil
         loadedCount = 0
+        loadedTotal = (newSource as? PhotosCullSource)?.count ?? 0
         config = CullPreferences.config()
         burstEdits = burstEditStore.edits
         showSingles = forceShowSingles || CullPreferences.showSingles()
@@ -443,6 +446,7 @@ final class CullSessionModel {
 
     /// Ends the session (decisions stay saved).
     func close() {
+        regroupGeneration &+= 1
         ActivityCenter.shared.end(.cullAnalysis)
         pausedByYou = false
         if !analyses.isEmpty { TasteLearner.shared.refitInBackground() }
@@ -713,69 +717,62 @@ final class CullSessionModel {
     private func scheduleRegroup() {
         guard !regroupScheduled else { return }
         regroupScheduled = true
-        // Regrouping runs on the main actor: wait at least four times as long as the last one took, so a
-        // big library cannot spend more than about a fifth of the main thread's time on it while it is
-        // being analysed.
+        // Wait at least four times as long as the last regroup took, so a big library does not spend more
+        // than about a fifth of its time regrouping while it is being analysed (the computation itself runs
+        // off the main actor).
         let delay = CullRegroupPacing.delay(lastDuration: lastRegroupSeconds)
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             guard let self else { return }
             self.regroupScheduled = false
-            self.regroup()
+            await self.regroupInBackground()
         }
     }
 
-    /// Groups and ranks from what is known now. Cheap: no files are read.
+    /// What a regroup reads, copied now (on the main actor).
+    private func regroupInput() -> CullRegroupInput {
+        CullRegroupInput(items: scopedItems, analyses: analyses, failed: Set(failures.keys), burstEdits: burstEdits,
+                         config: config, taste: TasteLearner.shared.active, defaultStackOption: CullPreferences.stackOption())
+    }
+
+    /// Groups and ranks from what is known now, here and now (no files are read). For callers that read
+    /// `bursts` right after. Any regroup still computing in the background is dropped as stale.
     func regroup() {
+        regroupGeneration &+= 1
         let started = Date()
-        let frames = scopedItems.map(BurstFrame.init(item:))
-        let analyses = self.analyses
-        let distance: BurstGrouper.Distance = { a, b in
-            guard let pa = analyses[a]?.featurePrint, let pb = analyses[b]?.featurePrint else { return nil }
-            return FeaturePrintMath.distance(pa, pb)
-        }
-        let grouped = BurstEditor.apply(BurstGrouper.group(frames, config: config, distance: distance), edits: burstEdits)
-        let failed = Set(failures.keys)
-        var shots: [CullContentID: CullShotInfo] = [:]
-        for item in scopedItems { if let shot = item.shot { shots[item.id] = shot } }
-        let intentional = burstEdits.intentionalBlur
-        let taste = TasteLearner.shared.active
-        bursts = grouped.map { burst in
-            let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
-            let override = burstEdits.subjectKinds[burst.id]
-            var ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed,
-                                        shots: shots, intentionalBlur: intentional, kindOverride: override,
-                                        taste: taste, config: config)
-            let kind = CullRanker.effectiveKind(burst.frameIDs.compactMap { analyses[$0] }, override: override)
-            var stack: FocusStackSet?
-            if burst.count >= 2, !burstEdits.forceNormal.contains(burst.id) {
-                let frames = burst.frameIDs.map { self.stackFrame($0) }
-                stack = burstEdits.forceStack.contains(burst.id) ? FocusStackDetector.manual(frames) : FocusStackDetector.detect(frames)
-            }
-            if let stack {
-                let option = burstEdits.stackOptions[burst.id] ?? CullPreferences.stackOption()
-                ranks = FocusStackRanking.apply(stack, option: option, ranks: ranks, analyses: analyses, failed: failed, config: config)
-            }
-            return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack, kind: kind)
-        }
+        let result = CullRegrouper.compute(regroupInput())
+        applyRegroup(result, seconds: Date().timeIntervalSince(started))
+    }
+
+    /// The same regroup computed off the main actor. The inputs are copied first; the result is applied only
+    /// if no other regroup was requested meanwhile and the session is still the same one.
+    func regroupInBackground() async {
+        regroupGeneration &+= 1
+        let generation = regroupGeneration
+        let sourceAtStart = source
+        let input = regroupInput()
+        let (result, seconds) = await Task.detached(priority: .userInitiated) { () -> ([CullBurstState], TimeInterval) in
+            let started = Date()
+            let computed = CullRegrouper.compute(input)
+            return (computed, Date().timeIntervalSince(started))
+        }.value
+        guard generation == regroupGeneration, source === sourceAtStart, source != nil else { return }
+        applyRegroup(result, seconds: seconds)
+    }
+
+    private func applyRegroup(_ result: [CullBurstState], seconds: TimeInterval) {
+        bursts = result
         rebuildBurstLookup()
         selectedBurstID = CullSelection.resolve(selectedBurstID, bursts: bursts.map { ($0.id, $0.frameIDs) },
                                                 visible: Set(visibleBursts.map(\.id)))
-        lastRegroupSeconds = Date().timeIntervalSince(started)
+        lastRegroupSeconds = seconds
     }
 
-    /// How long the last `regroup()` took (it runs on the main actor).
+    /// Bumped by every regroup request; a background result applies only if it is still the latest.
+    @ObservationIgnored private var regroupGeneration = 0
+
+    /// How long the last regroup computation took.
     @ObservationIgnored private(set) var lastRegroupSeconds: TimeInterval = 0
-
-    private func stackFrame(_ id: CullContentID) -> FocusStackFrame {
-        let analysis = analyses[id]
-        return FocusStackFrame(id: id,
-                               time: item(id)?.captureDate?.timeIntervalSince1970,
-                               shot: item(id)?.shot,
-                               focusGrid: analysis?.focusGrid,
-                               subjectCentre: analysis.map { NormPoint(x: $0.subjectBox.midX, y: $0.subjectBox.midY) },
-                               featurePrint: analysis?.featurePrint)
-    }
 
     /// "Treat as focus stack" (true), "Treat as normal burst" (false) or automatic (nil). Undoable.
     func setStack(_ value: Bool?, for burst: CullBurstState) {

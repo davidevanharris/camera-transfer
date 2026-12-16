@@ -147,7 +147,7 @@ struct WildlifeLogView: View {
                             let loading = model.session.phase == .loading
                             StatusLabel(kind: .running,
                                         text: CullProgressWording.line(loading: loading, done: model.session.progressDone, total: model.session.progressTotal,
-                                                                       readSoFar: model.session.loadedCount),
+                                                                       readSoFar: model.session.loadedCount, readTotal: model.session.loadedTotal),
                                         progress: CullProgressWording.fraction(loading: loading, done: model.session.progressDone, total: model.session.progressTotal))
                         }
                     }

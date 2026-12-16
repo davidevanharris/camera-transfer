@@ -240,3 +240,97 @@ enum ImportAutoResumeDecision {
         return recorded == now
     }
 }
+
+// MARK: - The same card under another path
+
+/// A picked card folder can come back under a different path after the card is plugged in again. The
+/// session then names a source id that no longer exists. It is treated as the same card only when the
+/// volume identity is known and equal AND the files still to do are on it at the same card-relative
+/// paths with the sizes the journal recorded. The volume name alone never counts.
+enum ImportCardRematch {
+    enum Verdict: Equatable {
+        /// Proven: carry on with the existing resume path.
+        case sameCard
+        /// Looks like it (same volume or same name) but is not proven: only the Resume prompt, never by itself.
+        case unconfirmed
+        /// Another card.
+        case different
+    }
+
+    /// One checked file: its card-relative path, the size the journal recorded (nil when it recorded none)
+    /// and the size found on the candidate (nil when the file is not there).
+    struct Sample: Equatable {
+        var relativePath: String
+        var recordedSize: Int64?
+        var foundSize: Int64?
+    }
+
+    static let sampleLimit = 20
+    /// Extra files already copied (their sizes are in the journal) that add size evidence.
+    static let doneSampleLimit = 5
+
+    /// Up to `limit` entries spread evenly over `all` (first and last included), in order.
+    static func spread<T>(_ all: [T], limit: Int) -> [T] {
+        guard limit > 0, !all.isEmpty else { return [] }
+        if all.count <= limit { return all }
+        if limit == 1 { return [all[0]] }
+        return (0..<limit).map { all[$0 * (all.count - 1) / (limit - 1)] }
+    }
+
+    /// A path below the card folder that cannot leave it.
+    static func isSafeRelativePath(_ path: String) -> Bool {
+        guard !path.isEmpty, !path.hasPrefix("/") else { return false }
+        return !path.split(separator: "/", omittingEmptySubsequences: false).contains { $0 == ".." || $0.isEmpty }
+    }
+
+    /// What to look for on the candidate: files still to do (up to 20, spread over the list; a size only where
+    /// the journal kept the staged copy's record) and a few finished files with their recorded sizes.
+    static func samplesToCheck(_ state: ImportSessionState) -> [(path: String, recordedSize: Int64?)] {
+        let remaining = Set(state.remaining(includingFailed: false))
+        var pending: [(path: String, recordedSize: Int64?)] = []
+        for ids in state.header.units where remaining.contains(ids.joined(separator: "+")) {
+            let staged = state.stagedRecords[ids.joined(separator: "+")]?.files ?? []
+            for id in ids {
+                if let record = staged.first(where: { $0.id == id }) {
+                    pending.append((record.relativePath, record.size))
+                } else {
+                    pending.append((id, nil))
+                }
+            }
+        }
+        let done = state.doneFileRecords.values.sorted { $0.relativePath < $1.relativePath }.map { (path: $0.relativePath, recordedSize: Optional($0.size)) }
+        return spread(pending, limit: sampleLimit) + spread(done, limit: doneSampleLimit)
+    }
+
+    /// Same volume identity (both known, equal), every sampled file there, every recorded size equal, and at
+    /// least one size actually compared. Anything less is unconfirmed (same name or same volume) or different.
+    static func verdict(recordedVolume: String?, candidateVolume: String?,
+                        recordedName: String, candidateName: String, samples: [Sample]) -> Verdict {
+        let volumeEqual: Bool
+        if let recordedVolume, let candidateVolume { volumeEqual = recordedVolume == candidateVolume } else { volumeEqual = false }
+        let nameEqual = recordedName.caseInsensitiveCompare(candidateName) == .orderedSame
+        if let recordedVolume, let candidateVolume, recordedVolume != candidateVolume { return .different }
+        guard volumeEqual else { return nameEqual ? .unconfirmed : .different }
+        guard !samples.isEmpty, samples.allSatisfy({ $0.foundSize != nil }) else { return .unconfirmed }
+        var compared = 0
+        for sample in samples {
+            guard let recorded = sample.recordedSize else { continue }
+            if sample.foundSize != recorded { return .unconfirmed }
+            compared += 1
+        }
+        return compared > 0 ? .sameCard : .unconfirmed
+    }
+}
+
+extension ImportAutoResumeDecision {
+    /// The card came back under another path: carries on only when it is proven to be the same card; then
+    /// every other rule of `decide` applies as for the same path.
+    static func decideForMovedCard(_ input: Input, verdict: ImportCardRematch.Verdict) -> Action {
+        guard verdict == .sameCard else { return .none }
+        var matched = input
+        matched.sourceListed = true
+        matched.sourceReachable = true
+        matched.sameVolume = true
+        return decide(matched)
+    }
+}
