@@ -21,17 +21,32 @@ struct ImportProgressRow: View {
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : nil)
                     .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.6 : 1)
                 // At accessibility sizes the status goes under the name, the count under the status.
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-                    : AnyLayout(HStackLayout(spacing: Spacing.xs))
-                layout {
-                    HStack(spacing: Spacing.xs) {
-                        ImportStatusIcon(status: row.status)
-                        Text(row.word).fontWeight(.semibold)
+                // On one line when it fits; otherwise the count goes under the status (never wrapped
+                // beside it).
+                let status = HStack(spacing: Spacing.xs) {
+                    ImportStatusIcon(status: row.status)
+                    Text(row.word).fontWeight(.semibold)
+                }
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            status
+                            Text(row.detail).foregroundStyle(.secondary).monospacedDigit()
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: Spacing.xs) {
+                                status
+                                Text("\u{00B7} \(row.detail)").foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                            }
+                            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                                status
+                                Text(row.detail).foregroundStyle(.secondary).monospacedDigit()
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
                     }
-                    Text(typeSize.isAccessibilitySize ? row.detail : "\u{00B7} \(row.detail)")
-                        .foregroundStyle(.secondary).monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.subheadline)
                 if !row.canOpen {

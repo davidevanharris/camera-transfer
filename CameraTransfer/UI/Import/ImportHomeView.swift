@@ -585,4 +585,15 @@ enum ImportInProgressWording {
         default: return false
         }
     }
+
+    static let removeTitle = "Remove From List\u{2026}"
+    static let removeShortTitle = "Remove"
+    static let removeQuestion = "Remove this unfinished import?"
+
+    /// The id of the unfinished import a row may remove now: one of the unfinished imports, never the
+    /// one that is running, and none while any import runs (the discard would be ignored).
+    static func removable(rowID: String, unfinishedIDs: [String], runningID: String?, importing: Bool) -> String? {
+        guard !importing, rowID != runningID, unfinishedIDs.contains(rowID) else { return nil }
+        return rowID
+    }
 }
