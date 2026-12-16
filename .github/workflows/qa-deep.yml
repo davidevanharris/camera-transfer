@@ -167,7 +167,7 @@ jobs:
   static-ui:
     if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'static-ui'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-static-ui'))) }}
     runs-on: xcode-27
-    timeout-minutes: 300
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -190,73 +190,101 @@ jobs:
           cat out/static.exit
           for f in out/static-*.log; do echo "$f: $(grep -c ': warning:' "$f") warning lines"; done
           rm -rf dd-analyze dd-warn dd-strict
+      - name: Summary of this job (also in the report job)
+        if: always()
+        run: python3 tools/qa-deep/summarize.py out || true
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-static
+          path: |
+            out/*.log
+            out/*.exit
+          if-no-files-found: ignore
+
+  # Launch and navigation smoke: one simulator per job, every job capped at 45 minutes, at most two at
+  # a time (the Mac queue is shared). UI test groups per device, and the sweep over every SampleScreen
+  # case in shards of about 25 scenes per device.
+  smoke:
+    needs: [static-ui, e2e]
+    if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'static-ui'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-static-ui')))) }}
+    name: smoke ${{ matrix.name }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { name: ui-iPhone-scenes, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testEverySampleSceneLaunchesWithoutCrashOrHang" }
+          - { name: ui-iPhone-flows, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testColdLaunchTime -only-testing:CameraTransferUITests/QASmokeUITests/testTabsAndEverySheetOpenAndClose -only-testing:CameraTransferUITests/QASmokeUITests/testBackgroundForegroundAndMemoryWarning -only-testing:CameraTransferUITests/QASmokeUITests/testLastLookDeletesOnlyAfterTheSystemConfirmation" }
+          - { name: ui-iPad-scenes, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testEverySampleSceneLaunchesWithoutCrashOrHang" }
+          - { name: ui-iPad-flows, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testColdLaunchTime -only-testing:CameraTransferUITests/QASmokeUITests/testTabsAndEverySheetOpenAndClose -only-testing:CameraTransferUITests/QASmokeUITests/testBackgroundForegroundAndMemoryWarning -only-testing:CameraTransferUITests/QASmokeUITests/testLastLookDeletesOnlyAfterTheSystemConfirmation" }
+          - { name: sweep-iPhone-0, kind: sweep, dev: iPhone, shard: 0 }
+          - { name: sweep-iPhone-1, kind: sweep, dev: iPhone, shard: 1 }
+          - { name: sweep-iPhone-2, kind: sweep, dev: iPhone, shard: 2 }
+          - { name: sweep-iPhone-3, kind: sweep, dev: iPhone, shard: 3 }
+          - { name: sweep-iPad-0, kind: sweep, dev: iPad, shard: 0 }
+          - { name: sweep-iPad-1, kind: sweep, dev: iPad, shard: 1 }
+          - { name: sweep-iPad-2, kind: sweep, dev: iPad, shard: 2 }
+          - { name: sweep-iPad-3, kind: sweep, dev: iPad, shard: 3 }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - name: Build app and UI tests
-        timeout-minutes: 40
+        timeout-minutes: 20
         shell: bash {0}
         run: |
           source tools/qa-deep/ci.sh; export QA_BASE=$(cat tools/qa-deep/base.txt)
+          select_xcode
           build_tests out/build-ui.log -project CameraTransfer.xcodeproj -scheme DeepUITests -derivedDataPath dd \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=""
           APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
           echo "APP=$APP" >> "$GITHUB_ENV"
           echo "BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
-      - name: Launch and navigation smoke (iPhone, then iPad)
-        timeout-minutes: 200
+      - name: Simulator and run (one device)
+        timeout-minutes: 22
         shell: bash {0}
         run: |
           source tools/qa-deep/ci.sh
-          PHONE=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
-          PAD=$(make_sim 'iPad Pro 11' 'iPad Air 11' 'iPad Air' 'iPad \(')
-          echo "phone $PHONE pad $PAD"
-          for UDID in $PHONE $PAD; do
-            boot_sim "$UDID"
-            w 300 xcrun simctl install "$UDID" "$APP"
-            for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
-          done
+          if [ "${{ matrix.dev }}" = iPhone ]; then
+            UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
+          else
+            UDID=$(make_sim 'iPad Pro 11' 'iPad Air 11' 'iPad Air' 'iPad \(')
+          fi
+          echo "device ${{ matrix.dev }} $UDID"
+          boot_sim "$UDID"
+          w 300 xcrun simctl install "$UDID" "$APP"
+          for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
+          mkdir -p out
           FAIL=0
-          # XCUITest smoke, one device after the other (two destinations at once crashed the test runner),
-          # 40 minutes each at most. No QAUI line at all counts as a failure (one retry), so a dead
-          # test runner can no longer pass as a green job.
-          for DEV in phone pad; do
-            if [ $DEV = phone ]; then UDID=$PHONE; else UDID=$PAD; fi
+          if [ "${{ matrix.kind }}" = ui ]; then
             for TRY in 1 2; do
-              TEST_RUNNER_QA_LASTLOOK=1 w 2400 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
-                -derivedDataPath dd -destination "id=$UDID" \
-                -only-testing:CameraTransferUITests/QASmokeUITests $TEST_LIMITS -resultBundlePath out/ui-$DEV-$TRY.xcresult \
-                CODE_SIGNING_ALLOWED=NO > out/ui-smoke-$DEV-$TRY.log 2>&1
+              TEST_RUNNER_QA_LASTLOOK=1 w 1150 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
+                -derivedDataPath dd -destination "id=$UDID" ${{ matrix.tests }} $TEST_LIMITS \
+                -resultBundlePath out/ui-$TRY.xcresult CODE_SIGNING_ALLOWED=NO > out/ui-smoke-$TRY.log 2>&1
               CODE=$?
-              LINES=$(grep -c "QAUI|" out/ui-smoke-$DEV-$TRY.log)
-              echo "ui $DEV try $TRY: exit $CODE, $LINES QAUI lines" | tee -a out/ui.exit
+              LINES=$(grep -c "QAUI|" out/ui-smoke-$TRY.log)
+              echo "ui ${{ matrix.name }} try $TRY: exit $CODE, $LINES QAUI lines" | tee -a out/ui.exit
               [ "$LINES" -gt 0 ] && break
+              [ "$CODE" -eq 142 ] && break
             done
-            cat out/ui-smoke-$DEV-*.log >> out/ui-smoke.log
-            [ "$LINES" -gt 0 ] || { echo "FAILED: ui $DEV produced no QAUI lines" | tee -a out/ui.exit; FAIL=1; }
-            [ "$CODE" -eq 0 ] || { echo "FAILED: ui $DEV xcodebuild exit $CODE" | tee -a out/ui.exit; FAIL=1; }
-          done
-          grep -E "QAUI\|" out/ui-smoke.log | grep -vE "\|ok\||\|same\|" | head -40
-          grep -E "measured \[Duration \(AppLaunch\)|Test Case .*(passed|failed)" out/ui-smoke.log | head -20
-          # Every -SampleScreen scene (all cases of SampleScreen): two shards per device, four simulators at
-          # the same time, each shard capped at 100 minutes. Scenes are dealt out round-robin.
-          export QA_ALL_SCENES=$(grep -oE '^ *case [a-zA-Z]+ = "[a-z0-9-]+"' CameraTransfer/UI/Debug/SampleMode.swift | grep -oE '"[^"]+"' | tr -d '"' | tr '\n' ' ')
-          echo "scenes: $(echo $QA_ALL_SCENES | wc -w)"
-          rm -f out/scenes-*.txt
-          for DEV in iPhone iPad; do
-            if [ $DEV = iPhone ]; then BASE=$PHONE; else BASE=$PAD; fi
-            for SHARD in 0 1; do
-              if [ $SHARD = 0 ]; then UDID=$BASE; else
-                if [ $DEV = iPhone ]; then UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \('); else UDID=$(make_sim 'iPad Pro 11' 'iPad Air 11' 'iPad Air' 'iPad \('); fi
-                boot_sim "$UDID"
-                w 300 xcrun simctl install "$UDID" "$APP"
-                for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
-              fi
-              MINE=$(echo $QA_ALL_SCENES | tr ' ' '\n' | awk -v s=$SHARD '(NR - 1) % 2 == s' | tr '\n' ' ')
-              ( QA_SCENES="$MINE" w 6000 bash tools/qa-deep/scenes.sh "$UDID" "$BUNDLE" $DEV out/scenes-$DEV-$SHARD.txt > /dev/null ) &
-            done
-          done
-          wait
-          cat out/scenes-*.txt > out/scenes.txt
-          echo "alive: $(grep -c 'alive=yes' out/scenes.txt) of $(( $(echo $QA_ALL_SCENES | wc -w) * 2 ))"; grep "alive=no" out/scenes.txt && FAIL=1
-          [ "$(grep -c 'alive=' out/scenes.txt)" -ge $(( $(echo $QA_ALL_SCENES | wc -w) * 2 )) ] || { echo "FAILED: sweep incomplete"; FAIL=1; }
+            cat out/ui-smoke-*.log > out/ui-smoke.log
+            [ "$LINES" -gt 0 ] || { echo "FAILED: no QAUI lines" | tee -a out/ui.exit; FAIL=1; }
+            [ "$CODE" -eq 0 ] || { echo "FAILED: xcodebuild exit $CODE" | tee -a out/ui.exit; FAIL=1; }
+            grep -E "QAUI\|" out/ui-smoke.log | grep -vE "\|ok\||\|same\|" | head -40
+            grep -E "measured \[Duration \(AppLaunch\)|Test Case .*(passed|failed)|sceneStart" out/ui-smoke.log | tail -30
+          else
+            ALL=$(grep -oE '^ *case [a-zA-Z]+ = "[a-z0-9-]+"' CameraTransfer/UI/Debug/SampleMode.swift | grep -oE '"[^"]+"' | tr -d '"')
+            export QA_SCENES=$(echo "$ALL" | awk -v s=${{ matrix.shard }} '(NR - 1) % 4 == s' | tr '\n' ' ')
+            echo "scenes in this shard: $(echo $QA_SCENES | wc -w): $QA_SCENES"
+            w 1150 bash tools/qa-deep/scenes.sh "$UDID" "$BUNDLE" ${{ matrix.dev }} out/scenes.txt > /dev/null
+            WANT=$(echo $QA_SCENES | wc -w)
+            echo "alive: $(grep -c 'alive=yes' out/scenes.txt) of $WANT"
+            grep "alive=no" out/scenes.txt && FAIL=1
+            [ "$(grep -c 'alive=' out/scenes.txt)" -ge "$WANT" ] || { echo "FAILED: sweep incomplete"; FAIL=1; }
+          fi
           exit $FAIL
       - name: Crash reports (app only)
         if: always()
@@ -265,17 +293,14 @@ jobs:
           for f in ~/Library/Logs/DiagnosticReports/CameraTransfer*; do
             [ -f "$f" ] || continue
             echo "== $(basename "$f")" >> out/crashes-ui.txt
-            grep -oE '"(type|signal|subtype|indicator|symbol|exception)" *: *"[^"]{0,160}"' "$f" | head -40 >> out/crashes-ui.txt
+            grep -oE '"(type|signal|subtype|indicator|symbol|exception)" *: *"[^"]{0,160}"' "$f" | grep -vE "dyld4|mach_o" | head -40 >> out/crashes-ui.txt
           done
           true
-      - name: Summary of this job (also in the report job)
-        if: always()
-        run: python3 tools/qa-deep/summarize.py out || true
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-static-ui
+          name: qa-smoke-${{ matrix.name }}
           path: |
             out/*.log
             out/*.exit
@@ -355,7 +380,7 @@ jobs:
           if-no-files-found: ignore
 
   report:
-    needs: [tsan, asan, repeat, static-ui, e2e]
+    needs: [tsan, asan, repeat, static-ui, smoke, e2e]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
