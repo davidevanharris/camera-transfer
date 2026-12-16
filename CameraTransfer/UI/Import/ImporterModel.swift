@@ -233,6 +233,11 @@ final class ImporterModel {
     @ObservationIgnored private var currentUnits: [ImportUnit] = []
     /// The session of the last run (auto-resume continues exactly that one).
     @ObservationIgnored private var lastRunSessionID: String?
+    /// Automatic resumes made per session (a source that keeps failing is not retried for ever) and
+    /// when the last one was made.
+    @ObservationIgnored private var autoResumeCounts: [String: Int] = [:]
+    @ObservationIgnored private var lastAutoResume: [String: Date] = [:]
+    @ObservationIgnored private var reconnectWatcher: Task<Void, Never>?
     /// The current card's identity, read once its listing ended (for offering delete-from-card).
     @ObservationIgnored private var currentVolumeSnapshot: String?
     #if canImport(ImageCaptureCore)
@@ -299,6 +304,8 @@ final class ImporterModel {
     func start() {
         guard !started else { return }
         started = true
+        ImportAppStateMonitor.shared.start()
+        startWatchingForReturnedSources()
         history = ImportHistoryStore.shared.entries()
         reloadUnfinishedSessions(forgetFinished: true)
         for pending in unfinishedSessions where !history.contains(where: { $0.id == pending.header.sessionID }) {
@@ -397,6 +404,11 @@ final class ImporterModel {
     /// when the app becomes active and when a paused run has finished winding down (it may still
     /// have been finishing its current item when the app came back).
     func autoResumeIfNeeded() {
+        resumeAfterBackgroundPause()
+        resumeReturnedSource(trigger: "the app is in front")
+    }
+
+    private func resumeAfterBackgroundPause() {
         guard interruptedByBackground, !isImporting, UIApplication.shared.applicationState == .active else { return }
         guard let id = lastRunSessionID, let state = ImportJournal.shared.load(sessionID: id), !state.isComplete else {
             interruptedByBackground = false
@@ -412,6 +424,65 @@ final class ImporterModel {
             continueStaged(state)
         } else {
             pendingResume = state
+        }
+    }
+
+    /// Looks every few seconds for the card of an import that stopped because it was disconnected (or
+    /// paused by iOS): card readers on a cable send no event when they come back.
+    private func startWatchingForReturnedSources() {
+        guard reconnectWatcher == nil, !SampleMode.isActive else { return }
+        reconnectWatcher = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                self?.resumeReturnedSource(trigger: "watching")
+            }
+        }
+    }
+
+    /// An import that stopped because its card went away (or iOS paused it) carries on by itself
+    /// when the same card is back and the app is in front: the card is read again, then the import
+    /// starts. Never when the person paused or ended it, never beside a run or a listing, never for
+    /// another card, and at most a few times per import (`ImportAutoResumeDecision`).
+    func resumeReturnedSource(trigger: String) {
+        guard !SampleMode.isActive, !isImporting, !unfinishedSessions.isEmpty else { return }
+        let active = UIApplication.shared.applicationState == .active
+        for state in unfinishedSessions {
+            let id = state.header.sessionID
+            let sourceID = state.header.sourceID
+            guard let stopReason = history.first(where: { $0.id == id })?.stopReason, stopReason.resumesWhenSourceReturns else { continue }
+            let entry = sources.first { $0.id == sourceID }
+            var reachable = entry?.source.isReachable ?? false
+            var reopenURL: URL?
+            // A picked folder whose card was pulled can need its saved bookmark to be opened again.
+            if let entry, !reachable, entry.source is FolderImportSource, let url = rememberedFolder() {
+                let probe = FolderImportSource(root: url)
+                if probe.id == sourceID, probe.isReachable {
+                    reachable = true
+                    reopenURL = url
+                }
+            }
+            let input = ImportAutoResumeDecision.Input(
+                appActive: active, isImporting: isImporting, isScanning: isScanning,
+                resumeAlreadyWaiting: resumeAfterListing != nil,
+                markedByPerson: marks.mark(for: id) != nil,
+                sessionHasWorkLeft: !state.isComplete && !state.remaining(includingFailed: false).isEmpty,
+                stopReason: stopReason,
+                sourceListed: entry != nil,
+                sourceReachable: reachable,
+                sameVolume: ImportAutoResumeDecision.sameVolume(recorded: state.header.sourceVolume,
+                                                                now: entry?.source.volumeIdentity),
+                autoResumesSoFar: autoResumeCounts[id, default: 0],
+                secondsSinceLastAutoResume: lastAutoResume[id].map { Date().timeIntervalSince($0) })
+            guard ImportAutoResumeDecision.decide(input) == .reopenAndResume else { continue }
+            autoResumeCounts[id, default: 0] += 1
+            lastAutoResume[id] = Date()
+            ImportLog.shared.append("Auto-resume: \(state.header.sourceName) is back (\(trigger)); reading it again, then continuing")
+            if let reopenURL {
+                useFolder(reopenURL)
+            } else {
+                select(sourceID)
+            }
+            return
         }
     }
 
@@ -451,6 +522,7 @@ final class ImporterModel {
             phase = .noSource
             message = "The card or camera was disconnected."
         }
+        defer { resumeReturnedSource(trigger: "a device appeared") }
         if currentSourceID == nil, canOpenAnotherSource, let first = entries.first {
             // Also while files already copied off a card go to Photos (after a relaunch): the card
             // that was connected opens, so its unfinished import can be resumed.

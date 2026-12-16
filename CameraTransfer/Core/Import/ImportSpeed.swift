@@ -390,6 +390,9 @@ enum ImportStopReason: String, Codable, Equatable, Sendable {
 
     /// Continues by itself when the app is back in front and the source is still there.
     var resumesAutomatically: Bool { self == .systemPaused }
+
+    /// Continues by itself when the app is in front and the same source is connected (again).
+    var resumesWhenSourceReturns: Bool { self == .systemPaused || self == .sourceDisconnected }
 }
 
 // MARK: - Pipeline choice

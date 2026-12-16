@@ -311,6 +311,8 @@ struct ImportRunSummary: Equatable, Sendable {
     var stopCause: ImportFailureCause?
     /// Why it stopped, in the words the summary shows (never a silent "stopped").
     var stopReason: ImportStopReason?
+    /// Plain facts about why it stopped (nil when it ran through or you stopped it).
+    var stopDiagnostics: ImportStopDiagnostics?
     var deletedFromSource = 0
     var deleteFailures: [String] = []
     var sharedFiles: [URL] = []
@@ -432,6 +434,16 @@ struct ImportProgressSnapshot: Equatable, Sendable {
     /// Pairs in Photos whose RAW check has not run yet ("Checking RAWs: N pairs").
     var rawChecksWaiting = 0
     var mode: ImportPipelineMode = .oneAtATime
+}
+
+/// A read that was tried again and did not work: the system's error, how many reads were made, and
+/// whether the source's root was still there (only used inside the engine).
+struct ImportReadFailure: Error {
+    var underlying: Error
+    var attempts: Int
+    var rootReachable: Bool?
+    /// The root stayed out of reach for the whole grace period.
+    var sustainedLoss: Bool
 }
 
 enum ImportVerificationError: LocalizedError {
@@ -643,6 +655,11 @@ private final class ImportRunBox: @unchecked Sendable {
     var summary = ImportRunSummary()
     var snapshot = ImportProgressSnapshot()
     var disconnectsInARow = 0
+    /// When a read from the card last worked, the last read error, and its file (for "What happened").
+    var lastGoodRead: Date?
+    var lastReadError: ImportErrorDetail?
+    var lastReadFile: String?
+    var lastReadAttempts: Int?
     /// Set when a stage decided the whole run must stop (the other stage stops too).
     var stopAll = false
     /// Set when card reading must stop (the Photos stage may still finish what is staged).
@@ -704,6 +721,15 @@ final class ImportEngine {
     /// A RAW check Photos has not answered in this long is left for later.
     var rawCheckTimeout: TimeInterval = 20
     var sleep: PhotosVerifier.Sleeper = PhotosVerifier.realSleep
+    /// A failed read of one file is retried, and a card that is out of reach is waited for, this way
+    /// (sources that can check their root only; see `ImportSource.supportsReadRetry`).
+    var readRetry: ImportReadRetryPolicy = .standard
+    var readSleep: @Sendable (TimeInterval) async -> Void = { seconds in
+        guard seconds > 0 else { return }
+        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+    }
+    /// What the app was doing (in front, locked), for "What happened".
+    var appFacts: @Sendable () -> ImportAppFacts = { ImportAppStateMonitor.shared.facts }
 
     init(source: ImportSource, destination: ImportDestination, journal: ImportJournal = .shared,
          ledger: ImportLedger = .shared, log: ImportLog = .shared, stagingRoot: URL = ImportPaths.staging,
@@ -968,12 +994,18 @@ final class ImportEngine {
         }
 
         let request = stopRequest()
+        let endFacts = stopFacts(context, file: box.sync { $0.lastReadFile }, error: box.sync { $0.lastReadError },
+                                 attempts: box.sync { $0.lastReadAttempts })
         box.sync { box in
             // Stopped with work left (a Stop after the last item is not a stop).
             if isCancelled() && !box.state.remaining(includingFailed: false).isEmpty { box.summary.cancelled = true }
             box.summary.stopReason = ImportStopReason.resolve(cancelled: box.summary.cancelled,
                                                               request: box.summary.cancelled ? (request ?? .user) : nil,
                                                               stopCause: box.summary.stopCause)
+            if let reason = box.summary.stopReason, reason != .userStopped, box.summary.stopDiagnostics == nil {
+                box.summary.stopDiagnostics = endFacts
+                self.log.append(endFacts.line)
+            }
             box.summary.cardFinished = box.snapshot.cardFinished
             box.summary.cardNotCopied = box.snapshot.cardStageEnded
                 ? box.snapshot.cardNotCopied
@@ -1210,9 +1242,13 @@ final class ImportEngine {
                 }
                 var streamedHash: String?
                 if item.kind == .raw {
-                    streamedHash = try await source.copyOriginalHashing(item, to: target, progress: onProgress)
+                    streamedHash = try await readingWithRetry(item, context: context) {
+                        try await source.copyOriginalHashing(item, to: target, progress: onProgress)
+                    }
                 } else {
-                    try await source.copyOriginal(item, to: target, progress: onProgress)
+                    try await readingWithRetry(item, context: context) {
+                        try await source.copyOriginal(item, to: target, progress: onProgress)
+                    }
                 }
                 let actual = (try fileManager.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.int64Value ?? -1
                 if item.size > 0 && actual != item.size {
@@ -1338,7 +1374,9 @@ final class ImportEngine {
         defer { try? FileManager.default.removeItem(at: scratch) }
         // The second read of the card is hashed as it is read; the staged copy is read back from
         // storage and hashed (what will go to Photos must match the card byte for byte).
-        let streamed = try await source.copyOriginalHashing(item, to: scratch) { _ in }
+        let streamed = try await readingWithRetry(item, context: context) {
+            try await source.copyOriginalHashing(item, to: scratch) { _ in }
+        }
         let stagedHash = try ImportChecksum.sha256(of: staged)
         let secondHash = try streamed ?? ImportChecksum.sha256(of: scratch)
         context.box.sync { $0.summary.timings.addVerify(bytes: item.size, seconds: Date().timeIntervalSince(start)) }
@@ -1346,9 +1384,111 @@ final class ImportEngine {
         return stagedHash
     }
 
+    /// One read of one file from the card. When the source can check its root, a failed read is tried
+    /// again a few times (short pauses), and a root that is out of reach is waited for; only a root
+    /// that stays away for the whole grace period is "disconnected". Nothing is marked or recorded
+    /// here: a read that works hands back exactly what the plain read would have.
+    private func readingWithRetry<T>(_ item: ImportItem, context: RunContext, _ read: () async throws -> T) async throws -> T {
+        let box = context.box
+        var failures = 0
+        var attempts = 0
+        var returns = 0
+        while true {
+            do {
+                attempts += 1
+                let result = try await read()
+                box.sync { $0.lastGoodRead = Date() }
+                if attempts > 1 { log.append("Reading \(item.relativePath) worked on try \(attempts)") }
+                return result
+            } catch {
+                guard source.supportsReadRetry, ImportReadRetryPolicy.isRetryable(error),
+                      !context.isCancelled(), !Task.isCancelled else { throw error }
+                let detail = ImportErrorDetail(error)
+                failures += 1
+                box.sync { box in
+                    box.lastReadError = detail
+                    box.lastReadFile = item.relativePath
+                    box.lastReadAttempts = attempts
+                }
+                log.append("Reading \(item.relativePath) failed (try \(attempts)): \(detail.domain) \(detail.code)")
+                if !source.isReachable {
+                    switch await waitForRoot(context) {
+                    case .back(let seconds):
+                        returns += 1
+                        log.append("The card\u{2019}s folder was out of reach for \(Int(seconds)) s and is back")
+                        if returns > readRetry.maxReturns {
+                            throw ImportReadFailure(underlying: error, attempts: attempts, rootReachable: true, sustainedLoss: false)
+                        }
+                        // A card that was away is not a file that fails: this try does not count.
+                        failures = max(0, failures - 1)
+                        continue
+                    case .lost(let seconds):
+                        log.append("The card\u{2019}s folder stayed out of reach for \(Int(seconds)) s: disconnected")
+                        throw ImportReadFailure(underlying: error, attempts: attempts, rootReachable: false, sustainedLoss: true)
+                    case .stopped:
+                        throw error
+                    }
+                }
+                switch readRetry.decide(failures: failures) {
+                case .retry(let pause):
+                    await readSleep(pause)
+                    if context.isCancelled() || Task.isCancelled { throw error }
+                case .giveUp:
+                    throw ImportReadFailure(underlying: error, attempts: attempts, rootReachable: true, sustainedLoss: false)
+                }
+            }
+        }
+    }
+
+    private enum RootWait {
+        case back(TimeInterval)
+        case lost(TimeInterval)
+        case stopped
+    }
+
+    /// Waits while the source's root is out of reach, looking at it every poll interval.
+    private func waitForRoot(_ context: RunContext) async -> RootWait {
+        let started = Date()
+        var counted: TimeInterval = 0
+        while true {
+            let waited = max(counted, Date().timeIntervalSince(started))
+            if source.isReachable { return .back(waited) }
+            if context.isCancelled() || Task.isCancelled { return .stopped }
+            if readRetry.rootDecision(unreachableFor: waited) == .disconnected { return .lost(waited) }
+            let pause = max(readRetry.pollInterval, 0.01)
+            await readSleep(pause)
+            counted += pause
+        }
+    }
+
+    /// The facts about a stop, from the run's own record and the app's state right now.
+    private func stopFacts(_ context: RunContext, file: String?, error: ImportErrorDetail?, attempts: Int?) -> ImportStopDiagnostics {
+        let reachable: Bool? = (source is StagedOnlyImportSource || !source.supportsReadRetry) ? nil : source.isReachable
+        let lastRead = context.box.sync { $0.lastGoodRead }
+        return ImportStopDiagnostics.make(lastFile: file, error: error, readAttempts: attempts, lastRead: lastRead,
+                                          now: Date(), app: appFacts(), sourceReachable: reachable)
+    }
+
+    /// Keeps the first account of why the run stopped, and writes it to the log.
+    private func keepStopFacts(_ facts: ImportStopDiagnostics, context: RunContext) {
+        let first = context.box.sync { box -> Bool in
+            guard box.summary.stopDiagnostics == nil else { return false }
+            box.summary.stopDiagnostics = facts
+            return true
+        }
+        if first { log.append(facts.line) }
+    }
+
     private func handleStageFailure(_ unit: ImportUnit, error: Error, phase: ImportPhase, file: String,
                                     bytesBefore: Int64, context: RunContext) {
         let box = context.box
+        // A read that was retried says so: the error is the system's, the verdict is ours.
+        var error = error
+        var readFailure: ImportReadFailure?
+        if let wrapped = error as? ImportReadFailure {
+            readFailure = wrapped
+            error = wrapped.underlying
+        }
         defer {
             context.afterUnit(unit)
             finishCard(unit, bytesBefore: bytesBefore, context: context)
@@ -1371,6 +1511,14 @@ final class ImportEngine {
             cause = ImportFailureClassifier.classify(error, phase: phase, file: file, needed: unit.totalSize, free: free)
         }
         if cause == .cancelled { cause = .sourceDisconnected }
+        if let readFailure {
+            if readFailure.sustainedLoss {
+                cause = .sourceDisconnected
+            } else {
+                // Out of retries with the card still there: this file failed; the card did not leave.
+                cause = ImportReadRetryPolicy.finalCause(cause, rootReachable: readFailure.rootReachable, file: file)
+            }
+        }
         let detail = ImportErrorDetail(error)
         let reason = detail.description
         log.append("Failed \(unit.name) while \(phase.rawValue): \(cause.title). File \(file), "
@@ -1378,18 +1526,23 @@ final class ImportEngine {
                    + (free.map(ImportFormat.bytes) ?? "unknown"))
         if cause == .sourceDisconnected {
             // Left to do (not marked failed), so Resume picks it up when the source is back.
+            let sustained = readFailure?.sustainedLoss == true
             let stop = box.sync { box -> Bool in
                 box.disconnectsInARow += 1
                 box.summary.leftByDisconnect.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
                                                                   cause: cause, detail: detail, phase: phase))
-                if box.disconnectsInARow >= 3 {
+                // A card out of reach for the whole grace period is gone: no point trying the next file.
+                if box.disconnectsInARow >= 3 || sustained {
                     box.summary.stopCause = .sourceDisconnected
                     box.stopCard = true
                     return true
                 }
                 return false
             }
-            if stop { log.append("Stopping card reading: the source seems to be gone; what is already copied still goes to Photos") }
+            if stop {
+                log.append("Stopping card reading: the source seems to be gone; what is already copied still goes to Photos")
+                keepStopFacts(stopFacts(context, file: file, error: detail, attempts: readFailure?.attempts ?? 1), context: context)
+            }
         } else if cause.stopsImport {
             // Storage full or folder access lost: the rest would fail the same way. Card reading
             // stops; what is already staged still goes to Photos.
@@ -1400,6 +1553,7 @@ final class ImportEngine {
                                                         cause: cause, detail: detail, phase: phase))
             }
             log.append("Stopping card reading: \(cause.title)")
+            keepStopFacts(stopFacts(context, file: file, error: detail, attempts: readFailure?.attempts ?? 1), context: context)
         } else {
             box.sync { box in
                 box.disconnectsInARow = 0
