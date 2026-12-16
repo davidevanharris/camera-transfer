@@ -161,6 +161,22 @@ enum SampleScreen: String, CaseIterable {
     case importStartRejected = "import-start-rejected"
     /// The Cull burst list filtered to Reviewed earlier.
     case cullReviewedEarlier = "cull-reviewed-earlier"
+    // Rows, notes and headers added late (UI/Debug/LateChangeSamples.swift).
+    /// The Import root with three unfinished imports whose card is away, each with its "..." menu; the
+    /// second scrolled to the end of the list.
+    case importInProgressAway = "import-in-progress-away"
+    case importInProgressAwayEnd = "import-in-progress-away-end"
+    /// Recent Imports with Needs You rows (next-step line) and Done rows.
+    case importRecentNeedsYou = "import-recent-needs-you"
+    /// The report of an import that stopped, with its "What happened" note.
+    case importReportWhatHappened = "import-report-what-happened"
+    /// The Cull burst list header: checking the saved analysis, analyzing the rest, failures with a retry.
+    case cullCheckingSaved = "cull-checking-saved"
+    case cullAnalyzingLeft = "cull-analyzing-left"
+    case cullFailuresRetry = "cull-failures-retry"
+    /// The Wildlife Log while reading photos, and with no photos in the dates.
+    case wildlifeReading = "wildlife-reading"
+    case wildlifeNone = "wildlife-none"
 }
 
 enum SampleMode {
@@ -403,6 +419,11 @@ enum SampleData {
         case .activityPillImportRunning, .activityPillImportPaused, .historyEntryChanges, .historyUnreadableNote,
              .importRejectedEarlier, .importStartRejected, .cullReviewedEarlier:
             PolishSamples.prepare(app, screen: screen)
+        case .importInProgressAway, .importInProgressAwayEnd, .importRecentNeedsYou, .importReportWhatHappened,
+             .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry:
+            LateChangeSamples.prepare(app, screen: screen)
+        case .wildlifeReading, .wildlifeNone:
+            app.selectedTab = .cull
         }
         return app
     }
@@ -717,6 +738,8 @@ struct SampleScreenHost: View {
             ShellSamples.view(screen, app: app)
         case .historyEntryChanges, .historyUnreadableNote:
             PolishSamples.view(screen, app: app)
+        case .importReportWhatHappened, .importInProgressAwayEnd, .wildlifeReading, .wildlifeNone:
+            LateChangeSamples.view(screen, app: app)
         default:
             RootView(app: app)
         }
