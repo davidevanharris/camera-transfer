@@ -150,11 +150,15 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
             if let camera = link.camera { linkedCameras[link.localIdentifier] = camera }
         }
         let cameras = linkedCameras
+        let resourceCache = CullPhotosResourceCache.shared
         let built = try await Task.detached(priority: .userInitiated) { () throws -> ([CullItem], [String: Int]) in
             var infos: [CullPhotosAssetInfo] = []
             var positions: [Int] = []
             var modifiedDates: [Date?] = []
             var adjusted: [Bool] = []
+            var learned = 0
+            // Saved when the listing ends, however it ends (a cancelled listing keeps what it learned).
+            defer { resourceCache.flush() }
             infos.reserveCapacity(fetch.count)
             for position in 0..<fetch.count {
                 // Often enough that a slow Photos listing still shows it is moving.
@@ -165,14 +169,27 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                 autoreleasepool {
                     let asset = fetch.object(at: position)
                     guard asset.mediaType == .image else { return }
-                    let resources = PHAssetResource.assetResources(for: asset)
-                    let main = resources.first { $0.type == .photo } ?? resources.first
-                    let alternate = resources.first { $0.type == .alternatePhoto }
+                    // The slow call (minutes on a big library) is made once per asset; a reopen reads the saved answer.
+                    let known: CullPhotosResourceCache.Entry
+                    if let saved = resourceCache.entry(for: asset.localIdentifier) {
+                        known = saved
+                    } else {
+                        let resources = PHAssetResource.assetResources(for: asset)
+                        let main = resources.first { $0.type == .photo } ?? resources.first
+                        let alternate = resources.first { $0.type == .alternatePhoto }
+                        known = CullPhotosResourceCache.Entry(filename: main?.originalFilename ?? asset.localIdentifier,
+                                                              hasAlternateRAW: alternate != nil,
+                                                              alternateFilename: alternate?.originalFilename)
+                        // An asset without resources yet is not remembered.
+                        if main != nil { resourceCache.store(known, for: asset.localIdentifier) }
+                        learned += 1
+                        if learned % 100 == 0 { resourceCache.flush() }
+                    }
                     infos.append(CullPhotosAssetInfo(identifier: asset.localIdentifier,
-                                                     filename: main?.originalFilename ?? asset.localIdentifier,
+                                                     filename: known.filename,
                                                      creationDate: asset.creationDate,
-                                                     hasAlternateRAW: alternate != nil,
-                                                     alternateFilename: alternate?.originalFilename))
+                                                     hasAlternateRAW: known.hasAlternateRAW,
+                                                     alternateFilename: known.alternateFilename))
                     positions.append(position)
                     modifiedDates.append(asset.modificationDate)
                     adjusted.append(asset.hasAdjustments)

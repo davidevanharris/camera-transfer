@@ -377,4 +377,36 @@ final class CullKeepAnalysisTests: XCTestCase {
         XCTAssertNil(CullProgressWording.savedLine(saved: 0, total: 2400, locale: us))
         XCTAssertFalse(CullProgressWording.headline(checkingSaved: true, done: 0, total: 2400, locale: us).contains("0 of"))
     }
+
+    // MARK: Photos resource listing
+
+    func testPhotosResourceAnswersAreKeptAcrossLaunches() throws {
+        let cache = CullPhotosResourceCache(directory: directory)
+        XCTAssertNil(cache.entry(for: "A"))
+        let raw = CullPhotosResourceCache.Entry(filename: "IMG_1.JPG", hasAlternateRAW: true, alternateFilename: "IMG_1.ORF")
+        cache.store(raw, for: "A")
+        cache.store(CullPhotosResourceCache.Entry(filename: "IMG_2.HEIC", hasAlternateRAW: false, alternateFilename: nil), for: "B")
+        XCTAssertNil(CullPhotosResourceCache(directory: directory).entry(for: "A"), "not written before a flush")
+        cache.flush()
+        let next = CullPhotosResourceCache(directory: directory)
+        XCTAssertEqual(next.entry(for: "A"), raw)
+        XCTAssertEqual(next.entry(for: "B")?.filename, "IMG_2.HEIC")
+        XCTAssertNil(next.entry(for: "C"), "a new asset is not in it and is asked from Photos")
+        XCTAssertEqual(next.count, 2)
+    }
+
+    func testPhotosResourceCacheSkipsTornLinesAndOtherVersions() throws {
+        let cache = CullPhotosResourceCache(directory: directory)
+        cache.store(CullPhotosResourceCache.Entry(filename: "A.JPG", hasAlternateRAW: false, alternateFilename: nil), for: "A")
+        cache.flush()
+        var data = try Data(contentsOf: cache.fileURL)
+        data.append(Data("{\"v\":99,\"k\":\"V\",\"e\":{\"filename\":\"X\",\"hasAlternateRAW\":false}}\n{\"v\":1,\"k\":\"torn".utf8))
+        try data.write(to: cache.fileURL)
+        let next = CullPhotosResourceCache(directory: directory)
+        XCTAssertEqual(next.count, 1)
+        XCTAssertNil(next.entry(for: "V"))
+        next.store(CullPhotosResourceCache.Entry(filename: "B.JPG", hasAlternateRAW: false, alternateFilename: nil), for: "B")
+        next.flush()
+        XCTAssertEqual(CullPhotosResourceCache(directory: directory).entry(for: "B")?.filename, "B.JPG")
+    }
 }

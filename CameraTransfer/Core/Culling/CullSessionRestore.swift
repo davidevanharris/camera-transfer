@@ -131,8 +131,9 @@ enum CullRestore {
     }
 }
 
-/// How the analysis progress reads (docs/STATUS-LANGUAGE.md: a count, digits, title case for status words).
-enum CullProgressWording {
+/// How the analysis progress reads once the photos are listed (docs/STATUS-LANGUAGE.md: a count, digits,
+/// title case for status words). The listing phase ("Reading photos…") is in `CullProgressWording.swift`.
+extension CullProgressWording {
     /// "Checking Saved Analysis…" until the saved results have been matched, then "Analyzing 60 left of 2,400".
     static func headline(checkingSaved: Bool, done: Int, total: Int, locale: Locale = .current) -> String {
         if checkingSaved { return "Checking Saved Analysis\u{2026}" }

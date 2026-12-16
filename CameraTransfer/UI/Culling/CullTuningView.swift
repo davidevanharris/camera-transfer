@@ -222,6 +222,7 @@ struct CullSettingsSection: View {
             Button("Clear analysis cache (\(ByteText.string(CullAnalysisCache.shared.byteSize)))") {
                 CullAnalysisCache.shared.clear()
                 CullMetadataCache.shared.clear()
+                CullPhotosResourceCache.shared.clear()
                 message = "Analysis cache cleared. Frames are analysed again next time."
             }
             Button("Forget All Keep and Reject Decisions…", role: .destructive) {
