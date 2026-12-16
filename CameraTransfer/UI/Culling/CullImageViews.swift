@@ -13,11 +13,29 @@ final class CullImageCache {
     private let large = NSCache<NSString, CullDisplayImage>()
     private let peaking = NSCache<NSString, UIImage>()
 
+    private var memoryWarning: NSObjectProtocol?
+
     init() {
         thumbnails.countLimit = 800
-        // Up to four compare panes plus the prefetched next frame.
+        thumbnails.totalCostLimit = CullImageCost.thumbnailLimit
+        // Up to four compare panes plus the prefetched next frame, within the byte limit.
         large.countLimit = 6
+        large.totalCostLimit = CullImageCost.largeLimit
         peaking.countLimit = 6
+        peaking.totalCostLimit = CullImageCost.peakingLimit
+        // iOS asks for memory back: drop the big images. A view keeps the image it is showing, and
+        // anything else loads again when it is needed.
+        memoryWarning = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.large.removeAllObjects()
+                self?.peaking.removeAllObjects()
+            }
+        }
+    }
+
+    deinit {
+        if let memoryWarning { NotificationCenter.default.removeObserver(memoryWarning) }
     }
 
     func cachedPeaking(_ id: CullContentID) -> UIImage? {
@@ -31,7 +49,7 @@ final class CullImageCache {
         let overlay = await Task.detached(priority: .userInitiated) { () -> UIImage? in
             FocusPeaking.overlay(for: source).map { UIImage(cgImage: $0) }
         }.value
-        if let overlay { peaking.setObject(overlay, forKey: id.rawValue as NSString) }
+        if let overlay { peaking.setObject(overlay, forKey: id.rawValue as NSString, cost: CullImageCost.bytes(overlay)) }
         return overlay
     }
 
@@ -45,7 +63,7 @@ final class CullImageCache {
             return nil
         }
         let image = UIImage(cgImage: loaded.image)
-        thumbnails.setObject(image, forKey: item.id.rawValue as NSString)
+        thumbnails.setObject(image, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(image))
         return image
     }
 
@@ -58,7 +76,7 @@ final class CullImageCache {
         do {
             let loaded = try await source.image(for: item, maxPixelSize: CullImageCache.displaySize, purpose: .display)
             let result = CullDisplayImage(image: UIImage(cgImage: loaded.image), lowConfidence: loaded.lowConfidence, note: loaded.note)
-            large.setObject(result, forKey: item.id.rawValue as NSString)
+            large.setObject(result, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(result.image))
             return result
         } catch {
             failures[item.id] = (error as? LocalizedError)?.errorDescription ?? "\(item.name) could not be shown."
@@ -75,6 +93,23 @@ final class CullImageCache {
         thumbnails.removeAllObjects()
         large.removeAllObjects()
         peaking.removeAllObjects()
+    }
+}
+
+/// Decoded size of cached Cull images, so the caches are bounded in bytes and not only in count.
+enum CullImageCost {
+    /// Four full review images (5000 px long edge, about 75 MB each) fit; more are evicted.
+    static let largeLimit = 320 * 1024 * 1024
+    static let peakingLimit = 120 * 1024 * 1024
+    static let thumbnailLimit = 120 * 1024 * 1024
+
+    static func bytes(pixelWidth: Int, pixelHeight: Int) -> Int {
+        max(0, pixelWidth) * max(0, pixelHeight) * 4
+    }
+
+    static func bytes(_ image: UIImage) -> Int {
+        guard let cg = image.cgImage else { return 0 }
+        return max(cg.bytesPerRow * cg.height, bytes(pixelWidth: cg.width, pixelHeight: cg.height) / 4)
     }
 }
 
