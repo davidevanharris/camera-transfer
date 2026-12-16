@@ -4,20 +4,34 @@ import Photos
 /// An In Progress row: name, then the status (icon, word) and the count.
 struct ImportProgressRow: View {
     let row: ImportInProgressRow
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: "sdcard")
-                .font(.title3)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 32)
-                .accessibilityHidden(true)
+            // At accessibility sizes the icon steps aside so the name keeps the width.
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: "sdcard")
+                    .font(.title3)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(row.name).font(.body).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: Spacing.xs) {
-                    ImportStatusIcon(status: row.status)
-                    Text(row.word).fontWeight(.semibold)
-                    Text("\u{00B7} \(row.detail)").foregroundStyle(.secondary).monospacedDigit()
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : nil)
+                    .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.6 : 1)
+                // At accessibility sizes the status goes under the name, the count under the status.
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+                    : AnyLayout(HStackLayout(spacing: Spacing.xs))
+                layout {
+                    HStack(spacing: Spacing.xs) {
+                        ImportStatusIcon(status: row.status)
+                        Text(row.word).fontWeight(.semibold)
+                    }
+                    Text(typeSize.isAccessibilitySize ? row.detail : "\u{00B7} \(row.detail)")
+                        .foregroundStyle(.secondary).monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.subheadline)
                 if !row.canOpen {
@@ -35,21 +49,36 @@ struct ImportProgressRow: View {
 /// A Recent Imports row: name, "732 photos", the status word trailing.
 struct ImportRecentRow: View {
     let entry: ImportHistoryEntry
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let status = StatusWording.kind(for: entry)
+        let large = typeSize.isAccessibilitySize
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(entry.sourceName).font(.body).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(large ? 3 : nil)
+                    .minimumScaleFactor(large ? 0.6 : 1)
                 Text(ImportCountWording.photos(entry.imported) + " added")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+                // At accessibility sizes the status goes under the name instead of squeezing it.
+                if large {
+                    HStack(spacing: Spacing.xs) {
+                        ImportStatusIcon(status: status)
+                        Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    }
+                }
             }
             Spacer(minLength: Spacing.s)
-            HStack(spacing: Spacing.xs) {
-                ImportStatusIcon(status: status)
-                Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+            if !large {
+                HStack(spacing: Spacing.xs) {
+                    ImportStatusIcon(status: status)
+                    Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                }
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
