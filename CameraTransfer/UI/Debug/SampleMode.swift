@@ -758,6 +758,11 @@ struct SampleScreenHost: View {
                 }
             }
             .task {
+                #if DEBUG
+                await QAMemoryProbe.run(app: app, scene: screen.rawValue)
+                #endif
+            }
+            .task {
                 // QA (tools/qa-deep): `-QAMemoryWarningAfter <seconds>` simulates a memory warning, like
                 // the Simulator's Debug menu, on the sample screen.
                 let arguments = ProcessInfo.processInfo.arguments

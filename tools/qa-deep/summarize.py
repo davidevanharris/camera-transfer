@@ -231,6 +231,35 @@ if scenes:
         p(f"| {scene} | {phone.get('peakMB', '-')} | {pad.get('peakMB', '-')} | {alive} | {phone.get('launchSeconds', '-')}/{pad.get('launchSeconds', '-')} |")
     p("")
 
+
+# Cull memory by phase (QAMemoryProbe): min / median / max over the runs of each scene
+mem_text = "".join(read(path) for path in files("cullmem.txt"))
+if mem_text:
+    rows = collections.defaultdict(lambda: collections.defaultdict(list))
+    for line in mem_text.splitlines():
+        m = re.match(r"QAMEMRUN\|(\w+)\|\d+\|QAMEM\|([^|]+)\|(.*)", line)
+        if not m:
+            continue
+        for part in m.group(3).split("|"):
+            if "=" in part:
+                key, value = part.split("=", 1)
+                try:
+                    rows[(m.group(2), m.group(1))][key].append(float(value))
+                except ValueError:
+                    pass
+    p("## Cull memory by phase (phys_footprint MB; min/median/max of the runs)\n")
+    p("| scene | device | launch | analysis max | settled max | overall | analysis s |")
+    p("|---|---|---|---|---|---|---|")
+    def mmm(values):
+        if not values:
+            return "-"
+        values = sorted(values)
+        return "%d/%d/%d" % (values[0], values[len(values) // 2], values[-1])
+    for (scene, device), data in sorted(rows.items()):
+        p("| %s | %s | %s | %s | %s | %s | %s |" % (scene, device, mmm(data["launch"]), mmm(data["analysisMax"]), mmm(data["settledMax"]),
+                                                    mmm(data["overall"]), mmm(data["analysisSeconds"])))
+    p("")
+
 # E2E
 e2e = "".join(read(path) for path in files("e2e-unit.log"))
 if e2e:

@@ -38,6 +38,8 @@ build_tests() {
         grep -F "$f" "$LOG.$attempt" | grep "error:" | sed "s|$PWD/||" | sort -u | head -25 >> out/dropped.txt
         rm -f "$f"
         case "$rel" in
+          CameraTransfer/UI/Debug/QAMemoryProbe.swift)
+            sed -i '' '/QAMemoryProbe/d' CameraTransfer/UI/Debug/SampleMode.swift 2>/dev/null ;;
           CameraTransfer/UI/Debug/QADeepScenarios.swift)
             git checkout "$QA_BASE" -- CameraTransfer/UI/Debug/DeepTestHarness.swift 2>/dev/null ;;
           CameraTransferTests/QASupport.swift)

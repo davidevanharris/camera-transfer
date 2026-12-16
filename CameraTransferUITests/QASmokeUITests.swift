@@ -187,10 +187,14 @@ final class QASmokeUITests: XCTestCase {
                     let button = app.buttons[label].firstMatch
                     // The label is printed BEFORE the tap, so a stall names its button in the job log.
                     let enabled = button.exists ? button.isEnabled : false
-                    emit(["tapping", scene, tab, label, "exists=\(button.exists)", "enabled=\(enabled)", "hittable=\(button.exists && button.isHittable)"])
+                    // isHittable raises a test failure ("Activation point invalid") for a control whose frame is
+                    // empty (folded into a menu, off screen), so the frame is read instead.
+                    let frame = button.exists ? button.frame : .zero
+                    let usable = frame.width > 1 && frame.height > 1 && !frame.isNull && !frame.isInfinite
+                    emit(["tapping", scene, tab, label, "exists=\(button.exists)", "enabled=\(enabled)", "frame=\(Int(usable ? frame.width : 0))x\(Int(usable ? frame.height : 0))"])
                     // A disabled control (Accept Suggestions waits until every frame of the burst is
                     // analysed) is not tapped: the tap would wait for it to become enabled.
-                    guard button.exists, enabled, button.isHittable else { continue }
+                    guard button.exists, enabled, usable else { continue }
                     let before = app.buttons.count
                     let tapStart = Date()
                     button.tap()

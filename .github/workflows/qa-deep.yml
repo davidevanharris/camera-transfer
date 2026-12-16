@@ -303,6 +303,54 @@ jobs:
             out/*.txt
           if-no-files-found: ignore
 
+  # Memory by phase (launch, analysis, settled) of the Cull sample scenes, 3 runs each, one simulator per job.
+  cullmem:
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'cullmem'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-cullmem'))) }}
+    name: cullmem ${{ matrix.dev }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        dev: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Build app
+        timeout-minutes: 15
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh; export QA_BASE=$(cat tools/qa-deep/base.txt)
+          select_xcode
+          build_tests out/build-mem.log -project CameraTransfer.xcodeproj -scheme DeepUITests -derivedDataPath dd \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=""
+          APP=$(find dd/Build/Products -maxdepth 2 -name "CameraTransfer.app" -path "*iphonesimulator*" | head -1)
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
+      - name: Memory by phase
+        timeout-minutes: 28
+        shell: bash {0}
+        run: |
+          source tools/qa-deep/ci.sh
+          if [ "${{ matrix.dev }}" = iPhone ]; then
+            UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
+          else
+            UDID=$(make_sim 'iPad Pro 11' 'iPad Air 11' 'iPad Air' 'iPad \(')
+          fi
+          boot_sim "$UDID"
+          mkdir -p out
+          preflight "$UDID" "$BUNDLE" "$APP" || exit 1
+          w 1500 bash tools/qa-deep/cullmem.sh "$UDID" "$BUNDLE" ${{ matrix.dev }} out/cullmem.txt
+          echo "runs: $(grep -c QAMEMRUN out/cullmem.txt), missing: $(grep -c 'missing' out/cullmem.txt)"
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-cullmem-${{ matrix.dev }}
+          path: out/*.txt
+          if-no-files-found: ignore
+
   e2e:
     if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'e2e'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-e2e'))) }}
     runs-on: xcode-27
@@ -376,7 +424,7 @@ jobs:
           if-no-files-found: ignore
 
   report:
-    needs: [tsan, asan, repeat, static-ui, smoke, e2e]
+    needs: [tsan, asan, repeat, static-ui, smoke, cullmem, e2e]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
