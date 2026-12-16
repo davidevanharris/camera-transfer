@@ -1433,6 +1433,7 @@ extension CullSessionModel {
                             saved: Int = 0, failed: Int = 0) {
         guard SampleMode.isActive else { return }
         phase = analysing ? .analysing : .finished
+        message = nil
         checkingSavedAnalysis = checkingSaved
         savedAnalysedCount = saved
         progressDone = done

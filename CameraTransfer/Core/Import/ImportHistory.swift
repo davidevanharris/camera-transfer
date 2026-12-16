@@ -192,9 +192,9 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     var headline: String {
         if let summaryLine, outcome != .interrupted { return summaryLine }
         switch outcome {
-        case .finished: return "Imported \(imported)"
-        case .finishedWithProblems: return "Imported \(imported), \(notImported) didn't import"
-        case .stopped: return stopReason == .systemPaused ? "Paused after \(imported)" : "Stopped after \(imported)"
+        case .finished: return "Imported \(imported.formatted())"
+        case .finishedWithProblems: return "Imported \(imported.formatted()), \(notImported.formatted()) didn't import"
+        case .stopped: return stopReason == .systemPaused ? "Paused after \(imported.formatted())" : "Stopped after \(imported.formatted())"
         case .interrupted: return "Interrupted"
         }
     }

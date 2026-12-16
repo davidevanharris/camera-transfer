@@ -37,13 +37,15 @@ enum LateChangeSamples {
                         .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton {} } }
                 }
             }
-        case .importInProgressAwayEnd:
+        case .importInProgressAwayEnd, .importRecentNeedsYou:
             RootView(app: app)
                 .task {
-                    // The list opens at its top: scroll it to the end, as a thumb would, to see the last row.
-                    for delay in [2_500_000_000, 2_000_000_000] as [UInt64] {
-                        try? await Task.sleep(nanoseconds: delay)
+                    // The list opens at its top: scroll it to the end, as a thumb would, to see the last rows.
+                    // Several times: the list measures the rows below as it goes.
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    for _ in 0..<5 {
                         scrollListsToEnd()
+                        try? await Task.sleep(nanoseconds: 900_000_000)
                     }
                 }
         case .wildlifeReading:
@@ -94,7 +96,7 @@ enum LateChangeSamples {
     private static func scroll(_ view: UIView) {
         if let scrollView = view as? UIScrollView {
             let visible = scrollView.bounds.height - scrollView.adjustedContentInset.top - scrollView.adjustedContentInset.bottom
-            if scrollView.contentSize.height > visible + 1 {
+            if scrollView.contentSize.height > visible + 1, scrollView.bounds.width > 200 {
                 let end = scrollView.contentSize.height + scrollView.adjustedContentInset.bottom - scrollView.bounds.height
                 scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: end), animated: false)
             }
@@ -131,13 +133,10 @@ enum LateChangeSamples {
             return value
         }
         return [
-            entry("sample-recent-1", "SAMPLE_CARD", minutesAgo: 5, outcome: .stopped, imported: 1468, remaining: 111,
+            entry("sample-recent-1", "SAMPLE_CARD_B", minutesAgo: 5, outcome: .finished, imported: 106),
+            entry("sample-recent-2", "SAMPLE_CARD_WITH_A_LONGER_NAME", minutesAgo: 30, outcome: .finished, imported: 1148),
+            entry("sample-recent-3", "SAMPLE_CARD", minutesAgo: 60, outcome: .stopped, imported: 1468, remaining: 111,
                   stop: .sourceDisconnected),
-            entry("sample-recent-2", "SAMPLE_CARD_B", minutesAgo: 70, outcome: .finished, imported: 106),
-            entry("sample-recent-3", "SAMPLE_CARD_WITH_A_LONGER_NAME", minutesAgo: 130, outcome: .finished, imported: 1148),
-            entry("sample-recent-4", "SAMPLE_CARD_C", minutesAgo: 200, outcome: .stopped, imported: 52, remaining: 1,
-                  stop: .storageFull),
-            entry("sample-recent-5", "SAMPLE_CARD_D", minutesAgo: 260, outcome: .finished, imported: 1),
         ]
     }
 
@@ -170,17 +169,23 @@ enum LateChangeSamples {
         session.start(FileCullSource(folder: folder))
         app.sampleCullSession = session
         Task { @MainActor in
-            for _ in 0..<240 {
-                if session.phase == .finished, !session.bursts.isEmpty { break }
+            // Once the bursts are listed: stop the real analysis, then show the scene's state (twice, so a
+            // late update of the stopped run cannot leave the header in another state).
+            for _ in 0..<160 {
+                if !session.bursts.isEmpty { break }
                 try? await Task.sleep(nanoseconds: 250_000_000)
             }
-            switch screen {
-            case .cullCheckingSaved:
-                session.showSampleProgress(analysing: true, checkingSaved: true, done: 0, total: 2400)
-            case .cullAnalyzingLeft:
-                session.showSampleProgress(analysing: true, done: 2340, total: 2400, saved: 2340)
-            default:
-                session.showSampleProgress(analysing: false, failed: 12)
+            session.cancelAnalysis()
+            for _ in 0..<2 {
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                switch screen {
+                case .cullCheckingSaved:
+                    session.showSampleProgress(analysing: true, checkingSaved: true, done: 0, total: 2400)
+                case .cullAnalyzingLeft:
+                    session.showSampleProgress(analysing: true, done: 2340, total: 2400, saved: 2340)
+                default:
+                    session.showSampleProgress(analysing: false, failed: 12)
+                }
             }
         }
     }

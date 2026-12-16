@@ -738,7 +738,7 @@ struct SampleScreenHost: View {
             ShellSamples.view(screen, app: app)
         case .historyEntryChanges, .historyUnreadableNote:
             PolishSamples.view(screen, app: app)
-        case .importReportWhatHappened, .importInProgressAwayEnd, .wildlifeReading, .wildlifeNone:
+        case .importReportWhatHappened, .importInProgressAwayEnd, .importRecentNeedsYou, .wildlifeReading, .wildlifeNone:
             LateChangeSamples.view(screen, app: app)
         default:
             RootView(app: app)
