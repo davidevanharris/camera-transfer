@@ -291,6 +291,8 @@ struct ImportScrollHeader: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                    // The long list of counts stops growing at AX1, so the photos stay in reach.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(minHeight: HitTarget.minimum)

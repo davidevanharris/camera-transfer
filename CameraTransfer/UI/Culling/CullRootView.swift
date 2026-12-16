@@ -478,6 +478,33 @@ struct CullBurstListView: View {
     /// not by this list's own size class, which is compact inside an iPad's sidebar too.
     var usesThumbBar = false
 
+    private var burstListTitle: some View {
+        Text(model.filter == .all ? "Bursts" : model.filter.rawValue)
+    }
+
+    /// With the "Reviewed earlier" filter on: every one of them again, after a confirmation.
+    private var reviewAllButton: some View {
+        Button("Review All Again") { confirmReviewAll = true }
+            .font(.subheadline.weight(.semibold))
+            .textCase(nil)
+            .frame(minHeight: 44)
+    }
+
+    private var burstFilterMenu: some View {
+        Menu {
+            Picker("Show", selection: $model.filter) {
+                ForEach(model.availableFilters) { filter in
+                    Text(filter.rawValue).tag(filter)
+                }
+            }
+        } label: {
+            Label("Show", systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel("Show: \(model.filter.rawValue)")
+    }
+
     var body: some View {
         List(selection: $model.selectedBurstID) {
             if model.phase == .choosingCameras {
@@ -546,28 +573,24 @@ struct CullBurstListView: View {
                         }
                 }
             } header: {
-                HStack {
-                    Text(model.filter == .all ? "Bursts" : model.filter.rawValue)
-                    Spacer()
-                    // With the "Reviewed earlier" filter on: open all of them again, after a confirmation.
-                    if model.filter == .reviewedEarlier, !model.reviewedEarlierBursts.isEmpty {
-                        Button("Review All Again") { confirmReviewAll = true }
-                            .font(.subheadline.weight(.semibold))
-                            .textCase(nil)
-                            .frame(minHeight: 44)
+                // The title, then (Reviewed earlier filter on) Review All Again, then the filter menu: on one
+                // line when they fit, else the title and the menu above the action.
+                let showsReviewAll = model.filter == .reviewedEarlier && !model.reviewedEarlierBursts.isEmpty
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        burstListTitle.lineLimit(1).fixedSize()
+                        Spacer(minLength: Spacing.s)
+                        if showsReviewAll { reviewAllButton.fixedSize() }
+                        burstFilterMenu
                     }
-                    Menu {
-                        Picker("Show", selection: $model.filter) {
-                            ForEach(model.availableFilters) { filter in
-                                Text(filter.rawValue).tag(filter)
-                            }
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            burstListTitle.fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: Spacing.s)
+                            burstFilterMenu
                         }
-                    } label: {
-                        Label("Show", systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                            .labelStyle(.iconOnly)
-                            .frame(minWidth: 44, minHeight: 44)
+                        if showsReviewAll { reviewAllButton }
                     }
-                    .accessibilityLabel("Show: \(model.filter.rawValue)")
                 }
             } footer: {
                 if !model.showSingles {
@@ -784,6 +807,7 @@ struct CullProgressHeader: View {
 struct CullBurstRow: View {
     let model: CullSessionModel
     let burst: CullBurstState
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let counts = model.counts(burst)
@@ -823,10 +847,13 @@ struct CullBurstRow: View {
                 Button {
                     model.reopen(burst)
                 } label: {
-                    Label("Review Again", systemImage: "arrow.counterclockwise")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(minHeight: HitTarget.minimum, alignment: .leading)
-                        .contentShape(Rectangle())
+                    HStack(spacing: Spacing.xs) {
+                        Image(systemName: "arrow.counterclockwise").accessibilityHidden(true)
+                        Text("Review Again")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: HitTarget.minimum, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityHint("Offers this burst for review again. Your earlier decisions stay.")
@@ -872,6 +899,6 @@ struct CullBurstRow: View {
             Text(text).foregroundStyle(.secondary)
         }
         .font(.caption)
-        .lineLimit(1)
+        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
     }
 }

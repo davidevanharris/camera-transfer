@@ -502,23 +502,12 @@ struct ImportTabView: View {
     private var bottomBar: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                // Accessibility sizes: one short bar (the count and the one primary button, with More
-                // beside it) so the grid keeps the screen. Cull, the destination and the selection
-                // tools are one tap away in More.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.s) {
-                        barCount
-                        Spacer(minLength: Spacing.s)
-                        barPrimary(fixed: true)
-                        barMoreButton
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        barCount
-                        HStack(spacing: Spacing.s) {
-                            barPrimary(fixed: false)
-                            barMoreButton
-                        }
-                    }
+                // Accessibility sizes: one short line (the one primary button, with More beside it; the
+                // count is the screen's own header line, and the button says how many) so the grid keeps
+                // the screen. Cull, the destination and the selection tools are one tap away in More.
+                HStack(spacing: Spacing.s) {
+                    barPrimary(fixed: false, shrinks: true)
+                    barMoreButton
                 }
             } else {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -677,7 +666,7 @@ struct ImportTabView: View {
     }
 
     @ViewBuilder
-    private func barPrimary(fixed: Bool) -> some View {
+    private func barPrimary(fixed: Bool, shrinks: Bool = false) -> some View {
         let blocked = ImportButtonWording.blockedReason(isImporting: model.isImporting, wouldQueue: model.importWouldQueue,
                                                         isScanning: model.isScanning, nothingShown: model.visible.isEmpty)
         Button {
@@ -688,9 +677,10 @@ struct ImportTabView: View {
             // Disabled, it says why (for example "Importing…" while an import runs). Worded like the
             // Import root's button ("Import 46 Photos").
             Text(blocked?.label ?? ImportButtonWording.label(verb: verb, count: count, more: model.needsOptionsFirst))
-                .lineLimit(fixed ? 1 : 2)
+                .lineLimit(shrinks ? 1 : (fixed ? 1 : 2))
+                .minimumScaleFactor(shrinks ? 0.5 : 1)
                 .multilineTextAlignment(.center)
-                .fixedSize(horizontal: fixed, vertical: !fixed)
+                .fixedSize(horizontal: fixed, vertical: !fixed && !shrinks)
         }
         .buttonStyle(.ds(.primary, fullWidth: !fixed, compact: true))
         .disabled(blocked != nil)
