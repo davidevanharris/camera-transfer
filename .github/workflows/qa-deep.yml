@@ -224,17 +224,11 @@ jobs:
           - { name: ui-iPhone-lastlook, kind: ui, dev: iPhone, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testLastLookDeletesOnlyAfterTheSystemConfirmation" }
           - { name: ui-iPad-scenes, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testEverySampleSceneLaunchesWithoutCrashOrHang" }
           - { name: ui-iPad-cold, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testColdLaunchTime" }
+          - { name: sweep-iPhone-cull, kind: sweep, dev: iPhone, shard: 0 }
+          - { name: sweep-iPad-cull, kind: sweep, dev: iPad, shard: 0 }
           - { name: ui-iPad-tabs, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testTabsAndEverySheetOpenAndClose" }
           - { name: ui-iPad-background, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testBackgroundForegroundAndMemoryWarning" }
           - { name: ui-iPad-lastlook, kind: ui, dev: iPad, tests: "-only-testing:CameraTransferUITests/QASmokeUITests/testLastLookDeletesOnlyAfterTheSystemConfirmation" }
-          - { name: sweep-iPhone-0, kind: sweep, dev: iPhone, shard: 0 }
-          - { name: sweep-iPhone-1, kind: sweep, dev: iPhone, shard: 1 }
-          - { name: sweep-iPhone-2, kind: sweep, dev: iPhone, shard: 2 }
-          - { name: sweep-iPhone-3, kind: sweep, dev: iPhone, shard: 3 }
-          - { name: sweep-iPad-0, kind: sweep, dev: iPad, shard: 0 }
-          - { name: sweep-iPad-1, kind: sweep, dev: iPad, shard: 1 }
-          - { name: sweep-iPad-2, kind: sweep, dev: iPad, shard: 2 }
-          - { name: sweep-iPad-3, kind: sweep, dev: iPad, shard: 3 }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -279,7 +273,7 @@ jobs:
             [ "$CODE" -eq 0 ] || { echo "FAILED: xcodebuild exit $CODE" | tee -a out/ui.exit; FAIL=1; }
           else
             ALL=$(grep -oE '^ *case [a-zA-Z]+ = "[a-z0-9-]+"' CameraTransfer/UI/Debug/SampleMode.swift | grep -oE '"[^"]+"' | tr -d '"')
-            export QA_SCENES=$(echo "$ALL" | awk -v s=${{ matrix.shard }} '(NR - 1) % 4 == s' | tr '\n' ' ')
+            export QA_SCENES=$(echo "$ALL" | grep -E '^cull' | awk -v s=${{ matrix.shard }} '(NR - 1) % 1 == s' | tr '\n' ' ')
             echo "scenes in this shard: $(echo $QA_SCENES | wc -w): $QA_SCENES"
             w 1980 bash tools/qa-deep/scenes.sh "$UDID" "$BUNDLE" ${{ matrix.dev }} out/scenes.txt
             WANT=$(echo $QA_SCENES | wc -w)

@@ -98,7 +98,21 @@ enum QADeepScenarios {
             try? FileManager.default.removeItem(at: store.directory)
         }
         update("QA index \(verify ? "resume" : "first pass") of \(expected) items")
-        phase("qa-index", "working")
+        if verify {
+            phase("qa-index", "working")
+        } else {
+            // The shell ends the app one second after "working". It is announced only once the pass has
+            // written a checkpoint (a finished month or a resume cursor), so the kill lands after the
+            // first save however slow the machine is; the relaunch must then resume from it.
+            Task.detached(priority: .utility) {
+                while true {
+                    let manifest = store.manifest()
+                    if manifest.lastMonthDone != nil || manifest.cursor != nil || manifest.complete { break }
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
+                await MainActor.run { QADeepScenarios.phase("qa-index", "working") }
+            }
+        }
         let started = Date()
         let outcome: (total: Int, complete: Bool, error: String?) = await Task.detached(priority: .userInitiated) { () -> (total: Int, complete: Bool, error: String?) in
             let control = LTRunControl(report: { _ in })
@@ -116,7 +130,7 @@ enum QADeepScenarios {
         check(&checks, "index holds every item exactly once", outcome.total == expected, "\(outcome.total) indexed, \(expected) in Photos")
         if verify {
             check(&checks, "an interrupted first pass resumes (not restarted from nothing)",
-                  before.total > 0 || before.lastMonthDone != nil || before.undatedDone,
+                  before.total > 0 || before.lastMonthDone != nil || before.undatedDone || before.cursor != nil,
                   "at launch: \(before.total) items, last month done \(before.lastMonthDone ?? "none")")
         }
         phase("qa-index", "done")

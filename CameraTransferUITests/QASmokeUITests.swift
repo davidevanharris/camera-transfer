@@ -183,10 +183,22 @@ final class QASmokeUITests: XCTestCase {
                     .sorted().prefix(25)
                 let deadline = Date().addingTimeInterval(120)
                 for label in labels where Date() < deadline {
+                    emit(["next", scene, tab, label])
                     let button = app.buttons[label].firstMatch
-                    guard button.exists, button.isHittable else { continue }
+                    // The label is printed BEFORE the tap, so a stall names its button in the job log.
+                    let enabled = button.exists ? button.isEnabled : false
+                    emit(["tapping", scene, tab, label, "exists=\(button.exists)", "enabled=\(enabled)", "hittable=\(button.exists && button.isHittable)"])
+                    // A disabled control (Accept Suggestions waits until every frame of the burst is
+                    // analysed) is not tapped: the tap would wait for it to become enabled.
+                    guard button.exists, enabled, button.isHittable else { continue }
                     let before = app.buttons.count
+                    let tapStart = Date()
                     button.tap()
+                    if Date().timeIntervalSince(tapStart) > 20 {
+                        emit(["slowTap", scene, tab, label, String(format: "%.1fs", Date().timeIntervalSince(tapStart))])
+                        problems.append("\(scene)/\(tab): tapping \(label) took over 20 s")
+                        break  // leave this tab: the rest of its buttons are not tried
+                    }
                     Thread.sleep(forTimeInterval: 1.2)
                     if app.state != .runningForeground {
                         problems.append("\(scene)/\(tab): crashed after tapping \(label)")
