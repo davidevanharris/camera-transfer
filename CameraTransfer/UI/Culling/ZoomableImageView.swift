@@ -85,8 +85,14 @@ struct ZoomableImageView: UIViewRepresentable {
     var onSingleTap: ((CGPoint) -> Void)? = nil
     var onUserZoom: ((CGFloat?, CGPoint) -> Void)?
     /// The neighbouring frames' images (already decoded), shown while paging.
+    /// With `neighboursAreReduced` they are about 2048 px copies, swapped for the full image (`image`) once
+    /// the frame becomes current.
     var previousImage: UIImage? = nil
     var nextImage: UIImage? = nil
+    var neighboursAreReduced = false
+    /// Shown as the current frame, at Fit, while `image` is not decoded yet (a reduced copy). Zoom is not
+    /// applied to it and nothing is reported from it.
+    var placeholder: UIImage? = nil
     var canGoPrevious = true
     var canGoNext = true
     /// Where Keep / Reject moves to when that is not simply the next frame (the next undecided one):
@@ -162,19 +168,25 @@ struct ZoomableImageView: UIViewRepresentable {
         // After a swipe the photo already shows the incoming frame; the old image the view is still
         // given until the review catches up is ignored (no flash back).
         var incoming = image
+        var incomingIsReduced = false
+        if image == nil, let placeholder {
+            incoming = placeholder
+            incomingIsReduced = true
+        }
         if let stale = coordinator.staleImage {
             if image === stale || image == nil {
                 incoming = coordinator.imageView?.image
+                incomingIsReduced = coordinator.showingReduced
             } else {
                 coordinator.staleImage = nil
             }
         }
         let imageChanged = coordinator.imageView?.image !== incoming
         if imageChanged {
-            coordinator.setImage(incoming)
+            coordinator.setImage(incoming, reduced: incomingIsReduced)
         }
         if imageChanged || revision != coordinator.appliedRevision || scrollView.bounds.size != coordinator.lastBounds {
-            coordinator.apply(scale: scale, centre: centre, revision: revision)
+            coordinator.apply(scale: coordinator.showingReduced ? nil : scale, centre: centre, revision: revision)
         }
         if let request, request.id != coordinator.lastRequestID {
             coordinator.lastRequestID = request.id
@@ -260,6 +272,10 @@ struct ZoomableImageView: UIViewRepresentable {
         /// The image the review still passes in after a swipe already showed the next one.
         var staleImage: UIImage?
         var lastRequestID: UUID?
+        /// The photo shows a reduced copy (stand-in): its pixel size is not the frame's, so zoom is not
+        /// applied or reported until the full image arrives.
+        var showingReduced = false
+        private var memoryWarning: NSObjectProtocol?
         private var axis = CullSwipeAxis.undecided
         private var pastThreshold = false
         private var animator: UIViewPropertyAnimator?
@@ -276,8 +292,29 @@ struct ZoomableImageView: UIViewRepresentable {
         /// Compare panes move together through the sync group: no interactive transforms there.
         private var interactive: Bool { parent?.onSwipe != nil && sync == nil }
 
-        func setImage(_ image: UIImage?) {
+        override init() {
+            super.init()
+            // Memory warning: the neighbour pictures and the overlay go (the frame on screen stays). The
+            // review passes them again only when it has them.
+            memoryWarning = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                                                   object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.releaseNeighbours() }
+            }
+        }
+
+        deinit {
+            if let memoryWarning { NotificationCenter.default.removeObserver(memoryWarning) }
+        }
+
+        func releaseNeighbours() {
+            container?.previousView.image = nil
+            container?.nextView.image = nil
+            overlayView?.image = nil
+        }
+
+        func setImage(_ image: UIImage?, reduced: Bool = false) {
             guard let imageView, let scrollView else { return }
+            showingReduced = reduced && image != nil
             imageView.image = image
             let size = image.map { CGSize(width: $0.size.width * $0.scale, height: $0.size.height * $0.scale) } ?? CGSize(width: 1, height: 1)
             scrollView.zoomScale = 1
@@ -303,7 +340,7 @@ struct ZoomableImageView: UIViewRepresentable {
 
         /// Tells the review where the user left the zoom.
         private func report() {
-            guard let scrollView, let image = imageSize else { return }
+            guard !showingReduced, let scrollView, let image = imageSize else { return }
             let zoomed = scrollView.zoomScale > scrollView.minimumZoomScale * 1.02
             let centre = ZoomMath.centre(offset: scrollView.contentOffset, scale: scrollView.zoomScale, image: image, viewport: scrollView.bounds.size)
             let scale: CGFloat? = zoomed ? scrollView.zoomScale : nil
@@ -462,7 +499,8 @@ struct ZoomableImageView: UIViewRepresentable {
                     container.setOffset(.zero)
                     container.badge.alpha = 0
                 }, completion: { [weak self] in
-                    self?.showIncoming(neighbour ?? (outcome == .keep || outcome == .reject ? afterDecision : nil))
+                    self?.showIncoming(neighbour ?? (outcome == .keep || outcome == .reject ? afterDecision : nil),
+                                       reduced: parent.neighboursAreReduced)
                     callback?(swipe)
                     self?.animate(duration: 0.14, { container.scrollView.alpha = 1 })
                 })
@@ -475,7 +513,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 let remaining = target.x - container.scrollView.transform.tx
                 let relative = abs(remaining) > 1 ? min(5, max(0, velocity.x / remaining)) : 0
                 animate(duration: 0.3, initialVelocity: CGVector(dx: relative, dy: 0), { container.setOffset(target) }, completion: { [weak self] in
-                    self?.showIncoming(neighbour)
+                    self?.showIncoming(neighbour, reduced: parent.neighboursAreReduced)
                     container.setOffset(.zero)
                     callback?(swipe)
                 })
@@ -489,7 +527,7 @@ struct ZoomableImageView: UIViewRepresentable {
                     container.setOffset(.zero)
                     container.badge.transform = .identity
                     container.scrollView.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
-                    self?.showIncoming(afterDecision)
+                    self?.showIncoming(afterDecision, reduced: parent.neighboursAreReduced)
                     callback?(swipe)
                     self?.animate(duration: 0.22, {
                         container.scrollView.alpha = 1
@@ -502,12 +540,14 @@ struct ZoomableImageView: UIViewRepresentable {
         }
 
         /// Shows the incoming frame's image at once, at the review's persistent zoom and position.
-        private func showIncoming(_ image: UIImage?) {
+        private func showIncoming(_ image: UIImage?, reduced: Bool) {
             guard let image, let parent else { return }
             let stale = imageView?.image
             staleImage = stale
-            setImage(image)
-            apply(scale: parent.scale, centre: parent.centre, revision: appliedRevision ?? parent.revision)
+            setImage(image, reduced: reduced)
+            // A reduced copy has fewer pixels than the frame: it is shown at Fit until the full image
+            // replaces it (then the shared zoom is applied to that).
+            apply(scale: reduced ? nil : parent.scale, centre: parent.centre, revision: appliedRevision ?? parent.revision)
             // If the review does not move on after all, its own image comes back shortly.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 guard let self, let stale, self.staleImage === stale, let current = self.parent?.image, current === stale else { return }

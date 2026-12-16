@@ -297,14 +297,13 @@ enum LTIndexer {
         var done = manifest.total
         control.begin(readTitle, purpose: "your library", total: total)
 
+        var writer = LTMonthWriter(store: store, manifest: manifest)
         let options = LTPhotoKit.fetchOptions()
-        if let last = manifest.lastMonthDone, let next = LTShardKey.startOfNextMonth(after: last) {
-            options.predicate = NSPredicate(format: "creationDate >= %@", Date(timeIntervalSince1970: TimeInterval(next)) as NSDate)
+        if let from = writer.resumeFrom {
+            options.predicate = NSPredicate(format: "creationDate >= %@", Date(timeIntervalSince1970: TimeInterval(from)) as NSDate)
         }
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
         let dated = PHAsset.fetchAssets(with: options)
-        var month: String?
-        var buffer: [LTAsset] = []
         var index = 0
         while index < dated.count {
             let size = try control.pace(base: 200, title: readTitle, done: done, total: total)
@@ -314,27 +313,15 @@ enum LTIndexer {
             autoreleasepool {
                 for position in index..<end { chunk.append(LTPhotoKit.record(for: dated.object(at: position))) }
             }
-            for record in chunk where record.created != nil {
-                let key = LTShardKey.key(for: record.created)
-                if let current = month, key != current {
-                    // A month is written only once it is complete, so an interrupted pass resumes after it.
-                    store.saveAssets(buffer, month: current)
-                    manifest.counts[current] = buffer.isEmpty ? nil : buffer.count
-                    manifest.lastMonthDone = current
-                    store.saveManifest(manifest)
-                    buffer = []
-                }
-                month = key
-                buffer.append(record)
-            }
+            // Months complete as the next one starts; inside a month a checkpoint is saved every 500
+            // items or 5 seconds, so an interrupted pass resumes from the cursor.
+            for record in chunk { writer.add(record) }
             done += end - index
             index = end
             control.progress(readTitle, done: min(done, total), total: total)
         }
-        if let current = month {
-            store.saveAssets(buffer, month: current)
-            manifest.counts[current] = buffer.isEmpty ? nil : buffer.count
-        }
+        writer.finish()
+        manifest = writer.manifest
         // Items without a date (no date predicate is used: PhotoKit's support for nil tests is not
         // documented): one quick sweep over the creation dates only.
         var undated: [PHAsset] = []
@@ -350,6 +337,7 @@ enum LTIndexer {
         manifest.undatedDone = true
         manifest.complete = true
         manifest.lastMonthDone = nil
+        manifest.cursor = nil
         manifest.updated = Date()
         store.saveManifest(manifest)
         // Catch up with changes made while the pass ran.

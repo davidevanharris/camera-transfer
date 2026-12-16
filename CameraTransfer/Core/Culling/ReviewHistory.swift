@@ -86,9 +86,9 @@ final class ReviewHistoryStore: @unchecked Sendable {
     func append(_ newRecords: [ReviewedFileRecord]) {
         guard !newRecords.isEmpty else { return }
         lock.lock()
-        var all = loadLocked()
-        all.append(contentsOf: newRecords)
-        cache = all
+        // Appended in place: copying the whole record for every decision made "Accept Suggestions" slow.
+        _ = loadLocked()
+        cache?.append(contentsOf: newRecords)
         indexCache = nil
         lock.unlock()
         let url = fileURL

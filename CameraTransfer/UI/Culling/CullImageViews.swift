@@ -12,15 +12,20 @@ final class CullImageCache {
     private let thumbnails = NSCache<NSString, UIImage>()
     private let large = NSCache<NSString, CullDisplayImage>()
     private let peaking = NSCache<NSString, UIImage>()
+    /// Reduced (about 2048 px) copies of the frames beside the one being looked at, for the slide animation.
+    private let reduced = NSCache<NSString, UIImage>()
 
     private var memoryWarning: NSObjectProtocol?
 
     init() {
         thumbnails.countLimit = 800
         thumbnails.totalCostLimit = CullImageCost.thumbnailLimit
-        // Up to four compare panes plus the prefetched next frame, within the byte limit.
-        large.countLimit = 6
+        // Full-size images: the panes on screen (1, or 2 in Compare) plus one being loaded. Neighbours are
+        // kept reduced (`reduced`), so a swipe never needs a second full-size copy.
+        large.countLimit = CullImageCost.largeCount
         large.totalCostLimit = CullImageCost.largeLimit
+        reduced.countLimit = 4
+        reduced.totalCostLimit = CullImageCost.reducedLimit
         peaking.countLimit = 6
         peaking.totalCostLimit = CullImageCost.peakingLimit
         // iOS asks for memory back: drop the big images. A view keeps the image it is showing, and
@@ -30,6 +35,7 @@ final class CullImageCache {
             MainActor.assumeIsolated {
                 self?.large.removeAllObjects()
                 self?.peaking.removeAllObjects()
+                self?.reduced.removeAllObjects()
             }
         }
     }
@@ -38,19 +44,56 @@ final class CullImageCache {
         if let memoryWarning { NotificationCenter.default.removeObserver(memoryWarning) }
     }
 
-    func cachedPeaking(_ id: CullContentID) -> UIImage? {
-        peaking.object(forKey: id.rawValue as NSString)
+    private func peakingKey(_ id: CullContentID, edge: Int) -> NSString {
+        "\(id.rawValue)|\(edge)" as NSString
     }
 
-    /// Focus-peaking overlay for a display image (computed off the main thread, cached).
-    func peaking(for id: CullContentID, display: CullDisplayImage) async -> UIImage? {
-        if let cached = cachedPeaking(id) { return cached }
+    func cachedPeaking(_ id: CullContentID, edge: Int = FocusPeaking.overlaySize) -> UIImage? {
+        peaking.object(forKey: peakingKey(id, edge: edge))
+    }
+
+    /// Focus-peaking overlay for a display image at a mask of `edge` px on the long edge (computed off the
+    /// main thread, cached). The mask size follows the zoom: viewport size at Fit, full mask when zoomed.
+    func peaking(for id: CullContentID, display: CullDisplayImage, edge: Int = FocusPeaking.overlaySize) async -> UIImage? {
+        if let cached = cachedPeaking(id, edge: edge) { return cached }
         guard let source = display.image.cgImage else { return nil }
         let overlay = await Task.detached(priority: .userInitiated) { () -> UIImage? in
-            FocusPeaking.overlay(for: source).map { UIImage(cgImage: $0) }
+            FocusPeaking.overlay(for: source, maxLongEdge: edge).map { UIImage(cgImage: $0) }
         }.value
-        if let overlay { peaking.setObject(overlay, forKey: id.rawValue as NSString, cost: CullImageCost.bytes(overlay)) }
+        if let overlay { peaking.setObject(overlay, forKey: peakingKey(id, edge: edge), cost: CullImageCost.bytes(overlay)) }
         return overlay
+    }
+
+    /// Peaking turned off (or the screen closed): the overlays go.
+    func releasePeaking() {
+        peaking.removeAllObjects()
+    }
+
+    func cachedReduced(_ id: CullContentID) -> UIImage? {
+        reduced.object(forKey: id.rawValue as NSString)
+    }
+
+    /// A reduced copy (at most `CullImageSizing.neighbourLongEdge` px) of a neighbouring frame: made from the
+    /// full image when that is already decoded, else decoded straight at the smaller size. Never keeps a
+    /// second full-size image.
+    func reducedImage(for item: CullItem, source: CullSource) async -> UIImage? {
+        if let cached = cachedReduced(item.id) { return cached }
+        let edge = CullImageSizing.longEdge(for: .neighbour)
+        var result: UIImage?
+        if let full = cachedDisplay(item.id), let cg = full.image.cgImage {
+            result = CullImageResize.downsample(cg, maxLongEdge: edge).map { UIImage(cgImage: $0) }
+        } else if let loaded = try? await source.image(for: item, maxPixelSize: edge, purpose: .display) {
+            let cg = loaded.image
+            result = UIImage(cgImage: CullImageResize.downsample(cg, maxLongEdge: edge) ?? cg)
+        }
+        if let result { reduced.setObject(result, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(result)) }
+        return result
+    }
+
+    /// Neighbour copies and overlays go (memory warning, or the screen closes); the images on screen stay.
+    func releaseNeighbours() {
+        reduced.removeAllObjects()
+        peaking.removeAllObjects()
     }
 
     func cachedThumbnail(_ id: CullContentID) -> UIImage? {
@@ -93,14 +136,19 @@ final class CullImageCache {
         thumbnails.removeAllObjects()
         large.removeAllObjects()
         peaking.removeAllObjects()
+        reduced.removeAllObjects()
     }
 }
 
 /// Decoded size of cached Cull images, so the caches are bounded in bytes and not only in count.
 enum CullImageCost {
-    /// Four full review images (5000 px long edge, about 75 MB each) fit; more are evicted.
-    static let largeLimit = 320 * 1024 * 1024
-    static let peakingLimit = 120 * 1024 * 1024
+    /// Three full review images (5000 px long edge, about 75 MB each) fit: the panes on screen and one being
+    /// loaded; more are evicted.
+    static let largeCount = 3
+    static let largeLimit = 240 * 1024 * 1024
+    /// Four reduced neighbour copies (2048 px, about 17 MB each).
+    static let reducedLimit = 80 * 1024 * 1024
+    static let peakingLimit = 60 * 1024 * 1024
     static let thumbnailLimit = 120 * 1024 * 1024
 
     static func bytes(pixelWidth: Int, pixelHeight: Int) -> Int {
