@@ -61,14 +61,31 @@ final class WildlifeLogModel {
     }
 
     var logText: String { WildlifeLog.text(shown, notes: notes) }
+
+    /// Screenshot mode only (sample data): the log after Find Wildlife, still reading ("Reading photos\u{2026}
+    /// 1,240 so far") or finished with no photos in the dates.
+    static func sample(reading: Bool) -> WildlifeLogModel {
+        let model = WildlifeLogModel()
+        guard SampleMode.isActive else { return model }
+        model.started = true
+        model.session.phase = reading ? .loading : .finished
+        model.session.loadedCount = reading ? 1240 : 0
+        return model
+    }
 }
 
 struct WildlifeLogView: View {
     var onClose: () -> Void
-    @State private var model = WildlifeLogModel()
+    @State private var model: WildlifeLogModel
     @State private var open: WildlifeEntry?
     @State private var share: [ShareItem]?
     @State private var level = CullPhotosAccess.level
+
+    /// `model` is given only by the screenshot scenes.
+    init(onClose: @escaping () -> Void, model: WildlifeLogModel? = nil) {
+        self.onClose = onClose
+        _model = State(initialValue: model ?? WildlifeLogModel())
+    }
 
     var body: some View {
         NavigationStack {

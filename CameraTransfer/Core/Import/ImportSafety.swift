@@ -94,7 +94,8 @@ enum ImportSessionWording {
     static func discardMessage(_ state: ImportSessionState) -> String {
         let remaining = state.remaining(includingFailed: false).count
         let onlyHere = state.filesOnlyInStaging
-        var text = "Resume won't be offered for these \(remaining) items any more. Items not copied yet stay on \(state.header.sourceName). Photos already imported stay in Photos."
+        let left = remaining == 1 ? " (1 item still to do)" : (remaining > 1 ? " (\(remaining.formatted()) items still to do)" : "")
+        var text = "You won't be able to resume this import any more\(left). Items not copied yet stay on \(state.header.sourceName). Photos already imported stay in Photos."
         if onlyHere > 0 {
             let files = onlyHere == 1 ? "1 file exists" : "\(onlyHere) files exist"
             text += " \(files) only in this app (copied off the card, not in Photos) and will be deleted from this device. If the card was erased, they are gone for good."

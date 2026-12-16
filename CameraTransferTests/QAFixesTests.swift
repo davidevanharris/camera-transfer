@@ -120,7 +120,7 @@ final class QAFixesTests: XCTestCase {
                                                units: [["x"]], unitNames: ["X.JPG"], startedAt: Date())
         let entry = ImportHistoryEntry(state: ImportSessionState(header: header), summary: summary, destination: "Photos library")
         XCTAssertEqual(entry.imported, 3_000)
-        XCTAssertEqual(entry.headline, "Imported 3000")
+        XCTAssertEqual(entry.headline, "Imported \(3_000.formatted())")
         XCTAssertEqual(entry.countsLine, "3000 items (6000 files: 3000 RAW+JPEG pairs)")
     }
 }

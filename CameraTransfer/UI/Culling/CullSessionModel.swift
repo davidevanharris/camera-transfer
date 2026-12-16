@@ -1425,3 +1425,21 @@ extension CullSessionModel {
         finishBurst(burst)
     }
 }
+
+extension CullSessionModel {
+    /// Screenshot mode only (sample data): the burst list header in a given state of the analysis, without
+    /// analysing anything.
+    func showSampleProgress(analysing: Bool, checkingSaved: Bool = false, done: Int = 0, total: Int = 0,
+                            saved: Int = 0, failed: Int = 0) {
+        guard SampleMode.isActive else { return }
+        phase = analysing ? .analysing : .finished
+        message = nil
+        checkingSavedAnalysis = checkingSaved
+        savedAnalysedCount = saved
+        progressDone = done
+        progressTotal = total
+        failures = Dictionary(uniqueKeysWithValues: (0..<failed).map {
+            (CullContentID(rawValue: "sample-failed-\($0)"), "Could not be read")
+        })
+    }
+}
