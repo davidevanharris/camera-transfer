@@ -121,7 +121,14 @@ final class WeatherFrogTests: XCTestCase {
         let frog = Animal(id: "a", kind: "Glass frog", common: "Emerald glass frog", latin: "Espadarana prosoblepon")
         let koala = Animal(id: "b", kind: "Koala", common: "Koala", latin: "Phascolarctos cinereus")
         XCTAssertEqual(LandscapeView.summary(of: [frog, koala], mood: .windy),
-                       "2 animals: Emerald glass frog and Koala, flying a kite.")
+                       "2 animals. Emerald glass frog with a long scarf streaming sideways, flying a kite; Koala in a windbreaker jacket, holding a spinning pinwheel.")
+        // Every kind has its own outfit for every weather, and no two kinds share one.
+        let kinds = AnimalLibrary.kinds + [AnimalLibrary.wildcardKind]
+        for mood in FrogMood.spriteOrder {
+            XCTAssertEqual(Set(kinds.map { AnimalOutfits.pose(kind: $0, mood: mood) }).count, kinds.count, "\(mood)")
+        }
+        XCTAssertEqual(AnimalOutfits.scenes.count, kinds.count)
+        XCTAssertTrue(AnimalOutfits.scenes.values.allSatisfy { $0.count == 10 })
         XCTAssertEqual(LandscapeView.summary(of: [], mood: .sunny), "An empty landscape.")
         for mood in FrogMood.spriteOrder {
             XCTAssertFalse(mood.pose.isEmpty)

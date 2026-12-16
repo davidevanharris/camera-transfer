@@ -73,3 +73,17 @@ def motion_respects_reduced_motion(browser, base):
     p.wait_for_timeout(500)
     assert p.evaluate("[...document.querySelectorAll('#animals .critter .sprite')].every(e => !e.style.transform)")
     s.close()
+
+
+@test
+def every_kind_has_its_own_outfit(browser, base):
+    """No two kinds of animal wear or do the same thing in the same weather, and the scene says what each one is doing."""
+    s = Session(browser, base, demo=True)
+    p = s.open()
+    r = p.evaluate("""async () => { const b = await import('./js/brain.js'); const kinds = Object.keys(b.OUTFITS);
+      return {kinds: kinds.length, tens: kinds.every(k => b.OUTFITS[k].length === 10),
+              distinct: %s.every(m => new Set(kinds.map(k => b.poseFor(k, m))).size === kinds.length)}; }""" % json.dumps(MOODS))
+    assert r == {"kinds": 8, "tens": True, "distinct": True}, r
+    labels = p.eval_on_selector_all("#animals .critter", "els => els.map(e => e.getAttribute('aria-label'))")
+    assert len(set(l.split(',', 1)[1] for l in labels)) == len(labels) or len(labels) < 2, labels
+    s.close()

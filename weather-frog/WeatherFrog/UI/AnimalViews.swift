@@ -42,7 +42,7 @@ struct AnimalSprite: View {
         .contentShape(Rectangle())
         .onTapGesture { hop() }
         .accessibilityElement()
-        .accessibilityLabel("\(animal.common), \(animal.latin), \(mood.pose)\(animal.isWildcard ? ", today's guest" : "")")
+        .accessibilityLabel("\(animal.common), \(animal.latin), \(AnimalOutfits.pose(kind: animal.kind, mood: mood))\(animal.isWildcard ? ", today's guest" : "")")
         .accessibilityAddTraits(.isImage)
         .accessibilityAction(named: "Show animal card") { onSelect(animal) }
     }
@@ -146,10 +146,9 @@ struct LandscapeView: View {
     /// One sentence describing the whole scene, for VoiceOver.
     static func summary(of animals: [Animal], mood: FrogMood) -> String {
         guard !animals.isEmpty else { return "An empty landscape." }
-        let all = animals.map(\.common)
-        let names = all.count == 1 ? all[0] : all.dropLast().joined(separator: ", ") + " and " + (all.last ?? "")
-        let count = animals.count == 1 ? "One animal" : "\(animals.count) animals"
-        return "\(count): \(names), \(mood.pose)."
+        // Each animal does its own thing, so each gets its own clause.
+        let each = animals.map { "\($0.common) \(AnimalOutfits.pose(kind: $0.kind, mood: mood))" }
+        return "\(count). " + each.joined(separator: "; ") + "."
     }
 
     struct Slot {
@@ -250,7 +249,7 @@ struct AnimalCardView: View {
                             .interpolation(.high)
                             .scaledToFit()
                             .frame(maxWidth: 240)
-                            .accessibilityLabel("\(animal.common), \(mood.pose)")
+                            .accessibilityLabel("\(animal.common), \(AnimalOutfits.pose(kind: animal.kind, mood: mood))")
                     }
                     VStack(spacing: 4) {
                         Text(animal.common).font(.title2.weight(.bold)).multilineTextAlignment(.center)
@@ -287,7 +286,7 @@ struct AnimalCardView: View {
                                     Text(outfit.outfitTitle).font(.footnote.weight(.semibold))
                                 }
                                 .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("\(outfit.outfitTitle): \(outfit.pose)")
+                                .accessibilityLabel("\(outfit.outfitTitle): \(AnimalOutfits.pose(kind: animal.kind, mood: outfit))")
                             }
                         }
                     }

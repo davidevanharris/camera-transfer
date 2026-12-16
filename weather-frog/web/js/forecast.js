@@ -2,7 +2,7 @@
 import { S, currentPlace } from "./state.js";
 import { $, esc, num, deg, fmtHour, fmtTime, fmtDay, fmtDate, localDay, localHour, U, precipText, snowText, compassWord, pressureText, visText, toF } from "./util.js";
 import { rosterAt, isFlipped, spriteStyle, MOOD_ORDER } from "./animals.js";
-import { condKind, condTitle, condIcon, moodFor, MOOD_COLORS, POSES, upcoming, nowOf, todayIndex, verdict, rainSentence, vsYesterday, aqiCategory, pollenLevel, uvWord, moonPhase, moonName, moonLit, lightTimes, spanText } from "./brain.js";
+import { condKind, condTitle, condIcon, moodFor, MOOD_COLORS, POSES, poseFor, upcoming, nowOf, todayIndex, verdict, rainSentence, vsYesterday, aqiCategory, pollenLevel, uvWord, moonPhase, moonName, moonLit, lightTimes, spanText } from "./brain.js";
 import { act, allActs, plan, rating, winText, outfit, scores, windows } from "./planner.js";
 import { markMet } from "./animalcard.js";
 import { CARD_KEYS } from "./state.js";
@@ -65,7 +65,7 @@ export function renderAnimals(date, m) {
   items.slice().sort((a, b) => a.d - b.d).forEach((it, k) => {
     const { s, x, d, size, base, near } = it, guest = s.kind === "Wildcard";
     const haze = (m === "foggy" ? 0.6 : 0.35) * (1 - d);
-    o += `<button type="button" class="critter ${near ? "near" : "far"}" data-id="${s.id}" style="left:${(x - size / 2).toFixed(1)}px;top:${(base - size).toFixed(1)}px;width:${size.toFixed(1)}px" data-kind="${esc(s.kind)}" data-wx="${m}" aria-haspopup="dialog" aria-label="${esc(s.common)}, ${POSES[m]}${guest ? ", today's guest" : ""}. Show its card">` +
+    o += `<button type="button" class="critter ${near ? "near" : "far"}" data-id="${s.id}" style="left:${(x - size / 2).toFixed(1)}px;top:${(base - size).toFixed(1)}px;width:${size.toFixed(1)}px" data-kind="${esc(s.kind)}" data-wx="${m}" aria-haspopup="dialog" aria-label="${esc(s.common)}, ${esc(poseFor(s.kind, m))}${guest ? ", today's guest" : ""}. Show its card">` +
       `<span class="shadow"></span><div class="sprite" style="${spriteStyle(s, m)}"></div>` +
       (haze > 0.02 ? `<div class="haze" style="-webkit-mask-image:url(sprites/${s.id}.webp);mask-image:url(sprites/${s.id}.webp);-webkit-mask-position:${maskPos};mask-position:${maskPos};opacity:${haze.toFixed(2)}"></div>` : "") + "</button>";
   });
@@ -86,9 +86,8 @@ export function renderAnimals(date, m) {
   $("animalList").hidden = !narrow;
   if (narrow) $("animalList").querySelector("ul").innerHTML = list.map((s) => `<li><button type="button" class="alrow" data-card="${s.id}" aria-haspopup="dialog">${s.kind === "Wildcard" ? '<span aria-hidden="true">★ </span>' : ""}${esc(s.common)}${s.kind === "Wildcard" ? '<span class="sr">, today\'s guest</span>' : ""}<i>${esc(s.latin)}</i></button></li>`).join("");
   else fixTags(W);
-  const names = list.map((s) => s.common);
-  const joined = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
-  $("sceneSummary").textContent = `${list.length} animals: ${joined}, ${POSES[m]}.`;
+  // Each animal does its own thing, so each gets its own clause.
+  $("sceneSummary").textContent = `${list.length} animals. ${list.map((s) => `${s.common} ${poseFor(s.kind, m)}`).join("; ")}.`;
   if (!S.demo) markMet(list.map((s) => s.id));
   return list;
 }

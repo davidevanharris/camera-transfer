@@ -48,7 +48,7 @@ extension FrogMood {
 }
 
 extension FrogMood {
-    /// What the animals are doing in this weather's illustration, for VoiceOver.
+    /// A general description of the weather's scene, used only when a kind has no outfit list of its own.
     var pose: String {
         switch self {
         case .sunny: return "relaxing in sunglasses with a drink"
@@ -95,6 +95,115 @@ enum AnimalFacts {
               let facts = try? JSONDecoder().decode([String: AnimalFact].self, from: data) else { return [:] }
         return facts
     }()
+}
+
+/// What each kind of animal wears and does in each kind of weather, in the order of the sprite atlas.
+/// These match the illustrations, and are read out by VoiceOver.
+enum AnimalOutfits {
+    static let scenes: [String: [String]] = [
+        "Glass frog": [
+            "wearing a straw boater hat, sitting in a small inflatable swim ring",
+            "in striped pajamas, looking at the stars through a telescope",
+            "in a knitted cardigan, painting at a small easel",
+            "in a yellow fisherman's hat, holding up a glowing lantern",
+            "in a raincoat and rain boots, jumping in a puddle",
+            "in a hooded cape, sheltering under one big leaf",
+            "in a bobble hat and scarf, building a small snowman",
+            "with a long scarf streaming sideways, flying a kite",
+            "in a wide sun hat, eating an ice pop",
+            "in earmuffs and mittens, holding a steaming mug",
+        ],
+        "Sloth": [
+            "in a flowery short-sleeved shirt and sunglasses, lying in a hammock",
+            "in a nightcap and sleep mask, fast asleep hugging a pillow",
+            "in a cosy sweater, knitting a long scarf",
+            "in a trench coat, shining a flashlight ahead",
+            "in a rain poncho, sitting under a huge umbrella",
+            "wrapped in a blanket, wearing big headphones, eyes closed calmly",
+            "in a puffy parka, sitting on a wooden sled",
+            "in pilot goggles and a scarf, holding a balloon on a string that pulls sideways",
+            "in a sleeveless top, sitting in front of an electric fan with a glass of lemonade",
+            "bundled in a thick duvet, hugging a hot water bottle",
+        ],
+        "Koala": [
+            "in a bucket hat, carrying a surfboard under one arm",
+            "in a dressing gown, reading a book by candlelight",
+            "in denim overalls, watering a potted plant",
+            "in a knitted beanie, looking through binoculars",
+            "under a clear dome umbrella, in tall rubber boots",
+            "with the hood of a raincoat pulled up, hugging a tree stump tightly",
+            "in a ski jacket and goggles, standing on skis with poles",
+            "in a windbreaker jacket, holding a spinning pinwheel",
+            "in a sun visor, drinking from a big water bottle beside a garden sprinkler",
+            "in a woolly sweater and beanie, toasting a marshmallow over a tiny campfire",
+        ],
+        "Panda": [
+            "in a baseball cap, having a picnic with a basket of bamboo",
+            "in a star-patterned onesie, yawning and holding a teddy bear",
+            "in a hoodie, playing a ukulele",
+            "in a detective cape, peering through a magnifying glass",
+            "in a yellow raincoat, sailing a paper boat on a puddle",
+            "peeking out of a small dome tent, holding a torch",
+            "in earmuffs and a scarf, about to throw a snowball",
+            "in a scarf, running after its hat as it blows away",
+            "in swim shorts, sitting in a paddling pool with a slice of watermelon",
+            "in a puffer vest and mittens, ice skating",
+        ],
+        "Capybara": [
+            "in a flower garland and sunglasses, floating in an inflatable ring",
+            "soaking in a wooden hot tub with a small towel on its head, under a crescent moon",
+            "in an apron, holding a tray of fresh buns",
+            "in a tweed flat cap, drinking tea on a small bench",
+            "with a lily pad held up as an umbrella, wearing rain boots, smiling",
+            "in a life jacket and helmet, completely calm, holding a flashlight",
+            "sitting in a steaming hot spring with snow on the rocks around it and an orange on its head",
+            "in a bandana, holding an umbrella that has blown inside out",
+            "in a straw hat, munching a big slice of watermelon",
+            "in a knitted poncho, carrying a bundle of firewood",
+        ],
+        "Bat": [
+            "hanging upside down under a beach parasol, wearing big sunglasses and a tiny sun hat",
+            "wide awake and happy, flying in a small cape and top hat among stars",
+            "hanging upside down in a sweater vest, reading a newspaper",
+            "in a reflective vest and a headlamp that shines a beam",
+            "hanging upside down, wrapped in its wings, holding a tiny umbrella",
+            "in a pilot's leather helmet, clinging tightly to a branch",
+            "in tiny earmuffs and a long striped scarf, catching a snowflake on its tongue",
+            "in pilot goggles and a scarf, gliding with wings spread wide",
+            "fanning itself with a leaf and sipping fruit juice through a straw",
+            "hanging upside down, rolled up snugly in a blanket",
+        ],
+        "Snake": [
+            "coiled on a warm rock, wearing a tiny sun visor, a bottle of sunscreen beside it",
+            "in a nightcap, coiled in a basket bed with an open book",
+            "in a bow tie, coiled around a large teacup",
+            "in a deerstalker hat, holding a small lantern with its tail",
+            "in a rain hat, holding an umbrella with its tail",
+            "peeking out of a flowerpot, wearing a small safety helmet",
+            "wearing one very long striped knitted tube sweater along its body and a bobble hat",
+            "with a long scarf streaming sideways, holding a pinwheel in its tail",
+            "coiled happily around a big ice cream cone, wearing sunglasses",
+            "wearing several small scarves along its body, coiled around a hot water bottle",
+        ],
+        "Wildcard": [
+            "in a flower-print shirt, playing a small guitar",
+            "in pajamas, sitting on a mushroom, holding a jar of glowing fireflies",
+            "in a beret, writing in a notebook",
+            "in an explorer's pith helmet, holding a compass",
+            "in swim goggles, dancing joyfully in the rain with no coat",
+            "sitting inside a teacup, wearing the saucer on its head like a helmet",
+            "in mittens and earmuffs, pulling a tiny sled",
+            "in a poncho, floating down holding a dandelion seed like a parachute",
+            "in swim trunks, lounging in a coconut-shell bath with a paper-umbrella drink",
+            "in a woolly sweater, holding a steaming bowl of soup",
+        ],
+    ]
+
+    static func pose(kind: String, mood: FrogMood) -> String {
+        let index = FrogMood.spriteOrder.firstIndex(of: mood) ?? 0
+        let list = scenes[kind] ?? scenes[AnimalLibrary.wildcardKind] ?? []
+        return list.indices.contains(index) ? list[index] : mood.pose
+    }
 }
 
 /// Decides which animals are out in a given hour: two to four different ones,

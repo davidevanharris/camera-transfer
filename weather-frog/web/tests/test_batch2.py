@@ -42,7 +42,8 @@ def animal_card(browser, base):
     assert labels == OUTFITS, labels
     assert p.locator("#sheetBody .outfits li.now").count() == 1
     # Portland is cloudy now in the fixture: the current outfit is Cloudy, as in the scene.
-    assert "reading with a warm drink" in p.get_attribute("#animals .critter >> nth=0", "aria-label")
+    cloudy = p.evaluate("(async () => { const b = await import('./js/brain.js'), a = await import('./js/animals.js'); const el = document.querySelector('#animals .critter'); return b.poseFor(a.SPECIES.find(s => s.id === el.dataset.id).kind, 'cloudy'); })()")
+    assert cloudy in p.get_attribute("#animals .critter >> nth=0", "aria-label")
     assert p.locator("#sheetBody .outfits li.now .olab").inner_text().startswith("Cloudy")
     assert "dressed for cloudy" in p.get_attribute("#sheetBody .asprite", "aria-label")
     assert p.locator("#sheetBody .afact").count() == 0, "factFor() returns null, so no fact is shown"
