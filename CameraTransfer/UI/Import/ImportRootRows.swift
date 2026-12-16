@@ -189,7 +189,7 @@ struct ImportAssetThumb: View {
 }
 
 /// The one line under a Recent Imports row that says what "Needs You" is asking for.
-enum ImportRecentWording {
+extension ImportRecentWording {
     static func nextStep(remaining: Int, notImported: Int, needsPerson: Bool) -> String? {
         guard needsPerson else { return nil }
         if remaining > 0 {
