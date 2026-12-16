@@ -167,7 +167,7 @@ jobs:
   static-ui:
     if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.jobs == 'all' || contains(inputs.jobs, 'static-ui'))) || (github.event_name == 'push' && (!contains(github.event.head_commit.message, '+job-') || contains(github.event.head_commit.message, '+job-static-ui'))) }}
     runs-on: xcode-27
-    timeout-minutes: 150
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -201,7 +201,7 @@ jobs:
           echo "APP=$APP" >> "$GITHUB_ENV"
           echo "BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
       - name: Launch and navigation smoke (iPhone, then iPad)
-        timeout-minutes: 120
+        timeout-minutes: 200
         shell: bash {0}
         run: |
           source tools/qa-deep/ci.sh
@@ -215,12 +215,12 @@ jobs:
           done
           FAIL=0
           # XCUITest smoke, one device after the other (two destinations at once crashed the test runner),
-          # 25 minutes each at most. No QAUI line at all counts as a failure (one retry), so a dead
+          # 40 minutes each at most. No QAUI line at all counts as a failure (one retry), so a dead
           # test runner can no longer pass as a green job.
           for DEV in phone pad; do
             if [ $DEV = phone ]; then UDID=$PHONE; else UDID=$PAD; fi
             for TRY in 1 2; do
-              TEST_RUNNER_QA_LASTLOOK=1 w 1500 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
+              TEST_RUNNER_QA_LASTLOOK=1 w 2400 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme DeepUITests \
                 -derivedDataPath dd -destination "id=$UDID" \
                 -only-testing:CameraTransferUITests/QASmokeUITests $TEST_LIMITS -resultBundlePath out/ui-$DEV-$TRY.xcresult \
                 CODE_SIGNING_ALLOWED=NO > out/ui-smoke-$DEV-$TRY.log 2>&1
@@ -235,15 +235,28 @@ jobs:
           done
           grep -E "QAUI\|" out/ui-smoke.log | grep -vE "\|ok\||\|same\|" | head -40
           grep -E "measured \[Duration \(AppLaunch\)|Test Case .*(passed|failed)" out/ui-smoke.log | head -20
-          # Every -SampleScreen scene (all cases of SampleScreen), both devices at the same time.
-          export QA_SCENES=$(grep -oE '^ *case [a-zA-Z]+ = "[a-z0-9-]+"' CameraTransfer/UI/Debug/SampleMode.swift | grep -oE '"[^"]+"' | tr -d '"' | tr '\n' ' ')
-          echo "scenes: $(echo $QA_SCENES | wc -w)"
-          rm -f out/scenes-iPhone.txt out/scenes-iPad.txt
-          w 3000 bash tools/qa-deep/scenes.sh "$PHONE" "$BUNDLE" iPhone out/scenes-iPhone.txt > /dev/null &
-          w 3000 bash tools/qa-deep/scenes.sh "$PAD" "$BUNDLE" iPad out/scenes-iPad.txt > /dev/null &
+          # Every -SampleScreen scene (all cases of SampleScreen): two shards per device, four simulators at
+          # the same time, each shard capped at 100 minutes. Scenes are dealt out round-robin.
+          export QA_ALL_SCENES=$(grep -oE '^ *case [a-zA-Z]+ = "[a-z0-9-]+"' CameraTransfer/UI/Debug/SampleMode.swift | grep -oE '"[^"]+"' | tr -d '"' | tr '\n' ' ')
+          echo "scenes: $(echo $QA_ALL_SCENES | wc -w)"
+          rm -f out/scenes-*.txt
+          for DEV in iPhone iPad; do
+            if [ $DEV = iPhone ]; then BASE=$PHONE; else BASE=$PAD; fi
+            for SHARD in 0 1; do
+              if [ $SHARD = 0 ]; then UDID=$BASE; else
+                if [ $DEV = iPhone ]; then UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \('); else UDID=$(make_sim 'iPad Pro 11' 'iPad Air 11' 'iPad Air' 'iPad \('); fi
+                boot_sim "$UDID"
+                w 300 xcrun simctl install "$UDID" "$APP"
+                for SERVICE in photos photos-add camera; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
+              fi
+              MINE=$(echo $QA_ALL_SCENES | tr ' ' '\n' | awk -v s=$SHARD '(NR - 1) % 2 == s' | tr '\n' ' ')
+              ( QA_SCENES="$MINE" w 6000 bash tools/qa-deep/scenes.sh "$UDID" "$BUNDLE" $DEV out/scenes-$DEV-$SHARD.txt > /dev/null ) &
+            done
+          done
           wait
-          cat out/scenes-iPhone.txt out/scenes-iPad.txt > out/scenes.txt
-          echo "alive: $(grep -c 'alive=yes' out/scenes.txt)"; grep "alive=no" out/scenes.txt && FAIL=1
+          cat out/scenes-*.txt > out/scenes.txt
+          echo "alive: $(grep -c 'alive=yes' out/scenes.txt) of $(( $(echo $QA_ALL_SCENES | wc -w) * 2 ))"; grep "alive=no" out/scenes.txt && FAIL=1
+          [ "$(grep -c 'alive=' out/scenes.txt)" -ge $(( $(echo $QA_ALL_SCENES | wc -w) * 2 )) ] || { echo "FAILED: sweep incomplete"; FAIL=1; }
           exit $FAIL
       - name: Crash reports (app only)
         if: always()

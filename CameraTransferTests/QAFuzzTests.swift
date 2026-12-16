@@ -109,18 +109,17 @@ final class QAFuzzTests: XCTestCase {
         XCTAssertEqual(doubled, 0, "a file is never in two import units")
     }
 
-    /// Hardening finding (low): a relative path from the journal or ledger with ".." components maps to
+    /// Fixed (was a low hardening finding): a relative path from the journal or ledger with ".." components maps to
     /// a URL outside the card root (the delete-from-card path rebuilds card URLs from recorded paths).
     func testRecordedCardPathsNeverLeaveTheCardRoot() {
         let root = URL(fileURLWithPath: "/private/var/mobile/QA/CARD", isDirectory: true)
         let paths = ["DCIM/100OMSYS/P1.ORF", "DCIM/../../outside.txt", "../x", "DCIM/./100/../../../etc", "/DCIM/100/P1.JPG"]
         var outside: [String] = []
         for path in paths {
-            let url = CardImport.url(forRelativePath: path, root: root).standardizedFileURL
+            guard let url = CardImport.url(forRelativePath: path, root: root)?.standardizedFileURL else { continue }  // nil: refused
             if !url.path.hasPrefix(root.standardizedFileURL.path + "/") { outside.append(path) }
         }
         QA.emit("fuzz", "cardPaths", [("outside", outside.joined(separator: ","))])
-        XCTExpectFailure("QA finding (low, hardening): CardImport.url(forRelativePath:) follows \"..\" out of the card root", options: .nonStrict())
         XCTAssertEqual(outside, [], "recorded paths stay inside the card")
     }
 

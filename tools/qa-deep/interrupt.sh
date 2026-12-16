@@ -70,6 +70,8 @@ if has kills; then
   kill_case qa-timeshift 0.02
   kill_case qa-location 0.02
   kill_case qa-export 0.8
+  kill_case qa-editsave 2
+  kill_case qa-cullapply 0.6
 fi
 
 if has scale; then

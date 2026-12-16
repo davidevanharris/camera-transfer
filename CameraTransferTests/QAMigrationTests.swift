@@ -142,7 +142,6 @@ final class QAMigrationTests: XCTestCase {
         try JSONSerialization.data(withJSONObject: object).write(to: url)
         let read = ImportHistoryStore(fileURL: url).entries()
         QA.emit("migration", "historyOneBadEntry", [("entriesRead", read.count)])
-        XCTExpectFailure("QA finding (medium): ImportHistoryStore decodes the whole file as one array; one unreadable entry hides all history")
         XCTAssertEqual(read.map(\.id), ["good"], "the readable entry is still shown")
     }
 

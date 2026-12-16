@@ -30,6 +30,8 @@ enum QADeepScenarios {
         case "qa-timeshift": result.merge(await timeShift(verify: verify, update: update)) { $1 }
         case "qa-location": result.merge(await location(verify: verify, update: update)) { $1 }
         case "qa-export": result.merge(await export(verify: verify, update: update)) { $1 }
+        case "qa-editsave": result.merge(await editSave(verify: verify, update: update)) { $1 }
+        case "qa-cullapply": result.merge(await cullApply(verify: verify, update: update)) { $1 }
         case "qa-lastlook": result.merge(await lastLook(update: update)) { $1 }
         default: result["error"] = "unknown QA scenario \(name)"
         }
@@ -166,6 +168,152 @@ enum QADeepScenarios {
         check(&checks, "album holds every photo once", inAlbum == ids.count, "\(inAlbum) of \(ids.count)")
         check(&checks, "library count unchanged", DeepPhotos.count() == countBefore, "\(DeepPhotos.count()) vs \(countBefore)")
         phase("qa-albumadd", "done")
+        info["checks"] = checks
+        return info
+    }
+
+    // MARK: Photo editor "Save to Original", ended inside the saves
+
+    static let editSaveCount = 40
+
+    /// SHA-256 of the original resource's bytes.
+    static func originalHash(_ asset: PHAsset) async -> String? {
+        let resources = PHAssetResource.assetResources(for: asset)
+        guard let resource = resources.first(where: { $0.type == .photo }) else { return nil }
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = false
+        final class Box: @unchecked Sendable { var hasher = SHA256() }
+        let box = Box()
+        let ok: Bool = await withCheckedContinuation { continuation in
+            PHAssetResourceManager.default().requestData(for: resource, options: options, dataReceivedHandler: { chunk in
+                box.hasher.update(data: chunk)
+            }, completionHandler: { error in continuation.resume(returning: error == nil) })
+        }
+        guard ok else { return nil }
+        return box.hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func nameCounts() -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for asset in DeepPhotos.all() { counts[asset.primaryName, default: 0] += 1 }
+        return counts
+    }
+
+    static func editSave(verify: Bool, update: @escaping (String) -> Void) async -> [String: Any] {
+        let assets = Array(imageAssets(limit: 1_200).suffix(editSaveCount))
+        let ids = assets.map(\.localIdentifier)
+        let countBefore = DeepPhotos.count()
+        var checks: [[String: Any]] = []
+        var info: [String: Any] = ["photos": ids.count, "assetsAtLaunch": countBefore]
+        var baseline: [String: String] = [:]
+        if let state = loadState("qa-editsave"), let saved = state["hashes"] as? [String: String], let assetsBefore = state["assets"] as? Int {
+            baseline = saved
+            check(&checks, "no asset deleted or added by the saves", countBefore == assetsBefore, "\(countBefore) now, \(assetsBefore) before")
+            var changed = 0
+            for asset in assets { if let hash = await originalHash(asset), hash != baseline[asset.localIdentifier] { changed += 1 } }
+            info["originalsChangedAtLaunch"] = changed
+            check(&checks, "originals unchanged right after the ended run", changed == 0, "\(changed) of \(assets.count) changed")
+        } else {
+            for asset in assets { if let hash = await originalHash(asset) { baseline[asset.localIdentifier] = hash } }
+            saveState("qa-editsave", ["hashes": baseline, "assets": countBefore, "names": nameCounts()])
+        }
+        let adjustedAtLaunch = assets.filter { PHAsset.fetchAssets(withLocalIdentifiers: [$0.localIdentifier], options: nil).firstObject?.hasAdjustments == true }.count
+        info["adjustedAtLaunch"] = adjustedAtLaunch
+        update("QA editor save: \(ids.count) photos, \(adjustedAtLaunch) already edited")
+        phase("qa-editsave", "working")
+        var saved = 0
+        var failures: [String] = []
+        for id in ids {
+            do {
+                var document = PhotoEditDocument()
+                document.groups[0][.exposure] = 0.4
+                let original = try await PhotoEditOriginal.open(.photosAsset(localIdentifier: id))
+                try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: PhotoEditRenderOptions(fullSize: original.fullSize),
+                                                        replacingOtherEdit: true)
+                saved += 1
+            } catch {
+                failures.append(String(describing: error))
+            }
+        }
+        info["saved"] = saved
+        check(&checks, "every Save to Original finishes (also over an edit the ended run made)", failures.isEmpty && saved == ids.count,
+              "\(saved) of \(ids.count); \(failures.prefix(2))")
+        var changed = 0, adjusted = 0
+        for asset in assets {
+            guard let fresh = PHAsset.fetchAssets(withLocalIdentifiers: [asset.localIdentifier], options: nil).firstObject else { continue }
+            if fresh.hasAdjustments { adjusted += 1 }
+            if let hash = await originalHash(fresh), hash != baseline[asset.localIdentifier] { changed += 1 }
+        }
+        info["adjustedAtEnd"] = adjusted
+        check(&checks, "every item is edited once the run finishes", adjusted == ids.count, "\(adjusted) of \(ids.count)")
+        check(&checks, "original bytes unchanged", changed == 0, "\(changed) of \(assets.count) changed")
+        check(&checks, "library count unchanged", DeepPhotos.count() == countBefore, "\(DeepPhotos.count()) vs \(countBefore)")
+        if let state = loadState("qa-editsave"), let names = state["names"] as? [String: Int] {
+            let now = nameCounts()
+            let doubled = now.filter { $0.value > (names[$0.key] ?? 0) }.count
+            check(&checks, "no item appears twice", doubled == 0, "\(doubled) names with more items than before")
+        }
+        phase("qa-editsave", "done")
+        info["checks"] = checks
+        return info
+    }
+
+    // MARK: Cull "apply to Photos" (album and ratings), ended inside the batches
+
+    static let cullAlbum = "QA Cull Interrupted"
+
+    static func cullApply(verify: Bool, update: @escaping (String) -> Void) async -> [String: Any] {
+        let ids = Array(imageAssets(limit: 1_300).suffix(300)).map(\.localIdentifier)
+        let countBefore = DeepPhotos.count()
+        var checks: [[String: Any]] = []
+        var info: [String: Any] = ["photos": ids.count, "assetsAtLaunch": countBefore]
+        let favouritesBefore: Set<String>
+        if let state = loadState("qa-cullapply"), let assetsBefore = state["assets"] as? Int, let favs = state["favourites"] as? [String] {
+            favouritesBefore = Set(favs)
+            check(&checks, "no asset deleted or added", countBefore == assetsBefore, "\(countBefore) now, \(assetsBefore) before")
+        } else {
+            let fetched = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+            var favs: [String] = []
+            fetched.enumerateObjects { asset, _, _ in if asset.isFavorite { favs.append(asset.localIdentifier) } }
+            favouritesBefore = Set(favs)
+            saveState("qa-cullapply", ["assets": countBefore, "favourites": favs, "names": nameCounts()])
+        }
+        let inAlbumAtLaunch = DeepPhotos.albumAssetIDs(title: cullAlbum)?.count ?? 0
+        info["inAlbumAtLaunch"] = inAlbumAtLaunch
+        update("QA Cull apply: \(ids.count) photos, \(inAlbumAtLaunch) in the album already")
+        phase("qa-cullapply", "working")
+        var failures: [String] = []
+        var index = 0
+        while index < ids.count {
+            let batch = Array(ids[index..<min(index + 5, ids.count)])
+            index += 5
+            do {
+                try await CullPhotosActions.addToAlbum(titled: cullAlbum, identifiers: batch)
+                var marks: [String: CullPhotoMark] = [:]
+                for id in batch { marks[id] = CullPhotoMark(stars: 4, favorite: false) }
+                _ = try await CullPhotosActions.applyMarks(marks)
+            } catch {
+                failures.append(String(describing: error))
+            }
+        }
+        check(&checks, "every batch applies", failures.isEmpty, "\(failures.prefix(2))")
+        let albums = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil)
+        var sameTitle = 0
+        albums.enumerateObjects { album, _, _ in if album.localizedTitle == cullAlbum { sameTitle += 1 } }
+        check(&checks, "exactly one album with the title", sameTitle == 1, "\(sameTitle) albums")
+        let members = DeepPhotos.albumAssetIDs(title: cullAlbum) ?? []
+        info["inAlbum"] = members.count
+        check(&checks, "album holds exactly the picked photos", members == Set(ids), "\(members.count) of \(ids.count)")
+        let fetched = PHAsset.fetchAssets(withLocalIdentifiers: Array(favouritesBefore), options: nil)
+        var cleared = 0
+        fetched.enumerateObjects { asset, _, _ in if !asset.isFavorite { cleared += 1 } }
+        check(&checks, "no Favorite cleared", cleared == 0, "\(cleared) cleared")
+        check(&checks, "library count unchanged", DeepPhotos.count() == countBefore, "\(DeepPhotos.count()) vs \(countBefore)")
+        if let state = loadState("qa-cullapply"), let names = state["names"] as? [String: Int] {
+            let doubled = nameCounts().filter { $0.value > (names[$0.key] ?? 0) }.count
+            check(&checks, "no item appears twice", doubled == 0, "\(doubled) names with more items than before")
+        }
+        phase("qa-cullapply", "done")
         info["checks"] = checks
         return info
     }

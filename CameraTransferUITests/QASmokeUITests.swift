@@ -33,6 +33,26 @@ final class QASmokeUITests: XCTestCase {
         }
     }
 
+    /// Labels of the buttons on screen from ONE snapshot of the hierarchy. Reading
+    /// `allElementsBoundByIndex` element by element fails with "No matches found for Element at index N"
+    /// when the screen changes between two reads (a sample screen's timers), which is test drift, not a
+    /// missing control. Retries; an empty list when the screen never settles.
+    private func buttonLabels(_ app: XCUIApplication, limit: Int = 60) -> [String] {
+        func collect(_ node: XCUIElementSnapshot, into labels: inout [String]) {
+            if node.elementType == .button { labels.append(node.label) }
+            for child in node.children { collect(child, into: &labels) }
+        }
+        for _ in 0..<3 {
+            if let snapshot = try? app.snapshot() {
+                var labels: [String] = []
+                collect(snapshot, into: &labels)
+                return Array(labels.prefix(limit))
+            }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        return []
+    }
+
     /// Seconds a trivial query takes: a hung main thread makes it slow.
     private func probe(_ app: XCUIApplication) -> Double {
         let start = Date()
@@ -69,6 +89,7 @@ final class QASmokeUITests: XCTestCase {
     func testEverySampleSceneLaunchesWithoutCrashOrHang() {
         var problems: [String] = []
         for scene in Self.scenes {
+            emit(["sceneStart", scene])  // the last one before a failure names the scene that hung
             let app = XCUIApplication()
             app.launchArguments = ["-SampleScreen", scene]
             let start = Date()
@@ -157,7 +178,7 @@ final class QASmokeUITests: XCTestCase {
             for tab in (tabs.isEmpty ? [""] : tabs) {
                 if !tab.isEmpty { app.tabBars.buttons[tab].firstMatch.tap() }
                 Thread.sleep(forTimeInterval: 1)
-                let labels = Array(Set(app.buttons.allElementsBoundByIndex.prefix(60).map(\.label)))
+                let labels = Array(Set(buttonLabels(app)))
                     .filter { label in !label.isEmpty && !tabs.contains(label) && !Self.unsafeWords.contains { label.localizedCaseInsensitiveContains($0) } }
                     .sorted().prefix(25)
                 let deadline = Date().addingTimeInterval(120)
@@ -214,7 +235,15 @@ final class QASmokeUITests: XCTestCase {
             XCUIDevice.shared.press(.home)
             Thread.sleep(forTimeInterval: 2)
             app.activate()
-            let back = app.wait(for: .runningForeground, timeout: 10)
+            var back = app.wait(for: .runningForeground, timeout: 20)
+            if !back {
+                // import-running failed once on an iPhone (passed on the iPad and in the run before):
+                // the activate raced the Home press. A second activate tells a slow test from an app that
+                // does not come back.
+                emit(["lifecycle", scene, "activate-retry"])
+                app.activate()
+                back = app.wait(for: .runningForeground, timeout: 20)
+            }
             let probeSeconds = probe(app)
             let result = afterWarning && back && probeSeconds < 10 ? "ok" : "problem(afterWarning=\(afterWarning),back=\(back))"
             emit(["lifecycle", scene, result, String(format: "probe=%.2f", probeSeconds)])
