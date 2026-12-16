@@ -18,6 +18,7 @@ struct ImportHomeView: View {
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
     @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var importer: ImporterModel { app.importer }
 
@@ -66,7 +67,10 @@ struct ImportHomeView: View {
                 }
             }
             .navigationTitle("Import")
-            .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
+            // At accessibility sizes the sidebar is wider, so card names are not cut off.
+            .navigationSplitViewColumnWidth(min: typeSize.isAccessibilitySize ? 380 : 300,
+                                            ideal: typeSize.isAccessibilitySize ? 440 : 360,
+                                            max: typeSize.isAccessibilitySize ? 520 : 420)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     // The shell's root More menu (Settings, History, What's New, Help); the Import
@@ -436,17 +440,22 @@ struct ImportSourceRow: View {
     let detail: String
     /// The card's name in this app, when it has one (its own name then shows below).
     var nickname: String? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: symbol)
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .frame(width: 32)
-                .accessibilityHidden(true)
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: symbol)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(nickname ?? entry.name).font(.body.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : nil)
+                    .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.6 : 1)
                 Text(nickname == nil ? detail : "\(entry.name) \u{00B7} \(detail)")
                     .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
