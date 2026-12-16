@@ -472,6 +472,7 @@ struct CullBurstListView: View {
     @State private var quickReview = false
     @State private var showWeeklyPicks = false
     @State private var confirmStopAnalysis = false
+    @State private var confirmReviewAll = false
     @State private var clipBurst: GroupCompositeTarget?
     /// A phone-width window: Review and Finish sit at the bottom in thumb reach. Decided by the window,
     /// not by this list's own size class, which is compact inside an iPad's sidebar too.
@@ -548,6 +549,13 @@ struct CullBurstListView: View {
                 HStack {
                     Text(model.filter == .all ? "Bursts" : model.filter.rawValue)
                     Spacer()
+                    // With the "Reviewed earlier" filter on: open all of them again, after a confirmation.
+                    if model.filter == .reviewedEarlier, !model.reviewedEarlierBursts.isEmpty {
+                        Button("Review All Again") { confirmReviewAll = true }
+                            .font(.subheadline.weight(.semibold))
+                            .textCase(nil)
+                            .frame(minHeight: 44)
+                    }
                     Menu {
                         Picker("Show", selection: $model.filter) {
                             ForEach(model.availableFilters) { filter in
@@ -626,6 +634,13 @@ struct CullBurstListView: View {
         }
         .sheet(item: $clipBurst) { target in
             BurstVideoSheet(model: model, burstID: target.id)
+        }
+        .confirmationDialog("Review \(model.reviewedEarlierBursts.count) \(model.reviewedEarlierBursts.count == 1 ? "burst" : "bursts") again?",
+                            isPresented: $confirmReviewAll, titleVisibility: .visible) {
+            Button("Review All Again") { model.reopenAllReviewedEarlier() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("They are offered for review like new bursts. Your earlier Keep and Reject marks stay.")
         }
         .confirmationDialog("Stop the analysis?", isPresented: $confirmStopAnalysis, titleVisibility: .visible) {
             Button("Stop Analysis", role: .destructive) { model.cancelAnalysis() }
@@ -772,6 +787,7 @@ struct CullBurstRow: View {
 
     var body: some View {
         let counts = model.counts(burst)
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
         HStack(spacing: Spacing.m) {
             HStack(spacing: 3) {
                 ForEach(Array(thumbIDs.enumerated()), id: \.offset) { _, id in
@@ -800,9 +816,24 @@ struct CullBurstRow: View {
                 }
             }
         }
+        .accessibilityElement(children: .combine)
+            // A visible way to open a burst decided on earlier (the swipe and the context menu stay).
+            // Its decisions stay; it is only offered for review again.
+            if model.isReviewedEarlier(burst) {
+                Button {
+                    model.reopen(burst)
+                } label: {
+                    Label("Review Again", systemImage: "arrow.counterclockwise")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: HitTarget.minimum, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityHint("Offers this burst for review again. Your earlier decisions stay.")
+            }
+        }
         .padding(.vertical, Spacing.xs)
         .opacity(burst.count > 1 && model.isFullyRejected(burst) ? 0.6 : 1)
-        .accessibilityElement(children: .combine)
     }
 
     private var thumbIDs: [CullContentID] {

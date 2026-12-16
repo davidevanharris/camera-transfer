@@ -139,7 +139,7 @@ struct ImportStatusBar: View {
     }
 }
 
-/// The pinned form of the block (up to AX2): on the bar background, with one hairline.
+/// The pinned form of the block (below the accessibility sizes): on the bar background, with one hairline.
 struct ImportPinnedStatus: View {
     @Bindable var model: ImporterModel
     let block: ImportStatusBlock
@@ -236,7 +236,7 @@ struct ImportSlotStack: View {
     }
 }
 
-// MARK: - The scrolling header: status (from AX3), sentences, lists, then counts
+// MARK: - The scrolling header: status (accessibility sizes), sentences, lists, then counts
 
 struct ImportScrollHeader: View {
     @Bindable var model: ImporterModel
@@ -244,7 +244,7 @@ struct ImportScrollHeader: View {
     var showsCounts: Bool
     var openCull: (() -> Void)?
     var showFilter: () -> Void
-    /// The slot button's action (from AX3 the button is here, after the sentences).
+    /// The slot button's action (at accessibility sizes the button is here, after the sentences).
     var onSlot: (ImportSlotAction) -> Void = { _ in }
     /// A row of Next Steps on the finish screen.
     var onNextStep: (ImportNextStep) -> Void = { _ in }
@@ -257,11 +257,11 @@ struct ImportScrollHeader: View {
             if !showsState {
                 EmptyView()
             } else if let block = model.statusBlock {
-                if typeSize >= .accessibility3 {
+                if typeSize.isAccessibilitySize {
                     ImportStatusBlockView(block: block, details: ImportStatusDetails.binding(for: block, model: model))
                 }
                 ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep)
-                if typeSize >= .accessibility3, let action = block.button {
+                if typeSize.isAccessibilitySize, let action = block.button {
                     ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot)
                         .padding(.horizontal, Spacing.screen)
                 }

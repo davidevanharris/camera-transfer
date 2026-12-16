@@ -25,6 +25,7 @@ struct ImportTabView: View {
     @State private var showAdjustTime = false
     @State private var showMatchLocations = false
     @State private var showRename = false
+    @State private var showBarMore = false
 
     /// The picked card folder, if the current source is one (the cull-and-import flow starts there).
     private var currentFolder: URL? { (model.currentSource as? FolderImportSource)?.root }
@@ -40,9 +41,9 @@ struct ImportTabView: View {
 
     var body: some View {
         Group {
-            // One scroll view for the whole screen: the status block (pinned up to AX2), its sentences
-            // and the counts scroll with the grid (as its header), so nothing is ever cut off. One
-            // button in the bottom slot (in the scroll view from AX3).
+            // One scroll view for the whole screen: the status block (pinned below the accessibility
+            // sizes), its sentences and the counts scroll with the grid (as its header), so nothing is
+            // ever cut off. One button in the bottom slot (in the scroll view at accessibility sizes).
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .top, spacing: 0) {
@@ -57,13 +58,13 @@ struct ImportTabView: View {
                                 .padding(.vertical, Spacing.s)
                                 .background(Color(uiColor: .systemBackground))
                         }
-                        if let block = model.statusBlock, dynamicTypeSize < .accessibility3, !usesInspector {
+                        if let block = model.statusBlock, !dynamicTypeSize.isAccessibilitySize, !usesInspector {
                             ImportPinnedStatus(model: model, block: block)
                         }
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if let action = model.statusBlock?.button, dynamicTypeSize < .accessibility3, !usesInspector {
+                    if let action = model.statusBlock?.button, !dynamicTypeSize.isAccessibilitySize, !usesInspector {
                         ImportSlotBar(action: action, secondary: model.statusBlock?.secondaryButton, perform: perform)
                     }
                 }
@@ -183,6 +184,7 @@ struct ImportTabView: View {
                     }
                 }
             }
+            .sheet(isPresented: $showBarMore) { barMoreSheet }
             .sheet(isPresented: $showLog) {
                 NavigationStack {
                     ScrollView {
@@ -499,18 +501,25 @@ struct ImportTabView: View {
     /// one primary Import button. Cull is the second path, with a label.
     private var bottomBar: some View {
         Group {
-            if dynamicTypeSize >= .accessibility3 {
-                // Largest text: the bar keeps to under half the screen and scrolls inside, with the
-                // count and the two buttons first and the destination last, so the grid stays in view.
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Spacing.s) {
+            if dynamicTypeSize.isAccessibilitySize {
+                // Accessibility sizes: one short bar (the count and the one primary button, with More
+                // beside it) so the grid keeps the screen. Cull, the destination and the selection
+                // tools are one tap away in More.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.s) {
                         barCount
-                        barPrimary(fixed: false)
-                        barSecondary(fixed: false)
-                        if !model.isImporting { destinationButton }
+                        Spacer(minLength: Spacing.s)
+                        barPrimary(fixed: true)
+                        barMoreButton
+                    }
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        barCount
+                        HStack(spacing: Spacing.s) {
+                            barPrimary(fixed: false)
+                            barMoreButton
+                        }
                     }
                 }
-                .frame(height: UIScreen.main.bounds.height * 0.42)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     // While an import runs its destination is in Details: the bar stays small.
@@ -544,6 +553,68 @@ struct ImportTabView: View {
         .padding(.horizontal, Spacing.m)
         .padding(.bottom, Spacing.s)
         .dsReadableWidth()
+    }
+
+    private var barMoreButton: some View {
+        Button {
+            showBarMore = true
+        } label: {
+            Label("More", systemImage: "ellipsis.circle")
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+        }
+        .accessibilityLabel("More")
+        .accessibilityHint("Shows the destination, Cull and selection choices.")
+    }
+
+    /// The parts of the bottom bar that step aside at accessibility sizes.
+    private var barMoreSheet: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button {
+                        showBarMore = false
+                        showStartSheet()
+                    } label: {
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text("Destination").font(.footnote).foregroundStyle(.secondary)
+                            Text(ImportDestinationSummary.current(model.options))
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+                    }
+                    .foregroundStyle(.primary)
+                    .disabled(model.isImporting)
+                    .accessibilityLabel("Destination: \(ImportDestinationSummary.current(model.options))")
+                    .accessibilityHint("Shows the import options.")
+                    Button {
+                        showBarMore = false
+                        Task {
+                            try? await Task.sleep(nanoseconds: 500_000_000)
+                            showCullImport = true
+                        }
+                    } label: {
+                        Label("Cull Before Importing\u{2026}", systemImage: "rectangle.stack.badge.minus")
+                            .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+                    }
+                    .disabled(model.isImporting)
+                }
+                if model.isSelecting {
+                    Section {
+                        Button("Select All") { model.selectAll(); showBarMore = false }
+                            .frame(minHeight: HitTarget.minimum)
+                        Button("Select None") { model.selectNone(); showBarMore = false }
+                            .frame(minHeight: HitTarget.minimum)
+                    }
+                }
+            }
+            .navigationTitle("More")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showBarMore = false } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     private var destinationButton: some View {

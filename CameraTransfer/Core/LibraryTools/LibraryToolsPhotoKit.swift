@@ -410,6 +410,84 @@ enum LTIndexer {
     }
 }
 
+// MARK: - Bounded parallel work (pure helpers)
+
+/// What one photo's analysis produced.
+enum LTAnalysisOutcome: Sendable {
+    case print(Data)
+    case subject(LTSubjectResult)
+}
+
+/// Results written by several workers, each into its own slot.
+final class LTSlots<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [Value?]
+
+    init(count: Int) { values = Array(repeating: nil, count: count) }
+
+    func set(_ position: Int, _ value: Value) {
+        lock.lock()
+        values[position] = value
+        lock.unlock()
+    }
+
+    func value(_ position: Int) -> Value? {
+        lock.lock()
+        defer { lock.unlock() }
+        return values[position]
+    }
+}
+
+final class LTCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+
+    /// 0, 1, 2 ... one number per call, whichever thread asks.
+    func next() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        defer { value += 1 }
+        return value
+    }
+}
+
+enum LTParallel {
+    /// Photos analysed at the same time: 2 to 3 when the device is cool, 2 when it is warm or in Low Power
+    /// Mode, 1 when it is hot; never more than the photos at hand or the cores available.
+    static func workers(items: Int, thermal: LTPacer.Thermal, lowPower: Bool,
+                        cores: Int = ProcessInfo.processInfo.activeProcessorCount) -> Int {
+        let wanted: Int
+        switch thermal {
+        case .serious, .critical: wanted = 1
+        case .fair: wanted = 2
+        case .nominal: wanted = lowPower ? 2 : 3
+        }
+        return max(1, min(wanted, items, max(1, cores)))
+    }
+
+    /// Runs `body` for every position in 0..<count on up to `width` threads and returns when all are done.
+    /// Each position runs exactly once; once `isCancelled` is true no new position is started.
+    static func forEach(count: Int, width: Int, isCancelled: () -> Bool, _ body: (Int) -> Void) {
+        guard count > 0 else { return }
+        let width = max(1, min(width, count))
+        if width == 1 {
+            for position in 0..<count {
+                if isCancelled() { return }
+                body(position)
+            }
+            return
+        }
+        let counter = LTCounter()
+        DispatchQueue.concurrentPerform(iterations: width) { _ in
+            while true {
+                let position = counter.next()
+                if position >= count || isCancelled() { return }
+                body(position)
+            }
+        }
+    }
+}
+
 // MARK: - On-device analysis (feature prints, subjects)
 
 enum LTAnalysisKind: Sendable {
@@ -482,25 +560,42 @@ enum LTAnalyzer {
             while index < ids.count {
                 let size: Int
                 do {
-                    size = try control.pace(base: 16, title: kind.title, done: done, total: total)
+                    size = try control.pace(base: 48, title: kind.title, done: done, total: total)
                 } catch {
                     if unsaved > 0 { save() }
                     throw error
                 }
                 let chunk = Array(ids[index..<min(index + size, ids.count)])
+                // One fetch per chunk (not one per photo), then a few photos at a time.
                 let assets = LTPhotoKit.assets(chunk)
                 let found = Set(assets.map(\.localIdentifier))
-                for asset in assets {
+                let slots = LTSlots<LTAnalysisOutcome>(count: assets.count)
+                let workers = LTParallel.workers(items: assets.count, thermal: control.thermal(), lowPower: control.lowPower())
+                LTParallel.forEach(count: assets.count, width: workers, isCancelled: { control.isCancelled }) { position in
                     autoreleasepool {
-                        let image = LTPhotoKit.localImage(asset, side: side)
+                        let image = LTPhotoKit.localImage(assets[position], side: side)
                         switch kind {
                         case .prints:
-                            prints[asset.localIdentifier] = image.flatMap { featurePrint($0.image, orientation: $0.orientation) } ?? Data()
+                            slots.set(position, .print(image.flatMap { featurePrint($0.image, orientation: $0.orientation) } ?? Data()))
                         case .subjects:
-                            subjects[asset.localIdentifier] = image.map { subject($0.image, orientation: $0.orientation, config: config) }
-                                ?? .unavailable
+                            slots.set(position, .subject(image.map { subject($0.image, orientation: $0.orientation, config: config) }
+                                                         ?? .unavailable))
                         }
                     }
+                }
+                // Cancelled part-way: what finished is kept and saved; the rest is done by the next run.
+                var finished = 0
+                for (position, asset) in assets.enumerated() {
+                    guard let outcome = slots.value(position) else { continue }
+                    finished += 1
+                    switch outcome {
+                    case .print(let data): prints[asset.localIdentifier] = data
+                    case .subject(let result): subjects[asset.localIdentifier] = result
+                    }
+                }
+                if control.isCancelled && finished < assets.count {
+                    if unsaved + finished > 0 { save() }
+                    throw CancellationError()
                 }
                 // Gone from Photos since the index was read: skipped (the next index update removes them).
                 for id in chunk where !found.contains(id) {
