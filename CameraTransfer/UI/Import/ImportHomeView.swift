@@ -25,6 +25,7 @@ struct ImportHomeView: View {
     private var importer: ImporterModel { app.importer }
 
     var body: some View {
+        let _ = SampleTicker.watch()
         NavigationSplitView {
             List(selection: $app.importRoute) {
                 if !browsingDevices && !SampleMode.isActive {

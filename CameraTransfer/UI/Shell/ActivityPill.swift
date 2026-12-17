@@ -45,6 +45,7 @@ struct ActivityControlsView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("More")
+                .accessibilityIdentifier("activity.pill.more")
             }
         }
     }
@@ -63,6 +64,7 @@ struct ActivityPill: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let _ = SampleTicker.watch()
         if let summary = ActivityCenter.summary(items) {
             let controls = importActions == nil ? [] : ActivityControls.controls(forPill: items)
             HStack(spacing: Spacing.xs) {

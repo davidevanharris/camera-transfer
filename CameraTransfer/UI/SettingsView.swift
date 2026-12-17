@@ -87,6 +87,7 @@ struct SettingsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let _ = SampleTicker.watch()
         Form {
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 sections
@@ -149,6 +150,7 @@ struct SettingsView: View {
                     ForEach(ShellAppearance.allCases) { Text($0.shortTitle).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .accessibilityIdentifier("settings.appearance")
             }
         } header: {
             Text(SettingsEntry.Group.appearance.rawValue)

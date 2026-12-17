@@ -79,6 +79,7 @@ struct BurstReviewView: View {
     }
 
     var body: some View {
+        let _ = SampleTicker.watch()
         Group {
             if let burst {
                 GeometryReader { geometry in

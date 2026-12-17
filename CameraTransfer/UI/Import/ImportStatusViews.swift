@@ -14,6 +14,7 @@ struct ImportStatusBlockView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let _ = SampleTicker.watch()
         VStack(alignment: .leading, spacing: 0) {
             statusLine
             ViewThatFits(in: .horizontal) {
@@ -58,6 +59,7 @@ struct ImportStatusBlockView: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(Color.accentColor)
                         .accessibilityValue(details.wrappedValue ? "Expanded" : "Collapsed")
+                        .accessibilityIdentifier("import.details")
                         .keyboardShortcut(.space, modifiers: [])
                     }
                 }
@@ -87,6 +89,7 @@ struct ImportStatusBlockView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(block.accessibilityLabel)
         .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("import.status")
     }
 
     private var statusWord: some View {
@@ -189,6 +192,7 @@ struct ImportSlotButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("import.slotButton")
         // iPad keyboard (spec 2.17): Return is the button, Command-Period is Pause.
         .keyboardShortcut(action == .pause ? KeyboardShortcut(".", modifiers: .command) : .defaultAction)
     }
@@ -340,6 +344,7 @@ struct ImportStateBody: View {
     @State private var showsAllFailures = false
 
     var body: some View {
+        let _ = SampleTicker.watch()
         VStack(alignment: .leading, spacing: Spacing.m) {
             if model.showsRunDetails || alwaysShowsDetails, block.status == .running || block.status == .done {
                 detailsList

@@ -40,6 +40,7 @@ struct ImportTabView: View {
     }
 
     var body: some View {
+        let _ = SampleTicker.watch()
         Group {
             // One scroll view for the whole screen: the status block (pinned below the accessibility
             // sizes), its sentences and the counts scroll with the grid (as its header), so nothing is
@@ -770,6 +771,7 @@ struct ImportTabView: View {
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
             }
+            .accessibilityIdentifier("import.more")
         }
     }
 }

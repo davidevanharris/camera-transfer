@@ -538,6 +538,7 @@ struct CullBurstListView: View {
     }
 
     var body: some View {
+        let _ = SampleTicker.watch()
         List(selection: $model.selectedBurstID) {
             if model.phase == .choosingCameras {
                 Section {
@@ -888,6 +889,7 @@ struct CullBurstRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("cull.burstRow")
             // A visible way to open a burst decided on earlier (the swipe and the context menu stay).
             // Its decisions stay; it is only offered for review again.
             if model.isReviewedEarlier(burst) {

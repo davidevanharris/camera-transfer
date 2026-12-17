@@ -172,9 +172,22 @@ struct SampleVideoEditorHost: View {
     @State private var projectID: UUID?
     @State private var failure: String?
 
+    /// `-SampleInteractive YES` only: the editor is presented over a base screen, so Close has
+    /// somewhere to return to (and a test can see that it did).
+    @State private var presented = false
+
     var body: some View {
         Group {
-            if let projectID {
+            if SampleMode.interactive {
+                Text("Editor closed")
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black)
+                    .accessibilityIdentifier(presented ? "sample.editorOpen" : "sample.editorClosed")
+                    .fullScreenCover(isPresented: Binding(get: { presented && projectID != nil }, set: { presented = $0 })) {
+                        if let projectID { VideoEditorScreen(projectID: projectID, selectFirstClip: true) }
+                    }
+            } else if let projectID {
                 VideoEditorScreen(projectID: projectID, selectFirstClip: true)
             } else {
                 Text(failure ?? "Making the sample project…")
@@ -186,6 +199,7 @@ struct SampleVideoEditorHost: View {
         .task {
             do {
                 projectID = try await EditorSampleProject.make().id
+                presented = SampleMode.interactive
             } catch {
                 failure = "\(error)"
             }

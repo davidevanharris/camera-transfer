@@ -88,6 +88,7 @@ struct WildlifeLogView: View {
     }
 
     var body: some View {
+        let _ = SampleTicker.watch()
         NavigationStack {
             List {
                 Section {
@@ -107,6 +108,7 @@ struct WildlifeLogView: View {
                                 .padding(.horizontal, Spacing.m)
                                 .frame(minHeight: 36)
                                 .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                                .accessibilityIdentifier("wildlife.dateChip")
                         }
                         Spacer()
                     }
