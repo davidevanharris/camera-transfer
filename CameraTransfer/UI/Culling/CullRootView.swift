@@ -188,6 +188,8 @@ struct CullSourceChooserView: View {
     @State private var limitedPicked: [String] = []
     @State private var photosMessage: String?
     @State private var showCullImport = false
+    @State private var collections: CollectionsDestination?
+    @State private var storyEntry: StoryEntryDestination?
     @State private var cullImportFolder: URL?
     @State private var showBestOfDay = false
     @Environment(\.openURL) private var openURL
@@ -212,8 +214,8 @@ struct CullSourceChooserView: View {
             case .bursts:
                 burstSources
             case .best:
-                CollectionsEntrySection()
-                StoryEditEntrySection()
+                CollectionsEntrySection(destination: $collections)
+                StoryEditEntrySection(destination: $storyEntry)
             }
             if let message = model.message {
                 Section {
@@ -275,6 +277,10 @@ struct CullSourceChooserView: View {
         .fullScreenCover(isPresented: $showBestOfDay) {
             BestOfDayView(onClose: { showBestOfDay = false })
         }
+        // Collections and Story Edit open from the list's root, not from their rows: the page picker above
+        // swaps those rows out, and a cover attached to a row goes with it.
+        .collectionsCovers($collections)
+        .storyCovers($storyEntry)
         .onAppear {
             rememberedFolder = CullFolderBookmark.resolve()
             photosLevel = CullPhotosAccess.level
@@ -505,10 +511,16 @@ struct CullBurstListView: View {
     @State private var showWeeklyPicks = false
     @State private var confirmStopAnalysis = false
     @State private var confirmReviewAll = false
+    @State private var showFilterChoices = false
     @State private var clipBurst: GroupCompositeTarget?
     /// A phone-width window: Review and Finish sit at the bottom in thumb reach. Decided by the window,
     /// not by this list's own size class, which is compact inside an iPad's sidebar too.
     var usesThumbBar = false
+
+    private struct MoreKey: Equatable {
+        let canReview: Bool
+        let canStop: Bool
+    }
 
     private var burstListTitle: some View {
         Text(model.filter == .all ? "Bursts" : model.filter.rawValue)
@@ -522,18 +534,18 @@ struct CullBurstListView: View {
             .frame(minHeight: 44)
     }
 
+    /// A plain button; the choices come from a dialog on the list's root. This sits in a list header that is
+    /// rebuilt on every analysis update, and a menu there closes again a moment after it opens.
     private var burstFilterMenu: some View {
-        Menu {
-            Picker("Show", selection: $model.filter) {
-                ForEach(model.availableFilters) { filter in
-                    Text(filter.rawValue).tag(filter)
-                }
-            }
+        Button {
+            showFilterChoices = true
         } label: {
             Label("Show", systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 .labelStyle(.iconOnly)
                 .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.borderless)
         .accessibilityLabel("Show: \(model.filter.rawValue)")
     }
 
@@ -642,33 +654,36 @@ struct CullBurstListView: View {
                 Button("Close") { confirmClose = true }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
+                // Rebuilt only when what it offers changes, not for every analysis update.
+                StableMenu(key: MoreKey(canReview: !model.visibleBursts.isEmpty,
+                                        canStop: model.isRunning || model.pausedByYou)) {
                     Button {
-                        quickReview = true
+                        presentAfterMenu { quickReview = true }
                     } label: {
                         Label("One-Handed Review", systemImage: "hand.point.up.left")
                     }
                     .disabled(model.visibleBursts.isEmpty)
                     if model.isRunning || model.pausedByYou {
                         Button(role: .destructive) {
-                            confirmStopAnalysis = true
+                            presentAfterMenu { confirmStopAnalysis = true }
                         } label: {
                             Label("Stop Analysis\u{2026}", systemImage: "stop.circle")
                         }
                     }
                     Button {
-                        showWeeklyPicks = true
+                        presentAfterMenu { showWeeklyPicks = true }
                     } label: {
                         Label("Family Picks\u{2026}", systemImage: "person.2")
                     }
                     Button {
-                        showTuning = true
+                        presentAfterMenu { showTuning = true }
                     } label: {
                         Label("Tuning\u{2026}", systemImage: "slider.horizontal.3")
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
                 }
+                .equatable()
                 // On a phone, Finish sits at the bottom in thumb reach instead.
                 if !usesThumbBar {
                     Button("Finish\u{2026}") {
@@ -689,6 +704,12 @@ struct CullBurstListView: View {
         }
         .sheet(item: $clipBurst) { target in
             BurstVideoSheet(model: model, burstID: target.id)
+        }
+        .confirmationDialog("Show", isPresented: $showFilterChoices, titleVisibility: .visible) {
+            ForEach(model.availableFilters) { filter in
+                Button(filter == model.filter ? "\(filter.rawValue) \u{2713}" : filter.rawValue) { model.filter = filter }
+            }
+            Button("Cancel", role: .cancel) {}
         }
         .confirmationDialog("Review \(model.reviewedEarlierBursts.count) \(model.reviewedEarlierBursts.count == 1 ? "burst" : "bursts") again?",
                             isPresented: $confirmReviewAll, titleVisibility: .visible) {

@@ -2,10 +2,16 @@ import SwiftUI
 import Photos
 import AVFoundation
 
-/// "Make a Story Edit" and "Search Videos" on the Best of the Day page of the Cull tab.
+/// Where the Story entries lead; presented from the screen's root (`storyCovers`), not from a list section.
+enum StoryEntryDestination: String, Identifiable {
+    case story, search
+    var id: String { rawValue }
+}
+
+/// "Make a Story Edit" and "Search Videos" on the Best of the Day page of the Cull tab. The screen that holds
+/// the list owns `destination` and presents it with `.storyCovers($destination)` on its root.
 struct StoryEditEntrySection: View {
-    @State private var showStory = false
-    @State private var showSearch = false
+    @Binding var destination: StoryEntryDestination?
 
     var body: some View {
         Section {
@@ -16,7 +22,7 @@ struct StoryEditEntrySection: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Button {
-                    showStory = true
+                    destination = .story
                 } label: {
                     Text("Make a Story Edit\u{2026}")
                         .frame(maxWidth: .infinity, minHeight: HitTarget.minimum)
@@ -26,7 +32,7 @@ struct StoryEditEntrySection: View {
             }
             .padding(.vertical, Spacing.xs)
             Button {
-                showSearch = true
+                destination = .search
             } label: {
                 Label("Search Videos", systemImage: "magnifyingglass")
                     .frame(minHeight: HitTarget.minimum)
@@ -34,11 +40,17 @@ struct StoryEditEntrySection: View {
         } footer: {
             Text("Runs entirely on this device. Nothing is uploaded.")
         }
-        .fullScreenCover(isPresented: $showStory) {
-            StoryHomeView(onClose: { showStory = false })
-        }
-        .fullScreenCover(isPresented: $showSearch) {
-            StorySearchView(onClose: { showSearch = false })
+    }
+}
+
+extension View {
+    /// Presents the Story screens from this view, which must be the screen's root and not a row.
+    func storyCovers(_ destination: Binding<StoryEntryDestination?>) -> some View {
+        fullScreenCover(item: destination) { which in
+            switch which {
+            case .story: StoryHomeView(onClose: { destination.wrappedValue = nil })
+            case .search: StorySearchView(onClose: { destination.wrappedValue = nil })
+            }
         }
     }
 }

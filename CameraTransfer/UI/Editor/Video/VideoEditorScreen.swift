@@ -370,10 +370,10 @@ struct VideoEditorWorkspace: View {
 
     private var moreMenu: some View {
         Menu {
-            Button { showProjects = true } label: { Label("Projects…", systemImage: "square.stack") }
-            Button { sheet = .project; model.selection = .none } label: { Label("Project Settings and Versions…", systemImage: "gearshape") }
-            Button { model.selection = .none; sheet = .captions } label: { Label("Captions…", systemImage: "captions.bubble") }
-            Button { model.selection = .none; sheet = .markers } label: { Label("Markers…", systemImage: "bookmark") }
+            Button { presentAfterMenu { showProjects = true } } label: { Label("Projects…", systemImage: "square.stack") }
+            Button { model.selection = .none; presentAfterMenu { sheet = .project } } label: { Label("Project Settings and Versions…", systemImage: "gearshape") }
+            Button { model.selection = .none; presentAfterMenu { sheet = .captions } } label: { Label("Captions…", systemImage: "captions.bubble") }
+            Button { model.selection = .none; presentAfterMenu { sheet = .markers } } label: { Label("Markers…", systemImage: "bookmark") }
             Menu {
                 Button("Start Range at Playhead") { model.setRangeStart() }
                 Button("End Range at Playhead") { model.setRangeEnd() }
@@ -397,7 +397,7 @@ struct VideoEditorWorkspace: View {
             Toggle(isOn: $model.snapping) { Label("Snapping", systemImage: "arrow.right.and.line.vertical.and.arrow.left") }
             Button { model.zoomToFit(width: Double(timelineWidth)) } label: { Label("Zoom to Fit", systemImage: "arrow.left.and.right") }
             if HardwareKeyboard.shared.isConnected {
-                Button { showShortcuts = true } label: { Label("Keyboard Shortcuts", systemImage: "keyboard") }
+                Button { presentAfterMenu { showShortcuts = true } } label: { Label("Keyboard Shortcuts", systemImage: "keyboard") }
             }
         } label: {
             Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)

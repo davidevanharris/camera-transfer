@@ -648,13 +648,15 @@ struct ImportTabView: View {
     @ViewBuilder
     private func barSecondary(fixed: Bool) -> some View {
         if model.isSelecting {
-            Menu {
+            // The bar re-renders with every progress tick; this menu does not depend on any of it.
+            StableMenu(key: "selection") {
                 Button("Select All") { model.selectAll() }
                 Button("Select None") { model.selectNone() }
             } label: {
                 Image(systemName: "checklist")
                     .frame(width: HitTarget.minimum, height: HitTarget.minimum)
             }
+            .equatable()
             .accessibilityLabel("Selection")
         } else {
             Button {
@@ -692,6 +694,51 @@ struct ImportTabView: View {
         .accessibilityHint(blocked?.hint ?? (model.importWouldQueue ? "Starts by itself when the running import has finished." : ""))
     }
 
+    /// What the More menu shows, as values: the menu is rebuilt only when this changes.
+    private var moreState: ImportMoreMenuState {
+        var state = ImportMoreMenuState()
+        state.isImporting = model.isImporting
+        state.canCullWhileImporting = openCull != nil
+        state.canEndImport = model.endableSession != nil
+        state.hasUnfinishedImport = model.pendingResume != nil
+        state.hasSource = model.currentSource != nil
+        state.hasFolder = currentFolder != nil
+        state.canUseCardTools = model.canUseCardTools
+        state.isScanning = model.isScanning
+        state.hasImportedPhotos = !model.importedAssetIDs.isEmpty
+        state.canReadCardAgain = model.canOpenAnotherSource
+        if let saved = model.session ?? model.pendingResume, !model.isImporting {
+            state.notAddedCount = saved.stagedFailedIDs.count
+        }
+        if let session = model.session, !model.isImporting, session.header.options.deleteAfterImport,
+           session.header.options.allowsDelete, model.deleteReport == nil {
+            state.deletableCount = model.deletableItems.count
+        }
+        return state
+    }
+
+    @ViewBuilder
+    private func moreItem(_ item: ImportMoreMenuState.Item) -> some View {
+        switch item {
+        case .cullWhileImporting:
+            Button { openCull?() } label: { Label("Cull While Importing", systemImage: "rectangle.stack.badge.minus") }
+        case .endImport:
+            Button { presentAfterMenu { model.asksToEnd = true } } label: { Label("End Import\u{2026}", systemImage: "stop.fill") }
+        case .discardUnfinished:
+            Button(role: .destructive) { presentAfterMenu { model.asksToDiscard = true } } label: {
+                Label("Discard Unfinished Import\u{2026}", systemImage: "trash")
+            }
+        case .selectPhotos:
+            Button { model.isSelecting = true; model.selectionVersion += 1 } label: {
+                Label("Select Photos\u{2026}", systemImage: "checkmark.circle")
+            }
+        case .importOptions:
+            Button { presentAfterMenu { showStartSheet() } } label: { Label("Import Options", systemImage: "slider.horizontal.3") }
+        case .cullBeforeImporting:
+            Button { presentAfterMenu { showCullImport = true } } label: { Label("Cull Before Importing\u{2026}", systemImage: "rectangle.stack.badge.minus") }
+        }
+    }
+
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
@@ -703,78 +750,68 @@ struct ImportTabView: View {
                 }
                 .fontWeight(model.isSelecting ? .semibold : .regular)
             }
-            Menu {
+            // The menu is rebuilt only when `moreState` changes: import progress changes many other values
+            // several times a second and must not close it while it is open.
+            StableMenu(key: moreState) {
                 // Spec 1.6: the import first, then the card's tools.
-                if model.isImporting || model.endableSession != nil {
+                let state = moreState
+                let first = state.firstSection
+                if !first.isEmpty {
                     Section {
-                        if model.isImporting, let openCull {
-                            Button { openCull() } label: { Label("Cull While Importing", systemImage: "rectangle.stack.badge.minus") }
+                        ForEach(first, id: \.self) { item in
+                            moreItem(item)
                         }
-                        if model.endableSession != nil {
-                            Button { model.asksToEnd = true } label: { Label("End Import\u{2026}", systemImage: "stop.fill") }
-                        }
-                        if !model.isImporting, model.pendingResume != nil {
-                            Button(role: .destructive) { model.asksToDiscard = true } label: {
-                                Label("Discard Unfinished Import\u{2026}", systemImage: "trash")
-                            }
-                        }
-                    }
-                } else if model.currentSource != nil {
-                    Section {
-                        Button { model.isSelecting = true; model.selectionVersion += 1 } label: {
-                            Label("Select Photos\u{2026}", systemImage: "checkmark.circle")
-                        }
-                        Button { showStartSheet() } label: { Label("Import Options", systemImage: "slider.horizontal.3") }
-                        Button { showCullImport = true } label: { Label("Cull Before Importing\u{2026}", systemImage: "rectangle.stack.badge.minus") }
                     }
                 }
-                if model.currentSource != nil {
+                if state.hasSource {
                     Section {
-                        if currentFolder != nil {
-                            Button { showBackup = true } label: { Label("Back Up Originals\u{2026}", systemImage: "externaldrive") }
-                                .disabled(model.isImporting)
+                        if state.hasFolder {
+                            Button { presentAfterMenu { showBackup = true } } label: { Label("Back Up Originals\u{2026}", systemImage: "externaldrive") }
+                                .disabled(state.isImporting)
                         } else {
-                            Button { showFolderPicker = true } label: { Label("Back Up: Open the Card in Files\u{2026}", systemImage: "externaldrive") }
-                                .disabled(model.isImporting)
+                            Button { presentAfterMenu { showFolderPicker = true } } label: { Label("Back Up: Open the Card in Files\u{2026}", systemImage: "externaldrive") }
+                                .disabled(state.isImporting)
                         }
-                        Button { showSafeToFormat = true } label: { Label("Check Before Formatting", systemImage: "checkmark.shield") }
+                        Button { presentAfterMenu { showSafeToFormat = true } } label: { Label("Check Before Formatting", systemImage: "checkmark.shield") }
                             // Only on a completely read listing (finding 10).
-                            .disabled(!model.canUseCardTools)
-                        Button { showCardStatus = true } label: { Label("Card Status", systemImage: "sdcard") }
-                            .disabled(model.isScanning)
+                            .disabled(!state.canUseCardTools)
+                        Button { presentAfterMenu { showCardStatus = true } } label: { Label("Card Status", systemImage: "sdcard") }
+                            .disabled(state.isScanning)
                     }
                     Section {
                         Button { showAdjustTime = true } label: { Label("Adjust Capture Time", systemImage: "clock") }
-                            .disabled(model.isImporting || model.importedAssetIDs.isEmpty)
+                            .disabled(state.isImporting || !state.hasImportedPhotos)
                         Button { showMatchLocations = true } label: { Label("Match Locations", systemImage: "mappin.and.ellipse") }
-                            .disabled(model.isImporting || model.importedAssetIDs.isEmpty)
+                            .disabled(state.isImporting || !state.hasImportedPhotos)
                     }
                     Section {
-                        Button { showRename = true } label: { Label("Rename Card\u{2026}", systemImage: "pencil") }
+                        Button { presentAfterMenu { showRename = true } } label: { Label("Rename Card\u{2026}", systemImage: "pencil") }
                             // Renaming remounts the card: never while it is being read (finding 18).
-                            .disabled(!model.canUseCardTools)
+                            .disabled(!state.canUseCardTools)
                         Button { model.relist() } label: { Label("Read Card Again", systemImage: "arrow.clockwise") }
-                            .disabled(!model.canOpenAnotherSource)
+                            .disabled(!state.canReadCardAgain)
                     }
                 }
-                if let state = model.session ?? model.pendingResume, !model.isImporting, !state.stagedFailedIDs.isEmpty {
+                if state.notAddedCount > 0 {
                     Section {
-                        Button { model.keepFailedInAppFolder(state) } label: {
-                            Label("Save \(state.stagedFailedIDs.count) Not Added to Files", systemImage: "folder")
+                        Button {
+                            if let saved = model.session ?? model.pendingResume { model.keepFailedInAppFolder(saved) }
+                        } label: {
+                            Label("Save \(state.notAddedCount) Not Added to Files", systemImage: "folder")
                         }
                     }
                 }
-                if let session = model.session, !model.isImporting, session.header.options.deleteAfterImport,
-                   session.header.options.allowsDelete, model.deleteReport == nil, !model.deletableItems.isEmpty {
+                if state.deletableCount > 0 {
                     Section {
-                        Button(role: .destructive) { model.asksToDeleteFromCard = true } label: {
-                            Label("Delete \(ImportCountWording.files(model.deletableItems.count)) from the Card\u{2026}", systemImage: "trash")
+                        Button(role: .destructive) { presentAfterMenu { model.asksToDeleteFromCard = true } } label: {
+                            Label("Delete \(ImportCountWording.files(state.deletableCount)) from the Card\u{2026}", systemImage: "trash")
                         }
                     }
                 }
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
             }
+            .equatable()
         }
     }
 }
