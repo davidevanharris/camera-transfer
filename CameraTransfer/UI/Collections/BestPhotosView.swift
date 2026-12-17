@@ -208,25 +208,27 @@ struct BestPhotosView: View {
         }
     }
 
+    /// Plain buttons that open one sheet. They were menus inside the list: every progress update
+    /// rebuilt the row and closed the menu as it opened, so a date could not be chosen.
     @ViewBuilder
     private var chipMenus: some View {
-        Menu {
-            ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
-                Button(preset.label) {
-                    if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
-                }
-            }
-            Button("Choose Dates\u{2026}") { showDates = true }
-        } label: {
+        Button { openOptions() } label: {
             Label(model.range.label(), systemImage: "calendar").chipStyle()
         }
-        Menu {
-            Picker("Amount", selection: Binding(get: { model.amount }, set: { model.amount = $0 })) {
-                ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0)").tag($0) }
-            }
-        } label: {
+        .buttonStyle(.plain)
+        .accessibilityHint("Choose the dates")
+        Button { openOptions() } label: {
             Label("About \(model.amount)", systemImage: "number").chipStyle()
         }
+        .buttonStyle(.plain)
+        .accessibilityHint("Choose how many photos")
+    }
+
+    private func openOptions() {
+        let calendar = Calendar.current
+        customStart = calendar.startOfDay(for: model.range.start)
+        customEnd = BestPhotosDates.lastDay(of: model.range, calendar: calendar)
+        showDates = true
     }
 
     private func setRange(_ range: BestPhotosRange) {
@@ -323,26 +325,37 @@ struct BestPhotosView: View {
     private var datesSheet: some View {
         NavigationStack {
             Form {
-                DatePicker("From", selection: $customStart, in: ...Date(), displayedComponents: .date)
-                DatePicker("To", selection: $customEnd, in: customStart...Date(), displayedComponents: .date)
-            }
-            .navigationTitle("Choose Dates")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showDates = false } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Use Dates") {
-                        let calendar = Calendar.current
-                        let start = calendar.startOfDay(for: customStart)
-                        let endDay = calendar.startOfDay(for: max(customEnd, customStart))
-                        let end = calendar.date(byAdding: .day, value: 1, to: endDay) ?? endDay
-                        setRange(BestPhotosRange(start: start, end: end))
+                Section("Dates") {
+                    ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
+                        Button(preset.label) {
+                            if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
+                            showDates = false
+                        }
+                    }
+                }
+                Section("Your Own Dates") {
+                    DatePicker("From", selection: $customStart, in: ...Date(), displayedComponents: .date)
+                    DatePicker("To", selection: $customEnd, in: ...Date(), displayedComponents: .date)
+                    Button("Use These Dates") {
+                        setRange(BestPhotosDates.range(from: customStart, to: customEnd, calendar: .current))
                         showDates = false
                     }
                 }
+                Section("How Many") {
+                    Picker("Photos", selection: Binding(get: { model.amount }, set: { model.amount = $0 })) {
+                        ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0)").tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                }
+            }
+            .navigationTitle("Dates and Amount")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { showDates = false } }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.large])
     }
 }
 

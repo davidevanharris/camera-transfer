@@ -129,3 +129,20 @@ enum BestPhotosPlan {
         favorites > 0 ? "Share \(favorites) \(favorites == 1 ? "Favorite" : "Favorites")\u{2026}" : "Add \(picked) to an Album\u{2026}"
     }
 }
+
+/// The dates a person picks by hand, as a range of whole days. Either order is accepted (the earlier
+/// day starts the range), so no pick can be refused.
+enum BestPhotosDates {
+    static func range(from first: Date, to second: Date, calendar: Calendar) -> BestPhotosRange {
+        let a = calendar.startOfDay(for: min(first, second))
+        let lastDay = calendar.startOfDay(for: max(first, second))
+        let end = calendar.date(byAdding: .day, value: 1, to: lastDay) ?? lastDay.addingTimeInterval(86_400)
+        return BestPhotosRange(start: a, end: end)
+    }
+
+    /// The last whole day inside a range (its end is the start of the day after).
+    static func lastDay(of range: BestPhotosRange, calendar: Calendar) -> Date {
+        let day = calendar.startOfDay(for: range.end.addingTimeInterval(-1))
+        return max(day, calendar.startOfDay(for: range.start))
+    }
+}
