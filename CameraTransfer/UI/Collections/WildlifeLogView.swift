@@ -191,11 +191,8 @@ struct WildlifeLogView: View {
             .sheet(item: $open) { entry in
                 WildlifeEntryView(model: model, entry: entry)
             }
-            .sheet(isPresented: dates.binding) {
-                datesSheet
-                    .onAppear { dates.contentAppeared() }
-                    .onDisappear { dates.contentDisappeared() }
-            }
+            .sheet(item: dates.binding) { _ in datesSheet }
+            .background(PresentationProbe(box: dates.probe).frame(width: 0, height: 0).accessibilityHidden(true))
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
                 if let share { ShareFlowView(items: share) }
             }

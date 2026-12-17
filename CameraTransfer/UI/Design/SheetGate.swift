@@ -1,82 +1,86 @@
 import SwiftUI
+import UIKit
 import Observation
 
 /// A sheet that always opens when asked.
 ///
-/// With a plain `@State` flag, a tap that asks for the sheet while the previous one is still leaving is
-/// dropped by SwiftUI: the flag stays true, no sheet is on screen, and every later tap sets a flag that
-/// is already true, so nothing ever opens again. The gate knows whether the sheet is really on screen
-/// (its content reports appearing and disappearing) and:
-/// - a request while the old sheet is leaving waits until it has gone, then opens;
-/// - a request when the flag says "open" but nothing is on screen starts over.
+/// With a plain `@State` flag, a request that SwiftUI drops (asked for while the previous sheet was
+/// still leaving, or while the screen behind was being rebuilt) leaves the flag true with no sheet on
+/// screen, and every later tap sets a flag that is already true: nothing ever opens again.
+///
+/// The gate presents by a token that is new for every request, so every tap is a change SwiftUI must
+/// act on. A little later it asks UIKit whether anything is really presented, and asks again (twice at
+/// most) when nothing is. It does not rely on the sheet content's appear and disappear callbacks.
 @MainActor
 @Observable
 final class SheetGate {
-    var isPresented = false
-    private(set) var isOnScreen = false
-    @ObservationIgnored private var wantsOpen = false
-    @ObservationIgnored private var askedAt: Date?
-    @ObservationIgnored private let now: () -> Date
-    /// A sheet asked for this long ago and still not on screen was dropped.
-    @ObservationIgnored var droppedAfter: TimeInterval = 0.7
-    /// Runs the retry; replaced in tests.
+    struct Token: Identifiable, Equatable {
+        let id = UUID()
+    }
+
+    var token: Token?
+    @ObservationIgnored let probe = PresentationProbe.Box()
+    /// UIKit's answer: something is presented over the screen that owns the gate. Replaced in tests.
+    @ObservationIgnored lazy var isPresentingNow: () -> Bool = { [probe] in probe.isPresenting }
+    /// Runs the check a little later; replaced in tests.
     @ObservationIgnored var later: (@escaping @MainActor () -> Void) -> Void = { work in
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 60_000_000)
+            try? await Task.sleep(nanoseconds: 900_000_000)
             work()
         }
     }
 
-    init(now: @escaping () -> Date = { Date() }) {
-        self.now = now
-    }
+    var isPresented: Bool { token != nil }
 
-    var binding: Binding<Bool> {
-        Binding(get: { self.isPresented }, set: { self.isPresented = $0 })
+    var binding: Binding<Token?> {
+        Binding(get: { self.token }, set: { self.token = $0 })
     }
 
     func open() {
-        let at = now()
-        if isOnScreen && !isPresented {
-            // The old sheet is still leaving: open when it has gone.
-            wantsOpen = true
-            return
-        }
-        if isPresented && !isOnScreen {
-            // Asked for, not on screen. A moment ago: it is on its way. Longer: the request was dropped.
-            guard let askedAt, at.timeIntervalSince(askedAt) >= droppedAfter else {
-                if askedAt == nil { self.askedAt = at }
-                return
-            }
-            isPresented = false
-            self.askedAt = at
-            later { [weak self] in
-                guard let self, !self.isOnScreen else { return }
-                self.isPresented = true
-            }
-            return
-        }
-        askedAt = at
-        isPresented = true
+        present(retries: 2)
     }
 
     func close() {
-        wantsOpen = false
-        isPresented = false
+        token = nil
     }
 
-    func contentAppeared() {
-        isOnScreen = true
-    }
-
-    func contentDisappeared() {
-        isOnScreen = false
-        // Swiped away: the binding is already false. Closed by the system without it: keep them in step.
-        isPresented = false
-        if wantsOpen {
-            wantsOpen = false
-            askedAt = now()
-            isPresented = true
+    private func present(retries: Int) {
+        let asked = Token()
+        token = asked
+        later { [weak self] in
+            // Closed or asked again meanwhile: that request has its own check.
+            guard let self, self.token == asked, retries > 0, !self.isPresentingNow() else { return }
+            self.present(retries: retries - 1)
         }
+    }
+}
+
+/// Lets `SheetGate` ask UIKit whether a sheet is on screen. Put it in the background of the view that
+/// owns the sheet: `.background(PresentationProbe(box: gate.probe))`.
+struct PresentationProbe: UIViewControllerRepresentable {
+    @MainActor
+    final class Box {
+        weak var controller: UIViewController?
+
+        /// True when unknown (no controller yet): the gate must not ask twice for a sheet that is showing.
+        var isPresenting: Bool {
+            guard let controller else { return true }
+            return controller.presentedViewController != nil
+        }
+    }
+
+    let box: Box
+
+    func makeUIViewController(context: Context) -> UIViewController {
+        let controller = UIViewController()
+        controller.view.isUserInteractionEnabled = false
+        controller.view.isAccessibilityElement = false
+        controller.view.backgroundColor = .clear
+        box.controller = controller
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIViewController, context: Context) {
+        box.controller = controller
     }
 }

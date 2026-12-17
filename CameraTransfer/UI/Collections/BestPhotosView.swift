@@ -165,11 +165,8 @@ struct BestPhotosView: View {
             } message: {
                 Text(BestPhotosPlan.question(photos: model.askCount ?? 0).message)
             }
-            .sheet(isPresented: dates.binding) {
-                datesSheet
-                    .onAppear { dates.contentAppeared() }
-                    .onDisappear { dates.contentDisappeared() }
-            }
+            .sheet(item: dates.binding) { _ in datesSheet }
+            .background(PresentationProbe(box: dates.probe).frame(width: 0, height: 0).accessibilityHidden(true))
             .task {
                 // Screenshot mode only (`best-photos-full`): find the best of the synthetic library.
                 if SampleMode.screen == .bestPhotosFull, !model.started { model.start() }
