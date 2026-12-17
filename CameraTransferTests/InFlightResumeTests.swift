@@ -486,12 +486,14 @@ final class DeferredRAWCheckTests: XCTestCase {
         XCTAssertEqual(summary.imported, 99, "every pair counted once its RAW was checked")
         XCTAssertTrue(summary.failed.isEmpty, "a RAW Photos keeps saying is missing is not a failure Try Again would answer with a copy")
         XCTAssertEqual(summary.rawUnconfirmed, 1)
-        XCTAssertEqual(photos.confirmCalls.reduce(0, +) + photos.checkedAtOnce, 100, "every pair's RAW was checked, later or at once")
+        // The pair Photos keeps calling "not kept" is asked about two more times (after a pause, and at the end).
+        XCTAssertEqual(photos.confirmCalls.reduce(0, +) + photos.checkedAtOnce, 102, "every pair's RAW was checked, later or at once")
         XCTAssertGreaterThan(photos.confirmCalls.reduce(0, +), 0, "the pipelined stage defers them")
-        XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks, "checked in batches, never more than once per block")
+        let batchedCalls = photos.confirmCalls.count - 2
+        XCTAssertLessThanOrEqual(batchedCalls, photos.blocks, "checked in batches, never more than once per block")
         // With the checks held until two more blocks were added (or nothing more is coming), the counts decide:
         // one check per two blocks at most, plus the last one.
-        XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks / 2 + 1, "a check covers a few blocks, not one each")
+        XCTAssertLessThanOrEqual(batchedCalls, photos.blocks / 2 + 1, "a check covers a few blocks, not one each")
         if case .inPhotosRAWUnconfirmed = final.status(of: units[42].id) {} else { XCTFail("not kept twice: in Photos, RAW not confirmed") }
         XCTAssertEqual(final.stagedRecords[units[42].id] != nil, true, "its copy is kept")
         XCTAssertEqual(photos.addCounts[units[42].id], 1)
