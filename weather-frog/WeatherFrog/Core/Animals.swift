@@ -31,16 +31,19 @@ struct AnimalPhoto: Codable, Equatable, Hashable {
     var credit: String
     var license: String
     var licenseUrl: String
+    /// The photo's own page, where its maker and licence are shown in full.
+    var page: String
 
-    init(url: String = "", credit: String = "", license: String = "", licenseUrl: String = "") {
+    init(url: String = "", credit: String = "", license: String = "", licenseUrl: String = "", page: String = "") {
         self.url = url
         self.credit = credit
         self.license = license
         self.licenseUrl = licenseUrl
+        self.page = page
     }
 
     enum CodingKeys: String, CodingKey {
-        case url, credit, license, licenseUrl
+        case url, credit, license, licenseUrl, page
     }
 
     init(from decoder: Decoder) throws {
@@ -49,6 +52,7 @@ struct AnimalPhoto: Codable, Equatable, Hashable {
         credit = (try? c.decodeIfPresent(String.self, forKey: .credit)) ?? ""
         license = (try? c.decodeIfPresent(String.self, forKey: .license)) ?? ""
         licenseUrl = (try? c.decodeIfPresent(String.self, forKey: .licenseUrl)) ?? ""
+        page = (try? c.decodeIfPresent(String.self, forKey: .page)) ?? ""
     }
 }
 

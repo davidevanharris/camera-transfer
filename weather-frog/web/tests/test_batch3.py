@@ -383,8 +383,15 @@ def learn_more_screen(browser, base):
     p.wait_for_function("document.activeElement.dataset.animal === 'panda-red'")
     # An animal with no photos hides "Real photos"; an animal with a people text shows it with its source.
     p.click('#library [data-animal="golden"]'); p.wait_for_selector("dialog#sheet[open]")
-    assert not body.locator("#h-people").count() and not body.locator("#h-photos").count()
+    assert not body.locator("#h-people").count()
+    # Real photos show with who took them and the licence; every link out goes through the grown-up check.
+    assert body.locator("#h-photos").count() == 1 and body.locator(".photos li").count() == 3
+    cap = body.locator(".photos figcaption").first.inner_text()
+    assert "Photo: Brian Gratwicke" in cap and "CC BY 2.0" in cap, cap
     assert body.locator(".lstatus .status").inner_text().endswith("Critically endangered")
+    p.keyboard.press("Escape")
+    p.click('#library [data-animal="glass-manduriacu"]'); p.wait_for_selector("dialog#sheet[open]")
+    assert not body.locator("#h-photos").count()
     p.keyboard.press("Escape")
     pyg = ANIMALS_JSON["sloth-pygmy"]
     p.click('#library [data-animal="sloth-pygmy"]'); p.wait_for_selector("dialog#sheet[open]")

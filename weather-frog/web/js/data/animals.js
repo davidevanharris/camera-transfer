@@ -242,7 +242,18 @@ export const ANIMALS = [
   "indigenousUrl": "https://dashboard.si.edu/newsdesk/releases/more-endangered-pygmy-sloths-panama-previously-estimated",
   "range": "Isla Escudo de Veraguas, Bocas del Toro, Panama (only)",
   "habitat": "Red mangroves along the island's edge and dense tropical rainforest in the island's interior",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Perezoso_La_Mochila.jpg/960px-Perezoso_La_Mochila.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Perezoso_La_Mochila.jpg/960px-Perezoso_La_Mochila.jpg",
+    "title": "Photo of a pygmy three-toed sloth",
+    "author": "Lider Sucre",
+    "credit": "Photo: Lider Sucre, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Perezoso_La_Mochila.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Bradypus pygmaeus assessment",
@@ -305,7 +316,28 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Bahia and Sergipe, northeastern Brazil",
   "habitat": "Wet evergreen Atlantic Forest, regenerating forest and cabrucas (cocoa grown under native forest shade)",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Bradypus_torquatus_18774775.jpg/960px-Bradypus_torquatus_18774775.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Bradypus_torquatus_18774775.jpg/960px-Bradypus_torquatus_18774775.jpg",
+    "title": "Photo of a northern maned sloth",
+    "author": "deboas",
+    "credit": "Photo: deboas, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Bradypus_torquatus_18774775.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Bradypus_torquatus_18774568.jpg/960px-Bradypus_torquatus_18774568.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Bradypus_torquatus_18774568.jpg/960px-Bradypus_torquatus_18774568.jpg",
+    "title": "Photo of a northern maned sloth",
+    "author": "deboas",
+    "credit": "Photo: deboas, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Bradypus_torquatus_18774568.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "IUCN Red List version 2025-1, Table 7 (Northern Maned Sloth VU to EN)",
@@ -416,7 +448,38 @@ export const ANIMALS = [
   "indigenousUrl": "https://www.environment.nsw.gov.au/news/gumbaynggirr-good-koala-country-plan",
   "range": "New South Wales, Australia",
   "habitat": "Eucalypt forests and woodlands",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "title": "Photo of a koala (New South Wales)",
+    "author": "Diliff",
+    "credit": "Photo: Diliff, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "title": "Photo of a koala (New South Wales)",
+    "author": "Till Niermann",
+    "credit": "Photo: Till Niermann, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "title": "Photo of a koala (New South Wales)",
+    "author": "Sanjay ach",
+    "credit": "Photo: Sanjay ach, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sa-sleeping-koala.JPG"
+   }
+  ],
   "sources": [
    {
     "title": "Koalas (listing and threats)",
@@ -474,7 +537,38 @@ export const ANIMALS = [
   "indigenousUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
   "range": "Queensland, Australia",
   "habitat": "Eucalypt forests and woodlands",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "title": "Photo of a koala (Queensland)",
+    "author": "Diliff",
+    "credit": "Photo: Diliff, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "title": "Photo of a koala (Queensland)",
+    "author": "Till Niermann",
+    "credit": "Photo: Till Niermann, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "title": "Photo of a koala (Queensland)",
+    "author": "Sanjay ach",
+    "credit": "Photo: Sanjay ach, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sa-sleeping-koala.JPG"
+   }
+  ],
   "sources": [
    {
     "title": "Koalas (featured threatened species project)",
@@ -527,7 +621,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Victoria, Australia",
   "habitat": "Eucalypt forests and woodlands",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "title": "Photo of a koala (Victoria)",
+    "author": "Diliff",
+    "credit": "Photo: Diliff, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "title": "Photo of a koala (Victoria)",
+    "author": "Till Niermann",
+    "credit": "Photo: Till Niermann, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "title": "Photo of a koala (Victoria)",
+    "author": "Sanjay ach",
+    "credit": "Photo: Sanjay ach, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sa-sleeping-koala.JPG"
+   }
+  ],
   "sources": [
    {
     "title": "Phascolarctos cinereus assessment (VU, assessed 2014, amended 2020)",
@@ -585,7 +710,38 @@ export const ANIMALS = [
   "indigenousUrl": "https://www.qld.gov.au/environment/plants-animals/animals/living-with/koalas/koala-information/koala-threatened-species-project",
   "range": "Eastern and southeastern Australia (Queensland, New South Wales, ACT, Victoria, South Australia)",
   "habitat": "Eucalypt forests and woodlands",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "title": "Photo of a koala mother with joey",
+    "author": "Diliff",
+    "credit": "Photo: Diliff, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "title": "Photo of a koala mother with joey",
+    "author": "Till Niermann",
+    "credit": "Photo: Till Niermann, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "title": "Photo of a koala mother with joey",
+    "author": "Sanjay ach",
+    "credit": "Photo: Sanjay ach, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sa-sleeping-koala.JPG"
+   }
+  ],
   "sources": [
    {
     "title": "Phascolarctos cinereus assessment",
@@ -648,7 +804,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Mountains of southwest China (eastern edge of the Qinghai-Tibet Plateau, mainly Sichuan)",
   "habitat": "Temperate mountain forest with a bamboo understory",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/960px-Grosser_Panda.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/960px-Grosser_Panda.JPG",
+    "title": "Photo of a giant panda",
+    "author": "J. Patrick Fischer",
+    "credit": "Photo: J. Patrick Fischer, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG"
+   },
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/8d/Lightmatter_panda.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8d/Lightmatter_panda.jpg",
+    "title": "Photo of a giant panda",
+    "author": "Aaron Logan",
+    "credit": "Photo: Aaron Logan, Wikimedia Commons",
+    "license": "CC BY 1.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Lightmatter_panda.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/A_Panda_eating.jpg/960px-A_Panda_eating.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/A_Panda_eating.jpg/960px-A_Panda_eating.jpg",
+    "title": "Photo of a giant panda",
+    "author": "PhotoStockEditor",
+    "credit": "Photo: PhotoStockEditor, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:A_Panda_eating.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Ailuropoda melanoleuca assessment (VU, 2016; population increasing)",
@@ -706,7 +893,18 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Qinling Mountains, Shaanxi Province, China",
   "habitat": "Mountain forest with understorey bamboo (e.g. Bashania fargesii)",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
+    "title": "Photo of a qinling panda",
+    "author": "AilieHM",
+    "credit": "Photo: AilieHM, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Qinling_panda.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Vulnerability of giant panda to climate change in the Qinling Mountains",
@@ -769,7 +967,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Nepal, India (incl. Sikkim), Bhutan and southern Tibet, China",
   "habitat": "Temperate mountain forest with bamboo, roughly 2,500–4,000 m",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
+    "title": "Photo of a himalayan red panda",
+    "author": "Mathias Appel",
+    "credit": "Photo: Mathias Appel, Wikimedia Commons",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Panda_%2824986761703%29.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
+    "title": "Photo of a himalayan red panda",
+    "author": "Fiver, der Hellseher",
+    "credit": "Photo: Fiver, der Hellseher, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
+    "title": "Photo of a himalayan red panda",
+    "author": "Bernard Landgraf",
+    "credit": "Photo: Bernard Landgraf, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Panda.JPG"
+   }
+  ],
   "sources": [
    {
     "title": "Ailurus fulgens assessment PDF (EN 2015; climate change named among compounding threats)",
@@ -832,7 +1061,18 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Sichuan and Yunnan (China), southeastern Tibet and northern Myanmar",
   "habitat": "Temperate mountain forest with bamboo",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Ailurus_fulgens_styani.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Ailurus_fulgens_styani.jpg",
+    "title": "Photo of a chinese red panda",
+    "author": "Daiju Azuma",
+    "credit": "Photo: Daiju Azuma, Wikimedia Commons",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ailurus_fulgens_styani.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Red panda (threats compounded by climate change; legal protection)",
@@ -895,7 +1135,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Central and southern Argentina (only)",
   "habitat": "Arid and semi-arid grasslands and shrublands of the Monte and Patagonian steppe",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
+    "title": "Photo of a patagonian mara",
+    "author": "Jason Hollinger",
+    "credit": "Photo: Jason Hollinger, Wikimedia Commons",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Patagonian_Maras.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
+    "title": "Photo of a patagonian mara",
+    "author": "Hugo Hulsberg",
+    "credit": "Photo: Hugo Hulsberg, Wikimedia Commons",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Dolichotis_patagonum_99386074.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
+    "title": "Photo of a patagonian mara",
+    "author": "Jan Ebr",
+    "credit": "Photo: Jan Ebr, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Dolichotis_patagonum_357059670.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Dolichotis patagonum assessment (NT, 2016)",
@@ -958,7 +1229,18 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Moleques do Sul Archipelago, Santa Catarina State, Brazil (one 10-ha island)",
   "habitat": "Grassy and shrubby patches on a small rocky island with no permanent streams",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Cavia_intermedia_f825.JPG",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Cavia_intermedia_f825.JPG",
+    "title": "Photo of a santa Catarina's guinea pig",
+    "author": "Carlos H. Salvador",
+    "credit": "Photo: Carlos H. Salvador, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Cavia_intermedia_f825.JPG"
+   }
+  ],
   "sources": [
    {
     "title": "Cavia intermedia assessment (CR; threats: hunting, human disturbance)",
@@ -1016,7 +1298,28 @@ export const ANIMALS = [
   "indigenousUrl": "https://honduras.wcs.org/News/ID/24654.aspx",
   "range": "Honduras, Nicaragua, Costa Rica and western Panama",
   "habitat": "Lowland rainforest understory with heliconia plants, sea level to about 700 m",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
+    "title": "Photo of a honduran white bat",
+    "author": "Leyo",
+    "credit": "Photo: Leyo, Wikimedia Commons",
+    "license": "CC BY-SA 2.5 ch",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/ch/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ectophylla_alba_Costa_Rica.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
+    "title": "Photo of a honduran white bat",
+    "author": "Charlie Jackson",
+    "credit": "Photo: Charlie Jackson, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Honduran_White_Bat_%2849549335098%29.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Ectophylla alba data sheet",
@@ -1084,7 +1387,38 @@ export const ANIMALS = [
   "indigenousUrl": "https://www.nationalparks.nsw.gov.au/plants-and-animals/grey-headed-flying-fox",
   "range": "Eastern Australia, Bundaberg (Queensland) to Melbourne (Victoria), coast to western slopes of NSW",
   "habitat": "Eucalypt forests and woodlands, rainforest, mangroves, melaleuca swamps and city parks",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/6/61/P._poliocephalus.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/61/P._poliocephalus.jpg",
+    "title": "Photo of a grey-headed flying-fox",
+    "author": "Justin Welbergen",
+    "credit": "Photo: Justin Welbergen, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:P._poliocephalus.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg/960px-Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg/960px-Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg",
+    "title": "Photo of a grey-headed flying-fox",
+    "author": "Andrew Mercer",
+    "credit": "Photo: Andrew Mercer, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Pteropus_poliocephalus_DL.jpg/960px-Pteropus_poliocephalus_DL.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Pteropus_poliocephalus_DL.jpg/960px-Pteropus_poliocephalus_DL.jpg",
+    "title": "Photo of a grey-headed flying-fox",
+    "author": "DmytroLeontyev",
+    "credit": "Photo: DmytroLeontyev, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Pteropus_poliocephalus_DL.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Pteropus poliocephalus Red List assessment (2021)",
@@ -1162,7 +1496,28 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Bangladesh, Cambodia, China, India, Indonesia, Laos, Malaysia, Myanmar, Nepal, Sri Lanka, Thailand, Vietnam",
   "habitat": "Forests and fields; roosts alone or in pairs under leaves",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Kerivoula_picta_1.jpg/960px-Kerivoula_picta_1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Kerivoula_picta_1.jpg/960px-Kerivoula_picta_1.jpg",
+    "title": "Photo of a painted bat (painted woolly bat)",
+    "author": "Abu Hamas",
+    "credit": "Photo: Abu Hamas, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kerivoula_picta_1.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Kerivoula_picta_2.jpg/960px-Kerivoula_picta_2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Kerivoula_picta_2.jpg/960px-Kerivoula_picta_2.jpg",
+    "title": "Photo of a painted bat (painted woolly bat)",
+    "author": "Abu Hamas",
+    "credit": "Photo: Abu Hamas, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kerivoula_picta_2.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Kerivoula picta Red List assessment (2020)",
@@ -1225,7 +1580,38 @@ export const ANIMALS = [
   "indigenousUrl": "https://www.edo.org.au/2021/10/12/first-nations-lore-key-to-flying-fox-recovery-in-the-wet-tropics/",
   "range": "North-eastern Queensland (Australia), Papua New Guinea and parts of Indonesia",
   "habitat": "Rainforest, eucalypt forest, mangrove and paperbark forest of the Wet Tropics",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Pteropus_conspicillatus_with_baby.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Pteropus_conspicillatus_with_baby.jpg",
+    "title": "Photo of a spectacled flying-fox",
+    "author": "Mnolf",
+    "credit": "Photo: Mnolf, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Pteropus_conspicillatus_with_baby.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Pteropus_conspicillatus_276113789.jpg/960px-Pteropus_conspicillatus_276113789.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Pteropus_conspicillatus_276113789.jpg/960px-Pteropus_conspicillatus_276113789.jpg",
+    "title": "Photo of a spectacled flying-fox",
+    "author": "Kai Squires",
+    "credit": "Photo: Kai Squires, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Pteropus_conspicillatus_276113789.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg/960px-Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg/960px-Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg",
+    "title": "Photo of a spectacled flying-fox",
+    "author": "Justin Welbergen",
+    "credit": "Photo: Justin Welbergen, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Pteropus conspicillatus Red List assessment (2020)",
@@ -1293,7 +1679,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Eastern Pakistan, northern and eastern India, Andaman Islands, southern China, south to central Thailand, Myanmar, Laos, Cambodia, Vietnam (O. hannah in the 2024 narrow sense)",
   "habitat": "Forests, bamboo thickets, mangrove swamps, high grasslands and rivers",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Ophiophagus_hannah_381373252.jpg/960px-Ophiophagus_hannah_381373252.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Ophiophagus_hannah_381373252.jpg/960px-Ophiophagus_hannah_381373252.jpg",
+    "title": "Photo of a king cobra (Northern king cobra)",
+    "author": "Max Tibby",
+    "credit": "Photo: Max Tibby, Wikimedia Commons",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ophiophagus_hannah_381373252.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Ophiophagus-hannah-kaeng-krachan-national-park.jpg/960px-Ophiophagus-hannah-kaeng-krachan-national-park.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Ophiophagus-hannah-kaeng-krachan-national-park.jpg/960px-Ophiophagus-hannah-kaeng-krachan-national-park.jpg",
+    "title": "Photo of a king cobra (Northern king cobra)",
+    "author": "Rushenb",
+    "credit": "Photo: Rushenb, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ophiophagus-hannah-kaeng-krachan-national-park.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/King_Cobra_045.jpg/960px-King_Cobra_045.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/King_Cobra_045.jpg/960px-King_Cobra_045.jpg",
+    "title": "Photo of a king cobra (Northern king cobra)",
+    "author": "Ltshears",
+    "credit": "Photo: Ltshears, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:King_Cobra_045.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Ophiophagus hannah Red List assessment (2012)",
@@ -1351,7 +1768,28 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Four small offshore islands of Antigua (Great Bird Island and islands where it was reintroduced)",
   "habitat": "Dry scrub and rocky ground on tiny limestone islets",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
+    "title": "Photo of a antiguan racer",
+    "author": "Louis Imbeau",
+    "credit": "Photo: Louis Imbeau, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Alsophis_antiguae_32762698.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
+    "title": "Photo of a antiguan racer",
+    "author": "Louis Imbeau",
+    "credit": "Photo: Louis Imbeau, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Alsophis_antiguae_32762776.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Managing threats facing the Antiguan racer",
@@ -1414,7 +1852,18 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Round Island and Gunner's Quoin, Mauritius",
   "habitat": "Palm savanna and rocky slopes of a small, uninhabited volcanic island",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/33/Round_Island_Boa.jpeg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/33/Round_Island_Boa.jpeg",
+    "title": "Photo of a round Island boa (keel-scaled boa)",
+    "author": "Simon J. Tonge",
+    "credit": "Photo: Simon J. Tonge, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Round_Island_Boa.jpeg"
+   }
+  ],
   "sources": [
    {
     "title": "Casarea dussumieri Red List assessment (2018)",
@@ -1472,7 +1921,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "San Francisco Peninsula, California: San Mateo County south to northern Santa Cruz County",
   "habitat": "Freshwater ponds, marshes and nearby grassy uplands",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
+    "title": "Photo of a san Francisco garter snake",
+    "author": "Taka",
+    "credit": "Photo: Taka, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
+    "title": "Photo of a san Francisco garter snake",
+    "author": "BS Thurner Hof",
+    "credit": "Photo: BS Thurner Hof, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Thamnophis_sirtalis_tetrataenia_070901.jpg"
+   },
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/b6/San_Francisco_Garter_Snake_%282203568275%29.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/San_Francisco_Garter_Snake_%282203568275%29.jpg",
+    "title": "Photo of a san Francisco garter snake",
+    "author": "Jean from Shelbyville, KY",
+    "credit": "Photo: Jean from Shelbyville, KY, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:San_Francisco_Garter_Snake_%282203568275%29.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "San Francisco garter snake",
@@ -1525,7 +2005,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "West-central Panama (El Valle de Antón and Cerro Campana); now only in human care",
   "habitat": "Streams in mountain rainforest and cloud forest, wet and dry forest streams",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
+    "title": "Photo of a panamanian golden frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_zeteki1.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
+    "title": "Photo of a panamanian golden frog",
+    "author": "Dave Pape",
+    "credit": "Photo: Dave Pape, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_zeteki_2_-_Buffalo_Zoo.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
+    "title": "Photo of a panamanian golden frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_zeteki01b.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Atelopus zeteki",
@@ -1593,7 +2104,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Costa Rica and Panama",
   "habitat": "Rocky streams in humid mountain and foothill forest",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Atelopus_varius.jpg/960px-Atelopus_varius.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Atelopus_varius.jpg/960px-Atelopus_varius.jpg",
+    "title": "Photo of a variable harlequin frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_varius.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Atelopus_varius_1.jpg/960px-Atelopus_varius_1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Atelopus_varius_1.jpg/960px-Atelopus_varius_1.jpg",
+    "title": "Photo of a variable harlequin frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_varius_1.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg/960px-Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg/960px-Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg",
+    "title": "Photo of a variable harlequin frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Atelopus varius",
@@ -1651,7 +2193,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Costa Rica, Panama and north-western Colombia",
   "habitat": "Humid pre-montane rainforest on mountain slopes, about 440 to 1,600 m",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hylomantis_lemur_-_Lemur_leaf_frog.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hylomantis_lemur_-_Lemur_leaf_frog.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog.jpg",
+    "title": "Photo of a lemur leaf frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Hylomantis_lemur_-_Lemur_leaf_frog.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg",
+    "title": "Photo of a lemur leaf frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Agalychnis_lemur_253121538.jpg/960px-Agalychnis_lemur_253121538.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Agalychnis_lemur_253121538.jpg/960px-Agalychnis_lemur_253121538.jpg",
+    "title": "Photo of a lemur leaf frog",
+    "author": "Paul Prior",
+    "credit": "Photo: Paul Prior, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Agalychnis_lemur_253121538.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Agalychnis lemur",
@@ -1704,7 +2277,38 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Costa Rica (Central Valley; Cordilleras de Talamanca, Tilarán and Central, 600 to 1,650 m); one record in Panama",
   "habitat": "Riverside forests, coffee farms and urban green spaces in mountains and valleys",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg",
+    "title": "Photo of a blue-sided leaf frog",
+    "author": "Charles J. Sharp",
+    "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg",
+    "title": "Photo of a blue-sided leaf frog",
+    "author": "Charles J. Sharp",
+    "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg",
+    "title": "Photo of a blue-sided leaf frog",
+    "author": "Charles J. Sharp",
+    "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Agalychnis annae",
@@ -1747,7 +2351,28 @@ export const ANIMALS = [
   "indigenousUrl": null,
   "range": "Southern Pacific rainforest of Costa Rica (Golfo Dulce region)",
   "habitat": "Leaf litter of forested valleys with streams",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
+    "title": "Photo of a golfodulcean poison frog",
+    "author": "Luke Padon",
+    "credit": "Photo: Luke Padon, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Phyllobates_vittatus_206894368.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
+    "title": "Photo of a golfodulcean poison frog",
+    "author": "Celloc85",
+    "credit": "Photo: Celloc85, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Golfo_Dulce_Poison_Dart_Frog.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Phyllobates vittatus",
@@ -1800,7 +2425,28 @@ export const ANIMALS = [
   "indigenousUrl": "https://www.nationalzoo.si.edu/node/17403",
   "range": "Formerly only Guam; now about 25 US zoos, a Guam Department of Agriculture facility, and a released group on Palmyra Atoll",
   "habitat": "Formerly Guam's forests; nests in holes dug in decaying trees",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg/960px-Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg/960px-Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg",
+    "title": "Photo of a sihek (Guam kingfisher)",
+    "author": "Snowmanradio (derivative work)",
+    "credit": "Photo: Snowmanradio (derivative work), Wikimedia Commons",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg/960px-Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg/960px-Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg",
+    "title": "Photo of a sihek (Guam kingfisher)",
+    "author": "Michael Barera",
+    "credit": "Photo: Michael Barera, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "Species Spotlight: Guam Kingfisher (Sihek)",
@@ -1863,7 +2509,28 @@ export const ANIMALS = [
   "indigenousUrl": "https://www.fws.gov/project/alala-project",
   "range": "Formerly western and southeastern Hawaiʻi Island; now Keauhou and Maui Bird Conservation Centers, plus a small release on Maui",
   "habitat": "Formerly ʻōhiʻa-koa forests; release site on Haleakalā's slopes, Maui",
-  "photos": [],
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
+    "title": "Photo of a ʻAlalā (Hawaiian crow)",
+    "author": "U.S. Fish and Wildlife Service",
+    "credit": "Photo: U.S. Fish and Wildlife Service, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Corvus_hawaiiensis_FWS.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
+    "title": "Photo of a ʻAlalā (Hawaiian crow)",
+    "author": "U.S. Fish and Wildlife Service",
+    "credit": "Photo: U.S. Fish and Wildlife Service, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg"
+   }
+  ],
   "sources": [
    {
     "title": "ʻAlalā species page",

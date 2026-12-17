@@ -801,12 +801,18 @@ struct PhotoTile: View {
                 Color.gray.opacity(0.2)
             }
             .frame(width: 220, height: 160)
+            .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .accessibilityHidden(true)
             Text([photo.credit, photo.license].filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(width: 220, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if !photo.page.isEmpty {
+                GrownUpLink("About this photo", address: photo.page, systemImage: "link")
+                    .font(.caption)
+            }
         }
     }
 }

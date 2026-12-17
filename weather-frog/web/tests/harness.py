@@ -19,6 +19,10 @@ PLACES = {
 COORDS = {"pdx": (45.52, -122.68), "denver": (39.74, -104.99), "lisbon": (38.72, -9.13)}
 
 
+import base64
+TINY_PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -124,6 +128,9 @@ class Api:
             name = u.path.rsplit("/", 1)[-1]
             ctype = "text/css" if name.endswith(".css") else "application/javascript"
             return route.fulfill(status=200, body=(FIX / "vendor" / name).read_bytes(), headers={"Content-Type": ctype, "Access-Control-Allow-Origin": "*"})
+        if host.endswith("wikimedia.org") and "photos" not in self.fail:
+            # Real photos come from Wikimedia Commons. Tests answer with a tiny picture so nothing leaves the machine.
+            return route.fulfill(status=200, content_type="image/png", body=TINY_PNG)
         return route.abort("blockedbyclient")
 
 
