@@ -70,6 +70,8 @@ final class ImportLiveActivity {
     /// The real one, or nil in unit tests.
     static func makeDefault(kind: ImportActivityAttributes.Kind) -> ImportLiveActivity? {
         guard !isRunningUnitTests else { return nil }
+        // Sample screens (screenshots and interaction tests) never put an activity on the simulator.
+        guard !SampleMode.isActive else { return nil }
         return ImportLiveActivity(kind: kind, presenter: SystemLiveActivityPresenter())
     }
 
@@ -267,135 +269,58 @@ extension ImportActivityAttributes.Kind {
 // MARK: - ActivityKit
 
 /// ActivityKit with local updates only.
-///
-/// Every ActivityKit call (asking whether activities are allowed, requesting, updating, ending) can wait
-/// on the system for a long time; `Activity.request` is a synchronous call to another process. None of
-/// them may run on the main thread: the screen would stop answering while the system is slow. They all
-/// run on `LiveActivityWorker`, one after another, and this class only keeps what the last call found.
 @MainActor
 final class SystemLiveActivityPresenter: LiveActivityPresenting {
-    private let worker = LiveActivityWorker()
-    /// Calls go to the system one after another, in order.
+    private var activity: Activity<ImportActivityAttributes>?
+    /// Updates go to the system one after another, in order.
     private var lastOperation: Task<Void, Never>?
-    /// A request is on its way and has not been answered yet.
-    private var pending = false
-    /// What the last finished call found: the activity is on screen.
-    private var alive = false
-    /// What the system last said; allowed until it says otherwise (the request itself checks again).
-    private static var enabledCache = true
-    private static var askedEnabled = false
+    private static var endedLeftovers = false
 
-    init() {
-        Self.refreshEnabled()
+    var areActivitiesEnabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+
+    var isAlive: Bool {
+        guard let activity else { return false }
+        let state = activity.activityState
+        return state == .active || state == .stale
     }
 
-    var areActivitiesEnabled: Bool { Self.enabledCache }
-
-    var isAlive: Bool { pending || alive }
-
     func request(kind: ImportActivityAttributes.Kind, content: ImportActivityAttributes.ContentState, staleDate: Date?) throws {
-        pending = true
-        enqueue { [worker] in await worker.request(kind: kind, content: content, staleDate: staleDate) }
+        Self.endLeftoversOnce()
+        activity = try Activity<ImportActivityAttributes>.request(
+            attributes: ImportActivityAttributes(kind: kind),
+            content: ActivityContent(state: content, staleDate: staleDate),
+            pushType: nil)
     }
 
     func update(content: ImportActivityAttributes.ContentState, staleDate: Date?) {
-        guard isAlive else { return }
-        enqueue { [worker] in await worker.update(content: content, staleDate: staleDate) }
+        guard let activity else { return }
+        let previous = lastOperation
+        lastOperation = Task { @MainActor in
+            await previous?.value
+            await activity.update(ActivityContent(state: content, staleDate: staleDate))
+        }
     }
 
     func end(content: ImportActivityAttributes.ContentState, dismissAt: Date) {
-        guard isAlive else { return }
-        enqueue(endsActivity: true) { [worker] in await worker.end(content: content, dismissAt: dismissAt) }
-        pending = false
-        alive = false
-    }
-
-    /// Runs `work` off the main thread after the calls before it, then keeps what it found.
-    private func enqueue(endsActivity: Bool = false, _ work: @escaping @Sendable () async -> LiveActivityWorker.Found) {
-        let previous = lastOperation
-        lastOperation = Task { @MainActor [weak self] in
-            await previous?.value
-            let found = await work()
-            guard let self, !endsActivity else { return }
-            self.pending = false
-            self.alive = found.alive
-            if let enabled = found.enabled { Self.enabledCache = enabled }
-        }
-    }
-
-    /// Asks the system once, in the background, whether Live Activities are allowed.
-    private static func refreshEnabled() {
-        guard !askedEnabled else { return }
-        askedEnabled = true
-        Task.detached(priority: .utility) {
-            let enabled = ActivityAuthorizationInfo().areActivitiesEnabled
-            await MainActor.run { enabledCache = enabled }
-        }
-    }
-}
-
-/// Owns the system activity and talks to ActivityKit, never on the main thread.
-actor LiveActivityWorker {
-    struct Found: Sendable {
-        var alive: Bool
-        /// Set by a request: what the system said about Live Activities being allowed.
-        var enabled: Bool?
-    }
-
-    private var activity: Activity<ImportActivityAttributes>?
-    private static var endedLeftovers = false
-
-    private var found: Found {
-        guard let activity else { return Found(alive: false) }
-        let state = activity.activityState
-        return Found(alive: state == .active || state == .stale)
-    }
-
-    func request(kind: ImportActivityAttributes.Kind, content: ImportActivityAttributes.ContentState, staleDate: Date?) async -> Found {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            activity = nil
-            return Found(alive: false, enabled: false)
-        }
-        await endLeftoversOnce()
-        if let old = activity {
-            await old.end(nil, dismissalPolicy: .immediate)
-            activity = nil
-        }
-        do {
-            activity = try Activity<ImportActivityAttributes>.request(
-                attributes: ImportActivityAttributes(kind: kind),
-                content: ActivityContent(state: content, staleDate: staleDate),
-                pushType: nil)
-        } catch {
-            activity = nil
-            ImportLog.shared.append("Live Activity: not started: \(error.localizedDescription)")
-        }
-        var result = found
-        result.enabled = true
-        return result
-    }
-
-    func update(content: ImportActivityAttributes.ContentState, staleDate: Date?) async -> Found {
-        guard let activity else { return Found(alive: false) }
-        await activity.update(ActivityContent(state: content, staleDate: staleDate))
-        return found
-    }
-
-    func end(content: ImportActivityAttributes.ContentState, dismissAt: Date) async -> Found {
-        guard let activity else { return Found(alive: false) }
+        guard let activity else { return }
         self.activity = nil
+        let previous = lastOperation
         let policy: ActivityUIDismissalPolicy = dismissAt <= Date() ? .immediate : .after(dismissAt)
-        await activity.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: policy)
-        return Found(alive: false)
+        lastOperation = Task { @MainActor in
+            await previous?.value
+            await activity.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: policy)
+        }
     }
 
     /// Activities left by an earlier run of the app (it was killed mid-import) would otherwise sit there
     /// until the system removes them hours later.
-    private func endLeftoversOnce() async {
-        guard !Self.endedLeftovers else { return }
-        Self.endedLeftovers = true
+    private static func endLeftoversOnce() {
+        guard !endedLeftovers else { return }
+        endedLeftovers = true
         for leftover in Activity<ImportActivityAttributes>.activities {
-            await leftover.end(nil, dismissalPolicy: .immediate)
+            Task { @MainActor in
+                await leftover.end(nil, dismissalPolicy: .immediate)
+            }
         }
     }
 }
