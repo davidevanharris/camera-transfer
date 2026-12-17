@@ -168,7 +168,7 @@ enum BatteryAge {
     static func text(since date: Date, now: Date) -> String {
         let seconds = max(0, now.timeIntervalSince(date))
         if seconds < 60 { return "just now" }
-        let minutes = Int(seconds / 60)
+        let minutes = Int(saturating: seconds / 60)
         if minutes < 60 { return "\(minutes) min ago" }
         let hours = minutes / 60
         if hours < 48 { return "\(hours) h ago" }

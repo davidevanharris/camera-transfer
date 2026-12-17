@@ -50,7 +50,7 @@ enum ImportCountWording {
 enum ImportTimeLeft {
     /// "Took 11 min" (at least 1 min; hours as "1 hr 5 min").
     static func took(seconds: Double) -> String {
-        let minutes = max(1, Int((seconds / 60).rounded()))
+        let minutes = max(1, Int(saturating: (seconds / 60).rounded()))
         if minutes < 60 { return "Took \(minutes) min" }
         let rest = minutes % 60
         return rest == 0 ? "Took \(minutes / 60) hr" : "Took \(minutes / 60) hr \(rest) min"

@@ -110,6 +110,6 @@ enum StoryProgressText {
         guard done > 0, elapsed >= 5, total > done else { return nil }
         let left = elapsed / done * (total - done)
         if left < 60 { return "Less than a minute left" }
-        return "About \(Int((left / 60).rounded())) min left"
+        return "About \(Int(saturating: (left / 60).rounded())) min left"
     }
 }

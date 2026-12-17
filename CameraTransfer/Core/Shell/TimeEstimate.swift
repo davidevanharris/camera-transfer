@@ -82,7 +82,7 @@ struct TimeEstimate: Equatable, Sendable {
     static func text(seconds: TimeInterval) -> String {
         guard seconds.isFinite else { return "Estimating\u{2026}" }
         if seconds < 60 { return "Less than a minute left" }
-        let minutes = Int((seconds / 60).rounded())
+        let minutes = Int(saturating: (seconds / 60).rounded())
         if minutes < 60 { return "About \(minutes) min left" }
         let hours = minutes / 60
         let rest = (minutes % 60) / 5 * 5
