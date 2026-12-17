@@ -89,7 +89,7 @@ enum BestPhotosPlan {
             taken.insert(id)
         }
         // Back to rank order.
-        let order = Dictionary(uniqueKeysWithValues: ranked.enumerated().map { ($1, $0) })
+        let order = Dictionary(ranked.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         return chosen.sorted { (order[$0] ?? 0) < (order[$1] ?? 0) }
     }
 

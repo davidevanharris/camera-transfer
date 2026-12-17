@@ -27,6 +27,8 @@ struct ImportJournalCounts: Equatable, Sendable {
     var stagedToAdd = 0
     /// Failed units whose copy is kept on this device.
     var failedKept = 0
+    /// Of `added`, pairs whose RAW could not be confirmed (their copies are kept on this device).
+    var rawUnconfirmed = 0
     var totalFiles = 0
     var copiedFiles = 0
     /// Bytes of the import and of what is in Photos; nil for a record written before sizes were kept.
@@ -63,6 +65,10 @@ struct ImportJournalCounts: Equatable, Sendable {
                 bytesAdded += size
             case .rawCheckPending:
                 added += 1
+                bytesAdded += size
+            case .inPhotosRAWUnconfirmed:
+                added += 1
+                rawUnconfirmed += 1
                 bytesAdded += size
             case .failed, .skippedForSpace:
                 failed += 1

@@ -77,6 +77,10 @@ enum ImportSlotAction: Equatable {
     case openThisCard(String)
     /// Pairs whose RAW check is pending: check them now.
     case checkRAWs(pairs: Int)
+    /// Pairs in Photos whose RAW could not be confirmed: ask Photos again.
+    case checkRAWsAgain(pairs: Int)
+    /// The same pairs: save their originals (kept in this app) to Files.
+    case exportOriginals(pairs: Int)
 
     var label: String {
         switch self {
@@ -92,13 +96,15 @@ enum ImportSlotAction: Equatable {
         case .resumeOther(let card, _): return "Resume \(card)"
         case .openThisCard(let card): return "Open \(card)"
         case .checkRAWs: return "Check RAWs Now"
+        case .checkRAWsAgain: return "Check RAWs Again"
+        case .exportOriginals: return "Export Originals to Files\u{2026}"
         }
     }
 
     /// Secondary weight (Pause, Resume Later, Done); the others are primary.
     var isSecondary: Bool {
         switch self {
-        case .pause, .resumeLater, .done: return true
+        case .pause, .resumeLater, .done, .exportOriginals: return true
         default: return false
         }
     }
@@ -238,6 +244,9 @@ struct ImportStatusInput: Equatable {
     }
     /// Pairs in Photos whose RAW check has not run yet (counted in `added`, not in `newlyAdded`).
     var rawCheckPending = 0
+    /// Pairs in Photos (counted in `added`) whose RAW Photos did not confirm after repeated checks. Their
+    /// originals are kept in this app.
+    var rawUnconfirmed = 0
     /// Photos that genuinely still need the card (no copy on this device), when known. The "not found
     /// on the card" screen is only for these, with their true count.
     var needCard: Int?
@@ -303,6 +312,9 @@ enum ImportStatusWording {
                                      button: .pause)
 
         case .unfinished, .ended:
+            if left == 0, input.rawUnconfirmed > 0, input.failed == 0 {
+                return rawUnconfirmedBlock(input)
+            }
             if input.stage == .ended && left == 0 {
                 return finished(input)
             }
@@ -408,9 +420,27 @@ enum ImportStatusWording {
          "\(pairs == 1 ? "It is" : "They are") in Photos. The app checks that each RAW file is there when it can; until then their copies stay on this iPhone and Check Before Formatting does not count them as verified."]
     }
 
+    /// Everything is in Photos, but for some pairs the RAW could not be confirmed.
+    static func rawUnconfirmedSentences(_ pairs: Int) -> [String] {
+        ["\(ImportCountWording.photos(pairs).capitalizedFirst) \(pairs == 1 ? "is" : "are") in Photos, but the RAW could not be confirmed. "
+            + "Their originals are kept in this app.",
+         "Nothing was added a second time and nothing was deleted from the card or from Photos. "
+            + "Tap Check RAWs Again to ask Photos again, or export the originals to Files."]
+    }
+
+    private static func rawUnconfirmedBlock(_ input: ImportStatusInput) -> ImportStatusBlock {
+        ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
+                          title: "\(input.added.formatted()) of \(input.total.formatted()) photos in Photos", count: nil,
+                          fraction: 1, line: nil, cardDoneLine: "All originals copied. You can remove the card.",
+                          sentences: rawUnconfirmedSentences(input.rawUnconfirmed),
+                          button: .checkRAWsAgain(pairs: input.rawUnconfirmed),
+                          secondaryButton: .exportOriginals(pairs: input.rawUnconfirmed))
+    }
+
     /// A run that left nothing to do: Done (something added), Partly Done, or Nothing New.
     private static func finished(_ input: ImportStatusInput) -> ImportStatusBlock {
         let card = input.cardName
+        if input.rawUnconfirmed > 0, input.failed == 0 { return rawUnconfirmedBlock(input) }
         if input.failed > 0 {
             return ImportStatusBlock(status: .partlyDone, word: "Partly Done", step: nil,
                                      title: "\(input.newlyAdded.formatted()) of \((input.newlyAdded + input.failed).formatted()) photos added",

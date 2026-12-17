@@ -133,7 +133,7 @@ enum StorySubjectTagger {
     /// returns groups of at least two videos, as "person-group-N" tags per video id.
     static func faceGroups(_ prints: [String: [[Float]]], threshold: Float = 0.6) -> [String: String] {
         let ids = prints.keys.sorted()
-        var parent = Dictionary(uniqueKeysWithValues: ids.map { ($0, $0) })
+        var parent = Dictionary(ids.map { ($0, $0) }, uniquingKeysWith: { first, _ in first })
         func find(_ id: String) -> String { var id = id; while parent[id]! != id { id = parent[id]! }; return id }
         func distance(_ a: [Float], _ b: [Float]) -> Float {
             guard a.count == b.count, !a.isEmpty else { return .infinity }

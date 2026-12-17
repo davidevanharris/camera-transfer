@@ -1,5 +1,6 @@
 import Foundation
 import Photos
+import UniformTypeIdentifiers
 
 // Every Photos change the app makes is read back before anything says "in Photos": the new asset
 // must exist and hold the resources that were added (the photo; the RAW for a RAW+JPEG pair; the
@@ -41,6 +42,12 @@ struct PhotosAssetSnapshot: Equatable, Sendable {
     /// The asset's resource kinds, listed only when asked for (`PHAssetResource.assetResources` is
     /// the slow part of a read-back, so it is done only for RAW+JPEG pairs). nil: not listed.
     var resources: Set<PhotosResourceKind>?
+    /// Original file names of the listed resources (empty when not listed).
+    var resourceNames: [String] = []
+    /// A listed resource whose type is a camera RAW format (by its type identifier).
+    var hasRAWResource: Bool = false
+    /// A listed resource that is an image but not a RAW (the JPEG).
+    var hasNonRAWImageResource: Bool = false
 }
 
 /// Reads back what Photos kept (a fake in tests).
@@ -94,7 +101,13 @@ struct LivePhotosReader: PhotosAssetReading {
             }
             var snapshot = PhotosAssetSnapshot(kind: kind, resources: nil)
             if listResourcesOf.contains(asset.localIdentifier) {
-                snapshot.resources = Set(PHAssetResource.assetResources(for: asset).map { PhotosResourceKind($0.type) })
+                let listed = PHAssetResource.assetResources(for: asset)
+                snapshot.resources = Set(listed.map { PhotosResourceKind($0.type) })
+                snapshot.resourceNames = listed.map(\.originalFilename)
+                for resource in listed {
+                    guard let type = UTType(resource.uniformTypeIdentifier), type.conforms(to: .image) else { continue }
+                    if type.conforms(to: .rawImage) { snapshot.hasRAWResource = true } else { snapshot.hasNonRAWImageResource = true }
+                }
             }
             result[asset.localIdentifier] = snapshot
         }
@@ -223,7 +236,16 @@ enum PhotosVerifier {
     /// Pure: the verdict for an asset that exists.
     static func verdict(snapshot: PhotosAssetSnapshot, expect: PhotosExpectation) -> PhotosCheck {
         if let kinds = snapshot.resources {
-            return verdict(kinds: kinds, expect: expect)
+            let byKind = verdict(kinds: kinds, expect: expect)
+            guard case .notKept = byKind, expect.kind == .photo, expect.hasAlternateRAW else { return byKind }
+            // Photos does not always label a RAW the way it was added (as the alternate photo): it may list it
+            // as the photo, or under another resource type. The evidence that counts is a resource that is a
+            // RAW by its file type, or one carrying the RAW's file name (any letter case), together with
+            // a second, non-RAW image (the JPEG). Anything less stays "not kept".
+            let rawName = expect.rawName?.lowercased()
+            let hasNamedRAW = rawName.map { name in snapshot.resourceNames.contains { $0.lowercased() == name } } ?? false
+            if (snapshot.hasRAWResource || hasNamedRAW), snapshot.hasNonRAWImageResource { return .confirmed }
+            return byKind
         }
         switch expect.kind {
         case .video:

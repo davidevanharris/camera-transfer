@@ -342,6 +342,12 @@ final class ImporterModel {
             (!$0.stagedAwaitingIDs.isEmpty || !$0.rawCheckPendingIDs.isEmpty) && marks.mark(for: $0.header.sessionID) == nil
         }) {
             continueStaged(pending)
+        } else if !SampleMode.isActive, let unconfirmed = unfinishedSessions.first(where: {
+            !$0.rawUnconfirmedIDs.isEmpty && $0.stagedAwaitingIDs.isEmpty && marks.mark(for: $0.header.sessionID) == nil
+        }) {
+            // Once per launch: pairs in Photos whose RAW could not be confirmed are asked about again.
+            // Never added again; a repeated "not kept" leaves them as they are.
+            continueStaged(unconfirmed, recheckRAWUnconfirmed: true)
         }
         #if canImport(ImageCaptureCore)
         // Screenshot mode never browses for devices (the Simulator has none to offer).
@@ -408,6 +414,53 @@ final class ImporterModel {
         }
         if !checkPendingRAWs(trigger: "Check RAWs Now") {
             message = isImporting ? "The RAW files are checked when this import has finished." : "No RAW checks are waiting."
+        }
+    }
+
+    /// The session holding pairs that are in Photos with an unconfirmed RAW: the open card's, else any.
+    private var sessionWithUnconfirmedRAWs: ImportSessionState? {
+        if let state = session, !state.rawUnconfirmedIDs.isEmpty { return state }
+        if let state = pendingResume, !state.rawUnconfirmedIDs.isEmpty { return state }
+        return unfinishedSessions.first { !$0.rawUnconfirmedIDs.isEmpty }
+    }
+
+    /// "Check RAWs Again": asks Photos once more about pairs in Photos whose RAW could not be confirmed.
+    /// Never adds anything to Photos: those pairs are recorded as in Photos, whatever the answer is.
+    func checkRAWsAgain() {
+        guard !isImporting else {
+            message = "The RAW files are checked when this import has finished."
+            return
+        }
+        if PhotoExporter.rawCheckBusy.isSet {
+            message = "Photos has not answered the last RAW check yet. Try again in a moment."
+            return
+        }
+        guard let state = sessionWithUnconfirmedRAWs else {
+            message = "No RAW checks are waiting."
+            return
+        }
+        ImportLog.shared.append("Checking the RAW files of \(state.rawUnconfirmedIDs.count) pairs again (Check RAWs Again)")
+        continueStaged(state, recheckRAWUnconfirmed: true)
+    }
+
+    /// "Export Originals to Files\u{2026}": saves the kept originals of the unconfirmed pairs to Files
+    /// (the "Recovered imports" folder). Nothing is deleted from the card or from Photos.
+    func exportUnconfirmedOriginals() {
+        guard !isImporting, let state = sessionWithUnconfirmedRAWs else { return }
+        let ids = state.rawUnconfirmedIDs
+        let source = StagedOnlyImportSource(id: state.header.sourceID, displayName: state.header.sourceName)
+        let engine = makeEngine(source: source, options: state.header.options)
+        Task {
+            let root = LibraryStore.shared.documentsURL.appendingPathComponent(ImportStagingJanitor.recoveredFolderName, isDirectory: true)
+            let (updated, kept, failures) = await engine.keepStagedInFolder(state: state, unitIDs: ids, root: root)
+            ImportLog.shared.append("Exported \(kept) pairs with an unconfirmed RAW to Files"
+                                    + (failures.isEmpty ? "" : "; \(failures.count) could not be saved and stay in the app"))
+            if self.session?.header.sessionID == updated.header.sessionID { self.session = updated }
+            if updated.canBeForgotten { ImportJournal.shared.clear(sessionID: updated.header.sessionID) }
+            self.reloadUnfinishedSessions(forgetFinished: false)
+            var text = "\(kept == 1 ? "1 pair" : "\(kept) pairs") saved to \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
+            if !failures.isEmpty { text += " \(failures.count) could not be saved and are still kept in the app." }
+            self.message = text
         }
     }
 
@@ -1149,13 +1202,14 @@ final class ImporterModel {
 
     /// Adds the files already copied off the card to Photos (no card needed): after a relaunch, a
     /// pause by iOS, or when the card was removed once everything was copied.
-    func continueStaged(_ state: ImportSessionState, includeFailed: Bool = false, retryUncertain: Bool = false) {
+    func continueStaged(_ state: ImportSessionState, includeFailed: Bool = false, retryUncertain: Bool = false,
+                        recheckRAWUnconfirmed: Bool = false) {
         guard !isImporting else { return }
         let source = StagedOnlyImportSource(id: state.header.sourceID, displayName: state.header.sourceName)
         let engine = makeEngine(source: source, options: state.header.options)
         ImportLog.shared.append("Adding \(state.stagedPendingIDs.count) copied items from \(state.header.sourceName) without the card")
         run(engine: engine, state: state, units: units(for: state), includeFailed: includeFailed, stagedOnly: true,
-            retryUncertain: retryUncertain)
+            retryUncertain: retryUncertain, recheckRAWUnconfirmed: recheckRAWUnconfirmed)
     }
 
     /// The session's units: from the current listing, and from the staged records for units whose
@@ -1167,7 +1221,7 @@ final class ImporterModel {
     }
 
     private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool,
-                     stagedOnly: Bool = false, retryUncertain: Bool = false) {
+                     stagedOnly: Bool = false, retryUncertain: Bool = false, recheckRAWUnconfirmed: Bool = false) {
         importRunning = true
         PhotosImportActivity.shared.begin()
         KeepAwake.begin(.cardImport)
@@ -1246,7 +1300,7 @@ final class ImporterModel {
             let (summary, finalState) = await engine.run(
                 state: state, units: units, includeFailed: includeFailed,
                 mode: plan.mode, reserve: plan.reserve, stagedOnly: stagedOnly, retryUncertain: retryUncertain,
-                unlistedStayOnCard: true,
+                unlistedStayOnCard: true, recheckRAWUnconfirmed: recheckRAWUnconfirmed,
                 isCancelled: { flag.isSet },
                 stopRequest: { flag.stopRequest },
                 onProgress: { snapshot, journal in
@@ -1451,10 +1505,8 @@ final class ImporterModel {
             entry.timings = timings
             scanCheckReported = true
         }
-        // A later run of an import whose entry counted pairs as "RAW check pending" finishes that entry.
-        let totals = state.historyTotals
-        entry = ImportHistoryStore.shared.recordResolvingRAWChecks(entry, alreadyImported: totals.alreadyImported,
-                                                                   notImported: totals.notImported)
+        // One entry per import, whatever runs it took; its numbers are the journal's.
+        entry = ImportHistoryStore.shared.recordRun(entry, state: state)
         history = ImportHistoryStore.shared.entries()
         var line = "Outcome \(entry.outcome.rawValue): \(entry.imported) imported to \(destination), \(entry.notImported) not imported, \(entry.remaining) still to do"
         if let counts = summary.countsLine { line += "; \(counts)" }
@@ -1545,10 +1597,10 @@ final class ImporterModel {
         guard !isImporting, let state = target ?? pendingResume else { return }
         // Pairs in Photos whose RAW is not checked yet: their staged copies may hold the only RAW on
         // this device. Saved to Files first (never deleted unchecked), then the rest is discarded.
-        if !state.rawCheckPendingIDs.isEmpty {
+        if !state.rawHeldIDs.isEmpty {
             let source = StagedOnlyImportSource(id: state.header.sourceID, displayName: state.header.sourceName)
             let engine = makeEngine(source: source, options: state.header.options)
-            let pending = state.rawCheckPendingIDs
+            let pending = state.rawHeldIDs
             Task {
                 let root = LibraryStore.shared.documentsURL.appendingPathComponent(ImportStagingJanitor.recoveredFolderName, isDirectory: true)
                 let (updated, kept, failures) = await engine.keepStagedInFolder(state: state, unitIDs: pending, root: root)
@@ -1990,6 +2042,7 @@ final class ImporterModel {
             input.failed = counts.failed
             input.failedKept = counts.failedKept
             input.needCard = counts.needCard
+            input.rawUnconfirmed = counts.rawUnconfirmed
             switch marks.mark(for: pending.header.sessionID) {
             case .ended?: input.ended = true
             case .paused?: input.pauseCause = .you
@@ -2072,7 +2125,8 @@ final class ImporterModel {
             input.total = counts.total
             input.added = counts.added
             input.newlyAdded = summary.imported
-            input.rawCheckPending = summary.rawCheckPending
+            input.rawCheckPending = max(summary.rawCheckPending, state.rawCheckPendingIDs.count)
+            input.rawUnconfirmed = counts.rawUnconfirmed
             input.alreadyInPhotos = summary.skippedAlreadyImported
             // From the journal, not only this run: failures of an earlier run still count.
             input.failed = max(counts.failed, summary.failed.count + summary.skippedForSpace.count)

@@ -17,7 +17,7 @@ enum ImportCardStage {
     static func isOffTheCard(_ unitID: String, state: ImportSessionState) -> Bool {
         if state.stagedRecords[unitID] != nil { return true }
         switch state.status(of: unitID) {
-        case .done, .alreadyImported, .staged, .delivering, .rawCheckPending: return true
+        case .done, .alreadyImported, .staged, .delivering, .rawCheckPending, .inPhotosRAWUnconfirmed: return true
         case .pending, .failed, .skippedForSpace: return false
         }
     }
@@ -100,10 +100,10 @@ enum ImportSessionWording {
             let files = onlyHere == 1 ? "1 file exists" : "\(onlyHere) files exist"
             text += " \(files) only in this app (copied off the card, not in Photos) and will be deleted from this device. If the card was erased, they are gone for good."
         }
-        let pending = state.rawCheckPendingIDs.count
+        let pending = state.rawHeldIDs.count
         if pending > 0 {
             let pairs = pending == 1 ? "1 pair is" : "\(pending) pairs are"
-            let files = state.filesAwaitingRAWCheck
+            let files = state.filesHeldForRAW
             text += " \(pairs) already in Photos, but their RAW files are not checked yet: their copies (\(files == 1 ? "1 file" : "\(files) files")) are saved to \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName)), not deleted."
         }
         return text

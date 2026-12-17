@@ -344,6 +344,16 @@ final class DeferringPhotos: ImportDestination {
     let supportsBatch = true
     var defersResourceCheck: Bool { true }
     var rawMissing: Set<String> = []
+    /// Unit id -> how many times Photos says "not kept" before it confirms (a RAW Photos took in late).
+    var notKeptAnswers: [String: Int] = [:]
+    /// Units whose check Photos does not answer at all (their id is missing from the answer).
+    var silentFor: Set<String> = []
+    /// False: this app cannot read Photos (add-only access).
+    var canRead = true
+    /// Every asset handed out: unit id -> asset identifier (the pairs are in Photos).
+    private(set) var assets: [String: String] = [:]
+    /// How many units were added, per unit id (never above 1 in a trustworthy import).
+    private(set) var addCounts: [String: Int] = [:]
     /// The RAW check does not answer (like the simulator's stalled resource listing).
     var hangs = false
     /// With a count, a RAW check is held back until two more blocks were added since the last check, or
@@ -381,6 +391,8 @@ final class DeferringPhotos: ImportDestination {
         for request in batch {
             counter += 1
             identifiers[request.unit.id] = "asset-\(counter)"
+            assets[request.unit.id] = "asset-\(counter)"
+            addCounts[request.unit.id, default: 0] += 1
         }
         lock.unlock()
         willCommit(identifiers)
@@ -420,10 +432,22 @@ final class DeferringPhotos: ImportDestination {
         lock.unlock()
         var checks: [String: PhotosCheck] = [:]
         for item in pending {
-            checks[item.request.unit.id] = rawMissing.contains(item.request.unit.id)
+            let id = item.request.unit.id
+            if silentFor.contains(id) { continue }
+            lock.lock()
+            let remaining = notKeptAnswers[id] ?? 0
+            if remaining > 0 { notKeptAnswers[id] = remaining - 1 }
+            lock.unlock()
+            checks[id] = rawMissing.contains(id) || remaining > 0
                 ? .notKept(PhotosVerifier.rawMissingReason(nil)) : .confirmed
         }
         return (checks, 0)
+    }
+
+    func assetExists(_ identifier: String) -> Bool? {
+        guard canRead else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        return assets.values.contains(identifier)
     }
 }
 
@@ -455,19 +479,22 @@ final class DeferredRAWCheckTests: XCTestCase {
         let units = ImportPlanner.units(for: source.items, options: ImportOptions())
         XCTAssertEqual(units.count, 100)
         photos.rawMissing = [units[42].id]
+        engine.rawRecheckDelay = 0
         let state = try engine.begin(units: units, options: ImportOptions())
         let (summary, final) = await engine.run(state: state, units: units, mode: .pipelined,
                                                 isCancelled: { false }, onProgress: { _, _ in })
         XCTAssertEqual(summary.imported, 99, "every pair counted once its RAW was checked")
-        XCTAssertEqual(summary.failed.map(\.unitID), [units[42].id], "a missing RAW still fails, never skipped")
+        XCTAssertTrue(summary.failed.isEmpty, "a RAW Photos keeps saying is missing is not a failure Try Again would answer with a copy")
+        XCTAssertEqual(summary.rawUnconfirmed, 1)
         XCTAssertEqual(photos.confirmCalls.reduce(0, +) + photos.checkedAtOnce, 100, "every pair's RAW was checked, later or at once")
         XCTAssertGreaterThan(photos.confirmCalls.reduce(0, +), 0, "the pipelined stage defers them")
         XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks, "checked in batches, never more than once per block")
         // With the checks held until two more blocks were added (or nothing more is coming), the counts decide:
         // one check per two blocks at most, plus the last one.
         XCTAssertLessThanOrEqual(photos.confirmCalls.count, photos.blocks / 2 + 1, "a check covers a few blocks, not one each")
-        if case .failed = final.status(of: units[42].id) {} else { XCTFail("not kept: failed, retryable") }
-        XCTAssertEqual(final.stagedRecords[units[42].id] != nil, true, "its copy is kept for Try Again")
+        if case .inPhotosRAWUnconfirmed = final.status(of: units[42].id) {} else { XCTFail("not kept twice: in Photos, RAW not confirmed") }
+        XCTAssertEqual(final.stagedRecords[units[42].id] != nil, true, "its copy is kept")
+        XCTAssertEqual(photos.addCounts[units[42].id], 1)
     }
 
     func testAStuckRAWCheckNeverHoldsTheImportAndIsDoneLater() async throws {

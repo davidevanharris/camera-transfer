@@ -187,6 +187,25 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         return merged
     }
 
+    /// Makes the numbers the journal's, whatever runs the import took: a session done in three runs has ONE
+    /// entry, and its "added" is the number of units in Photos now (`ImportJournalCounts.added`), not what the
+    /// last run alone did. A per-run summary or file-count line that no longer matches is dropped rather than
+    /// left saying something else.
+    mutating func alignWithJournal(_ counts: ImportJournalCounts, alreadyImported: Int) {
+        let journalImported = max(0, counts.added - alreadyImported)
+        if journalImported != imported {
+            summaryLine = nil
+            countsLine = nil
+            countedFiles = nil
+            countedPairs = nil
+            countedVideos = nil
+        }
+        imported = journalImported
+        self.alreadyImported = alreadyImported
+        notImported = counts.failed
+        if outcome == .finished && counts.failed > 0 { outcome = .finishedWithProblems }
+    }
+
     var isResumable: Bool { remaining > 0 && outcome != .finished }
 
     var headline: String {
@@ -296,6 +315,17 @@ final class ImportHistoryStore: @unchecked Sendable {
             result = previous.resolvingRAWChecks(with: entry, alreadyImported: alreadyImported, notImported: notImported)
         }
         recordLocked(result, loaded: loaded)
+        return result
+    }
+
+    /// Records the entry of one run of an import: it finishes any earlier entry of the same import (one entry
+    /// per import, however many runs it took) and its numbers are the journal's.
+    @discardableResult
+    func recordRun(_ entry: ImportHistoryEntry, state: ImportSessionState) -> ImportHistoryEntry {
+        let totals = state.historyTotals
+        var result = recordResolvingRAWChecks(entry, alreadyImported: totals.alreadyImported, notImported: totals.notImported)
+        result.alignWithJournal(ImportJournalCounts(state), alreadyImported: totals.alreadyImported)
+        record(result)
         return result
     }
 

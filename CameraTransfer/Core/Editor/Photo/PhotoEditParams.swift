@@ -341,7 +341,7 @@ enum PhotoEditParams {
         return list
     }()
 
-    static let byID: [String: PhotoEditParamSpec] = Dictionary(uniqueKeysWithValues: all.map { ($0.param.rawValue, $0) })
+    static let byID: [String: PhotoEditParamSpec] = Dictionary(all.map { ($0.param.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
 
     static func specs(in section: PhotoEditSection) -> [PhotoEditParamSpec] {
         all.filter { $0.section == section }

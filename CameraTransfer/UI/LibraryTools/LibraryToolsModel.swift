@@ -487,7 +487,7 @@ enum LTSubjectTitles {
     }
 
     static func save(_ titles: [LTSubject: String], _ defaults: UserDefaults = .standard) {
-        defaults.set(Dictionary(uniqueKeysWithValues: titles.map { ($0.key.rawValue, $0.value) }), forKey: key)
+        defaults.set(Dictionary(titles.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { first, _ in first }), forKey: key)
     }
 }
 

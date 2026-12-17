@@ -334,6 +334,8 @@ struct ImportRunSummary: Equatable, Sendable {
     var leftByDisconnect: [ImportFailure] = []
     /// Pairs in Photos whose RAW check could not run yet (checked again later; not imported).
     var rawCheckPending = 0
+    /// Pairs in Photos whose RAW could not be confirmed after repeated checks (copies kept).
+    var rawUnconfirmed = 0
     /// Of `imported`, items sent to Photos with add-only access (cannot be read back).
     var unconfirmed = 0
     /// Files, RAW+JPEG pairs and videos among `imported` (for counts people can reconcile).
@@ -369,6 +371,7 @@ struct ImportRunSummary: Equatable, Sendable {
         if leftOnCard > 0 { parts.append("\(leftOnCard) still on the card") }
         if !leftByDisconnect.isEmpty { parts.append("\(leftByDisconnect.count) still to do (the card was disconnected)") }
         if rawCheckPending > 0 { parts.append("\(rawCheckPending == 1 ? "1 pair" : "\(rawCheckPending) pairs"): RAW check pending") }
+        if rawUnconfirmed > 0 { parts.append("\(rawUnconfirmed == 1 ? "1 pair" : "\(rawUnconfirmed) pairs"): in Photos, RAW not confirmed") }
         if deletedFromSource > 0 { parts.append("\(deletedFromSource) deleted from the card") }
         if !deleteFailures.isEmpty { parts.append("\(deleteFailures.count) could not be deleted") }
         var text = parts.joined(separator: ", ") + "."
@@ -726,6 +729,9 @@ final class ImportEngine {
     var inFlightRecheckDelays: [TimeInterval] = [2, 3, 5]
     /// A RAW check Photos has not answered in this long is left for later.
     var rawCheckTimeout: TimeInterval = 20
+    /// A RAW that Photos says it did not keep is asked about again after this pause (Photos may still be
+    /// taking the file in), and once more at the end of the run, before anything is concluded.
+    var rawRecheckDelay: TimeInterval = 5
     var sleep: PhotosVerifier.Sleeper = PhotosVerifier.realSleep
     /// A failed read of one file is retried, and a card that is out of reach is waited for, this way
     /// (sources that can check their root only; see `ImportSource.supportsReadRetry`).
@@ -797,6 +803,7 @@ final class ImportEngine {
              stagedOnly: Bool = false,
              retryUncertain: Bool = false,
              unlistedStayOnCard: Bool = false,
+             recheckRAWUnconfirmed: Bool = false,
              isCancelled: @escaping () -> Bool,
              stopRequest: @escaping () -> ImportStopRequest? = { nil },
              onProgress: @escaping (ImportProgressSnapshot, ImportSessionState) -> Void,
@@ -862,10 +869,19 @@ final class ImportEngine {
                 }
             }
         }
+        // Units to do that Photos may already hold under an identifier the journal knew: asked of Photos
+        // once, for all of them. One that is there is never added a second time.
+        var priorAssets: [String: String] = [:]
+        for unit in todo {
+            if case .delivering = initial.status(of: unit.id) { continue }
+            if let asset = initial.knownAssets[unit.id] { priorAssets[unit.id] = asset }
+        }
+        let priorFound: Set<String> = priorAssets.isEmpty ? []
+            : (destination.existingAssets(Array(Set(priorAssets.values)).sorted()) ?? [])
         let context = RunContext(sessionID: initial.header.sessionID, retryUncertain: retryUncertain, box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
                                  folderIndex: folderIndex, sessionStart: initial.header.startedAt, inFlightChecks: inFlightChecks,
                                  deferResources: mode == .pipelined && destination.defersResourceCheck,
-                                 rawChecks: rawChecks,
+                                 rawChecks: rawChecks, priorAssets: priorAssets, priorFound: priorFound,
                                  isCancelled: isCancelled, onProgress: onProgress, beforeUnit: beforeUnit, afterUnit: afterUnit)
         try? FileManager.default.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
         var backupValues = URLResourceValues()
@@ -877,8 +893,13 @@ final class ImportEngine {
         // RAW checks run beside the import, never in its way; pairs left pending by an earlier run
         // (their copies kept in staging) are checked first.
         let rawWorker = Task { await self.runRAWChecks(rawChecks, context: context) }
-        for id in initial.rawCheckPendingIDs {
-            guard case .rawCheckPending(let asset) = initial.status(of: id), let record = initial.stagedRecords[id],
+        for id in initial.rawCheckPendingIDs + (recheckRAWUnconfirmed ? initial.rawUnconfirmedIDs : []) {
+            let known: String?
+            switch initial.status(of: id) {
+            case .rawCheckPending(let asset), .inPhotosRAWUnconfirmed(let asset): known = asset
+            default: known = nil
+            }
+            guard let asset = known, let record = initial.stagedRecords[id],
                   let staged = existingStaged(record, unit: unitByID[id] ?? record.unit, staging: staging) else { continue }
             box.sync { $0.snapshot.rawChecksWaiting += 1 }
             rawChecks.enqueue(RAWCheckJob(staged: staged, asset: asset,
@@ -988,6 +1009,7 @@ final class ImportEngine {
         await rawWorker.value
         box.sync { box in
             box.summary.rawCheckPending = box.state.rawCheckPendingIDs.count
+            box.summary.rawUnconfirmed = box.state.rawUnconfirmedIDs.count
             box.snapshot.rawChecksWaiting = box.summary.rawCheckPending
         }
         // Clean up: the session's staging folder goes once nothing staged is left in it.
@@ -1050,6 +1072,9 @@ final class ImportEngine {
         let deferResources: Bool
         /// Where deferred RAW checks wait for the worker.
         let rawChecks: RAWCheckQueue
+        /// Unit id -> an asset identifier journaled for it earlier, and which of those Photos holds now.
+        let priorAssets: [String: String]
+        let priorFound: Set<String>
         let isCancelled: () -> Bool
         let onProgress: (ImportProgressSnapshot, ImportSessionState) -> Void
         let beforeUnit: (ImportUnit) -> Void
@@ -1155,6 +1180,23 @@ final class ImportEngine {
         }
 
         let status = box.sync { $0.state.status(of: unit.id) }
+        // In Photos with its RAW unconfirmed: nothing here ever adds it again.
+        if case .inPhotosRAWUnconfirmed = status { return nil }
+        // Photos holds this unit under an identifier the journal knew (for example a pair whose RAW check
+        // was wrongly counted as a failure): it is never added a second time.
+        if let asset = context.priorAssets[unit.id], context.priorFound.contains(asset) {
+            log.append("\(unit.name) is already in Photos (the asset the journal knew still exists); not adding it again")
+            if unit.items.count > 1 && !unit.isVideo {
+                recordAll([ImportSessionState.Event(unitID: unit.id, status: .inPhotosRAWUnconfirmed(assetIdentifier: asset))],
+                          fullSync: false, context: context)
+                finishCard(unit, bytesBefore: bytesBefore, context: context)
+                finishProgress(unit, delivered: true, context: context)
+            } else {
+                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
+                finishCard(unit, bytesBefore: bytesBefore, context: context)
+            }
+            return nil
+        }
         // An earlier run could not tell whether this went in (the app ended inside the Photos change,
         // and this app cannot read Photos): Try Again never adds it a second time on its own.
         if case .failed = status, !context.retryUncertain,
@@ -1775,52 +1817,117 @@ final class ImportEngine {
         context.rawChecks.enqueue(RAWCheckJob(staged: staged, asset: asset, receipt: receipt))
     }
 
+    /// Asks Photos about the RAWs of `jobs` (one watched read). nil: Photos did not answer (it may still be
+    /// stuck in an earlier check); the pairs then stay "RAW check pending" and are checked later.
+    private func askPhotosAboutRAWs(_ jobs: [RAWCheckJob]) async -> (checks: [String: PhotosCheck], seconds: Double)? {
+        if destination.kind == .photos && PhotoExporter.rawCheckBusy.isSet {
+            log.append("An earlier RAW check is still waiting for Photos; \(jobs.count) items stay \"RAW check pending\"")
+            return nil
+        }
+        let pending = jobs.map { (request: requests([$0.staged])[0], asset: $0.asset) }
+        let destination = self.destination
+        let answer = await PhotosWatchdog.run(seconds: rawCheckTimeout, {
+            await destination.confirmResources(pending)
+        })
+        if answer == nil {
+            log.append("Photos did not answer the RAW check of \(jobs.count) items in \(Int(rawCheckTimeout)) s; "
+                       + "they stay \"RAW check pending\" and are checked again later")
+        }
+        return answer
+    }
+
     /// The RAW-check worker: one read for whatever is waiting, one read at a time, off the import's
     /// path. Each read is watched: one that has not answered in `rawCheckTimeout` seconds is left
     /// (Photos may be stuck in it); its pairs and all later ones stay "RAW check pending", with
     /// their staged copies, and are checked again later (after the import, at the next launch).
+    ///
+    /// What a verdict may change:
+    /// - No answer for a pair: it stays "RAW check pending". Never a failure.
+    /// - "Not kept": asked again after `rawRecheckDelay` (Photos may still be taking the file in), and once
+    ///   more at the end of the run. Only a repeated "not kept" changes anything, and then only to
+    ///   "in Photos, RAW not confirmed" when the asset exists in Photos; never to a failure that Try Again
+    ///   would answer with a second copy.
     private func runRAWChecks(_ queue: RAWCheckQueue, context: RunContext) async {
         let box = context.box
         var stalled = false
-        while let jobs = await queue.next() {
-            if stalled || context.isCancelled() || box.sync({ $0.stopAll }) { continue }
-            if destination.kind == .photos && PhotoExporter.rawCheckBusy.isSet {
-                // An earlier check is still stuck inside Photos: these wait for a later launch.
-                stalled = true
-                log.append("An earlier RAW check is still waiting for Photos; \(jobs.count) items stay \"RAW check pending\"")
-                continue
-            }
-            let pending = jobs.map { (request: requests([$0.staged])[0], asset: $0.asset) }
-            let destination = self.destination
-            let answer = await PhotosWatchdog.run(seconds: rawCheckTimeout, {
-                await destination.confirmResources(pending)
-            })
-            guard let answer else {
-                stalled = true
-                log.append("Photos did not answer the RAW check of \(jobs.count) items in \(Int(rawCheckTimeout)) s; "
-                           + "they stay \"RAW check pending\" and are checked again later")
-                continue
-            }
-            let (checks, seconds) = (answer.checks, answer.seconds)
-            box.sync { box in
-                box.summary.timings.addReadBack(items: 0, seconds: seconds)
-                box.snapshot.rawChecksWaiting = max(0, box.snapshot.rawChecksWaiting - jobs.count)
-            }
+        var suspects: [RAWCheckJob] = []
+
+        func stopped() -> Bool { stalled || context.isCancelled() || box.sync({ $0.stopAll }) }
+
+        /// Applies one answer; returns the jobs Photos said "not kept" for.
+        func apply(_ answer: (checks: [String: PhotosCheck], seconds: Double), to jobs: [RAWCheckJob]) -> [RAWCheckJob] {
+            box.sync { $0.summary.timings.addReadBack(items: 0, seconds: answer.seconds) }
             var delivered: [(unit: ImportUnit, receipt: ImportReceipt, staged: StagedImportUnit?)] = []
+            var notKept: [RAWCheckJob] = []
+            var unanswered = 0
             for job in jobs {
-                let check = checks[job.staged.unit.id] ?? .notKept(PhotosVerifier.notKeptReason)
-                if case .notKept(let reason) = check {
-                    failDelivery(job.staged, error: ImportDeliveryError.notKept(reason), phase: .delivering, context: context)
-                } else {
+                switch answer.checks[job.staged.unit.id] {
+                case nil:
+                    unanswered += 1
+                case .notKept?:
+                    notKept.append(job)
+                case let check?:
                     var confirmed = job.receipt
                     confirmed.check = check
                     confirmed.resourcesPending = false
                     delivered.append((unit: job.staged.unit, receipt: confirmed, staged: Optional(job.staged)))
                 }
             }
+            if unanswered > 0 {
+                log.append("Photos gave no answer for the RAW of \(unanswered) items; they stay \"RAW check pending\"")
+            }
+            box.sync { $0.snapshot.rawChecksWaiting = max(0, $0.snapshot.rawChecksWaiting - delivered.count) }
             completeAll(delivered, context: context, progressCounted: true)
             emitProgress(context, force: true)
+            return notKept
         }
+
+        while let jobs = await queue.next() {
+            if stopped() { continue }
+            guard let answer = await askPhotosAboutRAWs(jobs) else { stalled = true; continue }
+            let again = apply(answer, to: jobs)
+            if again.isEmpty { continue }
+            // Photos may still be taking the files in: look again shortly, before concluding anything.
+            log.append("Photos said \(again.count) RAW files were not kept; asking again in \(Int(rawRecheckDelay)) s")
+            await self.sleep(rawRecheckDelay)
+            if stopped() { continue }
+            guard let second = await askPhotosAboutRAWs(again) else { stalled = true; continue }
+            suspects.append(contentsOf: apply(second, to: again))
+        }
+        // End of the run: one more look at what is still "not kept", then conclude.
+        if !suspects.isEmpty, !stopped() {
+            await self.sleep(rawRecheckDelay)
+            if !stopped(), let third = await askPhotosAboutRAWs(suspects) {
+                for job in apply(third, to: suspects) { settleUnconfirmed(job, context: context) }
+            }
+        }
+    }
+
+    /// A pair Photos repeatedly said it did not fully keep. If its asset exists, it is in Photos (its JPEG
+    /// is there): recorded as such, its copies kept, never added again. If Photos holds no such asset it
+    /// is a real failure (the copies are kept; Try Again adds it). If Photos cannot be asked, it stays
+    /// "RAW check pending".
+    private func settleUnconfirmed(_ job: RAWCheckJob, context: RunContext) {
+        let box = context.box
+        let unit = job.staged.unit
+        guard let found = destination.existingAssets([job.asset]) else {
+            log.append("\(unit.name): the RAW is not confirmed and Photos cannot be asked whether the item exists; it stays \"RAW check pending\"")
+            return
+        }
+        if found.contains(job.asset) {
+            recordAll([ImportSessionState.Event(unitID: unit.id, status: .inPhotosRAWUnconfirmed(assetIdentifier: job.asset))],
+                      fullSync: false, context: context)
+            box.sync { box in
+                box.snapshot.rawChecksWaiting = max(0, box.snapshot.rawChecksWaiting - 1)
+            }
+            log.append("\(unit.name) is in Photos but its RAW could not be confirmed after repeated checks; its copies are kept and it is not added again")
+        } else {
+            box.sync { box in
+                box.snapshot.rawChecksWaiting = max(0, box.snapshot.rawChecksWaiting - 1)
+            }
+            failDelivery(job.staged, error: ImportDeliveryError.notKept(PhotosVerifier.notKeptReason), phase: .delivering, context: context)
+        }
+        emitProgress(context, force: true)
     }
 
     /// After a change reported an error: which units' journaled assets exist after all (one read;
