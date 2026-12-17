@@ -1,0 +1,61 @@
+name: Interaction tests
+# Taps the app in the iOS Simulator the way a person does (tools/interaction-tests/run.sh, the test
+# class CameraTransferUITests/InteractionTests): date chips, menus that must stay open, Pause and Resume,
+# tab switching during a running import, settings that keep their values, the editors. Every scene runs with
+# its model publishing four times a second. Generated sample data only; nothing touches a network.
+#
+# Run it on any branch:  gh workflow run interaction-tests.yml --ref <branch>
+#   optional: -f devices="iphone" or "ipad" (default both), -f only=<one test name, e.g. testA1_BestPhotos_DatesFromPresets>
+on:
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: "iphone, ipad or both (default: iphone ipad)"
+        default: "iphone ipad"
+      only:
+        description: "one test name (default: all)"
+        default: ""
+  push:
+    branches: [tap-tests, "ship-*"]
+permissions:
+  contents: read
+concurrency:
+  group: interaction-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  interaction:
+    name: interaction (${{ matrix.device }})
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plan
+        id: plan
+        shell: bash
+        env:
+          DEVICES: ${{ inputs.devices || 'iphone ipad' }}
+        run: |
+          case " $DEVICES " in
+            *" ${{ matrix.device }} "*) echo "skip=no" >> "$GITHUB_OUTPUT" ;;
+            *) echo "skip=yes" >> "$GITHUB_OUTPUT"; echo "${{ matrix.device }} not requested" ;;
+          esac
+      - name: Build once, run the interaction tests
+        if: steps.plan.outputs.skip != 'yes'
+        shell: bash {0}
+        env:
+          ONLY: ${{ inputs.only }}
+        run: tools/interaction-tests/run.sh "${{ matrix.device }}" "$ONLY"
+      - name: Upload logs
+        if: always() && steps.plan.outputs.skip != 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: interaction-${{ matrix.device }}
+          path: |
+            out/build.log
+            out/test.log
+          if-no-files-found: ignore

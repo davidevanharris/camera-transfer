@@ -204,6 +204,10 @@ final class ImporterModel {
     /// finishing during an import can never make it look stopped or start a second one).
     private(set) var importRunning = false
     @ObservationIgnored private var estimator = ImportETAEstimator()
+    /// Sample mode only: the sample run on screen (no engine behind it), so Pause and Resume can be
+    /// tapped on it, and the task that advances its counts while tests run (`-SampleTick YES`).
+    @ObservationIgnored private var sampleRun: (session: ImportSessionState, eta: ImportETA?, cardFinished: Bool)?
+    @ObservationIgnored private var sampleTickTask: Task<Void, Never>?
     @ObservationIgnored private var lastAnnouncement: (text: String, time: Date)?
     /// Seconds spent checking what is already imported for the current card (for the timing line).
     @ObservationIgnored private var scanCheckSeconds: Double = 0
@@ -1112,6 +1116,10 @@ final class ImporterModel {
     /// Resumes an interrupted session from the journal (only the units not finished yet). Without
     /// the card, the files already copied off it are added to Photos and the rest waits for it.
     func resume(_ state: ImportSessionState? = nil) {
+        if SampleMode.isActive, sampleRun != nil, !importRunning {
+            resumeSampleRun()
+            return
+        }
         guard !isImporting else {
             resumeNote = "Resume is possible once the running import has finished."
             return
@@ -1626,6 +1634,11 @@ final class ImporterModel {
         ImportJournal.shared.clear(sessionID: id)
         if pendingResume?.header.sessionID == id { pendingResume = nil }
         if session?.header.sessionID == id { session = nil; summary = nil }
+        if SampleMode.isActive {
+            // Sample rows are not in the journal: remove exactly this one (re-reading the journal would empty the list).
+            unfinishedSessions.removeAll { $0.header.sessionID == id }
+            return
+        }
         reloadUnfinishedSessions(forgetFinished: false)
         ImportLog.shared.append("Discarded the unfinished import from \(state.header.sourceName) (\(onlyHere) staged files deleted)")
     }
@@ -1950,6 +1963,10 @@ final class ImporterModel {
 
     /// Pause: suspends and keeps progress. Not continued by itself afterwards; Resume continues.
     func pause() {
+        if SampleMode.isActive, sampleRun != nil, importRunning, runTask == nil {
+            pauseSampleRun()
+            return
+        }
         if let id = session?.header.sessionID, isImporting {
             setMark(.paused, for: id)
         } else if let id = pendingResume?.header.sessionID {
@@ -2291,6 +2308,58 @@ final class ImporterModel {
         self.eta = eta
         self.cardFinished = cardFinished
         timeLeftText = eta?.overallLine ?? "Estimating\u{2026}"
+        sampleRun = (session, eta, cardFinished)
+        startSampleTicks()
+    }
+
+    /// Sample mode only: Pause on the sample run. It stops where it is and shows as Paused (what the
+    /// real Pause leaves behind), so tests can tap Pause and Resume without an engine.
+    private func pauseSampleRun() {
+        guard let run = sampleRun else { return }
+        sampleTickTask?.cancel()
+        sampleTickTask = nil
+        let total = run.session.header.units.count
+        let done = min(total, max(0, progress.deliveredUnits))
+        let paused = SampleData.sampleSession(remaining: total - done, done: done)
+        setMark(.paused, for: paused.header.sessionID)
+        importRunning = false
+        var summary = ImportRunSummary()
+        summary.imported = done
+        summary.importedFiles = done
+        summary.stopReason = .userStopped
+        showSampleResult(session: paused, summary: summary)
+    }
+
+    /// Sample mode only: Resume on the paused sample run: the same run goes on from its counts.
+    private func resumeSampleRun() {
+        guard let run = sampleRun else { return }
+        setMark(nil, for: run.session.header.sessionID)
+        summary = nil
+        pendingResume = nil
+        unfinishedSessions = []
+        showSampleRun(session: run.session, progress: progress, eta: run.eta, cardFinished: run.cardFinished)
+    }
+
+    /// Sample mode only, with `-SampleTick YES`: the counts of the sample run move four times a second,
+    /// as they do in a real import, so a screen is tested while its model keeps publishing.
+    private func startSampleTicks() {
+        sampleTickTask?.cancel()
+        sampleTickTask = nil
+        guard SampleMode.ticks else { return }
+        sampleTickTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard let self, self.importRunning else { return }
+                var next = self.progress
+                guard next.unitsDone + 2 < next.unitsTotal else { continue }
+                next.unitsDone += 1
+                next.cardUnitsDone += 1
+                next.cardFilesDone += 1
+                next.deliveredUnits += 1
+                next.bytesDone += 1_000_000
+                self.progress = next
+            }
+        }
     }
 
     /// Screenshot mode only: the result of a run, with its session (unfinished when items are left).

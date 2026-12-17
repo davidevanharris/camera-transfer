@@ -110,6 +110,7 @@ struct BestPhotosView: View {
     @State private var level = CullPhotosAccess.level
 
     var body: some View {
+        let _ = SampleTicker.watch()
         NavigationStack {
             List {
                 Section {
@@ -405,5 +406,6 @@ private extension View {
             .frame(minHeight: 36)
             .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
             .contentShape(Capsule().inset(by: -4))
+            .accessibilityIdentifier("bestphotos.chip")
     }
 }

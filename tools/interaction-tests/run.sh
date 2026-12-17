@@ -1,0 +1,106 @@
+#!/bin/bash
+# Interaction tests (.github/workflows/interaction-tests.yml): one simulator, build-for-testing once,
+# then test-without-building. Usage: run.sh <iphone|ipad> [test filter, e.g. testA1_BestPhotos_DatesFromPresets]
+# Everything runs on generated sample data in the iOS Simulator; nothing here talks to a network.
+# macOS bash 3.2 compatible. Prints one line per test; exits 1 on any failure.
+
+KIND=${1:-iphone}
+FILTER=${2:-}
+BUNDLE=com.davidharris.CameraTransfer
+SCHEME=InteractionTests
+mkdir -p out
+SCRIPT_START=$(date +%s)
+
+w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+
+XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+[ -n "$XC" ] && sudo xcode-select -s "$XC"
+xcodebuild -version
+
+# A new simulator of the first device type that matches, on the newest iOS runtime.
+make_sim() {
+  local RUNTIMES PATTERN LINE TYPE NAME RT UDID
+  RUNTIMES=$(xcrun simctl list runtimes available | grep -E "^iOS" | sort -r | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[A-Za-z0-9-]+")
+  for PATTERN in "$@"; do
+    LINE=$(xcrun simctl list devicetypes | grep -E "$PATTERN" | head -1)
+    TYPE=$(echo "$LINE" | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9._-]+")
+    [ -z "$TYPE" ] && continue
+    NAME=$(echo "$LINE" | sed 's/ (com.apple.*//')
+    for RT in $RUNTIMES; do
+      UDID=$(xcrun simctl create "Interaction $NAME" "$TYPE" "$RT" 2>/dev/null) && { echo "$UDID"; return; }
+    done
+  done
+}
+
+if [ "$KIND" = "ipad" ]; then
+  UDID=$(make_sim 'iPad Pro 1[13]-inch' 'iPad Air' 'iPad \(')
+else
+  UDID=$(make_sim 'iPhone [0-9]+ Pro \(' 'iPhone [0-9]+ \(')
+fi
+if [ -z "$UDID" ]; then
+  echo "FAILED: no $KIND simulator could be created"; xcrun simctl list devicetypes | head -40; xcrun simctl list runtimes; exit 1
+fi
+echo "Simulator ($KIND): $UDID"
+xcrun simctl boot "$UDID" 2>/dev/null
+w 600 xcrun simctl bootstatus "$UDID" -b > /dev/null
+
+echo "=== build-for-testing ==="
+START=$(date +%s)
+xcodebuild build-for-testing -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
+  -destination "platform=iOS Simulator,id=$UDID" CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" > out/build.log 2>&1
+BUILD_EXIT=$?
+echo "build exit $BUILD_EXIT after $(( $(date +%s) - START )) s"
+if [ $BUILD_EXIT -ne 0 ]; then
+  grep -E "error:" out/build.log | sort -u | head -40
+  echo "---- last 50 lines of the build log ----"
+  tail -50 out/build.log
+  exit 1
+fi
+
+# The app can read and add to Photos in these tests (the library is the simulator's own, empty or synthetic).
+APP=$(find dd/Build/Products -maxdepth 2 -name CameraTransfer.app | head -1)
+if [ -n "$APP" ]; then
+  w 300 xcrun simctl install "$UDID" "$APP"
+  for SERVICE in photos photos-add; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
+fi
+
+echo "=== tests (live output below; a test that hangs is named by the last START line) ==="
+ONLY=()
+if [ -n "$FILTER" ]; then ONLY=(-only-testing:"CameraTransferUITests/InteractionTests/$FILTER"); fi
+START=$(date +%s)
+rm -f out/test.exit
+# The job's own limit is 30 minutes and a killed job shows nothing after the kill. So the run stops itself
+# in time for the summary below, and the tests are told how much time is left: a test that would start
+# after that is reported as NOT RUN (never as passed).
+REMAIN=$(( 2520 - (START - SCRIPT_START) ))
+[ $REMAIN -lt 240 ] && REMAIN=240
+export TEST_RUNNER_INTERACTION_BUDGET_SECONDS=$(( REMAIN - 150 ))
+echo "test time available: $REMAIN s (tests start only within the first $(( REMAIN - 150 )) s)"
+# Streams while it runs, with a clock on every line.
+LIVE='Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||H\| |crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
+( w $REMAIN xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
+    -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
+    ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath out/interaction.xcresult CODE_SIGNING_ALLOWED=NO 2>&1
+  echo "$?" > out/test.exit ) \
+  | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' \
+  | tee out/test.log | grep --line-buffered -E "$LIVE"
+TEST_EXIT=$(cat out/test.exit 2>/dev/null || echo 99)
+echo "tests exit $TEST_EXIT after $(( $(date +%s) - START )) s (142 = stopped by the time limit)"
+
+echo "=== result per test ($KIND) ==="
+grep -E "INTERACTION\|[^|]*\|[^|]*\|(PASS|FAIL|NOT RUN)" out/test.log | sed -E "s/^[0-9:]+ //" | sort -u
+PASSED=$(grep -E "Test Case .* passed" out/test.log | wc -l | tr -d ' ')
+FAILED=$(grep -E "Test Case .* failed" out/test.log | wc -l | tr -d ' ')
+echo "RESULT|$KIND|passed=$PASSED|failed=$FAILED|xcodebuild exit=$TEST_EXIT"
+
+if [ "$TEST_EXIT" -ne 0 ] || [ "$FAILED" -ne 0 ] || [ "$PASSED" -eq 0 ]; then
+  echo "=== failures ==="
+  grep -E "error:|Test Case .* failed" out/test.log | sort -u | head -80
+  echo "=== accessibility hierarchy at each failure ==="
+  grep -E "(HIERARCHY\||H\| )" out/test.log | head -400
+  echo "=== last 50 lines of the test log ==="
+  tail -50 out/test.log
+  exit 1
+fi
+echo "All interaction tests passed on $KIND."

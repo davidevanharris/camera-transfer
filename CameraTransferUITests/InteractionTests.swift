@@ -1,0 +1,663 @@
+import XCTest
+import UIKit
+
+// Interaction tests (workflow interaction-tests.yml). Each test launches ONE sample scene, does what a person
+// does with a finger (tap a chip, open a menu, press Pause, switch tabs) and checks the outcome by label or
+// accessibility identifier. Every scene is launched with `-SampleTick YES`, so the screen under test is rebuilt
+// four times a second and the sample import run's counts move, which is exactly when the defects found on a
+// real phone happen (a menu that closes as it opens, a sheet rebuilt under the finger).
+//
+// Rules: explicit waits on a predicate (never sleep); a menu or sheet "stays open" is an inverted expectation
+// that fails the moment the element disappears; no test enumerates elements. Generated sample data only.
+// Each test prints one line: INTERACTION|<device>|<test>|PASS or FAIL|<seconds>. On failure it also prints
+// a summary of the accessibility hierarchy (HIERARCHY| lines) for the job log.
+
+final class InteractionTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var started = Date()
+    private var skipped = false
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private var device: String { isPad ? "iPad" : "iPhone" }
+
+    /// When the first test started: tests that would start after the budget are skipped (reported as
+    /// "NOT RUN", never as passed), so one slow run cannot use up the job's time and hide the other results.
+    /// The workflow passes the seconds that are left (TEST_RUNNER_INTERACTION_BUDGET_SECONDS).
+    private static let suiteStart = Date()
+    private static let suiteBudgetSeconds: TimeInterval = {
+        Double(ProcessInfo.processInfo.environment["INTERACTION_BUDGET_SECONDS"] ?? "") ?? 780
+    }()
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        continueAfterFailure = false
+        executionTimeAllowance = 90
+        started = Date()
+        print("INTERACTION|\(device)|\(name)|START")
+        if Date().timeIntervalSince(Self.suiteStart) > Self.suiteBudgetSeconds {
+            skipped = true
+            throw XCTSkip("the suite's time budget is used up; this test did not run")
+        }
+        addUIInterruptionMonitor(withDescription: "System alert") { alert in
+            for title in ["Allow Full Access", "Allow", "OK", "Not Now"] where alert.buttons[title].exists {
+                alert.buttons[title].tap()
+                return true
+            }
+            return false
+        }
+    }
+
+    override func tearDown() {
+        let failures = testRun?.totalFailureCount ?? 1
+        let passed = failures == 0 && !skipped
+        let seconds = Date().timeIntervalSince(started)
+        let shortName = name.replacingOccurrences(of: "-[CameraTransferUITests.InteractionTests ", with: "")
+            .replacingOccurrences(of: "]", with: "")
+        print("INTERACTION|\(device)|\(shortName)|\(skipped ? "NOT RUN (time budget)" : (passed ? "PASS" : "FAIL"))|\(String(format: "%.1f", seconds))s")
+        if !passed, !skipped, let app {
+            print("HIERARCHY|\(shortName)|app.state=\(app.state.rawValue) (1 not running, 2 suspended, 3 background, 4 foreground)")
+            if app.state == .runningForeground {
+                for line in hierarchySummary(limit: 70) { print("H| \(line)") }
+            }
+            print("HIERARCHY|end")
+        }
+        app?.terminate()
+        app = nil
+        super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    @discardableResult
+    private func launch(_ scene: String, tick: Bool = true, extra: [String] = []) -> XCUIApplication {
+        let application = XCUIApplication()
+        application.launchArguments = ["-SampleScreen", scene, "-SampleInteractive", "YES"] + (tick ? ["-SampleTick", "YES"] : []) + extra
+        application.launch()
+        app = application
+        XCTAssertTrue(application.wait(for: .runningForeground, timeout: 40), "\(scene): the app did not start")
+        return application
+    }
+
+    /// One snapshot of the screen, reduced to what a person can touch or read: buttons, menu items, text,
+    /// sheets, alerts, with identifiers. Only used to describe a failure.
+    private func hierarchySummary(limit: Int) -> [String] {
+        guard let snapshot = try? app.snapshot() else { return ["(no snapshot)"] }
+        var lines: [String] = []
+        let wanted: Set<XCUIElement.ElementType> = [.button, .menuItem, .menu, .alert, .sheet, .popover, .staticText, .switch,
+                                                    .segmentedControl, .slider, .tabBar, .navigationBar, .datePicker, .picker, .textField]
+        func walk(_ node: XCUIElementSnapshot, depth: Int) {
+            if lines.count >= limit { return }
+            if wanted.contains(node.elementType), !node.label.isEmpty || !node.identifier.isEmpty {
+                let id = node.identifier.isEmpty ? "" : " #\(node.identifier)"
+                lines.append("\(String(repeating: " ", count: min(depth, 8)))\(typeName(node.elementType)) \"\(node.label.prefix(70))\"\(id)")
+            }
+            for child in node.children { walk(child, depth: depth + 1) }
+        }
+        walk(snapshot, depth: 0)
+        return lines
+    }
+
+    private func typeName(_ type: XCUIElement.ElementType) -> String {
+        switch type {
+        case .button: return "Button"
+        case .menuItem: return "MenuItem"
+        case .menu: return "Menu"
+        case .alert: return "Alert"
+        case .sheet: return "Sheet"
+        case .popover: return "Popover"
+        case .staticText: return "Text"
+        case .switch: return "Switch"
+        case .segmentedControl: return "Segmented"
+        case .slider: return "Slider"
+        case .tabBar: return "TabBar"
+        case .navigationBar: return "NavBar"
+        case .datePicker: return "DatePicker"
+        case .picker: return "Picker"
+        case .textField: return "TextField"
+        default: return "Other"
+        }
+    }
+
+    private func screenNote() -> String {
+        guard app != nil, app.state == .runningForeground else { return "(the app is not in the foreground)" }
+        let lines = hierarchySummary(limit: 40).map { $0.trimmingCharacters(in: .whitespaces) }
+        return "On screen: " + lines.joined(separator: " / ")
+    }
+
+    /// The element with this accessibility identifier, whatever its type.
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// The two chips under the Best Photos title share one identifier (set where both are styled); the amount
+    /// chip says "About N", the date chip does not.
+    private var bestPhotosDateChip: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND NOT (label BEGINSWITH %@)", "bestphotos.chip", "About")).firstMatch
+    }
+
+    private var bestPhotosAmountChip: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "bestphotos.chip", "About")).firstMatch
+    }
+
+    private func buttons(startingWith prefix: String) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix))
+    }
+
+    private func buttons(endingWith suffix: String) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", suffix))
+    }
+
+    private func text(of element: XCUIElement) -> String { element.exists ? element.label : "" }
+
+    private func valueText(of element: XCUIElement) -> String {
+        guard element.exists else { return "" }
+        return (element.value as? String) ?? ""
+    }
+
+    /// Waits until `condition` holds (polled by an expectation, never a sleep). Fails the test on a timeout.
+    private func waitUntil(timeout: TimeInterval = 8, _ message: String, file: StaticString = #filePath, line: UInt = #line,
+                           _ condition: @escaping () -> Bool) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+        let result = XCTWaiter().wait(for: [expectation], timeout: timeout)
+        if result != .completed {
+            XCTFail("Timed out after \(Int(timeout)) s waiting for: \(message). \(screenNote())", file: file, line: line)
+        }
+    }
+
+    private func appears(_ element: XCUIElement, timeout: TimeInterval = 10, _ message: String,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        if !element.waitForExistence(timeout: timeout) {
+            XCTFail("Not on screen after \(Int(timeout)) s: \(message). \(screenNote())", file: file, line: line)
+        }
+    }
+
+    /// Taps once the element exists and has a place to tap (a menu item that is closing has none; tapping it
+    /// would stall the test for minutes).
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 10, _ message: String,
+                     file: StaticString = #filePath, line: UInt = #line) {
+        appears(element, timeout: timeout, message, file: file, line: line)
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in element.exists && element.isHittable }, object: nil)
+        if XCTWaiter().wait(for: [expectation], timeout: 3) == .completed {
+            element.tap()
+            return
+        }
+        // A menu item or a row that is being rebuilt can report no hit point while it is plainly on screen.
+        // A person would tap where it is drawn, so do the same; if nothing is drawn there, the test fails below.
+        let frame = element.frame
+        guard element.exists, !frame.isEmpty, frame.width > 2, frame.height > 2 else {
+            XCTFail("\(message) can be tapped (it is on screen but has no hit point and no size). \(screenNote())", file: file, line: line)
+            return
+        }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    /// The element is on screen and STAYS on screen for `seconds`; fails the moment it disappears.
+    /// This is the "flashes for a second and then disappears" check.
+    private func stays(_ element: XCUIElement, seconds: TimeInterval = 3, _ what: String,
+                       file: StaticString = #filePath, line: UInt = #line) {
+        guard element.exists else {
+            XCTFail("\(what) is not on screen to begin with. \(screenNote())", file: file, line: line)
+            return
+        }
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        gone.isInverted = true
+        let result = XCTWaiter().wait(for: [gone], timeout: seconds)
+        if result != .completed {
+            XCTFail("\(what) disappeared within \(Int(seconds)) s (it flashed and closed by itself)", file: file, line: line)
+        }
+    }
+
+    /// Closes a menu, popover or dialog that is open by tapping outside it; tries a few places on the dimmed
+    /// area until `gone` is true.
+    private func dismissPopup(until gone: @escaping () -> Bool) {
+        let points = [CGVector(dx: 0.95, dy: 0.04), CGVector(dx: 0.5, dy: 0.97), CGVector(dx: 0.05, dy: 0.5), CGVector(dx: 0.5, dy: 0.06)]
+        for point in points {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: point).tap()
+            let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in gone() }, object: nil)
+            if XCTWaiter().wait(for: [expectation], timeout: 2.5) == .completed { return }
+        }
+    }
+
+    /// Any enabled Undo button (the decision row, the toolbar on iPad, or the banner).
+    private func enabledUndo() -> XCUIElement? {
+        let undos = app.buttons.matching(NSPredicate(format: "label == %@", "Undo"))
+        for index in 0..<min(undos.count, 4) {
+            let candidate = undos.element(boundBy: index)
+            if candidate.exists && candidate.isEnabled { return candidate }
+        }
+        return nil
+    }
+
+    private func tabButton(_ title: String) -> XCUIElement {
+        let inBar = app.tabBars.buttons[title].firstMatch
+        if inBar.waitForExistence(timeout: 4) { return inBar }
+        return app.buttons[title].firstMatch
+    }
+
+    private var onDeviceTitle: String { "On \(isPad ? "iPad" : "iPhone")" }
+
+    // MARK: A. Best Photos: dates and amount
+
+    /// Yesterday, then This Week through the date chip; the options stay open for 3 s each time.
+    private func choosePresets(chip: XCUIElement) {
+        let steps: [(option: String, expected: (String) -> Bool, describe: String)] = [
+            ("Yesterday", { $0.contains("Yesterday") }, "Yesterday"),
+            ("This Week", { !$0.contains("Today") && !$0.contains("Yesterday") && !$0.isEmpty }, "a week range"),
+        ]
+        for step in steps {
+            tap(chip, "the date chip")
+            let item = app.buttons[step.option].firstMatch
+            appears(item, timeout: 6, "the \"\(step.option)\" option after tapping the date chip")
+            stays(item, "the date options (\"\(step.option)\")")
+            tap(item, "the \"\(step.option)\" option")
+            waitUntil(timeout: 8, "the date chip says \(step.describe) after choosing \(step.option) (now \"\(text(of: chip))\")") {
+                step.expected(self.text(of: chip))
+            }
+        }
+    }
+
+    func testA1_BestPhotos_DatesWhileAnalysisRuns() {
+        launch("best-photos-full")
+        let chip = bestPhotosDateChip
+        appears(chip, timeout: 40, "the Best Photos date chip (synthetic library)")
+        choosePresets(chip: chip)
+    }
+
+    /// "Your own dates": pick a day with the calendar, use it; the chip changes.
+    func testA2_BestPhotos_OwnDates() {
+        launch("best-photos-full")
+        let chip = bestPhotosDateChip
+        appears(chip, timeout: 40, "the Best Photos date chip")
+        // Start from Yesterday so the own dates differ from the chip.
+        tap(chip, "the date chip")
+        tap(app.buttons["Yesterday"].firstMatch, "Yesterday in the date options")
+        waitUntil("the chip says Yesterday") { self.text(of: chip).contains("Yesterday") }
+
+        tap(chip, "the date chip again")
+        // Menu design: "Choose Dates…" opens the sheet. Sheet design: it is already open.
+        let choose = app.buttons["Choose Dates\u{2026}"].firstMatch
+        if choose.waitForExistence(timeout: 3) { choose.tap() }
+        let use = app.buttons.matching(NSPredicate(format: "label IN %@", ["Use These Dates", "Use Dates"])).firstMatch
+        appears(use, timeout: 8, "the button that uses the own dates")
+        stays(use, "the own-dates sheet")
+
+        let picker = app.datePickers.firstMatch
+        appears(picker, timeout: 6, "the From date picker")
+        picker.tap()
+        let calendar = Calendar.current
+        var target = calendar.date(byAdding: .day, value: -2, to: Date()) ?? Date()
+        if !calendar.isDate(target, equalTo: Date(), toGranularity: .month) { target = Date() }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.dateFormat = "MMMM d"
+        let pattern = ".*\(formatter.string(from: target))(\\D.*)?"
+        let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
+        appears(day, timeout: 6, "the calendar day \(formatter.string(from: target))")
+        day.tap()
+        dismissPopup { !day.exists }
+        tap(use, "Use These Dates")
+        waitUntil(timeout: 8, "the chip no longer says Yesterday after using own dates (now \"\(text(of: chip))\")") {
+            let label = self.text(of: chip)
+            return !label.isEmpty && !label.contains("Yesterday")
+        }
+    }
+
+    func testA3_BestPhotos_Amount() {
+        launch("best-photos-full")
+        let chip = bestPhotosAmountChip
+        appears(chip, timeout: 40, "the Best Photos amount chip")
+        XCTAssertTrue(text(of: chip).contains("About"), "the amount chip says \"\(text(of: chip))\"")
+        let wanted = text(of: chip).contains("About 20") ? "About 10" : "About 20"
+        tap(chip, "the amount chip")
+        let item = app.buttons[wanted].firstMatch
+        appears(item, timeout: 6, "\"\(wanted)\" after tapping the amount chip")
+        stays(item, "the amount options")
+        tap(item, "\(wanted) in the amount options")
+        let done = app.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 2) { done.tap() }
+        waitUntil(timeout: 8, "the amount chip says \(wanted) (now \"\(text(of: chip))\")") { self.text(of: chip).contains(wanted) }
+    }
+
+    // MARK: B. Wildlife Log
+
+    func testB1_WildlifeLog_DatesWhileReading() {
+        launch("wildlife-reading")
+        let chip = element("wildlife.dateChip")
+        appears(chip, timeout: 30, "the Wildlife Log date chip")
+        choosePresets(chip: chip)
+    }
+
+    // MARK: C. Import running
+
+    private func launchRunningImport() -> XCUIElement {
+        launch("import-running")
+        let status = element("import.status")
+        appears(status, timeout: 40, "the import status")
+        waitUntil(timeout: 20, "the status says Importing (it says \"\(text(of: status))\")") { self.text(of: status).hasPrefix("Importing") }
+        // The scene is live: the counts move while the test runs.
+        let before = text(of: status)
+        waitUntil(timeout: 8, "the import counts move (still \"\(before)\")") { self.text(of: status) != before }
+        return status
+    }
+
+    func testC1_ImportRunning_DetailsStayOpen() {
+        let status = launchRunningImport()
+        let details = element("import.details")
+        appears(details, timeout: 10, "the Details button")
+        // The scene opens Details by itself after a moment; start from a known state either way.
+        waitUntil(timeout: 6, "Details has a state (\"\(valueText(of: details))\")") { ["Expanded", "Collapsed"].contains(self.valueText(of: details)) }
+        if valueText(of: details) == "Expanded" {
+            tap(details, "Details")
+            waitUntil("Details collapsed after a tap") { self.valueText(of: details) == "Collapsed" }
+        }
+        tap(details, "Details")
+        waitUntil("Details expanded after a tap (\"\(valueText(of: details))\")") { self.valueText(of: details) == "Expanded" }
+        // It must not close by itself while the counts move (a missing element for an instant is not "closed").
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.valueText(of: details) == "Collapsed" }, object: nil)
+        closed.isInverted = true
+        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 3), .completed, "Details closed by itself within 3 s while progress updated")
+        XCTAssertTrue(text(of: status).hasPrefix("Importing"), "the import still runs: \"\(text(of: status))\"")
+    }
+
+    /// Pause, Resume, then the More menu stays open and End Import… asks first; Cancel leaves the import running.
+    func testC2_ImportRunning_PauseResumeAndMoreMenu() {
+        let status = launchRunningImport()
+        let slot = element("import.slotButton")
+        appears(slot, timeout: 10, "the one button under the status")
+        XCTAssertEqual(text(of: slot), "Pause", "the button of a running import")
+        tap(slot, "Pause")
+        waitUntil(timeout: 10, "the status says Paused after Pause (\"\(text(of: status))\")") { self.text(of: status).hasPrefix("Paused") }
+        waitUntil(timeout: 6, "the button says Resume (\"\(text(of: slot))\")") { self.text(of: slot).hasPrefix("Resume") }
+        tap(slot, "Resume")
+        waitUntil(timeout: 10, "the status says Importing again after Resume (\"\(text(of: status))\")") { self.text(of: status).hasPrefix("Importing") }
+        waitUntil(timeout: 6, "the button says Pause again (\"\(text(of: slot))\")") { self.text(of: slot) == "Pause" }
+
+        tap(element("import.more"), "the More menu of the import screen")
+        let end = app.buttons["End Import\u{2026}"].firstMatch
+        appears(end, timeout: 6, "End Import… in the More menu")
+        stays(end, "the More menu")
+        tap(end, "End Import…")
+        let alert = app.alerts.firstMatch
+        appears(alert, timeout: 6, "the End Import confirmation")
+        let cancel = alert.buttons["Cancel"]
+        tap(cancel, "Cancel in the confirmation")
+        waitUntil("the confirmation closed after Cancel") { !alert.exists }
+        XCTAssertTrue(text(of: status).hasPrefix("Importing"), "Cancel leaves the import running, but the status says \"\(text(of: status))\"")
+    }
+
+    // MARK: D. Import root: unfinished imports whose card is away
+
+    func testD_ImportRoot_RemoveFromList() {
+        launch("import-in-progress-away", tick: false)
+        let rows = buttons(startingWith: "More for ")
+        appears(rows.element(boundBy: 2), timeout: 30, "three unfinished imports with a ... menu")
+        XCTAssertEqual(rows.count, 3)
+        let target = app.buttons["More for SAMPLE_CARD_B"]
+        let remove = app.buttons["Remove From List\u{2026}"].firstMatch
+        let question = app.staticTexts["Remove this unfinished import?"]
+
+        // Cancel keeps the row.
+        tap(target, "the ... menu of SAMPLE_CARD_B")
+        appears(remove, timeout: 6, "Remove From List…")
+        stays(remove, "the row menu")
+        tap(remove, "Remove From List…")
+        appears(question, timeout: 6, "the confirmation question after Remove From List…")
+        let count = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "items still to do")).firstMatch
+        appears(count, timeout: 3, "the confirmation says how many items are still to do")
+        let keep = app.buttons["Keep It"].firstMatch
+        let cancel = app.buttons["Cancel"].firstMatch
+        if keep.exists { keep.tap() } else if cancel.exists { cancel.tap() } else { dismissPopup { !question.exists } }
+        waitUntil("the confirmation closed (no Keep It or Cancel button was found; tapped outside it)") { !question.exists }
+        XCTAssertEqual(rows.count, 3, "Keep It must keep every row")
+        XCTAssertTrue(target.exists, "SAMPLE_CARD_B is still listed after Keep It")
+
+        // Confirming removes exactly that row.
+        tap(target, "the ... menu of SAMPLE_CARD_B (second time)")
+        tap(remove, "Remove From List… (second time)")
+        appears(question, timeout: 6, "the confirmation question (second time)")
+        tap(app.buttons["Discard Unfinished Import"].firstMatch, "the confirm button")
+        waitUntil(timeout: 8, "SAMPLE_CARD_B is gone from the list") { !target.exists }
+        XCTAssertEqual(rows.count, 2, "exactly one row is removed")
+        XCTAssertTrue(app.buttons["More for SAMPLE_CARD"].exists, "SAMPLE_CARD is still listed")
+        XCTAssertTrue(app.buttons["More for SAMPLE_CARD_WITH_A_LONGER_NAME"].exists, "the third card is still listed")
+    }
+
+    // MARK: E. Import report
+
+    func testE1_ImportReport_OpensAndCloses() {
+        launch("import-report-what-happened", tick: false)
+        let bar = app.navigationBars["Import report"]
+        appears(bar, timeout: 30, "the Import report")
+        stays(bar, seconds: 2, "the Import report")
+        tap(bar.buttons["Close"], "Close in the report")
+        waitUntil(timeout: 8, "the report closed") { !bar.exists }
+    }
+
+    func testE2_ImportRecent_NeedsYouRowOpensReport() {
+        launch("import-recent-needs-you", tick: false)
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "SAMPLE_CARD", "Needs You")).firstMatch
+        appears(row, timeout: 30, "a Recent Imports row that says Needs You")
+        tap(row, "the Needs You row")
+        let bar = app.navigationBars["Import report"]
+        appears(bar, timeout: 8, "the report of the Needs You import")
+        tap(bar.buttons["Close"], "Close in the report")
+        waitUntil(timeout: 8, "the report closed") { !bar.exists }
+    }
+
+    // MARK: F. Cull burst list
+
+    func testF1_CullBursts_FilterMenuStaysOpen() {
+        launch("cull-bursts")
+        let menu = buttons(startingWith: "Show:").firstMatch
+        appears(menu, timeout: 60, "the Show filter of the burst list")
+        XCTAssertEqual(text(of: menu), "Show: All")
+        tap(menu, "the Show filter")
+        let option = app.buttons["Needs review"].firstMatch
+        appears(option, timeout: 6, "Needs review in the filter menu")
+        stays(option, "the filter menu")
+        tap(option, "Needs review")
+        waitUntil(timeout: 8, "the filter says Needs review (\"\(text(of: menu))\")") { self.text(of: menu) == "Show: Needs review" }
+        tap(menu, "the Show filter again")
+        tap(app.buttons["All"].firstMatch, "All in the filter menu")
+        waitUntil(timeout: 8, "the filter says All again (\"\(text(of: menu))\")") { self.text(of: menu) == "Show: All" }
+    }
+
+    func testF2_CullReviewedEarlier_FilterAndReviewAgain() {
+        launch("cull-reviewed-earlier", tick: false)
+        let menu = buttons(startingWith: "Show:").firstMatch
+        appears(menu, timeout: 60, "the Show filter of the burst list")
+        waitUntil(timeout: 60, "the list is filtered to Reviewed earlier (\"\(text(of: menu))\")") { self.text(of: menu) == "Show: Reviewed earlier" }
+        let rows = app.descendants(matching: .any).matching(identifier: "cull.burstRow")
+        appears(rows.firstMatch, timeout: 10, "a reviewed-earlier burst")
+        let reviewed = rows.count
+        XCTAssertGreaterThan(reviewed, 0)
+
+        tap(menu, "the Show filter")
+        let all = app.buttons["All"].firstMatch
+        appears(all, timeout: 6, "All in the filter menu")
+        stays(all, "the filter menu")
+        tap(all, "All")
+        waitUntil(timeout: 8, "the filter says All (\"\(text(of: menu))\")") { self.text(of: menu) == "Show: All" }
+        waitUntil(timeout: 8, "All lists more bursts than Reviewed earlier did (\(reviewed))") { rows.count > reviewed }
+
+        tap(menu, "the Show filter")
+        tap(app.buttons["Reviewed earlier"].firstMatch, "Reviewed earlier in the filter menu")
+        waitUntil(timeout: 8, "the list is back to the reviewed bursts (\(rows.count) shown, \(reviewed) expected)") { rows.count == reviewed }
+
+        tap(app.buttons["Review Again"].firstMatch, "Review Again on a reviewed burst")
+        waitUntil(timeout: 8, "the burst left the Reviewed earlier list (was \(reviewed), now \(rows.count))") { rows.count == reviewed - 1 }
+    }
+
+    // MARK: G. Cull review
+
+    private func launchCullReview() {
+        launch("cull-review")
+        let keep = app.buttons["Keep"].firstMatch
+        appears(keep, timeout: 90, "the Keep button of the burst review")
+        waitUntil(timeout: 30, "frames to decide") { self.buttons(endingWith: ", undecided").count > 0 }
+    }
+
+    /// Keep and Reject change a frame, Undo restores it, and the burst options menu stays open.
+    func testG1_CullReview_KeepRejectUndoAndMenu() {
+        launchCullReview()
+        let kept = buttons(endingWith: ", keep")
+        let rejected = buttons(endingWith: ", reject")
+        let keepBefore = kept.count
+        let rejectBefore = rejected.count
+
+        tap(app.buttons["Keep"].firstMatch, "Keep")
+        waitUntil("a frame is marked keep (was \(keepBefore), now \(kept.count))") { kept.count > keepBefore }
+        waitUntil(timeout: 5, "an enabled Undo after Keep") { self.enabledUndo() != nil }
+        enabledUndo()?.tap()
+        waitUntil("Undo takes the keep mark back (was \(keepBefore), now \(kept.count))") { kept.count == keepBefore }
+
+        tap(app.buttons["Reject"].firstMatch, "Reject")
+        waitUntil("a frame is marked reject (was \(rejectBefore), now \(rejected.count))") { rejected.count > rejectBefore }
+        waitUntil(timeout: 5, "an enabled Undo after Reject") { self.enabledUndo() != nil }
+        enabledUndo()?.tap()
+        waitUntil("Undo takes the reject mark back (was \(rejectBefore), now \(rejected.count))") { rejected.count == rejectBefore }
+
+        tap(app.buttons["Burst and view options"].firstMatch, "the burst options menu")
+        let item = app.buttons["Burst to Video\u{2026}"].firstMatch
+        appears(item, timeout: 6, "Burst to Video… in the burst options menu")
+        stays(item, "the burst options menu")
+    }
+
+    /// The button that timed out in an earlier, flaky test: is it a real stall?
+    func testG2_CullReview_AcceptSuggestionsDecidesTheBurst() {
+        launchCullReview()
+        let accept = app.buttons["Accept suggestions for this burst"].firstMatch
+        appears(accept, timeout: 20, "Accept suggestions for this burst")
+        waitUntil(timeout: 45, "Accept suggestions is enabled (analysis finished and suggestions to accept)") { accept.exists && accept.isEnabled }
+        let start = Date()
+        tap(accept, "Accept suggestions for this burst")
+        waitUntil(timeout: 5, "the burst is decided within 5 s of tapping Accept (an Undo turns on)") { self.enabledUndo() != nil }
+        print("INTERACTION|\(device)|accept-suggestions answered in \(String(format: "%.1f", Date().timeIntervalSince(start))) s")
+    }
+
+    // MARK: H. Activity pill
+
+    func testH1_ActivityPill_PauseResumeAndMenu() {
+        launch("activity-pill-import-running")
+        let pause = app.buttons["Pause Import"].firstMatch
+        appears(pause, timeout: 40, "Pause on the activity pill")
+        tap(pause, "Pause on the pill")
+        tap(app.buttons["Resume Import"].firstMatch, "Resume on the pill after Pause")
+        appears(app.buttons["Pause Import"].firstMatch, timeout: 10, "Pause on the pill after Resume")
+
+        tap(element("activity.pill.more"), "the pill's More menu")
+        let end = app.buttons["End Import\u{2026}"].firstMatch
+        appears(end, timeout: 6, "End Import… in the pill menu")
+        stays(end, "the pill menu")
+        tap(end, "End Import…")
+        let alert = app.alerts.firstMatch
+        appears(alert, timeout: 6, "the End Import confirmation")
+        tap(alert.buttons["Cancel"], "Cancel in the confirmation")
+        waitUntil("the confirmation closed") { !alert.exists }
+        XCTAssertTrue(app.buttons["Pause Import"].firstMatch.exists, "Cancel leaves the import running")
+    }
+
+    func testH2_ActivityPill_PausedImportMenu() {
+        launch("activity-pill-import-paused")
+        appears(app.buttons["Resume Import"].firstMatch, timeout: 40, "Resume on the pill of a paused import")
+        tap(element("activity.pill.more"), "the pill's More menu")
+        let end = app.buttons["End Import\u{2026}"].firstMatch
+        appears(end, timeout: 6, "End Import… in the pill menu")
+        stays(end, "the pill menu")
+    }
+
+    // MARK: I. Tabs during a running import
+
+    func testI_TabSwitchingDuringRunningImport() {
+        executionTimeAllowance = 170
+        launch("import-running")
+        let status = element("import.status")
+        appears(status, timeout: 40, "the running import")
+        waitUntil(timeout: 20, "the status says Importing") { self.text(of: status).hasPrefix("Importing") }
+        let importTab = tabButton("Import")
+        let cullTab = tabButton("Cull")
+        let deviceTab = tabButton(onDeviceTitle)
+        for round in 1...5 {
+            for (title, tab) in [("Cull", cullTab), (onDeviceTitle, deviceTab), ("Import", importTab)] {
+                tab.tap()
+                waitUntil(timeout: 2, "round \(round): the app answers within 2 s: tab \(title) is selected") { tab.isSelected }
+                if title == "Import" {
+                    let again = element("import.status")
+                    appears(again, timeout: 6, "round \(round): the import screen after switching back")
+                    waitUntil(timeout: 6, "round \(round): the import still shows Importing (\"\(self.text(of: again))\")") {
+                        self.text(of: again).hasPrefix("Importing")
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: J. Settings
+
+    func testJ1_Settings_AppearanceKeepsItsValue() {
+        launch("settings", tick: false)
+        let control = app.segmentedControls.firstMatch
+        appears(control, timeout: 30, "the Appearance control on the first Settings page")
+        for title in ["Dark", "System"] {
+            tap(control.buttons[title], "\(title) in Appearance")
+            waitUntil("\(title) is selected") { control.buttons[title].isSelected }
+            // Leave the page and come back.
+            tap(app.buttons["Cull Options"].firstMatch, "Cull Options")
+            appears(app.navigationBars["Cull Options"], timeout: 8, "the Cull Options page")
+            tap(app.navigationBars.buttons["Settings"].firstMatch, "the back button")
+            appears(app.segmentedControls.firstMatch, timeout: 8, "the first Settings page again")
+            waitUntil("\(title) is still selected after leaving and coming back") {
+                self.app.segmentedControls.firstMatch.buttons[title].isSelected
+            }
+        }
+    }
+
+    func testJ2_Settings_CullOptionToggleKeepsItsValue() {
+        launch("settings-culling", tick: false)
+        let toggle = app.switches.firstMatch
+        appears(toggle, timeout: 30, "the first switch on Cull Options")
+        let before = valueText(of: toggle)
+        toggle.tap()
+        waitUntil("the switch changes (\"\(before)\" -> \"\(valueText(of: toggle))\")") { self.valueText(of: toggle) != before }
+        let changed = valueText(of: toggle)
+        tap(app.navigationBars.buttons.firstMatch, "the back button")
+        tap(app.buttons["Cull Options"].firstMatch, "Cull Options again")
+        let again = app.switches.firstMatch
+        appears(again, timeout: 8, "the switch after coming back")
+        XCTAssertEqual(valueText(of: again), changed, "the switch kept its value after leaving and coming back")
+        again.tap()
+        waitUntil("the switch is back to its first value") { self.valueText(of: again) == before }
+    }
+
+    // MARK: K. Editors
+
+    func testK1_PhotoEditor_SliderMovesAndCloseCloses() {
+        launch("photo-editor", tick: false)
+        let slider = element("editor.slider.Contrast")
+        appears(slider, timeout: 60, "the Contrast slider")
+        let before = valueText(of: slider)
+        let from = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.75))
+        let to = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.75))
+        from.press(forDuration: 0.1, thenDragTo: to)
+        waitUntil(timeout: 8, "the slider value changes (was \"\(before)\", now \"\(valueText(of: slider))\")") { self.valueText(of: slider) != before }
+        tap(app.buttons["Close"].firstMatch, "Close")
+        appears(element("sample.editorClosed"), timeout: 8, "the editor closed")
+        XCTAssertEqual(app.sheets.count, 0, "closing must not open a save sheet")
+    }
+
+    func testK2_VideoEditor_SliderMovesAndCloseCloses() {
+        executionTimeAllowance = 170
+        launch("video-editor-speed", tick: false)
+        let slider = app.sliders.firstMatch
+        appears(slider, timeout: 90, "a slider in the video editor")
+        let before = valueText(of: slider)
+        slider.adjust(toNormalizedSliderPosition: 0.9)
+        if valueText(of: slider) == before { slider.adjust(toNormalizedSliderPosition: 0.1) }
+        waitUntil(timeout: 8, "the slider value changes (was \"\(before)\", now \"\(valueText(of: slider))\")") { self.valueText(of: slider) != before }
+        for _ in 0..<3 where !element("sample.editorClosed").exists {
+            let close = app.buttons["Close"].firstMatch
+            if close.waitForExistence(timeout: 5) { close.tap() }
+            if element("sample.editorClosed").waitForExistence(timeout: 4) { break }
+        }
+        appears(element("sample.editorClosed"), timeout: 8, "the video editor closed")
+    }
+}
