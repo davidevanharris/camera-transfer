@@ -63,19 +63,26 @@ if [ -n "$APP" ]; then
   for SERVICE in photos photos-add; do xcrun simctl privacy "$UDID" grant $SERVICE "$BUNDLE" 2>/dev/null; done
 fi
 
-echo "=== tests ==="
+echo "=== tests (live output below; a test that hangs is named by the last START line) ==="
 ONLY=()
 if [ -n "$FILTER" ]; then ONLY=(-only-testing:"CameraTransferUITests/InteractionTests/$FILTER"); fi
 START=$(date +%s)
-xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
-  -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 200 -maximum-test-execution-time-allowance 300 \
-  ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath out/interaction.xcresult CODE_SIGNING_ALLOWED=NO > out/test.log 2>&1
-TEST_EXIT=$?
-echo "tests exit $TEST_EXIT after $(( $(date +%s) - START )) s"
+rm -f out/test.exit
+# Streams while it runs, with a clock on every line, and stops itself after 21 minutes so the summary below
+# is always printed (the job's own limit is 30 minutes, and a killed job shows no test output at all).
+LIVE='Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
+( w 1260 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
+    -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
+    ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath out/interaction.xcresult CODE_SIGNING_ALLOWED=NO 2>&1
+  echo "$?" > out/test.exit ) \
+  | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' \
+  | tee out/test.log | grep --line-buffered -E "$LIVE"
+TEST_EXIT=$(cat out/test.exit 2>/dev/null || echo 99)
+echo "tests exit $TEST_EXIT after $(( $(date +%s) - START )) s (142 = stopped by the 21 minute limit)"
 
 echo "=== result per test ($KIND) ==="
-grep -E "^INTERACTION\|" out/test.log | sort -u
+grep -E "INTERACTION\|[^|]*\|[^|]*\|(PASS|FAIL|NOT RUN)" out/test.log | sed -E "s/^[0-9:]+ //" | sort -u
 PASSED=$(grep -E "Test Case .* passed" out/test.log | wc -l | tr -d ' ')
 FAILED=$(grep -E "Test Case .* failed" out/test.log | wc -l | tr -d ' ')
 echo "RESULT|$KIND|passed=$PASSED|failed=$FAILED|xcodebuild exit=$TEST_EXIT"
@@ -84,7 +91,7 @@ if [ "$TEST_EXIT" -ne 0 ] || [ "$FAILED" -ne 0 ] || [ "$PASSED" -eq 0 ]; then
   echo "=== failures ==="
   grep -E "error:|Test Case .* failed" out/test.log | sort -u | head -80
   echo "=== accessibility hierarchy at each failure ==="
-  grep -E "^(HIERARCHY\||H\| )" out/test.log | head -400
+  grep -E "(HIERARCHY\||H\| )" out/test.log | head -400
   echo "=== last 50 lines of the test log ==="
   tail -50 out/test.log
   exit 1

@@ -15,14 +15,25 @@ import UIKit
 final class InteractionTests: XCTestCase {
     private var app: XCUIApplication!
     private var started = Date()
+    private var skipped = false
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     private var device: String { isPad ? "iPad" : "iPhone" }
 
-    override func setUp() {
-        super.setUp()
+    /// When the first test started: tests that would start after the budget are skipped (reported as skipped,
+    /// never as passed), so one slow run cannot use up the job's time and hide the results of the others.
+    private static let suiteStart = Date()
+    private static let suiteBudgetSeconds: TimeInterval = 1_000
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
         continueAfterFailure = false
-        executionTimeAllowance = 240
+        executionTimeAllowance = 120
         started = Date()
+        print("INTERACTION|\(device)|\(name)|START")
+        if Date().timeIntervalSince(Self.suiteStart) > Self.suiteBudgetSeconds {
+            skipped = true
+            throw XCTSkip("the suite's time budget is used up; this test did not run")
+        }
         addUIInterruptionMonitor(withDescription: "System alert") { alert in
             for title in ["Allow Full Access", "Allow", "OK", "Not Now"] where alert.buttons[title].exists {
                 alert.buttons[title].tap()
@@ -33,15 +44,15 @@ final class InteractionTests: XCTestCase {
     }
 
     override func tearDown() {
-        let passed = testRun?.hasSucceeded ?? false
+        let passed = (testRun?.hasSucceeded ?? false) && !skipped
         let seconds = Date().timeIntervalSince(started)
         let shortName = name.replacingOccurrences(of: "-[CameraTransferUITests.InteractionTests ", with: "")
             .replacingOccurrences(of: "]", with: "")
-        print("INTERACTION|\(device)|\(shortName)|\(passed ? "PASS" : "FAIL")|\(String(format: "%.1f", seconds))s")
-        if !passed, let app {
+        print("INTERACTION|\(device)|\(shortName)|\(skipped ? "NOT RUN (time budget)" : (passed ? "PASS" : "FAIL"))|\(String(format: "%.1f", seconds))s")
+        if !passed, !skipped, let app {
             print("HIERARCHY|\(shortName)|app.state=\(app.state.rawValue) (1 not running, 2 suspended, 3 background, 4 foreground)")
             if app.state == .runningForeground {
-                for line in app.debugDescription.split(separator: "\n").prefix(220) {
+                for line in app.debugDescription.split(separator: "\n").prefix(160) {
                     print("H| \(line)")
                 }
             }
@@ -613,6 +624,7 @@ final class InteractionTests: XCTestCase {
     }
 
     func testK2_VideoEditor_SliderMovesAndCloseCloses() {
+        executionTimeAllowance = 170
         launch("video-editor-speed")
         let slider = app.sliders.firstMatch
         appears(slider, timeout: 90, "a slider in the video editor")
