@@ -74,7 +74,21 @@ final class ImportBackgroundActivity {
     }
 
     func finish(success: Bool) {
+        finish(outcome: success ? .success : .failure)
+    }
+
+    func finish(outcome: BackgroundWorkOutcome) {
         endItem()
-        work.finish(success ? .success : .failure)
+        work.finish(outcome)
+    }
+
+    /// How a run ended, in the system's words: only an import that really failed items is a failure.
+    /// One that was stopped, paused, or has photos waiting is never "failed".
+    static func outcome(summary: ImportRunSummary, state: ImportSessionState) -> BackgroundWorkOutcome {
+        if summary.isSuccess { return .success }
+        if summary.cancelled || summary.stopReason != nil { return .cancelled }
+        let counts = ImportJournalCounts(state)
+        if counts.failed > 0 || !summary.failed.isEmpty { return .failure }
+        return state.isComplete ? .success : .cancelled
     }
 }

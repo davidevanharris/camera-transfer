@@ -315,14 +315,11 @@ struct ImportScrollHeader: View {
     private var scanDetail: String? {
         var parts: [String] = []
         if case .listing(let text) = model.phase { parts.append(text) }
-        if model.visible.count != model.items.count {
-            parts.append("\(model.visible.count) shown")
-        }
         if let progress = model.enrichProgress {
             parts.append("reading dates \(progress.done) of \(progress.total)")
         }
         if model.cardLibraryCheckPending {
-            parts.append("checking Photos")
+            parts.append("Checking against your Photos library")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
     }
@@ -466,26 +463,41 @@ struct ImportStateBody: View {
     /// Details (spec 2.5): both counts, size, speed, current file, album, Cull While Importing.
     private var detailsList: some View {
         let p = model.progress
-        let total = model.runSessionTotal
+        let total = model.liveCounts?.total ?? model.runSessionTotal
+        // The same journal-backed numbers as the headline; the size of the import never changes in a run.
+        let counts = model.liveCounts
+        let copiedText: String
+        let addedText: String
+        if let counts {
+            copiedText = "\(counts.copiedFiles.formatted()) of \(ImportCountWording.files(counts.totalFiles))"
+            addedText = "\(counts.added.formatted()) of \(ImportCountWording.photos(counts.total))"
+        } else {
+            copiedText = model.runFilesTotal > 0
+                ? "\(min(model.runFilesTotal, model.runFilesBaseline + p.cardFilesDone).formatted()) of \(ImportCountWording.files(model.runFilesTotal))"
+                : "\(min(total, model.runBaseline + p.cardUnitsDone).formatted()) of \(ImportCountWording.photos(total))"
+            addedText = "\(min(total, model.runBaseline + p.deliveredUnits).formatted()) of \(ImportCountWording.photos(total))"
+        }
+        let sizeText: String
+        if let done = counts?.addedBytes, let all = counts?.totalBytes {
+            sizeText = ImportPinnedWording.bytes(done: done, total: all)
+        } else {
+            sizeText = ImportPinnedWording.bytes(done: p.bytesDone, total: p.bytesTotal)
+        }
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             VStack(spacing: 0) {
                 // Spec 1.4: Details counts files ("474 of 828 files"); the status counts photos.
-                ImportFigureRow(label: "Copied from Card",
-                                value: model.runFilesTotal > 0
-                                    ? "\(min(model.runFilesTotal, model.runFilesBaseline + p.cardFilesDone).formatted()) of \(ImportCountWording.files(model.runFilesTotal))"
-                                    : "\(min(total, model.runBaseline + p.cardUnitsDone).formatted()) of \(ImportCountWording.photos(total))")
+                ImportFigureRow(label: "Copied from Card", value: copiedText)
                 Divider().padding(.leading, Spacing.screen)
-                ImportFigureRow(label: "Added to Photos",
-                                value: "\(min(total, model.runBaseline + p.deliveredUnits).formatted()) of \(ImportCountWording.photos(total))")
+                ImportFigureRow(label: "Added to Photos", value: addedText)
                 Divider().padding(.leading, Spacing.screen)
-                ImportFigureRow(label: "Size", value: ImportPinnedWording.bytes(done: p.bytesDone, total: p.bytesTotal))
+                ImportFigureRow(label: "Size", value: sizeText)
                 if let speed = model.eta?.speed {
                     Divider().padding(.leading, Spacing.screen)
                     ImportFigureRow(label: "Speed", value: speed)
                 }
                 if !p.currentName.isEmpty, model.isImporting {
                     Divider().padding(.leading, Spacing.screen)
-                    ImportFigureRow(label: "Current File", value: p.currentName)
+                    ImportFigureRow(label: p.currentIsBatch ? "In Progress" : "Current File", value: p.currentName)
                 }
                 Divider().padding(.leading, Spacing.screen)
                 ImportFigureRow(label: "Going To",

@@ -164,6 +164,16 @@ final class ImporterModel {
     var runFilesTotal = 0
     var runFilesBaseline = 0
     var runBaseline = 0
+    /// The running import's counts, straight from its journal (nil before the first progress, and in
+    /// screenshot mode). Every number the running screens show comes from here.
+    private(set) var liveCounts: ImportJournalCounts?
+    @ObservationIgnored private var lastSnapshotSequence = 0
+    /// When the number of photos in Photos last changed during this run (for "Photos is slow").
+    @ObservationIgnored private var lastAddedChange = Date()
+    @ObservationIgnored private var lastAddedSeen = -1
+    @ObservationIgnored private var slowWatcher: Task<Void, Never>?
+    /// Photos has not taken anything for a long time while photos wait for it.
+    private(set) var photosIsSlow = false
     var runStartedAt: Date?
     /// Time left of the running import (`TimeEstimate`).
     @ObservationIgnored private var timeEstimate = TimeEstimate()
@@ -452,6 +462,8 @@ final class ImporterModel {
             let id = state.header.sessionID
             let sourceID = state.header.sourceID
             guard let stopReason = history.first(where: { $0.id == id })?.stopReason, stopReason.resumesWhenSourceReturns else { continue }
+            // Photos already copied here do not wait for the card.
+            guard !state.remainingNeedingCardIDs.isEmpty else { continue }
             let entry = sources.first { $0.id == sourceID }
             var reachable = entry?.source.isReachable ?? false
             var reopenURL: URL?
@@ -1057,6 +1069,12 @@ final class ImporterModel {
         }
         // Resume (or Import the rest after End Import…) is the person's choice: it clears the mark.
         setMark(nil, for: state.header.sessionID)
+        // Every photo still to do is already copied to this iPhone: nothing needs the card, so it is
+        // neither read nor listed, whether or not it is connected.
+        if !state.stagedAwaitingIDs.isEmpty, state.remainingNeedingCardIDs.isEmpty {
+            continueStaged(state)
+            return
+        }
         guard let source = currentSource, state.header.sourceID == source.id else {
             if !state.stagedAwaitingIDs.isEmpty {
                 continueStaged(state)
@@ -1168,7 +1186,20 @@ final class ImporterModel {
         timeEstimate = TimeEstimate()
         timeLeftText = timeEstimate.text
         lastAnnouncement = nil
-        cardFinished = stagedOnly
+        cardFinished = stagedOnly || (state.remainingNeedingCardIDs.isEmpty && !state.stagedAwaitingIDs.isEmpty)
+        liveCounts = ImportJournalCounts(state)
+        lastSnapshotSequence = 0
+        lastAddedChange = Date()
+        lastAddedSeen = liveCounts?.added ?? -1
+        photosIsSlow = false
+        slowWatcher?.cancel()
+        slowWatcher = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                guard let self, self.isImporting else { return }
+                self.refreshPhotosSlow()
+            }
+        }
         cardKeepWarning = nil
         lastRunSessionID = state.header.sessionID
         addingStagedOnly = stagedOnly
@@ -1180,7 +1211,8 @@ final class ImporterModel {
         let remainingUnits = units.filter { remainingIDs.contains($0.id) }
         let total = remainingUnits.count
         runSessionTotal = state.header.units.count
-        runBaseline = max(0, state.header.units.count - total)
+        // What is in Photos already, from the journal (units missing from the listing are not "done").
+        runBaseline = ImportJournalCounts(state).added
         runFilesTotal = state.header.units.reduce(0) { $0 + $1.count }
         runFilesBaseline = max(0, runFilesTotal - remainingUnits.reduce(0) { $0 + $1.items.count })
         runStartedAt = Date()
@@ -1217,8 +1249,8 @@ final class ImporterModel {
                 unlistedStayOnCard: true,
                 isCancelled: { flag.isSet },
                 stopRequest: { flag.stopRequest },
-                onProgress: { snapshot, _ in
-                    Task { @MainActor in self?.apply(snapshot, sourceName: sourceName) }
+                onProgress: { snapshot, journal in
+                    Task { @MainActor in self?.apply(snapshot, journal: journal, sourceName: sourceName) }
                 },
                 beforeUnit: { unit in Task { @MainActor in background.beginItem(unit.name) } },
                 onCardFinished: {
@@ -1233,7 +1265,11 @@ final class ImporterModel {
             self.lastRunSeconds = self.runStartedAt.map { Date().timeIntervalSince($0) }
             ImportRecentAssets.shared.record(finalState)
             self.recordOutcome(state: finalState, summary: summary)
-            background.finish(success: summary.isSuccess)
+            background.finish(outcome: ImportBackgroundActivity.outcome(summary: summary, state: finalState))
+            self.liveCounts = nil
+            self.photosIsSlow = false
+            self.slowWatcher?.cancel()
+            self.slowWatcher = nil
             self.session = finalState
             self.summary = summary
             self.eta = nil
@@ -1329,8 +1365,27 @@ final class ImporterModel {
 
     /// Progress from the engine (at most a few times a second): the card, time remaining, the
     /// system's background progress and, politely, VoiceOver.
-    private func apply(_ snapshot: ImportProgressSnapshot, sourceName: String) {
+    /// Photos has taken nothing for a minute while photos wait for it: say so plainly (a stall is not
+    /// "Estimating…" for ever).
+    private func refreshPhotosSlow() {
+        let waiting = (liveCounts?.stagedToAdd ?? 0) > 0
+        let slow = waiting && cardFinished && Date().timeIntervalSince(lastAddedChange) > 60
+        if slow != photosIsSlow { photosIsSlow = slow }
+    }
+
+    private func apply(_ snapshot: ImportProgressSnapshot, journal: ImportSessionState, sourceName: String) {
         guard isImporting else { return }
+        // A snapshot that arrives after a newer one is dropped (the numbers never go back).
+        guard snapshot.sequence >= lastSnapshotSequence else { return }
+        lastSnapshotSequence = snapshot.sequence
+        let counts = ImportJournalCounts(journal)
+        liveCounts = counts
+        let now = Date()
+        if counts.added != lastAddedSeen {
+            lastAddedSeen = counts.added
+            lastAddedChange = now
+        }
+        refreshPhotosSlow()
         progress = snapshot
         // The shell's time estimate (by size, over both steps): "Estimating…", then one steady figure.
         timeEstimate.add(done: Double(snapshot.bytesDone), total: Double(max(snapshot.bytesTotal, 1)), at: Date())
@@ -1350,7 +1405,7 @@ final class ImporterModel {
             eta = estimate
             announce(estimate)
         }
-        let count = "\(min(snapshot.unitsDone, snapshot.unitsTotal)) of \(snapshot.unitsTotal)"
+        let count = "\(counts.added.formatted()) of \(counts.total.formatted()) in Photos"
         let left = eta?.overallLine.map { " \u{00B7} \($0)" } ?? ""
         let title = cardFinished ? "Adding to Photos" : "Importing from \(sourceName)"
         background.update(bytesDone: snapshot.bytesDone, title: title, subtitle: count + left)
@@ -1880,7 +1935,7 @@ final class ImporterModel {
     var endCounts: (added: Int, left: Int) {
         guard let state = endableSession else { return (0, 0) }
         let total = state.header.units.count
-        let added = isImporting ? min(total, runBaseline + progress.deliveredUnits) : ImporterModel.addedCount(state)
+        let added = isImporting ? (liveCounts?.added ?? min(total, runBaseline + progress.deliveredUnits)) : ImporterModel.addedCount(state)
         return (added, max(0, total - added))
     }
 
@@ -1900,13 +1955,8 @@ final class ImporterModel {
 
     /// Photos of a session in Photos (added, or found already there).
     static func addedCount(_ state: ImportSessionState) -> Int {
-        state.unitIDs.filter { id in
-            switch state.status(of: id) {
-            // A pair whose RAW check is pending is in Photos (not verified: never offered for deletion).
-            case .done, .alreadyImported, .rawCheckPending: return true
-            default: return false
-            }
-        }.count
+        // A pair whose RAW check is pending is in Photos (not verified: never offered for deletion).
+        ImportJournalCounts(state).added
     }
 
     // MARK: Status of the open card (spec 1.2)
@@ -1934,14 +1984,19 @@ final class ImporterModel {
         }
         if let pending = pendingResume, pending.header.sourceID == currentSourceID, currentSourceID != nil {
             input.stage = .unfinished
-            input.total = pending.header.units.count
-            input.added = ImporterModel.addedCount(pending)
+            let counts = ImportJournalCounts(pending)
+            input.total = counts.total
+            input.added = counts.added
+            input.failed = counts.failed
+            input.failedKept = counts.failedKept
+            input.needCard = counts.needCard
             switch marks.mark(for: pending.header.sessionID) {
             case .ended?: input.ended = true
             case .paused?: input.pauseCause = .you
             case nil:
                 let reason = history.first { $0.id == pending.header.sessionID }?.stopReason
-                input.pauseCause = ImportStatusWording.pauseCause(reason) ?? .appClosed
+                input.pauseCause = ImportStatusWording.pauseCause(reason)
+                    ?? (counts.needCard == 0 && counts.stagedToAdd > 0 ? .waiting : .appClosed)
             }
             // The card is read and shows none of what is left: say so (Resume would add nothing).
             if !input.ended, cardShowsNoneOf(pending) { input.pauseCause = .notListed }
@@ -2013,12 +2068,16 @@ final class ImporterModel {
         var input = base ?? ImportStatusInput(cardName: displayName(for: state.header.sourceID) ?? state.header.sourceName)
         do {
             input.stage = .ended
-            input.total = state.header.units.count
-            input.added = ImporterModel.addedCount(state)
+            let counts = ImportJournalCounts(state)
+            input.total = counts.total
+            input.added = counts.added
             input.newlyAdded = summary.imported
             input.rawCheckPending = summary.rawCheckPending
             input.alreadyInPhotos = summary.skippedAlreadyImported
-            input.failed = summary.failed.count + summary.skippedForSpace.count
+            // From the journal, not only this run: failures of an earlier run still count.
+            input.failed = max(counts.failed, summary.failed.count + summary.skippedForSpace.count)
+            input.failedKept = counts.failedKept
+            input.needCard = counts.needCard
             input.tookSeconds = lastRunSeconds
             input.ended = marks.mark(for: state.header.sessionID) == .ended
             if marks.mark(for: state.header.sessionID) == .paused {
@@ -2027,7 +2086,9 @@ final class ImporterModel {
                 input.pauseCause = ImportStatusWording.pauseCause(summary.stopReason, free: ImportSpace.availableBytes())
             }
             if input.pauseCause == nil, input.failed == 0, input.added < input.total {
-                input.pauseCause = .notListed
+                // "Not found on the card" only for photos that really need it, with their true count;
+                // photos already copied here just wait for Photos.
+                input.pauseCause = (input.needCard ?? 0) > 0 ? .notListed : .waiting
             }
             input.cardConnected = currentSource != nil && state.header.sourceID == currentSourceID
             if let run = runExclusions, run.sessionID == state.header.sessionID {
@@ -2061,6 +2122,11 @@ final class ImporterModel {
         input.total = runSessionTotal
         input.added = min(runSessionTotal, runBaseline + progress.deliveredUnits)
         input.copied = min(runSessionTotal, runBaseline + progress.cardUnitsDone)
+        if let counts = liveCounts {
+            input.total = counts.total
+            input.added = counts.added
+            input.copied = counts.copied
+        }
         input.rawCheckPending = progress.rawChecksWaiting
         input.cardFinished = cardFinished
         input.stagedOnly = addingStagedOnly
@@ -2069,9 +2135,17 @@ final class ImporterModel {
         let runFraction = progress.bytesTotal > 0 ? Double(progress.bytesDone) / Double(progress.bytesTotal) : 0
         input.bytesDone = Int64((Double(runBaseline) + runFraction * Double(runUnits)) * 1_000)
         input.bytesTotal = Int64(max(1, runSessionTotal) * 1_000)
-        input.timeLine = timeLeftText
+        if let counts = liveCounts {
+            input.bytesDone = Int64(counts.added) * 1_000
+            input.bytesTotal = Int64(max(1, counts.total)) * 1_000
+        }
+        input.timeLine = photosIsSlow ? "Photos is taking a long time to answer" : timeLeftText
         input.filesTotal = runFilesTotal
         input.filesCopied = min(runFilesTotal, runFilesBaseline + progress.cardFilesDone)
+        if let counts = liveCounts {
+            input.filesTotal = counts.totalFiles
+            input.filesCopied = counts.copiedFiles
+        }
         return input
     }
 

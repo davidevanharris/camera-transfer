@@ -379,6 +379,9 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         /// The card's volume identity when the session started (volume UUID, else a fingerprint; nil
         /// when the source cannot tell). Delete-from-card requires the same card (finding 4).
         var sourceVolume: String? = nil
+        /// Bytes of each unit (parallel to `units`), so the size of the import stays the same through
+        /// every run and relaunch. nil for records written before this was kept.
+        var unitBytes: [Int64]? = nil
     }
 
     struct Event: Codable, Equatable, Sendable {

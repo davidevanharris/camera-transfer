@@ -536,7 +536,7 @@ final class ImportGridHeader: UICollectionReusableView {
     }
 
     func configure(title: String, count: Int, allSelected: Bool, action: @escaping () -> Void) {
-        label.text = "\(title)  (\(count))"
+        label.text = "\(title)  (\(count.formatted()))"
         self.action = action
         setAllSelected(allSelected)
     }

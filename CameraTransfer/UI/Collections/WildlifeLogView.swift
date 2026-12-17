@@ -80,6 +80,9 @@ struct WildlifeLogView: View {
     @State private var open: WildlifeEntry?
     @State private var share: [ShareItem]?
     @State private var level = CullPhotosAccess.level
+    @State private var showDates = false
+    @State private var customStart = Calendar.current.startOfDay(for: Date())
+    @State private var customEnd = Calendar.current.startOfDay(for: Date())
 
     /// `model` is given only by the screenshot scenes.
     init(onClose: @escaping () -> Void, model: WildlifeLogModel? = nil) {
@@ -92,22 +95,17 @@ struct WildlifeLogView: View {
             List {
                 Section {
                     HStack(spacing: Spacing.s) {
-                        Menu {
-                            ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
-                                Button(preset.label) {
-                                    if let range = BestPhotosRange.preset(preset, now: Date()) {
-                                        model.range = range
-                                        if model.started { model.close(); model.start() }
-                                    }
-                                }
-                            }
-                        } label: {
+                        // A plain button and a sheet: a menu inside the list closed as it opened whenever
+                        // progress updated the row.
+                        Button { openDates() } label: {
                             Label(model.range.label(), systemImage: "calendar")
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, Spacing.m)
                                 .frame(minHeight: 36)
                                 .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Choose the dates")
                         Spacer()
                     }
                     if model.started, !model.entries.isEmpty {
@@ -191,10 +189,52 @@ struct WildlifeLogView: View {
             .sheet(item: $open) { entry in
                 WildlifeEntryView(model: model, entry: entry)
             }
+            .sheet(isPresented: $showDates) { datesSheet }
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
                 if let share { ShareFlowView(items: share) }
             }
         }
+    }
+
+    private func openDates() {
+        let calendar = Calendar.current
+        customStart = calendar.startOfDay(for: model.range.start)
+        customEnd = BestPhotosDates.lastDay(of: model.range, calendar: calendar)
+        showDates = true
+    }
+
+    private func setRange(_ range: BestPhotosRange) {
+        model.range = range
+        if model.started { model.close(); model.start() }
+    }
+
+    private var datesSheet: some View {
+        NavigationStack {
+            Form {
+                Section("Dates") {
+                    ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
+                        Button(preset.label) {
+                            if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
+                            showDates = false
+                        }
+                    }
+                }
+                Section("Your Own Dates") {
+                    DatePicker("From", selection: $customStart, in: ...Date(), displayedComponents: .date)
+                    DatePicker("To", selection: $customEnd, in: ...Date(), displayedComponents: .date)
+                    Button("Use These Dates") {
+                        setRange(BestPhotosDates.range(from: customStart, to: customEnd, calendar: .current))
+                        showDates = false
+                    }
+                }
+            }
+            .navigationTitle("Dates")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { showDates = false } }
+            }
+        }
+        .presentationDetents([.large])
     }
 
     private var days: [Date] {

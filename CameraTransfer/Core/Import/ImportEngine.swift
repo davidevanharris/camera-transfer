@@ -433,6 +433,10 @@ struct ImportProgressSnapshot: Equatable, Sendable {
     var deliveredBytes: Int64 = 0
     /// Pairs in Photos whose RAW check has not run yet ("Checking RAWs: N pairs").
     var rawChecksWaiting = 0
+    /// Ordinal of this snapshot within the run (later is newer).
+    var sequence = 0
+    /// `currentName` names a block of several items being added, not one file.
+    var currentIsBatch = false
     var mode: ImportPipelineMode = .oneAtATime
 }
 
@@ -665,6 +669,8 @@ private final class ImportRunBox: @unchecked Sendable {
     /// Set when card reading must stop (the Photos stage may still finish what is staged).
     var stopCard = false
     var lastProgress = Date.distantPast
+    /// Counts the progress snapshots handed out (so a late one is never shown after a newer one).
+    var sequence = 0
     /// Units journaled inside a Photos change whose asset was not found yet: decided after the
     /// bounded re-checks, before anything of them is added again (index in `todo`, unit).
     var deferredInFlight: [(index: Int, unit: ImportUnit)] = []
@@ -759,7 +765,8 @@ final class ImportEngine {
                                                units: units.map { $0.items.map(\.id) },
                                                unitNames: units.map(\.name),
                                                startedAt: Date(),
-                                               sourceVolume: source.volumeIdentity)
+                                               sourceVolume: source.volumeIdentity,
+                                               unitBytes: units.map(\.totalSize))
         try journal.begin(header)
         log.append("Import started from \(source.displayName): \(units.count) items to \(options.destination.label)")
         return ImportSessionState(header: header)
@@ -799,7 +806,11 @@ final class ImportEngine {
         let started = Date()
         let box = ImportRunBox(state: initial)
         let options = initial.header.options
-        let unitByID = Dictionary(units.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var unitByID = Dictionary(units.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // A unit already copied off the card never needs the card: its staged copy stands in for a
+        // missing listing entry, so losing the card (or a partial listing) can never turn it into
+        // "still on the card".
+        for (id, record) in initial.stagedRecords where unitByID[id] == nil { unitByID[id] = record.unit }
         let wanted = initial.remaining(includingFailed: includeFailed)
         let todo = wanted.compactMap { unitByID[$0] }
         // Units to do that neither the card's listing nor a staged copy provided stay on the card and
@@ -1055,6 +1066,8 @@ final class ImportEngine {
         let payload: (ImportProgressSnapshot, ImportSessionState)? = context.box.sync { box in
             guard force || now.timeIntervalSince(box.lastProgress) >= progressInterval else { return nil }
             box.lastProgress = now
+            box.sequence += 1
+            box.snapshot.sequence = box.sequence
             return (box.snapshot, box.state)
         }
         if let payload { context.onProgress(payload.0, payload.1) }
@@ -1123,6 +1136,7 @@ final class ImportEngine {
         let fileManager = FileManager.default
         let bytesBefore = box.sync { box -> Int64 in
             box.snapshot.currentName = unit.name
+            box.snapshot.currentIsBatch = false
             return box.snapshot.cardBytesDone
         }
         emitProgress(context)
@@ -1643,7 +1657,10 @@ final class ImportEngine {
     private func deliver(_ batch: [StagedImportUnit], context: RunContext) async {
         guard !batch.isEmpty else { return }
         let box = context.box
-        box.sync { $0.snapshot.currentName = batch.count == 1 ? batch[0].unit.name : "\(batch.count) items" }
+        box.sync { box in
+            box.snapshot.currentName = batch.count == 1 ? batch[0].unit.name : "\(batch.count) items"
+            box.snapshot.currentIsBatch = batch.count > 1
+        }
         emitProgress(context)
 
         // Also keep a copy in the app folder (Photos destination).
