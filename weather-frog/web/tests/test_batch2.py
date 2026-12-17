@@ -3,9 +3,6 @@ your own activities, forecast order, first-run welcome, stargazing tile, and key
 import json, re
 from harness import test, Session, PLACES
 
-OUTFITS = ["Sunny", "Clear night", "Cloudy", "Fog", "Rain", "Storm", "Snow", "Wind", "Heat", "Cold"]
-
-
 def text(p, sel):
     return p.locator(sel).inner_text()
 
@@ -14,65 +11,55 @@ def focus_id(p):
     return p.evaluate("document.activeElement.id || document.activeElement.dataset.id || document.activeElement.dataset.animal || ''")
 
 
-# ---------------- 1. Animal card ----------------
+# ---------------- 1. Animal card (now the Learn more screen) ----------------
 @test
 def animal_card(browser, base):
-    s = Session(browser, base, places=["pdx"])
+    s = Session(browser, base, places=["pdx"], day=20805)  # Thai forest: painted bat and king cobra
     p = s.open()
     ids = p.eval_on_selector_all("#animals .critter", "els => els.map(e => e.dataset.id)")
+    assert ids == ["bat-painted", "snake-kingcobra"], ids
     # Tapping the animal itself makes it hop and opens nothing.
     first = p.locator("#animals .critter").first
     first.click(force=True)
     assert "hop" in first.get_attribute("class")
     assert not p.locator("dialog#sheet[open]").count()
-    # Tapping a name tag opens the card.
+    # Tapping a name tag opens the Learn more screen.
     tag = p.locator("#tags .tag").first
     tid = tag.get_attribute("data-card")
     tag.click()
-    p.wait_for_selector("dialog#sheet[open]")
+    p.wait_for_selector("dialog#sheet.learnsheet[open]")
     sp = p.evaluate(f"""(async () => {{ const m = await import('./js/animals.js'); return m.SPECIES.find(s => s.id === {json.dumps(tid)}); }})()""")
     assert text(p, "#sheetTitle") == sp["common"]
     body = text(p, "#sheetBody")
     assert sp["latin"] in body, body
     assert p.locator("#sheetBody .aname .sr").text_content().startswith(sp["common"])
-    group = text(p, "#sheetBody .agroup")
-    assert group in ("Glass frogs", "Sloths", "Koalas", "Pandas and red pandas", "Capybaras and cousins", "Bats", "Snakes", "Today's guest", "Daily guests"), group
-    assert text(p, "#h-outfits") == "Outfits for every weather"
-    labels = p.eval_on_selector_all("#sheetBody .outfits .olab", "els => els.map(e => e.childNodes[0].textContent)")
-    assert labels == OUTFITS, labels
-    assert p.locator("#sheetBody .outfits li.now").count() == 1
-    # Portland is cloudy now in the fixture: the current outfit is Cloudy, as in the scene.
-    cloudy = p.evaluate("(async () => { const b = await import('./js/brain.js'), a = await import('./js/animals.js'); const el = document.querySelector('#animals .critter'); return b.poseFor(a.SPECIES.find(s => s.id === el.dataset.id).kind, 'cloudy'); })()")
-    assert cloudy in p.get_attribute("#animals .critter >> nth=0", "aria-label")
-    assert p.locator("#sheetBody .outfits li.now .olab").inner_text().startswith("Cloudy")
-    assert "dressed for cloudy" in p.get_attribute("#sheetBody .asprite", "aria-label")
-    assert p.locator("#sheetBody .afact").count() == 0, "factFor() returns null, so no fact is shown"
+    assert text(p, "#sheetBody .agroup") == "Tropical forest, Thailand"
+    # The six natural behaviours replace the old outfits grid.
+    assert p.locator("#sheetBody .outfits").count() == 0
+    assert p.locator("#sheetBody .behaviours li").count() == 6
+    # Portland is cloudy now in the fixture: no accessory, the animal is simply resting, as in the scene.
+    assert "resting. Learn more" in p.get_attribute("#animals .critter >> nth=0", "aria-label")
+    assert p.get_attribute("#sheetBody .asprite", "aria-label").endswith(", resting")
     s.shot("40-animal-card")
     p.keyboard.press("Escape")
     p.wait_for_selector("dialog#sheet:not([open])", state="attached")
-    # Keyboard: Tab to an animal and press Enter -> card; Escape -> focus back on the animal.
+    # Keyboard: Tab to an animal and press Enter -> Learn more; Escape -> focus back on the animal.
     crit = p.locator(f'#animals .critter[data-id="{ids[0]}"]')
     crit.focus()
     p.keyboard.press("Enter")
     p.wait_for_selector("dialog#sheet[open]")
-    assert "Show its card" in crit.get_attribute("aria-label")
+    assert crit.get_attribute("aria-label").endswith("Learn more")
     p.keyboard.press("Escape")
     p.wait_for_selector("dialog#sheet:not([open])", state="attached")
     p.wait_for_function(f"document.activeElement.dataset.id === {json.dumps(ids[0])}")
-    # The card shows a fact with its source when factFor() has one, and nothing when it returns null.
-    html = p.evaluate("""(async () => { const c = await import('./js/animalcard.js'); const a = await import('./js/animals.js');
-      const s = a.SPECIES[0];
-      return [c.cardHTML(s, 'snowy', {text: 'Test fact text.', source: 'https://example.org/page', home: 'Test forests'}), c.cardHTML(s, 'snowy', null)]; })()""")
-    assert "Test fact text." in html[0] and "example.org" in html[0] and "Test forests" in html[0] and 'rel="noopener"' in html[0]
-    assert "Did you know" not in html[1] and "Source" not in html[1]
     s.assert_no_console_errors()
     s.close()
-    # Very narrow screens list the animals in the sheet; those rows open the card too.
+    # Very narrow screens list the animals in the sheet; those rows open the screen too.
     s = Session(browser, base, places=["pdx"], width=195, height=700)
     p = s.open()
-    p.click("#animalList .alrow >> nth=0")
+    p.click("#meetList [data-learn] >> nth=0")
     p.wait_for_selector("dialog#sheet[open]")
-    assert p.locator("#sheetBody .outfits li").count() == 10
+    assert p.locator("#sheetBody .behaviours li").count() == 6
     s.assert_no_console_errors()
     s.close()
 
@@ -80,37 +67,43 @@ def animal_card(browser, base):
 # ---------------- 2. Animal library with ticks ----------------
 @test
 def animal_library_met(browser, base):
-    s = Session(browser, base, places=["pdx"])
+    s = Session(browser, base, places=["pdx"], day=20803)  # Gum tree forest: two koalas
     p = s.open()
     seen = p.eval_on_selector_all("#animals .critter", "els => els.map(e => e.dataset.id)")
     stored = p.evaluate("JSON.parse(localStorage.getItem('wf-met'))")
     assert sorted(stored) == sorted(seen), (stored, seen)
-    # Preview another hour: those animals count as met too.
+    # Previewing another hour changes the weather, not the animals.
     p.click("#strip .hour[data-i='5']")
     seen2 = p.eval_on_selector_all("#animals .critter", "els => els.map(e => e.dataset.id)")
+    assert seen2 == seen
     p.click("#t-places"); p.click("#openSettings")
-    assert p.locator("#library [data-animal]").count() == 35
+    assert p.locator("#library [data-animal]").count() == 32
+    # Grouped by landscape: 20 headings, each animal under the place it lives.
+    heads = p.eval_on_selector_all("#library .grouphead", "els => els.map(e => e.textContent)")
+    assert len(heads) == 20 and "Gum tree forest, Australia" in heads, heads
+    grp = p.evaluate("[...document.querySelectorAll('#library .grouphead')].find(h => h.textContent === 'Gum tree forest, Australia').nextElementSibling.querySelectorAll('[data-animal]').length")
+    assert grp == 5, grp
     ticked = p.eval_on_selector_all("#library [data-animal]", "els => els.filter(e => e.querySelector('.met').textContent === '✓').map(e => e.dataset.animal)")
-    assert sorted(ticked) == sorted(set(seen) | set(seen2)), ticked
-    assert re.match(r"You've met \d+ of 35 animals on this device", text(p, "#metCount"))
+    assert sorted(ticked) == sorted(set(seen)), ticked
+    assert re.match(r"You've met \d+ of 32 animals on this device", text(p, "#metCount"))
     first = ticked[0]
     assert p.get_attribute(f'#library [data-animal="{first}"]', "aria-label").endswith(", met")
-    # Keyboard: focus a row, Enter opens the card, Escape returns focus to the row.
+    # Keyboard: focus a row, Enter opens the screen, Escape returns focus to the row.
     row = p.locator(f'#library [data-animal="{first}"]')
     row.focus()
     p.keyboard.press("Enter")
     p.wait_for_selector("dialog#sheet[open]")
-    assert p.locator("#sheetBody .outfits li").count() == 10
+    assert p.locator("#sheetBody .behaviours li").count() == 6
     s.shot("41-library")
     p.keyboard.press("Escape")
     p.wait_for_function(f"document.activeElement.dataset.animal === {json.dumps(first)}")
-    # Storage that throws must not break anything.
     s.assert_no_console_errors()
     s.close()
+    # Storage that throws must not break anything.
     s = Session(browser, base, places=["pdx"])
     s.ctx.add_init_script("Storage.prototype.setItem = function() { throw new Error('quota'); };")
     p = s.open()
-    assert p.locator("#animals .critter").count() >= 2
+    assert p.locator("#animals .critter").count() >= 1
     s.close()
 
 
@@ -120,7 +113,7 @@ def what_to_wear_card(browser, base):
     s = Session(browser, base, places=["pdx"], extra_storage={"wf-favs": ["walk"]})
     p = s.open()
     assert text(p, "#h-wear") == "What to wear now"
-    assert text(p, "#wearCard .foot") == "For a walk outside. Suggestions from the forecast only."
+    assert text(p, "#wearCard .foot") == "For a walk outside. These are ideas from the forecast."
     # Under the pinned activities.
     order = p.eval_on_selector_all("#forecastBody > *", "els => els.filter(e => !e.hidden).map(e => e.id)")
     assert order.index("favs") + 1 == order.index("wearCard"), order
@@ -288,27 +281,34 @@ def forecast_order(browser, base):
     p = s.open()
     order = lambda: p.eval_on_selector_all("#forecastBody > *", "els => els.map(e => e.id).filter(Boolean)")
     o = order()
-    assert o.index("wearCard") < o.index("next2Card") < o.index("hourlyCard") < o.index("daysCard") < o.index("uvCard"), o
+    assert o.index("meetCard") < o.index("wearCard") < o.index("next2Card") < o.index("hourlyCard") < o.index("daysCard") < o.index("uvCard"), o
     p.click("#t-places"); p.click("#openSettings")
     names = lambda: p.eval_on_selector_all("#orderList .row", "els => els.map(e => e.textContent)")
-    assert names() == ["Your activities", "What to wear", "Next 2 hours", "Hourly", "14 days", "Details"]
+    usual = ["Meet today's animals", "Your activities", "What to wear", "Next 2 hours", "Hourly", "14 days", "Details"]
+    assert names() == usual, names()
     # Keyboard: move "14 days" to the top with the up button, keeping focus on it.
     p.focus("[aria-label='Move 14 days up']")
-    for _ in range(4):
+    for _ in range(5):
         p.keyboard.press("Enter")
     assert names()[0] == "14 days", names()
     assert p.evaluate("document.activeElement.getAttribute('aria-label')") in ("Move 14 days up", "Move 14 days down")
     p.click("[aria-label='Move Details up']")
-    assert names() == ["14 days", "Your activities", "What to wear", "Next 2 hours", "Details", "Hourly"], names()
-    assert p.evaluate("JSON.parse(localStorage.getItem('wf-order'))") == ["days", "favs", "wear", "next2", "details", "hourly"]
+    assert names() == ["14 days", "Meet today's animals", "Your activities", "What to wear", "Next 2 hours", "Details", "Hourly"], names()
+    assert p.evaluate("JSON.parse(localStorage.getItem('wf-order'))") == ["days", "animals", "favs", "wear", "next2", "details", "hourly"]
     p.reload(); p.wait_for_selector("#strip .hour")
     o = order()
-    assert o.index("snowCard") < o.index("daysCard") < o.index("wearCard") < o.index("next2Card") < o.index("uvCard") < o.index("tiles") < o.index("hourlyCard") < o.index("credit"), o
+    assert o.index("snowCard") < o.index("daysCard") < o.index("meetCard") < o.index("wearCard") < o.index("next2Card") < o.index("uvCard") < o.index("tiles") < o.index("hourlyCard") < o.index("credit"), o
     s.shot("47-order-days-first")
     p.click("#t-places"); p.click("#openSettings")
     p.click("#orderReset")
-    assert names() == ["Your activities", "What to wear", "Next 2 hours", "Hourly", "14 days", "Details"]
+    assert names() == usual
     s.assert_no_console_errors()
+    s.close()
+    # A saved order from before "Meet today's animals" existed gets it at the top.
+    s = Session(browser, base, places=["pdx"], extra_storage={"wf-order": ["days", "favs", "wear", "next2", "hourly", "details"]})
+    p = s.open()
+    o = order()
+    assert o.index("meetCard") < o.index("daysCard"), o
     s.close()
 
 
@@ -319,8 +319,8 @@ def first_run_welcome(browser, base):
     p = s.open(wait_forecast=False)
     p.wait_for_selector("#welcome:not([hidden]) .welcome.first")
     lines = p.eval_on_selector_all("#welcome .wlines li", "els => els.map(e => e.innerText.trim())")
-    assert len(lines) == 3, lines
-    assert "animals dressed for the weather" in lines[0] and "best times" in lines[1] and "No accounts, ads or tracking" in lines[2], lines
+    assert len(lines) == 4, lines
+    assert "real wild place with its animals" in lines[0] and "best times" in lines[1] and "animals that need our help" in lines[2] and "No accounts, ads or tracking" in lines[3], lines
     btns = p.eval_on_selector_all("#welcome button", "els => els.map(e => e.textContent)")
     assert btns == ["Use my location", "Search for a place"], btns
     s.shot("48-welcome-320")

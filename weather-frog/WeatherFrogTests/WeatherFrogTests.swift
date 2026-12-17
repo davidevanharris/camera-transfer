@@ -41,9 +41,9 @@ final class WeatherFrogTests: XCTestCase {
     func testRainSentences() {
         XCTAssertNil(FrogBrain.rainSentence(for: makeWeather(minutely: [0, 0, 0, 0])))
         XCTAssertEqual(FrogBrain.rainSentence(for: makeWeather(minutely: [0, 0, 0.02, 0.05])),
-                       "Rain starting in about 30 min.")
+                       "Rain starting in about 30 minutes.")
         XCTAssertEqual(FrogBrain.rainSentence(for: makeWeather(code: 63, minutely: [0.04, 0.01, 0, 0])),
-                       "Rain easing off in about 30 min.")
+                       "Rain stopping in about 30 minutes.")
         XCTAssertEqual(FrogBrain.rainSentence(for: makeWeather(code: 73, minutely: [0.04, 0.04])),
                        "Snow for at least the next two hours.")
     }
@@ -57,89 +57,369 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(Moon.illumination(for: 0.5), 1, accuracy: 0.001)
     }
 
-    func testAnimalRoster() {
-        var library: [Animal] = []
-        for kind in AnimalLibrary.kinds {
-            for n in 1...4 {
-                library.append(Animal(id: "\(kind)-\(n)", kind: kind, common: "\(kind) \(n)", latin: "Latin \(n)"))
-            }
-        }
-        for n in 1...3 {
-            library.append(Animal(id: "wild-\(n)", kind: AnimalLibrary.wildcardKind, common: "Wild \(n)", latin: "Latin"))
-        }
+    // MARK: Who appears
 
-        var seenCounts = Set<Int>()
-        var seenAnimals = Set<String>()
-        for day in 20_000..<20_010 {
-            var wildcardHours = 0
-            for hour in 0..<24 {
-                let group = AnimalRoster.animals(day: day, hour: hour, from: library)
-                XCTAssertTrue((2...4).contains(group.count), "day \(day) hour \(hour): \(group.count)")
-                XCTAssertEqual(Set(group.map(\.id)).count, group.count, "animals in a group are all different")
-                XCTAssertEqual(Set(group.map(\.kind)).count, group.count, "one of each kind at most")
-                XCTAssertEqual(group, AnimalRoster.animals(day: day, hour: hour, from: library), "same hour, same group")
-                seenCounts.insert(group.count)
-                group.forEach { seenAnimals.insert($0.id) }
-                let wild = group.filter(\.isWildcard)
-                XCTAssertTrue(wild.count <= 1)
-                if let guest = wild.first {
-                    wildcardHours += 1
-                    XCTAssertEqual(guest.id, "wild-\(day % 3 + 1)", "one wildcard guest per day")
-                }
-            }
-            XCTAssertGreaterThanOrEqual(wildcardHours, 8, "the wildcard shows up through the day")
-        }
-        XCTAssertEqual(seenCounts, [2, 3, 4])
-        XCTAssertEqual(seenAnimals.count, library.count, "every animal gets a turn")
-        XCTAssertTrue(AnimalRoster.animals(day: 1, hour: 1, from: []).isEmpty)
-    }
-
-    /// The web and Android app must show the same animals as the iPhone app in the same hour.
-    func testRosterMatchesWebApp() throws {
+    func testDayNumber() {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(secondsFromGMT: 0)!
         let morning = Date(timeIntervalSince1970: 20_802 * 86_400 + 9 * 3_600)
-        XCTAssertEqual(AnimalRoster.dayNumber(for: morning, calendar: utc), 20_802)
+        XCTAssertEqual(DailyScene.dayNumber(for: morning, calendar: utc), 20_802)
         var west = utc
         west.timeZone = TimeZone(secondsFromGMT: -8 * 3_600)!
         let earlyUTC = Date(timeIntervalSince1970: 20_802 * 86_400 + 3 * 3_600)
-        XCTAssertEqual(AnimalRoster.dayNumber(for: earlyUTC, calendar: west), 20_801, "local day, not UTC day")
+        XCTAssertEqual(DailyScene.dayNumber(for: earlyUTC, calendar: west), 20_801, "local day, not UTC day")
+    }
 
-        let library = AnimalLibrary.all
-        try XCTSkipIf(library.count != 35, "the full illustration library is not in this test bundle")
-        // Reference picks computed with the web app's roster(day, hour).
-        let expected: [(Int, Int, [String])] = [
-            (20_802, 9, ["hourglass", "snake-emerald"]),
-            (20_802, 14, ["hourglass", "koala-qld"]),
-            (20_803, 0, ["koala-vic", "capy-mara", "sloth-brown", "panda-red"]),
-            (20_810, 23, ["golfodulcean", "capy-lesser", "sloth-pygmy"]),
-            (20_900, 6, ["hourglass", "capy-rockcavy", "panda-qinling"])
-        ]
-        for (day, hour, ids) in expected {
-            XCTAssertEqual(AnimalRoster.animals(day: day, hour: hour, from: library).map(\.id), ids, "day \(day) hour \(hour)")
+    func testDailySceneArithmetic() {
+        // The same numbers the web app computes (mulberry32 seeded with day + 4242, first draw).
+        XCTAssertEqual(DailyScene.draw(day: 20_800), 0.028446013340726495, accuracy: 1e-12)
+        XCTAssertEqual(DailyScene.draw(day: 20_803), 0.5253172644879669, accuracy: 1e-12)
+        XCTAssertEqual(DailyScene.draw(day: 20_805), 0.7130720166023821, accuracy: 1e-12)
+        XCTAssertEqual(DailyScene.draw(day: 20_820), 0.765625104540959, accuracy: 1e-12)
+        XCTAssertEqual((20_800...20_805).map { DailyScene.landscapeIndex(day: $0) }, [0, 7, 13, 3, 16, 10])
+        XCTAssertEqual(Set(DailyScene.perm), Set(0..<20), "every landscape takes a turn")
+
+        // Synthetic landscapes, so this part does not need the bundled files.
+        let five = Landscape(id: "five", animals: ["a", "b", "c", "d", "e"])
+        XCTAssertEqual(DailyScene.animalIDs(day: 20_800, landscape: five), ["a"])               // draw 0.03 -> 1, start 1040 % 5 = 0
+        XCTAssertEqual(DailyScene.animalIDs(day: 20_803, landscape: five), ["a", "b"])          // draw 0.53 -> 2
+        XCTAssertEqual(DailyScene.animalIDs(day: 20_820, landscape: five), ["b", "c", "d"])     // draw 0.77 -> 3, start 1041 % 5 = 1
+        let two = Landscape(id: "two", animals: ["x", "y"])
+        XCTAssertEqual(DailyScene.animalIDs(day: 20_820, landscape: two), ["y", "x"], "never more than the members, wrapping round")
+        XCTAssertTrue(DailyScene.animalIDs(day: 20_820, landscape: Landscape(id: "none")).isEmpty)
+        for day in 20_000..<20_400 {
+            let count = DailyScene.animalIDs(day: day, landscape: five).count
+            XCTAssertTrue((1...3).contains(count), "day \(day)")
         }
+        // Days before 1970 do not crash.
+        XCTAssertTrue((0..<20).contains(DailyScene.landscapeIndex(day: -7)))
+    }
+
+    /// The table the web app must match (see the report).
+    func testDailySceneMatchesWebApp() throws {
+        let landscapes = AnimalLibrary.landscapes
+        try XCTSkipIf(landscapes.count != 20, "landscapes.json is not in this test bundle")
+        let expected: [(Int, String, [String])] = [
+            (20_800, "choco", ["glass-manduriacu"]),
+            (20_801, "patagonia", ["capy-mara"]),
+            (20_802, "roundisland", ["snake-roundisland"]),
+            (20_803, "eucalypt", ["koala-nsw", "koala-qld"]),
+            (20_804, "costarica", ["bluesided"]),
+            (20_805, "thai", ["bat-painted", "snake-kingcobra"]),
+        ]
+        for (day, landscape, ids) in expected {
+            let land = try XCTUnwrap(DailyScene.landscape(day: day, from: landscapes))
+            XCTAssertEqual(land.id, landscape, "day \(day)")
+            XCTAssertEqual(DailyScene.animals(day: day, landscape: land).map(\.id), ids, "day \(day)")
+        }
+    }
+
+    // MARK: Data
+
+    func testBundledAnimalsAndLandscapes() throws {
+        let animals = AnimalLibrary.all
+        let landscapes = AnimalLibrary.landscapes
+        try XCTSkipIf(animals.isEmpty || landscapes.isEmpty, "the JSON files are not in this test bundle")
+        XCTAssertEqual(animals.count, 32)
+        XCTAssertEqual(landscapes.count, 20)
+        XCTAssertEqual(Set(animals.map(\.id)).count, animals.count, "ids are unique")
+        let landIDs = Set(landscapes.map(\.id))
+        for animal in animals {
+            XCTAssertFalse(animal.common.isEmpty, animal.id)
+            XCTAssertFalse(animal.latin.isEmpty, animal.id)
+            XCTAssertTrue(landIDs.contains(animal.landscape), animal.id)
+            XCTAssertTrue(["NT", "VU", "EN", "CR", "EW"].contains(animal.status), animal.id)
+            XCTAssertTrue(["main", "one of several", "not a main threat", "unclear"].contains(animal.climate), animal.id)
+            XCTAssertNotNil(MoveStyle(rawValue: animal.move), animal.id)
+            XCTAssertEqual(animal.behaviours.count, 6, animal.id)
+            XCTAssertFalse(animal.homeSentence.isEmpty, animal.id)
+            XCTAssertTrue(animal.homeSentence.contains(animal.quote), "the quote is inside the sentence: \(animal.id)")
+            XCTAssertFalse(animal.quoteSource.isEmpty, animal.id)
+            // Learn more is at most 75 words.
+            let words = animal.learnMore.split(whereSeparator: { $0 == " " || $0 == "\n" }).count
+            XCTAssertGreaterThan(words, 0, animal.id)
+            XCTAssertLessThanOrEqual(words, 75, animal.id)
+            for cell in 0..<6 {
+                XCTAssertNotNil(animal.behaviourLabel(cell), "\(animal.id) cell \(cell)")
+            }
+        }
+        for land in landscapes {
+            XCTAssertEqual(land.spots.count, 4, land.id)
+            XCTAssertTrue(land.spots.allSatisfy { (0...1).contains($0.x) && !$0.name.isEmpty }, land.id)
+            XCTAssertFalse(land.title.isEmpty, land.id)
+            XCTAssertEqual(AnimalLibrary.members(of: land).count, land.animals.count, "every listed animal exists: \(land.id)")
+        }
+        // Every animal appears in some landscape.
+        let listed = Set(landscapes.flatMap(\.animals))
+        XCTAssertEqual(listed, Set(animals.map(\.id)))
+    }
+
+    func testDecodingToleratesMissingKeys() {
+        let json = #"[{"id":"x","common":"Test frog"},{"common":"no id"},{"id":"y","status":"EN","behaviours":"not a list","photos":null,"sources":[{"url":"https://example.org"}]}]"#
+        let animals = AnimalLibrary.decodeAnimals(Data(json.utf8))
+        XCTAssertEqual(animals.map(\.id), ["x", "y"], "an animal without an id is skipped")
+        XCTAssertEqual(animals[0].common, "Test frog")
+        XCTAssertEqual(animals[0].latin, "")
+        XCTAssertNil(animals[0].indigenous)
+        XCTAssertTrue(animals[1].behaviours.isEmpty)
+        XCTAssertTrue(animals[1].photos.isEmpty)
+        XCTAssertEqual(animals[1].sources.first?.url, "https://example.org")
+        XCTAssertEqual(animals[1].sources.first?.title, "")
+        XCTAssertEqual(animals[1].moveStyle, .walk, "an unknown way of moving falls back to walking")
+        XCTAssertTrue(AnimalLibrary.decodeAnimals(Data("nonsense".utf8)).isEmpty)
+
+        let lands = AnimalLibrary.decodeLandscapes(Data(#"[{"id":"l","spots":[{"name":"a creek","x":0.3},{"x":7}]}]"#.utf8))
+        XCTAssertEqual(lands.first?.spots.count, 2)
+        XCTAssertEqual(lands.first?.spots.last?.x, 1, "x is kept between 0 and 1")
+        XCTAssertTrue(lands.first?.animals.isEmpty ?? false)
+    }
+
+    func testStatusWording() {
+        XCTAssertEqual(AnimalStatus.kidLine("NT"), "This animal could be in danger soon if things don't change.")
+        XCTAssertEqual(AnimalStatus.kidLine("VU"), "This animal has a high chance of disappearing from the wild.")
+        XCTAssertEqual(AnimalStatus.kidLine("EN"), "This animal has a very high chance of disappearing from the wild.")
+        XCTAssertEqual(AnimalStatus.kidLine("CR"), "This animal is in the most danger of disappearing from the wild.")
+        XCTAssertEqual(AnimalStatus.kidLine("EW"), "This animal no longer lives free in nature. It lives only in places where people care for it.")
+        XCTAssertEqual(AnimalStatus.climateLine("main"), "Climate change is one of the main dangers for this animal.")
+        XCTAssertEqual(AnimalStatus.climateLine("one of several"), "Climate change is one of several dangers for this animal.")
+        XCTAssertEqual(AnimalStatus.climateLine("not a main threat"), "Climate change is not the main danger for this animal. The bigger problems are described above.")
+        XCTAssertEqual(AnimalStatus.climateLine("unclear"), "Scientists are still studying how climate change affects this animal.")
+        XCTAssertEqual(["NT", "VU", "EN", "CR", "EW"].map { AnimalStatus.dots($0) }, [1, 2, 3, 4, 5])
+        XCTAssertEqual(AnimalStatus.name("CR"), "Critically Endangered")
+        let labelled = Animal(id: "a", status: "EN", statusLabel: "Scientists recommend Endangered. Not yet officially listed.")
+        XCTAssertEqual(labelled.statusText, "Scientists recommend Endangered. Not yet officially listed.")
+        XCTAssertEqual(Animal(id: "b", status: "VU").statusText, "Vulnerable")
+        XCTAssertEqual(AnimalStatus.shortLabel("hopping, mid-leap with legs stretched (movement frame 1)"), "Hopping")
+        XCTAssertEqual(AnimalStatus.shortLabel("sitting on a broad green leaf"), "Sitting on a broad green leaf")
+        XCTAssertEqual(AnimalStatus.shortLabel("  "), "")
+        XCTAssertEqual(AnimalStatus.actions.count, 3)
+        XCTAssertEqual(SettingsView.metCount(["koala-nsw", "an-old-id"], library: [Animal(id: "koala-nsw"), Animal(id: "koala-qld")]), 1)
     }
 
     func testSceneSummaryAndWording() {
         let frog = Animal(id: "a", kind: "Glass frog", common: "Emerald glass frog", latin: "Espadarana prosoblepon")
         let koala = Animal(id: "b", kind: "Koala", common: "Koala", latin: "Phascolarctos cinereus")
-        XCTAssertEqual(LandscapeView.summary(of: [frog, koala], mood: .windy),
-                       "2 animals. Emerald glass frog with a long scarf streaming sideways, flying a kite; Koala in a windbreaker jacket, holding a spinning pinwheel.")
-        // Every kind has its own outfit for every weather, and no two kinds share one.
-        let kinds = AnimalLibrary.kinds + [AnimalLibrary.wildcardKind]
-        for mood in FrogMood.spriteOrder {
-            XCTAssertEqual(Set(kinds.map { AnimalOutfits.pose(kind: $0, mood: mood) }).count, kinds.count, "\(mood)")
-        }
-        XCTAssertEqual(AnimalOutfits.scenes.count, kinds.count)
-        XCTAssertTrue(AnimalOutfits.scenes.values.allSatisfy { $0.count == 10 })
-        XCTAssertEqual(LandscapeView.summary(of: [], mood: .sunny), "An empty landscape.")
-        for mood in FrogMood.spriteOrder {
-            XCTAssertFalse(mood.pose.isEmpty)
-            XCTAssertFalse(mood.outfitTitle.isEmpty)
-        }
+        let land = Landscape(id: "l", title: "Gum tree forest, Australia")
+        XCTAssertEqual(LandscapeView.summary(landscape: land, animals: [frog, koala]),
+                       "Today: Gum tree forest, Australia. 2 animals: Emerald glass frog, Koala.")
+        XCTAssertEqual(LandscapeView.summary(landscape: nil, animals: []), "No animals right now.")
         XCTAssertEqual(Fmt.compassWord(45), "northeast")
         XCTAssertEqual(Fmt.compassWord(350), "north")
         XCTAssertEqual(Condition(code: 3, isDay: true).title, "Cloudy")
+    }
+
+    // MARK: The behaviour loop
+
+    private func member(_ id: String, move: MoveStyle = .walk, index: Int = 0, size: Int = 1,
+                        leader: String? = nil, homeX: Double = 0.4) -> SceneMember {
+        SceneMember(id: id, move: move, leaderID: leader ?? id, leaderMove: move, index: index, groupSize: size,
+                    homeX: homeX, low: 0.1, high: 0.7, spacing: 0.12, depth: 1, size: 150)
+    }
+
+    func testChoreographyStaysInBounds() {
+        for move in MoveStyle.allCases {
+            for mood in FrogMood.allCases {
+                let m = member("animal-\(move.rawValue)", move: move)
+                var step = 0.0
+                while step < 400 {
+                    let s = AnimalChoreography.state(for: m, mood: mood, time: step, command: nil)
+                    XCTAssertTrue((0...1).contains(s.x), "\(move) \(mood) x \(s.x)")
+                    XCTAssertTrue((0...9).contains(s.cell), "\(move) \(mood) cell \(s.cell)")
+                    XCTAssertGreaterThanOrEqual(s.lift, 0)
+                    XCTAssertLessThanOrEqual(s.lift, 1)
+                    if let drop = s.accessoryDrop {
+                        XCTAssertTrue((0...1).contains(drop))
+                        XCTAssertNotNil(mood.accessory, "no accessory falls in weather without one")
+                    }
+                    if s.resting {
+                        XCTAssertEqual(s.cell, mood.restingCell)
+                    } else {
+                        XCTAssertTrue((1...5).contains(s.cell), "activities use the natural pictures")
+                    }
+                    step += 0.37
+                }
+            }
+        }
+        // Same input, same answer.
+        XCTAssertEqual(AnimalChoreography.state(for: member("koala-nsw"), mood: .rainy, time: 123.4, command: nil),
+                       AnimalChoreography.state(for: member("koala-nsw"), mood: .rainy, time: 123.4, command: nil))
+    }
+
+    func testRestingCells() {
+        XCTAssertEqual(FrogMood.sunny.restingCell, 6)
+        XCTAssertEqual(FrogMood.hot.restingCell, 6)
+        XCTAssertEqual(FrogMood.rainy.restingCell, 7)
+        XCTAssertEqual(FrogMood.stormy.restingCell, 7)
+        XCTAssertEqual(FrogMood.snowy.restingCell, 8)
+        XCTAssertEqual(FrogMood.cold.restingCell, 8)
+        XCTAssertEqual(FrogMood.clearNight.restingCell, 9)
+        XCTAssertEqual(FrogMood.cloudy.restingCell, 0)
+        XCTAssertEqual(FrogMood.foggy.restingCell, 0)
+        XCTAssertEqual(FrogMood.windy.restingCell, 0)
+        XCTAssertNil(FrogMood.windy.accessory)
+        XCTAssertEqual(FrogMood.clearNight.accessory, .nightcap)
+        // At the very start every animal rests.
+        let s = AnimalChoreography.state(for: member("a"), mood: .sunny, time: 0, command: nil)
+        XCTAssertTrue(s.resting)
+        XCTAssertEqual(s.cell, 6)
+        XCTAssertEqual(s.x, 0.4, accuracy: 1e-9)
+    }
+
+    func testChoreographyMovesAndMirrors() {
+        // Over a few minutes each animal travels, eats and does its special thing.
+        let m = member("glass-manduriacu", move: .hop)
+        var cells = Set<Int>()
+        var leftward = 0
+        var rightward = 0
+        var previous = AnimalChoreography.state(for: m, mood: .cloudy, time: 0, command: nil)
+        var step = 0.05
+        while step < 600 {
+            let s = AnimalChoreography.state(for: m, mood: .cloudy, time: step, command: nil)
+            cells.insert(s.cell)
+            if s.cell == 1 || s.cell == 2 {
+                XCTAssertFalse(s.resting)
+                if s.x < previous.x - 1e-6 { leftward += 1; XCTAssertTrue(s.mirrored, "faces left when travelling left") }
+                if s.x > previous.x + 1e-6 { rightward += 1; XCTAssertFalse(s.mirrored, "faces right when travelling right") }
+            } else {
+                XCTAssertFalse(s.mirrored)
+            }
+            previous = s
+            step += 0.05
+        }
+        XCTAssertTrue(cells.isSuperset(of: [0, 1, 2, 3, 4]), "\(cells)")
+        XCTAssertGreaterThan(leftward + rightward, 0)
+        // Travel alternates the two movement pictures about three times a second.
+        let t = AnimalChoreography.travelling(from: 0.2, to: 0.6, move: .walk, progress: 0.5, local: 0.1, duration: 4, drop: nil)
+        let u = AnimalChoreography.travelling(from: 0.2, to: 0.6, move: .walk, progress: 0.55, local: 0.4, duration: 4, drop: nil)
+        XCTAssertEqual(t.cell, 1)
+        XCTAssertEqual(u.cell, 2)
+        XCTAssertFalse(t.mirrored)
+        XCTAssertTrue(AnimalChoreography.travelling(from: 0.6, to: 0.2, move: .walk, progress: 0.5, local: 0.1, duration: 4, drop: nil).mirrored)
+        // Fliers lift off, hoppers hop a little, walkers stay on the ground.
+        XCTAssertGreaterThan(AnimalChoreography.travelling(from: 0.2, to: 0.6, move: .fly, progress: 0.5, local: 1, duration: 4, drop: nil).lift, 0.5)
+        XCTAssertEqual(AnimalChoreography.travelling(from: 0.2, to: 0.6, move: .walk, progress: 0.5, local: 1, duration: 4, drop: nil).lift, 0)
+        XCTAssertLessThan(MoveStyle.run.naturalDuration, MoveStyle.walk.naturalDuration, "runners are quicker")
+    }
+
+    func testNightSleepAndAccessoryDrop() {
+        let m = member("koala-qld", move: .climb)
+        var slept = false
+        var dropped = false
+        var step = 0.0
+        while step < 600 {
+            let s = AnimalChoreography.state(for: m, mood: .clearNight, time: step, command: nil)
+            if s.cell == 5 { slept = true }
+            if s.resting { XCTAssertEqual(s.cell, 9) }
+            if s.accessoryDrop != nil { dropped = true }
+            step += 0.25
+        }
+        XCTAssertTrue(slept, "every third activity at night is sleep")
+        XCTAssertTrue(dropped, "the nightcap falls off when the animal gets up")
+        // No accessory in cloudy weather.
+        step = 0
+        while step < 300 {
+            XCTAssertNil(AnimalChoreography.state(for: m, mood: .cloudy, time: step, command: nil).accessoryDrop)
+            step += 0.5
+        }
+    }
+
+    func testCommandSendsEveryoneToTheSpot() {
+        let spots: [Double] = [0.125, 0.375, 0.625, 0.875]
+        let group = [member("koala-nsw", move: .climb, index: 0, size: 3),
+                     member("koala-qld", move: .climb, index: 1, size: 3, leader: "koala-nsw"),
+                     member("koala-vic", move: .climb, index: 2, size: 3, leader: "koala-nsw")]
+        let loner = SceneMember(id: "bat-flyingfox", move: .fly, leaderID: "bat-flyingfox", leaderMove: .fly, index: 0, groupSize: 1,
+                                homeX: 0.8, low: 0.08, high: 0.92, spacing: 0.15, depth: 0.5, size: 110)
+        for (index, x) in spots.enumerated() {
+            let command = SceneCommand(spot: index, x: x, issuedAt: 30)
+            // Just after arriving, while doing the spot's action (at night spot 4 means a 10-second sleep).
+            let lonerFrom = AnimalChoreography.state(id: loner.leaderID, move: loner.leaderMove, mood: .clearNight, time: 30, command: nil,
+                                                     homeX: loner.homeX, low: loner.low, high: loner.high).x
+            let lonerArrive = 30 + AnimalChoreography.travelTime(from: lonerFrom, to: x, move: .fly)
+            let lonerState = AnimalChoreography.state(for: loner, mood: .clearNight, time: lonerArrive + 0.3, command: command)
+            XCTAssertEqual(lonerState.x, x, accuracy: 1e-9, "spot \(index)")
+
+            let leader = group[0]
+            let from = AnimalChoreography.state(id: leader.leaderID, move: leader.leaderMove, mood: .clearNight, time: 30, command: nil,
+                                                homeX: leader.homeX, low: leader.low, high: leader.high).x
+            let target = min(max(x, leader.low), leader.high)
+            let arrive = 30 + AnimalChoreography.travelTime(from: from, to: target, move: .climb)
+            // Followers trail by half a second each, so look at each one that much later.
+            let positions = group.map { AnimalChoreography.state(for: $0, mood: .clearNight, time: arrive + 0.3 + 0.5 * Double($0.index), command: command).x }
+            XCTAssertEqual(positions[0], target, accuracy: 1e-9, "spot \(index)")
+            // Side by side, not on top of each other.
+            XCTAssertEqual(positions[1] - positions[0], 0.12, accuracy: 1e-9)
+            XCTAssertEqual(positions[2] - positions[1], 0.12, accuracy: 1e-9)
+            XCTAssertTrue(positions.allSatisfy { (0...1).contains($0) })
+        }
+        // While travelling every animal uses the movement pictures, followers half a second behind.
+        let command = SceneCommand(spot: 3, x: 0.875, issuedAt: 1)
+        let early = AnimalChoreography.state(for: group[0], mood: .cloudy, time: 2, command: command)
+        XCTAssertTrue(early.cell == 1 || early.cell == 2)
+        XCTAssertFalse(early.mirrored, "going right")
+        let follower = AnimalChoreography.state(for: group[1], mood: .cloudy, time: 2, command: command)
+        let leaderBefore = AnimalChoreography.state(for: group[0], mood: .cloudy, time: 1.5, command: command)
+        XCTAssertEqual(follower.x, leaderBefore.x + 0.12, accuracy: 1e-9)
+        // Spot actions: 1 special, 2 eat, 4 rest by day.
+        let arrived = 1 + AnimalChoreography.travelTime(from: 0.4, to: 0.7, move: .climb) + 0.5
+        XCTAssertEqual(AnimalChoreography.state(for: group[0], mood: .cloudy, time: arrived, command: SceneCommand(spot: 0, x: 0.875, issuedAt: 1)).cell, 4)
+        XCTAssertEqual(AnimalChoreography.state(for: group[0], mood: .cloudy, time: arrived, command: SceneCommand(spot: 1, x: 0.875, issuedAt: 1)).cell, 3)
+        XCTAssertTrue(AnimalChoreography.state(for: group[0], mood: .cloudy, time: arrived, command: SceneCommand(spot: 3, x: 0.875, issuedAt: 1)).resting)
+    }
+
+    func testFrozenScene() {
+        XCTAssertTrue(AnimalChoreography.isFrozen(speed: 0, calm: false, reduceMotion: false))
+        XCTAssertTrue(AnimalChoreography.isFrozen(speed: 1, calm: true, reduceMotion: false))
+        XCTAssertTrue(AnimalChoreography.isFrozen(speed: 1, calm: false, reduceMotion: true))
+        XCTAssertFalse(AnimalChoreography.isFrozen(speed: 1, calm: false, reduceMotion: false))
+        let m = member("a", index: 1, size: 2, leader: "b")
+        let still = AnimalChoreography.frozenState(for: m, mood: .snowy, command: nil)
+        XCTAssertTrue(still.resting)
+        XCTAssertEqual(still.cell, 8)
+        XCTAssertEqual(still.lift, 0)
+        XCTAssertNil(still.accessoryDrop)
+        XCTAssertEqual(still.x, 0.52, accuracy: 1e-9)
+        let sent = AnimalChoreography.frozenState(for: m, mood: .snowy, command: SceneCommand(spot: 0, x: 0.6, issuedAt: 0))
+        XCTAssertEqual(sent.x, 0.72, accuracy: 1e-9, "beside the leader at the spot")
+    }
+
+    func testSceneMembers() {
+        let koalas = [Animal(id: "k1", kind: "Koala", move: "climb"), Animal(id: "bat", kind: "Bat", move: "fly"),
+                      Animal(id: "k2", kind: "Koala", move: "climb")]
+        let members = AnimalChoreography.members(for: koalas)
+        XCTAssertEqual(members.map(\.id), ["k1", "k2", "bat"], "same kinds together")
+        XCTAssertEqual(members[1].leaderID, "k1")
+        XCTAssertEqual(members[1].index, 1)
+        XCTAssertEqual(members[2].groupSize, 1)
+        XCTAssertGreaterThan(members[0].depth, members[2].depth)
+        for m in members {
+            XCTAssertLessThanOrEqual(m.low, m.high)
+            // The whole group fits in the scene.
+            XCTAssertLessThanOrEqual(m.high + m.spacing * Double(m.groupSize - 1), 1)
+            // Neighbours do not stand on top of each other.
+            if m.groupSize > 1 { XCTAssertGreaterThan(m.spacing * 430, m.size * 0.8) }
+        }
+        // Different "Wildcard" animals are different species and move on their own.
+        let guests = AnimalChoreography.members(for: [Animal(id: "golden", kind: "Wildcard"), Animal(id: "harlequin", kind: "Wildcard")])
+        XCTAssertEqual(guests.map(\.groupSize), [1, 1])
+        XCTAssertTrue(AnimalChoreography.members(for: []).isEmpty)
+    }
+
+    func testGrownUpGate() {
+        let problem = GrownUpGate.Problem(a: 7, b: 6)
+        XCTAssertEqual(problem.question, "What is 7 × 6?")
+        XCTAssertTrue(GrownUpGate.check("42", for: problem))
+        XCTAssertTrue(GrownUpGate.check(" 42 ", for: problem))
+        XCTAssertFalse(GrownUpGate.check("41", for: problem))
+        XCTAssertFalse(GrownUpGate.check("", for: problem))
+        XCTAssertFalse(GrownUpGate.check("forty-two", for: problem))
+        XCTAssertFalse(GrownUpGate.check("42.0", for: problem))
+        for _ in 0..<200 {
+            let random = GrownUpGate.randomProblem()
+            XCTAssertTrue((6...9).contains(random.a))
+            XCTAssertTrue((6...9).contains(random.b))
+        }
+        XCTAssertEqual(GrownUpGate.wrongAnswer, "Not quite. Ask a grown-up to help.")
     }
 
     func testBestActivitiesAndStargazing() {
@@ -191,7 +471,9 @@ final class WeatherFrogTests: XCTestCase {
     func testCardOrder() {
         XCTAssertEqual(ForecastCards.normalized([]), ForecastCards.defaultOrder)
         XCTAssertEqual(ForecastCards.normalized(["daily", "nonsense", "daily", "wear"]),
-                       ["daily", "wear", "activities", "rain", "hourly", "details"])
+                       ["daily", "wear", "animals", "activities", "rain", "hourly", "details"])
+        XCTAssertEqual(ForecastCards.defaultOrder.first, "animals")
+        XCTAssertEqual(ForecastCards.title("animals"), "Meet today's animals")
         for id in ForecastCards.defaultOrder {
             XCTAssertFalse(ForecastCards.title(id).isEmpty)
         }
@@ -208,10 +490,10 @@ final class WeatherFrogTests: XCTestCase {
     }
 
     func testAnimalMotion() {
-        let kinds = AnimalLibrary.kinds + [AnimalLibrary.wildcardKind]
+        let kinds = ["Glass frog", "Sloth", "Koala", "Panda", "Capybara", "Bat", "Snake", "Wildcard"]
         // Subtle: at every moment, for every kind and weather, the movement stays small.
         for kind in kinds {
-            for mood in FrogMood.spriteOrder {
+            for mood in FrogMood.allCases {
                 for step in 0..<400 {
                     let pose = AnimalMotion.pose(kind: kind, id: "\(kind)-1", mood: mood, time: Double(step) * 0.173)
                     XCTAssertLessThanOrEqual(abs(pose.dx), 8, "\(kind) \(mood)")
@@ -224,14 +506,14 @@ final class WeatherFrogTests: XCTestCase {
         }
         // Distinct: every kind has its own manner, and every weather changes it differently.
         XCTAssertEqual(Set(kinds.map { "\(AnimalMotion.manner(for: $0))" }).count, kinds.count)
-        XCTAssertEqual(Set(FrogMood.spriteOrder.map { "\(AnimalMotion.weather(for: $0))" }).count, FrogMood.spriteOrder.count)
+        XCTAssertEqual(Set(FrogMood.allCases.map { "\(AnimalMotion.weather(for: $0))" }).count, FrogMood.allCases.count)
         // Two animals of the same kind in the same weather still move differently, and each always the same way.
         let one = AnimalMotion.pose(kind: "Sloth", id: "sloth-brown", mood: .rainy, time: 12.5)
         let two = AnimalMotion.pose(kind: "Sloth", id: "sloth-pygmy", mood: .rainy, time: 12.5)
         XCTAssertNotEqual(one, two)
         XCTAssertEqual(one, AnimalMotion.pose(kind: "Sloth", id: "sloth-brown", mood: .rainy, time: 12.5))
         // The same animal answers each weather differently.
-        let poses = FrogMood.spriteOrder.map { AnimalMotion.pose(kind: "Panda", id: "panda-giant", mood: $0, time: 3.3) }
+        let poses = FrogMood.allCases.map { AnimalMotion.pose(kind: "Panda", id: "panda-giant", mood: $0, time: 3.3) }
         for i in poses.indices {
             for j in poses.indices where j > i {
                 XCTAssertNotEqual(poses[i], poses[j])
@@ -266,6 +548,44 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(piece?.width, 256)
         XCTAssertEqual(piece?.height, 256)
         XCTAssertNil(RadarOverlay.cut(Data([1, 2, 3]), x: 0, y: 0, extra: 1))
+    }
+
+    func testMapLayers() throws {
+        // A 2 x 2 grid: 0 and 10 on top, 20 and 30 below.
+        let grid = GridField(layer: .temperature, columns: 2, rows: 2, values: [0, 10, 20, 30])
+        XCTAssertEqual(MapField.sample(grid, x: 0, y: 0), 0)
+        XCTAssertEqual(MapField.sample(grid, x: 1, y: 1), 30)
+        XCTAssertEqual(MapField.sample(grid, x: 0.5, y: 0.5) ?? -1, 15, accuracy: 0.001)
+        // A missing point is left out, not treated as zero.
+        let holed = GridField(layer: .temperature, columns: 2, rows: 2, values: [nil, 10, 10, 10])
+        XCTAssertEqual(MapField.sample(holed, x: 0.25, y: 0.25) ?? -1, 10, accuracy: 0.001)
+        XCTAssertNil(MapField.sample(GridField(layer: .wind, columns: 2, rows: 2, values: [nil, nil, nil, nil]), x: 0.5, y: 0.5))
+
+        // Cold is bluer than hot, in either unit.
+        let cold = MapField.color(for: .temperature, value: 20, units: .imperial)
+        let hot = MapField.color(for: .temperature, value: 100, units: .imperial)
+        XCTAssertGreaterThan(cold.b, cold.r)
+        XCTAssertGreaterThan(hot.r, hot.b)
+        let sameCold = MapField.color(for: .temperature, value: (20.0 - 32) * 5 / 9, units: .metric)
+        XCTAssertEqual(sameCold.b, cold.b, accuracy: 0.001)
+        XCTAssertEqual(MapField.airWord(41), "Good")
+        XCTAssertEqual(MapField.airWord(160), "Unhealthy")
+        XCTAssertEqual(MapField.airWord(900), "Hazardous")
+        XCTAssertFalse(MapField.airAdvice(41).isEmpty)
+
+        let image = try XCTUnwrap(MapField.image(for: grid, units: .imperial, width: 16, height: 12))
+        XCTAssertEqual(image.width, 16)
+        XCTAssertEqual(image.height, 12)
+        for layer in MapLayer.allCases where layer != .rain {
+            XCTAssertFalse(MapField.legend(for: layer, units: .metric).colors.isEmpty)
+        }
+
+        // One point answers with one object, several with a list.
+        let one = try OMPoint.decodeList(Data(#"{"current":{"temperature_2m":12.5,"wind_speed_10m":4}}"#.utf8))
+        XCTAssertEqual(one.count, 1)
+        XCTAssertEqual(one[0].current?.temperature_2m, 12.5)
+        let many = try OMPoint.decodeList(Data(#"[{"current":{"us_aqi":41}},{"current":{"us_aqi":null}}]"#.utf8))
+        XCTAssertEqual(many.map { $0.current?.us_aqi }, [41, nil])
     }
 
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
@@ -416,16 +736,16 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertTrue(FrogBrain.line(for: hour(0, feels: 60, pop: 40, code: 61), in: zone).hasSuffix("light rain, 40% chance of rain."))
     }
 
-    func testLandscapeSlots() {
-        for count in 2...4 {
-            let slots = LandscapeView.slots(for: count)
-            XCTAssertEqual(slots.count, count)
-            // Nearest first: each one further back and smaller than the one before.
-            for i in 1..<slots.count {
-                XCTAssertLessThan(slots[i].depth, slots[i - 1].depth)
-                XCTAssertLessThan(slots[i].size, slots[i - 1].size)
-            }
-        }
+    func testSceneLayout() {
+        // Nearer animals stand lower in the picture.
+        XCTAssertGreaterThan(LandscapeView.baselineShare(depth: 1), LandscapeView.baselineShare(depth: 0.3))
+        XCTAssertLessThan(LandscapeView.baselineShare(depth: 1), 1)
+        XCTAssertGreaterThan(LandscapeView.baselineShare(depth: 0), 1.0 / 3, "below the empty sky third")
+        XCTAssertEqual(LandscapeView.extraHeight, LandscapeView.tagRoom + LandscapeView.lineRoom + LandscapeView.sheetOverlap)
+        XCTAssertEqual(AnimalPlaceholder.accessory(for: 7), .leaf)
+        XCTAssertNil(AnimalPlaceholder.accessory(for: 0))
+        XCTAssertGreaterThanOrEqual(SpriteStore.placeholderHue(for: "koala-nsw"), 0)
+        XCTAssertLessThan(SpriteStore.placeholderHue(for: "koala-nsw"), 1)
     }
 
     func testFormatting() {

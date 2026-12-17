@@ -24,7 +24,7 @@ export function forecastURL(place, units) {
   return `${ENDPOINTS.forecast}?${q}`;
 }
 
-async function getJSON(url, { timeout = 12000, headers } = {}) {
+export async function getJSON(url, { timeout = 12000, headers } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeout);
   try {

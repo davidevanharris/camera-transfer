@@ -29,8 +29,10 @@ if (!Array.isArray(S.favs)) S.favs = [];
 if (!Array.isArray(S.custom)) S.custom = [];
 S.custom = S.custom.filter((c) => c && typeof c.id === "string" && typeof c.name === "string" && isFinite(c.lo) && isFinite(c.hi));
 // Forecast card order: every known card exactly once, unknown names dropped, missing ones added at the end.
-export const CARD_KEYS = ["favs", "wear", "next2", "hourly", "days", "details"];
+export const CARD_KEYS = ["animals", "favs", "wear", "next2", "hourly", "days", "details"];
 S.order = (Array.isArray(S.order) ? S.order.filter((k, i, a) => CARD_KEYS.includes(k) && a.indexOf(k) === i) : []);
+// "Meet today's animals" is new: saved orders from before it existed get it at the top, where it belongs by default.
+if (S.order.length && !S.order.includes("animals")) S.order.unshift("animals");
 CARD_KEYS.forEach((k) => { if (!S.order.includes(k)) S.order.push(k); });
 
 export function persist() {

@@ -1,0 +1,22 @@
+[
+ {
+  "latitude": 45.5,
+  "longitude": -123.0,
+  "current": {
+   "time": "2026-12-16T21:00",
+   "temperature_2m": 45.6,
+   "wind_speed_10m": 13.4,
+   "wind_direction_10m": 253
+  }
+ },
+ {
+  "latitude": 44.0,
+  "longitude": -121.0,
+  "current": {
+   "time": "2026-12-16T21:00",
+   "temperature_2m": 45.7,
+   "wind_speed_10m": 12.1,
+   "wind_direction_10m": 236
+  }
+ }
+]

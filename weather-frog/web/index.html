@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Weather Frog</title>
-<meta name="description" content="Weather with illustrated animals: the forecast, an outdoor planner, rain radar and alerts.">
+<meta name="description" content="Weather with cartoon animals, many of them in danger in the wild: the forecast, an outdoor planner, a weather map and alerts.">
 <meta name="theme-color" content="#3f99f2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
@@ -17,7 +17,7 @@
 
 <section class="demo" id="demoBar" aria-label="Demo controls" hidden>
   <h2>Design demo with sample data</h2>
-  <p>Sample data, not a live forecast. Pick a kind of weather, then step through the hours to see who turns up.</p>
+  <p>This is pretend weather, not a real forecast. Pick a kind of weather. Step through the hours to see the weather change. Each new day brings a new wild place.</p>
   <div class="chips" id="moodChips" role="group" aria-label="Weather"></div>
   <div class="chips" role="group" aria-label="Hour"><button class="chip" id="prevHour" type="button"><span aria-hidden="true">‹ </span>Earlier hour</button><span class="chip" id="hourLabel"></span><button class="chip" id="nextHour" type="button">Later hour<span aria-hidden="true"> ›</span></button></div>
 </section>
@@ -49,27 +49,32 @@
           <path id="hillMid" d="M0 150 C100 120 200 160 282 138 S400 128 430 146 V412 H0Z"/>
           <path id="hillNear" d="M0 262 C110 234 220 274 322 252 S410 242 430 254 V412 H0Z"/>
         </svg>
+        <img id="landPic" class="landpic" alt="" aria-hidden="true" decoding="async">
+        <p class="landtitle" id="landTitle"></p>
         <p class="sr" id="sceneSummary"></p>
+        <div id="spots" role="group" aria-label="Secret spots in the picture"></div>
         <div id="animals"></div>
         <canvas class="particles front" id="pFront" aria-hidden="true"></canvas>
         <div id="tags" aria-hidden="true"></div>
       </div>
     </div>
     <div class="sheet" id="fbody">
+      <p class="spotsline" id="spotsLine">Secret spots found: 0 of 4</p>
+      <p class="sr" id="spotsLive" aria-live="polite"></p>
       <div id="status" role="status" aria-live="polite"></div>
       <div id="welcome" hidden></div>
       <div id="forecastBody">
-        <section class="card" id="animalList" aria-labelledby="h-animals" hidden><h2 id="h-animals">Animals here now</h2><ul></ul></section>
+        <section class="card meet" id="meetCard" aria-labelledby="h-meet"><h2 id="h-meet">Meet today's animals</h2><ul class="meetlist" id="meetList"></ul></section>
         <div id="favs"></div>
-        <section class="card" id="wearCard" aria-labelledby="h-wear" hidden><h2 id="h-wear">What to wear now</h2><ul class="wear" id="wear"></ul><p class="foot">For a walk outside. Suggestions from the forecast only.</p></section>
+        <section class="card" id="wearCard" aria-labelledby="h-wear" hidden><h2 id="h-wear">What to wear now</h2><ul class="wear" id="wear"></ul><p class="foot">For a walk outside. These are ideas from the forecast.</p></section>
         <section class="card" id="next2Card" aria-labelledby="h-next2"><h2 id="h-next2">Next 2 hours</h2><div id="next2" class="next2"></div></section>
         <section class="card wide" id="hourlyCard" aria-labelledby="h-hourly"><h2 id="h-hourly">Hourly</h2>
-          <p class="hint" id="hourHint">Tap an hour to see it in the scene.</p>
+          <p class="hint" id="hourHint">Tap an hour to see it in the picture.</p>
           <div class="strip" id="strip"></div>
         </section>
         <section class="card" id="snowCard" aria-labelledby="h-snow" hidden><h2 id="h-snow">Snow</h2><div id="snow"></div></section>
         <section class="card" id="daysCard" aria-labelledby="h-days"><h2 id="h-days">14 days</h2><p class="subline" id="compareLine" hidden></p><div id="days" role="list"></div><button type="button" class="more" id="moreDays" aria-expanded="false">Show 14 days</button></section>
-        <section class="card" id="uvCard" aria-labelledby="h-uv"><h2 id="h-uv">UV today</h2><div id="uv"></div></section>
+        <section class="card" id="uvCard" aria-labelledby="h-uv"><h2 id="h-uv">UV today</h2><p class="hint uvhelp">UV tells you how strong the sun is. The higher the number, the sooner you need sunscreen.</p><div id="uv"></div></section>
         <div class="tiles" id="tiles"></div>
         <p class="credit" id="credit"></p>
       </div>
@@ -83,16 +88,19 @@
 
   <section class="screen plain" id="tab-radar" role="tabpanel" aria-labelledby="t-radar" hidden>
     <h1 class="title">Radar</h1>
+    <div class="layers" id="layerPicker" role="radiogroup" aria-label="What the map shows"></div>
     <div class="radarwrap">
-      <div id="map" role="region" aria-label="Rain radar map"></div>
+      <div class="mapbox"><div id="map" role="region" aria-label="Rain radar map" aria-busy="true"></div><p class="maploading" id="mapLoading" aria-hidden="true" hidden>Loading radar…</p></div>
       <div class="radarbar">
-        <div class="rrow">
+        <div class="rrow" id="rainRow">
           <button type="button" class="play" id="radarPlay" aria-label="Play radar loop" disabled>▶︎</button>
           <input type="range" id="radarSlider" min="0" max="0" value="0" aria-label="Radar time" disabled>
           <span id="radarTime" class="rtime" aria-live="off">–</span>
         </div>
-        <p id="radarMsg" class="rmsg" role="status">Radar: RainViewer, past 2 hours</p>
-        <p class="legend" aria-label="Radar colors from light to heavy rain"><span class="lg l1"></span>Light <span class="lg l2"></span>Moderate <span class="lg l3"></span>Heavy</p>
+        <p id="radarMsg" class="rmsg" role="status">Loading radar…</p>
+        <div id="rainLegend"><p class="legend" aria-label="Radar colours from light to heavy rain"><span class="lg l1"></span>Light rain <span class="lg l2"></span>Medium rain <span class="lg l3"></span>Heavy rain</p></div>
+        <div id="fieldInfo" hidden><p id="layerHere" class="here"></p><div id="layerLegend" class="flegend"></div><p id="layerRange" class="rmsg"></p></div>
+        <p class="rcredit">Rain radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. Temperature, wind and air quality: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
       </div>
     </div>
   </section>
@@ -101,7 +109,7 @@
     <div class="titlebar"><h1 class="title">Places</h1><button type="button" class="gear" id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div>
     <div class="grouphead" id="gh-loc">Your location</div>
     <div class="group" role="group" aria-labelledby="gh-loc">
-      <div class="row col"><p class="note" id="locNote">Weather Frog can show the forecast where you are. Your location is sent only to the weather services to get your forecast, and is kept only on this device.</p>
+      <div class="row col"><p class="note" id="locNote">Weather Frog can show the weather where you are. Your location goes only to the weather services, to get your forecast. It stays on this device.</p>
         <button type="button" class="btn" id="useLocation">Use my location</button></div>
     </div>
     <div class="grouphead" id="gh-search">Add a place</div>
@@ -125,27 +133,27 @@
     <div class="grouphead" id="gh-units">Units</div>
     <div class="group" id="unitList" role="radiogroup" aria-labelledby="gh-units"></div>
     <div class="grouphead" id="gh-motion">Motion</div>
-    <div class="group"><div class="row speedrow"><label class="grow" for="speed">Animal movement speed<small id="speedName">Gentle (the usual speed)</small></label><input type="range" id="speed" min="0.25" max="3" step="0.25" value="1" aria-describedby="speedHelp"></div><label class="row"><span class="grow">Keep the scene still<small>No moving animals or falling rain. Always on when your device asks for reduced motion.</small></span><input type="checkbox" id="calm" class="switch" role="switch"></label></div>
-    <p class="groupfoot" id="speedHelp">Each animal moves in its own way, and differently in each kind of weather.</p>
+    <div class="group"><div class="row speedrow"><label class="grow" for="speed">Animal movement speed<small id="speedName">Gentle (the usual speed)</small></label><input type="range" id="speed" min="0.25" max="3" step="0.25" value="1" aria-describedby="speedHelp"></div><label class="row"><span class="grow">Keep the scene still<small>Animals and rain stay still. This is always on if your device is set to reduce motion.</small></span><input type="checkbox" id="calm" class="switch" role="switch"></label></div>
+    <p class="groupfoot" id="speedHelp">Each animal moves in its own natural way: hopping, walking, climbing, slithering or flying.</p>
     <div class="grouphead" id="gh-order">Forecast order</div>
     <p class="groupfoot">Choose the order of the cards on Forecast.</p>
     <ul class="group list" id="orderList" aria-labelledby="gh-order"></ul>
     <button type="button" class="showall" id="orderReset">Restore the usual order</button>
     <div class="grouphead" id="gh-animals">Animal library</div>
-    <p class="groupfoot">Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, and a guest visits each day. Tap an animal to see its card.</p>
+    <p class="groupfoot">Each day the app visits a real wild place. One to three animals that live there come out. They are all in danger in the wild. Tap an animal to learn about it.</p>
     <p class="groupfoot" id="metCount"></p>
     <div id="library"></div>
     <div class="grouphead">Weather data</div>
     <div class="group"><div class="row col prose">
       <p>Forecast, air quality and pollen: <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.</p>
       <p>Alerts: <a href="https://www.weather.gov/" rel="noopener" target="_blank">US National Weather Service</a>. Official alerts are shown for US locations only.</p>
-      <p>Radar: <a href="https://www.rainviewer.com/" rel="noopener" target="_blank">RainViewer</a>. Map: © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors, drawn with <a href="https://leafletjs.com/" rel="noopener" target="_blank">Leaflet</a>.</p>
+      <p>Rain radar: <a href="https://www.rainviewer.com/" rel="noopener" target="_blank">RainViewer</a>. Temperature, wind and air quality maps: <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a> (CC BY 4.0). Map: © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors, drawn with <a href="https://leafletjs.com/" rel="noopener" target="_blank">Leaflet</a>.</p>
     </div></div>
     <div class="grouphead">Privacy</div>
     <div class="group"><div class="row col prose">
       <p>No accounts, ads or tracking. Your places and settings stay on this device.</p>
-      <p>Your location goes only to the weather services above, to get your forecast. The radar map loads from RainViewer and OpenStreetMap.</p>
-      <p>What to wear and best times are suggestions from the forecast only. For warnings, follow your local weather service.</p>
+      <p>Your location goes only to the weather services above, to get your forecast. The map loads from RainViewer, Open-Meteo and OpenStreetMap.</p>
+      <p>What to wear and best times are ideas from the forecast. For weather warnings, listen to your local weather service and the grown-ups around you.</p>
     </div></div>
     <p class="groupfoot" id="version">Weather Frog for the web</p>
   </section>
@@ -162,6 +170,16 @@
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="sheethead"><h2 id="sheetTitle"></h2><button type="button" class="close" id="sheetClose" aria-label="Close">✕</button></div>
   <div id="sheetBody"></div>
+</dialog>
+<dialog id="gate" class="gate" aria-labelledby="gateTitle" aria-describedby="gateWhy">
+  <form id="gateForm" novalidate>
+    <h2 id="gateTitle"><span aria-hidden="true">🧑‍🤝‍🧑 </span>Ask a grown-up</h2>
+    <p id="gateWhy">This link opens a page outside Weather Frog. A grown-up can open it for you.</p>
+    <label for="gateAnswer" class="gateq">What is <span id="gateQ"></span>?</label>
+    <input id="gateAnswer" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-describedby="gateMsg">
+    <p id="gateMsg" class="gatemsg" role="alert"></p>
+    <div class="gatebtns"><button type="submit" class="btn" id="gateGo">Open the page</button><button type="button" class="btn alt" id="gateCancel">Not now</button></div>
+  </form>
 </dialog>
 <noscript><p style="padding:20px">Weather Frog needs JavaScript to show the forecast.</p></noscript>
 </body>

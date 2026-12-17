@@ -1,11 +1,14 @@
 import Foundation
 
 /// What the frog is doing and saying for a given forecast.
-enum FrogMood: String {
+enum FrogMood: String, CaseIterable {
     case sunny, clearNight, cloudy, foggy, rainy, stormy, snowy, windy, hot, cold
 }
 
 enum FrogBrain {
+    /// Shown above every official weather warning, whose own wording is kept as it is.
+    static let kidAlertLine = "A weather warning is in effect. Ask a grown-up to read this with you."
+
     static func mood(for weather: Weather, units: Units) -> FrogMood {
         let now = weather.current
         return mood(condition: now.condition, temperature: now.temperature, wind: now.windSpeed, units: units)
@@ -46,7 +49,7 @@ enum FrogBrain {
     /// One or two plain sentences: what matters most right now.
     static func line(for weather: Weather, units: Units) -> String {
         if let alert = weather.alerts.first {
-            return "Heads up: \(alert.event) in effect. Tap the alert for details."
+            return "\(alert.event). \(kidAlertLine)"
         }
         if let rain = rainSentence(for: weather) {
             return rain
@@ -58,19 +61,19 @@ enum FrogBrain {
         case .sunny:
             parts.append(now.condition.kind == .partlyCloudy ? "Sun and some cloud. A good day to be outside." : "Blue skies. A good day to be outside.")
         case .clearNight:
-            parts.append(now.condition.kind == .partlyCloudy ? "Partly cloudy tonight." : "Clear night. Good for stargazing.")
-        case .cloudy: parts.append("Grey but dry.")
-        case .foggy: parts.append("Foggy. Visibility is low.")
-        case .rainy: parts.append("Wet one. The frogs are delighted.")
-        case .stormy: parts.append("Thunderstorms nearby.")
+            parts.append(now.condition.kind == .partlyCloudy ? "Partly cloudy tonight." : "Clear night. A good night to look at the stars.")
+        case .cloudy: parts.append("Grey clouds, but no rain.")
+        case .foggy: parts.append("Foggy. It is hard to see far.")
+        case .rainy: parts.append("Rainy. Frogs love this weather!")
+        case .stormy: parts.append("Thunderstorms nearby. Stay inside if you hear thunder.")
         case .snowy: parts.append("Snow is falling.")
-        case .windy: parts.append("Windy, with gusts to \(Int(now.windGusts.rounded())) \(units.windLabel).")
-        case .hot: parts.append("Hot. Feels like \(Fmt.temp(now.feelsLike)).")
-        case .cold: parts.append("Cold. Feels like \(Fmt.temp(now.feelsLike)).")
+        case .windy: parts.append("Windy. Gusts up to \(Int(now.windGusts.rounded())) \(units.windLabel).")
+        case .hot: parts.append("Hot. It feels like \(Fmt.temp(now.feelsLike)). Drink lots of water.")
+        case .cold: parts.append("Cold. It feels like \(Fmt.temp(now.feelsLike)). Wear something warm.")
         }
 
         if let next = nextRainHour(in: weather) {
-            parts.append("Rain likely around \(Fmt.hour(next.time, in: weather.timeZone)).")
+            parts.append("Rain is likely around \(Fmt.hour(next.time, in: weather.timeZone)).")
         } else if let today = weather.today, let yesterday = weather.yesterday,
                   abs(today.high - yesterday.high) >= (units == .imperial ? 6 : 3.5) {
             let change = today.high - yesterday.high
@@ -85,7 +88,7 @@ enum FrogBrain {
             }
         }
         if let today = weather.today, today.uvMax >= 8, now.condition.isDay {
-            parts.append("UV is very high around midday.")
+            parts.append("The sun is very strong around midday. Wear sunscreen and a hat.")
         }
         return parts.prefix(2).joined(separator: " ")
     }
@@ -100,12 +103,12 @@ enum FrogBrain {
 
         if wet[0] {
             if let stop = wet.firstIndex(of: false) {
-                return "\(word) easing off in about \(minutes(until: points[stop].time, from: weather.current.time)) min."
+                return "\(word) stopping in about \(minutes(until: points[stop].time, from: weather.current.time)) minutes."
             }
             return "\(word) for at least the next two hours."
         }
         if let start = wet.firstIndex(of: true) {
-            return "\(word) starting in about \(minutes(until: points[start].time, from: weather.current.time)) min."
+            return "\(word) starting in about \(minutes(until: points[start].time, from: weather.current.time)) minutes."
         }
         return nil
     }

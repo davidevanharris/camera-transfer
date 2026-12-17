@@ -19,6 +19,10 @@ PLACES = {
 COORDS = {"pdx": (45.52, -122.68), "denver": (39.74, -104.99), "lisbon": (38.72, -9.13)}
 
 
+import base64
+TINY_PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -41,12 +45,33 @@ def nearest(lat, lon):
     return min(COORDS, key=lambda k: math.hypot(COORDS[k][0] - lat, COORDS[k][1] - lon))
 
 
+def grid_response(host, q):
+    """Plausible values for each requested point, worked out from its position (see fixtures/grid-example.json)."""
+    lats = [float(x) for x in q["latitude"].split(",")]
+    lons = [float(x) for x in q["longitude"].split(",")]
+    out = []
+    for la, lo in zip(lats, lons):
+        if host.startswith("air"):
+            out.append({"latitude": la, "longitude": lo, "current": {"time": "2026-12-16T21:00", "us_aqi": round(max(5, 40 + 35 * math.sin(la * 0.6) + 25 * math.cos(lo * 0.5)))}})
+            continue
+        c = 30 - 0.55 * abs(la) + 3 * math.cos(lo * 0.2)
+        k = max(1.0, 14 + 9 * math.sin(lo * 0.4 + la * 0.3))
+        imp = q.get("temperature_unit") == "fahrenheit"
+        out.append({"latitude": la, "longitude": lo, "current": {
+            "time": "2026-12-16T21:00", "temperature_2m": round(c * 9 / 5 + 32 if imp else c, 1),
+            "wind_speed_10m": round(k / 1.609 if q.get("wind_speed_unit") == "mph" else k, 1),
+            "wind_direction_10m": round((200 + 60 * math.sin(la * 0.3)) % 360)}})
+    return out
+
+
 class Api:
     """Answers every outside request from fixtures. Flags simulate failures."""
 
     def __init__(self):
-        self.fail = set()  # any of: forecast, air, alerts, geocode, radar, leaflet, all
+        self.fail = set()  # any of: forecast, air, alerts, geocode, radar, leaflet, grid, all
         self.requests = []
+        self.hold = set()  # hosts whose requests wait in self.held until the test answers them
+        self.held = []
 
     def handle(self, route, request):
         url = request.url
@@ -63,6 +88,12 @@ class Api:
         def failing(key):
             return "all" in self.fail or key in self.fail
 
+        # Map layers ask for many points at once (comma-separated lists); the answer is a JSON array in order.
+        if host in ("api.open-meteo.com", "air-quality-api.open-meteo.com") and "," in q.get("latitude", ""):
+            if failing("grid"):
+                return route.fulfill(status=500, body="{\"error\":true}", headers={"Access-Control-Allow-Origin": "*"})
+            body = grid_response(host, q)
+            return route.fulfill(status=200, body=json.dumps(body), headers={"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"})
         if host == "api.open-meteo.com":
             if failing("forecast"):
                 return route.abort("internetdisconnected") if "all" in self.fail else route.fulfill(status=500, body="{\"error\":true}", headers={"Access-Control-Allow-Origin": "*"})
@@ -84,6 +115,9 @@ class Api:
             return js("alerts-denver.json" if nearest(lat, lon) == "denver" else "alerts-none.json")
         if host == "api.rainviewer.com":
             return route.abort("failed") if failing("radar") else js("rainviewer.json")
+        if host in self.hold:
+            self.held.append(route)
+            return None
         if host == "tilecache.rainviewer.com":
             return route.fulfill(status=200, body=(FIX / "tile-radar.png").read_bytes(), headers={"Content-Type": "image/png", "Access-Control-Allow-Origin": "*"})
         if host == "tile.openstreetmap.org":
@@ -94,14 +128,21 @@ class Api:
             name = u.path.rsplit("/", 1)[-1]
             ctype = "text/css" if name.endswith(".css") else "application/javascript"
             return route.fulfill(status=200, body=(FIX / "vendor" / name).read_bytes(), headers={"Content-Type": ctype, "Access-Control-Allow-Origin": "*"})
+        if host.endswith("wikimedia.org") and "photos" not in self.fail:
+            # Real photos come from Wikimedia Commons. Tests answer with a tiny picture so nothing leaves the machine.
+            return route.fulfill(status=200, content_type="image/png", body=TINY_PNG)
         return route.abort("blockedbyclient")
+
+
+def tile_body(host):
+    return (FIX / ("tile-radar.png" if host == "tilecache.rainviewer.com" else "tile-map.png")).read_bytes()
 
 
 class Session:
     """One browser context + page with fixtures, a fixed clock and console capture."""
 
     def __init__(self, browser, base, width=390, height=844, places=None, sel=0, units=None, demo=False, geo=None, sw=False,
-                 scheme="light", reduced=False, now_ms=NOW_MS, touch=False, extra_storage=None, live=False):
+                 scheme="light", reduced=False, now_ms=NOW_MS, touch=False, extra_storage=None, live=False, day=None, manual_clock=False):
         opts = dict(viewport={"width": width, "height": height}, locale="en-US", timezone_id="America/Los_Angeles",
                     color_scheme=scheme, reduced_motion="reduce" if reduced else "no-preference", service_workers="allow" if sw else "block",
                     has_touch=touch, device_scale_factor=1)
@@ -122,6 +163,10 @@ class Session:
         if seed:
             self.ctx.add_init_script("(() => { if (localStorage.getItem('wf-seeded')) return; localStorage.setItem('wf-seeded','1');" +
                                      "".join(f"localStorage.setItem({json.dumps(k)}, {json.dumps(json.dumps(v))});" for k, v in seed.items()) + "})()")
+        if manual_clock:  # the scene's clock only moves when the test calls window.__wfClock.step(seconds)
+            self.ctx.add_init_script("window.__wfManualClock = true;")
+        if day is not None:  # pin the scene's day number (landscape and animals) for this test
+            self.ctx.add_init_script(f"window.__wfDay = {int(day)};")
         if geo == "denied":
             self.ctx.add_init_script("navigator.geolocation.getCurrentPosition = (ok, err) => setTimeout(() => err({code: 1, message: 'User denied Geolocation'}), 50);")
         self.page = self.ctx.new_page()

@@ -5,10 +5,11 @@ import SwiftUI
 
 /// The cards on the Forecast screen, by name.
 enum ForecastCards {
-    static let defaultOrder = ["activities", "wear", "rain", "hourly", "daily", "details"]
+    static let defaultOrder = ["animals", "activities", "wear", "rain", "hourly", "daily", "details"]
 
     static func title(_ id: String) -> String {
         switch id {
+        case "animals": return "Meet today's animals"
         case "activities": return "Next good times"
         case "wear": return "What to wear"
         case "rain": return "Next 2 hours"

@@ -97,6 +97,34 @@ enum WeatherService {
                           ragweedPollen: current.ragweed_pollen)
     }
 
+    /// One value per point for a map layer (temperature, wind speed or US air quality), in the order the points were given.
+    static func field(_ layer: MapLayer, points: [(latitude: Double, longitude: Double)], units: Units) async throws -> [Double?] {
+        guard !points.isEmpty, layer != .rain else { return [] }
+        var query: [String: String] = [
+            "latitude": points.map { String(format: "%.3f", $0.latitude) }.joined(separator: ","),
+            "longitude": points.map { String(format: "%.3f", $0.longitude) }.joined(separator: ","),
+        ]
+        let base: String
+        if layer == .air {
+            base = "https://air-quality-api.open-meteo.com/v1/air-quality"
+            query["current"] = "us_aqi"
+        } else {
+            base = "https://api.open-meteo.com/v1/forecast"
+            query["current"] = "temperature_2m,wind_speed_10m"
+            query["temperature_unit"] = units.temperatureParam
+            query["wind_speed_unit"] = units.windParam
+        }
+        let found = try OMPoint.decodeList(try await getData(base, query))
+        guard found.count == points.count else { throw ServiceError.badResponse }
+        return found.map { point in
+            switch layer {
+            case .temperature: return point.current?.temperature_2m
+            case .wind: return point.current?.wind_speed_10m
+            default: return point.current?.us_aqi
+            }
+        }
+    }
+
     /// A generous box test for the United States and its territories. It errs on the side of asking.
     static func couldBeInUS(latitude: Double, longitude: Double) -> Bool {
         // The 50 states, Puerto Rico and the US Virgin Islands.
@@ -353,6 +381,23 @@ struct NWSAlerts: Decodable {
         let properties: Properties
     }
     let features: [Feature]
+}
+
+/// The current values at one point. Asking for several points returns a list of these; one point returns just one.
+struct OMPoint: Decodable {
+    struct Current: Decodable {
+        let temperature_2m: Double?
+        let wind_speed_10m: Double?
+        let us_aqi: Double?
+    }
+    let current: Current?
+
+    static func decodeList(_ data: Data) throws -> [OMPoint] {
+        if let many = try? JSONDecoder().decode([OMPoint].self, from: data) {
+            return many
+        }
+        return [try JSONDecoder().decode(OMPoint.self, from: data)]
+    }
 }
 
 struct RainViewerMaps: Decodable {

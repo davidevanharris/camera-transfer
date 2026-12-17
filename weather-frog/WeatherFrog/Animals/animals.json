@@ -1,37 +1,2565 @@
 [
- {"id":"glass","kind":"Glass frog","common":"Fleischmann's glass frog","latin":"Hyalinobatrachium fleischmanni"},
- {"id":"glass-reticulated","kind":"Glass frog","common":"Reticulated glass frog","latin":"Hyalinobatrachium valerioi"},
- {"id":"glass-emerald","kind":"Glass frog","common":"Emerald glass frog","latin":"Espadarana prosoblepon"},
- {"id":"glass-barehearted","kind":"Glass frog","common":"Bare-hearted glass frog","latin":"Hyalinobatrachium dianae"},
- {"id":"sloth-brown","kind":"Sloth","common":"Brown-throated sloth","latin":"Bradypus variegatus"},
- {"id":"sloth-hoffmann","kind":"Sloth","common":"Hoffmann's two-toed sloth","latin":"Choloepus hoffmanni"},
- {"id":"sloth-pygmy","kind":"Sloth","common":"Pygmy three-toed sloth","latin":"Bradypus pygmaeus"},
- {"id":"sloth-maned","kind":"Sloth","common":"Maned sloth","latin":"Bradypus torquatus"},
- {"id":"koala-nsw","kind":"Koala","common":"Koala (New South Wales)","latin":"Phascolarctos cinereus"},
- {"id":"koala-vic","kind":"Koala","common":"Koala (Victoria)","latin":"Phascolarctos cinereus"},
- {"id":"koala-qld","kind":"Koala","common":"Koala (Queensland)","latin":"Phascolarctos cinereus"},
- {"id":"koala-joey","kind":"Koala","common":"Koala and joey","latin":"Phascolarctos cinereus"},
- {"id":"panda-giant","kind":"Panda","common":"Giant panda","latin":"Ailuropoda melanoleuca"},
- {"id":"panda-qinling","kind":"Panda","common":"Qinling panda","latin":"Ailuropoda melanoleuca qinlingensis"},
- {"id":"panda-red","kind":"Panda","common":"Himalayan red panda","latin":"Ailurus fulgens"},
- {"id":"panda-chinese-red","kind":"Panda","common":"Chinese red panda","latin":"Ailurus styani"},
- {"id":"capy-greater","kind":"Capybara","common":"Capybara","latin":"Hydrochoerus hydrochaeris"},
- {"id":"capy-lesser","kind":"Capybara","common":"Lesser capybara","latin":"Hydrochoerus isthmius"},
- {"id":"capy-rockcavy","kind":"Capybara","common":"Rock cavy","latin":"Kerodon rupestris"},
- {"id":"capy-mara","kind":"Capybara","common":"Patagonian mara","latin":"Dolichotis patagonum"},
- {"id":"bat-white","kind":"Bat","common":"Honduran white bat","latin":"Ectophylla alba"},
- {"id":"bat-flyingfox","kind":"Bat","common":"Grey-headed flying fox","latin":"Pteropus poliocephalus"},
- {"id":"bat-painted","kind":"Bat","common":"Painted bat","latin":"Kerivoula picta"},
- {"id":"bat-egyptian","kind":"Bat","common":"Egyptian fruit bat","latin":"Rousettus aegyptiacus"},
- {"id":"snake-eyelash","kind":"Snake","common":"Eyelash viper","latin":"Bothriechis schlegelii"},
- {"id":"snake-emerald","kind":"Snake","common":"Emerald tree boa","latin":"Corallus caninus"},
- {"id":"snake-greenpython","kind":"Snake","common":"Green tree python","latin":"Morelia viridis"},
- {"id":"snake-corn","kind":"Snake","common":"Corn snake","latin":"Pantherophis guttatus"},
- {"id":"redeyed","kind":"Wildcard","common":"Red-eyed tree frog","latin":"Agalychnis callidryas"},
- {"id":"strawberry","kind":"Wildcard","common":"Strawberry poison frog","latin":"Oophaga pumilio"},
- {"id":"greenblack","kind":"Wildcard","common":"Green-and-black poison frog","latin":"Dendrobates auratus"},
- {"id":"golden","kind":"Wildcard","common":"Panamanian golden frog","latin":"Atelopus zeteki"},
- {"id":"bluesided","kind":"Wildcard","common":"Blue-sided leaf frog","latin":"Agalychnis annae"},
- {"id":"hourglass","kind":"Wildcard","common":"Hourglass tree frog","latin":"Dendropsophus ebraccatus"},
- {"id":"golfodulcean","kind":"Wildcard","common":"Golfodulcean poison frog","latin":"Phyllobates vittatus"}
+ {
+  "id": "glass-manduriacu",
+  "kind": "Glass frog",
+  "common": "Manduriacu glass frog",
+  "latin": "Nymphargus manduriacu",
+  "landscape": "choco",
+  "move": "hop",
+  "behaviours": [
+   "sitting on a broad green leaf",
+   "hopping, mid-leap with legs stretched (movement frame 1)",
+   "landing from a hop, legs tucked (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "calling from under a leaf with its throat pouch puffed out",
+   "asleep, flattened against a leaf with eyes closed"
+  ],
+  "status": "CR",
+  "statusAuthority": "IUCN Red List (as shown on AmphibiaWeb)",
+  "statusLabel": null,
+  "statusUrl": "https://amphibiaweb.org/species/8966",
+  "climate": "unclear",
+  "quote": "it is seriously endangered by mining activities",
+  "homeSentence": "Manduriacu glass frogs are Critically Endangered; scientists writing in PeerJ say \"it is seriously endangered by mining activities,\" the biggest danger they found.",
+  "quoteSource": "PeerJ (Guayasamin et al. 2019, peer-reviewed)",
+  "quoteUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6404656",
+  "learnMore": "The Manduriacu glass frog is a tiny frog with see-through skin. It lives beside streams in misty mountain forest on the Pacific side of the Andes in Ecuador, and has only been found in the Río Manduriacu Reserve. Scientists say mining for gold and copper is its biggest danger. They have not named climate change as a main threat. Good news: local landowners have protected this forest for decades, and Fundación EcoMinga helps manage it.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Río Manduriacu Reserve, Imbabura Province, Ecuador (only known site)",
+  "habitat": "Vegetation beside small streams in dense lower montane forest, about 1,215–1,242 m",
+  "photos": [],
+  "sources": [
+   {
+    "title": "Nymphargus manduriacu species account",
+    "organisation": "AmphibiaWeb (UC Berkeley)",
+    "url": "https://amphibiaweb.org/species/8966"
+   },
+   {
+    "title": "A new glassfrog (Centrolenidae) from the Chocó-Andean Río Manduriacu Reserve, Ecuador, endangered by mining",
+    "organisation": "PeerJ (peer-reviewed), via PubMed Central",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6404656"
+   },
+   {
+    "title": "Corruption, gold mining threaten a new see-through glass frog",
+    "organisation": "National Geographic",
+    "url": "https://www.nationalgeographic.com/animals/article/translucent-glass-frog-species-found-in-ecuador"
+   },
+   {
+    "title": "Rediscovery of Nymphargus balionotus at the Río Manduriacu Reserve (mentions Rhaebo olallai)",
+    "organisation": "Amphibian & Reptile Conservation (peer-reviewed)",
+    "url": "https://archive.org/download/biostor-286465/biostor-286465.pdf"
+   }
+  ]
+ },
+ {
+  "id": "glass-balionotus",
+  "kind": "Glass frog",
+  "common": "Mindo glass frog",
+  "latin": "Nymphargus balionotus",
+  "landscape": "choco",
+  "move": "hop",
+  "behaviours": [
+   "sitting on a broad green leaf",
+   "hopping, mid-leap with legs stretched (movement frame 1)",
+   "landing from a hop, legs tucked (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "clinging to a wet rock beside a tiny waterfall",
+   "asleep, flattened against a leaf with eyes closed"
+  ],
+  "status": "EN",
+  "statusAuthority": "IUCN Red List (as shown on AmphibiaWeb)",
+  "statusLabel": null,
+  "statusUrl": "https://amphibiaweb.org/species/1755",
+  "climate": "unclear",
+  "quote": "due to pressure from a mining company that is currently prospecting",
+  "homeSentence": "Mindo glass frogs are Endangered; Amphibian & Reptile Conservation says their last known home is at risk \"due to pressure from a mining company that is currently prospecting.\"",
+  "quoteSource": "Amphibian & Reptile Conservation (Maynard et al., peer-reviewed)",
+  "quoteUrl": "https://archive.org/download/biostor-286465/biostor-286465.pdf",
+  "learnMore": "The Mindo glass frog is a small frog that climbs on plants beside streams in evergreen mountain forests on the Andes' western slopes. It was found in Ecuador and Colombia, but scientists say the Río Manduriacu Reserve in Ecuador now holds the only population they know is still alive. Mining nearby is the main worry; climate change has not been named as its main threat. Good news: it lives inside a private nature reserve.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Western slope of the Andes (Cordillera Occidental), Ecuador and Colombia; only known living population in Río Manduriacu Reserve, Imbabura, Ecuador",
+  "habitat": "Vegetation along streams in evergreen montane forest with many epiphytes and a canopy under about 25 m",
+  "photos": [],
+  "sources": [
+   {
+    "title": "Nymphargus balionotus species account",
+    "organisation": "AmphibiaWeb (UC Berkeley)",
+    "url": "https://amphibiaweb.org/species/1755"
+   },
+   {
+    "title": "Rediscovery of the Mindo Glassfrog, Nymphargus balionotus, at the Río Manduriacu Reserve, Ecuador",
+    "organisation": "Amphibian & Reptile Conservation (peer-reviewed)",
+    "url": "https://archive.org/download/biostor-286465/biostor-286465.pdf"
+   },
+   {
+    "title": "Same article (journal PDF)",
+    "organisation": "Amphibian & Reptile Conservation",
+    "url": "https://www.amphibian-reptile-conservation.org/pdfs/Volume/Vol_14_no_2/ARC_14_2_[General_Section]_172-184_e245.pdf"
+   }
+  ]
+ },
+ {
+  "id": "glass-nouns",
+  "kind": "Glass frog",
+  "common": "Nouns' glass frog",
+  "latin": "Hyalinobatrachium nouns",
+  "landscape": "choco",
+  "move": "hop",
+  "behaviours": [
+   "sitting on a broad green leaf",
+   "hopping, mid-leap with legs stretched (movement frame 1)",
+   "landing from a hop, legs tucked (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "guarding a clump of clear jelly eggs on the underside of a leaf",
+   "asleep, flattened against a leaf with eyes closed"
+  ],
+  "status": "EN",
+  "statusAuthority": "Recommended by the scientists who described it (PeerJ 2022, peer-reviewed); not yet an official IUCN Red List listing",
+  "statusLabel": "Scientists recommend Endangered. Not yet officially listed.",
+  "statusUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935995",
+  "climate": "unclear",
+  "quote": "were observed in areas with active mining operations",
+  "homeSentence": "Scientists say Nouns' glass frogs should count as Endangered; UC Berkeley reports they \"were observed in areas with active mining operations,\" their biggest danger.",
+  "quoteSource": "UC Berkeley Rausser College of Natural Resources (news about the PeerJ study)",
+  "quoteUrl": "https://nature.berkeley.edu/node/15199",
+  "learnMore": "Nouns' glass frog is a see-through green frog with yellow spots. It lives along streams in misty mountain forests of the Toisán Mountains in northern Ecuador, in the Río Manduriacu Reserve and Los Cedros Protected Forest. Mining and cutting down forest are its main dangers; scientists have not named climate change as its main threat. Good news: dads guard their eggs on leaves, and both places where it lives are protected forests.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Río Manduriacu Reserve and Bosque Protector Los Cedros, Toisán Mountain Range, Imbabura Province, Ecuador",
+  "habitat": "Streams in premontane wet forest and cloud forest, about 1,133–1,501 m",
+  "photos": [],
+  "sources": [
+   {
+    "title": "Two new glassfrogs (Centrolenidae: Hyalinobatrachium) from Ecuador, with comments on the endangered biodiversity of the Andes",
+    "organisation": "PeerJ (peer-reviewed), via PubMed Central",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935995"
+   },
+   {
+    "title": "Two endangered glass frogs discovered near Andean mining sites",
+    "organisation": "UC Berkeley Rausser College of Natural Resources",
+    "url": "https://nature.berkeley.edu/node/15199"
+   },
+   {
+    "title": "Hyalinobatrachium nouns (distribution)",
+    "organisation": "Amphibian Species of the World (American Museum of Natural History)",
+    "url": "https://amphibiansoftheworld.amnh.org/Amphibia/Anura/Centrolenidae/Hyalinobatrachinae/Hyalinobatrachium/Hyalinobatrachium-nouns"
+   },
+   {
+    "title": "Two new glass frog species discovered in Ecuadorian Andes (colour description)",
+    "organisation": "Reptiles Magazine",
+    "url": "https://reptilesmagazine.com/two-new-glass-frog-species-discovered-in-ecuadorian-andes/"
+   }
+  ]
+ },
+ {
+  "id": "glass-mashpi",
+  "kind": "Glass frog",
+  "common": "Mashpi glass frog",
+  "latin": "Hyalinobatrachium mashpi",
+  "landscape": "choco",
+  "move": "hop",
+  "behaviours": [
+   "sitting on a broad green leaf",
+   "hopping, mid-leap with legs stretched (movement frame 1)",
+   "landing from a hop, legs tucked (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "a father guarding a clump of clear jelly eggs on a leaf, its red heart visible through its belly",
+   "asleep, flattened against a leaf with eyes closed"
+  ],
+  "status": "EN",
+  "statusAuthority": "Recommended by the scientists who described it (PeerJ 2022, peer-reviewed); not yet an official IUCN Red List listing",
+  "statusLabel": "Scientists recommend Endangered. Not yet officially listed.",
+  "statusUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935995",
+  "climate": "unclear",
+  "quote": "Threatened by mining and other exploitative industries",
+  "homeSentence": "Scientists say Mashpi glass frogs should count as Endangered; their PeerJ study says these frogs are \"Threatened by mining and other exploitative industries.\"",
+  "quoteSource": "PeerJ (Guayasamin, Brunner et al. 2022, peer-reviewed)",
+  "quoteUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935995",
+  "learnMore": "The Mashpi glass frog is a tiny see-through frog from cloud forests near the Mashpi River in northwestern Ecuador. Scientists first mixed it up with the reticulated glass frog, until its special call and DNA showed it was new. Mining and forest cutting nearby are its main dangers; climate change has not been named as its main threat. Good news: it lives inside nature reserves such as the Mashpi Reserve.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Mashpi, Tayra and Amagusa reserves, Pichincha Province, Ecuador",
+  "habitat": "Streams in premontane wet forest and cloud forest, about 976–1,137 m",
+  "photos": [],
+  "sources": [
+   {
+    "title": "Two new glassfrogs (Centrolenidae: Hyalinobatrachium) from Ecuador",
+    "organisation": "PeerJ (peer-reviewed), via PubMed Central",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935995"
+   },
+   {
+    "title": "Two endangered glass frogs discovered near Andean mining sites (confusion with H. valerioi)",
+    "organisation": "UC Berkeley Rausser College of Natural Resources",
+    "url": "https://nature.berkeley.edu/node/15199"
+   },
+   {
+    "title": "Two Endangered Glass Frogs Discovered Near Andean Mining Sites (Tayra Reserve deforestation)",
+    "organisation": "UC Berkeley Office for Research",
+    "url": "https://vcresearch.berkeley.edu/node/27629"
+   },
+   {
+    "title": "Hyalinobatrachium mashpi taxonomic treatment (red heart visible, localities)",
+    "organisation": "Plazi (from PeerJ 2022)",
+    "url": "https://publication.plazi.org/GgServer/html/03CBA42AC948FFC4FE3BFA0A7F2CFA6C"
+   },
+   {
+    "title": "Two new glass frog species discovered in Ecuadorian Andes (elevations, colour)",
+    "organisation": "Reptiles Magazine",
+    "url": "https://reptilesmagazine.com/?p=114715"
+   }
+  ]
+ },
+ {
+  "id": "sloth-pygmy",
+  "kind": "Sloth",
+  "common": "Pygmy three-toed sloth",
+  "latin": "Bradypus pygmaeus",
+  "landscape": "escudo",
+  "move": "climb",
+  "behaviours": [
+   "hanging under a branch by all four limbs, face toward us",
+   "climbing slowly along a branch, one arm reaching forward (movement frame 1)",
+   "climbing slowly along a branch, the other arm reaching forward (movement frame 2)",
+   "hanging by its back legs and eating red mangrove leaves",
+   "swimming calmly with its head above the water",
+   "asleep curled up in the fork of a tree"
+  ],
+  "status": "CR",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/61925/210445926",
+  "climate": "one of several",
+  "quote": "The primary threats to the pygmy sloth are increased development and tourism.",
+  "homeSentence": "Pygmy sloths are Critically Endangered; the U.S. Fish and Wildlife Service says \"The primary threats to the pygmy sloth are increased development and tourism.\"",
+  "quoteSource": "U.S. Fish and Wildlife Service",
+  "quoteUrl": "https://www.fws.gov/story/2024-03/small-wonder-island-sloth-proposed-endangered-species-act-protection",
+  "learnMore": "Pygmy three-toed sloths are the smallest sloths. They live only on Isla Escudo de Veraguas, a tiny island off Panama, munching mangrove leaves and resting in forest trees. Building and tourism are the biggest worries. Climate change matters too: rising seas and erosion can shrink their island home, and storms are a risk. Good news: the U.S. Fish and Wildlife Service has proposed protecting them under the Endangered Species Act.",
+  "indigenous": "Isla Escudo lies within the Ngäbe-Buglé Comarca, an Indigenous territory in Panama. Sloth conservation here works with the Indigenous government and local fishers, and teaches Indigenous communities and schoolchildren about the island.",
+  "indigenousUrl": "https://dashboard.si.edu/newsdesk/releases/more-endangered-pygmy-sloths-panama-previously-estimated",
+  "range": "Isla Escudo de Veraguas, Bocas del Toro, Panama (only)",
+  "habitat": "Red mangroves along the island's edge and dense tropical rainforest in the island's interior",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Perezoso_La_Mochila.jpg/960px-Perezoso_La_Mochila.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Perezoso_La_Mochila.jpg/960px-Perezoso_La_Mochila.jpg",
+    "title": "Photo of a pygmy three-toed sloth",
+    "author": "Lider Sucre",
+    "credit": "Photo: Lider Sucre, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Perezoso_La_Mochila.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Bradypus pygmaeus assessment",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/species/61925/210445926"
+   },
+   {
+    "title": "Bradypus pygmaeus assessment PDF (habitat: mangroves and interior forest)",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/species/pdf/210445926"
+   },
+   {
+    "title": "Small Wonder: Island Sloth Proposed for Endangered Species Act Protection",
+    "organisation": "U.S. Fish and Wildlife Service",
+    "url": "https://www.fws.gov/story/2024-03/small-wonder-island-sloth-proposed-endangered-species-act-protection"
+   },
+   {
+    "title": "More Endangered Pygmy Sloths in Panama Than Previously Estimated",
+    "organisation": "Smithsonian Tropical Research Institute",
+    "url": "https://dashboard.si.edu/newsdesk/releases/more-endangered-pygmy-sloths-panama-previously-estimated"
+   },
+   {
+    "title": "Conserving the pygmy sloth: Project Summary 2017",
+    "organisation": "EDGE of Existence (ZSL)",
+    "url": "https://www.edgeofexistence.org/wp-content/uploads/2017/01/Conserving-the-pygmy-sloth_ProjectSummary-2017.pdf"
+   },
+   {
+    "title": "Bradypus pygmaeus taxonomic treatment (appearance)",
+    "organisation": "Plazi (Handbook of the Mammals of the World)",
+    "url": "https://treatment.plazi.org/id/03c187e32b15-ffc0-6615-f835f588bd3f"
+   }
+  ]
+ },
+ {
+  "id": "sloth-maned",
+  "kind": "Sloth",
+  "common": "Northern maned sloth",
+  "latin": "Bradypus torquatus",
+  "landscape": "atlantic",
+  "move": "climb",
+  "behaviours": [
+   "hanging under a branch by all four limbs, face toward us",
+   "climbing slowly along a branch, one arm reaching forward (movement frame 1)",
+   "climbing slowly along a branch, the other arm reaching forward (movement frame 2)",
+   "hanging by its back legs and eating young cecropia leaves",
+   "swimming calmly with its head above the water",
+   "asleep curled up in the fork of a tree"
+  ],
+  "status": "EN",
+  "statusAuthority": "IUCN Red List (changed from VU to EN in version 2025-1)",
+  "statusLabel": null,
+  "statusUrl": "https://nc.iucnredlist.org/redlist/content/attachment_files/2025-1_RL_Table_7.pdf",
+  "climate": "one of several",
+  "quote": "threatened by the continued loss and fragmentation of suitable habitat",
+  "homeSentence": "Northern maned sloths are Endangered; the IUCN says they are \"threatened by the continued loss and fragmentation of suitable habitat,\" with climate change adding pressure.",
+  "quoteSource": "IUCN Red List (species fact sheet)",
+  "quoteUrl": "https://nc.iucnredlist.org/redlist/amazing-species/bradypus-torquatus/pdfs/original/bradypus-torquatus.pdf",
+  "learnMore": "The northern maned sloth has a shaggy black mane around its neck. It lives in the Atlantic Forest of Bahia and Sergipe in Brazil, even in shady cocoa farms under native trees. Forest clearing is its biggest problem. Scientists warn climate change may make some forest less suitable, but letting forests grow back could help. Good news: it lives in protected places such as Una Biological Reserve in Bahia.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Bahia and Sergipe, northeastern Brazil",
+  "habitat": "Wet evergreen Atlantic Forest, regenerating forest and cabrucas (cocoa grown under native forest shade)",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Bradypus_torquatus_18774775.jpg/960px-Bradypus_torquatus_18774775.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Bradypus_torquatus_18774775.jpg/960px-Bradypus_torquatus_18774775.jpg",
+    "title": "Photo of a northern maned sloth",
+    "author": "deboas",
+    "credit": "Photo: deboas, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Bradypus_torquatus_18774775.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Bradypus_torquatus_18774568.jpg/960px-Bradypus_torquatus_18774568.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Bradypus_torquatus_18774568.jpg/960px-Bradypus_torquatus_18774568.jpg",
+    "title": "Photo of a northern maned sloth",
+    "author": "deboas",
+    "credit": "Photo: deboas, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Bradypus_torquatus_18774568.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "IUCN Red List version 2025-1, Table 7 (Northern Maned Sloth VU to EN)",
+    "organisation": "IUCN Red List",
+    "url": "https://nc.iucnredlist.org/redlist/content/attachment_files/2025-1_RL_Table_7.pdf"
+   },
+   {
+    "title": "Maned Three-toed Sloth fact sheet",
+    "organisation": "IUCN Red List",
+    "url": "https://nc.iucnredlist.org/redlist/amazing-species/bradypus-torquatus/pdfs/original/bradypus-torquatus.pdf"
+   },
+   {
+    "title": "Natural forest regeneration on anthropized landscapes could overcome climate change effects on the endangered maned sloth",
+    "organisation": "Journal of Mammalogy (peer-reviewed)",
+    "url": "https://bioone.org/journals/journal-of-mammalogy/volume-103/issue-6/gyac084/Natural-forest-regeneration-on-anthropized-landscapes-could-overcome-climate-change/10.1093/jmammal/gyac084.full"
+   },
+   {
+    "title": "Taxonomic revision of maned sloths (north = Bahia and Sergipe)",
+    "organisation": "Journal of Mammalogy (summary via EBSCO)",
+    "url": "https://www.ebsco.com/articles/environmental-sciences/0102d634-9155-5195-92e7-f70cb787f034/taxonomic-revision-of-maned-sloths-subgenus-bradypus-scaeopus-pilosa-bradypodidae-with-revalidation-of-bradypus-crinitus-gray-1850/"
+   },
+   {
+    "title": "Maned sloth species page (habitat, mane)",
+    "organisation": "IUCN SSC Anteater, Sloth and Armadillo Specialist Group",
+    "url": "https://www.xenarthrans.org/species/sloths/maned-sloth/"
+   }
+  ]
+ },
+ {
+  "id": "sloth-southern-maned",
+  "kind": "Sloth",
+  "common": "Southern maned sloth",
+  "latin": "Bradypus crinitus",
+  "landscape": "atlantic",
+  "move": "climb",
+  "behaviours": [
+   "hanging under a branch by all four limbs, face toward us",
+   "climbing slowly along a branch, one arm reaching forward (movement frame 1)",
+   "climbing slowly along a branch, the other arm reaching forward (movement frame 2)",
+   "hanging by its back legs and eating tender forest leaves",
+   "swimming calmly with its head above the water",
+   "asleep curled up in the fork of a tree"
+  ],
+  "status": "EN",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/237133936/237141184",
+  "climate": "one of several",
+  "quote": "Climate change and habitat loss have been identified as the main causes",
+  "homeSentence": "Southern maned sloths are Endangered; scientists in the Journal of Mammalogy say \"Climate change and habitat loss have been identified as the main causes\" of extinctions.",
+  "quoteSource": "Journal of Mammalogy (Santos et al. 2022, peer-reviewed)",
+  "quoteUrl": "https://repositorio.ufmg.br/bitstream/1843/72124/2/Natural%20forest%20regeneration.pdfA.pdf",
+  "learnMore": "The southern maned sloth was only recognised as its own species in 2022. It lives in Atlantic Forest in Espírito Santo and Rio de Janeiro, Brazil, and is often a bit grayer than its northern cousin. Losing forest is a big danger, and the IUCN also lists climate change, including droughts and shifting habitat. Good news: scientists found that letting forests grow back could help protect maned sloths.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Espírito Santo and Rio de Janeiro, southeastern Brazil",
+  "habitat": "Atlantic Forest (evergreen tropical forest)",
+  "photos": [],
+  "sources": [
+   {
+    "title": "Bradypus crinitus assessment (EN, assessed 2024, published 2025; threats include climate change & severe weather)",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/species/237133936/237141184"
+   },
+   {
+    "title": "Natural forest regeneration on anthropized landscapes could overcome climate change effects on the endangered maned sloth (PDF)",
+    "organisation": "Journal of Mammalogy (peer-reviewed), UFMG repository",
+    "url": "https://repositorio.ufmg.br/bitstream/1843/72124/2/Natural%20forest%20regeneration.pdfA.pdf"
+   },
+   {
+    "title": "Taxonomic revision of maned sloths (south = Espírito Santo and Rio de Janeiro)",
+    "organisation": "Journal of Mammalogy (summary via EBSCO)",
+    "url": "https://www.ebsco.com/articles/environmental-sciences/0102d634-9155-5195-92e7-f70cb787f034/taxonomic-revision-of-maned-sloths-subgenus-bradypus-scaeopus-pilosa-bradypodidae-with-revalidation-of-bradypus-crinitus-gray-1850/"
+   },
+   {
+    "title": "Meet the Southern Maned Sloth (appearance: 'coconut sloths', often more gray)",
+    "organisation": "The Sloth Conservation Foundation",
+    "url": "https://slothconservation.org/southern-maned-sloth/"
+   }
+  ]
+ },
+ {
+  "id": "koala-nsw",
+  "kind": "Koala",
+  "common": "Koala (New South Wales)",
+  "latin": "Phascolarctos cinereus",
+  "landscape": "eucalypt",
+  "move": "climb",
+  "behaviours": [
+   "sitting in the fork of a eucalyptus tree",
+   "climbing up a tree trunk, arms reaching up (movement frame 1)",
+   "climbing up a tree trunk, legs pushing (movement frame 2)",
+   "eating eucalyptus leaves from a twig",
+   "walking on the ground on all fours",
+   "asleep hugging a branch"
+  ],
+  "status": "EN",
+  "statusAuthority": "Australian Government, EPBC Act (DCCEEW) – combined Qld, NSW and ACT populations; global IUCN status for the species is VU",
+  "statusLabel": "Endangered in Australia (Queensland, New South Wales and the ACT).",
+  "statusUrl": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas",
+  "climate": "one of several",
+  "quote": "Increased frequency and intensity of drought and high temperatures",
+  "homeSentence": "New South Wales koalas are Endangered; Australia's environment department lists \"Increased frequency and intensity of drought and high temperatures\" among threats, with land clearing and disease.",
+  "quoteSource": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "quoteUrl": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas",
+  "learnMore": "Koalas are tree-climbing marsupials that eat eucalyptus leaves. In New South Wales they live in eucalypt forests and woodlands. Climate change brings more droughts, heatwaves and bushfire weather, which can leave koalas short of water and food. Losing trees to clearing, and disease, are big problems too. Good news: the Gumbaynggirr people of the Mid North Coast are leading a plan, using cultural fire, to care for koala habitat.",
+  "indigenous": "Koalas are totems for some Aboriginal clans in New South Wales, such as the Gumbaynggirr People. Their Good Koala Country Plan uses cultural burning and seasonal calendars to care for koala habitat.",
+  "indigenousUrl": "https://www.environment.nsw.gov.au/news/gumbaynggirr-good-koala-country-plan",
+  "range": "New South Wales, Australia",
+  "habitat": "Eucalypt forests and woodlands",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "title": "Photo of a koala (New South Wales)",
+    "author": "Diliff",
+    "credit": "Photo: Diliff, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "title": "Photo of a koala (New South Wales)",
+    "author": "Till Niermann",
+    "credit": "Photo: Till Niermann, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "title": "Photo of a koala (New South Wales)",
+    "author": "Sanjay ach",
+    "credit": "Photo: Sanjay ach, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sa-sleeping-koala.JPG"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Koalas (listing and threats)",
+    "organisation": "Australian Government DCCEEW",
+    "url": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas"
+   },
+   {
+    "title": "Final determination: Phascolarctos cinereus as an endangered species (fur colour north vs south)",
+    "organisation": "NSW Threatened Species Scientific Committee",
+    "url": "https://www.environment.nsw.gov.au/sites/default/files/final-determination-phascolarctos-cinereus-endangered-species.pdf"
+   },
+   {
+    "title": "Gumbaynggirr Good Koala Country Plan",
+    "organisation": "NSW Department of Climate Change, Energy, the Environment and Water",
+    "url": "https://www.environment.nsw.gov.au/news/gumbaynggirr-good-koala-country-plan"
+   },
+   {
+    "title": "NSW Koala Strategy (koalas as totems of the Gumbaynggirr People)",
+    "organisation": "NSW Government (copy hosted by Hawkesbury City Council)",
+    "url": "https://www.hawkesbury.nsw.gov.au/__data/assets/pdf_file/0017/236330/20230620AT1toItem4.3.1-NSW-Koala-Strategy.pdf"
+   },
+   {
+    "title": "Koala conservation: protecting an endangered icon (threats, water and food scarce)",
+    "organisation": "WWF-Australia",
+    "url": "https://wwf.org.au/what-we-do/species/koala"
+   }
+  ]
+ },
+ {
+  "id": "koala-qld",
+  "kind": "Koala",
+  "common": "Koala (Queensland)",
+  "latin": "Phascolarctos cinereus",
+  "landscape": "eucalypt",
+  "move": "climb",
+  "behaviours": [
+   "sitting in the fork of a eucalyptus tree",
+   "climbing up a tree trunk, arms reaching up (movement frame 1)",
+   "climbing up a tree trunk, legs pushing (movement frame 2)",
+   "eating eucalyptus leaves from a twig",
+   "walking on the ground on all fours",
+   "asleep hugging a branch"
+  ],
+  "status": "EN",
+  "statusAuthority": "Australian Government, EPBC Act (combined Qld, NSW and ACT populations); also shown as Endangered by the Queensland Government; global IUCN status for the species is VU",
+  "statusLabel": "Endangered in Australia (Queensland, New South Wales and the ACT).",
+  "statusUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
+  "climate": "one of several",
+  "quote": "Climate change, especially hotter and drier summers",
+  "homeSentence": "Queensland koalas are Endangered; the Queensland Government lists \"Climate change, especially hotter and drier summers\" as one threat, alongside losing trees and disease.",
+  "quoteSource": "Queensland Government",
+  "quoteUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
+  "learnMore": "Queensland koalas often have shorter, silver-grey fur than koalas further south. They live in eucalypt forests and woodlands, feeding on leaves high in gum trees. Hotter, drier summers from climate change are a threat, and so are land clearing and disease like chlamydia. Good news: in 2024, Queensland worked with First Nations people to create a First Nations Koala Action Plan.",
+  "indigenous": "WWF-Australia lists Bundjalung names for the koala, including gula and dunggir. In 2024, Queensland's government and First Nations people developed a First Nations Koala Action Plan together.",
+  "indigenousUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
+  "range": "Queensland, Australia",
+  "habitat": "Eucalypt forests and woodlands",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "title": "Photo of a koala (Queensland)",
+    "author": "Diliff",
+    "credit": "Photo: Diliff, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "title": "Photo of a koala (Queensland)",
+    "author": "Till Niermann",
+    "credit": "Photo: Till Niermann, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "title": "Photo of a koala (Queensland)",
+    "author": "Sanjay ach",
+    "credit": "Photo: Sanjay ach, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sa-sleeping-koala.JPG"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Koalas (featured threatened species project)",
+    "organisation": "Queensland Government",
+    "url": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas"
+   },
+   {
+    "title": "Learn about koalas (Indigenous names)",
+    "organisation": "WWF-Australia",
+    "url": "https://wwf.org.au/what-we-do/species/koala-species-lessons"
+   },
+   {
+    "title": "Koala page (chlamydia in South East Queensland)",
+    "organisation": "WWF-Australia",
+    "url": "https://prod.wwf.org.au/what-we-do/species/koala"
+   },
+   {
+    "title": "Final determination (northern koalas have shorter, silver-grey fur)",
+    "organisation": "NSW Threatened Species Scientific Committee",
+    "url": "https://www.environment.nsw.gov.au/sites/default/files/final-determination-phascolarctos-cinereus-endangered-species.pdf"
+   }
+  ]
+ },
+ {
+  "id": "koala-vic",
+  "kind": "Koala",
+  "common": "Koala (Victoria)",
+  "latin": "Phascolarctos cinereus",
+  "landscape": "eucalypt",
+  "move": "climb",
+  "behaviours": [
+   "sitting in the fork of a eucalyptus tree",
+   "climbing up a tree trunk, arms reaching up (movement frame 1)",
+   "climbing up a tree trunk, legs pushing (movement frame 2)",
+   "eating eucalyptus leaves from a twig",
+   "walking on the ground on all fours",
+   "asleep hugging a branch"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List (whole species). Victoria's koalas are NOT included in Australia's national Endangered listing.",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/16892/166496779",
+  "climate": "one of several",
+  "quote": "climate change and extreme weather events, including bushfires and floods",
+  "homeSentence": "Koalas are Vulnerable worldwide, says the IUCN; WWF-Australia says \"climate change and extreme weather events, including bushfires and floods\" are among their threats.",
+  "quoteSource": "WWF-Australia",
+  "quoteUrl": "https://wwf.org.au/what-we-do/species/koala-species-lessons",
+  "learnMore": "Koalas in Victoria often have longer, thicker, brown-grey fur than northern koalas. They live in eucalypt forests. The IUCN lists koalas as Vulnerable worldwide, but Victoria's koalas are not on Australia's national threatened list. Extreme weather like bushfires and floods, climate change, habitat loss and disease still affect koalas. Good news: WWF-Australia aims to double koala numbers by 2050 by restoring habitat.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Victoria, Australia",
+  "habitat": "Eucalypt forests and woodlands",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "title": "Photo of a koala (Victoria)",
+    "author": "Diliff",
+    "credit": "Photo: Diliff, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "title": "Photo of a koala (Victoria)",
+    "author": "Till Niermann",
+    "credit": "Photo: Till Niermann, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "title": "Photo of a koala (Victoria)",
+    "author": "Sanjay ach",
+    "credit": "Photo: Sanjay ach, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sa-sleeping-koala.JPG"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Phascolarctos cinereus assessment (VU, assessed 2014, amended 2020)",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/species/16892/166496779"
+   },
+   {
+    "title": "Learn about koalas (threats)",
+    "organisation": "WWF-Australia",
+    "url": "https://wwf.org.au/what-we-do/species/koala-species-lessons"
+   },
+   {
+    "title": "Koala conservation (goal: double koala numbers by 2050)",
+    "organisation": "WWF-Australia",
+    "url": "https://wwf.org.au/what-we-do/species/koala"
+   },
+   {
+    "title": "Koalas (national listing covers Qld, NSW and ACT)",
+    "organisation": "Australian Government DCCEEW",
+    "url": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas"
+   },
+   {
+    "title": "Final determination (southern koalas have longer, thicker, brown-grey fur)",
+    "organisation": "NSW Threatened Species Scientific Committee",
+    "url": "https://www.environment.nsw.gov.au/sites/default/files/final-determination-phascolarctos-cinereus-endangered-species.pdf"
+   }
+  ]
+ },
+ {
+  "id": "koala-joey",
+  "kind": "Koala",
+  "common": "Koala mother with joey",
+  "latin": "Phascolarctos cinereus",
+  "landscape": "eucalypt",
+  "move": "climb",
+  "behaviours": [
+   "sitting in the fork of a eucalyptus tree, with her small joey riding on her back",
+   "climbing up a tree trunk, arms reaching up (movement frame 1), with her small joey riding on her back",
+   "climbing up a tree trunk, legs pushing (movement frame 2), with her small joey riding on her back",
+   "eating eucalyptus leaves from a twig, with her small joey riding on her back",
+   "walking on the ground on all fours, with her small joey riding on her back",
+   "asleep hugging a branch, with her small joey riding on her back"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List (whole species); Endangered in Qld, NSW and ACT under Australia's EPBC Act",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/16892/166496779",
+  "climate": "one of several",
+  "quote": "face growing threats from deforestation, disease, and climate change",
+  "homeSentence": "Koalas are Vulnerable worldwide, says the IUCN; WWF-Australia says koalas \"face growing threats from deforestation, disease, and climate change.\"",
+  "quoteSource": "WWF-Australia",
+  "quoteUrl": "https://wwf.org.au/what-we-do/species/koala",
+  "learnMore": "A koala mum carries her baby, called a joey, on her back. At about 12 months old, the joey heads off to find its own patch of forest. Koalas need healthy eucalypt forests. Climate change, cutting down forests and disease all make life harder for koala families. Good news: the Australian Government is working with First Nations people, communities and governments to help koalas recover.",
+  "indigenous": "The word koala is said to come from the Dharug language of the Sydney region: 'gula' means no water, because koalas don't often drink water.",
+  "indigenousUrl": "https://www.qld.gov.au/environment/plants-animals/animals/living-with/koalas/koala-information/koala-threatened-species-project",
+  "range": "Eastern and southeastern Australia (Queensland, New South Wales, ACT, Victoria, South Australia)",
+  "habitat": "Eucalypt forests and woodlands",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+    "title": "Photo of a koala mother with joey",
+    "author": "Diliff",
+    "credit": "Photo: Diliff, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+    "title": "Photo of a koala mother with joey",
+    "author": "Till Niermann",
+    "credit": "Photo: Till Niermann, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+    "title": "Photo of a koala mother with joey",
+    "author": "Sanjay ach",
+    "credit": "Photo: Sanjay ach, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sa-sleeping-koala.JPG"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Phascolarctos cinereus assessment",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/species/16892/166496779"
+   },
+   {
+    "title": "Koala conservation: protecting an endangered icon",
+    "organisation": "WWF-Australia",
+    "url": "https://wwf.org.au/what-we-do/species/koala"
+   },
+   {
+    "title": "Koala page (joey independence at 12 months)",
+    "organisation": "WWF-Australia",
+    "url": "https://prod.wwf.org.au/what-we-do/species/koala"
+   },
+   {
+    "title": "Koala threatened species project (Dharug word 'gula')",
+    "organisation": "Queensland Government",
+    "url": "https://www.qld.gov.au/environment/plants-animals/animals/living-with/koalas/koala-information/koala-threatened-species-project"
+   },
+   {
+    "title": "Koalas (working with First Nations people)",
+    "organisation": "Australian Government DCCEEW",
+    "url": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas"
+   },
+   {
+    "title": "Final determination (range across Qld, NSW, ACT, Vic, SA)",
+    "organisation": "NSW Threatened Species Scientific Committee",
+    "url": "https://www.environment.nsw.gov.au/sites/default/files/final-determination-phascolarctos-cinereus-endangered-species.pdf"
+   }
+  ]
+ },
+ {
+  "id": "panda-giant",
+  "kind": "Panda",
+  "common": "Giant panda",
+  "latin": "Ailuropoda melanoleuca",
+  "landscape": "sichuan",
+  "move": "walk",
+  "behaviours": [
+   "sitting upright",
+   "walking on all fours, front left paw forward (movement frame 1)",
+   "walking on all fours, front right paw forward (movement frame 2)",
+   "sitting and eating a bamboo stalk held in both paws",
+   "rolling over in a playful somersault",
+   "asleep on its back"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "http://www.iucnredlist.org/details/full/712/0",
+  "climate": "one of several",
+  "quote": "less able to adapt to a changing climate",
+  "homeSentence": "Giant pandas are Vulnerable; WWF says traits like eating almost only bamboo make them \"less able to adapt to a changing climate.\"",
+  "quoteSource": "WWF",
+  "quoteUrl": "https://www.worldwildlife.org/publications/giant-panda-wwf-wildlife-and-climate-change-series/",
+  "learnMore": "Giant pandas are black-and-white bears that eat mostly bamboo. They live in cool, misty mountain forests in southwest China. Bamboo can die off when it flowers, and a warming climate may harm bamboo too, so pandas need connected forests to move. Farming and other land uses that break up forests are also problems. Good news: thanks to protection, panda numbers have begun to increase in parts of their range.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Mountains of southwest China (eastern edge of the Qinghai-Tibet Plateau, mainly Sichuan)",
+  "habitat": "Temperate mountain forest with a bamboo understory",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/960px-Grosser_Panda.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/960px-Grosser_Panda.JPG",
+    "title": "Photo of a giant panda",
+    "author": "J. Patrick Fischer",
+    "credit": "Photo: J. Patrick Fischer, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG"
+   },
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/8/8d/Lightmatter_panda.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8d/Lightmatter_panda.jpg",
+    "title": "Photo of a giant panda",
+    "author": "Aaron Logan",
+    "credit": "Photo: Aaron Logan, Wikimedia Commons",
+    "license": "CC BY 1.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Lightmatter_panda.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/A_Panda_eating.jpg/960px-A_Panda_eating.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/A_Panda_eating.jpg/960px-A_Panda_eating.jpg",
+    "title": "Photo of a giant panda",
+    "author": "PhotoStockEditor",
+    "credit": "Photo: PhotoStockEditor, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:A_Panda_eating.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Ailuropoda melanoleuca assessment (VU, 2016; population increasing)",
+    "organisation": "IUCN Red List",
+    "url": "http://www.iucnredlist.org/details/full/712/0"
+   },
+   {
+    "title": "Giant pandas and climate change",
+    "organisation": "WWF",
+    "url": "https://www.worldwildlife.org/our-work/wildlife/wildlife-and-climate-change/giant-pandas-and-climate-change/"
+   },
+   {
+    "title": "Giant Panda: WWF Wildlife and Climate Change Series",
+    "organisation": "WWF",
+    "url": "https://www.worldwildlife.org/publications/giant-panda-wwf-wildlife-and-climate-change-series/"
+   },
+   {
+    "title": "Species coexistence and niche interaction between sympatric giant panda and Chinese red panda",
+    "organisation": "Ecology and Evolution (peer-reviewed), via PubMed Central",
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10121233/"
+   },
+   {
+    "title": "Community environments of giant pandas in Wolong, Tangjiahe and Heizhugou (snub-nosed monkey, red panda)",
+    "organisation": "Global Ecology and Conservation (peer-reviewed), via DOAJ",
+    "url": "https://doaj.org/article/a010adf7dd6e44dba7fa8053c487111e"
+   }
+  ]
+ },
+ {
+  "id": "panda-qinling",
+  "kind": "Panda",
+  "common": "Qinling panda",
+  "latin": "Ailuropoda melanoleuca qinlingensis",
+  "landscape": "qinling",
+  "move": "walk",
+  "behaviours": [
+   "sitting upright",
+   "walking on all fours, front left paw forward (movement frame 1)",
+   "walking on all fours, front right paw forward (movement frame 2)",
+   "sitting and eating a bamboo stalk held in both paws",
+   "rolling over in a playful somersault",
+   "asleep on its back"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List (status of the giant panda species; the Qinling subspecies is not assessed separately)",
+  "statusLabel": null,
+  "statusUrl": "http://www.iucnredlist.org/details/full/712/0",
+  "climate": "one of several",
+  "quote": "Climate change might pose an additional threat to the already vulnerable giant panda",
+  "homeSentence": "Qinling pandas belong to the Vulnerable giant panda species; Qinling scientists say \"Climate change might pose an additional threat to the already vulnerable giant panda.\"",
+  "quoteSource": "Peer-reviewed study of giant pandas in the Qinling Mountains (PubMed Central PMC5468157)",
+  "quoteUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5468157",
+  "learnMore": "Qinling pandas are a special group of giant pandas living only in the Qinling Mountains of Shaanxi, China. They are a bit smaller, with dark brown chest patches, and a very few are brown and white! Scientists predict climate change could shrink their bamboo habitat and push it uphill, adding to other pressures like habitat loss. Good news: nature reserves already protect about 62% of their suitable habitat.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Qinling Mountains, Shaanxi Province, China",
+  "habitat": "Mountain forest with understorey bamboo (e.g. Bashania fargesii)",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
+    "title": "Photo of a qinling panda",
+    "author": "AilieHM",
+    "credit": "Photo: AilieHM, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Qinling_panda.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Vulnerability of giant panda to climate change in the Qinling Mountains",
+    "organisation": "Peer-reviewed study, via PubMed Central",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5468157"
+   },
+   {
+    "title": "A new subspecies of giant panda (Ailuropoda melanoleuca) from Shaanxi",
+    "organisation": "Journal of Mammalogy (peer-reviewed)",
+    "url": "https://bioone.org/journals/Journal-of-Mammalogy/volume-86/issue-2/BRB-226.1/A-NEW-SUBSPECIES-OF-GIANT-PANDA-Ailuropoda-melanoleuca-FROM-SHAANXI/10.1644/BRB-226.1.full"
+   },
+   {
+    "title": "Rare Brown Panda Mystery Solved after 40 Years",
+    "organisation": "Scientific American",
+    "url": "https://www.scientificamerican.com/article/rare-brown-panda-mystery-solved-after-40-years/"
+   },
+   {
+    "title": "Climate change and spatial overlap of giant pandas and sympatric species in the Qinling Mountains",
+    "organisation": "Peer-reviewed study, via PubMed Central",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8614526"
+   },
+   {
+    "title": "Climate-driven distribution changes for Bashania fargesii in the Qinling Mountains",
+    "organisation": "Global Ecology and Conservation (peer-reviewed), via DOAJ",
+    "url": "https://doaj.org/article/ae855cbf9f544be3b22fc8ecdfa02aaa"
+   },
+   {
+    "title": "Ailuropoda melanoleuca assessment",
+    "organisation": "IUCN Red List",
+    "url": "http://www.iucnredlist.org/details/full/712/0"
+   }
+  ]
+ },
+ {
+  "id": "panda-red",
+  "kind": "Panda",
+  "common": "Himalayan red panda",
+  "latin": "Ailurus fulgens",
+  "landscape": "himalaya",
+  "move": "walk",
+  "behaviours": [
+   "sitting on a branch with its tail hanging down",
+   "walking along a branch, one front paw forward (movement frame 1)",
+   "walking along a branch, the other front paw forward (movement frame 2)",
+   "eating bamboo leaves held in one paw",
+   "climbing down a tree trunk head first",
+   "asleep curled on a branch with its tail over its face"
+  ],
+  "status": "EN",
+  "statusAuthority": "IUCN Red List (assessed as one species, Ailurus fulgens, including the Chinese red panda)",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/es/species/714/110023718/pdf",
+  "climate": "one of several",
+  "quote": "As temperatures rise, the red panda will need to move to higher elevations",
+  "homeSentence": "Himalayan red pandas are Endangered; WWF says \"As temperatures rise, the red panda will need to move to higher elevations,\" while forest loss remains a big threat.",
+  "quoteSource": "WWF",
+  "quoteUrl": "https://www.worldwildlife.org/our-work/wildlife/wildlife-adaptation-innovation-fund/red-pandas-climate-change-and-the-fight-to-save-forests/",
+  "learnMore": "Himalayan red pandas are cat-sized, with russet fur and a long ringed tail. They live in mountain forests with bamboo in Nepal, India, Bhutan and southern Tibet. Warming temperatures may push them higher up mountains, and losing nesting trees and bamboo, traps set for other animals and dog diseases harm them too. Good news: WWF is helping communities in Sikkim, India, protect forests with better cookstoves.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Nepal, India (incl. Sikkim), Bhutan and southern Tibet, China",
+  "habitat": "Temperate mountain forest with bamboo, roughly 2,500–4,000 m",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
+    "title": "Photo of a himalayan red panda",
+    "author": "Mathias Appel",
+    "credit": "Photo: Mathias Appel, Wikimedia Commons",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Panda_%2824986761703%29.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
+    "title": "Photo of a himalayan red panda",
+    "author": "Fiver, der Hellseher",
+    "credit": "Photo: Fiver, der Hellseher, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
+    "title": "Photo of a himalayan red panda",
+    "author": "Bernard Landgraf",
+    "credit": "Photo: Bernard Landgraf, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Panda.JPG"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Ailurus fulgens assessment PDF (EN 2015; climate change named among compounding threats)",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/es/species/714/110023718/pdf"
+   },
+   {
+    "title": "Red pandas, climate change, and the fight to save forests",
+    "organisation": "WWF",
+    "url": "https://www.worldwildlife.org/our-work/wildlife/wildlife-adaptation-innovation-fund/red-pandas-climate-change-and-the-fight-to-save-forests/"
+   },
+   {
+    "title": "Red panda species page (nesting trees and bamboo; traps)",
+    "organisation": "WWF",
+    "url": "https://www.worldwildlife.org/species/red-panda/?epslanguage=en"
+   },
+   {
+    "title": "Red panda population genomics confirms two species (ranges)",
+    "organisation": "CBC News reporting Science Advances study",
+    "url": "https://www.cbc.ca/news/science/red-pandas-1.5477826?cmp=rss"
+   },
+   {
+    "title": "Eight amazing facts about red pandas (Himalayan: smaller, lighter fur)",
+    "organisation": "Smithsonian Magazine",
+    "url": "https://www.smithsonianmag.com/science-nature/eight-amazing-facts-about-red-pandas-180979708/"
+   },
+   {
+    "title": "Red pandas (elevation 2,500–4,000 m)",
+    "organisation": "IFAW",
+    "url": "https://www.ifaw.org/au/animals/red-pandas"
+   }
+  ]
+ },
+ {
+  "id": "panda-chinese-red",
+  "kind": "Panda",
+  "common": "Chinese red panda",
+  "latin": "Ailurus styani",
+  "landscape": "sichuan",
+  "move": "walk",
+  "behaviours": [
+   "sitting on a branch with its tail hanging down",
+   "walking along a branch, one front paw forward (movement frame 1)",
+   "walking along a branch, the other front paw forward (movement frame 2)",
+   "eating bamboo leaves held in one paw",
+   "climbing down a tree trunk head first",
+   "asleep curled on a branch with its tail over its face"
+  ],
+  "status": "EN",
+  "statusAuthority": "IUCN Red List (IUCN treats A. styani as part of Ailurus fulgens, listed EN in 2015; not assessed separately)",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/es/species/714/110023718/pdf",
+  "climate": "one of several",
+  "quote": "compounded by climate change and natural disasters",
+  "homeSentence": "Chinese red pandas are Endangered; Smithsonian's National Zoo says threats like forest loss are \"compounded by climate change and natural disasters.\"",
+  "quoteSource": "Smithsonian's National Zoo and Conservation Biology Institute",
+  "quoteUrl": "https://www.nationalzoo.si.edu/animals/red-panda",
+  "learnMore": "Chinese red pandas have redder faces and bolder tail rings than Himalayan red pandas. DNA studies in 2020 suggested they may be a separate species. They live in mountain forests of Sichuan and Yunnan in China, northern Myanmar and southeastern Tibet, sharing bamboo forests with giant pandas. Habitat loss, poaching and climate change all threaten them. Good news: red pandas are legally protected in every country where they live.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Sichuan and Yunnan (China), southeastern Tibet and northern Myanmar",
+  "habitat": "Temperate mountain forest with bamboo",
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Ailurus_fulgens_styani.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Ailurus_fulgens_styani.jpg",
+    "title": "Photo of a chinese red panda",
+    "author": "Daiju Azuma",
+    "credit": "Photo: Daiju Azuma, Wikimedia Commons",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ailurus_fulgens_styani.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Red panda (threats compounded by climate change; legal protection)",
+    "organisation": "Smithsonian's National Zoo and Conservation Biology Institute",
+    "url": "https://www.nationalzoo.si.edu/animals/red-panda"
+   },
+   {
+    "title": "Red panda facts (legally protected in India, Bhutan, China, Nepal and Myanmar)",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://nationalzoo.si.edu/node/6807"
+   },
+   {
+    "title": "Genomic evidence for two phylogenetic species of red panda",
+    "organisation": "Science Advances (peer-reviewed), PubMed abstract",
+    "url": "https://www.pubmed.gov/32133395/"
+   },
+   {
+    "title": "Species coexistence of sympatric giant panda and Chinese red panda",
+    "organisation": "Ecology and Evolution (peer-reviewed), via PubMed Central",
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10121233/"
+   },
+   {
+    "title": "Eight amazing facts about red pandas (redder face, more distinguished tail rings)",
+    "organisation": "Smithsonian Magazine",
+    "url": "https://www.smithsonianmag.com/science-nature/eight-amazing-facts-about-red-pandas-180979708/"
+   },
+   {
+    "title": "Ailurus fulgens assessment PDF (A. styani listed as synonym)",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/es/species/714/110023718/pdf"
+   }
+  ]
+ },
+ {
+  "id": "capy-mara",
+  "kind": "Capybara",
+  "common": "Patagonian mara",
+  "latin": "Dolichotis patagonum",
+  "landscape": "patagonia",
+  "move": "run",
+  "behaviours": [
+   "sitting on its haunches like a dog",
+   "running with long legs stretched (movement frame 1)",
+   "running with legs gathered under its body (movement frame 2)",
+   "grazing on grass",
+   "two maras, a pair, standing side by side (maras live in pairs)",
+   "resting, lying down with legs tucked"
+  ],
+  "status": "NT",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/6785/22190337",
+  "climate": "unclear",
+  "quote": "mainly because of habitat loss, hunting, and overgrazing",
+  "homeSentence": "Patagonian maras are Near Threatened; a study in the journal Animals says their numbers are falling \"mainly because of habitat loss, hunting, and overgrazing.\"",
+  "quoteSource": "Animals (MDPI journal, peer-reviewed)",
+  "quoteUrl": "https://www.mdpi.com/2076-2615/11/8/2278",
+  "learnMore": "Maras are big cousins of capybaras and guinea pigs, with long legs and long ears, a bit like a hare. They live only in Argentina, on dry grasslands and scrub. Pairs stay together for life. Their numbers are falling because of habitat loss, hunting, and sheep and introduced European hares eating their food. Climate change isn't named as a main threat. Good news: maras live in protected areas like Ischigualasto Provincial Park.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Central and southern Argentina (only)",
+  "habitat": "Arid and semi-arid grasslands and shrublands of the Monte and Patagonian steppe",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
+    "title": "Photo of a patagonian mara",
+    "author": "Jason Hollinger",
+    "credit": "Photo: Jason Hollinger, Wikimedia Commons",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Patagonian_Maras.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
+    "title": "Photo of a patagonian mara",
+    "author": "Hugo Hulsberg",
+    "credit": "Photo: Hugo Hulsberg, Wikimedia Commons",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Dolichotis_patagonum_99386074.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
+    "title": "Photo of a patagonian mara",
+    "author": "Jan Ebr",
+    "credit": "Photo: Jan Ebr, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Dolichotis_patagonum_357059670.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Dolichotis patagonum assessment (NT, 2016)",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/species/6785/22190337"
+   },
+   {
+    "title": "Mara habitat use and tourism in Ischigualasto Provincial Park",
+    "organisation": "Animals (MDPI, peer-reviewed)",
+    "url": "https://www.mdpi.com/2076-2615/11/8/2278"
+   },
+   {
+    "title": "Patagonian mara (habitat, monogamy, size)",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://www.nationalzoo.si.edu/node/9700"
+   },
+   {
+    "title": "Patagonian Mara (competition with sheep and European hare)",
+    "organisation": "World Land Trust",
+    "url": "https://www.worldlandtrust.org/projects/patagonia"
+   },
+   {
+    "title": "Puma diet in southern Patagonia (guanaco, mara, lesser rhea)",
+    "organisation": "Cambridge University Press journal (peer-reviewed)",
+    "url": "https://www.cambridge.org/core/product/5BD2DC7859661B66D44D71A7F0621FA4/core-reader"
+   },
+   {
+    "title": "Dolichotis patagonum taxonomic treatment (colour)",
+    "organisation": "Plazi (Handbook of the Mammals of the World)",
+    "url": "https://tb.plazi.org/GgServer/html/03FF87C7FFB753462041F30E555ABACE"
+   }
+  ]
+ },
+ {
+  "id": "capy-guineapig",
+  "kind": "Capybara",
+  "common": "Santa Catarina's guinea pig",
+  "latin": "Cavia intermedia",
+  "landscape": "moleques",
+  "move": "run",
+  "behaviours": [
+   "standing alert on all four feet",
+   "scurrying, legs stretched (movement frame 1)",
+   "scurrying, legs gathered (movement frame 2)",
+   "nibbling a blade of grass",
+   "standing up on its hind legs, sniffing the air",
+   "resting inside a little tunnel in tall grass"
+  ],
+  "status": "CR",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/136520/284725227",
+  "climate": "not a main threat",
+  "quote": "one of the rarest species on the planet",
+  "homeSentence": "Santa Catarina's guinea pigs are Critically Endangered; the Journal of Mammalogy calls them \"one of the rarest species on the planet,\" because they live on one tiny island.",
+  "quoteSource": "Journal of Mammalogy (Salvador & Fernandez 2008, peer-reviewed)",
+  "quoteUrl": "https://bioone.org/journals/Journal-of-Mammalogy/volume-89/issue-3/07-MAMM-A-0088R1.1/Population-dynamics-and-conservation-status-of-the-insular-cavy-Cavia/10.1644/07-MAMM-A-0088R1.1.full",
+  "learnMore": "Santa Catarina's guinea pig is a wild cousin of pet guinea pigs and capybaras. It lives only on one small grassy island, Moleques do Sul, off southern Brazil, the smallest home of any known mammal. Only a few dozen live there. The main dangers are people hunting them or disturbing the island, not climate change. Good news: the island is inside Serra do Tabuleiro State Park, and numbers may have stayed steady for centuries.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Moleques do Sul Archipelago, Santa Catarina State, Brazil (one 10-ha island)",
+  "habitat": "Grassy and shrubby patches on a small rocky island with no permanent streams",
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Cavia_intermedia_f825.JPG",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Cavia_intermedia_f825.JPG",
+    "title": "Photo of a santa Catarina's guinea pig",
+    "author": "Carlos H. Salvador",
+    "credit": "Photo: Carlos H. Salvador, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Cavia_intermedia_f825.JPG"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Cavia intermedia assessment (CR; threats: hunting, human disturbance)",
+    "organisation": "IUCN Red List",
+    "url": "https://www.iucnredlist.org/species/136520/284725227"
+   },
+   {
+    "title": "Population dynamics and conservation status of the insular cavy Cavia intermedia",
+    "organisation": "Journal of Mammalogy (peer-reviewed)",
+    "url": "https://bioone.org/journals/Journal-of-Mammalogy/volume-89/issue-3/07-MAMM-A-0088R1.1/Population-dynamics-and-conservation-status-of-the-insular-cavy-Cavia/10.1644/07-MAMM-A-0088R1.1.full"
+   },
+   {
+    "title": "Santa Catarina's Guinea Pig: the rarest rodent in the world?",
+    "organisation": "IUCN SSC Small Mammal Specialist Group",
+    "url": "https://small-mammals.org/?p=6432"
+   },
+   {
+    "title": "Santa Catarina's guinea pig profile (Serra do Tabuleiro State Park)",
+    "organisation": "IUCN SSC Small Mammal Specialist Group",
+    "url": "https://small-mammals.org/?p=6163"
+   },
+   {
+    "title": "Cavia intermedia taxonomic treatment (appearance, food plants, island)",
+    "organisation": "Plazi (Handbook of the Mammals of the World)",
+    "url": "https://publication.plazi.org/GgServer/html/03FF87C7FFB2534225ECF58D58F2BFF1"
+   }
+  ]
+ },
+ {
+  "id": "bat-white",
+  "kind": "Bat",
+  "common": "Honduran white bat",
+  "latin": "Ectophylla alba",
+  "landscape": "caribbean",
+  "move": "fly",
+  "behaviours": [
+   "hanging upside down under a big green heliconia leaf folded like a tent",
+   "flying with wings raised (movement frame 1)",
+   "flying with wings lowered (movement frame 2)",
+   "hanging and eating a small fig",
+   "three white bats huddled together under a leaf tent",
+   "asleep hanging under the leaf tent, wings folded"
+  ],
+  "status": "NT",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.batcon.org/bat/ectophylla-alba-2/",
+  "climate": "not a main threat",
+  "quote": "due to habitat conversion for urban areas",
+  "homeSentence": "This Near Threatened bat's main problem is lost forest, not climate change: it is declining \"due to habitat conversion for urban areas\" (Handbook of Mammals of the World).",
+  "quoteSource": "Handbook of the Mammals of the World (via Plazi)",
+  "quoteUrl": "https://publication.plazi.org/GgServer/html/03A687BCFFE4FFE41641FE1CF84EF882",
+  "learnMore": "The Honduran white bat is a tiny, fluffy white bat with a bright yellow-orange nose and ears. It lives in lowland rainforests from Honduras to western Panama. It nibbles heliconia leaves so they fold into a cosy tent, and eats mostly figs. Its biggest danger is rainforest being cleared; scientists have not named climate change as a main threat. Good news: it was recently found living in Warunta, a forest that Miskitu communities protect.",
+  "indigenous": "In Honduras, white bats were found in Warunta, a forest that Miskitu people have looked after for generations and asked to protect as a Miskitu Indigenous reserve.",
+  "indigenousUrl": "https://honduras.wcs.org/News/ID/24654.aspx",
+  "range": "Honduras, Nicaragua, Costa Rica and western Panama",
+  "habitat": "Lowland rainforest understory with heliconia plants, sea level to about 700 m",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
+    "title": "Photo of a honduran white bat",
+    "author": "Leyo",
+    "credit": "Photo: Leyo, Wikimedia Commons",
+    "license": "CC BY-SA 2.5 ch",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/ch/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ectophylla_alba_Costa_Rica.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
+    "title": "Photo of a honduran white bat",
+    "author": "Charlie Jackson",
+    "credit": "Photo: Charlie Jackson, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Honduran_White_Bat_%2849549335098%29.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Ectophylla alba data sheet",
+    "organisation": "Bat Conservation International",
+    "url": "https://www.batcon.org/bat/ectophylla-alba-2/"
+   },
+   {
+    "title": "Ectophylla alba (HMW vol. 9 treatment)",
+    "organisation": "Plazi / Handbook of the Mammals of the World",
+    "url": "https://publication.plazi.org/GgServer/html/03A687BCFFE4FFE41641FE1CF84EF882"
+   },
+   {
+    "title": "Ectophylla alba",
+    "organisation": "Mammal Diversity Database",
+    "url": "https://mammaldiversity.org/taxon/1005029"
+   },
+   {
+    "title": "Honduran White Bat reappears in Warunta",
+    "organisation": "Wildlife Conservation Society",
+    "url": "https://programs.wcs.org/5greatforests/en-us/News/ID/24673/Honduran-White-Bat-Reappears-in-Warunta-A-symbol-of-unique-biodiversity"
+   },
+   {
+    "title": "Warunta bird record and Miskitu reserve",
+    "organisation": "Wildlife Conservation Society Honduras",
+    "url": "https://honduras.wcs.org/News/ID/24654.aspx"
+   },
+   {
+    "title": "Honduran white bat",
+    "organisation": "Rainforest Alliance",
+    "url": "https://www.rainforest-alliance.org/species/honduran-bat"
+   },
+   {
+    "title": "Ectophylla alba Red List page (2015)",
+    "organisation": "IUCN",
+    "url": "https://www.iucnredlist.org/species/7030/22027138"
+   }
+  ]
+ },
+ {
+  "id": "bat-flyingfox",
+  "kind": "Bat",
+  "common": "Grey-headed flying-fox",
+  "latin": "Pteropus poliocephalus",
+  "landscape": "eucalypt",
+  "move": "fly",
+  "behaviours": [
+   "hanging upside down from a branch with wings wrapped around its body",
+   "flying with wings raised (movement frame 1)",
+   "flying with wings lowered (movement frame 2)",
+   "hanging and licking nectar from fluffy eucalyptus blossom",
+   "hanging upside down and fanning its wings to keep cool",
+   "asleep hanging upside down, wings folded tight"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/18751/22085511",
+  "climate": "one of several",
+  "quote": "Extreme heat events can cause heat stress in flying-fox camps",
+  "homeSentence": "Grey-headed flying-foxes are Vulnerable; losing forests is a big problem, and climate change adds danger because \"Extreme heat events can cause heat stress in flying-fox camps\" (NSW Government).",
+  "quoteSource": "NSW Government (Environment and Heritage)",
+  "quoteUrl": "https://www.environment.nsw.gov.au/topics/animals-and-plants/native-animals/native-animal-facts/land-mammals/flying-foxes/flying-fox-research",
+  "learnMore": "The grey-headed flying-fox is Australia's biggest bat, with wings over one metre wide. It lives in forests of eastern Australia, from Queensland to Victoria. At night it eats nectar and fruit, spreading pollen and seeds that help forests grow. Very hot days, which climate change makes more common, can make whole camps overheat. People clearing forests also takes away its food. Good news: scientists built a Heat Stress Forecaster to warn helpers before hot days.",
+  "indigenous": "Flying-foxes are important totems for many Aboriginal people. For Darug (Dharug) people of the Sydney area, the flying-fox is 'wirambi', a totem for Boorooberongal men; another Dharug name is 'ngununy'.",
+  "indigenousUrl": "https://www.nationalparks.nsw.gov.au/plants-and-animals/grey-headed-flying-fox",
+  "range": "Eastern Australia, Bundaberg (Queensland) to Melbourne (Victoria), coast to western slopes of NSW",
+  "habitat": "Eucalypt forests and woodlands, rainforest, mangroves, melaleuca swamps and city parks",
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/6/61/P._poliocephalus.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/61/P._poliocephalus.jpg",
+    "title": "Photo of a grey-headed flying-fox",
+    "author": "Justin Welbergen",
+    "credit": "Photo: Justin Welbergen, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:P._poliocephalus.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg/960px-Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg/960px-Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg",
+    "title": "Photo of a grey-headed flying-fox",
+    "author": "Andrew Mercer",
+    "credit": "Photo: Andrew Mercer, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Pteropus_poliocephalus_DL.jpg/960px-Pteropus_poliocephalus_DL.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Pteropus_poliocephalus_DL.jpg/960px-Pteropus_poliocephalus_DL.jpg",
+    "title": "Photo of a grey-headed flying-fox",
+    "author": "DmytroLeontyev",
+    "credit": "Photo: DmytroLeontyev, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Pteropus_poliocephalus_DL.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Pteropus poliocephalus Red List assessment (2021)",
+    "organisation": "IUCN",
+    "url": "https://www.iucnredlist.org/species/18751/22085511"
+   },
+   {
+    "title": "Flying-fox research",
+    "organisation": "NSW Government",
+    "url": "https://www.environment.nsw.gov.au/topics/animals-and-plants/native-animals/native-animal-facts/land-mammals/flying-foxes/flying-fox-research"
+   },
+   {
+    "title": "Grey-headed flying-fox",
+    "organisation": "NSW National Parks and Wildlife Service",
+    "url": "https://www.nationalparks.nsw.gov.au/plants-and-animals/grey-headed-flying-fox"
+   },
+   {
+    "title": "Grey-headed flying fox fact sheet",
+    "organisation": "Field of Mars Environmental Education Centre (NSW Dept of Education)",
+    "url": "https://fieldofmar-e.schools.nsw.gov.au/fact-sheets/grey-headed-flying-fox.html"
+   },
+   {
+    "title": "Grey-headed Flying-fox",
+    "organisation": "ACT Government",
+    "url": "https://act.gov.au/environment/animals-and-plants/act-threatened-species/grey-headed-flying-fox-pteropus-poliocephalus"
+   },
+   {
+    "title": "Flying-foxes and national environmental law",
+    "organisation": "Australian Government DCCEEW",
+    "url": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/flying-fox-law"
+   },
+   {
+    "title": "An account of an extreme heat event at a flying-fox roost",
+    "organisation": "Australian Zoologist (peer-reviewed)",
+    "url": "https://connectsci.au/az/article/44/4/619/267646/An-account-of-an-extreme-heat-event-at-a-flying"
+   },
+   {
+    "title": "Mammals in Sydney",
+    "organisation": "NSW Government",
+    "url": "https://environment.nsw.gov.au/about-us/get-involved/sydney-nature/wildlife/mammals-in-sydney"
+   },
+   {
+    "title": "Grey-headed flying foxes",
+    "organisation": "Fraser Coast Regional Council",
+    "url": "https://www.frasercoast.qld.gov.au/downloads/file/1873/grey-headed-flying-foxes"
+   }
+  ]
+ },
+ {
+  "id": "bat-painted",
+  "kind": "Bat",
+  "common": "Painted bat (painted woolly bat)",
+  "latin": "Kerivoula picta",
+  "landscape": "thai",
+  "move": "fly",
+  "behaviours": [
+   "hanging upside down inside a dried, curled banana leaf",
+   "flying with wings raised (movement frame 1)",
+   "flying with wings lowered (movement frame 2)",
+   "flying and catching a tiny moth",
+   "hanging with wings half open, showing the orange and black pattern",
+   "asleep hanging inside a curled leaf"
+  ],
+  "status": "NT",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/10985/22022952",
+  "climate": "not a main threat",
+  "quote": "expected to worsen with the rise and ease of global e-commerce",
+  "homeSentence": "Near Threatened mostly by trade, not climate change, the painted bat's status is \"expected to worsen with the rise and ease of global e-commerce\" (University of California).",
+  "quoteSource": "University of California",
+  "quoteUrl": "https://www.universityofcalifornia.edu/news/e-sales-wild-bat-sold-decor-threaten-species",
+  "learnMore": "The painted bat is a finger-sized bat with bright orange fur and black-and-orange wings. It lives in forests and fields across South and Southeast Asia and often sleeps alone or in pairs under leaves. Climate change is not listed as a main threat. Its beauty is its problem: people catch it and sell it online as a decoration, and forests are being cut. Good news: several websites have banned selling bats.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Bangladesh, Cambodia, China, India, Indonesia, Laos, Malaysia, Myanmar, Nepal, Sri Lanka, Thailand, Vietnam",
+  "habitat": "Forests and fields; roosts alone or in pairs under leaves",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Kerivoula_picta_1.jpg/960px-Kerivoula_picta_1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Kerivoula_picta_1.jpg/960px-Kerivoula_picta_1.jpg",
+    "title": "Photo of a painted bat (painted woolly bat)",
+    "author": "Abu Hamas",
+    "credit": "Photo: Abu Hamas, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kerivoula_picta_1.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Kerivoula_picta_2.jpg/960px-Kerivoula_picta_2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Kerivoula_picta_2.jpg/960px-Kerivoula_picta_2.jpg",
+    "title": "Photo of a painted bat (painted woolly bat)",
+    "author": "Abu Hamas",
+    "credit": "Photo: Abu Hamas, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kerivoula_picta_2.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Kerivoula picta Red List assessment (2020)",
+    "organisation": "IUCN",
+    "url": "https://www.iucnredlist.org/species/10985/22022952"
+   },
+   {
+    "title": "E-sales of a wild bat sold as décor threaten species",
+    "organisation": "University of California",
+    "url": "https://www.universityofcalifornia.edu/news/e-sales-wild-bat-sold-decor-threaten-species"
+   },
+   {
+    "title": "Kerivoula picta",
+    "organisation": "Mammal Diversity Database",
+    "url": "https://www.mammaldiversity.org/taxon/1005305"
+   },
+   {
+    "title": "New research reveals wildlife trade's threat to Vietnam's painted woolly bat",
+    "organisation": "Center for Biological Diversity",
+    "url": "https://www.biologicaldiversity.org/w/news/press-releases/new-research-reveals-wildlife-trades-threat-to-vietnams-painted-woolly-bat-2026-02-09/"
+   },
+   {
+    "title": "Painted woolly bat",
+    "organisation": "Thai National Parks",
+    "url": "https://www.thainationalparks.com/species/kerivoula-picta"
+   },
+   {
+    "title": "E-Sales of a Wild Bat Sold as Décor Threaten Species",
+    "organisation": "UC Davis",
+    "url": "https://www.ucdavis.edu/climate/news/e-sales-wild-bat-sold-decor-threaten-species"
+   }
+  ]
+ },
+ {
+  "id": "bat-spectacled",
+  "kind": "Bat",
+  "common": "Spectacled flying-fox",
+  "latin": "Pteropus conspicillatus",
+  "landscape": "wettropics",
+  "move": "fly",
+  "behaviours": [
+   "hanging upside down from a branch with wings wrapped around its body",
+   "flying with wings raised (movement frame 1)",
+   "flying with wings lowered (movement frame 2)",
+   "hanging and eating a rainforest fruit",
+   "hanging upside down and fanning its wings to keep cool",
+   "asleep hanging upside down, wings folded tight"
+  ],
+  "status": "EN",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/18721/22080456",
+  "climate": "one of several",
+  "quote": "frequency and intensity have notably increased in past decades",
+  "homeSentence": "Spectacled flying-foxes are Endangered by forest loss and climate-driven heatwaves; James Cook University says heatwaves' \"frequency and intensity have notably increased in past decades.\"",
+  "quoteSource": "James Cook University",
+  "quoteUrl": "https://jcu.edu.au/news/releases/2024/may/plan-to-help-flying-foxes-survive-heatwaves",
+  "learnMore": "The spectacled flying-fox is a big fruit bat with pale yellow rings around its eyes, like glasses. It lives in rainforests of far north Queensland, Australia, and in New Guinea. Heatwaves are getting stronger as the climate warms; in 2018 one heatwave caused about one in three of Australia's spectacled flying-foxes to die. Forest clearing hurts too. Good news: Indigenous rangers use drones to count and protect them.",
+  "indigenous": "The Gimuy Walubara Yidinji People, Custodians of Wet Tropics Country, have long cared for flying-foxes under their Cultural Protocols. Today rangers from 16 Traditional Owner groups help monitor them.",
+  "indigenousUrl": "https://www.edo.org.au/2021/10/12/first-nations-lore-key-to-flying-fox-recovery-in-the-wet-tropics/",
+  "range": "North-eastern Queensland (Australia), Papua New Guinea and parts of Indonesia",
+  "habitat": "Rainforest, eucalypt forest, mangrove and paperbark forest of the Wet Tropics",
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Pteropus_conspicillatus_with_baby.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Pteropus_conspicillatus_with_baby.jpg",
+    "title": "Photo of a spectacled flying-fox",
+    "author": "Mnolf",
+    "credit": "Photo: Mnolf, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Pteropus_conspicillatus_with_baby.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Pteropus_conspicillatus_276113789.jpg/960px-Pteropus_conspicillatus_276113789.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Pteropus_conspicillatus_276113789.jpg/960px-Pteropus_conspicillatus_276113789.jpg",
+    "title": "Photo of a spectacled flying-fox",
+    "author": "Kai Squires",
+    "credit": "Photo: Kai Squires, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Pteropus_conspicillatus_276113789.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg/960px-Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg/960px-Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg",
+    "title": "Photo of a spectacled flying-fox",
+    "author": "Justin Welbergen",
+    "credit": "Photo: Justin Welbergen, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Pteropus conspicillatus Red List assessment (2020)",
+    "organisation": "IUCN",
+    "url": "https://www.iucnredlist.org/species/18721/22080456"
+   },
+   {
+    "title": "Plan to help flying foxes survive heatwaves",
+    "organisation": "James Cook University",
+    "url": "https://jcu.edu.au/news/releases/2024/may/plan-to-help-flying-foxes-survive-heatwaves"
+   },
+   {
+    "title": "Species profile: spectacled flying-fox (EPBC Endangered)",
+    "organisation": "Queensland Government",
+    "url": "https://apps.des.qld.gov.au/species-search/details/?id=986"
+   },
+   {
+    "title": "Indigenous rangers and drones monitor Spectacled Flying-fox",
+    "organisation": "NESP Resilient Landscapes Hub",
+    "url": "https://nesplandscapes.edu.au/?p=17845"
+   },
+   {
+    "title": "First Nations Lore key to Flying-fox recovery in the Wet Tropics",
+    "organisation": "Environmental Defenders Office",
+    "url": "https://www.edo.org.au/2021/10/12/first-nations-lore-key-to-flying-fox-recovery-in-the-wet-tropics/"
+   },
+   {
+    "title": "Spectacled flying-fox",
+    "organisation": "Cosmos magazine",
+    "url": "https://cosmosmagazine.com/nature/amoty/spectacled-flying-fox-wet-tropics"
+   },
+   {
+    "title": "Grey-headed flying-fox (range note on spectacled flying-fox)",
+    "organisation": "NSW National Parks",
+    "url": "https://www.nationalparks.nsw.gov.au/plants-and-animals/grey-headed-flying-fox"
+   }
+  ]
+ },
+ {
+  "id": "snake-kingcobra",
+  "kind": "Snake",
+  "common": "King cobra (Northern king cobra)",
+  "latin": "Ophiophagus hannah",
+  "landscape": "thai",
+  "move": "slither",
+  "behaviours": [
+   "coiled with its head raised, looking calm and friendly",
+   "slithering in an S shape, head to the right (movement frame 1)",
+   "slithering in the opposite S shape, head to the right (movement frame 2)",
+   "basking stretched out on a warm rock, tongue flicking",
+   "raised up calmly with its hood spread, looking around",
+   "asleep in a neat coil"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/177540/1491874",
+  "climate": "not a main threat",
+  "quote": "Mainly habitat degradation. Also threatened by human persecution and collection.",
+  "homeSentence": "King cobras are Vulnerable mostly because of people, not climate change; Singapore's National Parks Board says \"Mainly habitat degradation. Also threatened by human persecution and collection.\"",
+  "quoteSource": "National Parks Board, Singapore",
+  "quoteUrl": "https://nparks.gov.sg/florafaunaweb/fauna/2/4/246",
+  "learnMore": "The king cobra is the world's longest venomous snake, but it is shy. It lives in forests, bamboo thickets and mangroves from India to Southeast Asia. It eats mostly other snakes, and it is the only snake that builds a nest of leaves for its eggs. Climate change is not listed as a main threat; forests being cut and people catching or harming it are. Good news: Vietnam protects the Northern king cobra by law.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Eastern Pakistan, northern and eastern India, Andaman Islands, southern China, south to central Thailand, Myanmar, Laos, Cambodia, Vietnam (O. hannah in the 2024 narrow sense)",
+  "habitat": "Forests, bamboo thickets, mangrove swamps, high grasslands and rivers",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Ophiophagus_hannah_381373252.jpg/960px-Ophiophagus_hannah_381373252.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Ophiophagus_hannah_381373252.jpg/960px-Ophiophagus_hannah_381373252.jpg",
+    "title": "Photo of a king cobra (Northern king cobra)",
+    "author": "Max Tibby",
+    "credit": "Photo: Max Tibby, Wikimedia Commons",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ophiophagus_hannah_381373252.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Ophiophagus-hannah-kaeng-krachan-national-park.jpg/960px-Ophiophagus-hannah-kaeng-krachan-national-park.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Ophiophagus-hannah-kaeng-krachan-national-park.jpg/960px-Ophiophagus-hannah-kaeng-krachan-national-park.jpg",
+    "title": "Photo of a king cobra (Northern king cobra)",
+    "author": "Rushenb",
+    "credit": "Photo: Rushenb, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ophiophagus-hannah-kaeng-krachan-national-park.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/King_Cobra_045.jpg/960px-King_Cobra_045.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/King_Cobra_045.jpg/960px-King_Cobra_045.jpg",
+    "title": "Photo of a king cobra (Northern king cobra)",
+    "author": "Ltshears",
+    "credit": "Photo: Ltshears, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:King_Cobra_045.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Ophiophagus hannah Red List assessment (2012)",
+    "organisation": "IUCN",
+    "url": "https://www.iucnredlist.org/species/177540/1491874"
+   },
+   {
+    "title": "Ophiophagus hannah",
+    "organisation": "National Parks Board Singapore",
+    "url": "https://nparks.gov.sg/florafaunaweb/fauna/2/4/246"
+   },
+   {
+    "title": "King cobra facts",
+    "organisation": "National Geographic",
+    "url": "https://www.nationalgeographic.com/animals/reptiles/facts/king-cobra"
+   },
+   {
+    "title": "King cobra (conservation section)",
+    "organisation": "National Geographic",
+    "url": "https://www.nationalgeographic.com/animals/reptiles/k/king-cobra/?beta=true"
+   },
+   {
+    "title": "Northern king cobra",
+    "organisation": "Thai National Parks",
+    "url": "https://www.thainationalparks.com/species/ophiophagus-hannah"
+   }
+  ]
+ },
+ {
+  "id": "snake-racer",
+  "kind": "Snake",
+  "common": "Antiguan racer",
+  "latin": "Alsophis antiguae",
+  "landscape": "antigua",
+  "move": "slither",
+  "behaviours": [
+   "coiled with its head raised, looking calm and friendly",
+   "slithering in an S shape, head to the right (movement frame 1)",
+   "slithering in the opposite S shape, head to the right (movement frame 2)",
+   "basking stretched out on a warm rock, tongue flicking",
+   "peeking its head out from a pile of dry leaves",
+   "asleep in a neat coil"
+  ],
+  "status": "CR",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.cepf.net/stories/managing-threats-facing-the-antiguan-racer",
+  "climate": "main",
+  "quote": "the key reason for this dramatic decline is climate change",
+  "homeSentence": "The Antiguan racer is Critically Endangered, and Antigua's Environmental Awareness Group believes \"the key reason for this dramatic decline is climate change\" (CEPF).",
+  "quoteSource": "Critical Ecosystem Partnership Fund (reporting Antigua's Environmental Awareness Group)",
+  "quoteUrl": "https://www.cepf.net/stories/managing-threats-facing-the-antiguan-racer",
+  "learnMore": "The Antiguan racer is a gentle, harmless snake that eats lizards. Long ago, rats and mongooses brought by people wiped it out on the main island of Antigua, so it now lives only on a few tiny islands nearby. Lately, local conservationists say hotter weather and too little fresh water, linked to climate change, are making numbers drop. Good news: removing rats helped racers grow from about 50 to many hundreds.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Four small offshore islands of Antigua (Great Bird Island and islands where it was reintroduced)",
+  "habitat": "Dry scrub and rocky ground on tiny limestone islets",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
+    "title": "Photo of a antiguan racer",
+    "author": "Louis Imbeau",
+    "credit": "Photo: Louis Imbeau, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Alsophis_antiguae_32762698.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
+    "title": "Photo of a antiguan racer",
+    "author": "Louis Imbeau",
+    "credit": "Photo: Louis Imbeau, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Alsophis_antiguae_32762776.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Managing threats facing the Antiguan racer",
+    "organisation": "CEPF",
+    "url": "https://www.cepf.net/stories/managing-threats-facing-the-antiguan-racer"
+   },
+   {
+    "title": "Saving the world's rarest snake",
+    "organisation": "Durrell Wildlife Conservation Trust",
+    "url": "https://www.durrell.org/news/saving-the-worlds-rarest-snake/"
+   },
+   {
+    "title": "World's rarest snake making a comeback",
+    "organisation": "Mongabay",
+    "url": "https://news.mongabay.com/2010/11/worlds-rarest-snake-making-a-comeback/"
+   },
+   {
+    "title": "Antigua & Barbuda",
+    "organisation": "Fauna & Flora",
+    "url": "https://www.fauna-flora.org/antigua-barbuda/"
+   },
+   {
+    "title": "Five years of conserving the world's rarest snake",
+    "organisation": "Oryx (peer-reviewed)",
+    "url": "https://cambridge.org/core/services/aop-cambridge-core/content/view/S0030605300031677"
+   },
+   {
+    "title": "Safeguard pest management plan (NEMMA KBA)",
+    "organisation": "CEPF",
+    "url": "https://www.cepf.net/resources/documents/safeguard-pest-management-plan-1"
+   }
+  ]
+ },
+ {
+  "id": "snake-roundisland",
+  "kind": "Snake",
+  "common": "Round Island boa (keel-scaled boa)",
+  "latin": "Casarea dussumieri",
+  "landscape": "roundisland",
+  "move": "slither",
+  "behaviours": [
+   "coiled with its head raised, looking calm and friendly",
+   "slithering in an S shape, head to the right (movement frame 1)",
+   "slithering in the opposite S shape, head to the right (movement frame 2)",
+   "basking stretched out on a warm rock, tongue flicking",
+   "climbing up the trunk of a palm tree",
+   "asleep in a neat coil"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.iucnredlist.org/species/3989/152276140",
+  "climate": "one of several",
+  "quote": "Grazing species such as goats and rabbits degraded and destroyed boa habitat",
+  "homeSentence": "The Round Island boa is Vulnerable mostly because \"Grazing species such as goats and rabbits degraded and destroyed boa habitat\" (EDGE of Existence); droughts and storms add risk.",
+  "quoteSource": "EDGE of Existence (Zoological Society of London)",
+  "quoteUrl": "https://www.edgeofexistence.org/species/round-island-keel-scaled-boa",
+  "learnMore": "The Round Island boa is a harmless snake found only on tiny islands off Mauritius. It is the last of its snake family and changes colour between day and night. Long ago, goats and rabbits ate the island's plants and the boas nearly vanished. Droughts and storms are also listed threats. Good news: goats and rabbits were removed, native plants were replanted, and boas were moved to a second island.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Round Island and Gunner's Quoin, Mauritius",
+  "habitat": "Palm savanna and rocky slopes of a small, uninhabited volcanic island",
+  "photos": [
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/3/33/Round_Island_Boa.jpeg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/33/Round_Island_Boa.jpeg",
+    "title": "Photo of a round Island boa (keel-scaled boa)",
+    "author": "Simon J. Tonge",
+    "credit": "Photo: Simon J. Tonge, Wikimedia Commons",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Round_Island_Boa.jpeg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Casarea dussumieri Red List assessment (2018)",
+    "organisation": "IUCN",
+    "url": "https://www.iucnredlist.org/species/3989/152276140"
+   },
+   {
+    "title": "Round Island keel-scaled boa",
+    "organisation": "EDGE of Existence (ZSL)",
+    "url": "https://www.edgeofexistence.org/species/round-island-keel-scaled-boa"
+   },
+   {
+    "title": "Conserving the Round Island boa",
+    "organisation": "EDGE of Existence (ZSL)",
+    "url": "https://www.edgeofexistence.org/blog/conserving-the-round-island-boa"
+   },
+   {
+    "title": "Telfair's skink",
+    "organisation": "Durrell Wildlife Conservation Trust",
+    "url": "https://durrell.org/conservation/species/reptiles/telfairs-skink"
+   },
+   {
+    "title": "Round Island IBA factsheet",
+    "organisation": "BirdLife International",
+    "url": "https://datazone.birdlife.org/site/factsheet/round-island-iba-mauritius/text"
+   }
+  ]
+ },
+ {
+  "id": "snake-sfgarter",
+  "kind": "Snake",
+  "common": "San Francisco garter snake",
+  "latin": "Thamnophis sirtalis tetrataenia",
+  "landscape": "sfpeninsula",
+  "move": "slither",
+  "behaviours": [
+   "coiled with its head raised, looking calm and friendly",
+   "slithering in an S shape, head to the right (movement frame 1)",
+   "slithering in the opposite S shape, head to the right (movement frame 2)",
+   "basking stretched out on a warm rock, tongue flicking",
+   "swimming across a pond with its head above the water",
+   "asleep in a neat coil"
+  ],
+  "status": "EN",
+  "statusAuthority": "US Fish and Wildlife Service (Endangered Species Act)",
+  "statusLabel": "Endangered in the United States.",
+  "statusUrl": "https://fws.gov/species/san-francisco-garter-snake-thamnophis-sirtalis-tetrataenia",
+  "climate": "one of several",
+  "quote": "Pollution and draining of wetlands has led to a decline",
+  "homeSentence": "The San Francisco garter snake is Endangered because \"Pollution and draining of wetlands has led to a decline\" (National Park Service), and rising seas could add trouble.",
+  "quoteSource": "National Park Service (Golden Gate National Recreation Area)",
+  "quoteUrl": "https://home.nps.gov/places/000/sea-level-rise.htm",
+  "learnMore": "This is often called one of North America's most beautiful snakes. It lives only near ponds and marshes south of San Francisco, California, and eats mostly frogs. Draining and polluting wetlands made it rare. The National Park Service warns that rising seas from global warming could push salty water into its freshwater ponds. Good news: the world's biggest group of these snakes is thriving on protected land near San Francisco's airport.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "San Francisco Peninsula, California: San Mateo County south to northern Santa Cruz County",
+  "habitat": "Freshwater ponds, marshes and nearby grassy uplands",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
+    "title": "Photo of a san Francisco garter snake",
+    "author": "Taka",
+    "credit": "Photo: Taka, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
+    "title": "Photo of a san Francisco garter snake",
+    "author": "BS Thurner Hof",
+    "credit": "Photo: BS Thurner Hof, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Thamnophis_sirtalis_tetrataenia_070901.jpg"
+   },
+   {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/b/b6/San_Francisco_Garter_Snake_%282203568275%29.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/San_Francisco_Garter_Snake_%282203568275%29.jpg",
+    "title": "Photo of a san Francisco garter snake",
+    "author": "Jean from Shelbyville, KY",
+    "credit": "Photo: Jean from Shelbyville, KY, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:San_Francisco_Garter_Snake_%282203568275%29.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "San Francisco garter snake",
+    "organisation": "US Fish and Wildlife Service",
+    "url": "https://fws.gov/species/san-francisco-garter-snake-thamnophis-sirtalis-tetrataenia"
+   },
+   {
+    "title": "Sea Level Rise (Mori Point)",
+    "organisation": "National Park Service",
+    "url": "https://home.nps.gov/places/000/sea-level-rise.htm"
+   },
+   {
+    "title": "An endangered snake thrives at San Francisco Airport",
+    "organisation": "Yale Environment 360",
+    "url": "https://e360.yale.edu/digest/an-endangered-snake-thrives-at-san-francisco-airport"
+   },
+   {
+    "title": "San Francisco Garter Snake",
+    "organisation": "California Department of Pesticide Regulation",
+    "url": "https://cdpr.ca.gov/wp-content/uploads/2025/01/sf_garter_snake.pdf"
+   }
+  ]
+ },
+ {
+  "id": "golden",
+  "kind": "Wildcard",
+  "common": "Panamanian golden frog",
+  "latin": "Atelopus zeteki",
+  "landscape": "panama",
+  "move": "walk",
+  "behaviours": [
+   "sitting on a mossy rock beside a stream",
+   "walking, front left leg forward (movement frame 1)",
+   "walking, front right leg forward (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "waving one front foot in the air to signal to another frog (these frogs really wave)",
+   "asleep on a mossy rock"
+  ],
+  "status": "CR",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://amphibiaweb.org/species/91",
+  "climate": "not a main threat",
+  "quote": "chytrid fungus, which has wiped out golden frog populations",
+  "homeSentence": "The Panamanian golden frog is Critically Endangered, mostly from disease rather than climate change: a \"chytrid fungus, which has wiped out golden frog populations\" (San Diego Zoo).",
+  "quoteSource": "San Diego Zoo Wildlife Alliance",
+  "quoteUrl": "https://animals.sandiegozoo.org/node/134",
+  "learnMore": "The Panamanian golden frog is a small, bright yellow toad from mountain streams in central Panama. It is Panama's national animal, celebrated every August 14. A frog disease called chytrid swept through its home, and it has not been seen in the wild since 2009. Climate change is not named as its main threat. Good news: about 2,000 golden frogs live safely in zoos, and Smithsonian scientists have started trial releases back into Panama.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "West-central Panama (El Valle de Antón and Cerro Campana); now only in human care",
+  "habitat": "Streams in mountain rainforest and cloud forest, wet and dry forest streams",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
+    "title": "Photo of a panamanian golden frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_zeteki1.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
+    "title": "Photo of a panamanian golden frog",
+    "author": "Dave Pape",
+    "credit": "Photo: Dave Pape, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_zeteki_2_-_Buffalo_Zoo.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
+    "title": "Photo of a panamanian golden frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_zeteki01b.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Atelopus zeteki",
+    "organisation": "AmphibiaWeb",
+    "url": "https://amphibiaweb.org/species/91"
+   },
+   {
+    "title": "Panamanian golden frog",
+    "organisation": "San Diego Zoo Wildlife Alliance",
+    "url": "https://animals.sandiegozoo.org/node/134"
+   },
+   {
+    "title": "Scientists trial reintroductions of Panamanian golden frogs",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://nationalzoo.si.edu/news/scientists-trial-reintroductions-panamanian-golden-frogs"
+   },
+   {
+    "title": "Panamanian golden frog",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://nationalzoo.si.edu/animals/panamanian-golden-frog"
+   },
+   {
+    "title": "Panamanian Golden Frog Day",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://nationalzoo.si.edu/conservation/news/panamanian-golden-frog-day"
+   },
+   {
+    "title": "A small band of Panamanian golden frogs is saving their species",
+    "organisation": "Smithsonian magazine",
+    "url": "https://www.smithsonianmag.com/arts-culture/food-history-restaurants-180977151/"
+   },
+   {
+    "title": "Release trial of captive-bred variable harlequin frogs",
+    "organisation": "Oryx via NSF PAR",
+    "url": "https://par.nsf.gov/biblio/10512697"
+   }
+  ]
+ },
+ {
+  "id": "harlequin",
+  "kind": "Wildcard",
+  "common": "Variable harlequin frog",
+  "latin": "Atelopus varius",
+  "landscape": "panama",
+  "move": "walk",
+  "behaviours": [
+   "sitting on a boulder beside a stream",
+   "walking, front left leg forward (movement frame 1)",
+   "walking, front right leg forward (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "clinging to a wet rock next to splashing water",
+   "asleep on a leaf above the stream"
+  ],
+  "status": "CR",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://amphibiaweb.org/species/88",
+  "climate": "one of several",
+  "quote": "linked to global climate change have been the leading cause of decline",
+  "homeSentence": "For Critically Endangered harlequin frogs, weather shifts and a frog fungus \"linked to global climate change have been the leading cause of decline\" (Arizona State University).",
+  "quoteSource": "Arizona State University",
+  "quoteUrl": "https://ke.news.prod.rtd.asu.edu/2016/10/12/help-save-clown-frog",
+  "learnMore": "The variable harlequin frog is a slow-moving little toad painted in neon green, yellow, orange or pink with black. It lives by rocky mountain streams in Costa Rica and Panama. Changes in temperature, rain and stream flow, plus a frog disease scientists link to climate change, made it vanish from most places. Good news: hidden groups were rediscovered in Costa Rica, and Smithsonian scientists in Panama have released frogs raised in care.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Costa Rica and Panama",
+  "habitat": "Rocky streams in humid mountain and foothill forest",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Atelopus_varius.jpg/960px-Atelopus_varius.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Atelopus_varius.jpg/960px-Atelopus_varius.jpg",
+    "title": "Photo of a variable harlequin frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_varius.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Atelopus_varius_1.jpg/960px-Atelopus_varius_1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Atelopus_varius_1.jpg/960px-Atelopus_varius_1.jpg",
+    "title": "Photo of a variable harlequin frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_varius_1.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg/960px-Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg/960px-Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg",
+    "title": "Photo of a variable harlequin frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Atelopus varius",
+    "organisation": "AmphibiaWeb",
+    "url": "https://amphibiaweb.org/species/88"
+   },
+   {
+    "title": "Help save the clown frog",
+    "organisation": "Arizona State University",
+    "url": "https://ke.news.prod.rtd.asu.edu/2016/10/12/help-save-clown-frog"
+   },
+   {
+    "title": "Smithsonian releases endangered frogs in Panama",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://nationalzoo.si.edu/news/smithsonian-releases-endangered-frogs-panama"
+   },
+   {
+    "title": "Thought-to-be-extinct Halloween frog rediscovered in Costa Rica",
+    "organisation": "Mongabay",
+    "url": "https://news.mongabay.com/2013/11/thought-to-be-extinct-halloween-frog-rediscovered-in-costa-rica/"
+   },
+   {
+    "title": "Critically Endangered Variable Harlequin Toad in Costa Rica",
+    "organisation": "Reptiles & Amphibians (peer-reviewed)",
+    "url": "https://journals.ku.edu/reptilesandamphibians/article/download/15818/14558"
+   }
+  ]
+ },
+ {
+  "id": "lemurleaf",
+  "kind": "Wildcard",
+  "common": "Lemur leaf frog",
+  "latin": "Agalychnis lemur",
+  "landscape": "caribbean",
+  "move": "walk",
+  "behaviours": [
+   "sitting on a leaf, big silvery eyes open",
+   "walking hand over hand along a thin twig (movement frame 1)",
+   "walking hand over hand along a thin twig, other limbs forward (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "clinging to a leaf above a pond beside a clump of green jelly eggs",
+   "asleep tucked flat on the underside of a leaf, limbs pulled in"
+  ],
+  "status": "CR",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://amphibiaweb.org/species/655",
+  "climate": "one of several",
+  "quote": "believed to be a result of rapid habitat loss, as well as chytridiomycosis",
+  "homeSentence": "The lemur leaf frog is Critically Endangered; Smithsonian's National Zoo says its decline is \"believed to be a result of rapid habitat loss, as well as chytridiomycosis.\"",
+  "quoteSource": "Smithsonian's National Zoo and Conservation Biology Institute",
+  "quoteUrl": "https://nationalzoo.si.edu/animals/lemur-leaf-frog",
+  "learnMore": "The lemur leaf frog is a small, thin tree frog with big silver-white eyes. It lives in rainforests on mountain slopes of Costa Rica, Panama and Colombia. By day it is bright green and rests on leaves; at night it turns brown and hunts insects. Forest loss and a frog disease are its main dangers, and climate change is listed as another threat. Good news: new wild groups were recently found in Costa Rica.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Costa Rica, Panama and north-western Colombia",
+  "habitat": "Humid pre-montane rainforest on mountain slopes, about 440 to 1,600 m",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hylomantis_lemur_-_Lemur_leaf_frog.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hylomantis_lemur_-_Lemur_leaf_frog.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog.jpg",
+    "title": "Photo of a lemur leaf frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Hylomantis_lemur_-_Lemur_leaf_frog.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg",
+    "title": "Photo of a lemur leaf frog",
+    "author": "Brian Gratwicke",
+    "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Agalychnis_lemur_253121538.jpg/960px-Agalychnis_lemur_253121538.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Agalychnis_lemur_253121538.jpg/960px-Agalychnis_lemur_253121538.jpg",
+    "title": "Photo of a lemur leaf frog",
+    "author": "Paul Prior",
+    "credit": "Photo: Paul Prior, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Agalychnis_lemur_253121538.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Agalychnis lemur",
+    "organisation": "AmphibiaWeb",
+    "url": "https://amphibiaweb.org/species/655"
+   },
+   {
+    "title": "Lemur leaf frog",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://nationalzoo.si.edu/animals/lemur-leaf-frog"
+   },
+   {
+    "title": "Lemur Leaf Frog CITES fact sheet",
+    "organisation": "Defenders of Wildlife",
+    "url": "https://defenders.org/sites/default/files/2022-11/Lemur%20Leaf%20Frog%20ENG.pdf"
+   },
+   {
+    "title": "Amphibian monitoring in the Central Caribbean of Costa Rica",
+    "organisation": "Amphibian & Reptile Conservation (peer-reviewed)",
+    "url": "https://archive.org/download/biostor-286425/biostor-286425.pdf"
+   }
+  ]
+ },
+ {
+  "id": "bluesided",
+  "kind": "Wildcard",
+  "common": "Blue-sided leaf frog",
+  "latin": "Agalychnis annae",
+  "landscape": "costarica",
+  "move": "walk",
+  "behaviours": [
+   "sitting on a leaf, orange eyes open",
+   "walking along a twig, showing its blue sides (movement frame 1)",
+   "walking along a twig, other limbs forward (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "leaping between leaves with legs stretched",
+   "asleep tucked flat on a leaf, blue sides hidden"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://amphibiaweb.org/species/614",
+  "climate": "unclear",
+  "quote": "suffered dramatic population declines with the emergence of the amphibian chytrid fungus",
+  "homeSentence": "Vulnerable mostly from disease, the blue-sided leaf frog \"suffered dramatic population declines with the emergence of the amphibian chytrid fungus\" (Reptiles & Amphibians journal).",
+  "quoteSource": "Reptiles & Amphibians journal",
+  "quoteUrl": "https://journals.ku.edu/reptilesandamphibians/article/download/15604/14032/36261",
+  "learnMore": "The blue-sided leaf frog is a slender tree frog with blue sides and bright orange eyes. It lives only in Costa Rica, along forest rivers, on coffee farms and even in city green spaces. A frog disease made it disappear from many wild places, and towns breaking up its forests also hurt it. Scientists have not shown that climate change is a main cause. Good news: people have been seeing it more often lately.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Costa Rica (Central Valley; Cordilleras de Talamanca, Tilarán and Central, 600 to 1,650 m); one record in Panama",
+  "habitat": "Riverside forests, coffee farms and urban green spaces in mountains and valleys",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg",
+    "title": "Photo of a blue-sided leaf frog",
+    "author": "Charles J. Sharp",
+    "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg",
+    "title": "Photo of a blue-sided leaf frog",
+    "author": "Charles J. Sharp",
+    "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg",
+    "title": "Photo of a blue-sided leaf frog",
+    "author": "Charles J. Sharp",
+    "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Agalychnis annae",
+    "organisation": "AmphibiaWeb",
+    "url": "https://amphibiaweb.org/species/614"
+   },
+   {
+    "title": "New records of the Blue-sided Leaf Frog in Zona de los Santos",
+    "organisation": "Reptiles & Amphibians (peer-reviewed)",
+    "url": "https://journals.ku.edu/reptilesandamphibians/article/download/15604/14032/36261"
+   }
+  ]
+ },
+ {
+  "id": "golfodulcean",
+  "kind": "Wildcard",
+  "common": "Golfodulcean poison frog",
+  "latin": "Phyllobates vittatus",
+  "landscape": "golfodulce",
+  "move": "hop",
+  "behaviours": [
+   "sitting on a broad green leaf",
+   "hopping, mid-leap with legs stretched (movement frame 1)",
+   "landing from a hop, legs tucked (movement frame 2)",
+   "catching a tiny insect with its tongue",
+   "a father carrying tiny tadpoles on his back",
+   "asleep, flattened against a leaf with eyes closed"
+  ],
+  "status": "VU",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://amphibiaweb.org/species/1708",
+  "climate": "not a main threat",
+  "quote": "the threats of habitat loss and illegal trade",
+  "homeSentence": "The Golfodulcean poison frog is Vulnerable mainly from people, not climate change, facing \"the threats of habitat loss and illegal trade\" (Amphibian Conservation Needs Assessment).",
+  "quoteSource": "Amphibian Conservation Needs Assessment (conservationneeds.org)",
+  "quoteUrl": "https://conservationneeds.org/assessment/5285",
+  "learnMore": "The Golfodulcean poison frog is a tiny black frog with bright stripes and blue-green speckled legs. It lives only in rainforest near Golfo Dulce in southern Costa Rica, hopping through leaf litter by streams. Its colours warn animals not to eat it, and dads carry tadpoles to water. Forest loss and pet collecting, not climate change, are its main dangers. Good news: scientists used satellite maps and citizen science to find places for it.",
+  "indigenous": null,
+  "indigenousUrl": null,
+  "range": "Southern Pacific rainforest of Costa Rica (Golfo Dulce region)",
+  "habitat": "Leaf litter of forested valleys with streams",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
+    "title": "Photo of a golfodulcean poison frog",
+    "author": "Luke Padon",
+    "credit": "Photo: Luke Padon, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Phyllobates_vittatus_206894368.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
+    "title": "Photo of a golfodulcean poison frog",
+    "author": "Celloc85",
+    "credit": "Photo: Celloc85, Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Golfo_Dulce_Poison_Dart_Frog.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Phyllobates vittatus",
+    "organisation": "AmphibiaWeb",
+    "url": "https://amphibiaweb.org/species/1708"
+   },
+   {
+    "title": "Conservation needs assessment: Phyllobates vittatus",
+    "organisation": "Amphibian Conservation Needs Assessment",
+    "url": "https://conservationneeds.org/assessment/5285"
+   },
+   {
+    "title": "Remote sensing and citizen science to characterize the niche of an endemic poison frog",
+    "organisation": "Amphibia-Reptilia (peer-reviewed), University of Glasgow repository",
+    "url": "https://eprints.gla.ac.uk/297569/1/297569.pdf"
+   },
+   {
+    "title": "Golfodulcean poison dart frog",
+    "organisation": "Henry Vilas Zoo",
+    "url": "https://henryvilaszoo.gov/animal/golfodulcean-poison-dart-frog"
+   }
+  ]
+ },
+ {
+  "id": "sihek",
+  "kind": "Wildcard",
+  "common": "Sihek (Guam kingfisher)",
+  "latin": "Todiramphus cinnamominus",
+  "landscape": "palmyra",
+  "move": "fly",
+  "behaviours": [
+   "perched upright on a branch",
+   "flying with wings raised (movement frame 1)",
+   "flying with wings lowered (movement frame 2)",
+   "perched and holding a small insect in its bill",
+   "digging a nest hole in a soft old tree trunk with its bill",
+   "asleep on a branch, feathers fluffed, head tucked"
+  ],
+  "status": "EW",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://www.nationalzoo.si.edu/node/17403",
+  "climate": "not a main threat",
+  "quote": "the accidental introduction of the predatory brown treesnake",
+  "homeSentence": "The sihek is Extinct in the Wild, not because of climate change but because of \"the accidental introduction of the predatory brown treesnake\" (U.S. Fish and Wildlife Service).",
+  "quoteSource": "US Fish and Wildlife Service",
+  "quoteUrl": "https://fws.gov/story/2023-05/species-spotlight-guam-kingfisher-sihek",
+  "learnMore": "The sihek is a bright kingfisher with a cinnamon-orange head and shiny blue-green wings. It once lived only in the forests of Guam. Brown treesnakes arrived by accident and ate the birds, and the last wild sihek was seen in 1988; climate change was not the cause. Good news: in 2024, sihek were released on snake-free Palmyra Atoll, and they have laid their first wild eggs in nearly 40 years.",
+  "indigenous": "Sihek is the bird's name in the CHamoru language of Guam, and the bird is culturally important to the CHamoru people; its return is linked with Guam's CHamoru cultural renaissance.",
+  "indigenousUrl": "https://www.nationalzoo.si.edu/node/17403",
+  "range": "Formerly only Guam; now about 25 US zoos, a Guam Department of Agriculture facility, and a released group on Palmyra Atoll",
+  "habitat": "Formerly Guam's forests; nests in holes dug in decaying trees",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg/960px-Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg/960px-Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg",
+    "title": "Photo of a sihek (Guam kingfisher)",
+    "author": "Snowmanradio (derivative work)",
+    "credit": "Photo: Snowmanradio (derivative work), Wikimedia Commons",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg/960px-Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg/960px-Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg",
+    "title": "Photo of a sihek (Guam kingfisher)",
+    "author": "Michael Barera",
+    "credit": "Photo: Michael Barera, Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Species Spotlight: Guam Kingfisher (Sihek)",
+    "organisation": "US Fish and Wildlife Service",
+    "url": "https://fws.gov/story/2023-05/species-spotlight-guam-kingfisher-sihek"
+   },
+   {
+    "title": "Sihek conservation introduction to Palmyra Atoll",
+    "organisation": "US Fish and Wildlife Service",
+    "url": "https://www.fws.gov/project/sihek-conservation-introduction-palmyra-atoll"
+   },
+   {
+    "title": "Guam sihek released to the wild",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://www.nationalzoo.si.edu/node/17403"
+   },
+   {
+    "title": "Guam kingfisher",
+    "organisation": "Smithsonian's National Zoo",
+    "url": "https://nationalzoo.si.edu/animals/guam-kingfisher"
+   },
+   {
+    "title": "Guam kingfishers lay first wild eggs in nearly 40 years",
+    "organisation": "Smithsonian magazine",
+    "url": "https://www.smithsonianmag.com/smart-news/biologists-rejoice-as-extremely-rare-guam-kingfishers-lay-their-first-wild-eggs-in-nearly-40-years-180986481/"
+   },
+   {
+    "title": "USFWS proposes experimental population of sihek on Palmyra",
+    "organisation": "US Fish and Wildlife Service",
+    "url": "https://www.fws.gov/press-release/2022-08/us-fish-and-wildlife-service-proposes-experimental-population-sihek-palmyra"
+   }
+  ]
+ },
+ {
+  "id": "alala",
+  "kind": "Wildcard",
+  "common": "ʻAlalā (Hawaiian crow)",
+  "latin": "Corvus hawaiiensis",
+  "landscape": "hawaii",
+  "move": "fly",
+  "behaviours": [
+   "perched upright on a branch",
+   "flying with wings raised (movement frame 1)",
+   "flying with wings lowered (movement frame 2)",
+   "perched and eating small berries",
+   "using a twig held in its bill as a tool to poke into a log (these crows really use tools)",
+   "asleep on a branch, feathers fluffed, head tucked"
+  ],
+  "status": "EW",
+  "statusAuthority": "IUCN Red List",
+  "statusLabel": null,
+  "statusUrl": "https://dlnr.hawaii.gov/wildlife/?p=4431",
+  "climate": "not a main threat",
+  "quote": "Former ʻAlalā habitat has been destroyed and severely degraded by human settlement",
+  "homeSentence": "The ʻalalā is Extinct in the Wild mostly because of people and predators, not climate change: \"Former ʻAlalā habitat has been destroyed and severely degraded by human settlement.\"",
+  "quoteSource": "American Bird Conservancy",
+  "quoteUrl": "https://abcbirds.org/bird/alala/",
+  "learnMore": "The ʻalalā is a clever, noisy Hawaiian crow; its name means 'to cry out loud'. It once lived in ʻōhiʻa and koa forests on Hawaiʻi Island and helped plant forests by spreading seeds. Forests were cleared, and cats, rats, mongooses and hawks preyed on it; climate change was not the main cause. The last wild birds were brought into care in 2002. Good news: in late 2024, five young ʻalalā were released on Maui.",
+  "indigenous": "In Hawaiian culture, ʻalalā are regarded as ʻaumākua (family guardians), their cry warned people away from certain places, and they appear in the Kumulipo, the Native Hawaiian creation chant.",
+  "indigenousUrl": "https://www.fws.gov/project/alala-project",
+  "range": "Formerly western and southeastern Hawaiʻi Island; now Keauhou and Maui Bird Conservation Centers, plus a small release on Maui",
+  "habitat": "Formerly ʻōhiʻa-koa forests; release site on Haleakalā's slopes, Maui",
+  "photos": [
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
+    "title": "Photo of a ʻAlalā (Hawaiian crow)",
+    "author": "U.S. Fish and Wildlife Service",
+    "credit": "Photo: U.S. Fish and Wildlife Service, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Corvus_hawaiiensis_FWS.jpg"
+   },
+   {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
+    "title": "Photo of a ʻAlalā (Hawaiian crow)",
+    "author": "U.S. Fish and Wildlife Service",
+    "credit": "Photo: U.S. Fish and Wildlife Service, Wikimedia Commons",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "ʻAlalā species page",
+    "organisation": "Hawaiʻi DLNR Division of Forestry and Wildlife",
+    "url": "https://dlnr.hawaii.gov/wildlife/?p=4431"
+   },
+   {
+    "title": "ʻAlalā (Hawaiian Crow)",
+    "organisation": "American Bird Conservancy",
+    "url": "https://abcbirds.org/bird/alala/"
+   },
+   {
+    "title": "ʻAlalā at a glance",
+    "organisation": "American Bird Conservancy",
+    "url": "https://abcbirds.org/?p=35967"
+   },
+   {
+    "title": "The ʻAlalā Project",
+    "organisation": "US Fish and Wildlife Service",
+    "url": "https://www.fws.gov/project/alala-project"
+   },
+   {
+    "title": "ʻAlalā species profile",
+    "organisation": "US Fish and Wildlife Service",
+    "url": "https://fws.gov/species/alala-corvus-hawaiiensis"
+   },
+   {
+    "title": "ʻAlalā Project (legacy page)",
+    "organisation": "US Fish and Wildlife Service",
+    "url": "https://legacy.fws.gov/project/alala-project"
+   }
+  ]
+ }
 ]
