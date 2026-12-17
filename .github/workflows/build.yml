@@ -29,6 +29,12 @@ jobs:
           set -o pipefail
           UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
           echo "Simulator: $UDID"
+          # A heartbeat every 60 s: if the run hangs, the log names the last test that started and the last line.
+          ( while true; do
+              sleep 60
+              echo "heartbeat $(date -u +%H:%M:%S) | last started: $(grep 'Test Case.*started' test.log 2>/dev/null | tail -1 | cut -c1-200) | last line: $(tail -1 test.log 2>/dev/null | cut -c1-200)"
+            done ) &
+          HEARTBEAT=$!
           xcodebuild test \
             -project CameraTransfer.xcodeproj \
             -scheme CameraTransfer \
@@ -39,6 +45,7 @@ jobs:
             -maximum-test-execution-time-allowance 300 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee test.log | grep -E "error:|Test Case.*(failed)|Test case.*failed|exceeded|Executed|TEST (SUCCEEDED|FAILED)" || true
+          kill $HEARTBEAT 2>/dev/null
           if ! grep -q "TEST SUCCEEDED" test.log; then
             echo "---- failure detail ----"
             grep -nE "error|failed|Failing|XCTAssert|Restarting|crash|timed out|exceeded" test.log | grep -v "warning:" | head -60

@@ -679,6 +679,7 @@ struct SampleScreenHost: View {
     var body: some View {
         content
             .modifier(SampleTextModifier())
+            .onAppear { SampleHeartbeat.startIfRequested() }
             .task {
                 guard SampleMode.landscape || SampleMode.portrait else { return }
                 try? await Task.sleep(nanoseconds: 500_000_000)
