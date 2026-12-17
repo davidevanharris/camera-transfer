@@ -196,17 +196,32 @@ final class InteractionTests: XCTestCase {
 
     /// Taps once the element exists and has a place to tap (a menu item that is closing has none; tapping it
     /// would stall the test for minutes).
-    private func tap(_ element: XCUIElement, timeout: TimeInterval = 10, _ message: String,
+    /// `atCenter`: tap where the element is drawn instead of at its own activation point. Only for a menu item that
+    /// is opening or closing: asking such an item whether it is hittable records a failure instead of answering.
+    /// Not for a Menu chip: its centre can be empty space (a wide row), so the chip is tapped at its own hit point.
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 10, atCenter: Bool = false, _ message: String,
                      file: StaticString = #filePath, line: UInt = #line) {
         step("tap: \(message)")
         appears(element, timeout: timeout, message, file: file, line: line)
-        // Not `isHittable`: for a menu item that is opening or closing it records a failure instead of answering.
-        // The element needs a drawn size; the tap goes where it is drawn, as a finger would.
-        let drawn = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            element.exists && element.frame.width > 2 && element.frame.height > 2
-        }, object: nil)
-        if XCTWaiter().wait(for: [drawn], timeout: 6) != .completed {
-            XCTFail("\(message) cannot be tapped (it is listed but has no size on screen). \(screenNote())", file: file, line: line)
+        if atCenter {
+            let drawn = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                element.exists && element.frame.width > 2 && element.frame.height > 2
+            }, object: nil)
+            if XCTWaiter().wait(for: [drawn], timeout: 6) != .completed {
+                XCTFail("\(message) cannot be tapped (it is listed but has no size on screen). \(screenNote())", file: file, line: line)
+                return
+            }
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            return
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in element.exists && element.isHittable }, object: nil)
+        if XCTWaiter().wait(for: [expectation], timeout: 3) == .completed {
+            element.tap()
+            return
+        }
+        let frame = element.frame
+        guard element.exists, frame.width > 2, frame.height > 2 else {
+            XCTFail("\(message) can be tapped (it is on screen but has no hit point and no size). \(screenNote())", file: file, line: line)
             return
         }
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -427,7 +442,7 @@ final class InteractionTests: XCTestCase {
         let end = app.buttons["End Import\u{2026}"].firstMatch
         appears(end, timeout: 6, "End Import… in the More menu")
         stays(end, "the More menu")
-        tap(end, "End Import…")
+        tap(end, atCenter: true, "End Import…")
         let alert = app.alerts.firstMatch
         let sheet = app.sheets.firstMatch
         waitUntil(timeout: 8, "the End Import confirmation (alert or sheet)") { alert.exists || sheet.exists }
