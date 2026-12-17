@@ -285,14 +285,15 @@ struct SonyFTPView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+                StableMenu(key: "more") {
                     Button { controller.refreshInfo() } label: { Label("Refresh addresses", systemImage: "arrow.clockwise") }
                     Section {
-                        Button { showActivity = true } label: { Label("Troubleshooting", systemImage: "stethoscope") }
+                        Button { presentAfterMenu { showActivity = true } } label: { Label("Troubleshooting", systemImage: "stethoscope") }
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
                 }
+                .equatable()
             }
         }
         .sheet(isPresented: $showActivity) {
@@ -447,16 +448,14 @@ struct FTPActivityView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !controller.log.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        ShareLink(item: DiagnosticsInfo.shareText(title: "Sony FTP activity",
-                                                                  lines: controller.log.reversed().map { "\($0.date.formatted(date: .omitted, time: .standard)) \($0.text)" })) {
-                            Label("Share", systemImage: "square.and.arrow.up")
-                        }
-                        Button(role: .destructive) { controller.clearLog() } label: { Label("Clear", systemImage: "trash") }
-                    } label: {
-                        Label("More", systemImage: "ellipsis.circle")
+                // Share and Clear are two buttons, not a menu: the log grows while the camera sends, and a menu
+                // that depends on it would close again each time a line arrives.
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    ShareLink(item: DiagnosticsInfo.shareText(title: "Sony FTP activity",
+                                                              lines: controller.log.reversed().map { "\($0.date.formatted(date: .omitted, time: .standard)) \($0.text)" })) {
+                        Label("Share", systemImage: "square.and.arrow.up")
                     }
+                    Button(role: .destructive) { controller.clearLog() } label: { Label("Clear", systemImage: "trash") }
                 }
             }
         }

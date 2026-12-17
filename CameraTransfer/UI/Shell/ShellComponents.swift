@@ -82,12 +82,12 @@ struct RootMoreMenu<Extra: View>: View {
     var body: some View {
         Menu {
             extra
-            Button { app.showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
-            Button { app.showHistory = true } label: { Label("History", systemImage: "clock.arrow.circlepath") }
-            Button { app.whatsNew = WhatsNew.bundled().first } label: { Label("What's New", systemImage: "sparkles") }
-            Button { app.showWelcome = true } label: { Label("Help", systemImage: "questionmark.circle") }
+            Button { presentAfterMenu { app.showSettings = true } } label: { Label("Settings", systemImage: "gearshape") }
+            Button { presentAfterMenu { app.showHistory = true } } label: { Label("History", systemImage: "clock.arrow.circlepath") }
+            Button { presentAfterMenu { app.whatsNew = WhatsNew.bundled().first } } label: { Label("What's New", systemImage: "sparkles") }
+            Button { presentAfterMenu { app.showWelcome = true } } label: { Label("Help", systemImage: "questionmark.circle") }
             if UIDevice.current.userInterfaceIdiom == .pad {
-                Button { app.showShortcuts = true } label: { Label("Keyboard Shortcuts", systemImage: "keyboard") }
+                Button { presentAfterMenu { app.showShortcuts = true } } label: { Label("Keyboard Shortcuts", systemImage: "keyboard") }
             }
         } label: {
             Label("More", systemImage: "ellipsis")

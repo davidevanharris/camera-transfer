@@ -107,13 +107,13 @@ struct SimilarPhotosView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Accept Suggestions in All Groups\u{2026}") { confirmAcceptAll = true }
-                        .disabled(groups.isEmpty || model.isRunning)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
+                // One action: a plain button. A menu would close again while a job reports progress, and its
+                // confirmation would be asked for while the menu is still closing.
+                Button { confirmAcceptAll = true } label: {
+                    Image(systemName: "checkmark.circle")
                 }
-                .accessibilityLabel("More")
+                .disabled(groups.isEmpty || model.isRunning)
+                .accessibilityLabel("Accept Suggestions in All Groups")
             }
         }
         .confirmationDialog("Accept the suggestions in all groups?", isPresented: $confirmAcceptAll, titleVisibility: .visible) {
@@ -315,7 +315,8 @@ struct SimilarGroupReview: View {
                     }
                 }
                 Section {
-                    Menu {
+                    // Rebuilt only when the group's photos or its suggestion change, not for every progress update.
+                    StableMenu(key: "\(group.id)|\(group.members)|\(group.keeper)") {
                         ForEach(group.members.filter { $0 != group.keeper }, id: \.self) { id in
                             Button("Suggest Photo \((group.members.firstIndex(of: id) ?? 0) + 1) Instead") {
                                 model.chooseKeeper(id, in: group.id)
@@ -325,6 +326,7 @@ struct SimilarGroupReview: View {
                         Text("Suggest a Different Photo")
                             .frame(minHeight: HitTarget.minimum)
                     }
+                    .equatable()
                     Button("Skip This Group") { advance(groups) }
                 } footer: {
                     Text("Keep and Reject are your decisions in this app. They change nothing in Photos until you add the rejected photos to an album.")

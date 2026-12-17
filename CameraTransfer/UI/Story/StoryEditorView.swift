@@ -126,9 +126,9 @@ struct StoryEditorWorkspace: View {
             .accessibilityLabel("Undo")
             Menu {
                 Button {
-                    if let id = model.openInVideoEditor() { editorProject = StoryEditorProject(id: id) }
+                    if let id = model.openInVideoEditor() { presentAfterMenu { editorProject = StoryEditorProject(id: id) } }
                 } label: { Label("Open in Video Editor", systemImage: "timeline.selection") }
-                Button { showClips = true } label: { Label("Clips in This Story\u{2026}", systemImage: "film.stack") }
+                Button { presentAfterMenu { showClips = true } } label: { Label("Clips in This Story\u{2026}", systemImage: "film.stack") }
                 Toggle(isOn: $model.subtitlesOn) { Label("Subtitles", systemImage: "captions.bubble") }
                 Picker(selection: Binding(get: { model.transition }, set: { model.setTransition($0) })) {
                     ForEach(StoryTransition.allCases) { Text($0.label).tag($0) }

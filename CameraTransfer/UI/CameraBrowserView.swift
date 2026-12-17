@@ -75,7 +75,8 @@ struct CameraBrowserView: View {
                         AutoTransferCard(model: model)
                         Button {
                             showDetails.wrappedValue = false
-                            showDiagnostics = true
+                            // Presented once this sheet has gone: two sheets cannot swap in the same moment.
+                            presentAfterSheet { showDiagnostics = true }
                         } label: {
                             Label("Troubleshooting", systemImage: "stethoscope")
                                 .frame(minHeight: HitTarget.minimum)
@@ -160,7 +161,8 @@ struct CameraBrowserView: View {
 
     /// The one line that says where downloads go, and the place to change it.
     private var destinationMenu: some View {
-        Menu {
+        // Rebuilt only when what it shows changes: a download reports progress several times a second.
+        StableMenu(key: "\(destination.destination)|\(videosToPhotos)|\(destinationText)|\(model.camera == .djiAction6)") {
             Picker("Downloads go to", selection: Binding(get: { destination.destination }, set: { choose($0) })) {
                 Label("Save to Photos", systemImage: "photo.on.rectangle").tag(WirelessDestination.photos)
                 Label("Keep in This App Only", systemImage: "folder").tag(WirelessDestination.appOnly)
@@ -187,6 +189,7 @@ struct CameraBrowserView: View {
             .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
             .contentShape(Rectangle())
         }
+        .equatable()
         .accessibilityLabel("Destination: \(destinationText)")
         .accessibilityHint("Choose whether downloads are saved to Photos or kept in this app only.")
     }
@@ -263,24 +266,25 @@ struct CameraBrowserView: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Menu {
+            StableMenu(key: "\(model.isSelecting)|\(model.isDownloading)|\(model.isBusy)|\(model.camera)|\(openImporter != nil)") {
                 if model.isSelecting {
                     Button { model.selectAllVisible() } label: { Label("Select all", systemImage: "checkmark.circle") }
                         .disabled(model.isDownloading)
                 }
                 if model.camera != .ricoh && model.camera != .djiAction6 {
-                    Button { showScanner = true } label: { Label("Scan the camera's QR code", systemImage: "qrcode.viewfinder") }
+                    Button { presentAfterMenu { showScanner = true } } label: { Label("Scan the camera's QR code", systemImage: "qrcode.viewfinder") }
                         .disabled(model.isBusy)
                 }
                 if let openImporter {
                     Button(action: openImporter) { Label("Import from a Card or USB", systemImage: "sdcard") }
                 }
                 Section {
-                    Button { showDiagnostics = true } label: { Label("Troubleshooting", systemImage: "stethoscope") }
+                    Button { presentAfterMenu { showDiagnostics = true } } label: { Label("Troubleshooting", systemImage: "stethoscope") }
                 }
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
             }
+            .equatable()
         }
     }
 
@@ -437,7 +441,7 @@ struct CameraBrowserView: View {
     }
 
     private var filterPicker: some View {
-        Menu {
+        StableMenu(key: "\(model.filter)|\(CameraBrowserViewModel.Filter.allCases.map { count($0) })") {
             Picker("Show", selection: $model.filter) {
                 ForEach(CameraBrowserViewModel.Filter.allCases) { filter in
                     let number = count(filter)
@@ -452,6 +456,7 @@ struct CameraBrowserView: View {
                 .font(.subheadline)
                 .frame(minHeight: HitTarget.minimum)
         }
+        .equatable()
         .accessibilityLabel(model.filter == .all ? "Filter" : "Filter: \(title(model.filter))")
     }
 

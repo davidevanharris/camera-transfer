@@ -305,13 +305,13 @@ struct LibraryView: View {
                 // U17: Select, then one More menu (Back Up joins Settings, History, What's New, Help).
                 ToolbarItem(placement: .topBarTrailing) {
                     RootMoreMenu(app: app) {
-                        Button { showBackup = true } label: {
+                        Button { presentAfterMenu { showBackup = true } } label: {
                             Label("Back Up to a Drive", systemImage: "externaldrive.badge.checkmark")
                         }
                         .disabled(model.files.isEmpty)
                         // The same screen as Settings › Library Tools; it explains "Full library (offline)"
                         // itself when access is add-only.
-                        Button { showLibraryTools = true } label: {
+                        Button { presentAfterMenu { showLibraryTools = true } } label: {
                             Label(LibraryToolsEntry.title, systemImage: LibraryToolsEntry.symbol)
                         }
                         .accessibilityHint(LibraryToolsEntry.accessibilityHint(hasFullLibrary: PhotoAccess.hasFullLibrary()))
@@ -486,7 +486,8 @@ struct LibraryView: View {
     }
 
     private var filterPicker: some View {
-        Menu {
+        // Rebuilt only when the filter changes: export progress re-renders this screen several times a second.
+        StableMenu(key: model.filter) {
             Picker("Show", selection: $model.filter) {
                 ForEach(LibraryPhotosFilter.allCases) { filter in
                     Text(filter.title).tag(filter)
@@ -497,6 +498,7 @@ struct LibraryView: View {
                 .font(.subheadline)
                 .frame(minHeight: HitTarget.minimum)
         }
+        .equatable()
     }
 
     private var rawCatchUpRow: some View {
