@@ -14,7 +14,7 @@ on:
         description: "iphone, ipad or both (default: iphone ipad)"
         default: "iphone ipad"
       groups:
-        description: "core, more, ticks (default: all three); each is its own job per device"
+        description: "core, more, ticks, quiet (default: all four); each is its own job per device"
         default: "core more ticks"
       only:
         description: "one test name (default: the groups above)"
@@ -36,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         device: [iphone, ipad]
-        group: [core, more, ticks]
+        group: [core, more, ticks, quiet]
     steps:
       - uses: actions/checkout@v4
       - name: Plan
@@ -44,7 +44,7 @@ jobs:
         shell: bash
         env:
           DEVICES: ${{ inputs.devices || 'iphone ipad' }}
-          GROUPS_WANTED: ${{ inputs.groups || 'core more ticks' }}
+          GROUPS_WANTED: ${{ inputs.groups || 'core more ticks quiet' }}
           ONLY_ONE: ${{ inputs.only }}
         run: |
           skip=no

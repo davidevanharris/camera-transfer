@@ -731,6 +731,40 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(valueText(of: again), changed, "the switch kept its value after leaving and coming back")
     }
 
+    // MARK: Q. Quiet window: is the main thread blocked when nobody queries it?
+
+    /// Launches a scene, leaves the app completely alone for 20 s (no queries, no waits that query), then reports
+    /// how long a first query and a count of every element take. The app's own heartbeat (HEARTBEAT lines in the
+    /// job log, between the QUIET start and end lines) says how late the main thread answered in the quiet window.
+    /// A large gap in the quiet window is the app's; a large cost per query, with a small gap while quiet, is the
+    /// cost of reading a big accessibility tree.
+    private func quiet(_ scene: String, tick: Tick) {
+        executionTimeAllowance = 150
+        let label = "\(scene)|\(tick.isOn ? "ticker on" : "ticker off")"
+        launch(scene, tick: tick)
+        print("QUIET|\(label)|start (20 s, no queries)")
+        Thread.sleep(forTimeInterval: 20)   // deliberate: the point of this test is to not touch the app
+        print("QUIET|\(label)|end")
+        var began = Date()
+        let buttons = app.buttons.count
+        print("QUIET|\(label)|first query (buttons.count = \(buttons)) took \(String(format: "%.1f", Date().timeIntervalSince(began))) s")
+        began = Date()
+        let all = app.descendants(matching: .any).count
+        print("QUIET|\(label)|counting every element (\(all)) took \(String(format: "%.1f", Date().timeIntervalSince(began))) s")
+        let beat = element("sample.heartbeat")
+        print("QUIET|\(label)|heartbeat value after the queries: \(beat.exists ? valueText(of: beat) : "(none)")")
+    }
+
+    func testQ1_Quiet_ImportRunning_TickerOff() { quiet("import-running", tick: .off) }
+    func testQ2_Quiet_ImportRunning_TickerOn() { quiet("import-running", tick: .hz(4)) }
+    func testQ3_Quiet_BestPhotos_TickerOff() { quiet("best-photos-full", tick: .off) }
+    func testQ4_Quiet_BestPhotos_TickerOn() { quiet("best-photos-full", tick: .hz(4)) }
+    func testQ5_Quiet_ImportInProgressAway() { quiet("import-in-progress-away", tick: .off) }
+    func testQ6_Quiet_CullBursts() { quiet("cull-bursts", tick: .off) }
+    func testQ7_Quiet_CullReview() { quiet("cull-review", tick: .off) }
+    func testQ8_Quiet_WildlifeReading() { quiet("wildlife-reading", tick: .off) }
+    func testQ9_Quiet_ActivityPill() { quiet("activity-pill-import-running", tick: .off) }
+
     // MARK: K. Editors
 
     func testK1_PhotoEditor_SliderMovesAndCloseCloses() {

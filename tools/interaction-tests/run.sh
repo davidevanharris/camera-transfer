@@ -70,6 +70,7 @@ case "$FILTER" in
   core)  PATTERN='^test(A[123]|B1|C1|D|E[12]|H[12])_' ;;
   more)  PATTERN='^test(F2|I|J[12]|K[12]|C2n|F1n|G1n|G2n)_' ;;
   ticks) PATTERN='^test(C2|F1|G1|G2|C2s|F1s|G1s|G2s)_' ;;
+  quiet) PATTERN='^testQ[0-9]+_' ;;
   "")    PATTERN='^test' ;;
   *)     PATTERN="^$FILTER\$" ;;
 esac
@@ -83,7 +84,7 @@ rm -f out/test.exit
 # The app (sample mode, -SampleHeartbeat) reports how long its main thread is blocked into this file, from a
 # background thread, so even a main thread that never answers is named. Streamed to the log with a clock.
 : > /tmp/sample-heartbeat.log
-( tail -n 0 -F /tmp/sample-heartbeat.log 2>/dev/null | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' ) &
+( tail -n 0 -F /tmp/sample-heartbeat.log 2>/dev/null | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' | tee -a out/heartbeat-clock.log ) &
 TAILPID=$!
 # The job's own limit is 30 minutes and a killed job shows nothing after the kill. So the run stops itself
 # in time for the summary below, and the tests are told how much time is left: a test that would start
@@ -93,7 +94,7 @@ REMAIN=$(( 2520 - (START - SCRIPT_START) ))
 export TEST_RUNNER_INTERACTION_BUDGET_SECONDS=$(( REMAIN - 150 ))
 echo "test time available: $REMAIN s (tests start only within the first $(( REMAIN - 150 )) s)"
 # Streams while it runs, with a clock on every line.
-LIVE='STEP\||PROBE\||Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||H\| |crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
+LIVE='STEP\||PROBE\||QUIET\||Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||H\| |crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
 ( w $REMAIN xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
     -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
@@ -113,6 +114,9 @@ grep -E "Test Case .* exceeded execution time" out/test.log | sed -E "s/.*Intera
 echo "--- main thread: worst gap reported per scene (HEARTBEAT lines) ---"
 grep -oE "HEARTBEAT\|[^|]+\|(max main-thread gap in the last 5 s: [0-9.]+|main thread has not answered for [0-9.]+)" out/heartbeat.log 2>/dev/null \
   | sed -E 's/HEARTBEAT\|([^|]+)\|.*(gap in the last 5 s: |for )([0-9.]+).*/\1 \3/' | sort -k1,1 -k2,2nr | awk '!seen[$1]++ {print "  " $1 ": worst " $2 " s"}'
+echo "--- quiet windows: the app left alone (QUIET start/end), with the heartbeat lines inside ---"
+cat out/test.log out/heartbeat-clock.log 2>/dev/null | grep -E "QUIET\||HEARTBEAT\|" | sort -s -k1,1 | awk '/QUIET\|.*\|start/{on=1} on{print} /QUIET\|.*\|end/{on=0}'
+grep -h "QUIET|" out/test.log | grep -E "took|heartbeat value"
 echo "--- last step before each hang or failure ---"
 for T in $(grep -E "Test Case .* exceeded execution time" out/test.log | sed -E "s/.*InteractionTests ([A-Za-z0-9_]+)\].*/\1/" | sort -u); do
   grep -F "STEP|-[InteractionTests $T" out/test.log | tail -1 | sed -E "s/^[0-9:]+ /last step: /"
