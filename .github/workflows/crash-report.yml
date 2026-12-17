@@ -1,0 +1,28 @@
+name: Crash reports (TestFlight)
+
+# Reads the newest TestFlight crash reports the tester chose to share and prints only the exception and the
+# crashed thread. Started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "How many of the newest reports to print (1-20)"
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  crash-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print the newest crash reports
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.davidharris.CameraTransfer
+          CRASH_LIMIT: ${{ inputs.limit }}
+        run: ruby scripts/crash_report.rb
