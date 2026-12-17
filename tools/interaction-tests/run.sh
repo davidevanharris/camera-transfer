@@ -102,6 +102,12 @@ TAILPID=$!
         echo "SAMPLER|$SCENE|sampling pid ${APPPID:-none} for 10 s"
         if [ -n "$APPPID" ]; then
           sample "$APPPID" 10 -mayDie -file "out/sample-$SCENE.txt" > /dev/null 2>&1
+          echo "SAMPLER|$SCENE|raw file: $(wc -l < out/sample-$SCENE.txt) lines; first 70 lines:"
+          head -70 "out/sample-$SCENE.txt" | cut -c1-200
+          echo "SAMPLER|$SCENE|every Thread line:"
+          grep -n "Thread_\|main-thread\|Call graph" "out/sample-$SCENE.txt" | head -20 | cut -c1-200
+          echo "SAMPLER|$SCENE|first 150 lines after Call graph:"
+          awk '/Call graph:/ {on=1} on {print; n++} n>150 {exit}' "out/sample-$SCENE.txt" | cut -c1-200
           echo "SAMPLER|$SCENE|main thread call graph (top 140 lines)"
           awk '/com.apple.main-thread/ && !seen {on=1; seen=1} on && /^    [0-9]+ Thread_/ && !/main-thread/ {on=0} on {print}' "out/sample-$SCENE.txt" | head -140
           echo "SAMPLER|$SCENE|sort by top of stack"
