@@ -71,6 +71,7 @@ case "$FILTER" in
   more)  PATTERN='^test(F2|I|J[12]|K[12]|C2n|F1n|G1n|G2n)_' ;;
   ticks) PATTERN='^test(C2|F1|G1|G2|C2s|F1s|G1s|G2s)_' ;;
   quiet) PATTERN='^testQ[0-9]+_' ;;
+  qcull) PATTERN='^testQ[67]_' ;;
   "")    PATTERN='^test' ;;
   *)     PATTERN="^$FILTER\$" ;;
 esac
@@ -86,6 +87,32 @@ rm -f out/test.exit
 : > /tmp/sample-heartbeat.log
 ( tail -n 0 -F /tmp/sample-heartbeat.log 2>/dev/null | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' | tee -a out/heartbeat-clock.log ) &
 TAILPID=$!
+
+# While a quiet cull test leaves the app alone (QUIET ... start), sample the app process from the Mac: the main
+# thread's call graph names the code that holds it. Debug build, so symbols are there.
+: > out/sampler-seen
+(
+  while true; do
+    for SCENE in cull-bursts cull-review; do
+      if grep -q "QUIET|$SCENE|.*|start" out/test.log 2>/dev/null && ! grep -qx "$SCENE" out/sampler-seen; then
+        echo "$SCENE" >> out/sampler-seen
+        sleep 4
+        APPPID=$(pgrep -f "/CameraTransfer.app/CameraTransfer$" | head -1)
+        echo "SAMPLER|$SCENE|sampling pid ${APPPID:-none} for 10 s"
+        if [ -n "$APPPID" ]; then
+          sample "$APPPID" 10 -mayDie -file "out/sample-$SCENE.txt" > /dev/null 2>&1
+          echo "SAMPLER|$SCENE|main thread call graph (top 140 lines)"
+          awk '/com.apple.main-thread/ && !seen {on=1; seen=1} on && /^    [0-9]+ Thread_/ && !/main-thread/ {on=0} on {print}' "out/sample-$SCENE.txt" | head -140
+          echo "SAMPLER|$SCENE|sort by top of stack"
+          awk '/Sort by top of stack/ {on=1; n=0} on {print; n++} n>35 {on=0}' "out/sample-$SCENE.txt"
+          echo "SAMPLER|$SCENE|end"
+        fi
+      fi
+    done
+    sleep 2
+  done
+) &
+SAMPLERPID=$!
 # The job's own limit is 30 minutes and a killed job shows nothing after the kill. So the run stops itself
 # in time for the summary below, and the tests are told how much time is left: a test that would start
 # after that is reported as NOT RUN (never as passed).
@@ -102,7 +129,7 @@ LIVE='STEP\||PROBE\||QUIET\||Test Case|INTERACTION\||error:|Executed|TEST (EXECU
   echo "$?" > out/test.exit ) \
   | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' \
   | tee out/test.log | grep --line-buffered -E "$LIVE"
-kill $TAILPID 2>/dev/null
+kill $TAILPID $SAMPLERPID 2>/dev/null
 cp /tmp/sample-heartbeat.log out/heartbeat.log 2>/dev/null
 TEST_EXIT=$(cat out/test.exit 2>/dev/null || echo 99)
 echo "tests exit $TEST_EXIT after $(( $(date +%s) - START )) s (142 = stopped by the time limit)"
