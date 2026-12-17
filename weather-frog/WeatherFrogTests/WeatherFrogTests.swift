@@ -28,6 +28,9 @@ final class WeatherFrogTests: XCTestCase {
     func testMoods() {
         XCTAssertEqual(FrogBrain.mood(for: makeWeather(), units: .imperial), .sunny)
         XCTAssertEqual(FrogBrain.mood(for: makeWeather(isDay: false), units: .imperial), .clearNight)
+        // The headline never calls a partly cloudy night clear.
+        XCTAssertTrue(FrogBrain.line(for: makeWeather(code: 2, isDay: false), units: .imperial).hasPrefix("Partly cloudy tonight."))
+        XCTAssertTrue(FrogBrain.line(for: makeWeather(code: 0, isDay: false), units: .imperial).hasPrefix("Clear night."))
         XCTAssertEqual(FrogBrain.mood(for: makeWeather(code: 65), units: .imperial), .rainy)
         XCTAssertEqual(FrogBrain.mood(for: makeWeather(temperature: 95), units: .imperial), .hot)
         XCTAssertEqual(FrogBrain.mood(for: makeWeather(temperature: 35), units: .metric), .hot)

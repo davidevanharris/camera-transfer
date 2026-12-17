@@ -80,21 +80,32 @@ struct NameTag: View {
     var near: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(animal.common).font((near ? Font.subheadline : Font.footnote).weight(.semibold))
-            Text(animal.latin).font(near ? .footnote : .caption).italic()
+        VStack(spacing: 1) {
+            // Names may wrap onto a second line and shrink a little, but are never cut off.
+            Text(animal.common)
+                .font((near ? Font.subheadline : Font.footnote).weight(.semibold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+            Text(animal.latin)
+                .font(near ? .footnote : .caption)
+                .italic()
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
             if animal.isWildcard {
                 Label("Today's guest", systemImage: "star.fill")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.29))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.white)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(Color(hex: 0x0A140E).opacity(0.62), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityHidden(true)
     }
 }
@@ -201,27 +212,31 @@ struct LandscapeView: View {
                         .position(x: x(item.slot, width), y: baseline(item.slot, scale) - size / 2)
                 }
                 ForEach(placed) { item in
-                    let tagWidth: CGFloat = item.slot.depth > 0.5 ? 176 : 150
+                    let tagWidth: CGFloat = min(item.slot.depth > 0.5 ? 200 : 168, width / 2 - 6)
                     // Keep the whole tag inside the scene on narrow phones.
                     let tagX = min(max(x(item.slot, width), tagWidth / 2 + 4), width - tagWidth / 2 - 4)
                     Button { onSelect(item.animal) } label: {
                         NameTag(animal: item.animal, near: item.slot.depth > 0.5)
-                            .frame(width: tagWidth, height: 64, alignment: .top)
+                            .frame(width: tagWidth, height: Self.tagRoom, alignment: .top)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     // VoiceOver reaches the card through the animal itself.
                     .accessibilityHidden(true)
-                    .position(x: tagX, y: baseline(item.slot, scale) + 36)
+                    .position(x: tagX, y: baseline(item.slot, scale) + 5 + Self.tagRoom / 2)
                 }
             }
             .animation(.easeInOut(duration: 0.4), value: animals)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Self.summary(of: animals, mood: mood))
-        .aspectRatio(430.0 / 432.0, contentMode: .fit)
-        .frame(maxHeight: 648)
+        // Tall enough that the nearest animal's whole name tag sits above the forecast cards.
+        .aspectRatio(430.0 / 490.0, contentMode: .fit)
+        .frame(maxHeight: 735)
     }
+
+    /// Room under each animal for its tag: two lines of each name plus the guest line.
+    static let tagRoom: CGFloat = 104
 
     private func x(_ slot: Slot, _ width: CGFloat) -> CGFloat {
         (flipped ? 1 - slot.x : slot.x) * width

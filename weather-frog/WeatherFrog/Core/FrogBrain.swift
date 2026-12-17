@@ -55,8 +55,10 @@ enum FrogBrain {
         let now = weather.current
         var parts: [String] = []
         switch mood(for: weather, units: units) {
-        case .sunny: parts.append("Blue skies. A good day to be outside.")
-        case .clearNight: parts.append("Clear night. Good for stargazing.")
+        case .sunny:
+            parts.append(now.condition.kind == .partlyCloudy ? "Sun and some cloud. A good day to be outside." : "Blue skies. A good day to be outside.")
+        case .clearNight:
+            parts.append(now.condition.kind == .partlyCloudy ? "Partly cloudy tonight." : "Clear night. Good for stargazing.")
         case .cloudy: parts.append("Grey but dry.")
         case .foggy: parts.append("Foggy. Visibility is low.")
         case .rainy: parts.append("Wet one. The frogs are delighted.")
