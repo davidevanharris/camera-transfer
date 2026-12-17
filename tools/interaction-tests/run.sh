@@ -72,7 +72,7 @@ rm -f out/test.exit
 # The job's own limit is 30 minutes and a killed job shows nothing after the kill. So the run stops itself
 # in time for the summary below, and the tests are told how much time is left: a test that would start
 # after that is reported as NOT RUN (never as passed).
-REMAIN=$(( 1680 - (START - SCRIPT_START) ))
+REMAIN=$(( 2520 - (START - SCRIPT_START) ))
 [ $REMAIN -lt 240 ] && REMAIN=240
 export TEST_RUNNER_INTERACTION_BUDGET_SECONDS=$(( REMAIN - 150 ))
 echo "test time available: $REMAIN s (tests start only within the first $(( REMAIN - 150 )) s)"

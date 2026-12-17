@@ -32,10 +32,7 @@ enum LateChangeSamples {
         switch screen {
         case .importReportWhatHappened:
             SampleSheetHost(base: RootView(app: app)) {
-                NavigationStack {
-                    ImportReportView(entry: stoppedEntry(), onResume: {})
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton {} } }
-                }
+                SampleReportSheet(entry: stoppedEntry())
             }
         case .importInProgressAwayEnd, .importRecentNeedsYou:
             RootView(app: app)
@@ -187,6 +184,20 @@ enum LateChangeSamples {
                     session.showSampleProgress(analysing: false, failed: 12)
                 }
             }
+        }
+    }
+}
+
+
+/// The sample report sheet: Close really dismisses it, so a test can tap it (sample mode only).
+private struct SampleReportSheet: View {
+    let entry: ImportHistoryEntry
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ImportReportView(entry: entry, onResume: {})
+                .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } } }
         }
     }
 }

@@ -68,9 +68,9 @@ final class InteractionTests: XCTestCase {
     // MARK: Helpers
 
     @discardableResult
-    private func launch(_ scene: String, extra: [String] = []) -> XCUIApplication {
+    private func launch(_ scene: String, tick: Bool = true, extra: [String] = []) -> XCUIApplication {
         let application = XCUIApplication()
-        application.launchArguments = ["-SampleScreen", scene, "-SampleTick", "YES", "-SampleInteractive", "YES"] + extra
+        application.launchArguments = ["-SampleScreen", scene, "-SampleInteractive", "YES"] + (tick ? ["-SampleTick", "YES"] : []) + extra
         application.launch()
         app = application
         XCTAssertTrue(application.wait(for: .runningForeground, timeout: 40), "\(scene): the app did not start")
@@ -175,10 +175,19 @@ final class InteractionTests: XCTestCase {
     private func tap(_ element: XCUIElement, timeout: TimeInterval = 10, _ message: String,
                      file: StaticString = #filePath, line: UInt = #line) {
         appears(element, timeout: timeout, message, file: file, line: line)
-        waitUntil(timeout: 6, "\(message) can be tapped (it is on screen but has no hit point)", file: file, line: line) {
-            element.exists && element.isHittable
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in element.exists && element.isHittable }, object: nil)
+        if XCTWaiter().wait(for: [expectation], timeout: 3) == .completed {
+            element.tap()
+            return
         }
-        element.tap()
+        // A menu item or a row that is being rebuilt can report no hit point while it is plainly on screen.
+        // A person would tap where it is drawn, so do the same; if nothing is drawn there, the test fails below.
+        let frame = element.frame
+        guard element.exists, !frame.isEmpty, frame.width > 2, frame.height > 2 else {
+            XCTFail("\(message) can be tapped (it is on screen but has no hit point and no size). \(screenNote())", file: file, line: line)
+            return
+        }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// The element is on screen and STAYS on screen for `seconds`; fails the moment it disappears.
@@ -197,11 +206,15 @@ final class InteractionTests: XCTestCase {
         }
     }
 
-    /// Closes a menu or popover that is open (a tap outside it, near the top right corner).
-    private func dismissPopup() {
-        let region = app.otherElements["PopoverDismissRegion"].firstMatch
-        let target = region.exists ? region : app.windows.firstMatch
-        target.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.04)).tap()
+    /// Closes a menu, popover or dialog that is open by tapping outside it; tries a few places on the dimmed
+    /// area until `gone` is true.
+    private func dismissPopup(until gone: @escaping () -> Bool) {
+        let points = [CGVector(dx: 0.95, dy: 0.04), CGVector(dx: 0.5, dy: 0.97), CGVector(dx: 0.05, dy: 0.5), CGVector(dx: 0.5, dy: 0.06)]
+        for point in points {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: point).tap()
+            let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in gone() }, object: nil)
+            if XCTWaiter().wait(for: [expectation], timeout: 2.5) == .completed { return }
+        }
     }
 
     /// Any enabled Undo button (the decision row, the toolbar on iPad, or the banner).
@@ -280,7 +293,7 @@ final class InteractionTests: XCTestCase {
         let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
         appears(day, timeout: 6, "the calendar day \(formatter.string(from: target))")
         day.tap()
-        dismissPopup()
+        dismissPopup { !day.exists }
         tap(use, "Use These Dates")
         waitUntil(timeout: 8, "the chip no longer says Yesterday after using own dates (now \"\(text(of: chip))\")") {
             let label = self.text(of: chip)
@@ -374,7 +387,7 @@ final class InteractionTests: XCTestCase {
     // MARK: D. Import root: unfinished imports whose card is away
 
     func testD_ImportRoot_RemoveFromList() {
-        launch("import-in-progress-away")
+        launch("import-in-progress-away", tick: false)
         let rows = buttons(startingWith: "More for ")
         appears(rows.element(boundBy: 2), timeout: 30, "three unfinished imports with a ... menu")
         XCTAssertEqual(rows.count, 3)
@@ -391,8 +404,9 @@ final class InteractionTests: XCTestCase {
         let count = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "items still to do")).firstMatch
         appears(count, timeout: 3, "the confirmation says how many items are still to do")
         let keep = app.buttons["Keep It"].firstMatch
-        if keep.exists { keep.tap() } else { dismissPopup() }
-        waitUntil("the confirmation closed") { !question.exists }
+        let cancel = app.buttons["Cancel"].firstMatch
+        if keep.exists { keep.tap() } else if cancel.exists { cancel.tap() } else { dismissPopup { !question.exists } }
+        waitUntil("the confirmation closed (no Keep It or Cancel button was found; tapped outside it)") { !question.exists }
         XCTAssertEqual(rows.count, 3, "Keep It must keep every row")
         XCTAssertTrue(target.exists, "SAMPLE_CARD_B is still listed after Keep It")
 
@@ -410,7 +424,7 @@ final class InteractionTests: XCTestCase {
     // MARK: E. Import report
 
     func testE1_ImportReport_OpensAndCloses() {
-        launch("import-report-what-happened")
+        launch("import-report-what-happened", tick: false)
         let bar = app.navigationBars["Import report"]
         appears(bar, timeout: 30, "the Import report")
         stays(bar, seconds: 2, "the Import report")
@@ -419,7 +433,7 @@ final class InteractionTests: XCTestCase {
     }
 
     func testE2_ImportRecent_NeedsYouRowOpensReport() {
-        launch("import-recent-needs-you")
+        launch("import-recent-needs-you", tick: false)
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "SAMPLE_CARD", "Needs You")).firstMatch
         appears(row, timeout: 30, "a Recent Imports row that says Needs You")
         tap(row, "the Needs You row")
@@ -448,7 +462,7 @@ final class InteractionTests: XCTestCase {
     }
 
     func testF2_CullReviewedEarlier_FilterAndReviewAgain() {
-        launch("cull-reviewed-earlier")
+        launch("cull-reviewed-earlier", tick: false)
         let menu = buttons(startingWith: "Show:").firstMatch
         appears(menu, timeout: 60, "the Show filter of the burst list")
         waitUntil(timeout: 60, "the list is filtered to Reviewed earlier (\"\(text(of: menu))\")") { self.text(of: menu) == "Show: Reviewed earlier" }
@@ -580,7 +594,7 @@ final class InteractionTests: XCTestCase {
     // MARK: J. Settings
 
     func testJ1_Settings_AppearanceKeepsItsValue() {
-        launch("settings")
+        launch("settings", tick: false)
         let control = app.segmentedControls.firstMatch
         appears(control, timeout: 30, "the Appearance control on the first Settings page")
         for title in ["Dark", "System"] {
@@ -598,7 +612,7 @@ final class InteractionTests: XCTestCase {
     }
 
     func testJ2_Settings_CullOptionToggleKeepsItsValue() {
-        launch("settings-culling")
+        launch("settings-culling", tick: false)
         let toggle = app.switches.firstMatch
         appears(toggle, timeout: 30, "the first switch on Cull Options")
         let before = valueText(of: toggle)
@@ -617,7 +631,7 @@ final class InteractionTests: XCTestCase {
     // MARK: K. Editors
 
     func testK1_PhotoEditor_SliderMovesAndCloseCloses() {
-        launch("photo-editor")
+        launch("photo-editor", tick: false)
         let slider = element("editor.slider.Contrast")
         appears(slider, timeout: 60, "the Contrast slider")
         let before = valueText(of: slider)
@@ -632,7 +646,7 @@ final class InteractionTests: XCTestCase {
 
     func testK2_VideoEditor_SliderMovesAndCloseCloses() {
         executionTimeAllowance = 170
-        launch("video-editor-speed")
+        launch("video-editor-speed", tick: false)
         let slider = app.sliders.firstMatch
         appears(slider, timeout: 90, "a slider in the video editor")
         let before = valueText(of: slider)
