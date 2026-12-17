@@ -72,9 +72,12 @@ case "$FILTER" in
   ticks) PATTERN='^test(C2|F1|G1|G2|C2s|F1s|G1s|G2s)_' ;;
   quiet) PATTERN='^testQ[0-9]+_' ;;
   qcull) PATTERN='^testQ[67]_' ;;
+  e2x5)  PATTERN='^testE2_'; ITER=5 ;;
+  dates5) PATTERN='^test(A2|B1)_'; ITER=5 ;;
   "")    PATTERN='^test' ;;
   *)     PATTERN="^$FILTER\$" ;;
 esac
+ITER=${ITER:-1}
 ONLY=()
 for NAME in $(grep -oE "func test[A-Za-z0-9_]+" CameraTransferUITests/InteractionTests.swift | sed 's/func //' | grep -E "$PATTERN"); do
   ONLY+=(-only-testing:"CameraTransferUITests/InteractionTests/$NAME")
@@ -120,6 +123,54 @@ TAILPID=$!
   done
 ) &
 SAMPLERPID=$!
+
+# Two more watchers (stall samples): (a) the first time the app's own heartbeat says its main thread has not
+# answered for 5 s or more, and (b) when the test log has been silent for 50 s (a hung query). Each samples the
+# app (and, for (b), the UI test runner) for 5 s and prints the main-thread call graph unfiltered.
+: > out/stall-count
+print_main() { # file: the sample output; prints the first thread (the main thread) of the call graph
+  awk '/^Call graph:/ {on=1; print; next} on && /^    [0-9]+ Thread_/ {n++; if (n>1) exit} on {print; c++} c>260 {exit}' "$1" | cut -c1-210
+}
+stall_sample() { # label
+  [ "$(wc -l < out/stall-count | tr -d ' ')" -ge 6 ] && return
+  echo x >> out/stall-count
+  APPPID=$(pgrep -f "CameraTransfer.app/CameraTransfer -SampleScreen" | head -1)
+  RUNPID=$(pgrep -f "CameraTransferUITests-Runner" | head -1)
+  N=$(wc -l < out/stall-count | tr -d ' ')
+  echo "STALL|$1|app pid ${APPPID:-none}, runner pid ${RUNPID:-none}; sampling 5 s"
+  if [ -n "$APPPID" ]; then
+    sample "$APPPID" 5 -mayDie -file "out/stall-app-$N.txt" > /dev/null 2>&1
+    echo "STALL|$1|APP main thread:"; print_main "out/stall-app-$N.txt"
+  fi
+  if [ -n "$RUNPID" ] && [ "$2" = "runner" ]; then
+    sample "$RUNPID" 5 -mayDie -file "out/stall-runner-$N.txt" > /dev/null 2>&1
+    echo "STALL|$1|TEST RUNNER main thread:"; print_main "out/stall-runner-$N.txt"
+  fi
+  echo "STALL|$1|end"
+}
+(
+  LASTSAMPLE=0
+  while true; do
+    NOW=$(date +%s)
+    if [ $((NOW - LASTSAMPLE)) -gt 90 ]; then
+      HB=$(grep -E "HEARTBEAT\|[^|]+\|main thread has not answered for ([5-9]|[0-9][0-9]+)\." out/heartbeat-clock.log 2>/dev/null | tail -1)
+      LASTHB=$(cat out/stall-lasthb 2>/dev/null)
+      if [ -n "$HB" ] && [ "$HB" != "$LASTHB" ]; then
+        echo "$HB" > out/stall-lasthb; LASTSAMPLE=$NOW
+        stall_sample "heartbeat: $HB" runner
+        continue
+      fi
+      MT=$(stat -f %m out/test.log 2>/dev/null || echo $NOW)
+      if [ $((NOW - MT)) -gt 50 ] && grep -q "Test Case .* started" out/test.log 2>/dev/null; then
+        LASTSAMPLE=$NOW
+        stall_sample "test log silent for $((NOW - MT)) s; last: $(grep -E 'STEP\|' out/test.log | tail -1 | cut -c1-160)" runner
+        continue
+      fi
+    fi
+    sleep 3
+  done
+) &
+STALLPID=$!
 # The job's own limit is 30 minutes and a killed job shows nothing after the kill. So the run stops itself
 # in time for the summary below, and the tests are told how much time is left: a test that would start
 # after that is reported as NOT RUN (never as passed).
@@ -128,15 +179,15 @@ REMAIN=$(( 2520 - (START - SCRIPT_START) ))
 export TEST_RUNNER_INTERACTION_BUDGET_SECONDS=$(( REMAIN - 150 ))
 echo "test time available: $REMAIN s (tests start only within the first $(( REMAIN - 150 )) s)"
 # Streams while it runs, with a clock on every line.
-LIVE='STEP\||PROBE\||QUIET\||Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||H\| |crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
+LIVE='STEP\||PROBE\||QUIET\||TRACE\||SNAP\||DIAG\||PROGRESS\||Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||H\| |crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
 ( w $REMAIN xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
     -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
-    ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath out/interaction.xcresult CODE_SIGNING_ALLOWED=NO 2>&1
+    ${ONLY[@]+"${ONLY[@]}"} -test-iterations $ITER -resultBundlePath out/interaction.xcresult CODE_SIGNING_ALLOWED=NO 2>&1
   echo "$?" > out/test.exit ) \
   | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' \
   | tee out/test.log | grep --line-buffered -E "$LIVE"
-kill $TAILPID $SAMPLERPID 2>/dev/null
+kill $TAILPID $SAMPLERPID $STALLPID 2>/dev/null
 cp /tmp/sample-heartbeat.log out/heartbeat.log 2>/dev/null
 TEST_EXIT=$(cat out/test.exit 2>/dev/null || echo 99)
 echo "tests exit $TEST_EXIT after $(( $(date +%s) - START )) s (142 = stopped by the time limit)"

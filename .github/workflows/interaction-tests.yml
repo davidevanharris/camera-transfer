@@ -14,7 +14,7 @@ on:
         description: "iphone, ipad or both (default: iphone ipad)"
         default: "iphone ipad"
       groups:
-        description: "core, more, ticks, quiet, qcull (default: the first four; qcull = the two quiet cull tests with a main-thread sample); each is its own job per device"
+        description: "core, more, ticks, quiet, qcull, e2x5, dates5 (default: the first four; e2x5 and dates5 run the test 5 times; qcull = the two quiet cull tests with a main-thread sample); each is its own job per device"
         default: "core more ticks"
       only:
         description: "one test name (default: the groups above)"
@@ -36,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         device: [iphone, ipad]
-        group: [core, more, ticks, quiet, qcull]
+        group: [core, more, ticks, quiet, qcull, e2x5, dates5]
     steps:
       - uses: actions/checkout@v4
       - name: Plan

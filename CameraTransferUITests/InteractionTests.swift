@@ -258,6 +258,9 @@ final class InteractionTests: XCTestCase {
     private func dismissPopup(until gone: @escaping () -> Bool) {
         let points = [CGVector(dx: 0.95, dy: 0.04), CGVector(dx: 0.5, dy: 0.97), CGVector(dx: 0.05, dy: 0.5), CGVector(dx: 0.5, dy: 0.06)]
         for point in points {
+            // Already gone (the calendar closes by itself after a day is chosen on some systems): tapping outside
+            // would then land on the sheet behind it and close that.
+            if gone() { return }
             app.windows.firstMatch.coordinate(withNormalizedOffset: point).tap()
             let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in gone() }, object: nil)
             if XCTWaiter().wait(for: [expectation], timeout: 2.5) == .completed { return }
@@ -282,6 +285,32 @@ final class InteractionTests: XCTestCase {
 
     private var onDeviceTitle: String { "On \(isPad ? "iPad" : "iPhone")" }
 
+    /// A line in the job log with what is on screen right now (what a failing date test needs: did the sheet open,
+    /// open late, or open and close by itself).
+    private func snap(_ label: String) {
+        let lines = hierarchySummary(limit: 16).map { $0.trimmingCharacters(in: .whitespaces) }
+        step("SNAP \(label)")
+        print("SNAP|\(label)|" + lines.joined(separator: " / "))
+    }
+
+    /// Polls whether `item` is on screen for `seconds` and prints a timeline (t = seconds after the call), so a
+    /// sheet or menu that opens late, or opens and closes by itself, shows up in the log. Returns whether it was
+    /// ever seen and whether it was seen and then gone.
+    @discardableResult
+    private func trace(_ item: XCUIElement, seconds: TimeInterval, _ label: String) -> (seen: Bool, closedAgain: Bool) {
+        let began = Date()
+        var seen = false
+        var closed = false
+        var line: [String] = []
+        while Date().timeIntervalSince(began) < seconds {
+            let there = item.exists
+            if there { seen = true } else if seen { closed = true }
+            line.append(String(format: "%.1f:%@", Date().timeIntervalSince(began), there ? "open" : "none"))
+        }
+        print("TRACE|\(label)|seen=\(seen)|closedAgain=\(closed)|" + line.joined(separator: " "))
+        return (seen, closed)
+    }
+
     // MARK: A. Best Photos: dates and amount
 
     /// Yesterday, then This Week through the date chip; the options stay open for 3 s each time.
@@ -293,6 +322,9 @@ final class InteractionTests: XCTestCase {
         for step in steps {
             tap(chip, "the date chip")
             let item = app.buttons[step.option].firstMatch
+            let timeline = trace(item, seconds: 3, "date options (\(step.option))")
+            if !timeline.seen { snap("no date options after tapping the chip") }
+            if timeline.closedAgain { XCTFail("the date options opened and then closed by themselves (see the TRACE line)") }
             appears(item, timeout: 6, "the \"\(step.option)\" option after tapping the date chip")
             stays(item, "the date options (\"\(step.option)\")")
             tap(item, "the \"\(step.option)\" option")
@@ -331,6 +363,7 @@ final class InteractionTests: XCTestCase {
             let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in choose.exists || useNow.exists }, object: nil)
             if XCTWaiter().wait(for: [shown], timeout: 4) == .completed { break }
         }
+        snap("A2 after opening the dates")
         if choose.exists { choose.tap() }
         let use = app.buttons.matching(NSPredicate(format: "label IN %@", ["Use These Dates", "Use Dates"])).firstMatch
         appears(use, timeout: 8, "the button that uses the own dates")
@@ -349,8 +382,11 @@ final class InteractionTests: XCTestCase {
         let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
         appears(day, timeout: 6, "the calendar day \(formatter.string(from: target))")
         day.tap()
+        snap("A2 after choosing the day")
         dismissPopup { !day.exists }
+        snap("A2 after closing the calendar")
         tap(use, "Use These Dates")
+        snap("A2 after Use These Dates")
         waitUntil(timeout: 8, "the chip no longer says Yesterday after using own dates (now \"\(text(of: chip))\")") {
             let label = self.text(of: chip)
             return !label.isEmpty && !label.contains("Yesterday")
@@ -576,6 +612,7 @@ final class InteractionTests: XCTestCase {
             if keep.waitForExistence(timeout: 10) { break }
         }
         appears(keep, timeout: 10, "the Keep button of the burst review")
+        print("DIAG|cull-review|Keep frame \(keep.frame)|window \(app.windows.firstMatch.frame)|enabled \(keep.isEnabled)")
         waitUntil(timeout: 20, "frames to decide") { self.buttons(endingWith: ", undecided").count > 0 }
     }
 
@@ -591,13 +628,13 @@ final class InteractionTests: XCTestCase {
         let keepBefore = kept.count
         let rejectBefore = rejected.count
 
-        tap(app.buttons["Keep"].firstMatch, "Keep")
+        tap(app.buttons["Keep"].firstMatch, atCenter: true, "Keep")
         waitUntil("a frame is marked keep (was \(keepBefore), now \(kept.count))") { kept.count > keepBefore }
         waitUntil(timeout: 5, "an enabled Undo after Keep") { self.enabledUndo() != nil }
         enabledUndo()?.tap()
         waitUntil("Undo takes the keep mark back (was \(keepBefore), now \(kept.count))") { kept.count == keepBefore }
 
-        tap(app.buttons["Reject"].firstMatch, "Reject")
+        tap(app.buttons["Reject"].firstMatch, atCenter: true, "Reject")
         waitUntil("a frame is marked reject (was \(rejectBefore), now \(rejected.count))") { rejected.count > rejectBefore }
         waitUntil(timeout: 5, "an enabled Undo after Reject") { self.enabledUndo() != nil }
         enabledUndo()?.tap()
@@ -618,9 +655,17 @@ final class InteractionTests: XCTestCase {
         launchCullReview(tick)
         let accept = app.buttons["Accept suggestions for this burst"].firstMatch
         appears(accept, timeout: 20, "Accept suggestions for this burst")
-        waitUntil(timeout: 30, "Accept suggestions is enabled (analysis finished and suggestions to accept)") { accept.exists && accept.isEnabled }
+        // Does the analysis move at all? One line per 5 s with the progress words on screen.
+        for round in 1...4 {
+            let words = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "left of", "Analyz")).firstMatch
+            print("PROGRESS|cull-review|round \(round)|\(words.exists ? words.label : "(no progress text)")|accept enabled: \(accept.exists && accept.isEnabled)")
+            if accept.exists && accept.isEnabled { break }
+            let pause = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in false }, object: nil)
+            _ = XCTWaiter().wait(for: [pause], timeout: 5)
+        }
+        waitUntil(timeout: 20, "Accept suggestions is enabled (analysis finished and suggestions to accept)") { accept.exists && accept.isEnabled }
         let start = Date()
-        tap(accept, "Accept suggestions for this burst")
+        tap(accept, atCenter: true, "Accept suggestions for this burst")
         waitUntil(timeout: 5, "the burst is decided within 5 s of tapping Accept (an Undo turns on)") { self.enabledUndo() != nil }
         print("INTERACTION|\(device)|accept-suggestions answered in \(String(format: "%.1f", Date().timeIntervalSince(start))) s")
     }
