@@ -382,7 +382,10 @@ struct ImportTabView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         scrollHeader(showsCounts: !model.items.isEmpty)
-                        if model.isScanning {
+                        if model.isImporting && model.cardFinished {
+                            // Step 2 needs no card: nothing to wait for here, so no spinner.
+                            Color.clear.frame(height: 1)
+                        } else if model.isScanning {
                             VStack(spacing: Spacing.m) {
                                 ProgressView()
                                 Text("Finding photos\u{2026}").font(.subheadline).foregroundStyle(.secondary)

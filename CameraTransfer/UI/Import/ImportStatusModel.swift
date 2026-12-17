@@ -189,6 +189,9 @@ struct ImportStatusInput: Equatable {
         case you, iOS, appClosed, disconnected, storage(needed: Int64?, free: Int64?), photosAccess, folderAccess
         /// The run ended with photos the card's listing did not show (they stay to do).
         case notListed
+        /// Nothing went wrong, but photos already copied to this device are still to be added to
+        /// Photos (no card needed).
+        case waiting
     }
 
     var cardName: String
@@ -235,6 +238,11 @@ struct ImportStatusInput: Equatable {
     }
     /// Pairs in Photos whose RAW check has not run yet (counted in `added`, not in `newlyAdded`).
     var rawCheckPending = 0
+    /// Photos that genuinely still need the card (no copy on this device), when known. The "not found
+    /// on the card" screen is only for these, with their true count.
+    var needCard: Int?
+    /// Of `failed`, the photos whose copy is kept in this app.
+    var failedKept = 0
 }
 
 enum ImportStatusWording {
@@ -242,7 +250,11 @@ enum ImportStatusWording {
         let card = input.cardName
         let left = max(0, input.total - input.added)
         let fraction = input.total > 0 ? Double(input.added) / Double(input.total) : nil
-        let safe = "\(ImportCountWording.photos(input.added).capitalizedFirst) \(input.added == 1 ? "is" : "are") in Photos. The other \(left.formatted()) \(left == 1 ? "is" : "are") still on \(card)."
+        // Only photos that really need the card are "still on" it: those already copied to this
+        // device, and those that failed with a copy kept here, are not.
+        let onCard = min(left, input.needCard ?? left)
+        let safe = "\(ImportCountWording.photos(input.added).capitalizedFirst) \(input.added == 1 ? "is" : "are") in Photos."
+            + (onCard > 0 ? " The other \(onCard.formatted()) \(onCard == 1 ? "is" : "are") still on \(card)." : "")
 
         if input.listFailure != nil, input.stage != .running {
             return ImportStatusBlock(status: .couldnt, word: "Couldn\u{2019}t Read \(card)", step: nil,
@@ -303,13 +315,17 @@ enum ImportStatusWording {
                                                      "To bring them in, tap \(ImportSlotAction.importRemaining(left).label)."],
                                          button: .importRemaining(left))
             }
-            if input.stage == .ended, input.failed > 0, input.newlyAdded > 0 || input.added > 0, input.pauseCause == nil {
+            let calm = input.pauseCause == nil || input.pauseCause == .appClosed || input.pauseCause == .waiting
+            if input.failed > 0, input.newlyAdded > 0 || input.added > 0, calm,
+               input.stage == .ended || input.pauseCause == nil || input.failedKept > 0 {
                 let addedTotal = input.added
+                let kept = input.failedKept >= input.failed
                 return ImportStatusBlock(status: .partlyDone, word: "Partly Done", step: nil,
                                          title: "\(addedTotal.formatted()) of \(input.total.formatted()) photos added", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
                                          sentences: ["\(ImportCountWording.photos(input.failed).capitalizedFirst) could not be added to Photos.",
-                                                     "Their originals are still on \(card). Keep the card.",
+                                                     kept ? "A copy of each is kept in this app, and the originals are still on \(card)."
+                                                          : "Their originals are still on \(card). Keep the card.",
                                                      "Tap \(ImportSlotAction.tryAgain(photos: input.failed).label)."],
                                          button: .tryAgain(photos: input.failed))
             }
@@ -358,19 +374,20 @@ enum ImportStatusWording {
                                          button: .resume)
             case .notListed:
                 return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
-                                         title: "\(ImportCountWording.photos(left).capitalizedFirst) not found on \(card)", count: nil,
+                                         title: "\(ImportCountWording.photos(onCard).capitalizedFirst) not found on \(card)", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
-                                         sentences: ["\(card) did not show \(left.formatted()) of the photos of this import.", safe,
+                                         sentences: ["\(card) did not show \(onCard.formatted()) of the photos of this import.", safe,
                                                      "Check that this is the right card, then tap Try Again to read it again."],
                                          button: .readAgain)
-            case .you, .iOS, .appClosed:
+            case .you, .iOS, .appClosed, .waiting:
                 let first: String
                 switch input.pauseCause ?? .appClosed {
                 case .you: first = "You paused this import."
                 case .iOS: first = "iOS paused this import when the iPhone locked."
+                case .waiting: first = "Some photos are copied to this iPhone and still to be added to Photos."
                 default: first = "The app was closed during this import."
                 }
-                let next = input.cardConnected || left == 0
+                let next = input.cardConnected || left == 0 || onCard == 0
                     ? "Tap Resume to import the remaining \(left.formatted())."
                     : "Connect \(card), then tap Resume to import the remaining \(left.formatted())."
                 return ImportStatusBlock(status: .paused, word: "Paused", step: nil, title: "Paused at \(at)", count: nil,

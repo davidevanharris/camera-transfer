@@ -391,7 +391,9 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                         }
                     }
                     box.attach(downloadProgress) { fraction in
-                        progress(Int64(Double(size) * fraction))
+                        // A download's fraction can be NaN or out of range; Int64(_:) of that would crash.
+                        let safe = fraction.isFinite ? min(1, max(0, fraction)) : 0
+                        progress(Int64(Double(size) * safe))
                     }
                 }
             } onCancel: {

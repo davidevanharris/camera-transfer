@@ -76,11 +76,10 @@ struct ImportScanCounts: Equatable, Sendable {
 
     /// The detail, on demand: "60 in all · 9 already in Photos · 5 imported before".
     var detail: String {
-        var parts = ["\(found) in all"]
-        if inLibrary > 0 { parts.append("\(inLibrary) already in Photos") }
-        if importedByApp > 0 { parts.append("\(importedByApp) imported before") }
-        if rejectedEarlier > 0 { parts.append("\(rejectedEarlier) rejected earlier") }
-        if checking > 0 { parts.append("\(checking) checking") }
+        var parts = ["\(found.formatted()) in all"]
+        if inLibrary > 0 { parts.append("\(inLibrary.formatted()) already in Photos") }
+        if importedByApp > 0 { parts.append("\(importedByApp.formatted()) imported before") }
+        if rejectedEarlier > 0 { parts.append("\(rejectedEarlier.formatted()) rejected earlier") }
         return parts.joined(separator: " \u{00B7} ")
     }
 
