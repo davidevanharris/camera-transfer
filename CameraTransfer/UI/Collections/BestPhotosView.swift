@@ -101,7 +101,7 @@ final class BestPhotosModel {
 struct BestPhotosView: View {
     var onClose: () -> Void
     @State private var model = BestPhotosModel()
-    @State private var showDates = false
+    @State private var dates = SheetGate()
     @State private var customStart = Calendar.current.startOfDay(for: Date())
     @State private var customEnd = Calendar.current.startOfDay(for: Date())
     @State private var viewer: BestViewerTarget?
@@ -165,7 +165,11 @@ struct BestPhotosView: View {
             } message: {
                 Text(BestPhotosPlan.question(photos: model.askCount ?? 0).message)
             }
-            .sheet(isPresented: $showDates) { datesSheet }
+            .sheet(isPresented: dates.binding) {
+                datesSheet
+                    .onAppear { dates.contentAppeared() }
+                    .onDisappear { dates.contentDisappeared() }
+            }
             .task {
                 // Screenshot mode only (`best-photos-full`): find the best of the synthetic library.
                 if SampleMode.screen == .bestPhotosFull, !model.started { model.start() }
@@ -229,7 +233,7 @@ struct BestPhotosView: View {
         let calendar = Calendar.current
         customStart = calendar.startOfDay(for: model.range.start)
         customEnd = BestPhotosDates.lastDay(of: model.range, calendar: calendar)
-        showDates = true
+        dates.open()
     }
 
     private func setRange(_ range: BestPhotosRange) {
@@ -330,7 +334,7 @@ struct BestPhotosView: View {
                     ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
                         Button(preset.label) {
                             if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
-                            showDates = false
+                            dates.close()
                         }
                     }
                 }
@@ -339,7 +343,7 @@ struct BestPhotosView: View {
                     DatePicker("To", selection: $customEnd, in: ...Date(), displayedComponents: .date)
                     Button("Use These Dates") {
                         setRange(BestPhotosDates.range(from: customStart, to: customEnd, calendar: .current))
-                        showDates = false
+                        dates.close()
                     }
                 }
                 Section("How Many") {
@@ -353,7 +357,7 @@ struct BestPhotosView: View {
             .navigationTitle("Dates and Amount")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { showDates = false } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dates.close() } }
             }
         }
         .presentationDetents([.large])
