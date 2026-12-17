@@ -10,6 +10,8 @@ import harness
 import test_app  # noqa: F401  (registers the tests)
 import test_batch2  # noqa: F401  (batch 2 features)
 import test_motion  # noqa: F401  (animal movement)
+import test_batch3  # noqa: F401  (radar layers, species screens, kid-friendly words)
+import test_batch4  # noqa: F401  (landscapes, who appears, behaviour loop, hidden spots, grown-up gate)
 
 args = sys.argv[1:]
 note = ""

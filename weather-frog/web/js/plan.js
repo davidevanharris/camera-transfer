@@ -116,7 +116,7 @@ function renderDetail(w, id) {
     `<h2 class="grouphead">Hour by hour</h2><div class="group"><div class="pbars" role="img" aria-label="${esc(a[1])} rating for each of the next ${n} hours. ${esc(r.top ? "Best: " + winText(r.top, w.offset, now) : "No good time")}.">${bars}${seps}<span class="thr" style="bottom:calc(4px + (100% - 16px) * .65)"><b>Good</b></span></div><div class="axis" aria-hidden="true">${ticks.map((t) => `<span>${esc(t)}</span>`).join("")}</div></div>` +
     (h ? `<h2 class="grouphead" id="gh-wear">What to wear and bring</h2><div class="leaving"><label for="leavingAt">Leaving at</label><select id="leavingAt">${opts}</select></div>` +
       `<div class="group" aria-labelledby="gh-wear">${outfit(a, h, w.units).map((x) => `<div class="row"><span style="color:var(--accent)" aria-hidden="true">✓</span><span class="grow">${esc(x)}</span></div>`).join("")}</div>` +
-      `<p class="groupfoot">For ${esc(li === 0 ? "now" : `${dayPart(h.time, w.offset, now)} ${fmtHour(h.time, w.offset)}`)}: ${esc(condTitle(h.code, h.isDay).toLowerCase())}, feels like ${deg(h.feels ?? h.temp)}. Suggestions from the forecast only. Conditions where you go can differ.</p>` : "") +
+      `<p class="groupfoot">For ${esc(li === 0 ? "now" : `${dayPart(h.time, w.offset, now)} ${fmtHour(h.time, w.offset)}`)}: ${esc(condTitle(h.code, h.isDay).toLowerCase())}, feels like ${deg(h.feels ?? h.temp)}. These are ideas from the forecast. Conditions where you go can differ.</p>` : "") +
     (cav ? `<p class="caveat">${esc(cav)}</p>` : "");
   $("planList").hidden = true; $("planDetail").hidden = false;
 }

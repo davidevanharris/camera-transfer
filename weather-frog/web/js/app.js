@@ -1,15 +1,18 @@
 // Weather Frog for the web: boot, tabs, places, settings and events.
-import { startMotion, speedName } from "./motion.js";
+import { speedName } from "./motion.js";
+import { startScene, sendTo } from "./scene.js";
+import { initGate } from "./gate.js";
 import { S, persist, currentPlace, currentWeather, CARD_KEYS } from "./state.js";
 import { $, esc, ago, deg, fmtTime, store } from "./util.js";
-import { SPECIES, KINDS, spriteStyle } from "./animals.js";
+import { ANIMALS, LANDSCAPES, animalById, spriteStyle } from "./animals.js";
 import { loadWeather, searchPlaces, sampleWeather, cached, MOODS } from "./data.js";
 import { condTitle, condIcon, verdict, nowOf, todayIndex } from "./brain.js";
 import { renderScene, renderBody, renderSkeleton, toggleDays, daySheet, alertSheet, stripLength, startParticles, renderWear, applyOrder, sceneMood, CARD_NAMES } from "./forecast.js";
 import { renderPlan, openDetail, closeDetail, toggleFav, detailId, toggleShowAll, setLeaving, customForm, readCustomForm, addCustom, deleteCustom } from "./plan.js";
 import { setCustom } from "./planner.js";
-import { animalSheet, metIds } from "./animalcard.js";
-import { initRadar, showRadar, stopRadar } from "./radar.js";
+import { metIds } from "./animalcard.js";
+import { learnSheet, wirePhotos } from "./learn.js";
+import { initRadar, showRadar, stopRadar, radarUnitsChanged, radarStillChanged } from "./radar.js";
 
 const announcer = document.createElement("div");
 announcer.className = "sr"; announcer.setAttribute("aria-live", "polite"); announcer.id = "announce";
@@ -38,15 +41,16 @@ function renderWelcome() {
   const first = firstRun();
   $("welcome").innerHTML = `<section class="welcome${first ? " first" : ""}" aria-labelledby="h-welcome">` +
     (first ? `<h2 id="h-welcome">Welcome to Weather Frog</h2><ul class="wlines">
-      <li><span aria-hidden="true">🐸</span>The forecast, with animals dressed for the weather.</li>
-      <li><span aria-hidden="true">🗓️</span>The best times for your outdoor activities.</li>
+      <li><span aria-hidden="true">🐸</span>The weather, in a real wild place with its animals. A new place every day.</li>
+      <li><span aria-hidden="true">🗓️</span>The best times for things to do outside.</li>
+      <li><span aria-hidden="true">🐼</span>Meet animals that need our help, and find out why.</li>
       <li><span aria-hidden="true">🔒</span>Free weather data. No accounts, ads or tracking.</li></ul>
 `
     : `<h2 id="h-welcome">No place yet</h2>
-    <p>Use your location, or add a place to see its forecast. Your location is sent only to the weather services to get the forecast, and is kept only on this device.</p>`) +
+    <p>Use your location, or add a place to see its weather. Your location goes only to the weather services, to get the forecast. It stays on this device.</p>`) +
     `${locMessage ? `<p role="alert"><b>${esc(locMessage)}</b></p>` : ""}
     <div class="btns"><button type="button" class="btn" data-action="locate">Use my location</button><button type="button" class="btn alt" data-action="search">Search for a place</button></div>` +
-    (first ? `<p class="small">If you use your location, it is sent only to the weather services to get your forecast, and is kept only on this device.</p>` : "") + `</section>`;
+    (first ? `<p class="small">If you use your location, it goes only to the weather services, to get your forecast. It stays on this device.</p>` : "") + `</section>`;
 }
 
 function renderStatus(w) {
@@ -55,8 +59,8 @@ function renderStatus(w) {
   if (S.demo) out.push('<div class="banner"><p>Design demo: sample data, not a live forecast.</p></div>');
   else if (place && S.loading.has(place.id) && w) out.push(`<div class="banner"><p>Updating…</p></div>`);
   if (w && !S.demo && !S.loading.has(place && place.id)) {
-    if (w.errors.forecast && w.source === "cache") out.push(`<div class="banner warn"><p>Offline. Showing the forecast from ${esc(fmtTime(w.fetchedAt, w.offset))} (${esc(ago(w.fetchedAt, Date.now()))}).</p>${retry}</div>`);
-    else if (w.errors.forecast && w.source === "sample") out.push(`<div class="banner warn"><p>Couldn't load the forecast. Check your internet connection, then try again. Showing sample weather, not a real forecast.</p>${retry}</div>`);
+    if (w.errors.forecast && w.source === "cache") out.push(`<div class="banner warn"><p>No internet right now. Showing the forecast from ${esc(fmtTime(w.fetchedAt, w.offset))} (${esc(ago(w.fetchedAt, Date.now()))}).</p>${retry}</div>`);
+    else if (w.errors.forecast && w.source === "sample") out.push(`<div class="banner warn"><p>Couldn't get the forecast. Check the internet, then try again. Showing pretend weather for now, not a real forecast.</p>${retry}</div>`);
     else {
       const miss = [];
       if (w.errors.air) miss.push("air quality and pollen");
@@ -89,7 +93,7 @@ async function refresh(place = currentPlace()) {
   S.weather.set(place.id, w);
   if (place === currentPlace()) {
     render();
-    announce(w.errors.forecast ? (w.source === "cache" ? "Showing a saved forecast." : "Showing sample weather, not a real forecast.") : `Forecast updated for ${place.name}. ${verdict(w, nowOf(w))}`);
+    announce(w.errors.forecast ? (w.source === "cache" ? "Showing a saved forecast." : "Showing pretend weather for now, not a real forecast.") : `Forecast updated for ${place.name}. ${verdict(w, nowOf(w))}`);
   }
 }
 
@@ -188,7 +192,7 @@ function addPlace(p) {
 
 function locate() {
   const set = (m) => { locMessage = m; $("locNote").innerHTML = esc(m); $("locNote").classList.add("err"); render(); announce(m); };
-  if (!("geolocation" in navigator)) { set("This browser can't share your location. Search for a place instead."); return; }
+  if (!("geolocation" in navigator)) { set("This browser can't share your location. You can search for a place instead."); return; }
   $("useLocation").disabled = true;
   navigator.geolocation.getCurrentPosition((pos) => {
     $("useLocation").disabled = false; locMessage = "";
@@ -201,7 +205,7 @@ function locate() {
     showTab("forecast");
   }, (err) => {
     $("useLocation").disabled = false;
-    set(err && err.code === 1 ? "Location is turned off for Weather Frog. You can search for a place instead, or allow location in your browser's site settings." : "Couldn't find your location just now. Try again, or search for a place.");
+    set(err && err.code === 1 ? "Location is turned off for Weather Frog. You can search for a place instead. Or ask a grown-up to turn on location in the browser settings." : "Couldn't find your location just now. Try again, or search for a place.");
   }, { timeout: 15000, maximumAge: 10 * 60e3 });
 }
 
@@ -214,7 +218,7 @@ async function doSearch(q) {
   try {
     lastResults = await searchPlaces(q);
   } catch (e) {
-    out.innerHTML = `<p class="groupfoot err">Couldn't search right now. Check your connection and try again.</p>`; return;
+    out.innerHTML = `<p class="groupfoot err">Couldn't search right now. Check the internet and try again.</p>`; return;
   }
   if (!lastResults.length) { out.innerHTML = `<p class="groupfoot">No places match “${esc(q)}”. Check the spelling or try a nearby town.</p>`; return; }
   out.innerHTML = `<ul class="group list" aria-label="Search results">${lastResults.map((r, i) => `<li><button type="button" class="row" data-add="${i}"><span class="grow"><b>${esc(r.name)}</b><small>${esc(r.region)}</small></span><span aria-hidden="true">＋</span><span class="sr">Add</span></button></li>`).join("")}</ul>`;
@@ -233,7 +237,7 @@ function renderCompareForm() {
 async function doCompare() {
   const ia = +$("cmpA").value, ib = +$("cmpB").value, out = $("cmpOut");
   if (ia === ib) { out.innerHTML = '<p class="empty">Pick two different places.</p>'; return; }
-  out.innerHTML = '<p class="empty">Loading both forecasts…</p>';
+  out.innerHTML = '<p class="empty">Getting both forecasts…</p>';
   const get = async (p) => { const w = S.weather.get(p.id); if (w && w.source === "live" && Date.now() - w.fetchedAt < 30 * 60e3) return w; const n = await loadWeather(p, S.units); S.weather.set(p.id, n); return n; };
   const [A, B] = await Promise.all([get(S.places[ia]), get(S.places[ib])]);
   const col = (w) => {
@@ -271,20 +275,22 @@ function moveCard(i, j) {
 }
 function renderLibrary() {
   const met = metIds();
-  $("metCount").textContent = `You've met ${SPECIES.filter((s) => met.has(s.id)).length} of ${SPECIES.length} animals on this device. A tick marks the ones you've seen.`;
-  $("library").innerHTML = KINDS.concat(["Wildcard"]).map((k) => {
-    const members = SPECIES.filter((s) => s.kind === k);
-    const title = { Wildcard: "Daily guests", Capybara: "Capybaras and cousins", Panda: "Pandas and red pandas" }[k] || k + "s";
-    return `<h2 class="grouphead">${title}</h2><ul class="group list">${members.map((s) => { const m = met.has(s.id); return `<li><button type="button" class="row" data-animal="${s.id}" aria-haspopup="dialog" aria-label="${esc(s.common)}, ${esc(s.latin)}${m ? ", met" : ""}"><span class="thumb" style="${spriteStyle(s, "sunny")}" aria-hidden="true"></span><span class="grow">${esc(s.common)}<small><i>${esc(s.latin)}</i></small></span><span class="met${m ? "" : " no"}" aria-hidden="true">${m ? "✓" : ""}</span></button></li>`; }).join("")}</ul>`;
+  $("metCount").textContent = `You've met ${ANIMALS.filter((s) => met.has(s.id)).length} of ${ANIMALS.length} animals on this device. A tick marks the ones you've seen.`;
+  // Grouped by the wild place they live in.
+  $("library").innerHTML = LANDSCAPES.map((l) => {
+    const members = l.animals.map(animalById).filter(Boolean);
+    return `<h2 class="grouphead">${esc(l.title)}</h2><ul class="group list">${members.map((s) => { const m = met.has(s.id); return `<li><button type="button" class="row" data-animal="${s.id}" aria-haspopup="dialog" aria-label="${esc(s.common)}, ${esc(s.latin)}${m ? ", met" : ""}"><span class="thumb" style="${spriteStyle(s, 0)}" aria-hidden="true"></span><span class="grow">${esc(s.common)}<small><i>${esc(s.latin)}</i></small></span><span class="met${m ? "" : " no"}" aria-hidden="true">${m ? "✓" : ""}</span></button></li>`; }).join("")}</ul>`;
   }).join("");
 }
 
 // ---------------- Sheet ----------------
 let opener = null; // [selector, fallback selector] to put focus back when the sheet closes
-function openSheet({ title, body }, back = null) {
+function openSheet({ title, body, kind }, back = null) {
   opener = back;
   $("sheetTitle").textContent = title; $("sheetBody").innerHTML = body;
   const d = $("sheet");
+  d.classList.toggle("learnsheet", kind === "learn");
+  if (kind === "learn") wirePhotos($("sheetBody"));
   if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
   $("sheetBody").scrollTop = 0;
 }
@@ -325,7 +331,9 @@ function wire() {
       if (e.detail === 0 && !(lastPointer[1] === t && Date.now() - lastPointer[0] < 800)) return openCard(d.id, `#animals .critter[data-id="${d.id}"]`);
       t.classList.remove("hop"); void t.offsetWidth; t.classList.add("hop"); return;
     }
-    if (d.card) return openCard(d.card, `#animals .critter[data-id="${d.card}"]`, `#animalList [data-card="${d.card}"]`);
+    if (t.classList.contains("spot")) { sendTo(+d.spot); return; }
+    if (d.card) return openCard(d.card, `#animals .critter[data-id="${d.card}"]`, `#meetList [data-learn="${d.card}"]`);
+    if (d.learn) return openCard(d.learn, `#meetList [data-learn="${d.learn}"]`);
     if (d.animal) return openCard(d.animal, `#library [data-animal="${d.animal}"]`);
     if (d.planAct) { $("sheet").close(); openDetail(d.planAct); showTab("plan"); renderPlan(currentWeather()); if ($("planTitle")) $("planTitle").focus(); return; }
     if (d.openact) { openDetail(d.openact); renderPlan(currentWeather()); window.scrollTo(0, 0); if ($("planTitle")) $("planTitle").focus(); return; }
@@ -388,13 +396,13 @@ function wire() {
     S.speed = Math.min(3, Math.max(0.25, +e.target.value || 1)); persist();
     e.target.setAttribute("aria-valuetext", speedName(S.speed)); $("speedName").textContent = speedName(S.speed);
   });
-  $("calm").addEventListener("change", (e) => { S.calm = e.target.checked; $("speed").disabled = S.calm; persist(); applyCalm(); renderScene(currentWeather()); announce(S.calm ? "The scene is still." : "The scene moves again."); });
+  $("calm").addEventListener("change", (e) => { S.calm = e.target.checked; $("speed").disabled = S.calm; persist(); applyCalm(); radarStillChanged(); renderScene(currentWeather()); announce(S.calm ? "The scene is still." : "The scene moves again."); });
   document.addEventListener("change", (e) => { if (e.target.id === "leavingAt") { setLeaving(+e.target.value); renderPlan(currentWeather()); $("leavingAt").focus(); } });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && S.tab === "plan" && detailId() && !$("sheet").open) { e.preventDefault(); $("planBack").click(); }
     if (e.key === "Escape" && S.tab === "settings" && !$("sheet").open) { e.preventDefault(); $("settingsBack").click(); }
   });
-  $("unitList").addEventListener("change", (e) => { if (e.target.name === "units") { S.units = e.target.value; persist(); S.weather.clear(); refresh(); announce(e.target.value === "metric" ? "Using °C, km/h and mm." : "Using °F, mph and inches."); } });
+  $("unitList").addEventListener("change", (e) => { if (e.target.name === "units") { S.units = e.target.value; persist(); S.weather.clear(); refresh(); radarUnitsChanged(); announce(e.target.value === "metric" ? "Using °C, km/h and mm." : "Using °F, mph and inches."); } });
   $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) $("sheet").close(); });
   // Tabs: arrow keys move between them.
   document.querySelector(".tabs").addEventListener("keydown", (e) => {
@@ -434,7 +442,7 @@ function wire() {
 }
 let lastPointer = [0, null]; // time and animal of the last pointer press
 function openCard(id, ...back) {
-  const sheet = animalSheet(id, sceneMood());
+  const sheet = learnSheet(id, sceneMood());
   if (sheet) openSheet(sheet, back.filter(Boolean));
 }
 
@@ -455,7 +463,8 @@ wire();
 showTab("forecast");
 render();
 refresh();
-startMotion();
+startScene();
+initGate();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }

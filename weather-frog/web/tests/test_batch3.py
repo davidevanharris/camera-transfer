@@ -1,0 +1,494 @@
+"""Batch 3 tests: smoother rain radar, temperature / wind / air-quality map layers, "Meet today's animals",
+the Learn more screen and its data rules, and the kid-friendly words."""
+import json, re
+from harness import test, Session, tile_body
+
+GRID = lambda s: [u for u in s.api.requests if "open-meteo.com" in u and "," in u.split("latitude=")[-1].split("&")[0]]
+
+
+def open_radar(p):
+    p.click("#t-radar")
+    p.wait_for_function("document.getElementById('radarSlider').max === '12'")
+    p.wait_for_function("document.getElementById('mapLoading').hidden")
+
+
+def pick(p, layer):
+    p.evaluate("document.getElementById('radarMsg').textContent = ''")
+    p.click(f"#layerPicker [data-layer={layer}]")
+    if layer != "rain":
+        p.wait_for_function("/^(Showing|Sample data)/.test(document.getElementById('radarMsg').textContent)", timeout=8000)
+
+
+def painted(p):
+    """Share of canvas pixels that are not transparent."""
+    return p.evaluate("""(() => { const c = document.getElementById('fieldCanvas'); if (!c || !c.isConnected) return 0;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); })()""")
+
+
+# ---------------- 1. Rain radar, smoother ----------------
+@test
+def radar_loading_preload_and_fade(browser, base):
+    s = Session(browser, base, places=["pdx"])
+    s.api.hold.add("tilecache.rainviewer.com")
+    p = s.open()
+    p.click("#t-radar")
+    p.wait_for_function("document.getElementById('radarSlider').max === '12'")
+    # Until the first frame's tiles arrive: a clear loading state, on the map and for screen readers.
+    assert p.locator("#mapLoading").is_visible() and p.inner_text("#mapLoading") == "Loading radar…"
+    assert p.inner_text("#radarMsg") == "Loading radar…"
+    assert p.get_attribute("#map", "aria-busy") == "true"
+    s.shot("60-radar-loading")
+    # Every frame has its own tile layer from the start (preloaded), all at zero opacity but the latest.
+    info = p.evaluate("""(async () => { const r = await import('./js/radar.js'); const out = [];
+      r.radarMap().eachLayer(l => { if (l.options.className === 'rframe') out.push([l.options.opacity, l.options.maxNativeZoom]); }); return out; })()""")
+    assert len(info) == 13 and [o for o, _ in info].count(0.7) == 1 and all(z == 7 for _, z in info), info
+    s.api.hold.discard("tilecache.rainviewer.com")
+    for r in s.api.held:
+        r.fulfill(status=200, body=tile_body("tilecache.rainviewer.com"), headers={"Content-Type": "image/png", "Access-Control-Allow-Origin": "*"})
+    s.api.held.clear()
+    p.wait_for_function("document.getElementById('mapLoading').hidden")
+    assert p.get_attribute("#map", "aria-busy") == "false"
+    assert p.inner_text("#radarMsg").startswith("Rain radar for the past 2 hours")
+    p.wait_for_function("(async () => (await import('./js/radar.js')).radarState().loaded === 13)()")
+    # Cross-fade of about 250 ms between frames.
+    fade = p.evaluate("getComputedStyle(document.querySelector('#map .rframe')).transitionDuration")
+    assert fade == "0.25s", fade
+    s.assert_no_console_errors()
+    s.close()
+    # None with reduced motion, or with "Keep the scene still".
+    for kw in ({"reduced": True}, {"extra_storage": {"wf-calm": True}}):
+        s = Session(browser, base, places=["pdx"], **kw)
+        p = s.open(); open_radar(p)
+        fade = p.evaluate("getComputedStyle(document.querySelector('#map .rframe')).transitionDuration")
+        assert fade == "0s", (kw, fade)
+        s.close()
+
+
+@test
+def radar_steady_timing_hold_and_hidden_pause(browser, base):
+    s = Session(browser, base, places=["pdx"])
+    p = s.open(); open_radar(p)
+    p.wait_for_function("(async () => (await import('./js/radar.js')).radarState().loaded === 13)()")
+    p.evaluate("""window.__steps = []; new MutationObserver(() => window.__steps.push([performance.now(), document.getElementById('radarSlider').value]))
+      .observe(document.getElementById('radarTime'), {childList: true, characterData: true, subtree: true});""")
+    p.fill("#radarSlider", "10")
+    p.click("#radarPlay")
+    assert p.get_attribute("#radarPlay", "aria-label") == "Pause radar loop"
+    p.wait_for_timeout(3600)
+    steps = p.evaluate("window.__steps")
+    vals = [v for _, v in steps]
+    i11, i12, i0 = vals.index("11"), vals.index("12"), vals.index("0")
+    gap = lambda a, b: steps[b][0] - steps[a][0]
+    assert 400 < gap(i11, i12) < 800, gap(i11, i12)          # steady frame time (about 550 ms)
+    assert 1500 < gap(i12, i0) < 2200, gap(i12, i0)          # a longer hold on the newest frame
+    # Hidden tab: the loop pauses, then carries on when the tab comes back.
+    p.evaluate("Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); document.dispatchEvent(new Event('visibilitychange'))")
+    st = p.evaluate("(async () => (await import('./js/radar.js')).radarState())()")
+    assert not st["playing"], st
+    v0 = p.input_value("#radarSlider"); p.wait_for_timeout(900)
+    assert p.input_value("#radarSlider") == v0
+    p.evaluate("Object.defineProperty(document, 'hidden', {configurable: true, get: () => false}); document.dispatchEvent(new Event('visibilitychange'))")
+    assert p.evaluate("(async () => (await import('./js/radar.js')).radarState().playing)()")
+    # Panning: exactly one frame is showing at any time, so nothing flickers.
+    p.evaluate("(async () => { const r = await import('./js/radar.js'); r.radarMap().panBy([120, 60], {animate: false}); })()")
+    ops = p.evaluate("[...document.querySelectorAll('#map .rframe')].map(l => l.style.opacity)")
+    assert ops.count("0.7") == 1 and len(ops) == 13, ops
+    p.click("#radarPlay")
+    assert p.get_attribute("#radarPlay", "aria-label") == "Play radar loop"
+    s.assert_no_console_errors()
+    s.close()
+
+
+# ---------------- 2. Map layers ----------------
+@test
+def layer_picker_keyboard_and_aria(browser, base):
+    s = Session(browser, base, places=["pdx"])
+    p = s.open(); open_radar(p)
+    assert p.get_attribute("#layerPicker", "role") == "radiogroup" and p.get_attribute("#layerPicker", "aria-label")
+    names = p.eval_on_selector_all("#layerPicker [role=radio]", "els => els.map(e => [...e.childNodes].filter(n => !(n.getAttribute && n.getAttribute('aria-hidden'))).map(n => n.textContent).join('').trim())")
+    assert names == ["Rain", "Temperature", "Wind", "Air quality"], names
+    checked = lambda: p.eval_on_selector_all("#layerPicker [role=radio]", "els => els.map(e => e.getAttribute('aria-checked') + e.tabIndex)")
+    assert checked() == ["true0", "false-1", "false-1", "false-1"], checked()
+    sizes = p.eval_on_selector_all("#layerPicker [role=radio]", "els => els.map(e => [e.offsetWidth, e.offsetHeight])")
+    assert all(w >= 44 and h >= 44 for w, h in sizes), sizes
+    p.focus("#layerPicker [data-layer=rain]")
+    p.keyboard.press("ArrowRight")
+    assert p.evaluate("document.activeElement.dataset.layer") == "temp"
+    assert checked() == ["false-1", "true0", "false-1", "false-1"], checked()
+    p.wait_for_function("/^Showing/.test(document.getElementById('radarMsg').textContent)")
+    assert p.get_attribute("#map", "aria-label") == "Map of temperature"
+    assert not p.locator("#rainRow").is_visible() and p.locator("#fieldInfo").is_visible()
+    p.keyboard.press("End")
+    assert p.evaluate("document.activeElement.dataset.layer") == "air"
+    p.keyboard.press("ArrowRight")
+    assert p.evaluate("document.activeElement.dataset.layer") == "rain"
+    assert p.locator("#rainRow").is_visible() and not p.locator("#fieldInfo").is_visible()
+    # Back on rain, the radar is shown again and the drawn layer is gone.
+    ops = p.evaluate("[...document.querySelectorAll('#map .rframe')].map(l => l.style.opacity)")
+    assert ops.count("0.7") == 1, ops
+    assert not p.locator("#map canvas.wf-field").count()
+    p.keyboard.press("ArrowLeft")
+    assert p.evaluate("document.activeElement.dataset.layer") == "air"
+    s.assert_no_console_errors()
+    s.close()
+
+
+@test
+def layers_draw_legends_and_here(browser, base):
+    s = Session(browser, base, places=["pdx"], width=390)
+    p = s.open(); open_radar(p)
+    expect = {
+        "temp": (r"^Here: \d+°$", ["Freezing", "32°F", "Cool", "Warm", "Hot", "Very hot", "104°F", "Blue is cold. Red is hot."]),
+        "wind": (r"^Here: \d+ mph, (calm|a light breeze|breezy|windy|very windy|stormy winds)$", ["Calm", "Light breeze", "Breezy", "Windy", "Very windy", "mph", "Arrows show where the wind is going."]),
+        "air": (r"^Here: air quality \d+, (Good|Moderate|Unhealthy for sensitive groups|Unhealthy|Very unhealthy|Hazardous)$",
+                ["Good", "Moderate", "Unhealthy for sensitive groups", "Unhealthy", "Very unhealthy", "Hazardous", "0–50", "301+", "Good: great air for playing outside."]),
+    }
+    for k, (here, words) in expect.items():
+        pick(p, k)
+        share = painted(p)
+        assert share > 0.9, (k, share)
+        here_text = p.inner_text("#layerHere")
+        assert re.match(here, here_text), (k, here_text)
+        leg = p.inner_text("#layerLegend")
+        for w in words:
+            assert w in leg, (k, w, leg)
+        assert p.inner_text("#layerRange").startswith("On this map:"), p.inner_text("#layerRange")
+        # The canvas sits in Leaflet's overlay pane, so it moves with the map.
+        assert p.evaluate("document.getElementById('fieldCanvas').parentElement.classList.contains('leaflet-overlay-pane')")
+        s.shot(f"61-radar-{k}-390")
+    # Temperature and wind share one request; air quality has its own. Both ask for 48 points at once.
+    g = GRID(s)
+    assert len(g) == 2, g
+    for u in g:
+        q = u.split("?", 1)[1]
+        lat = q.split("latitude=")[1].split("&")[0].split(",")
+        assert len(lat) == 48, len(lat)
+    assert "current=temperature_2m,wind_speed_10m,wind_direction_10m" in g[0] and "temperature_unit=fahrenheit" in g[0] and "wind_speed_unit=mph" in g[0]
+    assert "air-quality-api.open-meteo.com" in g[1] and "current=us_aqi" in g[1]
+    credit = p.inner_text(".rcredit")
+    assert "Temperature, wind and air quality: Open-Meteo (CC BY 4.0)" in credit and "RainViewer" in credit, credit
+    assert "Open-Meteo" in p.inner_text(".leaflet-control-attribution")
+    # The functions behind the words.
+    w = p.evaluate("""(async () => { const r = await import('./js/radar.js'), f = await import('./js/radarfield.js');
+      return [r.windWords(1, 'imperial'), r.windWords(8, 'imperial'), r.windWords(15, 'imperial'), r.windWords(25, 'imperial'), r.windWords(40, 'imperial'), r.windWords(60, 'imperial'),
+              f.aqiCat(41)[2], f.aqiCat(51)[2], f.aqiCat(120)[2], f.aqiCat(180)[2], f.aqiCat(250)[2], f.aqiCat(400)[2],
+              f.parseGrid('wx', {current: {temperature_2m: 5, wind_speed_10m: 3, wind_direction_10m: 90}}, 48).length]; })()""")
+    assert w == ["calm", "a light breeze", "breezy", "windy", "very windy", "stormy winds", "Good", "Moderate", "Unhealthy for sensitive groups", "Unhealthy", "Very unhealthy", "Hazardous", 48], w
+    s.assert_no_console_errors()
+    s.close()
+    s = Session(browser, base, places=["pdx"], width=1180, height=820)
+    p = s.open(); open_radar(p)
+    for k in ("temp", "wind", "air"):
+        pick(p, k)
+        assert painted(p) > 0.9
+        s.shot(f"62-radar-{k}-1180")
+    s.close()
+
+
+@test
+def layer_units_switch(browser, base):
+    s = Session(browser, base, places=["pdx"], units="imperial")
+    p = s.open(); open_radar(p)
+    pick(p, "temp")
+    assert "32°F" in p.inner_text("#layerLegend") and "°C" not in p.inner_text("#layerLegend")
+    p.click("#t-places"); p.click("#openSettings")
+    p.check("input[name=units][value=metric]")
+    p.click("#t-radar")
+    p.wait_for_function("document.getElementById('layerLegend').innerText.includes('0°C')", timeout=8000)
+    leg = p.inner_text("#layerLegend")
+    assert "Freezing 0°C" in leg and "Very hot 40°C" in leg and "°F" not in leg, leg
+    assert any("temperature_unit=celsius" in u and "wind_speed_unit=kmh" in u for u in GRID(s)), GRID(s)
+    pick(p, "wind")
+    assert "km/h" in p.inner_text("#layerLegend") and re.search(r"km/h", p.inner_text("#layerHere"))
+    s.assert_no_console_errors()
+    s.close()
+
+
+@test
+def layer_failure_and_retry(browser, base):
+    s = Session(browser, base, places=["pdx"])
+    p = s.open(); open_radar(p)
+    s.api.fail.add("grid")
+    p.click("#layerPicker [data-layer=temp]")
+    p.wait_for_selector("#radarMsg >> text=Couldn't load this map layer.")
+    btn = p.locator("#radarMsg [data-retry=field]")
+    assert btn.inner_text() == "Try again"
+    assert p.locator("#map .leaflet-tile-loaded").count() > 0  # the base map still works
+    assert not p.locator("#map canvas.wf-field").count()
+    p.click("#map .leaflet-control-zoom-in")  # and can still be used
+    s.api.fail.clear()
+    btn.click()
+    p.wait_for_function("/^Showing/.test(document.getElementById('radarMsg').textContent)", timeout=8000)
+    assert painted(p) > 0.9
+    s.assert_no_console_errors(allow=("Failed to load resource",))
+    s.close()
+
+
+@test
+def layer_cache_and_debounce(browser, base):
+    s = Session(browser, base, places=["pdx"])
+    p = s.open(); open_radar(p)
+    pick(p, "temp")
+    n0 = len(GRID(s))
+    pick(p, "wind")  # same request as temperature: answered from the cache
+    assert len(GRID(s)) == n0
+    home = p.evaluate("(async () => { const m = (await import('./js/radar.js')).radarMap(); const c = m.getCenter(); return [c.lat, c.lng, m.getZoom()]; })()")
+    # Several quick moves make one request, after the map has been still for 600 ms.
+    p.evaluate("(async () => { const m = (await import('./js/radar.js')).radarMap(); m.panBy([200, 0], {animate: false}); m.panBy([200, 0], {animate: false}); m.panBy([200, 0], {animate: false}); })()")
+    p.wait_for_timeout(300)
+    assert len(GRID(s)) == n0, "no request before the map has been still for 600 ms"
+    p.wait_for_function(f"/^Showing/.test(document.getElementById('radarMsg').textContent)")
+    p.wait_for_timeout(700)
+    assert len(GRID(s)) == n0 + 1, GRID(s)
+    # Panning back to where it was asks nothing new.
+    p.evaluate(f"(async () => {{ const m = (await import('./js/radar.js')).radarMap(); m.setView([{home[0]}, {home[1]}], {home[2]}, {{animate: false}}); }})()")
+    p.wait_for_timeout(1000)
+    assert len(GRID(s)) == n0 + 1, GRID(s)
+    assert painted(p) > 0.9
+    s.assert_no_console_errors()
+    s.close()
+
+
+@test
+def layer_demo_mode_makes_no_request(browser, base):
+    s = Session(browser, base, demo=True)
+    p = s.open(); open_radar(p)
+    s.api.requests.clear()
+    for k in ("temp", "wind", "air"):
+        pick(p, k)
+        assert p.inner_text("#radarMsg") == "Sample data, not real measurements."
+        assert painted(p) > 0.9
+    assert not [u for u in s.api.requests if "open-meteo" in u], s.api.requests
+    s.assert_no_console_errors()
+    s.close()
+
+
+# ---------------- 3. Meet today's animals and Learn more ----------------
+RENDER_MEET = """(async () => { const a = await import('./js/animals.js'), l = await import('./js/learn.js');
+  l.resetMeet(); l.renderMeet(['panda-red', 'alala', 'glass-nouns'].map(id => a.SPECIES.find(s => s.id === id)), 'rainy'); })()"""
+ANIMALS_JSON = {a["id"]: a for a in json.load(open(__import__("harness").ROOT / "data" / "animals.json", encoding="utf-8"))}
+
+
+@test
+def meet_card(browser, base):
+    s = Session(browser, base, places=["pdx"], day=20803)
+    p = s.open()
+    ids = p.eval_on_selector_all("#animals .critter", "els => els.map(e => e.dataset.id)")
+    rows = p.locator("#meetList .meetrow")
+    assert rows.count() == len(ids)
+    names = rows.locator(".mname").all_inner_texts()
+    for aid in ids:
+        a = ANIMALS_JSON[aid]
+        assert any(a["common"] in t and a["latin"] in t for t in names), (aid, names)
+    # The koalas' records have a statusLabel: it replaces the status name.
+    assert rows.nth(0).locator(".status").inner_text().endswith(ANIMALS_JSON[ids[0]]["statusLabel"])
+    assert p.locator("#forecastBody > *").first.get_attribute("id") in ("meetCard", "status", "welcome") or p.evaluate(
+        "[...document.querySelectorAll('#forecastBody > [id]')].map(e => e.id).filter(id => !['favs'].includes(id))[0]") == "meetCard"
+    # A status badge in words plus dots, the sentence as plain text (word for word, no extra quotation marks) and its source link.
+    p.evaluate(RENDER_MEET)
+    r0 = rows.nth(0)
+    red = ANIMALS_JSON["panda-red"]
+    assert r0.locator(".status").inner_text().endswith("Endangered")
+    assert r0.locator(".sdots").get_attribute("aria-hidden") == "true" and r0.locator(".sdots").inner_text() == "●●●○○"
+    assert p.locator("#meetList .sampletag").count() == 0 and "Sample" not in p.inner_text("#meetList")
+    assert r0.locator(".mq").inner_text() == red["homeSentence"], r0.locator(".mq").inner_text()
+    assert red["quote"] in r0.locator(".mq").inner_text()
+    assert r0.locator("blockquote").count() == 0
+    src = r0.locator(".msrc a")
+    assert src.get_attribute("href") == red["quoteUrl"] and red["quoteSource"] in src.inner_text() and r0.locator(".msrc").inner_text().startswith("Source: " + red["quoteSource"])
+    assert rows.nth(1).locator(".status").inner_text().endswith("Extinct in the wild")
+    assert rows.nth(2).locator(".status").inner_text().endswith("Scientists recommend Endangered. Not yet officially listed.")
+    assert rows.nth(2).locator(".sdots").inner_text() == "●●●○○"
+    p.locator("#meetCard").scroll_into_view_if_needed()
+    s.shot("63-meet-390")
+    # Keyboard: Learn more opens the screen; Escape brings focus back to the button.
+    btn = rows.nth(0).locator("[data-learn]")
+    assert btn.get_attribute("aria-label") == "Learn more about the Himalayan red panda" and btn.inner_text() == "Learn more"
+    btn.focus(); p.keyboard.press("Enter")
+    p.wait_for_selector("dialog#sheet.learnsheet[open]")
+    assert p.inner_text("#sheetTitle") == "Himalayan red panda"
+    p.keyboard.press("Escape")
+    p.wait_for_function("document.activeElement.dataset.learn === 'panda-red'")
+    s.assert_no_console_errors()
+    s.close()
+    s = Session(browser, base, places=["pdx"], width=1180, height=820)
+    p = s.open(); p.evaluate(RENDER_MEET)
+    p.locator("#meetCard").scroll_into_view_if_needed()
+    s.shot("64-meet-1180")
+    s.close()
+
+
+@test
+def learn_more_screen(browser, base):
+    s = Session(browser, base, places=["pdx"])
+    p = s.open()
+    red = ANIMALS_JSON["panda-red"]
+    # No record has photos yet. For this test only, give the red panda two that load and one that is missing.
+    p.evaluate("""(async () => { const c = await import('./js/conservation.js'); const r = c.recordFor('panda-red');
+      const ph = (src, title) => ({src, title, author: 'Test author', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', page: 'https://commons.wikimedia.org/wiki/File:Test.jpg'});
+      r.photos = [ph('icons/icon-512.png', 'Test photo 1'), ph('icons/icon-192.png', 'Test photo 2'), ph('photos/missing-for-test.png', 'Missing photo')]; })()""")
+    p.click("#t-places"); p.click("#openSettings")
+    p.click('#library [data-animal="panda-red"]')
+    p.wait_for_selector("dialog#sheet.learnsheet[open]")
+    body = p.locator("#sheetBody")
+    # Full screen on a phone, large type.
+    assert p.evaluate("Math.round(document.getElementById('sheet').getBoundingClientRect().width)") == 390
+    assert p.evaluate("parseFloat(getComputedStyle(document.querySelector('#sheetBody .learn p')).fontSize)") >= 18
+    assert "Ailurus fulgens" in body.inner_text() and body.locator(".aname .sr").text_content().startswith("Himalayan red panda")
+    assert body.locator(".asprite").get_attribute("aria-label").startswith("Cartoon of a Himalayan red panda")
+    assert body.locator(".agroup").inner_text() == "Himalayan forest"
+    assert body.locator(".lstatus .status").inner_text().endswith("Endangered")
+    assert "very high chance of disappearing from the wild" in body.locator(".lstatus").inner_text()
+    assert body.locator(".lstatus a").get_attribute("href") == red["statusUrl"]
+    assert red["learnMore"] in body.inner_text()
+    assert "Climate change is one of several dangers for this animal." in body.locator(".climate").inner_text()
+    assert not body.locator("#h-people").count(), "no people text for the red panda"
+    # Real photos: up to 3, lazy, fixed boxes, alt text, credit and licence links, and a calm message when one fails.
+    figs = body.locator(".photos figure")
+    assert figs.count() == 3
+    assert body.locator(".photos img").evaluate_all("els => els.every(i => i.loading === 'lazy' && i.alt)")
+    ratios = body.locator(".pbox").evaluate_all("els => els.map(e => e.getBoundingClientRect().height / e.getBoundingClientRect().width)")
+    assert all(abs(r - 0.75) < 0.01 for r in ratios), ratios
+    cap = figs.nth(0).locator("figcaption")
+    assert "Photo: Test author, CC BY 4.0" in cap.inner_text().replace("\n", " ").replace(" (opens in a new tab after a grown-up check)", "")
+    assert cap.locator("a").nth(0).get_attribute("href") == "https://commons.wikimedia.org/wiki/File:Test.jpg"
+    assert cap.locator("a").nth(1).get_attribute("href") == "https://creativecommons.org/licenses/by/4.0/"
+    p.locator("#h-photos").scroll_into_view_if_needed()
+    body.locator(".photos li:nth-child(3) .pbox").scroll_into_view_if_needed()
+    p.wait_for_function("document.querySelectorAll('#sheetBody .pbox.failed').length === 1", timeout=5000)
+    assert figs.nth(2).locator(".pfail").inner_text() == "Photo couldn't load"
+    assert p.inner_text("#h-where") == "Where this comes from"
+    assert body.locator(".srclist a").evaluate_all("els => els.map(e => e.getAttribute('href'))") == [x["url"] for x in red["sources"]]
+    todo = body.locator(".todo li").all_inner_texts()
+    assert len(todo) == 3 and "tell someone" in todo[0] and "grown-up" in todo[1] and "nature" in todo[2], todo
+    # The six natural behaviours come last, with short labels and the record's words (without the artist's frame notes).
+    last = p.evaluate("[...document.querySelector('#sheetBody .learn').children].slice(-1).map(e => e.getAttribute('aria-labelledby'))")
+    assert last == ["h-behave"], last
+    assert body.locator(".outfits").count() == 0
+    labs = body.locator(".behaviours .blab b").all_inner_texts()
+    assert labs == ["Resting", "Moving", "Moving", "Eating", "Its special thing", "Sleeping"], labs
+    words = body.locator(".behaviours .blab").all_inner_texts()
+    assert all("frame" not in w for w in words), words
+    assert red["behaviours"][3][1:] in words[3], (red["behaviours"][3], words[3])
+    pos = body.locator(".behaviours .bthumb").evaluate_all("els => els.map(e => e.style.backgroundPosition)")
+    assert pos == ["0% 0%", "25% 0%", "50% 0%", "75% 0%", "100% 0%", "0% 100%"], pos
+    s.shot("65-learn-390-top")
+    p.locator("#h-photos").scroll_into_view_if_needed(); s.shot("66-learn-390-photos")
+    p.locator("#h-behave").scroll_into_view_if_needed(); s.shot("67-learn-390-behaviours")
+    from test_app import A11Y
+    issues = p.evaluate(A11Y)
+    assert not issues, issues
+    p.keyboard.press("Escape")
+    p.wait_for_function("document.activeElement.dataset.animal === 'panda-red'")
+    # An animal with no photos hides "Real photos"; an animal with a people text shows it with its source.
+    p.click('#library [data-animal="golden"]'); p.wait_for_selector("dialog#sheet[open]")
+    assert not body.locator("#h-people").count() and not body.locator("#h-photos").count()
+    assert body.locator(".lstatus .status").inner_text().endswith("Critically endangered")
+    p.keyboard.press("Escape")
+    pyg = ANIMALS_JSON["sloth-pygmy"]
+    p.click('#library [data-animal="sloth-pygmy"]'); p.wait_for_selector("dialog#sheet[open]")
+    assert p.inner_text("#h-people") == "People and this animal"
+    assert pyg["indigenous"] in body.locator("[aria-labelledby=h-people]").inner_text()
+    assert body.locator("[aria-labelledby=h-people] a").get_attribute("href") == pyg["indigenousUrl"]
+    p.keyboard.press("Escape")
+    # EW status line, and every climate line.
+    p.click('#library [data-animal="alala"]'); p.wait_for_selector("dialog#sheet[open]")
+    assert "Extinct in the wild" in body.locator(".lstatus").inner_text() and "no longer lives free in nature" in body.locator(".lstatus").inner_text()
+    p.keyboard.press("Escape")
+    html = p.evaluate("""(async () => { const c = await import('./js/conservation.js'), l = await import('./js/learn.js'), a = await import('./js/animals.js');
+      const s = a.SPECIES.find(x => x.id === 'koala-nsw'), r = c.recordFor('koala-nsw'), keep = r.climate, out = [];
+      for (const k of ['main', 'one of several', 'not a main threat', 'unclear']) { r.climate = k; out.push(l.learnHTML(s, 'sunny')); }
+      r.climate = keep; return out; })()""")
+    assert "Climate change is one of the main dangers for this animal." in html[0]
+    assert "Climate change is one of several dangers for this animal." in html[1]
+    assert "Climate change is not the main danger for this animal; the bigger problems are described above." in html[2]
+    assert "Scientists are still studying how climate change affects this animal." in html[3]
+    # The statusLabel replaces the status name on this screen too.
+    p.click('#library [data-animal="glass-mashpi"]'); p.wait_for_selector("dialog#sheet[open]")
+    assert body.locator(".lstatus .status").inner_text().endswith("Scientists recommend Endangered. Not yet officially listed.")
+    s.assert_no_console_errors(allow=("Failed to load resource",))
+    s.close()
+    s = Session(browser, base, places=["pdx"], width=1180, height=820)
+    p = s.open()
+    p.click("#t-places"); p.click("#openSettings")
+    p.click('#library [data-animal="sloth-pygmy"]'); p.wait_for_selector("dialog#sheet[open]")
+    p.wait_for_timeout(300)
+    s.shot("68-learn-1180")
+    s.close()
+
+
+@test
+def conservation_records_follow_the_rules(browser, base):
+    """Every animal's record comes from data/animals.json, unchanged, and follows the rules."""
+    s = Session(browser, base, places=["pdx"])
+    p = s.open()
+    recs = p.evaluate("(async () => { const c = await import('./js/conservation.js'), a = await import('./js/animals.js'); return a.ANIMALS.map(x => [x.id, c.recordFor(x.id), c.wordCount(c.recordFor(x.id).learnMore)]); })()")
+    assert len(recs) == 32
+    for aid, r, words in recs:
+        assert r == ANIMALS_JSON[aid], f"{aid}: the app's data differs from data/animals.json (run tools/build_data.py)"
+        assert words <= 75, f"{aid}: learnMore has {words} words (most allowed: 75)"
+        assert r["status"] in ("NT", "VU", "EN", "CR", "EW"), aid
+        assert r["climate"] in ("main", "one of several", "not a main threat", "unclear"), aid
+        assert r["homeSentence"] and r["quoteSource"] and r["quoteUrl"].startswith("https://"), aid
+        assert r["quote"] in r["homeSentence"], aid
+        assert 0 <= len(r["photos"]) <= 3, aid
+        for ph in r["photos"]:
+            assert all(ph.get(k) for k in ("src", "title", "author", "license", "licenseUrl", "page")), (aid, ph)
+        assert r["indigenous"] is None or r["indigenousUrl"].startswith("https://"), aid
+        for src in r["sources"]:
+            # Two IUCN links in the data are http:// (noted in the batch 4 report); they still show as links.
+            assert src["title"] and src["url"].startswith(("https://", "http://")), aid
+        assert "Sample" not in r["homeSentence"] and "example.org" not in json.dumps(r), aid
+    # The old sample records and the "Sample text" tag are gone.
+    js = (__import__("harness").ROOT / "js" / "conservation.js").read_text() + (__import__("harness").ROOT / "js" / "learn.js").read_text()
+    assert "sample" not in js.lower(), "no sample records or sample tag left"
+    # The word counter itself: 76 words must fail.
+    assert p.evaluate("(async () => (await import('./js/conservation.js')).wordCount(Array(76).fill('word').join(' ')))()") == 76
+    s.close()
+
+
+# ---------------- 4. Kid-friendly words ----------------
+@test
+def kid_friendly_words(browser, base):
+    s = Session(browser, base, places=["denver"])
+    p = s.open()
+    card = p.locator(".alertcard").first
+    assert card.locator(".kidline").inner_text() == "A weather warning is in effect. Ask a grown-up to read this with you."
+    card.click(); p.wait_for_selector("dialog#sheet[open]")
+    first = p.locator("#sheetBody > *").first
+    assert first.inner_text() == "A weather warning is in effect. Ask a grown-up to read this with you."
+    # The official wording is still there, word for word.
+    raw = json.load(open(__import__("harness").FIX / "alerts-denver.json"))["features"][0]["properties"]
+    assert raw["headline"] in p.inner_text("#sheetBody")
+    p.keyboard.press("Escape")
+    assert "UV tells you how strong the sun is." in p.inner_text("#uvCard")
+    tiles = p.inner_text("#tiles")
+    for phrase in ("How strong the sun is.", "How far you can see.", "Rain or snow expected today.", "How clean the air is"):
+        assert phrase in tiles, phrase
+    whole = p.evaluate("document.body.innerText").lower()
+    for word in ("precipitation", "visibility is low", "suggestions from the forecast only"):
+        assert word not in whole, word
+    s.assert_no_console_errors()
+    s.close()
+
+
+@test
+def batch3_accessibility(browser, base):
+    from test_app import A11Y, _ratio
+    s = Session(browser, base, places=["pdx"], width=390)
+    p = s.open()
+    p.evaluate(RENDER_MEET)
+    issues = [f"forecast: {i}" for i in p.evaluate(A11Y)]
+    open_radar(p)
+    for k in ("rain", "temp", "wind", "air"):
+        pick(p, k)
+        issues += [f"radar {k}: {i}" for i in p.evaluate(A11Y)]
+    assert not issues, "\n".join(issues[:12])
+    # Status badges: white text on each colour passes AA.
+    cols = p.evaluate("""(() => ['NT','VU','EN','CR','EW'].map(k => { const e = document.createElement('span'); e.className = 'status st-' + k; document.body.appendChild(e);
+      const c = getComputedStyle(e).backgroundColor; e.remove(); return c.match(/\\d+/g).slice(0, 3).map(Number); }))()""")
+    for c in cols:
+        assert _ratio(c, [255, 255, 255]) >= 4.5, c
+    s.assert_no_console_errors()
+    s.close()

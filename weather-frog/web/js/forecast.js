@@ -1,10 +1,12 @@
 // Forecast screen: verdict-first header, the landscape with the hour's animals, and the detail cards.
 import { S, currentPlace } from "./state.js";
 import { $, esc, num, deg, fmtHour, fmtTime, fmtDay, fmtDate, localDay, localHour, U, precipText, snowText, compassWord, pressureText, visText, toF } from "./util.js";
-import { rosterAt, isFlipped, spriteStyle, MOOD_ORDER } from "./animals.js";
-import { condKind, condTitle, condIcon, moodFor, MOOD_COLORS, POSES, poseFor, upcoming, nowOf, todayIndex, verdict, rainSentence, vsYesterday, aqiCategory, pollenLevel, uvWord, moonPhase, moonName, moonLit, lightTimes, spanText } from "./brain.js";
+import { dayPlan, todayNumber, restCell, RESTING_WORDS } from "./animals.js";
+import { setScene } from "./scene.js";
+import { condKind, condTitle, condIcon, moodFor, MOOD_COLORS, upcoming, nowOf, todayIndex, verdict, rainSentence, vsYesterday, aqiCategory, pollenLevel, uvWord, moonPhase, moonName, moonLit, lightTimes, spanText } from "./brain.js";
 import { act, allActs, plan, rating, winText, outfit, scores, windows } from "./planner.js";
 import { markMet } from "./animalcard.js";
+import { renderMeet } from "./learn.js";
 import { CARD_KEYS } from "./state.js";
 
 let mood = "sunny";
@@ -37,10 +39,6 @@ export function renderSky(m) {
   if (meta) meta.setAttribute("content", c[0]);
 }
 
-// Where each animal stands: [x 0-1 across, depth 0 = horizon to 1 = right in front].
-const SLOTS = { 2: [[0.30, 1], [0.72, 0.42]], 3: [[0.26, 1], [0.74, 0.62], [0.46, 0.18]], 4: [[0.24, 1], [0.77, 0.70], [0.38, 0.34], [0.70, 0.10]] };
-const lerp = (a, b, t) => a + (b - a) * t;
-
 function landSize() {
   const land = $("land"), W = land.clientWidth || 390;
   const scale = Math.max(0.68, Math.min(1.5, W / 430));
@@ -49,77 +47,19 @@ function landSize() {
   // First run and "no place yet": a shorter scene so the welcome and its buttons fit on the first screen.
   if (!S.demo && !currentPlace() && window.innerWidth < 900) H = Math.round(Math.max(220, Math.min(H, window.innerHeight * 0.36)));
   land.style.height = H + "px";
-  return { W, H, scale, horizon: H * 0.1 };
+  return { W, H };
 }
 
-export function renderAnimals(date, m) {
-  const list = rosterAt(date), { W, H, scale, horizon } = landSize(), flip = isFlipped(date);
-  const slots = SLOTS[list.length] || SLOTS[2], idx = Math.max(0, MOOD_ORDER.indexOf(m));
-  const maskPos = `${(idx % 5) * 25}% ${idx < 5 ? 0 : 100}%`;
-  const ground = (d) => horizon + 22 * scale + Math.pow(d, 1.4) * (H - horizon - 22 * scale - 78);
-  const items = list.map((s, i) => {
-    const [x0, d] = slots[i], x = (flip ? 1 - x0 : x0) * W;
-    return { s, x, d, size: lerp(58, 160, Math.pow(d, 1.25)) * scale, base: ground(d), near: d > 0.5 };
-  });
-  let o = "";
-  items.slice().sort((a, b) => a.d - b.d).forEach((it, k) => {
-    const { s, x, d, size, base, near } = it, guest = s.kind === "Wildcard";
-    const haze = (m === "foggy" ? 0.6 : 0.35) * (1 - d);
-    o += `<button type="button" class="critter ${near ? "near" : "far"}" data-id="${s.id}" style="left:${(x - size / 2).toFixed(1)}px;top:${(base - size).toFixed(1)}px;width:${size.toFixed(1)}px" data-kind="${esc(s.kind)}" data-wx="${m}" aria-haspopup="dialog" aria-label="${esc(s.common)}, ${esc(poseFor(s.kind, m))}${guest ? ", today's guest" : ""}. Show its card">` +
-      `<span class="shadow"></span><div class="sprite" style="${spriteStyle(s, m)}"></div>` +
-      (haze > 0.02 ? `<div class="haze" style="-webkit-mask-image:url(sprites/${s.id}.webp);mask-image:url(sprites/${s.id}.webp);-webkit-mask-position:${maskPos};mask-position:${maskPos};opacity:${haze.toFixed(2)}"></div>` : "") + "</button>";
-  });
-  // A bush and a rock fill the empty foreground when only two animals are out.
-  if (list.length === 2) {
-    const px = (flip ? 0.2 : 0.8) * W, ps = 70 * scale, pb = ground(0.85);
-    o += `<svg class="prop" viewBox="0 0 100 60" style="left:${px - ps / 2}px;top:${pb - ps * 0.6}px;width:${ps}px" aria-hidden="true"><ellipse cx="50" cy="57" rx="40" ry="4" fill="rgba(0,0,0,.18)" stroke="none"/><path d="M14 56 Q16 34 34 30 Q42 14 58 22 Q76 18 80 36 Q92 42 88 56Z" fill="${m === "snowy" ? "#E3EBF3" : m === "hot" ? "#8E8A3E" : m === "clearNight" || m === "stormy" ? "#1F4A3A" : "#3F8447"}" stroke="rgba(0,0,0,.18)" stroke-width="2"/><path d="M60 57 Q62 44 74 44 Q86 44 88 57Z" fill="#9aa3a8" stroke="rgba(0,0,0,.2)" stroke-width="2"/></svg>`;
-  }
-  $("animals").innerHTML = o;
-  // Name tags: common name and Latin name on every tag (owner's request).
-  $("tags").innerHTML = items.map((it) => {
-    const s = it.s, maxW = Math.min(Math.max(it.size + 24, 156), W * 0.46);
-    return `<div class="tag ${it.near ? "near" : "far"}" data-card="${s.id}" data-x="${it.x}" data-top="${it.base + 4}" data-head="${it.base - it.size}" style="max-width:${maxW.toFixed(0)}px;left:0;top:${(it.base + 4).toFixed(1)}px"><b>${s.kind === "Wildcard" ? '<span class="gst">★ </span>' : ""}${esc(s.common)}</b><i>${esc(s.latin)}</i></div>`;
-  }).join("");
-  // Very narrow screens (or 200% zoom on a phone) have no room for tags in the scene: list the animals in the sheet instead.
-  const narrow = W < 300;
-  $("tags").classList.toggle("off", narrow);
-  $("animalList").hidden = !narrow;
-  if (narrow) $("animalList").querySelector("ul").innerHTML = list.map((s) => `<li><button type="button" class="alrow" data-card="${s.id}" aria-haspopup="dialog">${s.kind === "Wildcard" ? '<span aria-hidden="true">★ </span>' : ""}${esc(s.common)}${s.kind === "Wildcard" ? '<span class="sr">, today\'s guest</span>' : ""}<i>${esc(s.latin)}</i></button></li>`).join("");
-  else fixTags(W);
-  // Each animal does its own thing, so each gets its own clause.
-  $("sceneSummary").textContent = `${list.length} animals. ${list.map((s) => `${s.common} ${poseFor(s.kind, m)}`).join("; ")}.`;
+// The day's landscape and its 1 to 3 animals. `date` picks the day; the mood (and night) come from the hour shown.
+// Previewing another hour changes the weather in the picture, never the animals.
+export function renderAnimals(date, m, isNight = m === "clearNight") {
+  const day = todayNumber(date), { landscape: land, animals: list } = dayPlan(day), { W, H } = landSize();
+  setScene({ day, land, list, mood: m, night: isNight, W, H, wide: window.innerWidth >= 900 });
+  renderMeet(list, m);
+  const rest = RESTING_WORDS[restCell(m)];
+  $("sceneSummary").textContent = `Today: ${land.title}. ${list.length === 1 ? "One animal is here" : `${list.length} animals are here`}: ${list.map((s) => s.common).join(", ")}, ${rest}. There are 4 secret spots to find in the picture.`;
   if (!S.demo) markMet(list.map((s) => s.id));
   return list;
-}
-
-// Keep name tags inside the landscape and apart. Nearest animals are placed first; each tag tries, in order:
-// under its animal, above its head, then beside it. If nothing fits, it takes the spot with the least overlap.
-export function fixTags(W = $("land").clientWidth) {
-  const H = $("land").clientHeight, floor = H - (window.innerWidth >= 900 ? 6 : 30), ceil = 2;
-  const tags = [...$("tags").querySelectorAll(".tag")].map((t) => ({ t, x: parseFloat(t.dataset.x), top: parseFloat(t.dataset.top), head: parseFloat(t.dataset.head), w: t.offsetWidth, h: t.offsetHeight }));
-  tags.sort((a, b) => b.top - a.top);
-  const placed = [];
-  const clampX = (l, w) => Math.max(6, Math.min(W - 6 - w, l));
-  const overlap = (g) => placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
-  for (const g of tags) {
-    const size = g.top - 4 - g.head, mid = g.head + size / 2 - g.h / 2;
-    const cands = [
-      [g.x - g.w / 2, Math.min(g.top, floor - g.h)],
-      [g.x - g.w / 2, g.head - g.h - 4],
-      [g.x + size / 2 + 4, mid],
-      [g.x - size / 2 - 4 - g.w, mid],
-      [g.x - g.w / 2, Math.min(g.top, floor - g.h) - g.h - 6],
-    ].map(([l, t]) => ({ left: clampX(l, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
-    let best = null, bestScore = Infinity;
-    for (const c of cands) {
-      const score = overlap({ ...g, ...c });
-      if (score < bestScore) { best = c; bestScore = score; }
-      if (score === 0) break;
-    }
-    Object.assign(g, best);
-    g.t.style.left = g.left + "px"; g.t.style.top = g.top + "px";
-    placed.push(g);
-  }
 }
 
 // ---------------- Particles: a back layer behind the near animals and a front layer in front of them ----------------
@@ -184,21 +124,24 @@ export function renderScene(w) {
   const h = S.preview != null ? stripHours[S.preview] : null;
   const now = nowOf(w), ti = todayIndex(w, now), today = w.daily[ti] || {};
   let m, date;
-  if (h) { m = moodFor(h, w.units); date = new Date(h.time); }
-  else { m = S.demo ? S.demoMood : moodFor(w.current, w.units); date = new Date((S.demo ? Date.now() : now) + S.demoOffset * 3600e3); }
+  // The animals belong to the day; a previewed hour only changes the weather and the light.
+  date = new Date((S.demo ? Date.now() : now) + S.demoOffset * 3600e3);
+  if (h) m = moodFor(h, w.units);
+  else m = S.demo ? S.demoMood : moodFor(w.current, w.units);
+  const lit = h ? h.isDay : S.demo ? m !== "clearNight" : w.current.isDay;
   renderSky(m);
-  renderAnimals(date, m);
+  renderAnimals(date, m, m === "clearNight" || lit === false);
   const src = h || w.current, cond = condTitle(src.code, src.isDay), pname = currentPlace().name;
   $("temp").textContent = deg(src.temp);
   $("verdict").textContent = verdict(w, now);
   if (h) {
     const pop = num(h.pop) || 0, when = `${fmtDay(h.time, w.offset, now, true)} ${fmtHour(h.time, w.offset)}`;
-    $("meta").textContent = `${cond} · Feels ${deg(h.feels)}${pop >= 10 ? ` · Chance of rain ${pop}%` : ""}`;
+    $("meta").textContent = `${cond} · Feels like ${deg(h.feels)}${pop >= 10 ? ` · Chance of rain ${pop}%` : ""}`;
     $("previewText").textContent = `Showing ${when}`;
     $("preview").hidden = false;
     $("hdrSummary").textContent = `${pname}, ${when}: ${deg(h.temp).replace("°", " degrees")}, ${cond}.`;
   } else {
-    $("meta").textContent = `${cond} · H ${deg(today.hi)} L ${deg(today.lo)} · Feels ${deg(w.current.feels)}`;
+    $("meta").textContent = `${cond} · High ${deg(today.hi)} · Low ${deg(today.lo)} · Feels like ${deg(w.current.feels)}`;
     $("preview").hidden = true;
     $("hdrSummary").textContent = `${pname}: ${deg(w.current.temp).replace("°", " degrees")}, ${cond}. High ${deg(today.hi)}, low ${deg(today.lo)}. Feels like ${deg(w.current.feels)}.`;
   }
@@ -211,7 +154,7 @@ function renderAlerts(w, now) {
   $("alerts").innerHTML = (w.alerts || []).map((a, i) => {
     const day = a.expires ? fmtDay(a.expires, off, now) : "";
     const until = a.expires ? `Until ${day === "Today" ? "" : day + " "}${fmtTime(a.expires, off)}` : "";
-    return `<button type="button" class="alertcard" data-alert="${i}"><span aria-hidden="true">⚠︎ </span>${esc(a.event)}<small>${esc([until, a.sender].filter(Boolean).join(" · "))}<span class="sr">. Show the full alert</span></small></button>`;
+    return `<button type="button" class="alertcard" data-alert="${i}"><span class="kidline">A weather warning is in effect. Ask a grown-up to read this with you.</span><span aria-hidden="true">⚠︎ </span>${esc(a.event)}<small>${esc([until, a.sender].filter(Boolean).join(" · "))}<span class="sr">. Show the full alert</span></small></button>`;
   }).join("");
 }
 
@@ -273,7 +216,7 @@ function renderStrip(w, now) {
   stripHours = upcoming(w, 24, now);
   if (S.preview != null && S.preview >= stripHours.length) S.preview = null;
   const n = stripHours.length, cw = 58, H = 92, temps = stripHours.map((h) => num(h.temp)).filter((v) => v != null);
-  if (!n || !temps.length) { $("strip").textContent = "The hourly forecast isn't available."; return; }
+  if (!n || !temps.length) { $("strip").textContent = "The hourly forecast isn't here right now."; return; }
   const tmin = Math.min(...temps), tmax = Math.max(...temps), span = Math.max(1, tmax - tmin);
   const y = (t) => 8 + (1 - (t - tmin) / span) * 40;
   const pts = stripHours.map((h, i) => (num(h.temp) == null ? null : [i * cw + cw / 2, y(h.temp)]));
@@ -294,7 +237,7 @@ function renderStrip(w, now) {
   }).join("");
   $("strip").innerHTML = `<div class="strip-inner" style="width:${n * cw}px"><div class="hours" role="group" aria-label="Next 24 hours">${btns}</div>` +
     `<svg class="chart" id="chart" width="${n * cw}" height="${H}" viewBox="0 0 ${n * cw} ${H}" role="img" aria-label="${esc(aria)}">${sel}${bars}<path class="tl" d="${path}"/>${dots}</svg></div>` +
-    `<p class="chartlabel">Line: temperature. Bars: chance of rain. Drag across the chart to preview an hour.</p>`;
+    `<p class="chartlabel">Line: temperature. Bars: chance of rain. Drag across the chart to see an hour.</p>`;
 }
 export const stripLength = () => stripHours.length;
 export const sceneMood = () => mood;
@@ -313,8 +256,8 @@ export function renderWear(w) {
 }
 
 // ---------------- Card order (Settings > Forecast order) ----------------
-export const CARD_NAMES = { favs: "Your activities", wear: "What to wear", next2: "Next 2 hours", hourly: "Hourly", days: "14 days", details: "Details" };
-const CARD_ELS = { favs: ["favs"], wear: ["wearCard"], next2: ["next2Card"], hourly: ["hourlyCard"], days: ["snowCard", "daysCard"], details: ["uvCard", "tiles"] };
+export const CARD_NAMES = { animals: "Meet today's animals", favs: "Your activities", wear: "What to wear", next2: "Next 2 hours", hourly: "Hourly", days: "14 days", details: "Details" };
+const CARD_ELS = { animals: ["meetCard"], favs: ["favs"], wear: ["wearCard"], next2: ["next2Card"], hourly: ["hourlyCard"], days: ["snowCard", "daysCard"], details: ["uvCard", "tiles"] };
 export function applyOrder() {
   const body = $("forecastBody"), end = $("credit");
   for (const k of S.order) if (CARD_KEYS.includes(k)) for (const id of CARD_ELS[k]) { const el = $(id); if (el) body.insertBefore(el, end); }
@@ -363,7 +306,7 @@ function uvToday(w, now) {
 }
 function renderUV(w, now) {
   const hs = uvToday(w, now);
-  if (!hs.length) { $("uv").textContent = "The UV forecast isn't available."; return; }
+  if (!hs.length) { $("uv").textContent = "The UV forecast isn't here right now."; return; }
   const max = Math.max(...hs.map((h) => h.uv)), top = Math.max(11, max);
   const high = hs.filter((h) => Math.round(h.uv) >= 3);
   const text = high.length ? `UV 3 or more from ${fmtHour(high[0].time, w.offset)} to ${fmtHour(high[high.length - 1].time + 3600e3, w.offset)}. Peak ${Math.round(max)}, ${uvWord(max).toLowerCase()}.` : `UV stays low today. Peak ${Math.round(max)}.`;
@@ -381,14 +324,14 @@ function renderTiles(w, now) {
     const lvl = uvNow >= 8 ? 8 : 6, end = uvToday(w, now).filter((h) => h.time >= now - 3600e3 && h.uv < lvl)[0];
     if (end) uvNote = `${uvWord(uvNow)} until ${fmtHour(end.time, off)}`;
   }
-  tiles.push(["UV index", uvNow == null ? "–" : String(Math.round(uvNow)), (uvNow != null && uvNow < 6 ? uvWord(uvNow) + ". " : "") + uvNote]);
+  tiles.push(["UV index", uvNow == null ? "–" : String(Math.round(uvNow)), "How strong the sun is. " + (uvNow != null && uvNow < 6 ? uvWord(uvNow) + ". " : "") + uvNote]);
   const a = w.air;
-  if (a && num(a.aqi) != null) tiles.push(["Air quality", `${Math.round(a.aqi)}`, `${aqiCategory(a.aqi)}. US AQI`]);
+  if (a && num(a.aqi) != null) tiles.push(["Air quality", `${Math.round(a.aqi)}`, `${aqiCategory(a.aqi)}. How clean the air is (US AQI).`]);
   else tiles.push(["Air quality", "–", w.errors.air ? "Couldn't load air quality." : "Not available here."]);
   const gust = num(c.gusts) != null ? `Gusts ${Math.round(c.gusts)} ${u.wind}.` : "";
   tiles.push(["Wind", num(c.wind) == null ? "–" : `${Math.round(c.wind)} ${u.wind}`, `${num(c.windDir) != null ? `From the ${compassWord(c.windDir)}. ` : ""}${gust}`]);
   const dewF = num(hourNow.dew) == null ? null : toF(hourNow.dew, w.units);
-  tiles.push(["Humidity", num(c.humidity) == null ? "–" : Math.round(c.humidity) + "%", dewF == null ? "" : `Dew point ${deg(hourNow.dew)}, ${dewF >= 65 ? "muggy" : dewF >= 50 ? "comfortable" : "dry"}`]);
+  tiles.push(["Humidity", num(c.humidity) == null ? "–" : Math.round(c.humidity) + "%", dewF == null ? "" : `The air feels ${dewF >= 65 ? "sticky" : dewF >= 50 ? "comfortable" : "dry"}. Dew point ${deg(hourNow.dew)}.`]);
   // Sunrise or sunset, whichever is next.
   if (today.sunrise && now < today.sunrise) tiles.push(["Sunrise", fmtTime(today.sunrise, off), today.sunset ? `Sunset ${fmtTime(today.sunset, off)}` : ""]);
   else if (today.sunset && now < today.sunset) {
@@ -396,9 +339,9 @@ function renderTiles(w, now) {
     tiles.push(["Sunset", fmtTime(today.sunset, off), [sky ? sky + " at sunset." : "", today.sunrise ? `Sunrise was ${fmtTime(today.sunrise, off)}.` : ""].filter(Boolean).join(" ")]);
   }
   else tiles.push(["Sunrise", tomorrow.sunrise ? fmtTime(tomorrow.sunrise, off) : "–", "Tomorrow"]);
-  tiles.push(["Rain today", precipText(today.precipSum, w.units), `Expected today.${num(today.pop) != null ? ` Chance ${Math.round(today.pop)}%.` : ""}`]);
+  tiles.push(["Rain today", precipText(today.precipSum, w.units), `Rain or snow expected today.${num(today.pop) != null ? ` Chance ${Math.round(today.pop)}%.` : ""}`]);
   const visM = num(hourNow.vis);
-  tiles.push(["Visibility", visText(visM, w.units), visM == null ? "" : visM >= 10000 ? "Clear" : visM >= 2000 ? "Hazy" : "Fog"]);
+  tiles.push(["Visibility", visText(visM, w.units), visM == null ? "How far you can see." : `How far you can see. ${visM >= 10000 ? "Clear" : visM >= 2000 ? "Hazy" : "Fog"}.`]);
   const dayStart = localDay(now, off) * 864e5 - off * 1000, lt = lightTimes(dayStart, w.place.lat, w.place.lon);
   tiles.push(["Golden hour", lt.eveningGolden ? fmtTime(lt.eveningGolden[0], off) : "–", lt.eveningGolden ? `Evening, until ${fmtTime(lt.eveningGolden[1], off)}.${lt.morningGolden ? " Morning " + spanText(lt.morningGolden, off) + "." : ""}` : "No golden hour today."]);
   tiles.push(["Blue hour", lt.eveningBlue ? fmtTime(lt.eveningBlue[0], off) : "–", lt.eveningBlue ? `Evening, until ${fmtTime(lt.eveningBlue[1], off)}.${lt.morningBlue ? " Morning " + spanText(lt.morningBlue, off) + "." : ""}` : "No blue hour today."]);
@@ -411,7 +354,7 @@ function renderTiles(w, now) {
     const worst = parts.reduce((x, y) => (y[1] > x[1] ? y : x));
     tiles.push(["Pollen", pollenLevel(worst[1]), parts.map((p) => `${p[0]} ${pollenLevel(p[1]).toLowerCase()}`).join(", "), true]);
   } else tiles.push(["Pollen", "–", w.errors.air ? "Couldn't load pollen." : "Pollen forecasts cover Europe only."]);
-  tiles.push(["Pressure", pressureText(c.pressure, w.units), ""]);
+  tiles.push(["Pressure", pressureText(c.pressure, w.units), "How hard the air is pressing down."]);
   $("tiles").innerHTML = tiles.map((t) => `<section class="tile"><h2>${esc(t[0])}</h2><b${t[3] ? ' class="word"' : ""}>${esc(t[1])}</b>${t[2] ? `<small>${esc(t[2])}</small>` : ""}</section>`).join("");
 }
 
@@ -472,5 +415,5 @@ export function daySheet(w, i) {
 }
 export function alertSheet(w, i) {
   const a = w.alerts[i], now = nowOf(w), sender = a.sender || "US National Weather Service";
-  return { title: a.event, body: `${a.headline ? `<p><b>${esc(a.headline)}</b></p>` : ""}${a.description ? `<h3>Details</h3><p>${esc(a.description)}</p>` : ""}${a.instruction ? `<h3>What to do (from ${esc(sender)})</h3><p>${esc(a.instruction)}</p>` : ""}<p><small>Issued by ${esc(sender)}.${a.expires ? ` Until ${esc(fmtDay(a.expires, w.offset, now, true))} ${esc(fmtTime(a.expires, w.offset))}.` : ""}</small></p>` };
+  return { title: a.event, body: `<p class="kidalert">A weather warning is in effect. Ask a grown-up to read this with you.</p>${a.headline ? `<p><b>${esc(a.headline)}</b></p>` : ""}${a.description ? `<h3>Details</h3><p>${esc(a.description)}</p>` : ""}${a.instruction ? `<h3>What to do (from ${esc(sender)})</h3><p>${esc(a.instruction)}</p>` : ""}<p><small>Issued by ${esc(sender)}.${a.expires ? ` Until ${esc(fmtDay(a.expires, w.offset, now, true))} ${esc(fmtTime(a.expires, w.offset))}.` : ""}</small></p>` };
 }

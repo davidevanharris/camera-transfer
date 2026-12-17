@@ -14,15 +14,15 @@ export const ACTS = [["walk","Walk","🚶",45,78,22,.7,"day",4,[]],["run","Run",
  ["tennis","Tennis or pickleball","🎾",50,80,12,1,"day",10,[]],["teamsport","Soccer and field sports","⚽",45,78,20,.6,"day",12,[]],
  ["ski","Ski or snowboard","⛷️",10,36,22,.2,"day",8,["Goggles","Waterproof ski jacket, pants and gloves"]],["sled","Sledding and snow play","🛷",15,36,18,.2,"day",5,["Snow pants, gloves and boots"]],
  ["birds","Birdwatching","🐦",45,80,14,.8,"day",-3,["Binoculars"]],["photo","Photography","📷",40,82,20,.7,"any",-2,[]],
- ["stars","Stargazing","✨",45,80,15,1,"dark",-8,["One more warm layer than you think. You'll be sitting still."]],["camp","Evening at camp","⛺",50,78,14,.9,"any",-4,["A warm layer for after dark"]],
+ ["stars","Stargazing","✨",45,80,15,1,"dark",-8,["Bring one more warm layer than you think. You'll be sitting still."]],["camp","Evening at camp","⛺",50,78,14,.9,"any",-4,["A warm layer for after dark"]],
  ["laundry","Dry laundry outside","👕",55,100,25,1,"day",0,[]],["carwash","Wash the car","🚗",50,85,20,1,"day",0,[]]];
 
 // Things the forecast can't tell us for an activity, said plainly (same text as the iPhone app).
 export function caveat(id) {
-  if (["beach", "swim", "paddle", "fishing"].includes(id)) return "Based on air and sky only. Water temperature, waves, tides and currents are not included.";
-  if (["ski", "sled"].includes(id)) return "Based on air and sky only. Snow on the ground, lift status and avalanche danger are not included.";
-  if (["hike", "camp"].includes(id)) return "Conditions can differ a lot on higher ground.";
-  if (id === "stars") return "Rated on cloud cover only. Moonlight and city lights are not included.";
+  if (["beach", "swim", "paddle", "fishing"].includes(id)) return "This only looks at the air and sky. It doesn't know about water temperature, waves, tides or currents.";
+  if (["ski", "sled"].includes(id)) return "This only looks at the air and sky. It doesn't know about snow on the ground, ski lifts or avalanche danger.";
+  if (["hike", "camp"].includes(id)) return "The weather can be very different higher up a hill or mountain.";
+  if (id === "stars") return "This only looks at clouds. It doesn't know about moonlight or city lights.";
   return null;
 }
 

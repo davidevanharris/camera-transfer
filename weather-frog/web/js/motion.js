@@ -1,7 +1,7 @@
 // How the animals move. Each kind has its own manner, each kind of weather changes it, and every
 // individual differs a little in timing, size of movement and direction. Small and slow on purpose.
 // The numbers match the iPhone app (Core/AnimalMotion.swift). Distances are for a 150px animal.
-import { S } from "./state.js";
+// Since the landscape scenes this is the small breathing and sway on top of a resting animal.
 
 //        bob  sway breathe drift period hopEvery hopHeight
 export const MANNER = {
@@ -60,28 +60,4 @@ export function speedName(v) {
   if (v < 2.75) return "Lively";
   return "Fast";
 }
-
-const stillNow = () => S.calm || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-let clock = 0, last = 0, lastDraw = 0, running = false;
-
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (now - lastDraw < 30) { clock += dt * S.speed; return; }   // about 30 pictures a second is plenty
-  lastDraw = now; clock += dt * S.speed;
-  const list = document.querySelectorAll("#animals .critter");
-  const still = stillNow() || document.hidden;
-  list.forEach((el, i) => {
-    const parts = el.querySelectorAll(".sprite, .haze");
-    if (still) { parts.forEach((p) => { if (p.style.transform) p.style.transform = ""; }); return; }
-    const unit = (parseFloat(el.style.width) || 150) / 150;
-    const p = pose(el.dataset.kind, el.dataset.id, el.dataset.wx, clock + i * 0.7);
-    const t = `translate(${(p.dx * unit).toFixed(2)}px,${(p.dy * unit).toFixed(2)}px) rotate(${p.rotation.toFixed(2)}deg) scale(${p.scaleX.toFixed(4)},${p.scaleY.toFixed(4)})`;
-    parts.forEach((part) => { part.style.transform = t; });
-  });
-}
-export function startMotion() {
-  if (running) return;
-  running = true; last = performance.now();
-  requestAnimationFrame(frame);
-}
+// The scene (js/scene.js) uses pose() for the breathing and sway while an animal rests.
