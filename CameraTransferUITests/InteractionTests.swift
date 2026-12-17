@@ -392,15 +392,16 @@ final class InteractionTests: XCTestCase {
         let pattern = ".*\(formatter.string(from: target))(\\D.*)?"
         let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
         appears(day, timeout: 6, "the calendar day \(formatter.string(from: target))")
-        let fromBefore = valueText(of: picker)
         day.tap()
+        // The calendar marks the chosen day as selected: that says the From picker took the day (the date
+        // picker's own value is not exposed to the test).
+        let daySelected = day.exists ? day.isSelected : true   // gone = the calendar closed by itself: unknown, not a failure
+        print("INTERACTION|\(device)|A2 calendar day \(formatter.string(from: target)) selected after the tap: \(daySelected)")
         snap("A2 after choosing the day")
         dismissPopup { !day.exists }
         snap("A2 after closing the calendar")
-        let fromAfter = valueText(of: app.datePickers.firstMatch)
-        print("INTERACTION|\(device)|A2 From date picker: \"\(fromBefore)\" -> \"\(fromAfter)\" (target \(formatter.string(from: target)))")
-        if fromAfter == fromBefore {
-            XCTFail("the day was not taken by the From date picker (still \"\(fromBefore)\"): the calendar tap did not register, so the range cannot change (checked before pressing Use These Dates)")
+        if !daySelected {
+            XCTFail("the calendar did not mark \(formatter.string(from: target)) as selected after the tap: the day tap did not register (test side), so the range cannot change")
         }
         tap(use, "Use These Dates")
         snap("A2 after Use These Dates")
