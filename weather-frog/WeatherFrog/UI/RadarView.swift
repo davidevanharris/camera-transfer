@@ -1,70 +1,70 @@
 import SwiftUI
 import MapKit
 
-/// Animated radar for the last two hours over the selected place.
+/// The map: rain radar for the last two hours, or temperature, wind or air quality drawn from forecast values.
 struct RadarView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var frames: [WeatherService.RadarFrame] = []
     @State private var index = 0
     @State private var playing = true
     @State private var failed = false
+    @State private var layer: MapLayer = .rain
+    /// The part of the world the map shows now.
+    @State private var visible: MKMapRect?
+    @State private var field: GridField?
+    @State private var fieldFailed = false
+    @State private var fieldLoading = false
+    @State private var retry = 0
 
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                RadarMap(frames: frames, index: index,
+                RadarMap(frames: frames, index: index, layer: layer,
+                         field: layer == .rain ? nil : field, units: model.units,
+                         crossfade: !reduceMotion && !model.calmScene,
                          latitude: model.selectedPlace?.latitude ?? 39.5,
                          longitude: model.selectedPlace?.longitude ?? -98.35,
-                         placeID: model.selectedPlace?.id ?? "")
+                         placeID: model.selectedPlace?.id ?? "",
+                         onMove: { rect in
+                             // After the current screen update, never during it.
+                             DispatchQueue.main.async { visible = rect }
+                         })
                     .ignoresSafeArea(edges: .top)
 
-                VStack(spacing: 8) {
-                    if failed {
-                        Text("Couldn't load radar. Tap the arrow at the top to try again.")
-                            .font(.subheadline)
-                    } else if frames.isEmpty {
-                        ProgressView()
-                    } else {
-                        HStack(spacing: 12) {
-                            Button {
-                                playing.toggle()
-                            } label: {
-                                Image(systemName: playing ? "pause.fill" : "play.fill")
-                                    .font(.title3)
-                                    .frame(width: 44, height: 44)
-                            }
-                            .accessibilityLabel(playing ? "Pause radar" : "Play radar")
-
-                            Slider(value: Binding(
-                                get: { Double(index) },
-                                set: { index = Int($0.rounded()); playing = false }
-                            ), in: 0...Double(max(frames.count - 1, 1)), step: 1)
-                            .accessibilityLabel("Radar time")
-
-                            Text(frameLabel)
-                                .font(.subheadline.monospacedDigit().weight(.semibold))
-                                .frame(minWidth: 76, alignment: .trailing)
+                VStack(spacing: 10) {
+                    Picker("What the map shows", selection: $layer) {
+                        ForEach(MapLayer.allCases) { item in
+                            Text(item.title).tag(item)
                         }
                     }
-                    Text("Radar: RainViewer. Past two hours.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    .pickerStyle(.segmented)
+
+                    if layer == .rain {
+                        rainControls
+                    } else {
+                        fieldControls
+                    }
                 }
                 .padding(14)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             }
-            .navigationTitle("Radar")
+            .navigationTitle(layer.longTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        Task { await load() }
+                        if layer == .rain {
+                            Task { await load() }
+                        } else {
+                            retry += 1
+                        }
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
-                    .accessibilityLabel("Reload radar")
+                    .accessibilityLabel("Reload the map")
                 }
             }
         }
@@ -72,16 +72,54 @@ struct RadarView: View {
         .task(id: playing) {
             guard playing else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 600_000_000)
-                guard !frames.isEmpty else { continue }
-                // Hold the newest frame a little longer.
+                try? await Task.sleep(nanoseconds: 550_000_000)
+                guard !frames.isEmpty, layer == .rain else { continue }
+                // Hold the newest picture a little longer.
                 if index == frames.count - 1 {
-                    try? await Task.sleep(nanoseconds: 900_000_000)
+                    try? await Task.sleep(nanoseconds: 1_100_000_000)
                 }
                 if Task.isCancelled { break }
                 index = (index + 1) % frames.count
             }
         }
+        .task(id: fieldKey) { await loadField() }
+    }
+
+    // MARK: Rain
+
+    @ViewBuilder
+    private var rainControls: some View {
+        if failed {
+            Text("Couldn't load the rain map. Tap the arrow at the top to try again.")
+                .font(.subheadline)
+        } else if frames.isEmpty {
+            ProgressView("Loading the rain map…")
+        } else {
+            HStack(spacing: 12) {
+                Button {
+                    playing.toggle()
+                } label: {
+                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(playing ? "Pause" : "Play")
+
+                Slider(value: Binding(
+                    get: { Double(index) },
+                    set: { index = Int($0.rounded()); playing = false }
+                ), in: 0...Double(max(frames.count - 1, 1)), step: 1)
+                .accessibilityLabel("Time")
+                .accessibilityValue(frameLabel)
+
+                Text(frameLabel)
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .frame(minWidth: 76, alignment: .trailing)
+            }
+        }
+        Text("Where it rained or snowed in the last 2 hours. Radar: RainViewer.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 
     private var frameLabel: String {
@@ -97,6 +135,93 @@ struct RadarView: View {
             failed = loaded.isEmpty
         } catch {
             failed = frames.isEmpty
+        }
+    }
+
+    // MARK: Temperature, wind and air
+
+    @ViewBuilder
+    private var fieldControls: some View {
+        let key = MapField.legend(for: layer, units: model.units)
+        VStack(alignment: .leading, spacing: 6) {
+            if let here = hereLine {
+                Text(here).font(.subheadline.weight(.semibold))
+            }
+            LinearGradient(colors: key.colors.map { Color(red: $0.r, green: $0.g, blue: $0.b) },
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(height: 12)
+                .clipShape(Capsule())
+                .accessibilityHidden(true)
+            HStack {
+                Text(key.low)
+                Spacer()
+                Text(key.high)
+            }
+            .font(.caption.weight(.medium))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Colours run from \(key.low) to \(key.high)")
+            if fieldFailed {
+                Text("Couldn't load this map layer. Tap the arrow at the top to try again.")
+                    .font(.subheadline)
+            } else if fieldLoading && field?.layer != layer {
+                ProgressView("Loading…")
+            }
+            Text("\(layer.longTitle) now, drawn from forecast values. Data: Open-Meteo (CC BY 4.0).")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The value at the chosen place, in words.
+    private var hereLine: String? {
+        guard let weather = model.selectedWeather else { return nil }
+        let now = weather.current
+        switch layer {
+        case .temperature:
+            return "Here: \(Fmt.temp(now.temperature))"
+        case .wind:
+            return "Here: \(Int(now.windSpeed.rounded())) \(model.units.windLabel), \(Fmt.windWord(now.windSpeed, units: model.units).lowercased())"
+        case .air:
+            guard let air = weather.air else { return nil }
+            return "Here: \(Int(air.usAQI.rounded())), \(air.category). \(MapField.airAdvice(air.usAQI))"
+        case .rain:
+            return nil
+        }
+    }
+
+    /// Changes when the layer, the units or the part of the world on screen changes.
+    private var fieldKey: String {
+        guard layer != .rain, let rect = visible else { return "none" }
+        let step = max(rect.size.width / 12, 1)
+        return "\(layer.rawValue)-\(model.units.rawValue)-\(retry)-\(Int(rect.origin.x / step))-\(Int(rect.origin.y / step))-\(Int(rect.size.width / step * 4))-\(Int(log2(max(rect.size.width, 1)) * 4))"
+    }
+
+    private func loadField() async {
+        guard layer != .rain, let rect = visible else { return }
+        let wanted = layer
+        // Wait until the map has stopped moving.
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        if Task.isCancelled { return }
+        fieldLoading = true
+        fieldFailed = false
+        defer { fieldLoading = false }
+        var points: [(latitude: Double, longitude: Double)] = []
+        for row in 0..<MapField.rows {
+            for column in 0..<MapField.columns {
+                let x = rect.minX + rect.size.width * Double(column) / Double(MapField.columns - 1)
+                let y = rect.minY + rect.size.height * Double(row) / Double(MapField.rows - 1)
+                let coordinate = MKMapPoint(x: x, y: y).coordinate
+                points.append((coordinate.latitude, coordinate.longitude))
+            }
+        }
+        do {
+            let values = try await WeatherService.field(wanted, points: points, units: model.units)
+            if Task.isCancelled { return }
+            field = GridField(layer: wanted, columns: MapField.columns, rows: MapField.rows, values: values,
+                              area: [rect.origin.x, rect.origin.y, rect.size.width, rect.size.height])
+        } catch {
+            if !Task.isCancelled { fieldFailed = true }
         }
     }
 }
@@ -174,12 +299,44 @@ final class RadarOverlay: MKTileOverlay {
     }
 }
 
+/// A soft colour picture laid over part of the map.
+final class FieldOverlay: NSObject, MKOverlay {
+    let coordinate: CLLocationCoordinate2D
+    let boundingMapRect: MKMapRect
+    let image: CGImage
+
+    init(rect: MKMapRect, image: CGImage) {
+        boundingMapRect = rect
+        coordinate = MKMapPoint(x: rect.midX, y: rect.midY).coordinate
+        self.image = image
+    }
+}
+
+final class FieldRenderer: MKOverlayRenderer {
+    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
+        guard let field = overlay as? FieldOverlay else { return }
+        let rect = self.rect(for: field.boundingMapRect)
+        context.saveGState()
+        // Pictures draw upside down in a map renderer unless flipped.
+        context.translateBy(x: rect.minX, y: rect.maxY)
+        context.scaleBy(x: 1, y: -1)
+        context.interpolationQuality = .high
+        context.draw(field.image, in: CGRect(x: 0, y: 0, width: rect.width, height: rect.height))
+        context.restoreGState()
+    }
+}
+
 private struct RadarMap: UIViewRepresentable {
     var frames: [WeatherService.RadarFrame]
     var index: Int
+    var layer: MapLayer
+    var field: GridField?
+    var units: Units
+    var crossfade: Bool
     var latitude: Double
     var longitude: Double
     var placeID: String
+    var onMove: (MKMapRect) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -195,6 +352,7 @@ private struct RadarMap: UIViewRepresentable {
 
     func updateUIView(_ map: MKMapView, context: Context) {
         let coordinator = context.coordinator
+        coordinator.onMove = onMove
 
         if coordinator.placeID != placeID {
             coordinator.placeID = placeID
@@ -205,8 +363,9 @@ private struct RadarMap: UIViewRepresentable {
 
         if coordinator.frames != frames {
             coordinator.frames = frames
-            map.removeOverlays(map.overlays)
+            map.removeOverlays(map.overlays.filter { $0 is RadarOverlay })
             coordinator.renderers = [:]
+            // Every picture is added up front, so playing only changes which one is visible.
             for (i, frame) in frames.enumerated() {
                 let overlay = RadarOverlay(urlTemplate: frame.urlTemplate)
                 overlay.frameIndex = i
@@ -216,26 +375,75 @@ private struct RadarMap: UIViewRepresentable {
             }
         }
 
-        coordinator.currentIndex = index
-        for (i, renderer) in coordinator.renderers {
-            renderer.alpha = i == index ? 0.75 : 0
+        // The colour layer for temperature, wind or air quality.
+        if coordinator.fieldStamp != field?.stamp || coordinator.fieldUnits != units {
+            coordinator.fieldStamp = field?.stamp
+            coordinator.fieldUnits = units
+            map.removeOverlays(map.overlays.filter { $0 is FieldOverlay })
+            if let field, field.area.count == 4, let image = MapField.image(for: field, units: units) {
+                let rect = MKMapRect(x: field.area[0], y: field.area[1], width: field.area[2], height: field.area[3])
+                map.addOverlay(FieldOverlay(rect: rect, image: image), level: .aboveRoads)
+            }
         }
+
+        coordinator.show(index: index, radarVisible: layer == .rain, animated: crossfade)
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
         var frames: [WeatherService.RadarFrame] = []
         var renderers: [Int: MKTileOverlayRenderer] = [:]
         var currentIndex = 0
+        var radarVisible = true
         var placeID: String?
+        var fieldStamp: UUID?
+        var fieldUnits: Units?
+        var onMove: (MKMapRect) -> Void = { _ in }
+        private var fade: Task<Void, Never>?
+
+        private func target(_ i: Int) -> CGFloat {
+            (radarVisible && i == currentIndex) ? 0.75 : 0
+        }
+
+        /// Shows one radar picture, fading from the last one so the rain appears to move.
+        func show(index: Int, radarVisible: Bool, animated: Bool) {
+            let changed = index != currentIndex || radarVisible != self.radarVisible
+            currentIndex = index
+            self.radarVisible = radarVisible
+            guard changed else { return }
+            fade?.cancel()
+            guard animated else {
+                for (i, renderer) in renderers { renderer.alpha = target(i) }
+                return
+            }
+            let start = renderers.mapValues { $0.alpha }
+            fade = Task { @MainActor [weak self] in
+                for step in 1...6 {
+                    try? await Task.sleep(nanoseconds: 35_000_000)
+                    guard let self, !Task.isCancelled else { return }
+                    let t = CGFloat(step) / 6
+                    for (i, renderer) in self.renderers {
+                        let from = start[i] ?? 0
+                        renderer.alpha = from + (self.target(i) - from) * t
+                    }
+                }
+            }
+        }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            if let field = overlay as? FieldOverlay {
+                return FieldRenderer(overlay: field)
+            }
             guard let radar = overlay as? RadarOverlay else {
                 return MKOverlayRenderer(overlay: overlay)
             }
             let renderer = MKTileOverlayRenderer(tileOverlay: radar)
-            renderer.alpha = radar.frameIndex == currentIndex ? 0.75 : 0
+            renderer.alpha = target(radar.frameIndex)
             renderers[radar.frameIndex] = renderer
             return renderer
+        }
+
+        func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            onMove(mapView.visibleMapRect)
         }
     }
 }

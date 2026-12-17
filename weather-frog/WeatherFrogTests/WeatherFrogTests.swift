@@ -268,6 +268,44 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertNil(RadarOverlay.cut(Data([1, 2, 3]), x: 0, y: 0, extra: 1))
     }
 
+    func testMapLayers() throws {
+        // A 2 x 2 grid: 0 and 10 on top, 20 and 30 below.
+        let grid = GridField(layer: .temperature, columns: 2, rows: 2, values: [0, 10, 20, 30])
+        XCTAssertEqual(MapField.sample(grid, x: 0, y: 0), 0)
+        XCTAssertEqual(MapField.sample(grid, x: 1, y: 1), 30)
+        XCTAssertEqual(MapField.sample(grid, x: 0.5, y: 0.5) ?? -1, 15, accuracy: 0.001)
+        // A missing point is left out, not treated as zero.
+        let holed = GridField(layer: .temperature, columns: 2, rows: 2, values: [nil, 10, 10, 10])
+        XCTAssertEqual(MapField.sample(holed, x: 0.25, y: 0.25) ?? -1, 10, accuracy: 0.001)
+        XCTAssertNil(MapField.sample(GridField(layer: .wind, columns: 2, rows: 2, values: [nil, nil, nil, nil]), x: 0.5, y: 0.5))
+
+        // Cold is bluer than hot, in either unit.
+        let cold = MapField.color(for: .temperature, value: 20, units: .imperial)
+        let hot = MapField.color(for: .temperature, value: 100, units: .imperial)
+        XCTAssertGreaterThan(cold.b, cold.r)
+        XCTAssertGreaterThan(hot.r, hot.b)
+        let sameCold = MapField.color(for: .temperature, value: (20.0 - 32) * 5 / 9, units: .metric)
+        XCTAssertEqual(sameCold.b, cold.b, accuracy: 0.001)
+        XCTAssertEqual(MapField.airWord(41), "Good")
+        XCTAssertEqual(MapField.airWord(160), "Unhealthy")
+        XCTAssertEqual(MapField.airWord(900), "Hazardous")
+        XCTAssertFalse(MapField.airAdvice(41).isEmpty)
+
+        let image = try XCTUnwrap(MapField.image(for: grid, units: .imperial, width: 16, height: 12))
+        XCTAssertEqual(image.width, 16)
+        XCTAssertEqual(image.height, 12)
+        for layer in MapLayer.allCases where layer != .rain {
+            XCTAssertFalse(MapField.legend(for: layer, units: .metric).colors.isEmpty)
+        }
+
+        // One point answers with one object, several with a list.
+        let one = try OMPoint.decodeList(Data(#"{"current":{"temperature_2m":12.5,"wind_speed_10m":4}}"#.utf8))
+        XCTAssertEqual(one.count, 1)
+        XCTAssertEqual(one[0].current?.temperature_2m, 12.5)
+        let many = try OMPoint.decodeList(Data(#"[{"current":{"us_aqi":41}},{"current":{"us_aqi":null}}]"#.utf8))
+        XCTAssertEqual(many.map { $0.current?.us_aqi }, [41, nil])
+    }
+
     private func hour(_ offset: Int, feels: Double = 62, pop: Double = 0, wind: Double = 4, code: Int = 0,
                       isDay: Bool = true, uv: Double = 3) -> HourPoint {
         HourPoint(time: Date(timeIntervalSince1970: 1_800_000_000 + Double(offset) * 3600), temperature: feels,
