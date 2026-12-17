@@ -349,7 +349,7 @@ struct LTETAEstimator: Equatable, Sendable {
     static func text(_ seconds: TimeInterval?) -> String? {
         guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
         if seconds < 60 { return "Less than a minute left" }
-        let minutes = Int((seconds / 60).rounded())
+        let minutes = Int(saturating: (seconds / 60).rounded())
         if minutes < 60 { return "About \(minutes) min left" }
         let hours = minutes / 60
         let rest = minutes % 60

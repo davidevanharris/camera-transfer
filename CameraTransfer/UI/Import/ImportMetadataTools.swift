@@ -16,7 +16,7 @@ enum CaptureTimeShift {
         guard pairs.count >= 3 else { return nil }
         let differences = pairs.map { $0.phone.timeIntervalSince($0.camera) }.sorted()
         let median = differences[differences.count / 2]
-        let hours = Int((median / 3600).rounded())
+        let hours = Int(saturating: (median / 3600).rounded())
         guard hours != 0, abs(median - Double(hours) * 3600) <= 10 * 60 else { return nil }
         // Most pairs must agree (within 15 min of the whole-hour shift).
         let agreeing = differences.filter { abs($0 - Double(hours) * 3600) <= 15 * 60 }.count
@@ -96,12 +96,12 @@ struct LocationMatchGroup: Equatable, Identifiable {
     }
 
     var confidenceReason: String {
-        let longest = Int((maxDifference / 60).rounded(.up))
+        let longest = Int(saturating: (maxDifference / 60).rounded(.up))
         return "Longest gap is \(longest) min"
     }
 
     var differenceText: String {
-        let low = Int((minDifference / 60).rounded(.down)), high = Int((maxDifference / 60).rounded(.up))
+        let low = Int(saturating: (minDifference / 60).rounded(.down)), high = Int(saturating: (maxDifference / 60).rounded(.up))
         return low == high ? "\(high) min" : "\(low) to \(high) min"
     }
 
@@ -194,7 +194,7 @@ enum LocationMatcher {
     static func spreadText(points: Int, metres: Double) -> String {
         let within: String
         if metres < 1_000 {
-            within = "\(max(100, Int((metres / 100).rounded(.up)) * 100)) m"
+            within = "\(max(100, Int(saturating: (metres / 100).rounded(.up)) * 100)) m"
         } else {
             within = String(format: "%.1f km", (metres / 1_000 * 10).rounded(.up) / 10)
         }

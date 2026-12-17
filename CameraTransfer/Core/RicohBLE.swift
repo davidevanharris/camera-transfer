@@ -451,7 +451,7 @@ final class RicohBLE {
 
     private func performPairing() async throws {
         if let next = nextPairAllowedAt, next > Date() {
-            throw RicohBLEError.cooldown(Int(next.timeIntervalSinceNow.rounded(.up)))
+            throw RicohBLEError.cooldown(Int(saturating: next.timeIntervalSinceNow.rounded(.up)))
         }
         isPairing = true
         pairingRemoved = false
@@ -721,7 +721,7 @@ final class RicohBLE {
                 try Task.checkCancellation()
                 guard attempt <= delays.count else { throw RicohBLEError.gaveUpReconnecting }
                 let delay = delays[attempt - 1]
-                stage = .reconnecting(Int(delay.rounded()))
+                stage = .reconnecting(Int(saturating: delay.rounded()))
                 try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 stage = .connecting
             }

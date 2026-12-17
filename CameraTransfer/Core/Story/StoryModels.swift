@@ -241,7 +241,7 @@ struct StoryLimits: Hashable, Sendable {
 
     init(target: Double) {
         self.target = target
-        maxItems = max(4, Int(target / 2.5))
+        maxItems = max(4, Int(saturating: target / 2.5))
     }
 
     var maxTotal: Double { target * overshoot }
@@ -251,16 +251,16 @@ struct StoryLimits: Hashable, Sendable {
 enum StoryText {
     /// "0:41"
     static func clock(_ seconds: Double) -> String {
-        let total = max(0, Int(seconds.rounded()))
+        let total = max(0, Int(saturating: seconds.rounded()))
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 
     /// "45 s", "6 min", "1 min 30 s"
     static func length(_ seconds: Double) -> String {
-        let total = max(0, Int(seconds.rounded()))
+        let total = max(0, Int(saturating: seconds.rounded()))
         if total < 60 { return "\(total) s" }
         let minutes = total / 60, rest = total % 60
-        if total >= 600 || rest == 0 { return "\(Int((seconds / 60).rounded())) min" }
+        if total >= 600 || rest == 0 { return "\(Int(saturating: (seconds / 60).rounded())) min" }
         return "\(minutes) min \(rest) s"
     }
 

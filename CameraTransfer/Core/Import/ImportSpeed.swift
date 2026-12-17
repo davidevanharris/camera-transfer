@@ -10,8 +10,8 @@ enum ImportDurationText {
     static func short(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds >= 0 else { return "0 s" }
         if seconds < 10 { return String(format: "%.1f s", seconds) }
-        if seconds < 60 { return "\(Int(seconds.rounded())) s" }
-        let minutes = Int((seconds / 60).rounded())
+        if seconds < 60 { return "\(Int(saturating: seconds.rounded())) s" }
+        let minutes = Int(saturating: (seconds / 60).rounded())
         if minutes < 60 { return "\(minutes) min" }
         let hours = minutes / 60
         let rest = minutes % 60
@@ -24,13 +24,16 @@ enum ImportDurationText {
     static func estimate(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds >= 0 else { return "" }
         if seconds < 45 { return "less than a minute" }
+        // A rate close to zero gives an absurd figure (and, unclamped, a number too large for Int,
+        // which stopped the app): past a day there is no honest estimate to give.
+        if seconds >= 86_400 { return "more than a day" }
         let minutes = seconds / 60
-        if minutes < 10 { return "about \(max(1, Int(minutes.rounded()))) min" }
+        if minutes < 10 { return "about \(max(1, Int(saturating: minutes.rounded()))) min" }
         if minutes < 60 {
-            let rounded = Int((minutes / 5).rounded()) * 5
+            let rounded = Int(saturating: (minutes / 5).rounded()) * 5
             return rounded >= 60 ? "about 1 h" : "about \(rounded) min"
         }
-        let total = Int((minutes / 10).rounded()) * 10
+        let total = Int(saturating: (minutes / 10).rounded()) * 10
         let hours = total / 60
         let rest = total % 60
         return rest == 0 ? "about \(hours) h" : "about \(hours) h \(rest) min"
@@ -40,7 +43,7 @@ enum ImportDurationText {
     static func speed(bytesPerSecond: Double) -> String {
         guard bytesPerSecond.isFinite, bytesPerSecond > 0 else { return "0 MB/s" }
         let megabytes = bytesPerSecond / 1_000_000
-        if megabytes >= 10 { return "\(Int(megabytes.rounded())) MB/s" }
+        if megabytes >= 10 { return "\(Int(saturating: min(megabytes, 1_000_000).rounded()).formatted()) MB/s" }
         return String(format: "%.1f MB/s", megabytes)
     }
 }
