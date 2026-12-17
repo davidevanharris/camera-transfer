@@ -18,7 +18,7 @@ struct HomeView: View {
                         forecast(place: place, weather: weather)
                     } else if let message = model.errorMessage {
                         ContentUnavailableView {
-                            Label("Couldn't load the forecast", systemImage: "wifi.slash")
+                            Label("We can't get the weather right now", systemImage: "wifi.slash")
                         } description: {
                             Text(message)
                         } actions: {
@@ -32,7 +32,7 @@ struct HomeView: View {
                     ContentUnavailableView {
                         Label("No place yet", systemImage: "location.slash")
                     } description: {
-                        Text("Turn on location in Settings, or add a place to see its forecast.")
+                        Text("Turn on location, or add a place, to see the weather there.")
                     } actions: {
                         Button("Add a place", action: openPlaces)
                             .buttonStyle(.borderedProminent)
@@ -45,8 +45,8 @@ struct HomeView: View {
             AlertDetailView(alert: alert, timeZone: model.selectedWeather?.timeZone ?? .current)
         }
         .sheet(item: $shownAnimal) { animal in
-            AnimalCardView(animal: animal, mood: cardMood)
-                .presentationDetents([.medium, .large])
+            LearnMoreView(animal: animal)
+                .presentationDetents([.large])
         }
     }
 
@@ -54,6 +54,13 @@ struct HomeView: View {
     @ViewBuilder
     private func card(_ id: String, weather: Weather) -> some View {
         switch id {
+        case "animals":
+            TimelineView(.everyMinute) { timeline in
+                let day = DailyScene.dayNumber(for: timeline.date)
+                let land = DailyScene.landscape(day: day)
+                let animals: [Animal] = land.map { DailyScene.animals(day: day, landscape: $0) } ?? []
+                MeetAnimalsCard(landscape: land, animals: animals, onLearnMore: { shownAnimal = $0 })
+            }
         case "activities": FavoritesCard(weather: weather, openPlan: openPlan)
         case "wear": WearNowCard(weather: weather, units: model.units, hour: previewHour(weather))
         case "rain": NextHoursRainCard(weather: weather, units: model.units)
@@ -68,15 +75,6 @@ struct HomeView: View {
     private func previewHour(_ weather: Weather) -> HourPoint? {
         guard let time = previewTime else { return nil }
         return weather.upcomingHours.first { $0.time == time }
-    }
-
-    /// The outfit shown first on an animal's card: the one it is wearing in the scene.
-    private var cardMood: FrogMood {
-        guard let weather = model.selectedWeather else { return .sunny }
-        if let time = previewTime, let hour = weather.upcomingHours.first(where: { $0.time == time }) {
-            return FrogBrain.mood(for: hour, units: model.units)
-        }
-        return FrogBrain.mood(for: weather, units: model.units)
     }
 
     private func forecast(place: Place, weather: Weather) -> some View {
@@ -133,7 +131,7 @@ struct HomeView: View {
             if weather.isCached {
                 HStack(spacing: 10) {
                     Image(systemName: "wifi.slash")
-                    Text("Offline. Showing the forecast from \(Fmt.weekday(weather.fetchedAt, in: .current).lowercased()) at \(Fmt.time(weather.fetchedAt, in: .current)).")
+                    Text("No internet. This is the forecast from \(Fmt.weekday(weather.fetchedAt, in: .current).lowercased()) at \(Fmt.time(weather.fetchedAt, in: .current)).")
                         .font(.subheadline)
                     Spacer(minLength: 4)
                     Button("Try again") { Task { await model.refresh() } }
@@ -150,7 +148,7 @@ struct HomeView: View {
             ForEach(model.cardOrder, id: \.self) { id in
                 card(id, weather: weather)
             }
-            Text("Updated \(Fmt.time(weather.fetchedAt, in: .current)). Data: Open-Meteo (CC BY 4.0), RainViewer and the US National Weather Service. Official alerts are available for US places only.")
+            Text("Updated \(Fmt.time(weather.fetchedAt, in: .current)). Weather data: Open-Meteo (CC BY 4.0), RainViewer and the US National Weather Service. Official warnings are only for places in the United States.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))
                 .multilineTextAlignment(.center)
@@ -165,7 +163,7 @@ struct HomeView: View {
         let now = weather.current
         let isDay = preview?.condition.isDay ?? now.condition.isDay
         let palette = MoodPalette.make(mood, isDay: isDay)
-        // Follow the clock so the group changes on the hour.
+        // Follow the clock so the landscape changes at midnight.
         return TimelineView(.everyMinute) { timeline in
             VStack(spacing: 14) {
                 // What you need to know first: place, temperature, one sentence, then the details.
@@ -232,10 +230,11 @@ struct HomeView: View {
                         .allowsHitTesting(false)
                 }
 
-                let sceneTime = preview?.time ?? timeline.date
-                let animals = AnimalRoster.animals(at: sceneTime)
-                LandscapeView(animals: animals, mood: mood,
-                              flipped: AnimalRoster.isFlipped(at: sceneTime),
+                // One landscape a day, the same for everyone, with one to three of its animals.
+                let day = DailyScene.dayNumber(for: timeline.date)
+                let land = DailyScene.landscape(day: day)
+                let animals: [Animal] = land.map { DailyScene.animals(day: day, landscape: $0) } ?? []
+                LandscapeView(landscape: land, animals: animals, mood: mood, isDay: isDay, day: day,
                               onSelect: { shownAnimal = $0 })
                     .task(id: animals.map(\.id)) { model.markSeen(animals) }
             }
@@ -292,6 +291,7 @@ struct AlertBanner: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill").font(.title3)
             VStack(alignment: .leading, spacing: 2) {
+                Text(FrogBrain.kidAlertLine).font(.subheadline.weight(.semibold))
                 Text(alert.event).font(.headline)
                 Text(alert.sender).font(.footnote).opacity(0.85)
             }
@@ -315,6 +315,11 @@ struct AlertDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    Label(FrogBrain.kidAlertLine, systemImage: "person.2.fill")
+                        .font(.body.weight(.semibold))
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     Text(alert.headline).font(.headline)
                     if let expires = alert.expires {
                         Text("Until \(Fmt.weekday(expires, in: timeZone)) \(Fmt.time(expires, in: timeZone))")
@@ -680,11 +685,11 @@ struct LoadingScene: View {
             ProgressView()
                 .controlSize(.large)
                 .tint(.white)
-            Text("Loading forecast…")
+            Text("Getting the weather…")
                 .font(.headline)
                 .foregroundStyle(.white)
             Spacer(minLength: 0)
-            LandscapeView(animals: [], mood: .cloudy)
+            LandscapeView(landscape: nil, animals: [], mood: .cloudy)
                 .accessibilityHidden(true)
         }
         .padding(.top, 140)

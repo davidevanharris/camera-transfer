@@ -7,6 +7,11 @@ struct SettingsView: View {
     var showsDone = false
     @State private var shownAnimal: Animal?
 
+    /// How many of today's library animals have been met (old ids from earlier versions are not counted).
+    static func metCount(_ seen: Set<String>, library: [Animal] = AnimalLibrary.all) -> Int {
+        library.filter { seen.contains($0.id) }.count
+    }
+
     /// The speed setting in words.
     static func speedName(_ speed: Double) -> String {
         switch speed {
@@ -35,7 +40,7 @@ struct SettingsView: View {
                     Toggle("Morning forecast at 7 AM",
                            isOn: Binding(get: { model.morningBriefing }, set: { model.setMorningBriefing($0) }))
                 } footer: {
-                    Text("A notification each morning for \(model.places.first?.name ?? "your first place"), written from the latest forecast the app has. Open the app now and then to keep it fresh.")
+                    Text("A message each morning with the weather for \(model.places.first?.name ?? "your first place"). It uses the last forecast the app got, so open the app now and then.")
                 }
 
                 Section {
@@ -63,7 +68,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Forecast order")
                 } footer: {
-                    Text("The order of the cards under the animals.")
+                    Text("The order of the cards under the scene.")
                 }
 
                 Section {
@@ -88,24 +93,23 @@ struct SettingsView: View {
                 } header: {
                     Text("Movement")
                 } footer: {
-                    Text("Each animal moves in its own way, and differently in each kind of weather. Keeping the scene still also stops the rain and snow falling.")
+                    Text("The animals move like they do in the wild. Keeping the scene still also stops the rain and snow.")
                 }
 
                 Section {
-                    ForEach(AnimalLibrary.kinds + [AnimalLibrary.wildcardKind], id: \.self) { kind in
-                        let members = AnimalLibrary.all.filter { $0.kind == kind }
+                    ForEach(AnimalLibrary.landscapes) { land in
+                        let members = AnimalLibrary.members(of: land)
                         if !members.isEmpty {
-                            DisclosureGroup(AnimalLibrary.title(for: kind)) {
+                            DisclosureGroup {
                                 ForEach(members) { animal in
                                     Button { shownAnimal = animal } label: {
                                         HStack(spacing: 12) {
-                                            if let image = SpriteStore.image(for: animal, mood: .sunny) {
-                                                Image(uiImage: image).resizable().scaledToFit().frame(width: 56, height: 56)
-                                                    .accessibilityHidden(true)
-                                            }
+                                            AnimalPicture(animal: animal, cell: 0, size: 56)
+                                                .accessibilityHidden(true)
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(animal.common).foregroundStyle(.primary)
                                                 Text(animal.latin).font(.subheadline).italic().foregroundStyle(.secondary)
+                                                Text(animal.statusText).font(.footnote).foregroundStyle(.secondary)
                                             }
                                             Spacer(minLength: 0)
                                             if model.seenAnimals.contains(animal.id) {
@@ -116,7 +120,12 @@ struct SettingsView: View {
                                         }
                                     }
                                     .accessibilityElement(children: .combine)
-                                    .accessibilityHint("Shows this animal's outfits")
+                                    .accessibilityHint("Opens Learn more")
+                                }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(land.title)
+                                    Text(land.place).font(.footnote).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -124,28 +133,28 @@ struct SettingsView: View {
                 } header: {
                     Text("The animals")
                 } footer: {
-                    Text("Two to four animals turn up each hour, dressed for the weather. Seven kinds take turns, plus a guest each day. A tick marks the ones you have met. \(AnimalLibrary.illustrationCount) illustrations so far. You have met \(model.seenAnimals.count) of \(AnimalLibrary.all.count) animals.")
+                    Text("Each day the app shows one place and one to three animals that live there. A tick shows the animals you have met. You have met \(Self.metCount(model.seenAnimals)) of \(AnimalLibrary.all.count) animals.")
                 }
 
                 Section {
-                    Link("Forecast and air quality: Open-Meteo (CC BY 4.0)", destination: URL(string: "https://open-meteo.com/")!)
-                    Link("Radar: RainViewer", destination: URL(string: "https://www.rainviewer.com/")!)
-                    Link("Alerts: US National Weather Service", destination: URL(string: "https://www.weather.gov/")!)
+                    GrownUpLink("Forecast and air quality: Open-Meteo (CC BY 4.0)", address: "https://open-meteo.com/")
+                    GrownUpLink("Radar: RainViewer", address: "https://www.rainviewer.com/")
+                    GrownUpLink("Warnings: US National Weather Service", address: "https://www.weather.gov/")
                 } header: {
                     Text("Weather data")
                 } footer: {
-                    Text("These sources are free for personal, non-commercial use. Official alerts are shown for places in the United States only.")
+                    Text("These sources are free for personal, non-commercial use. Official warnings are only for places in the United States. A grown-up opens these pages.")
                 }
 
                 Section("Privacy") {
-                    Text("Weather Frog has no accounts, ads or tracking. Your location is sent to the weather sources above to fetch a forecast, and to Apple to name the place and draw the radar map. Only places in or near the United States are sent to the US National Weather Service.")
+                    Text("Weather Frog has no accounts, ads or tracking. To get the weather, your location goes to the weather sources above, and to Apple to name the place and draw the map. Only places in or near the United States go to the US National Weather Service.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Settings")
             .sheet(item: $shownAnimal) { animal in
-                AnimalCardView(animal: animal, mood: .sunny)
+                LearnMoreView(animal: animal)
             }
             .toolbar {
                 if showsDone {

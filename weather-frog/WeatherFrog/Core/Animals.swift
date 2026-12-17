@@ -1,215 +1,392 @@
 import SwiftUI
 import UIKit
 
-/// One illustrated animal in the library. Each has a sprite atlas (5 x 2 cells, one per kind of weather).
-struct Animal: Codable, Identifiable, Equatable {
-    let id: String
-    let kind: String
-    let common: String
-    let latin: String
+/// A web page an animal's facts come from.
+struct AnimalSource: Codable, Equatable, Hashable {
+    var title: String
+    var organisation: String
+    var url: String
 
-    var isWildcard: Bool { kind == AnimalLibrary.wildcardKind }
+    init(title: String = "", organisation: String = "", url: String = "") {
+        self.title = title
+        self.organisation = organisation
+        self.url = url
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case title, organisation, url
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        organisation = (try? c.decodeIfPresent(String.self, forKey: .organisation)) ?? ""
+        url = (try? c.decodeIfPresent(String.self, forKey: .url)) ?? ""
+    }
+}
+
+/// A real, properly licensed photo of an animal. None are bundled yet.
+struct AnimalPhoto: Codable, Equatable, Hashable {
+    var url: String
+    var credit: String
+    var license: String
+    var licenseUrl: String
+
+    init(url: String = "", credit: String = "", license: String = "", licenseUrl: String = "") {
+        self.url = url
+        self.credit = credit
+        self.license = license
+        self.licenseUrl = licenseUrl
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case url, credit, license, licenseUrl
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        url = (try? c.decodeIfPresent(String.self, forKey: .url)) ?? ""
+        credit = (try? c.decodeIfPresent(String.self, forKey: .credit)) ?? ""
+        license = (try? c.decodeIfPresent(String.self, forKey: .license)) ?? ""
+        licenseUrl = (try? c.decodeIfPresent(String.self, forKey: .licenseUrl)) ?? ""
+    }
+}
+
+/// One threatened animal, as listed in animals.json. Every field is optional in the file,
+/// so a missing key never stops the app from starting.
+struct Animal: Codable, Identifiable, Equatable {
+    var id: String
+    var kind: String
+    var common: String
+    var latin: String
+    /// The id of the landscape it lives in (landscapes.json).
+    var landscape: String
+    /// How it travels: hop, walk, run, climb, fly or slither.
+    var move: String
+    /// What each of the six natural pictures (cells 0 to 5) shows.
+    var behaviours: [String]
+    /// NT, VU, EN, CR or EW.
+    var status: String
+    var statusAuthority: String
+    /// Words that replace the usual status name, when set.
+    var statusLabel: String?
+    var statusUrl: String?
+    /// "main", "one of several", "not a main threat" or "unclear".
+    var climate: String
+    var quote: String
+    /// Our own sentence, with the quote already inside it.
+    var homeSentence: String
+    var quoteSource: String
+    var quoteUrl: String?
+    var learnMore: String
+    var indigenous: String?
+    var indigenousUrl: String?
+    var range: String
+    var habitat: String
+    var photos: [AnimalPhoto]
+    var sources: [AnimalSource]
+
+    init(id: String, kind: String = "", common: String = "", latin: String = "", landscape: String = "",
+         move: String = "walk", behaviours: [String] = [], status: String = "", statusAuthority: String = "",
+         statusLabel: String? = nil, statusUrl: String? = nil, climate: String = "unclear", quote: String = "",
+         homeSentence: String = "", quoteSource: String = "", quoteUrl: String? = nil, learnMore: String = "",
+         indigenous: String? = nil, indigenousUrl: String? = nil, range: String = "", habitat: String = "",
+         photos: [AnimalPhoto] = [], sources: [AnimalSource] = []) {
+        self.id = id
+        self.kind = kind
+        self.common = common
+        self.latin = latin
+        self.landscape = landscape
+        self.move = move
+        self.behaviours = behaviours
+        self.status = status
+        self.statusAuthority = statusAuthority
+        self.statusLabel = statusLabel
+        self.statusUrl = statusUrl
+        self.climate = climate
+        self.quote = quote
+        self.homeSentence = homeSentence
+        self.quoteSource = quoteSource
+        self.quoteUrl = quoteUrl
+        self.learnMore = learnMore
+        self.indigenous = indigenous
+        self.indigenousUrl = indigenousUrl
+        self.range = range
+        self.habitat = habitat
+        self.photos = photos
+        self.sources = sources
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, common, latin, landscape, move, behaviours, status, statusAuthority, statusLabel, statusUrl
+        case climate, quote, homeSentence, quoteSource, quoteUrl, learnMore, indigenous, indigenousUrl
+        case range, habitat, photos, sources
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func text(_ key: CodingKeys) -> String {
+            let value: String? = (try? c.decodeIfPresent(String.self, forKey: key))
+            return value ?? ""
+        }
+        func optionalText(_ key: CodingKeys) -> String? {
+            let value: String? = (try? c.decodeIfPresent(String.self, forKey: key))
+            guard let value = value, !value.isEmpty else { return nil }
+            return value
+        }
+        id = text(.id)
+        kind = text(.kind)
+        common = text(.common)
+        latin = text(.latin)
+        landscape = text(.landscape)
+        move = text(.move)
+        let decodedBehaviours: [String]? = (try? c.decodeIfPresent([String].self, forKey: .behaviours))
+        behaviours = decodedBehaviours ?? []
+        status = text(.status)
+        statusAuthority = text(.statusAuthority)
+        statusLabel = optionalText(.statusLabel)
+        statusUrl = optionalText(.statusUrl)
+        climate = text(.climate)
+        quote = text(.quote)
+        homeSentence = text(.homeSentence)
+        quoteSource = text(.quoteSource)
+        quoteUrl = optionalText(.quoteUrl)
+        learnMore = text(.learnMore)
+        indigenous = optionalText(.indigenous)
+        indigenousUrl = optionalText(.indigenousUrl)
+        range = text(.range)
+        habitat = text(.habitat)
+        let decodedPhotos: [AnimalPhoto]? = (try? c.decodeIfPresent([AnimalPhoto].self, forKey: .photos))
+        photos = decodedPhotos ?? []
+        let decodedSources: [AnimalSource]? = (try? c.decodeIfPresent([AnimalSource].self, forKey: .sources))
+        sources = decodedSources ?? []
+    }
+
+    var moveStyle: MoveStyle { MoveStyle(text: move) }
+
+    /// The status in words: the special label when there is one, otherwise the usual name.
+    var statusText: String { statusLabel ?? AnimalStatus.name(status) }
+
+    /// A short label for one of the six natural pictures, or nil when the file has none.
+    func behaviourLabel(_ cell: Int) -> String? {
+        guard behaviours.indices.contains(cell) else { return nil }
+        let label = AnimalStatus.shortLabel(behaviours[cell])
+        return label.isEmpty ? nil : label
+    }
+}
+
+/// A hidden spot in a landscape. `x` runs from 0 (left edge) to 1 (right edge).
+struct LandscapeSpot: Codable, Equatable, Hashable {
+    var name: String
+    var x: Double
+
+    init(name: String, x: Double) {
+        self.name = name
+        self.x = x
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, x
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let decodedName: String? = (try? c.decodeIfPresent(String.self, forKey: .name))
+        name = decodedName ?? ""
+        let decodedX: Double? = (try? c.decodeIfPresent(Double.self, forKey: .x))
+        x = min(max(decodedX ?? 0.5, 0), 1)
+    }
+}
+
+/// One real place where some of the animals live (landscapes.json).
+struct Landscape: Codable, Identifiable, Equatable {
+    var id: String
+    var title: String
+    var place: String
+    var spots: [LandscapeSpot]
+    var detail: String
+    /// Ids of the animals that really live there.
+    var animals: [String]
+
+    init(id: String, title: String = "", place: String = "", spots: [LandscapeSpot] = [], detail: String = "", animals: [String] = []) {
+        self.id = id
+        self.title = title
+        self.place = place
+        self.spots = spots
+        self.detail = detail
+        self.animals = animals
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, place, spots, detail, animals
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func text(_ key: CodingKeys) -> String {
+            let value: String? = (try? c.decodeIfPresent(String.self, forKey: key))
+            return value ?? ""
+        }
+        id = text(.id)
+        title = text(.title)
+        place = text(.place)
+        detail = text(.detail)
+        let decodedSpots: [LandscapeSpot]? = (try? c.decodeIfPresent([LandscapeSpot].self, forKey: .spots))
+        spots = decodedSpots ?? []
+        let decodedAnimals: [String]? = (try? c.decodeIfPresent([String].self, forKey: .animals))
+        animals = decodedAnimals ?? []
+    }
 }
 
 enum AnimalLibrary {
-    static let wildcardKind = "Wildcard"
-    /// The regular cast. Each kind has several members that take turns.
-    static let kinds = ["Glass frog", "Sloth", "Koala", "Panda", "Capybara", "Bat", "Snake"]
-
-    /// Every animal listed in animals.json whose illustrations are in the app.
+    /// Every animal listed in animals.json, whether or not its pictures are in the app yet.
     static let all: [Animal] = {
         guard let url = Bundle.main.url(forResource: "animals", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let list = try? JSONDecoder().decode([Animal].self, from: data) else { return [] }
-        return list.filter { Bundle.main.url(forResource: $0.id, withExtension: "webp") != nil }
+              let data = try? Data(contentsOf: url) else { return [] }
+        return decodeAnimals(data)
     }()
 
-    /// Section title for a kind. Some groups include close relatives, and say so.
-    static func title(for kind: String) -> String {
-        switch kind {
-        case "Glass frog": return "Glass frogs"
-        case "Sloth": return "Sloths"
-        case "Koala": return "Koalas"
-        case "Panda": return "Pandas and red pandas"
-        case "Capybara": return "Capybaras and relatives"
-        case "Bat": return "Bats"
-        case "Snake": return "Snakes"
-        case wildcardKind: return "Guests"
-        default: return kind
-        }
-    }
-
-    static var illustrationCount: Int { all.count * FrogMood.spriteOrder.count }
-}
-
-extension FrogMood {
-    /// Order of the cells in every sprite atlas: left to right, top row then bottom row.
-    static let spriteOrder: [FrogMood] = [.sunny, .clearNight, .cloudy, .foggy, .rainy, .stormy, .snowy, .windy, .hot, .cold]
-}
-
-extension FrogMood {
-    /// A general description of the weather's scene, used only when a kind has no outfit list of its own.
-    var pose: String {
-        switch self {
-        case .sunny: return "relaxing in sunglasses with a drink"
-        case .clearNight: return "in pajamas with a telescope"
-        case .cloudy: return "reading with a warm drink"
-        case .foggy: return "holding a lantern"
-        case .rainy: return "in a raincoat and boots, splashing"
-        case .stormy: return "sheltering under a big leaf"
-        case .snowy: return "in a hat and scarf, building a snowman"
-        case .windy: return "flying a kite"
-        case .hot: return "in a sun hat with an ice pop and a fan"
-        case .cold: return "in earmuffs and a scarf with a warm drink"
-        }
-    }
-
-    /// Short name of the weather an outfit is for.
-    var outfitTitle: String {
-        switch self {
-        case .sunny: return "Sunny"
-        case .clearNight: return "Clear night"
-        case .cloudy: return "Cloudy"
-        case .foggy: return "Fog"
-        case .rainy: return "Rain"
-        case .stormy: return "Storm"
-        case .snowy: return "Snow"
-        case .windy: return "Wind"
-        case .hot: return "Heat"
-        case .cold: return "Cold"
-        }
-    }
-}
-
-/// A checked fact about an animal, with where it came from. Loaded from facts.json when the app includes it.
-struct AnimalFact: Codable, Equatable {
-    let fact: String
-    let home: String?
-    let source: String?
-}
-
-enum AnimalFacts {
-    static let all: [String: AnimalFact] = {
-        guard let url = Bundle.main.url(forResource: "facts", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let facts = try? JSONDecoder().decode([String: AnimalFact].self, from: data) else { return [:] }
-        return facts
+    /// Every landscape listed in landscapes.json, in the file's order.
+    static let landscapes: [Landscape] = {
+        guard let url = Bundle.main.url(forResource: "landscapes", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [] }
+        return decodeLandscapes(data)
     }()
+
+    static func decodeAnimals(_ data: Data) -> [Animal] {
+        let list: [Animal]? = try? JSONDecoder().decode([Animal].self, from: data)
+        return (list ?? []).filter { !$0.id.isEmpty }
+    }
+
+    static func decodeLandscapes(_ data: Data) -> [Landscape] {
+        let list: [Landscape]? = try? JSONDecoder().decode([Landscape].self, from: data)
+        return (list ?? []).filter { !$0.id.isEmpty }
+    }
+
+    static func animal(id: String, in library: [Animal] = all) -> Animal? {
+        library.first { $0.id == id }
+    }
+
+    /// The animals of a landscape, in the order the landscape lists them. Unknown ids are skipped.
+    static func members(of landscape: Landscape, in library: [Animal] = all) -> [Animal] {
+        var result: [Animal] = []
+        for id in landscape.animals {
+            if let found = library.first(where: { $0.id == id }) {
+                result.append(found)
+            }
+        }
+        return result
+    }
 }
 
-/// What each kind of animal wears and does in each kind of weather, in the order of the sprite atlas.
-/// These match the illustrations, and are read out by VoiceOver.
-enum AnimalOutfits {
-    static let scenes: [String: [String]] = [
-        "Glass frog": [
-            "wearing a straw boater hat, sitting in a small inflatable swim ring",
-            "in striped pajamas, looking at the stars through a telescope",
-            "in a knitted cardigan, painting at a small easel",
-            "in a yellow fisherman's hat, holding up a glowing lantern",
-            "in a raincoat and rain boots, jumping in a puddle",
-            "in a hooded cape, sheltering under one big leaf",
-            "in a bobble hat and scarf, building a small snowman",
-            "with a long scarf streaming sideways, flying a kite",
-            "in a wide sun hat, eating an ice pop",
-            "in earmuffs and mittens, holding a steaming mug",
-        ],
-        "Sloth": [
-            "in a flowery short-sleeved shirt and sunglasses, lying in a hammock",
-            "in a nightcap and sleep mask, fast asleep hugging a pillow",
-            "in a cosy sweater, knitting a long scarf",
-            "in a trench coat, shining a flashlight ahead",
-            "in a rain poncho, sitting under a huge umbrella",
-            "wrapped in a blanket, wearing big headphones, eyes closed calmly",
-            "in a puffy parka, sitting on a wooden sled",
-            "in pilot goggles and a scarf, holding a balloon on a string that pulls sideways",
-            "in a sleeveless top, sitting in front of an electric fan with a glass of lemonade",
-            "bundled in a thick duvet, hugging a hot water bottle",
-        ],
-        "Koala": [
-            "in a bucket hat, carrying a surfboard under one arm",
-            "in a dressing gown, reading a book by candlelight",
-            "in denim overalls, watering a potted plant",
-            "in a knitted beanie, looking through binoculars",
-            "under a clear dome umbrella, in tall rubber boots",
-            "with the hood of a raincoat pulled up, hugging a tree stump tightly",
-            "in a ski jacket and goggles, standing on skis with poles",
-            "in a windbreaker jacket, holding a spinning pinwheel",
-            "in a sun visor, drinking from a big water bottle beside a garden sprinkler",
-            "in a woolly sweater and beanie, toasting a marshmallow over a tiny campfire",
-        ],
-        "Panda": [
-            "in a baseball cap, having a picnic with a basket of bamboo",
-            "in a star-patterned onesie, yawning and holding a teddy bear",
-            "in a hoodie, playing a ukulele",
-            "in a detective cape, peering through a magnifying glass",
-            "in a yellow raincoat, sailing a paper boat on a puddle",
-            "peeking out of a small dome tent, holding a torch",
-            "in earmuffs and a scarf, about to throw a snowball",
-            "in a scarf, running after its hat as it blows away",
-            "in swim shorts, sitting in a paddling pool with a slice of watermelon",
-            "in a puffer vest and mittens, ice skating",
-        ],
-        "Capybara": [
-            "in a flower garland and sunglasses, floating in an inflatable ring",
-            "soaking in a wooden hot tub with a small towel on its head, under a crescent moon",
-            "in an apron, holding a tray of fresh buns",
-            "in a tweed flat cap, drinking tea on a small bench",
-            "with a lily pad held up as an umbrella, wearing rain boots, smiling",
-            "in a life jacket and helmet, completely calm, holding a flashlight",
-            "sitting in a steaming hot spring with snow on the rocks around it and an orange on its head",
-            "in a bandana, holding an umbrella that has blown inside out",
-            "in a straw hat, munching a big slice of watermelon",
-            "in a knitted poncho, carrying a bundle of firewood",
-        ],
-        "Bat": [
-            "hanging upside down under a beach parasol, wearing big sunglasses and a tiny sun hat",
-            "wide awake and happy, flying in a small cape and top hat among stars",
-            "hanging upside down in a sweater vest, reading a newspaper",
-            "in a reflective vest and a headlamp that shines a beam",
-            "hanging upside down, wrapped in its wings, holding a tiny umbrella",
-            "in a pilot's leather helmet, clinging tightly to a branch",
-            "in tiny earmuffs and a long striped scarf, catching a snowflake on its tongue",
-            "in pilot goggles and a scarf, gliding with wings spread wide",
-            "fanning itself with a leaf and sipping fruit juice through a straw",
-            "hanging upside down, rolled up snugly in a blanket",
-        ],
-        "Snake": [
-            "coiled on a warm rock, wearing a tiny sun visor, a bottle of sunscreen beside it",
-            "in a nightcap, coiled in a basket bed with an open book",
-            "in a bow tie, coiled around a large teacup",
-            "in a deerstalker hat, holding a small lantern with its tail",
-            "in a rain hat, holding an umbrella with its tail",
-            "peeking out of a flowerpot, wearing a small safety helmet",
-            "wearing one very long striped knitted tube sweater along its body and a bobble hat",
-            "with a long scarf streaming sideways, holding a pinwheel in its tail",
-            "coiled happily around a big ice cream cone, wearing sunglasses",
-            "wearing several small scarves along its body, coiled around a hot water bottle",
-        ],
-        "Wildcard": [
-            "in a flower-print shirt, playing a small guitar",
-            "in pajamas, sitting on a mushroom, holding a jar of glowing fireflies",
-            "in a beret, writing in a notebook",
-            "in an explorer's pith helmet, holding a compass",
-            "in swim goggles, dancing joyfully in the rain with no coat",
-            "sitting inside a teacup, wearing the saucer on its head like a helmet",
-            "in mittens and earmuffs, pulling a tiny sled",
-            "in a poncho, floating down holding a dandelion seed like a parachute",
-            "in swim trunks, lounging in a coconut-shell bath with a paper-umbrella drink",
-            "in a woolly sweater, holding a steaming bowl of soup",
-        ],
+/// Status names, what they mean for a child, and the climate line.
+enum AnimalStatus {
+    static func name(_ code: String) -> String {
+        switch code {
+        case "NT": return "Near Threatened"
+        case "VU": return "Vulnerable"
+        case "EN": return "Endangered"
+        case "CR": return "Critically Endangered"
+        case "EW": return "Extinct in the Wild"
+        default: return "Status not known"
+        }
+    }
+
+    /// How many of five dots are filled, so the badge never relies on colour alone.
+    static func dots(_ code: String) -> Int {
+        switch code {
+        case "NT": return 1
+        case "VU": return 2
+        case "EN": return 3
+        case "CR": return 4
+        case "EW": return 5
+        default: return 0
+        }
+    }
+
+    static func kidLine(_ code: String) -> String {
+        switch code {
+        case "NT": return "This animal could be in danger soon if things don't change."
+        case "VU": return "This animal has a high chance of disappearing from the wild."
+        case "EN": return "This animal has a very high chance of disappearing from the wild."
+        case "CR": return "This animal is in the most danger of disappearing from the wild."
+        case "EW": return "This animal no longer lives free in nature. It lives only in places where people care for it."
+        default: return "Scientists are still learning how this animal is doing."
+        }
+    }
+
+    static func climateLine(_ climate: String) -> String {
+        switch climate {
+        case "main": return "Climate change is one of the main dangers for this animal."
+        case "one of several": return "Climate change is one of several dangers for this animal."
+        case "not a main threat": return "Climate change is not the main danger for this animal. The bigger problems are described above."
+        default: return "Scientists are still studying how climate change affects this animal."
+        }
+    }
+
+    /// A short label for a picture description: no notes in brackets, only the part before the first comma, starting with a capital.
+    static func shortLabel(_ text: String) -> String {
+        var cleaned = ""
+        var depth = 0
+        for character in text {
+            if character == "(" {
+                depth += 1
+            } else if character == ")" {
+                depth = max(0, depth - 1)
+            } else if depth == 0 {
+                cleaned.append(character)
+            }
+        }
+        if let comma = cleaned.firstIndex(of: ",") {
+            cleaned = String(cleaned[cleaned.startIndex..<comma])
+        }
+        cleaned = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = cleaned.first else { return "" }
+        return first.uppercased() + String(cleaned.dropFirst())
+    }
+
+    /// Three simple things a child can really do.
+    static let actions: [String] = [
+        "Learn about animals in danger, and tell your family and friends what you found out.",
+        "Save energy at home. Turn off lights and screens when you are not using them.",
+        "Visit a park, zoo or nature center that helps look after wild animals.",
     ]
+}
 
-    static func pose(kind: String, mood: FrogMood) -> String {
-        let index = FrogMood.spriteOrder.firstIndex(of: mood) ?? 0
-        let list = scenes[kind] ?? scenes[AnimalLibrary.wildcardKind] ?? []
-        return list.indices.contains(index) ? list[index] : mood.pose
+extension FrogMood {
+    /// The picture an animal shows while resting in this weather (see SPEC: subtle outfits).
+    var restingCell: Int {
+        switch self {
+        case .sunny, .hot: return 6
+        case .rainy, .stormy: return 7
+        case .snowy, .cold: return 8
+        case .clearNight: return 9
+        case .cloudy, .foggy, .windy: return 0
+        }
+    }
+
+    /// The little thing the animal wears while resting, if any.
+    var accessory: AnimalAccessory? {
+        switch restingCell {
+        case 6: return .sunHat
+        case 7: return .leaf
+        case 8: return .scarf
+        case 9: return .nightcap
+        default: return nil
+        }
     }
 }
 
-/// Decides which animals are out in a given hour: two to four different ones,
-/// the same for everyone during that hour, with a wildcard guest each day.
-enum AnimalRoster {
-    /// Small deterministic generator (mulberry32) so an hour always gives the same group.
+enum AnimalAccessory: Equatable {
+    case sunHat, leaf, scarf, nightcap
+}
+
+/// Picks the landscape and animals of the day. The web app does exactly the same sums.
+enum DailyScene {
+    /// The order the landscapes take turns in: indexes into landscapes.json.
+    static let perm: [Int] = [0, 7, 13, 3, 16, 10, 5, 18, 1, 12, 8, 15, 2, 19, 6, 11, 4, 17, 9, 14]
+
+    /// Small deterministic generator (mulberry32), the same as the web app's.
     struct Generator {
         var state: UInt32
         mutating func next() -> Double {
@@ -221,68 +398,121 @@ enum AnimalRoster {
         }
     }
 
-    static func animals(day: Int, hour: Int, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
-        guard !library.isEmpty else { return [] }
-        var random = Generator(state: UInt32(truncatingIfNeeded: day * 24 + hour + 7919))
-        let count = 2 + Int(random.next() * 3)
-        var result: [Animal] = []
-
-        let wildcards = library.filter(\.isWildcard)
-        if !wildcards.isEmpty {
-            let guest = wildcards[day % wildcards.count]
-            let chance = random.next()
-            if hour % 3 == day % 3 || chance < 0.25 {
-                result.append(guest)
-            }
-        }
-
-        var kinds = AnimalLibrary.kinds
-        for i in stride(from: kinds.count - 1, to: 0, by: -1) {
-            let j = Int(random.next() * Double(i + 1))
-            kinds.swapAt(i, j)
-        }
-        for kind in kinds where result.count < count {
-            let members = library.filter { $0.kind == kind }
-            guard !members.isEmpty, let kindIndex = AnimalLibrary.kinds.firstIndex(of: kind) else { continue }
-            result.append(members[(day + hour + kindIndex) % members.count])
-        }
-        return result
-    }
-
-    /// Days since 1 January 1970 in local time. The web and Android app count the same way, so every version shows the same animals.
+    /// Days since 1 January 1970 in local time.
     static func dayNumber(for date: Date, calendar: Calendar = .current) -> Int {
         let offset = Double(calendar.timeZone.secondsFromGMT(for: date))
         return Int(((date.timeIntervalSince1970 + offset) / 86_400).rounded(.down))
     }
 
-    /// Whether the scene is mirrored this hour, for variety.
-    static func isFlipped(at date: Date, calendar: Calendar = .current) -> Bool {
-        let day = dayNumber(for: date, calendar: calendar)
-        return (day + calendar.component(.hour, from: date)) % 2 == 1
+    /// A remainder that is never negative, for days before 1970.
+    static func positiveModulo(_ value: Int, _ divisor: Int) -> Int {
+        guard divisor > 0 else { return 0 }
+        let r = value % divisor
+        return r < 0 ? r + divisor : r
     }
 
-    static func animals(at date: Date, calendar: Calendar = .current, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
-        let day = dayNumber(for: date, calendar: calendar)
-        let hour = calendar.component(.hour, from: date)
-        return animals(day: day, hour: hour, from: library)
+    /// Index into landscapes.json for a day.
+    static func landscapeIndex(day: Int) -> Int {
+        perm[positiveModulo(day, perm.count)]
+    }
+
+    static func landscape(day: Int, from landscapes: [Landscape] = AnimalLibrary.landscapes) -> Landscape? {
+        let index = landscapeIndex(day: day)
+        if landscapes.indices.contains(index) { return landscapes[index] }
+        return landscapes.first
+    }
+
+    /// The first number the generator gives for a day, from 0 up to 1.
+    static func draw(day: Int) -> Double {
+        var random = Generator(state: UInt32(truncatingIfNeeded: day + 4242))
+        return random.next()
+    }
+
+    /// Ids of the day's animals: one to three members of the day's landscape, in order, wrapping round.
+    static func animalIDs(day: Int, landscape: Landscape) -> [String] {
+        let members = landscape.animals
+        guard !members.isEmpty else { return [] }
+        let count = min(members.count, 1 + Int(draw(day: day) * 3))
+        let start = positiveModulo(day / 20, members.count)
+        var result: [String] = []
+        for i in 0..<count {
+            result.append(members[(start + i) % members.count])
+        }
+        return result
+    }
+
+    static func animals(day: Int, landscape: Landscape, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
+        var result: [Animal] = []
+        for id in animalIDs(day: day, landscape: landscape) {
+            if let found = library.first(where: { $0.id == id }) {
+                result.append(found)
+            }
+        }
+        return result
+    }
+
+    static func animals(day: Int, landscapes: [Landscape] = AnimalLibrary.landscapes, from library: [Animal] = AnimalLibrary.all) -> [Animal] {
+        guard let land = landscape(day: day, from: landscapes) else { return [] }
+        return animals(day: day, landscape: land, from: library)
     }
 }
 
-/// Cuts single illustrations out of the bundled atlases and keeps them in memory.
+/// Cuts single pictures out of the bundled atlases and keeps them in memory.
+/// Until the drawings arrive, missing files give nil and the views draw a friendly placeholder.
 enum SpriteStore {
     private static let cache = NSCache<NSString, UIImage>()
+    /// Files already found to be missing, so the bundle is not searched on every frame.
+    private static var missing = Set<String>()
 
-    static func image(for animal: Animal, mood: FrogMood) -> UIImage? {
-        let index = FrogMood.spriteOrder.firstIndex(of: mood) ?? 0
-        let key = "\(animal.id)-\(index)" as NSString
-        if let cached = cache.object(forKey: key) { return cached }
-        guard let url = Bundle.main.url(forResource: animal.id, withExtension: "webp"),
-              let atlas = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
-        let cell = CGFloat(atlas.width) / 5
-        let rect = CGRect(x: CGFloat(index % 5) * cell, y: CGFloat(index / 5) * cell, width: cell, height: cell)
+    /// Cell 0 to 9 of `<id>.webp`: five columns, two rows, left to right, top row first.
+    static func image(for animal: Animal, cell: Int) -> UIImage? {
+        image(id: animal.id, cell: cell)
+    }
+
+    static func image(id: String, cell: Int) -> UIImage? {
+        let index = min(max(cell, 0), 9)
+        let key = "\(id)-\(index)"
+        if let cached = cache.object(forKey: key as NSString) { return cached }
+        guard let atlas = atlasImage(id) else { return nil }
+        let size = CGFloat(atlas.width) / 5
+        let rect = CGRect(x: CGFloat(index % 5) * size, y: CGFloat(index / 5) * size, width: size, height: size)
         guard let cropped = atlas.cropping(to: rect) else { return nil }
         let image = UIImage(cgImage: cropped)
-        cache.setObject(image, forKey: key)
+        cache.setObject(image, forKey: key as NSString)
         return image
+    }
+
+    private static func atlasImage(_ id: String) -> CGImage? {
+        let key = "atlas-\(id)"
+        if missing.contains(key) { return nil }
+        guard let url = Bundle.main.url(forResource: id, withExtension: "webp"),
+              let image = UIImage(contentsOfFile: url.path)?.cgImage else {
+            missing.insert(key)
+            return nil
+        }
+        return image
+    }
+
+    /// The landscape picture `land-<id>.webp`, or nil when it is not in the app yet.
+    static func landscapeImage(id: String) -> UIImage? {
+        let key = "land-\(id)"
+        if let cached = cache.object(forKey: key as NSString) { return cached }
+        if missing.contains(key) { return nil }
+        guard let url = Bundle.main.url(forResource: key, withExtension: "webp"),
+              let image = UIImage(contentsOfFile: url.path) else {
+            missing.insert(key)
+            return nil
+        }
+        cache.setObject(image, forKey: key as NSString)
+        return image
+    }
+
+    /// A steady colour for an animal's placeholder, worked out from its id.
+    static func placeholderHue(for id: String) -> Double {
+        var hash: UInt32 = 2_166_136_261
+        for unit in id.unicodeScalars {
+            hash = (hash ^ unit.value) &* 16_777_619
+        }
+        return Double(hash % 360) / 360
     }
 }
