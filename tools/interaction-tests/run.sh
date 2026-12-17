@@ -78,6 +78,8 @@ case "$FILTER" in
   *)     PATTERN="^$FILTER\$" ;;
 esac
 ITER=${ITER:-1}
+ITERARG=()
+[ "$ITER" -gt 1 ] && ITERARG=(-test-iterations "$ITER")
 ONLY=()
 for NAME in $(grep -oE "func test[A-Za-z0-9_]+" CameraTransferUITests/InteractionTests.swift | sed 's/func //' | grep -E "$PATTERN"); do
   ONLY+=(-only-testing:"CameraTransferUITests/InteractionTests/$NAME")
@@ -183,7 +185,7 @@ LIVE='STEP\||PROBE\||QUIET\||TRACE\||SNAP\||DIAG\||PROGRESS\||Test Case|INTERACT
 ( w $REMAIN xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
     -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
-    ${ONLY[@]+"${ONLY[@]}"} -test-iterations $ITER -resultBundlePath out/interaction.xcresult CODE_SIGNING_ALLOWED=NO 2>&1
+    ${ONLY[@]+"${ONLY[@]}"} ${ITERARG[@]+"${ITERARG[@]}"} -resultBundlePath out/interaction.xcresult CODE_SIGNING_ALLOWED=NO 2>&1
   echo "$?" > out/test.exit ) \
   | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' \
   | tee out/test.log | grep --line-buffered -E "$LIVE"

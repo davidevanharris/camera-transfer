@@ -320,10 +320,21 @@ final class InteractionTests: XCTestCase {
             ("This Week", { !$0.contains("Today") && !$0.contains("Yesterday") && !$0.isEmpty }, "a week range"),
         ]
         for step in steps {
+            // The previous sheet must be completely gone before the chip is tapped again: a tap made while it is
+            // still closing is not what is being tested here.
+            waitUntil(timeout: 8, "the previous dates sheet is gone (no Done button)") { !self.app.buttons["Done"].exists }
             tap(chip, "the date chip")
             let item = app.buttons[step.option].firstMatch
-            let timeline = trace(item, seconds: 3, "date options (\(step.option))")
-            if !timeline.seen { snap("no date options after tapping the chip") }
+            var timeline = trace(item, seconds: 3, "date options (\(step.option))")
+            if !timeline.seen {
+                snap("no date options after tapping the chip")
+                // Does a second tap open it? Then the first tap, made on a settled screen, was swallowed.
+                tap(chip, "the date chip (second try)")
+                timeline = trace(item, seconds: 3, "date options after a second tap (\(step.option))")
+                if timeline.seen {
+                    XCTFail("the first tap on the date chip did nothing although the previous sheet was fully closed; the second tap opened the options (a tap that is swallowed is an app defect)")
+                }
+            }
             if timeline.closedAgain { XCTFail("the date options opened and then closed by themselves (see the TRACE line)") }
             appears(item, timeout: 6, "the \"\(step.option)\" option after tapping the date chip")
             stays(item, "the date options (\"\(step.option)\")")
@@ -381,10 +392,16 @@ final class InteractionTests: XCTestCase {
         let pattern = ".*\(formatter.string(from: target))(\\D.*)?"
         let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
         appears(day, timeout: 6, "the calendar day \(formatter.string(from: target))")
+        let fromBefore = valueText(of: picker)
         day.tap()
         snap("A2 after choosing the day")
         dismissPopup { !day.exists }
         snap("A2 after closing the calendar")
+        let fromAfter = valueText(of: app.datePickers.firstMatch)
+        print("INTERACTION|\(device)|A2 From date picker: \"\(fromBefore)\" -> \"\(fromAfter)\" (target \(formatter.string(from: target)))")
+        if fromAfter == fromBefore {
+            XCTFail("the day was not taken by the From date picker (still \"\(fromBefore)\"): the calendar tap did not register, so the range cannot change (checked before pressing Use These Dates)")
+        }
         tap(use, "Use These Dates")
         snap("A2 after Use These Dates")
         waitUntil(timeout: 8, "the chip no longer says Yesterday after using own dates (now \"\(text(of: chip))\")") {
