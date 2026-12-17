@@ -97,7 +97,8 @@ TAILPID=$!
       if grep -q "QUIET|$SCENE|.*|start" out/test.log 2>/dev/null && ! grep -qx "$SCENE" out/sampler-seen; then
         echo "$SCENE" >> out/sampler-seen
         sleep 4
-        APPPID=$(pgrep -f "/CameraTransfer.app/CameraTransfer$" | head -1)
+        APPPID=$(pgrep -f "CameraTransfer.app/CameraTransfer -SampleScreen" | head -1)
+        [ -z "$APPPID" ] && ps -axo pid,command | grep -i "CameraTransfer" | grep -v grep | cut -c1-200
         echo "SAMPLER|$SCENE|sampling pid ${APPPID:-none} for 10 s"
         if [ -n "$APPPID" ]; then
           sample "$APPPID" 10 -mayDie -file "out/sample-$SCENE.txt" > /dev/null 2>&1
