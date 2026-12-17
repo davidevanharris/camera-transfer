@@ -263,6 +263,8 @@ struct ImportTabView: View {
             model.done()
             openCull?()
         case .checkRAWs: model.checkRAWsNow()
+        case .checkRAWsAgain: model.checkRAWsAgain()
+        case .exportOriginals: model.exportUnconfirmedOriginals()
         }
     }
 

@@ -1482,8 +1482,8 @@ extension CullSessionModel {
         savedAnalysedCount = saved
         progressDone = done
         progressTotal = total
-        failures = Dictionary(uniqueKeysWithValues: (0..<failed).map {
+        failures = Dictionary((0..<failed).map {
             (CullContentID(rawValue: "sample-failed-\($0)"), "Could not be read")
-        })
+        }, uniquingKeysWith: { first, _ in first })
     }
 }

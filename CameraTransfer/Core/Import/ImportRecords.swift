@@ -310,11 +310,15 @@ enum ImportUnitStatus: Codable, Equatable, Sendable {
     /// checked yet. Not imported (never offered for deletion from the card), never added again;
     /// its staged copy stays until the check passes.
     case rawCheckPending(assetIdentifier: String)
+    /// In Photos (the asset exists, its photo is there), but the RAW could not be confirmed after
+    /// repeated checks. Counted as added to Photos; its staged copies are kept. Never added again by
+    /// anything (Resume, Try Again, auto-resume): only a later RAW check can settle it.
+    case inPhotosRAWUnconfirmed(assetIdentifier: String)
 
     var isFinished: Bool {
         switch self {
         case .done, .alreadyImported: return true
-        case .pending, .skippedForSpace, .failed, .staged, .delivering, .rawCheckPending: return false
+        case .pending, .skippedForSpace, .failed, .staged, .delivering, .rawCheckPending, .inPhotosRAWUnconfirmed: return false
         }
     }
 }
@@ -408,10 +412,27 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     var mayAlreadyBeInDestination: Set<String> = []
     /// Units recorded done with a read-back confirmation (`Event.confirmed`).
     var confirmedUnitIDs: Set<String> = []
+    /// The newest Photos asset identifier journaled for each unit (never forgotten).
+    var knownAssets: [String: String] = [:]
 
     var unitIDs: [String] { header.units.map { $0.joined(separator: "+") } }
 
     mutating func apply(_ event: Event) {
+        // Every Photos asset identifier ever journaled for a unit, so a unit that later failed or went
+        // back to "to do" is never added again while its asset is in Photos.
+        switch event.status {
+        case .delivering(let asset?), .rawCheckPending(let asset), .inPhotosRAWUnconfirmed(let asset), .done(let asset?):
+            knownAssets[event.unitID] = asset
+        default: break
+        }
+        // A unit in Photos with its RAW unconfirmed only ever moves to done (RAW confirmed or saved to
+        // Files) or is checked again: nothing else may put it back to "to do" or "failed".
+        if case .inPhotosRAWUnconfirmed? = statuses[event.unitID] {
+            switch event.status {
+            case .done, .alreadyImported, .rawCheckPending, .inPhotosRAWUnconfirmed: break
+            default: return
+            }
+        }
         // A finished unit never goes back to pending or failed.
         if let current = statuses[event.unitID], current.isFinished, !event.status.isFinished { return }
         switch event.status {
@@ -424,11 +445,11 @@ struct ImportSessionState: Codable, Equatable, Sendable {
             }
             stagedRecords[event.unitID] = nil
         case .alreadyImported: stagedRecords[event.unitID] = nil
-        case .pending, .skippedForSpace, .failed, .rawCheckPending: break
+        case .pending, .skippedForSpace, .failed, .rawCheckPending, .inPhotosRAWUnconfirmed: break
         case .delivering: mayAlreadyBeInDestination.insert(event.unitID)
         }
         switch event.status {
-        case .staged, .done, .alreadyImported, .pending, .rawCheckPending: mayAlreadyBeInDestination.remove(event.unitID)
+        case .staged, .done, .alreadyImported, .pending, .rawCheckPending, .inPhotosRAWUnconfirmed: mayAlreadyBeInDestination.remove(event.unitID)
         case .delivering, .failed, .skippedForSpace: break
         }
         statuses[event.unitID] = event.status
@@ -448,12 +469,32 @@ struct ImportSessionState: Codable, Equatable, Sendable {
             switch status(of: id) {
             case .pending, .staged, .delivering: return true
             case .failed, .skippedForSpace: return includingFailed
-            case .done, .alreadyImported, .rawCheckPending: return false
+            case .done, .alreadyImported, .rawCheckPending, .inPhotosRAWUnconfirmed: return false
             }
         }
     }
 
     var isComplete: Bool { remaining(includingFailed: false).isEmpty }
+
+    /// Pairs in Photos whose RAW could not be confirmed after repeated checks.
+    var rawUnconfirmedIDs: [String] {
+        unitIDs.filter { if case .inPhotosRAWUnconfirmed = status(of: $0) { return true } else { return false } }
+    }
+
+    /// Pairs in Photos whose RAW is pending or unconfirmed: their staged copies may hold the only RAW.
+    var rawHeldIDs: [String] {
+        unitIDs.filter {
+            switch status(of: $0) {
+            case .rawCheckPending, .inPhotosRAWUnconfirmed: return true
+            default: return false
+            }
+        }
+    }
+
+    /// Files of `rawHeldIDs` in staging.
+    var filesHeldForRAW: Int {
+        rawHeldIDs.reduce(0) { $0 + (stagedRecords[$1]?.files.count ?? 0) }
+    }
 
     /// Pairs in Photos whose RAW check is still to be done (`rawCheckPending`).
     var rawCheckPendingIDs: [String] {
@@ -484,8 +525,10 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     /// Pairs whose RAW check is pending are counted apart (`filesAwaitingRAWCheck`).
     var filesOnlyInStaging: Int {
         stagedPendingIDs.filter { id in
-            if case .rawCheckPending = status(of: id) { return false }
-            return true
+            switch status(of: id) {
+            case .rawCheckPending, .inPhotosRAWUnconfirmed: return false
+            default: return true
+            }
         }.reduce(0) { $0 + (stagedRecords[$1]?.files.count ?? 0) }
     }
 

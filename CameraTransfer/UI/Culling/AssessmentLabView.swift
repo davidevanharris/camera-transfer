@@ -156,9 +156,9 @@ struct AssessmentLabRow: View {
 /// plus the per-kind weights of the learned aesthetic score.
 struct AssessmentModelsSection: View {
     @Binding var settings: BestOfDaySettings
-    @State private var enabled: [String: Bool] = Dictionary(uniqueKeysWithValues: AssessmentModelInfo.all.map {
+    @State private var enabled: [String: Bool] = Dictionary(AssessmentModelInfo.all.map {
         ($0.resource, AssessmentModels.shared.isEnabled($0))
-    })
+    }, uniquingKeysWith: { first, _ in first })
 
     var body: some View {
         Section {

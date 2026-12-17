@@ -107,7 +107,27 @@ final class CullEngineImporter: CullUnitImporting {
         return options
     }
 
+    /// The card import's own storage (its journal folder and staging folder). Culling never clears these:
+    /// `begin` below closes earlier sessions of ITS journal only. Tests point this at their own folders.
+    nonisolated(unsafe) static var cardImportStores: () -> (journal: URL, staging: URL) = {
+        (ImportJournal.shared.directory, ImportPaths.staging)
+    }
+
+    /// True when this importer's engine uses the card import's journal or staging folder (it never should:
+    /// `init(source:)` gives culling its own). Then nothing is retired: a card import's session is never closed
+    /// from here.
+    private var usesCardImportStorage: Bool {
+        let stores = CullEngineImporter.cardImportStores()
+        func same(_ a: URL, _ b: URL) -> Bool { a.standardizedFileURL.path == b.standardizedFileURL.path }
+        return same(engine.journal.directory, stores.journal) || same(engine.stagingRoot, stores.staging)
+    }
+
     func begin(units: [ImportUnit]) throws {
+        if usesCardImportStorage {
+            engine.log.append("Culling import: this engine shares the card import's storage, so earlier import records are left as they are")
+            state = try engine.begin(units: units, options: CullEngineImporter.options())
+            return
+        }
         // Culling keeps one session at a time. An earlier session's staged copies are files Photos never
         // confirmed (failed, rejected, the app ended); the card they came from may since have been
         // erased, so they can be the only copies: they are moved to Files, never deleted (audit M2).
@@ -159,7 +179,7 @@ final class CullEngineImporter: CullUnitImporting {
         case .skippedForSpace(let reason): return .skippedForSpace(reason)
         case .failed(let reason): return .failed(reason)
         case .pending: return .cancelled
-        case .rawCheckPending(let asset): return .imported(assetIdentifier: asset)
+        case .rawCheckPending(let asset), .inPhotosRAWUnconfirmed(let asset): return .imported(assetIdentifier: asset)
         case .staged, .delivering:
             // Copied, but Photos did not take it (for example access was turned off).
             return .failed(summary.failed.last?.reason ?? "It was copied but not added to Photos.")
