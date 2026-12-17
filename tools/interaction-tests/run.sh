@@ -65,8 +65,19 @@ if [ -n "$APP" ]; then
 fi
 
 echo "=== tests (live output below; a test that hangs is named by the last START line) ==="
+# FILTER is one test name, or a group: core, more, ticks (see the workflow), or empty for all of them.
+case "$FILTER" in
+  core)  PATTERN='^test(A[123]|B1|C1|D|E[12]|H[12])_' ;;
+  more)  PATTERN='^test(F2|I|J[12]|K[12]|C2n|F1n|G1n|G2n)_' ;;
+  ticks) PATTERN='^test(C2|F1|G1|G2|C2s|F1s|G1s|G2s)_' ;;
+  "")    PATTERN='^test' ;;
+  *)     PATTERN="^$FILTER\$" ;;
+esac
 ONLY=()
-if [ -n "$FILTER" ]; then ONLY=(-only-testing:"CameraTransferUITests/InteractionTests/$FILTER"); fi
+for NAME in $(grep -oE "func test[A-Za-z0-9_]+" CameraTransferUITests/InteractionTests.swift | sed 's/func //' | grep -E "$PATTERN"); do
+  ONLY+=(-only-testing:"CameraTransferUITests/InteractionTests/$NAME")
+done
+echo "tests selected: $(( ${#ONLY[@]} )) (${FILTER:-all})"
 START=$(date +%s)
 rm -f out/test.exit
 # The job's own limit is 30 minutes and a killed job shows nothing after the kill. So the run stops itself
@@ -77,7 +88,7 @@ REMAIN=$(( 2520 - (START - SCRIPT_START) ))
 export TEST_RUNNER_INTERACTION_BUDGET_SECONDS=$(( REMAIN - 150 ))
 echo "test time available: $REMAIN s (tests start only within the first $(( REMAIN - 150 )) s)"
 # Streams while it runs, with a clock on every line.
-LIVE='Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||H\| |crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
+LIVE='STEP\||Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||H\| |crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
 ( w $REMAIN xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
     -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
@@ -90,6 +101,16 @@ echo "tests exit $TEST_EXIT after $(( $(date +%s) - START )) s (142 = stopped by
 
 echo "=== result per test ($KIND) ==="
 grep -E "INTERACTION\|[^|]*\|[^|]*\|(PASS|FAIL|NOT RUN)" out/test.log | sed -E "s/^[0-9:]+ //" | sort -u
+# A test that hung has no result line of its own (the runner kills and restarts): name it.
+grep -E "Test Case .* exceeded execution time" out/test.log | sed -E "s/.*InteractionTests ([A-Za-z0-9_]+)\].*/INTERACTION|$KIND|\1|HANG (no answer within the time limit; the runner was restarted)/" | sort -u
+echo "--- last step before each hang or failure ---"
+for T in $(grep -E "Test Case .* exceeded execution time" out/test.log | sed -E "s/.*InteractionTests ([A-Za-z0-9_]+)\].*/\1/" | sort -u); do
+  grep -F "STEP|-[InteractionTests $T" out/test.log | tail -1 | sed -E "s/^[0-9:]+ /last step: /"
+done
+echo "--- tests that started but have no result ---"
+for T in $(grep -E "Test Case .* started" out/test.log | sed -E "s/.*InteractionTests ([A-Za-z0-9_]+)\].*/\1/" | sort -u); do
+  grep -qE "Test Case .*InteractionTests $T\] (passed|failed)" out/test.log || echo "NO RESULT: $T"
+done
 PASSED=$(grep -E "Test Case .* passed" out/test.log | wc -l | tr -d ' ')
 FAILED=$(grep -E "Test Case .* failed" out/test.log | wc -l | tr -d ' ')
 echo "RESULT|$KIND|passed=$PASSED|failed=$FAILED|xcodebuild exit=$TEST_EXIT"

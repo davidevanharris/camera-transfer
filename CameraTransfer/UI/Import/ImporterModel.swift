@@ -2348,7 +2348,7 @@ final class ImporterModel {
         guard SampleMode.ticks else { return }
         sampleTickTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 250_000_000)
+                try? await Task.sleep(nanoseconds: SampleMode.tickNanoseconds)
                 guard let self, self.importRunning else { return }
                 var next = self.progress
                 guard next.unitsDone + 2 < next.unitsTotal else { continue }

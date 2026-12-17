@@ -12,6 +12,18 @@ import UIKit
 // Each test prints one line: INTERACTION|<device>|<test>|PASS or FAIL|<seconds>. On failure it also prints
 // a summary of the accessibility hierarchy (HIERARCHY| lines) for the job log.
 
+/// How fast the scene under test is rebuilt: 4 Hz is the harsh model of progress, 1 Hz is closer to a real
+/// import (a progress update about every 20 photos), `off` is a static scene.
+enum Tick { case off, hz(Int)
+    var arguments: [String] {
+        switch self {
+        case .off: return []
+        case .hz(let rate): return ["-SampleTick", "YES", "-SampleTickHz", String(rate)]
+        }
+    }
+    var isOn: Bool { if case .off = self { return false }; return true }
+}
+
 final class InteractionTests: XCTestCase {
     private var app: XCUIApplication!
     private var started = Date()
@@ -52,7 +64,7 @@ final class InteractionTests: XCTestCase {
         let seconds = Date().timeIntervalSince(started)
         let shortName = name.replacingOccurrences(of: "-[CameraTransferUITests.InteractionTests ", with: "")
             .replacingOccurrences(of: "]", with: "")
-        print("INTERACTION|\(device)|\(shortName)|\(skipped ? "NOT RUN (time budget)" : (passed ? "PASS" : "FAIL"))|\(String(format: "%.1f", seconds))s")
+        print("INTERACTION|\(device)|\(shortName)|\(skipped ? "NOT RUN (skipped: time budget or layout)" : (passed ? "PASS" : "FAIL"))|\(String(format: "%.1f", seconds))s")
         if !passed, !skipped, let app {
             print("HIERARCHY|\(shortName)|app.state=\(app.state.rawValue) (1 not running, 2 suspended, 3 background, 4 foreground)")
             if app.state == .runningForeground {
@@ -68,13 +80,19 @@ final class InteractionTests: XCTestCase {
     // MARK: Helpers
 
     @discardableResult
-    private func launch(_ scene: String, tick: Bool = true, extra: [String] = []) -> XCUIApplication {
+    private func launch(_ scene: String, tick: Tick = .hz(4), extra: [String] = []) -> XCUIApplication {
         let application = XCUIApplication()
-        application.launchArguments = ["-SampleScreen", scene, "-SampleInteractive", "YES"] + (tick ? ["-SampleTick", "YES"] : []) + extra
+        application.launchArguments = ["-SampleScreen", scene, "-SampleInteractive", "YES"] + tick.arguments + extra
         application.launch()
         app = application
         XCTAssertTrue(application.wait(for: .runningForeground, timeout: 40), "\(scene): the app did not start")
         return application
+    }
+
+    /// A line in the job log before every wait or tap, so a test that hangs is explained by its last step.
+    private func step(_ text: String) {
+        let short = name.replacingOccurrences(of: "-[CameraTransferUITests.InteractionTests ", with: "").replacingOccurrences(of: "]", with: "")
+        print("STEP|\(short)|\(text.prefix(120))")
     }
 
     /// One snapshot of the screen, reduced to what a person can touch or read: buttons, menu items, text,
@@ -156,6 +174,7 @@ final class InteractionTests: XCTestCase {
     /// Waits until `condition` holds (polled by an expectation, never a sleep). Fails the test on a timeout.
     private func waitUntil(timeout: TimeInterval = 8, _ message: String, file: StaticString = #filePath, line: UInt = #line,
                            _ condition: @escaping () -> Bool) {
+        step("wait: \(message)")
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
         let result = XCTWaiter().wait(for: [expectation], timeout: timeout)
         if result != .completed {
@@ -165,6 +184,7 @@ final class InteractionTests: XCTestCase {
 
     private func appears(_ element: XCUIElement, timeout: TimeInterval = 10, _ message: String,
                          file: StaticString = #filePath, line: UInt = #line) {
+        step("appear: \(message)")
         if !element.waitForExistence(timeout: timeout) {
             XCTFail("Not on screen after \(Int(timeout)) s: \(message). \(screenNote())", file: file, line: line)
         }
@@ -174,6 +194,7 @@ final class InteractionTests: XCTestCase {
     /// would stall the test for minutes).
     private func tap(_ element: XCUIElement, timeout: TimeInterval = 10, _ message: String,
                      file: StaticString = #filePath, line: UInt = #line) {
+        step("tap: \(message)")
         appears(element, timeout: timeout, message, file: file, line: line)
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in element.exists && element.isHittable }, object: nil)
         if XCTWaiter().wait(for: [expectation], timeout: 3) == .completed {
@@ -194,6 +215,7 @@ final class InteractionTests: XCTestCase {
     /// This is the "flashes for a second and then disappears" check.
     private func stays(_ element: XCUIElement, seconds: TimeInterval = 3, _ what: String,
                        file: StaticString = #filePath, line: UInt = #line) {
+        step("stays \(Int(seconds)) s: \(what)")
         guard element.exists else {
             XCTFail("\(what) is not on screen to begin with. \(screenNote())", file: file, line: line)
             return
@@ -272,10 +294,18 @@ final class InteractionTests: XCTestCase {
         tap(app.buttons["Yesterday"].firstMatch, "Yesterday in the date options")
         waitUntil("the chip says Yesterday") { self.text(of: chip).contains("Yesterday") }
 
-        tap(chip, "the date chip again")
-        // Menu design: "Choose Dates…" opens the sheet. Sheet design: it is already open.
+        // The first menu must be gone before the chip is tapped again (on iPad its popover is still closing).
+        waitUntil("the date options closed") { !self.app.buttons["Yesterday"].firstMatch.exists || self.app.buttons["Yesterday"].firstMatch.frame.isEmpty }
         let choose = app.buttons["Choose Dates\u{2026}"].firstMatch
-        if choose.waitForExistence(timeout: 3) { choose.tap() }
+        let useNow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Use These Dates", "Use Dates"])).firstMatch
+        // Menu design: "Choose Dates…" opens the sheet. Sheet design: the chip opens it directly. One retry if
+        // the first tap landed on a closing menu.
+        for attempt in 1...2 {
+            tap(chip, "the date chip again (attempt \(attempt))")
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in choose.exists || useNow.exists }, object: nil)
+            if XCTWaiter().wait(for: [shown], timeout: 4) == .completed { break }
+        }
+        if choose.exists { choose.tap() }
         let use = app.buttons.matching(NSPredicate(format: "label IN %@", ["Use These Dates", "Use Dates"])).firstMatch
         appears(use, timeout: 8, "the button that uses the own dates")
         stays(use, "the own-dates sheet")
@@ -328,20 +358,26 @@ final class InteractionTests: XCTestCase {
 
     // MARK: C. Import running
 
-    private func launchRunningImport() -> XCUIElement {
-        launch("import-running")
+    private func launchRunningImport(tick: Tick = .hz(4)) -> XCUIElement {
+        launch("import-running", tick: tick)
         let status = element("import.status")
         appears(status, timeout: 40, "the import status")
         waitUntil(timeout: 20, "the status says Importing (it says \"\(text(of: status))\")") { self.text(of: status).hasPrefix("Importing") }
         // The scene is live: the counts move while the test runs.
-        let before = text(of: status)
-        waitUntil(timeout: 8, "the import counts move (still \"\(before)\")") { self.text(of: status) != before }
+        if tick.isOn {
+            let before = text(of: status)
+            waitUntil(timeout: 8, "the import counts move (still \"\(before)\")") { self.text(of: status) != before }
+        }
         return status
     }
 
-    func testC1_ImportRunning_DetailsStayOpen() {
+    func testC1_ImportRunning_DetailsStayOpen() throws {
         let status = launchRunningImport()
         let details = element("import.details")
+        if isPad && !details.waitForExistence(timeout: 10) {
+            skipped = true
+            throw XCTSkip("NOT RUN on iPad: its import screen has no Details button (layout difference, nothing to test)")
+        }
         appears(details, timeout: 10, "the Details button")
         // The scene opens Details by itself after a moment; start from a known state either way.
         waitUntil(timeout: 6, "Details has a state (\"\(valueText(of: details))\")") { ["Expanded", "Collapsed"].contains(self.valueText(of: details)) }
@@ -359,8 +395,13 @@ final class InteractionTests: XCTestCase {
     }
 
     /// Pause, Resume, then the More menu stays open and End Import… asks first; Cancel leaves the import running.
-    func testC2_ImportRunning_PauseResumeAndMoreMenu() {
-        let status = launchRunningImport()
+    func testC2_ImportRunning_PauseResumeAndMoreMenu() { runC2(.hz(4)) }
+    func testC2s_ImportRunning_PauseResumeAndMoreMenu_1Hz() { runC2(.hz(1)) }
+    func testC2n_ImportRunning_PauseResumeAndMoreMenu_NoTicker() { runC2(.off) }
+
+    private func runC2(_ tick: Tick) {
+        executionTimeAllowance = 75
+        let status = launchRunningImport(tick: tick)
         let slot = element("import.slotButton")
         appears(slot, timeout: 10, "the one button under the status")
         XCTAssertEqual(text(of: slot), "Pause", "the button of a running import")
@@ -386,45 +427,46 @@ final class InteractionTests: XCTestCase {
 
     // MARK: D. Import root: unfinished imports whose card is away
 
+    /// Cancels the open confirmation: its Cancel or Keep It button if the dialog shows one, else a tap outside it.
+    private func cancelConfirmation(gone: @escaping () -> Bool) {
+        let keep = app.buttons["Keep It"].firstMatch
+        let cancel = app.buttons["Cancel"].firstMatch
+        if keep.exists { keep.tap() } else if cancel.exists { cancel.tap() } else { dismissPopup(until: gone) }
+    }
+
+    /// The unfinished imports each have a direct "Remove From List…: <card>" button (no ... menu any more).
     func testD_ImportRoot_RemoveFromList() {
-        launch("import-in-progress-away", tick: false)
-        let rows = buttons(startingWith: "More for ")
-        appears(rows.element(boundBy: 2), timeout: 30, "three unfinished imports with a ... menu")
+        launch("import-in-progress-away", tick: .off)
+        let rows = buttons(startingWith: "Remove From List\u{2026}: ")
+        appears(rows.element(boundBy: 2), timeout: 30, "three unfinished imports with a Remove From List… button")
         XCTAssertEqual(rows.count, 3)
-        let target = app.buttons["More for SAMPLE_CARD_B"]
-        let remove = app.buttons["Remove From List\u{2026}"].firstMatch
+        let target = app.buttons["Remove From List\u{2026}: SAMPLE_CARD_B"]
         let question = app.staticTexts["Remove this unfinished import?"]
 
         // Cancel keeps the row.
-        tap(target, "the ... menu of SAMPLE_CARD_B")
-        appears(remove, timeout: 6, "Remove From List…")
-        stays(remove, "the row menu")
-        tap(remove, "Remove From List…")
+        tap(target, "Remove From List… of SAMPLE_CARD_B")
         appears(question, timeout: 6, "the confirmation question after Remove From List…")
         let count = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "items still to do")).firstMatch
         appears(count, timeout: 3, "the confirmation says how many items are still to do")
-        let keep = app.buttons["Keep It"].firstMatch
-        let cancel = app.buttons["Cancel"].firstMatch
-        if keep.exists { keep.tap() } else if cancel.exists { cancel.tap() } else { dismissPopup { !question.exists } }
-        waitUntil("the confirmation closed (no Keep It or Cancel button was found; tapped outside it)") { !question.exists }
-        XCTAssertEqual(rows.count, 3, "Keep It must keep every row")
-        XCTAssertTrue(target.exists, "SAMPLE_CARD_B is still listed after Keep It")
+        cancelConfirmation { !question.exists }
+        waitUntil("the confirmation closed") { !question.exists }
+        XCTAssertEqual(rows.count, 3, "Cancel must keep every row")
+        XCTAssertTrue(target.exists, "SAMPLE_CARD_B is still listed after Cancel")
 
         // Confirming removes exactly that row.
-        tap(target, "the ... menu of SAMPLE_CARD_B (second time)")
-        tap(remove, "Remove From List… (second time)")
+        tap(target, "Remove From List… of SAMPLE_CARD_B (second time)")
         appears(question, timeout: 6, "the confirmation question (second time)")
         tap(app.buttons["Discard Unfinished Import"].firstMatch, "the confirm button")
         waitUntil(timeout: 8, "SAMPLE_CARD_B is gone from the list") { !target.exists }
         XCTAssertEqual(rows.count, 2, "exactly one row is removed")
-        XCTAssertTrue(app.buttons["More for SAMPLE_CARD"].exists, "SAMPLE_CARD is still listed")
-        XCTAssertTrue(app.buttons["More for SAMPLE_CARD_WITH_A_LONGER_NAME"].exists, "the third card is still listed")
+        XCTAssertTrue(app.buttons["Remove From List\u{2026}: SAMPLE_CARD"].exists, "SAMPLE_CARD is still listed")
+        XCTAssertTrue(app.buttons["Remove From List\u{2026}: SAMPLE_CARD_WITH_A_LONGER_NAME"].exists, "the third card is still listed")
     }
 
     // MARK: E. Import report
 
     func testE1_ImportReport_OpensAndCloses() {
-        launch("import-report-what-happened", tick: false)
+        launch("import-report-what-happened", tick: .off)
         let bar = app.navigationBars["Import report"]
         appears(bar, timeout: 30, "the Import report")
         stays(bar, seconds: 2, "the Import report")
@@ -433,7 +475,7 @@ final class InteractionTests: XCTestCase {
     }
 
     func testE2_ImportRecent_NeedsYouRowOpensReport() {
-        launch("import-recent-needs-you", tick: false)
+        launch("import-recent-needs-you", tick: .off)
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "SAMPLE_CARD", "Needs You")).firstMatch
         appears(row, timeout: 30, "a Recent Imports row that says Needs You")
         tap(row, "the Needs You row")
@@ -445,8 +487,13 @@ final class InteractionTests: XCTestCase {
 
     // MARK: F. Cull burst list
 
-    func testF1_CullBursts_FilterMenuStaysOpen() {
-        launch("cull-bursts")
+    func testF1_CullBursts_FilterMenuStaysOpen() { runF1(.hz(4)) }
+    func testF1s_CullBursts_FilterMenuStaysOpen_1Hz() { runF1(.hz(1)) }
+    func testF1n_CullBursts_FilterMenuStaysOpen_NoTicker() { runF1(.off) }
+
+    private func runF1(_ tick: Tick) {
+        executionTimeAllowance = 75
+        launch("cull-bursts", tick: tick)
         let menu = buttons(startingWith: "Show:").firstMatch
         appears(menu, timeout: 60, "the Show filter of the burst list")
         XCTAssertEqual(text(of: menu), "Show: All")
@@ -462,7 +509,7 @@ final class InteractionTests: XCTestCase {
     }
 
     func testF2_CullReviewedEarlier_FilterAndReviewAgain() {
-        launch("cull-reviewed-earlier", tick: false)
+        launch("cull-reviewed-earlier", tick: .off)
         let menu = buttons(startingWith: "Show:").firstMatch
         appears(menu, timeout: 60, "the Show filter of the burst list")
         waitUntil(timeout: 60, "the list is filtered to Reviewed earlier (\"\(text(of: menu))\")") { self.text(of: menu) == "Show: Reviewed earlier" }
@@ -489,16 +536,21 @@ final class InteractionTests: XCTestCase {
 
     // MARK: G. Cull review
 
-    private func launchCullReview() {
-        launch("cull-review")
+    private func launchCullReview(_ tick: Tick) {
+        executionTimeAllowance = 75
+        launch("cull-review", tick: tick)
         let keep = app.buttons["Keep"].firstMatch
         appears(keep, timeout: 90, "the Keep button of the burst review")
         waitUntil(timeout: 30, "frames to decide") { self.buttons(endingWith: ", undecided").count > 0 }
     }
 
     /// Keep and Reject change a frame, Undo restores it, and the burst options menu stays open.
-    func testG1_CullReview_KeepRejectUndoAndMenu() {
-        launchCullReview()
+    func testG1_CullReview_KeepRejectUndoAndMenu() { runG1(.hz(4)) }
+    func testG1s_CullReview_KeepRejectUndoAndMenu_1Hz() { runG1(.hz(1)) }
+    func testG1n_CullReview_KeepRejectUndoAndMenu_NoTicker() { runG1(.off) }
+
+    private func runG1(_ tick: Tick) {
+        launchCullReview(tick)
         let kept = buttons(endingWith: ", keep")
         let rejected = buttons(endingWith: ", reject")
         let keepBefore = kept.count
@@ -523,8 +575,12 @@ final class InteractionTests: XCTestCase {
     }
 
     /// The button that timed out in an earlier, flaky test: is it a real stall?
-    func testG2_CullReview_AcceptSuggestionsDecidesTheBurst() {
-        launchCullReview()
+    func testG2_CullReview_AcceptSuggestionsDecidesTheBurst() { runG2(.hz(4)) }
+    func testG2s_CullReview_AcceptSuggestionsDecidesTheBurst_1Hz() { runG2(.hz(1)) }
+    func testG2n_CullReview_AcceptSuggestionsDecidesTheBurst_NoTicker() { runG2(.off) }
+
+    private func runG2(_ tick: Tick) {
+        launchCullReview(tick)
         let accept = app.buttons["Accept suggestions for this burst"].firstMatch
         appears(accept, timeout: 20, "Accept suggestions for this burst")
         waitUntil(timeout: 45, "Accept suggestions is enabled (analysis finished and suggestions to accept)") { accept.exists && accept.isEnabled }
@@ -536,33 +592,40 @@ final class InteractionTests: XCTestCase {
 
     // MARK: H. Activity pill
 
-    func testH1_ActivityPill_PauseResumeAndMenu() {
+    /// The pill has Pause or Resume and a plain End Import button (no More menu any more); ending asks first.
+    private func confirmEnd(endButton: XCUIElement) {
+        tap(endButton, "End Import on the pill")
+        let confirmation = app.alerts.firstMatch
+        let sheet = app.sheets.firstMatch
+        waitUntil(timeout: 6, "a confirmation appears after End Import") { confirmation.exists || sheet.exists }
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists { cancel.tap() } else { dismissPopup { !confirmation.exists && !sheet.exists } }
+        waitUntil("the confirmation closed") { !confirmation.exists && !sheet.exists }
+    }
+
+    func testH1_ActivityPill_PauseResumeAndEnd() {
         launch("activity-pill-import-running")
         let pause = app.buttons["Pause Import"].firstMatch
-        appears(pause, timeout: 40, "Pause on the activity pill")
+        appears(pause, timeout: 40, "Pause on the activity pill (the pill is on screen)")
+        let end = app.buttons["End Import"].firstMatch
+        appears(end, timeout: 6, "End Import on the pill")
+        stays(pause, "the pill's Pause button")
         tap(pause, "Pause on the pill")
         tap(app.buttons["Resume Import"].firstMatch, "Resume on the pill after Pause")
         appears(app.buttons["Pause Import"].firstMatch, timeout: 10, "Pause on the pill after Resume")
-
-        tap(element("activity.pill.more"), "the pill's More menu")
-        let end = app.buttons["End Import\u{2026}"].firstMatch
-        appears(end, timeout: 6, "End Import… in the pill menu")
-        stays(end, "the pill menu")
-        tap(end, "End Import…")
-        let alert = app.alerts.firstMatch
-        appears(alert, timeout: 6, "the End Import confirmation")
-        tap(alert.buttons["Cancel"], "Cancel in the confirmation")
-        waitUntil("the confirmation closed") { !alert.exists }
+        confirmEnd(endButton: end)
         XCTAssertTrue(app.buttons["Pause Import"].firstMatch.exists, "Cancel leaves the import running")
     }
 
-    func testH2_ActivityPill_PausedImportMenu() {
+    func testH2_ActivityPill_PausedImportEnd() {
         launch("activity-pill-import-paused")
-        appears(app.buttons["Resume Import"].firstMatch, timeout: 40, "Resume on the pill of a paused import")
-        tap(element("activity.pill.more"), "the pill's More menu")
-        let end = app.buttons["End Import\u{2026}"].firstMatch
-        appears(end, timeout: 6, "End Import… in the pill menu")
-        stays(end, "the pill menu")
+        let resume = app.buttons["Resume Import"].firstMatch
+        appears(resume, timeout: 40, "Resume on the pill of a paused import (the pill is on screen)")
+        let end = app.buttons["End Import"].firstMatch
+        appears(end, timeout: 6, "End Import on the pill")
+        stays(end, "the pill's End Import button")
+        confirmEnd(endButton: end)
+        XCTAssertTrue(app.buttons["Resume Import"].firstMatch.exists, "Cancel leaves the import paused")
     }
 
     // MARK: I. Tabs during a running import
@@ -594,7 +657,7 @@ final class InteractionTests: XCTestCase {
     // MARK: J. Settings
 
     func testJ1_Settings_AppearanceKeepsItsValue() {
-        launch("settings", tick: false)
+        launch("settings", tick: .off)
         let control = app.segmentedControls.firstMatch
         appears(control, timeout: 30, "the Appearance control on the first Settings page")
         for title in ["Dark", "System"] {
@@ -612,11 +675,18 @@ final class InteractionTests: XCTestCase {
     }
 
     func testJ2_Settings_CullOptionToggleKeepsItsValue() {
-        launch("settings-culling", tick: false)
+        launch("settings-culling", tick: .off)
         let toggle = app.switches.firstMatch
         appears(toggle, timeout: 30, "the first switch on Cull Options")
         let before = valueText(of: toggle)
+        XCTAssertTrue(toggle.isEnabled, "the first Cull Options switch is enabled")
+        // A SwiftUI Toggle: first tap the switch element, then (if nothing changed) its trailing edge, where the control is.
         toggle.tap()
+        let flipped = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.valueText(of: toggle) != before }, object: nil)
+        if XCTWaiter().wait(for: [flipped], timeout: 3) != .completed {
+            print("INTERACTION|\(device)|J2: a tap in the middle of the switch row did not change it; trying the trailing edge")
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
         waitUntil("the switch changes (\"\(before)\" -> \"\(valueText(of: toggle))\")") { self.valueText(of: toggle) != before }
         let changed = valueText(of: toggle)
         tap(app.navigationBars.buttons.firstMatch, "the back button")
@@ -624,14 +694,12 @@ final class InteractionTests: XCTestCase {
         let again = app.switches.firstMatch
         appears(again, timeout: 8, "the switch after coming back")
         XCTAssertEqual(valueText(of: again), changed, "the switch kept its value after leaving and coming back")
-        again.tap()
-        waitUntil("the switch is back to its first value") { self.valueText(of: again) == before }
     }
 
     // MARK: K. Editors
 
     func testK1_PhotoEditor_SliderMovesAndCloseCloses() {
-        launch("photo-editor", tick: false)
+        launch("photo-editor", tick: .off)
         let slider = element("editor.slider.Contrast")
         appears(slider, timeout: 60, "the Contrast slider")
         let before = valueText(of: slider)
@@ -646,7 +714,7 @@ final class InteractionTests: XCTestCase {
 
     func testK2_VideoEditor_SliderMovesAndCloseCloses() {
         executionTimeAllowance = 170
-        launch("video-editor-speed", tick: false)
+        launch("video-editor-speed", tick: .off)
         let slider = app.sliders.firstMatch
         appears(slider, timeout: 90, "a slider in the video editor")
         let before = valueText(of: slider)

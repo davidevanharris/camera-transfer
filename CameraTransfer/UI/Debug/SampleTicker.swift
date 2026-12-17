@@ -14,6 +14,12 @@ extension SampleMode {
 
     /// `-SampleInteractive YES`: sample hosts that normally cannot be closed (the editors) show a
     /// marker after Close, so a test can tell they closed.
+    /// `-SampleTickHz <n>`: how many times a second (default 4; the tests also use 1).
+    static var tickNanoseconds: UInt64 {
+        let rate = UserDefaults.standard.integer(forKey: "SampleTickHz")
+        return 1_000_000_000 / UInt64(max(1, min(rate == 0 ? 4 : rate, 20)))
+    }
+
     static var interactive: Bool { isActive && UserDefaults.standard.bool(forKey: "SampleInteractive") }
 }
 
@@ -36,7 +42,7 @@ final class SampleTicker {
         if task == nil {
             task = Task { @MainActor [weak self] in
                 while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    try? await Task.sleep(nanoseconds: SampleMode.tickNanoseconds)
                     self?.tick &+= 1
                 }
             }
