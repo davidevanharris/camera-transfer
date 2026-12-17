@@ -9,6 +9,7 @@ FILTER=${2:-}
 BUNDLE=com.davidharris.CameraTransfer
 SCHEME=InteractionTests
 mkdir -p out
+SCRIPT_START=$(date +%s)
 
 w() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 
@@ -68,18 +69,24 @@ ONLY=()
 if [ -n "$FILTER" ]; then ONLY=(-only-testing:"CameraTransferUITests/InteractionTests/$FILTER"); fi
 START=$(date +%s)
 rm -f out/test.exit
-# Streams while it runs, with a clock on every line, and stops itself after 21 minutes so the summary below
-# is always printed (the job's own limit is 30 minutes, and a killed job shows no test output at all).
-LIVE='Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
-( w 1260 xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
+# The job's own limit is 30 minutes and a killed job shows nothing after the kill. So the run stops itself
+# in time for the summary below, and the tests are told how much time is left: a test that would start
+# after that is reported as NOT RUN (never as passed).
+REMAIN=$(( 1680 - (START - SCRIPT_START) ))
+[ $REMAIN -lt 240 ] && REMAIN=240
+export TEST_RUNNER_INTERACTION_BUDGET_SECONDS=$(( REMAIN - 150 ))
+echo "test time available: $REMAIN s (tests start only within the first $(( REMAIN - 150 )) s)"
+# Streams while it runs, with a clock on every line.
+LIVE='Test Case|INTERACTION\||error:|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)|HIERARCHY\||H\| |crash|Crash|Restarting|failed to launch|Timed out|timed out|exceeded|SIGALRM|Terminated'
+( w $REMAIN xcodebuild test-without-building -project CameraTransfer.xcodeproj -scheme "$SCHEME" -derivedDataPath dd \
     -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
     ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath out/interaction.xcresult CODE_SIGNING_ALLOWED=NO 2>&1
   echo "$?" > out/test.exit ) \
   | perl -ne 'BEGIN{$|=1} @t=localtime; printf("%02d:%02d:%02d %s",$t[2],$t[1],$t[0],$_)' \
   | tee out/test.log | grep --line-buffered -E "$LIVE"
 TEST_EXIT=$(cat out/test.exit 2>/dev/null || echo 99)
-echo "tests exit $TEST_EXIT after $(( $(date +%s) - START )) s (142 = stopped by the 21 minute limit)"
+echo "tests exit $TEST_EXIT after $(( $(date +%s) - START )) s (142 = stopped by the time limit)"
 
 echo "=== result per test ($KIND) ==="
 grep -E "INTERACTION\|[^|]*\|[^|]*\|(PASS|FAIL|NOT RUN)" out/test.log | sed -E "s/^[0-9:]+ //" | sort -u
