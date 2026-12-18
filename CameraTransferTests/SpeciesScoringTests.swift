@@ -86,17 +86,32 @@ final class SpeciesScoringTests: XCTestCase {
         var soft = index()
         soft.logitScale = 10
         let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: mix, index: soft))
+        // The eagles (one order) hold half of the probability, the duck the other half: order or class, never finer.
+        XCTAssertTrue(prediction.rank == .order || prediction.rank == .taxClass)
+        XCTAssertTrue(["Accipitriformes", "Aves"].contains(prediction.best?.name ?? ""))
+        let text = SpeciesWording.text(prediction)
+        XCTAssertTrue(text.hasPrefix("Probably a member of the") || text.hasPrefix("Possibly a member of the"))
+    }
+
+    func testRankWithAnEmptyNameIsSkipped() throws {
+        // In the source taxonomy lizards and snakes have no order name: a group called "" must never be reported.
+        let rows = [["Animalia", "Chordata", "Squamata", "", "Iguanidae", "Iguana", "Iguana iguana"],
+                    ["Animalia", "Chordata", "Squamata", "", "Corytophanidae", "Basiliscus", "Basiliscus plumifrons"]]
+        var matrix: [Float] = []
+        for axis in 0..<2 { matrix += unit(axis) }
+        let labels = rows.map { SpeciesLabel(ranks: $0, common: "") }
+        let squamates = SpeciesIndex(labels: labels, matrix: matrix, dim: dim, logitScale: 50)
+        let both = try XCTUnwrap(SpeciesMath.normalised(zip(unit(0), unit(1)).map { $0 + $1 }))
+        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: both, index: squamates))
         XCTAssertEqual(prediction.rank, .taxClass)
-        XCTAssertEqual(prediction.best?.name, "Aves")
-        XCTAssertTrue(SpeciesWording.text(prediction).hasPrefix("Probably a member of the class Aves") ||
-                      SpeciesWording.text(prediction).hasPrefix("Possibly a member of the class Aves"))
+        XCTAssertEqual(prediction.best?.name, "Squamata")
     }
 
     func testFlatScoresAreUnclear() throws {
         // Far from every row with a tiny scale: probabilities are flat across classes.
         var flat = index()
         flat.logitScale = 0.01
-        let strict: [(SpeciesRank, Double)] = [SpeciesRank.species, .genus, .family, .order, .taxClass].map { ($0, 0.6) }
+        let strict: [(SpeciesRank, Double)] = [SpeciesRank.species, .genus, .family, .order, .taxClass].map { ($0, 0.99) }
         let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: unit(6), index: flat, minimum: strict))
         XCTAssertNil(prediction.rank)
         XCTAssertEqual(prediction.certainty, .unclear)

@@ -287,18 +287,17 @@ def fetch_tests(folder, limit):
             else:
                 print(f"  [skip] {spec['name']}: source photos missing")
             continue
-        cands = inat_candidates(spec, rng)
-        source = "inaturalist"
-        if not cands:
-            cands = commons_candidates(spec, rng)
-            source = "commons"
         ok = False
-        for url, title, lic, author, page in cands:
-            if load_image(url, path):
-                print(f"  [{source}] {spec['name']} | {title} | licence {lic} | author {author} | {page}")
-                tests.append(dict(spec, path=path))
-                fetched[spec["name"]] = path
-                ok = True
+        for source, getter in (("inaturalist", lambda: inat_candidates(spec, rng)),
+                               ("commons", lambda: commons_candidates(spec, rng))):
+            for url, title, lic, author, page in getter():
+                if load_image(url, path):
+                    print(f"  [{source}] {spec['name']} | {title} | licence {lic} | author {author} | {page}")
+                    tests.append(dict(spec, path=path))
+                    fetched[spec["name"]] = path
+                    ok = True
+                    break
+            if ok:
                 break
         if not ok:
             print(f"  [skip] {spec['name']}: no free-licence photo could be fetched")
@@ -420,7 +419,7 @@ class Index:
             return res
         for rank, floor in MINIMUM:
             cands = self.ranked(p, rank)
-            if cands and cands[0][1] >= floor:
+            if cands and cands[0][1] >= floor and cands[0][2]:  # an empty rank name (reptile orders) is skipped, as in Swift
                 res["rank"], res["top"] = rank, cands
                 break
         return res

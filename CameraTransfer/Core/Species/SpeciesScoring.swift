@@ -259,7 +259,7 @@ enum SpeciesClassifier {
         if minimumSimilarity > 0, bestSimilarity < minimumSimilarity { return result }
         for (rank, floor) in minimum {
             let candidates = ranked(probabilities, index: index, rank: rank, k: k)
-            guard let first = candidates.first, first.probability >= floor else { continue }
+            guard let first = candidates.first, first.probability >= floor, !first.name.isEmpty else { continue }
             result.rank = rank
             result.top = candidates.map { SpeciesCandidate(name: $0.name, common: $0.common, probability: $0.probability) }
             return result
