@@ -391,6 +391,16 @@ actor LiveActivityWorker {
 
     /// Activities left by an earlier run of the app (it was killed mid-import) would otherwise sit there
     /// until the system removes them hours later.
+    /// At launch: an activity left on the Lock Screen by an earlier run of the app (the system ended the
+    /// app in the background) can no longer be updated by anyone and would keep saying "Paused" or show
+    /// progress that is not happening. It is removed as soon as the app starts.
+    nonisolated static func endLeftoversAtLaunch() {
+        guard !ImportLiveActivity.isRunningUnitTests else { return }
+        Task.detached(priority: .utility) {
+            await LiveActivityWorker().endLeftoversOnce()
+        }
+    }
+
     private func endLeftoversOnce() async {
         guard !Self.endedLeftovers else { return }
         Self.endedLeftovers = true

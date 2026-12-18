@@ -249,6 +249,67 @@ enum ActivityPlanner {
         }
     }
 
+    /// What to take along for the rest of the day: things the weather later will call for that "now" does not.
+    /// `now` is the hour being dressed for, `later` the hours after it.
+    static func bringLater(now: HourPoint, later: [HourPoint], units: Units, zone: TimeZone) -> [String] {
+        guard !later.isEmpty else { return [] }
+        func feels(_ h: HourPoint) -> Double { fahrenheit(h.feelsLike, units) }
+        func band(_ f: Double) -> Int { f >= 80 ? 5 : f >= 65 ? 4 : f >= 50 ? 3 : f >= 38 ? 2 : f >= 25 ? 1 : 0 }
+        func wind(_ h: HourPoint) -> Double { max(mph(h.windSpeed, units), mph(h.windGusts, units) * 0.7) }
+        func wet(_ h: HourPoint) -> Bool {
+            let kind = h.condition.kind
+            return kind == .rain || kind == .storm || kind == .drizzle || h.precipProbability >= 50
+        }
+        func shown(_ h: HourPoint) -> String { "\(Int(h.feelsLike.rounded()))°" }
+        func when(_ h: HourPoint) -> String { Fmt.hour(h.time, in: zone) }
+
+        var items: [String] = []
+        let nowF = feels(now)
+        var cold = later[0]
+        var warm = later[0]
+        for h in later {
+            if feels(h) < feels(cold) { cold = h }
+            if feels(h) > feels(warm) { warm = h }
+        }
+        let coldBand = band(feels(cold))
+        if feels(cold) <= nowF - 8, coldBand < band(nowF), coldBand < 4 {
+            let layers = ["Your warmest coat, hat and gloves", "A warm coat, hat and gloves", "A jacket or fleece", "A light layer or long sleeves"]
+            items.append("\(layers[coldBand]): it will feel like \(shown(cold)) around \(when(cold))")
+        }
+        if feels(warm) >= nowF + 10, band(feels(warm)) > band(nowF) {
+            items.append("Layers you can take off: it warms up to about \(shown(warm)) by \(when(warm))")
+        }
+        if let snow = later.first(where: { $0.condition.kind == .snow }), now.condition.kind != .snow {
+            items.append("Waterproof boots and gloves: snow around \(when(snow))")
+        } else if let rain = later.first(where: { wet($0) }), !wet(now) {
+            items.append("An umbrella or rain jacket: rain is likely around \(when(rain))")
+            let soaking = later.filter { $0.condition.kind == .rain || $0.condition.kind == .storm }
+            if soaking.count >= 2 || soaking.contains(where: { $0.precipProbability >= 80 }) {
+                items.append("Rain boots: it could get properly wet")
+            }
+        }
+        if let windy = later.first(where: { wind($0) >= 18 }), wind(now) < 18 {
+            items.append("A windproof layer: it gets windy around \(when(windy))")
+        }
+        if let sunny = later.first(where: { $0.condition.isDay && $0.uvIndex >= 6 }), now.uvIndex < 3 {
+            items.append("Sunscreen and a hat: strong sun around \(when(sunny))")
+        }
+        return items
+    }
+
+    /// The hours to plan for after the one shown: the rest of today until 10 at night, or, late in the
+    /// evening when fewer than three are left, the next eight hours (`tonight` is then true).
+    static func hoursLater(in weather: Weather) -> (hours: [HourPoint], tonight: Bool) {
+        let all = weather.hours(ahead: 17)
+        guard let first = all.first else { return ([], false) }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = weather.timeZone
+        let rest = Array(all.dropFirst())
+        let today = rest.filter { cal.isDate($0.time, inSameDayAs: first.time) && cal.component(.hour, from: $0.time) <= 22 }
+        if today.count < 3 { return (Array(rest.prefix(8)), true) }
+        return (today, false)
+    }
+
     /// What to wear and bring for this activity in this hour's weather.
     static func outfit(for activity: Activity, hour: HourPoint, units: Units) -> [String] {
         let feels = fahrenheit(hour.feelsLike, units) + activity.exertion

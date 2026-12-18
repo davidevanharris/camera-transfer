@@ -4,6 +4,10 @@ from pathlib import Path
 from harness import test, Session, Skip, SHOTS, ROOT, NOW_MS
 
 FAILED_LOAD = ("Failed to load resource",)
+# A fingerprint of the animal canvas (every byte) and how many of its pixels have ink. Same picture, same fingerprint.
+SCENE_CANVAS = """() => { const c = document.getElementById('critterCanvas'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let h = 2166136261, ink = 0; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619) >>> 0; for (let i = 3; i < d.length; i += 4) if (d[i]) ink++; return [h, ink]; }"""
+SCENE_NOW = "(() => { const s = window.__wfScene(); return s && {t: s.t, a: s.animals.map(a => [a.id, a.x, a.state, a.lift])}; })()"
 
 
 def visible_text(page, sel):
@@ -540,8 +544,15 @@ def accessibility_names_and_targets(browser, base):
 def reduced_motion_and_dark_mode(browser, base):
     s = Session(browser, base, places=["pdx"], reduced=True, scheme="dark")
     p = s.open()
-    anim = p.evaluate("getComputedStyle(document.querySelector('#animals .sprite')).animationName")
-    assert anim == "none", anim
+    # Reduce Motion: the animals are the point of the scene, so they keep moving (only "Keep the scene still" stops
+    # them), but nothing decorative in the scene runs a CSS animation.
+    p.wait_for_timeout(300)
+    a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)
+    assert c and c[1] > 500, "the animals are drawn"
+    p.wait_for_timeout(900)
+    assert p.evaluate(SCENE_NOW)["t"] > a["t"], "the animals' clock runs with Reduce Motion on"
+    anims = p.evaluate("[...document.querySelectorAll('#animals *')].map(e => getComputedStyle(e).animationName).filter(n => n !== 'none')")
+    assert not anims, anims
     p.click("#t-places")
     bg = p.evaluate("getComputedStyle(document.getElementById('tab-places')).backgroundColor")
     assert bg in ("rgb(0, 0, 0)",), bg
@@ -718,17 +729,25 @@ def plan_sections_and_caveats(browser, base):
 def calm_scene_setting(browser, base):
     s = Session(browser, base, places=["pdx"])
     p = s.open()
-    moving = "!!document.querySelector('#animals .sprite').style.transform"
-    p.wait_for_function(moving)
+    # Running: the scene clock moves and the picture changes.
+    p.wait_for_function("window.__wfScene() && window.__wfScene().t > 0.5")
+    c0 = p.evaluate(SCENE_CANVAS); p.wait_for_timeout(400)
+    assert p.evaluate(SCENE_CANVAS) != c0, "the animals move"
     p.click("#t-places"); p.click("#openSettings")
     p.check("#calm")
     assert p.evaluate("document.documentElement.classList.contains('calm')")
     p.click("#settingsBack")
     p.click("#t-forecast")
-    p.wait_for_function("!document.querySelector('#animals .sprite').style.transform")
-    p.reload(); p.wait_for_selector("#animals .sprite")
+    # Kept still: nothing moves on the canvas or in the engine.
+    p.wait_for_timeout(200)
+    a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)
+    p.wait_for_timeout(600)
+    assert p.evaluate(SCENE_NOW) == a and p.evaluate(SCENE_CANVAS) == c, "still"
+    p.reload(); p.wait_for_selector("#animals .critter")
     p.wait_for_timeout(400)
-    assert not p.evaluate(moving), "setting should persist"
+    a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)
+    p.wait_for_timeout(600)
+    assert a["t"] == 0 and p.evaluate(SCENE_NOW) == a and p.evaluate(SCENE_CANVAS) == c, "setting should persist"
     s.assert_no_console_errors()
     s.close()
 

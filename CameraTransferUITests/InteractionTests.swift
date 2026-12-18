@@ -427,6 +427,13 @@ final class InteractionTests: XCTestCase {
         waitUntil(timeout: 8, "the amount chip says \(wanted) (now \"\(text(of: chip))\")") { self.text(of: chip).contains(wanted) }
     }
 
+    /// The new-favorites action is on the results (its label carries a count once there are some).
+    func testA4_BestPhotos_NewFavoritesButtonIsThere() {
+        launch("best-photos-full")
+        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS 'New Favorite' AND label CONTAINS 'to an Album'")).firstMatch
+        appears(button, timeout: 40, "the Add New Favorites to an Album button")
+    }
+
     // MARK: B. Wildlife Log
 
     func testB1_WildlifeLog_DatesWhileReading() {

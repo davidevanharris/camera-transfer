@@ -4,7 +4,7 @@ import { $, esc, num, deg, fmtHour, fmtTime, fmtDay, fmtDate, localDay, localHou
 import { dayPlan, todayNumber, restCell, RESTING_WORDS } from "./animals.js";
 import { setScene } from "./scene.js";
 import { condKind, condTitle, condIcon, moodFor, MOOD_COLORS, upcoming, nowOf, todayIndex, verdict, rainSentence, vsYesterday, aqiCategory, pollenLevel, uvWord, moonPhase, moonName, moonLit, lightTimes, spanText } from "./brain.js";
-import { act, allActs, plan, rating, winText, outfit, scores, windows } from "./planner.js";
+import { act, allActs, plan, rating, winText, outfit, bringLater, scores, windows } from "./planner.js";
 import { markMet } from "./animalcard.js";
 import { renderMeet } from "./learn.js";
 import { CARD_KEYS } from "./state.js";
@@ -253,6 +253,18 @@ export function renderWear(w) {
   const tomorrow = prev && localDay(h.time, w.offset) !== localDay(now, w.offset) ? "tomorrow " : "";
   $("h-wear").textContent = prev ? `What to wear ${tomorrow}at ${fmtHour(h.time, w.offset)}` : "What to wear now";
   $("wear").innerHTML = outfit(act("walk"), h, w.units).map((x) => `<li><span aria-hidden="true">✓</span>${esc(x)}</li>`).join("");
+  // Below it: what to take along for the rest of today (until 10 at night; late in the evening, the next 8 hours).
+  const all = upcoming(w, 17, now), today = localDay(now, w.offset);
+  let later = all.slice(1).filter((x) => localDay(x.time, w.offset) === today && localHour(x.time, w.offset) <= 22);
+  const tonight = later.length < 3;
+  if (tonight) later = all.slice(1, 9);
+  const bring = prev ? null : bringLater(h, later, w.units, (x) => fmtHour(x.time, w.offset));
+  $("bringBox").hidden = !bring;
+  if (bring) {
+    $("h-bring").textContent = tonight ? "Bring for tonight" : "Bring for later today";
+    $("bring").innerHTML = bring.length ? bring.map((x) => `<li><span aria-hidden="true">+</span>${esc(x)}</li>`).join("")
+      : `<li><span aria-hidden="true">✓</span>Nothing extra. The ${tonight ? "next few hours look" : "rest of today looks"} much like now.</li>`;
+  }
 }
 
 // ---------------- Card order (Settings > Forecast order) ----------------

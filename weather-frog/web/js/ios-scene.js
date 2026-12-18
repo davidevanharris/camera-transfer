@@ -1,0 +1,35 @@
+// The landscape scene on its own, for the iPhone and iPad app. The app shows this page in a see-through web view
+// over its own sky, so the same animation engine runs on every device.
+//   The app calls:   WFScene.set({ day, mood, night, speed, calm })
+//   The picture sits at the top of the view; the app leaves about 56 points under it for the name tags, of which the
+//   bottom 28 are covered by the forecast sheet.
+//   The page tells the app (window.webkit.messageHandlers.wf):
+//     { type: "ready" }                          the page has loaded
+//     { type: "animal", id }                     an animal was tapped: show its "Learn more" card
+//     { type: "spots", found: [0..3], name }     a hidden spot was tapped; found lists the spots found today
+import { S } from "./state.js";
+import { dayPlan } from "./animals.js";
+import { setScene, startScene, sendTo, sceneNow } from "./scene.js";
+
+const post = (m) => { try { window.webkit.messageHandlers.wf.postMessage(m); } catch (e) { (window.__wfPosted = window.__wfPosted || []).push(m); } };
+let last = null;
+function show() {
+  if (!last) return;
+  const { landscape, animals } = dayPlan(last.day);
+  setScene({ day: last.day, land: landscape, list: animals, mood: last.mood, night: !!last.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: true, bottomPad: last.bottomPad });
+}
+window.WFScene = {
+  set(o) {
+    S.tab = "forecast"; S.calm = !!o.calm; S.speed = typeof o.speed === "number" && o.speed > 0 ? o.speed : 1;
+    last = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28 };
+    show(); startScene();
+    const sc = sceneNow(); if (sc) post({ type: "spots", found: [...sc.found].sort(), name: "" });
+  },
+};
+window.addEventListener("resize", show);
+document.addEventListener("click", (e) => {
+  const spot = e.target.closest(".spot"), animal = e.target.closest(".critter, .tag");
+  if (spot) { sendTo(+spot.dataset.spot, e.detail > 0 ? e.clientX : null); const sc = sceneNow(); post({ type: "spots", found: [...sc.found].sort(), name: sc.land.spots[+spot.dataset.spot].name }); }
+  else if (animal) post({ type: "animal", id: animal.dataset.id || animal.dataset.card });
+});
+post({ type: "ready" });

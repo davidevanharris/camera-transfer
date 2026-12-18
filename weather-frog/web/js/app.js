@@ -331,7 +331,7 @@ function wire() {
       if (e.detail === 0 && !(lastPointer[1] === t && Date.now() - lastPointer[0] < 800)) return openCard(d.id, `#animals .critter[data-id="${d.id}"]`);
       t.classList.remove("hop"); void t.offsetWidth; t.classList.add("hop"); return;
     }
-    if (t.classList.contains("spot")) { sendTo(+d.spot); return; }
+    if (t.classList.contains("spot")) { sendTo(+d.spot, e.detail > 0 ? e.clientX : null); return; }
     if (d.card) return openCard(d.card, `#animals .critter[data-id="${d.card}"]`, `#meetList [data-learn="${d.card}"]`);
     if (d.learn) return openCard(d.learn, `#meetList [data-learn="${d.learn}"]`);
     if (d.animal) return openCard(d.animal, `#library [data-animal="${d.animal}"]`);

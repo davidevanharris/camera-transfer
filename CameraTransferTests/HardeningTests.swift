@@ -24,7 +24,9 @@ final class CullBoundedBatchRunnerTests: XCTestCase {
         let tally = Tally()
         let batches = CullBoundedBatchRunner.batches(of: Array(0..<40), size: 4)
         let finished = Tally()
-        let unanswered = try await CullBoundedBatchRunner.run(batches: batches, concurrency: 3, seconds: 5,
+        // A long guard: on a busy build machine a 10 ms batch has taken more than 5 s to be scheduled, and
+        // this test is about the limit and completeness, not about speed.
+        let unanswered = try await CullBoundedBatchRunner.run(batches: batches, concurrency: 3, seconds: 120,
                                                               work: { batch in
             tally.begin()
             Thread.sleep(forTimeInterval: 0.01)
