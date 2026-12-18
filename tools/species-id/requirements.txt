@@ -1,0 +1,9 @@
+# Pins are first guesses (nothing here has been run yet); the workflow prints the versions that resolved.
+numpy==1.26.4
+pillow
+requests
+huggingface_hub>=0.25
+open_clip_torch>=2.31,<4
+coremltools==8.3.0
+onnx
+onnxruntime

@@ -1,0 +1,317 @@
+import Foundation
+import Accelerate
+
+// Species identification, pure part (UNCOMPILED prototype, not wired into any screen).
+//
+// The image encoder (BioCLIP 2, a bundled Core ML model, see SpeciesIdentifier.swift) gives a unit-length
+// embedding. A bundled matrix holds one unit-length text embedding per taxon, computed offline (the app
+// never runs a text encoder). Scores are softmax(logitScale * dot) over the list, as in the model's
+// own zero-shot recipe. Rank fallback: probabilities of species that share a genus / family / order /
+// class are summed (the same way the model authors' Python package reports higher ranks).
+// Everything here is a pure function of numbers, tested with synthetic embeddings. Nothing is a network
+// call; the label files are bundled.
+
+/// Linnaean ranks in the order of the label file's columns.
+enum SpeciesRank: Int, CaseIterable, Comparable, Codable, Sendable {
+    case kingdom, phylum, taxClass, order, family, genus, species
+
+    static func < (lhs: SpeciesRank, rhs: SpeciesRank) -> Bool { lhs.rawValue < rhs.rawValue }
+
+    var noun: String {
+        switch self {
+        case .kingdom: return "kingdom"
+        case .phylum: return "phylum"
+        case .taxClass: return "class"
+        case .order: return "order"
+        case .family: return "family"
+        case .genus: return "genus"
+        case .species: return "species"
+        }
+    }
+}
+
+/// One row of the label list: seven rank names (a genus-level row has an empty species) and an English
+/// common name, possibly empty.
+struct SpeciesLabel: Hashable, Sendable {
+    var ranks: [String]
+    var common: String
+
+    /// The name up to and including `rank` ("Aves Accipitriformes ..." joined with a space; used as a group key).
+    func key(upTo rank: SpeciesRank) -> String {
+        ranks.prefix(rank.rawValue + 1).joined(separator: "|")
+    }
+
+    /// The name at `rank` alone (the species name is the full binomial in the source).
+    func name(at rank: SpeciesRank) -> String {
+        rank.rawValue < ranks.count ? ranks[rank.rawValue] : ""
+    }
+
+    /// Parses one line of the tab-separated label file: 7 ranks then the common name.
+    static func parse(line: Substring) -> SpeciesLabel? {
+        let parts = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= 7 else { return nil }
+        return SpeciesLabel(ranks: Array(parts[0..<7]), common: parts.count > 7 ? parts[7] : "")
+    }
+}
+
+/// The label list and its embedding matrix (row-major, `count` x `dim`, rows unit length).
+struct SpeciesIndex: Sendable {
+    var labels: [SpeciesLabel]
+    var matrix: [Float]
+    var dim: Int
+    var logitScale: Float
+
+    var count: Int { labels.count }
+    var isConsistent: Bool { dim > 0 && !labels.isEmpty && matrix.count == labels.count * dim && logitScale > 0 }
+}
+
+enum SpeciesMath {
+    /// IEEE half precision to Float (the matrix file is float16; Float16 itself is not available on every
+    /// simulator architecture, so the bits are converted by hand).
+    static func halfToFloat(_ bits: UInt16) -> Float {
+        let sign: UInt32 = UInt32(bits & 0x8000) << 16
+        let exponent = UInt32((bits >> 10) & 0x1F)
+        let fraction = UInt32(bits & 0x03FF)
+        var result: UInt32
+        if exponent == 0 {
+            if fraction == 0 {
+                result = sign
+            } else {
+                // Subnormal half: normalise.
+                var e: UInt32 = 127 - 15 + 1
+                var f = fraction
+                while f & 0x0400 == 0 {
+                    f <<= 1
+                    e -= 1
+                }
+                f &= 0x03FF
+                result = sign | (e << 23) | (f << 13)
+            }
+        } else if exponent == 0x1F {
+            result = sign | 0x7F80_0000 | (fraction << 13)
+        } else {
+            result = sign | ((exponent + 127 - 15) << 23) | (fraction << 13)
+        }
+        return Float(bitPattern: result)
+    }
+
+    /// Little-endian float16 bytes to Float values.
+    static func floats(fromHalfData data: Data) -> [Float] {
+        let count = data.count / 2
+        var out = [Float](repeating: 0, count: count)
+        data.withUnsafeBytes { raw in
+            for index in 0..<count {
+                let low = UInt16(raw[2 * index])
+                let high = UInt16(raw[2 * index + 1])
+                out[index] = halfToFloat(low | (high << 8))
+            }
+        }
+        return out
+    }
+
+    static func normalised(_ values: [Float]) -> [Float]? {
+        var sum: Float = 0
+        vDSP_svesq(values, 1, &sum, vDSP_Length(values.count))
+        let norm = sum.squareRoot()
+        guard norm.isFinite, norm > 0 else { return nil }
+        return values.map { $0 / norm }
+    }
+
+    static func dot(_ lhs: [Float], _ rhs: [Float]) -> Float {
+        guard lhs.count == rhs.count, !lhs.isEmpty else { return 0 }
+        var result: Float = 0
+        vDSP_dotpr(lhs, 1, rhs, 1, &result, vDSP_Length(lhs.count))
+        return result
+    }
+
+    /// Cosine distance of two vectors (1 - cosine similarity), 0 identical ... 2 opposite. Nil for empty,
+    /// different-length or zero vectors.
+    static func cosineDistance(_ lhs: [Float], _ rhs: [Float]) -> Double? {
+        guard lhs.count == rhs.count, !lhs.isEmpty else { return nil }
+        var ab: Float = 0, aa: Float = 0, bb: Float = 0
+        vDSP_dotpr(lhs, 1, rhs, 1, &ab, vDSP_Length(lhs.count))
+        vDSP_svesq(lhs, 1, &aa, vDSP_Length(lhs.count))
+        vDSP_svesq(rhs, 1, &bb, vDSP_Length(lhs.count))
+        guard aa > 0, bb > 0 else { return nil }
+        return Double(1 - ab / (aa.squareRoot() * bb.squareRoot()))
+    }
+
+    /// Softmax probabilities over every row: exp(logitScale * (row . embedding)) normalised.
+    /// `embedding` must be unit length. Returns nil when the index is inconsistent or the sizes differ.
+    static func probabilities(embedding: [Float], index: SpeciesIndex) -> [Float]? {
+        guard index.isConsistent, embedding.count == index.dim else { return nil }
+        var logits = [Float](repeating: 0, count: index.count)
+        // y = A x, A is count x dim, row-major.
+        cblas_sgemv(CblasRowMajor, CblasNoTrans, Int32(index.count), Int32(index.dim), 1,
+                    index.matrix, Int32(index.dim), embedding, 1, 0, &logits, 1)
+        var best = -Float.infinity
+        for (i, value) in logits.enumerated() {
+            let scaled = value * index.logitScale
+            logits[i] = scaled
+            if scaled > best { best = scaled }
+        }
+        var total: Float = 0
+        for i in logits.indices {
+            let e = expf(logits[i] - best)
+            logits[i] = e
+            total += e
+        }
+        guard total > 0, total.isFinite else { return nil }
+        for i in logits.indices { logits[i] /= total }
+        return logits
+    }
+}
+
+/// How sure the result is, in words the screen may show. Never "is".
+enum SpeciesCertainty: Int, Comparable, Codable, Sendable {
+    case unclear, possibly, probably
+    static func < (lhs: SpeciesCertainty, rhs: SpeciesCertainty) -> Bool { lhs.rawValue < rhs.rawValue }
+}
+
+struct SpeciesCandidate: Hashable, Sendable {
+    /// Latin name at the answer's rank (the binomial for species, the single word otherwise).
+    var name: String
+    /// English common name, species rank only, may be empty.
+    var common: String
+    var probability: Double
+}
+
+/// The answer for one image: the finest rank at which the model is sure enough, with the runners-up at that rank.
+struct SpeciesPrediction: Hashable, Sendable {
+    /// nil when even the class is not clear.
+    var rank: SpeciesRank?
+    var top: [SpeciesCandidate]
+    /// Kingdom of the best species row (animal / plant wording).
+    var kingdom: String
+    /// Class of the best species row (bird, mammal wording).
+    var taxClass: String
+    /// Best species-rank probability, whatever rank was reported (for the quality factor).
+    var speciesProbability: Double
+    /// Highest cosine similarity to any row (guards against animals outside the list).
+    var bestSimilarity: Float
+
+    var best: SpeciesCandidate? { top.first }
+    var certainty: SpeciesCertainty {
+        guard rank != nil, let p = best?.probability else { return .unclear }
+        return p >= SpeciesConfig.probablyAt ? .probably : .possibly
+    }
+}
+
+/// First guesses. NONE of these numbers is calibrated; they must be tuned on the owner's own confirmed
+/// photos (Wildlife Log confirmations are the ground truth) before wording is shown to anyone.
+enum SpeciesConfig {
+    /// Minimum summed probability to report each rank, finest first.
+    static let minimum: [(SpeciesRank, Double)] = [
+        (.species, 0.60), (.genus, 0.60), (.family, 0.55), (.order, 0.50), (.taxClass, 0.50)
+    ]
+    /// From this probability the wording says "Probably", below it "Possibly".
+    static let probablyAt = 0.80
+    /// Below this best cosine similarity the photo is treated as "not in the list" (0 = off until calibrated).
+    static let minimumSimilarity: Float = 0
+}
+
+enum SpeciesClassifier {
+    /// Top-k at `rank`, summing the probabilities of species that share the name up to that rank.
+    static func ranked(_ probabilities: [Float], index: SpeciesIndex, rank: SpeciesRank, k: Int)
+        -> [(row: Int, probability: Double, name: String, common: String)] {
+        guard probabilities.count == index.count, k > 0 else { return [] }
+        if rank == .species {
+            return topIndices(probabilities.map(Double.init), k: k).map { i in
+                let label = index.labels[i]
+                return (i, Double(probabilities[i]), label.name(at: .species).isEmpty ? label.name(at: .genus) : label.name(at: .species), label.common)
+            }
+        }
+        var sums: [String: (row: Int, p: Double)] = [:]
+        for (i, p) in probabilities.enumerated() {
+            let key = index.labels[i].key(upTo: rank)
+            if let existing = sums[key] {
+                sums[key] = (existing.p >= Double(p) ? existing.row : i, existing.p + Double(p))
+            } else {
+                sums[key] = (i, Double(p))
+            }
+        }
+        let ordered = sums.values.sorted { $0.p != $1.p ? $0.p > $1.p : $0.row < $1.row }.prefix(k)
+        return ordered.map { entry in
+            (entry.row, entry.p, index.labels[entry.row].name(at: rank), "")
+        }
+    }
+
+    static func topIndices(_ values: [Double], k: Int) -> [Int] {
+        values.indices.sorted { values[$0] != values[$1] ? values[$0] > values[$1] : $0 < $1 }.prefix(k).map { $0 }
+    }
+
+    /// The finest rank whose best candidate clears its minimum; nothing is reported below the class.
+    static func predict(embedding: [Float], index: SpeciesIndex, k: Int = 5,
+                        minimum: [(SpeciesRank, Double)] = SpeciesConfig.minimum,
+                        minimumSimilarity: Float = SpeciesConfig.minimumSimilarity) -> SpeciesPrediction? {
+        guard let probabilities = SpeciesMath.probabilities(embedding: embedding, index: index) else { return nil }
+        var bestRow = 0
+        var bestSimilarity = -Float.infinity
+        // The most likely row decides kingdom / class wording.
+        for (i, p) in probabilities.enumerated() where p > probabilities[bestRow] { bestRow = i }
+        let similarity = SpeciesMath.dot(embedding, Array(index.matrix[(bestRow * index.dim)..<((bestRow + 1) * index.dim)]))
+        bestSimilarity = similarity
+        let label = index.labels[bestRow]
+        let speciesP = Double(probabilities[bestRow])
+        var result = SpeciesPrediction(rank: nil, top: [], kingdom: label.name(at: .kingdom),
+                                       taxClass: label.name(at: .taxClass), speciesProbability: speciesP,
+                                       bestSimilarity: bestSimilarity)
+        if minimumSimilarity > 0, bestSimilarity < minimumSimilarity { return result }
+        for (rank, floor) in minimum {
+            let candidates = ranked(probabilities, index: index, rank: rank, k: k)
+            guard let first = candidates.first, first.probability >= floor else { continue }
+            result.rank = rank
+            result.top = candidates.map { SpeciesCandidate(name: $0.name, common: $0.common, probability: $0.probability) }
+            return result
+        }
+        return result
+    }
+}
+
+/// Words for a prediction. Estimates, never certainty; no location is involved.
+enum SpeciesWording {
+    static let footnote = "Estimated from the photo on this device. It can be wrong; confirm or change it."
+
+    /// "Probably a keel-billed toucan (Ramphastos sulfuratus)", "Possibly a member of the family Ramphastidae",
+    /// "Species unclear".
+    static func text(_ prediction: SpeciesPrediction) -> String {
+        guard let rank = prediction.rank, let best = prediction.best else { return "Species unclear" }
+        let lead = prediction.certainty == .probably ? "Probably" : "Possibly"
+        switch rank {
+        case .species:
+            if best.common.isEmpty { return "\(lead) \(best.name)" }
+            return "\(lead) \(article(for: best.common)) \(best.common) (\(best.name))"
+        case .genus:
+            return "\(lead) \(nounPhrase(prediction)) of the genus \(best.name)"
+        default:
+            return "\(lead) a member of the \(rank.noun) \(best.name)"
+        }
+    }
+
+    /// "bird", "mammal", ... "plant" for the kingdom Plantae; otherwise "animal" / "organism".
+    static func noun(kingdom: String, taxClass: String) -> String {
+        switch taxClass {
+        case "Aves": return "bird"
+        case "Mammalia": return "mammal"
+        case "Reptilia": return "reptile"
+        case "Amphibia": return "amphibian"
+        case "Insecta": return "insect"
+        default: break
+        }
+        switch kingdom {
+        case "Plantae": return "plant"
+        case "Animalia": return "animal"
+        default: return "organism"
+        }
+    }
+
+    private static func nounPhrase(_ prediction: SpeciesPrediction) -> String {
+        let word = noun(kingdom: prediction.kingdom, taxClass: prediction.taxClass)
+        return "\(article(for: word)) \(word)"
+    }
+
+    static func article(for word: String) -> String {
+        guard let first = word.lowercased().first else { return "a" }
+        return "aeiou".contains(first) ? "an" : "a"
+    }
+}
