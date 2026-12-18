@@ -219,12 +219,14 @@ function placeTags() {
 }
 
 // ---------------- The clock ----------------
+// In the iPhone app the page is only ever shown on screen, so its own idea of being hidden is not trusted there.
+const hiddenPage = () => document.hidden && !window.WF_OWN_STILLNESS;
 let last = 0, lastDraw = 0, running = false, lastTick = 0;
 function frame(now, fromTimer) {
   if (!fromTimer) requestAnimationFrame(frame);
   lastTick = now;
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-  if (!clock.auto || document.hidden || S.tab !== "forecast" || still()) { lastDraw = now; return; }
+  if (!clock.auto || hiddenPage() || S.tab !== "forecast" || still()) { lastDraw = now; return; }
   clock.t += dt * S.speed;
   if (sc) { sc.t = clock.t - sc.start; sc.world.step(dt * S.speed); }
   if (now - lastDraw < 30) return; // about 30 pictures a second is plenty
@@ -237,7 +239,7 @@ export function startScene() {
   requestAnimationFrame(frame);
   // Some web views stop giving animation frames while the page is still on screen. If none has come for a
   // moment, keep the scene going from a plain timer instead.
-  setInterval(() => { const now = performance.now(); if (clock.auto && !document.hidden && now - lastTick > 300) frame(now, true); }, 50);
+  setInterval(() => { const now = performance.now(); if (clock.auto && !hiddenPage() && now - lastTick > 300) frame(now, true); }, 50);
 }
 // Test hook: a clock tests can stop and step. step(s) moves the scene on by s seconds at the current speed.
 window.__wfClock = {

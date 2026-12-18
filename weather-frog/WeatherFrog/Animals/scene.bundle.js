@@ -4680,6 +4680,7 @@
       placed.push(g);
     }
   }
+  var hiddenPage = () => document.hidden && !window.WF_OWN_STILLNESS;
   var last = 0;
   var lastDraw = 0;
   var running = false;
@@ -4689,7 +4690,7 @@
     lastTick = now;
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1e3));
     last = now;
-    if (!clock.auto || document.hidden || S.tab !== "forecast" || still()) {
+    if (!clock.auto || hiddenPage() || S.tab !== "forecast" || still()) {
       lastDraw = now;
       return;
     }
@@ -4710,7 +4711,7 @@
     requestAnimationFrame(frame);
     setInterval(() => {
       const now = performance.now();
-      if (clock.auto && !document.hidden && now - lastTick > 300) frame(now, true);
+      if (clock.auto && !hiddenPage() && now - lastTick > 300) frame(now, true);
     }, 50);
   }
   window.__wfClock = {
