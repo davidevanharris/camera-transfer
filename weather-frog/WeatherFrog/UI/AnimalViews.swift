@@ -291,10 +291,11 @@ struct LandscapeView: View {
         case loading, ready, failed
     }
 
-    /// Room under the picture: the nearest name tags (104), the found-spots line (24),
-    /// and the part the forecast sheet covers (26).
-    static let tagRoom: CGFloat = 104
-    static let lineRoom: CGFloat = 24
+    /// Room under the picture: the nearest animals' name tags (30) and the part the forecast sheet covers (26).
+    /// Kept small so the whole scene fits above the tab bar on a small phone. The found-spots line sits
+    /// under the title instead of at the bottom.
+    static let tagRoom: CGFloat = 30
+    static let lineRoom: CGFloat = 0
     static let sheetOverlap: CGFloat = 26
     static var extraHeight: CGFloat { tagRoom + lineRoom + sheetOverlap }
 
@@ -326,6 +327,14 @@ struct LandscapeView: View {
                     .padding(.vertical, 5)
                     .background(Color.black.opacity(0.35), in: Capsule())
                     .accessibilityAddTraits(.isHeader)
+                if !landscape.spots.isEmpty {
+                    Text("Secret spots found: \(found.count) of \(landscape.spots.count)")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(Color.black.opacity(0.3), in: Capsule())
+                }
             }
             VStack(spacing: 0) {
                 Color.clear.aspectRatio(1.5, contentMode: .fit)
@@ -376,25 +385,16 @@ struct LandscapeView: View {
                         .accessibilityHidden(true)
                 }
             }
-            if let landscape = landscape, !landscape.spots.isEmpty {
-                Text("Secret spots found: \(found.count) of \(landscape.spots.count)")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 3)
-                    .background(Color.black.opacity(0.45), in: Capsule())
-                    .position(x: width / 2, y: height - Self.sheetOverlap - Self.lineRoom / 2)
-            }
         }
         .frame(width: width, height: height)
     }
 
-    /// The web scene: the page bottom-aligns the picture in its view, so the view ends just above the
-    /// "Secret spots found" line. Below it, the picture's darkened reflection continues the ground as before.
+    /// The web scene fills the whole frame: the page puts the picture at the top and the nearest name tags in the
+    /// room under it. There the picture's darkened reflection continues the ground, as in the native scene.
     @ViewBuilder
     private func webLayer(width: CGFloat, height: CGFloat, picture: CGFloat) -> some View {
-        let webHeight: CGFloat = max(picture, height - Self.lineRoom - Self.sheetOverlap)
-        let band: CGFloat = max(0, height - webHeight)
+        let webHeight: CGFloat = height
+        let band: CGFloat = max(0, height - picture)
         ZStack(alignment: .topLeading) {
             if webScene == .ready, band > 0, let id = landscape?.id, let image = SpriteStore.landscapeImage(id: id) {
                 Image(uiImage: image)
@@ -406,7 +406,7 @@ struct LandscapeView: View {
                     .overlay(Color.black.opacity(0.25))
                     .brightness(isDay ? 0 : -0.22)
                     .saturation(isDay ? 1 : 0.75)
-                    .offset(y: webHeight)
+                    .offset(y: picture)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

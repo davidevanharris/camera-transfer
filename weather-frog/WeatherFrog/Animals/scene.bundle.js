@@ -4524,12 +4524,14 @@
     const L = sc.layout;
     return L.yFar + (L.yNear - L.yFar) * Math.pow(d, 1.2);
   }
-  function layoutFor(W, H, wide) {
-    const scale = clamp2(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = H - picH;
-    const yFar = picTop + picH * 0.5, yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, H - (wide ? 40 : 74)));
-    return { W, H, scale, picH, picTop, yFar, yNear, wide };
+  var TAG_ROOM = 54;
+  function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}) {
+    const scale = clamp2(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = fromTop ? 0 : H - picH;
+    const floor = H - (bottomPad != null ? bottomPad : wide ? 6 : 30);
+    const yFar = picTop + picH * 0.5, yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
+    return { W, H, scale, picH, picTop, yFar, yNear, wide, floor };
   }
-  function setScene({ day, land, list, mood, night: isNight, W, H, wide }) {
+  function setScene({ day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad }) {
     const key = `${day}:${land.id}`;
     if (!sc || sc.key !== key || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
       sc = {
@@ -4550,7 +4552,7 @@
     }
     sc.mood = mood;
     sc.night = !!isNight;
-    sc.layout = layoutFor(W, H, wide);
+    sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
     sc.world.setMood(mood);
     sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf });
     sc.world.tick(0);
@@ -4635,7 +4637,7 @@
   }
   whenPicturesChange(() => draw(true));
   function placeTags() {
-    const L = sc.layout, floor = L.H - (L.wide ? 6 : 30), ceil = 2;
+    const L = sc.layout, floor = L.floor, ceil = 2;
     const items = (sc.info || sc.world.info()).map((f, i) => {
       const base = groundAt(f.d);
       return { e: sc.els[i], x: f.x, top: base + 4, head: Math.min(f.top, base - f.size * 0.6), w: sc.tagSizes[i][0], h: sc.tagSizes[i][1] };
@@ -4645,13 +4647,8 @@
     const overlap = (g) => placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
     for (const g of items) {
       const size = g.top - 4 - g.head, mid = g.head + size / 2 - g.h / 2;
-      const cands = [
-        [g.x - g.w / 2, Math.min(g.top, floor - g.h)],
-        [g.x - g.w / 2, g.head - g.h - 4],
-        [g.x + size / 2 + 4, mid],
-        [g.x - size / 2 - 4 - g.w, mid],
-        [g.x - g.w / 2, Math.min(g.top, floor - g.h) - g.h - 6]
-      ].map(([l2, t]) => ({ left: clampX(l2, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
+      const under = Math.min(g.top, floor - g.h);
+      const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]].map(([l2, t]) => ({ left: clampX(l2, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
       let best = null, bestScore = Infinity;
       for (const c of cands) {
         const s = overlap({ ...g, ...c });
@@ -4766,14 +4763,14 @@
   function show() {
     if (!last2) return;
     const { landscape, animals } = dayPlan(last2.day);
-    setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true });
+    setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: true, bottomPad: last2.bottomPad });
   }
   window.WFScene = {
     set(o) {
       S.tab = "forecast";
       S.calm = !!o.calm;
       S.speed = typeof o.speed === "number" && o.speed > 0 ? o.speed : 1;
-      last2 = { day: o.day, mood: o.mood || "sunny", night: o.night };
+      last2 = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28 };
       show();
       startScene();
       const sc2 = sceneNow();

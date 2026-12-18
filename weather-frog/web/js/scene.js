@@ -96,14 +96,19 @@ const spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|a
 // Drawing size: the member's size (as on a 430-wide scene) scaled to this scene's width, a little bigger on wide screens.
 const sizeOf = (m) => (m.size * sc.layout.W) / 430;
 function groundAt(d) { const L = sc.layout; return L.yFar + (L.yNear - L.yFar) * Math.pow(d, 1.2); }
-export function layoutFor(W, H, wide) {
-  const scale = clamp(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = H - picH;
-  const yFar = picTop + picH * 0.5, yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, H - (wide ? 40 : 74)));
-  return { W, H, scale, picH, picTop, yFar, yNear, wide };
+// A name tag always goes under its animal's feet, never over its body, so the nearest ground line leaves room for one
+// (TAG_ROOM) above the floor: the lowest place a tag may reach. `fromTop` puts the picture at the top of the scene
+// with spare room under it (the iPhone app); `bottomPad` is how much of the bottom edge is covered by something else.
+const TAG_ROOM = 54;
+export function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}) {
+  const scale = clamp(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = fromTop ? 0 : H - picH;
+  const floor = H - (bottomPad != null ? bottomPad : wide ? 6 : 30);
+  const yFar = picTop + picH * 0.5, yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
+  return { W, H, scale, picH, picTop, yFar, yNear, wide, floor };
 }
 
 // Builds the scene for a day. Keeps the animals where they are when only the weather, size or hour changes.
-export function setScene({ day, land, list, mood, night: isNight, W, H, wide }) {
+export function setScene({ day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad }) {
   const key = `${day}:${land.id}`;
   if (!sc || sc.key !== key || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
     // Scene time starts at 0 for each day's scene; the loop is a function of that time.
@@ -111,7 +116,7 @@ export function setScene({ day, land, list, mood, night: isNight, W, H, wide }) 
       world: new World({ seed: day, base: SPRITES, rigs: RIGS }) };
   }
   sc.mood = mood; sc.night = !!isNight;
-  sc.layout = layoutFor(W, H, wide);
+  sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
   sc.world.setMood(mood);
   sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf });
   sc.world.tick(0);
@@ -186,7 +191,7 @@ whenPicturesChange(() => draw(true));
 // Name tags follow their animals and stay inside the scene and apart. Nearest animals are placed first; each tag
 // tries under its animal, above its head, then beside it, and takes the spot with the least overlap.
 function placeTags() {
-  const L = sc.layout, floor = L.H - (L.wide ? 6 : 30), ceil = 2;
+  const L = sc.layout, floor = L.floor, ceil = 2;
   const items = (sc.info || sc.world.info()).map((f, i) => {
     const base = groundAt(f.d);
     return { e: sc.els[i], x: f.x, top: base + 4, head: Math.min(f.top, base - f.size * 0.6), w: sc.tagSizes[i][0], h: sc.tagSizes[i][1] };
@@ -196,8 +201,10 @@ function placeTags() {
   const overlap = (g) => placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
   for (const g of items) {
     const size = g.top - 4 - g.head, mid = g.head + size / 2 - g.h / 2;
-    const cands = [[g.x - g.w / 2, Math.min(g.top, floor - g.h)], [g.x - g.w / 2, g.head - g.h - 4], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid],
-      [g.x - g.w / 2, Math.min(g.top, floor - g.h) - g.h - 6]].map(([l, t]) => ({ left: clampX(l, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
+    // Under the feet first; if another tag is there, slide sideways under the animal; only then above or beside it.
+    const under = Math.min(g.top, floor - g.h);
+    const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]]
+      .map(([l, t]) => ({ left: clampX(l, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
     let best = null, bestScore = Infinity;
     for (const c of cands) { const s = overlap({ ...g, ...c }); if (s < bestScore) { best = c; bestScore = s; } if (s === 0) break; }
     Object.assign(g, best);
