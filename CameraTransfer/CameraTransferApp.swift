@@ -6,6 +6,7 @@ struct CameraTransferApp: App {
     @UIApplicationDelegateAdaptor(ShellAppDelegate.self) private var shellDelegate
 
     init() {
+        LiveActivityWorker.endLeftoversAtLaunch()
         // Screenshot mode only (launch argument -SampleScreen): sample settings before anything reads them.
         SampleData.prepareDefaults()
         // First launch of a new install? Decided before any default is generated.
