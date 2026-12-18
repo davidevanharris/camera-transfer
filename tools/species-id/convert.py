@@ -177,6 +177,9 @@ def main():
     example = torch.rand(1, 3, SIZE, SIZE) * 255
     with torch.no_grad():
         embed_dim = enc(example).shape[-1]
+        # Without this, eval-mode attention traces to one fused op that the Core ML converter has no
+        # rule for; with the fast path off it traces to plain matmul/softmax ops.
+        torch.backends.mha.set_fastpath_enabled(False)
         traced = torch.jit.trace(enc, example, strict=False)
     print("embedding size:", embed_dim)
 
