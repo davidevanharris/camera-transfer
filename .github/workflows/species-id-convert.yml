@@ -17,7 +17,7 @@ jobs:
           python-version: "3.11"
       - name: Install
         run: |
-          pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -r tools/species-id/requirements.txt
           pip list 2>/dev/null | grep -iE "^(torch|open[-_]clip|coremltools|numpy|huggingface)" || true
       - name: Label lists and matrix

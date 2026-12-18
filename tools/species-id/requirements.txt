@@ -3,7 +3,9 @@ numpy==1.26.4
 pillow
 requests
 huggingface_hub>=0.25
-open_clip_torch>=2.31,<4
+torch==2.5.1
+torchvision==0.20.1
+open_clip_torch==2.32.0
 coremltools==8.3.0
 onnx
 onnxruntime
