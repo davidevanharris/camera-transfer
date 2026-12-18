@@ -76,6 +76,10 @@ def main():
     names = json.load(open(names_path))
     emb = np.load(emb_path, mmap_mode="r")
     print(f"source rows: {len(names)}; matrix shape {emb.shape} dtype {emb.dtype}")
+    if emb.ndim == 2 and emb.shape[0] != len(names) and emb.shape[1] == len(names):
+        # The published matrix is stored one column per taxon (dim x rows).
+        print("matrix is stored one column per taxon: reading it transposed")
+        emb = emb.T
     if emb.shape[0] != len(names):
         sys.exit("row count differs from the name list: refusing to guess a mapping")
     dim = emb.shape[1]
