@@ -284,6 +284,12 @@ struct LandscapeView: View {
     @State private var command: SceneCommand?
     @State private var found: Set<Int> = []
     @State private var sparkleSpot: Int?
+    /// Whether the shared web animation engine is drawing the scene; the native scene is the fallback.
+    @State private var webScene: WebSceneState = .loading
+
+    enum WebSceneState {
+        case loading, ready, failed
+    }
 
     /// Room under the picture: the nearest name tags (104), the found-spots line (24),
     /// and the part the forecast sheet covers (26).
@@ -340,26 +346,35 @@ struct LandscapeView: View {
         }
     }
 
+    /// True while the web scene is loading or drawing; false once it has failed, or when it cannot be used here.
+    private var usesWebScene: Bool {
+        landscape != nil && webScene != .failed && SceneWebView.isAvailable
+    }
+
     @ViewBuilder
     private func scene(width: CGFloat, height: CGFloat) -> some View {
         let picture = width / 1.5
         let frozen = AnimalChoreography.isFrozen(speed: model.animationSpeed, calm: model.calmScene, reduceMotion: reduceMotion)
         ZStack(alignment: .topLeading) {
-            background(width: width, height: height, picture: picture)
-            spotButtons(width: width, picture: picture)
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: frozen)) { timeline in
-                let time = timeline.date.timeIntervalSince(sceneStart) * model.animationSpeed
-                animalLayer(width: width, picture: picture, time: time, frozen: frozen)
-            }
-            if let index = sparkleSpot, let spot = landscape?.spots[safe: index] {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 34, weight: .bold))
-                    .foregroundStyle(Color(red: 1, green: 0.92, blue: 0.45))
-                    .shadow(color: .black.opacity(0.4), radius: 3)
-                    .position(x: CGFloat(spot.x) * width, y: picture * 0.5)
-                    .transition(.scale.combined(with: .opacity))
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+            if usesWebScene {
+                webLayer(width: width, height: height, picture: picture)
+            } else {
+                background(width: width, height: height, picture: picture)
+                spotButtons(width: width, picture: picture)
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: frozen)) { timeline in
+                    let time = timeline.date.timeIntervalSince(sceneStart) * model.animationSpeed
+                    animalLayer(width: width, picture: picture, time: time, frozen: frozen)
+                }
+                if let index = sparkleSpot, let spot = landscape?.spots[safe: index] {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundStyle(Color(red: 1, green: 0.92, blue: 0.45))
+                        .shadow(color: .black.opacity(0.4), radius: 3)
+                        .position(x: CGFloat(spot.x) * width, y: picture * 0.5)
+                        .transition(.scale.combined(with: .opacity))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
             if let landscape = landscape, !landscape.spots.isEmpty {
                 Text("Secret spots found: \(found.count) of \(landscape.spots.count)")
@@ -372,6 +387,59 @@ struct LandscapeView: View {
             }
         }
         .frame(width: width, height: height)
+    }
+
+    /// The web scene: the page bottom-aligns the picture in its view, so the view ends just above the
+    /// "Secret spots found" line. Below it, the picture's darkened reflection continues the ground as before.
+    @ViewBuilder
+    private func webLayer(width: CGFloat, height: CGFloat, picture: CGFloat) -> some View {
+        let webHeight: CGFloat = max(picture, height - Self.lineRoom - Self.sheetOverlap)
+        let band: CGFloat = max(0, height - webHeight)
+        ZStack(alignment: .topLeading) {
+            if webScene == .ready, band > 0, let id = landscape?.id, let image = SpriteStore.landscapeImage(id: id) {
+                Image(uiImage: image)
+                    .resizable()
+                    .frame(width: width, height: picture)
+                    .scaleEffect(x: 1, y: -1)
+                    .frame(width: width, height: band, alignment: .top)
+                    .clipped()
+                    .overlay(Color.black.opacity(0.25))
+                    .brightness(isDay ? 0 : -0.22)
+                    .saturation(isDay ? 1 : 0.75)
+                    .offset(y: webHeight)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            SceneWebView(script: SceneScript.call(day: day, mood: mood.rawValue, night: !isDay,
+                                                  speed: model.animationSpeed,
+                                                  calm: model.calmScene || reduceMotion),
+                         onReady: { webScene = .ready },
+                         onAnimal: { id in openAnimal(id: id) },
+                         onSpots: { list, _ in updateFound(list) },
+                         onFailed: { webScene = .failed })
+                .frame(width: width, height: webHeight)
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+        .task {
+            // No "ready" from the page within 4 seconds: show the native scene instead.
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            if Task.isCancelled { return }
+            if webScene == .loading { webScene = .failed }
+        }
+    }
+
+    /// A tap on an animal or its name tag in the web scene opens the same Learn more screen.
+    private func openAnimal(id: String) {
+        if let animal = animals.first(where: { $0.id == id }) ?? AnimalLibrary.animal(id: id) {
+            onSelect(animal)
+        }
+    }
+
+    /// The page remembers the spots found today and sends the whole list after each tap.
+    private func updateFound(_ list: [Int]) {
+        let count = landscape?.spots.count ?? 0
+        found = Set(list.filter { $0 >= 0 && $0 < count })
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     @ViewBuilder

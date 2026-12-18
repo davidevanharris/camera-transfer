@@ -748,6 +748,21 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertLessThan(SpriteStore.placeholderHue(for: "koala-nsw"), 1)
     }
 
+    func testSceneScript() {
+        XCTAssertEqual(SceneScript.call(day: 20_000, mood: FrogMood.clearNight.rawValue, night: true, speed: 1.5, calm: false),
+                       "window.WFScene && window.WFScene.set({\"day\":20000,\"mood\":\"clearNight\",\"night\":true,\"speed\":1.500,\"calm\":false});")
+        let odd = SceneScript.call(day: 1, mood: "sun\"ny');x", night: false, speed: .nan, calm: true)
+        XCTAssertTrue(odd.contains("\"mood\":\"sunnyx\""))
+        XCTAssertTrue(odd.contains("\"speed\":1.000"))
+        XCTAssertTrue(SceneScript.call(day: 1, mood: "", night: false, speed: 9, calm: true).contains("\"mood\":\"sunny\",\"night\":false,\"speed\":3.000,\"calm\":true"))
+        XCTAssertEqual(SceneMessage.parse(["type": "animal", "id": "panda-red"]), .animal("panda-red"))
+        XCTAssertEqual(SceneMessage.parse(["type": "spots", "found": [0, 2], "name": "the pond"] as [String: Any]), .spots([0, 2], "the pond"))
+        XCTAssertEqual(SceneMessage.parse(["type": "ready"]), .ready)
+        XCTAssertNil(SceneMessage.parse("ready"))
+        XCTAssertTrue(SceneScript.allowsNavigation(to: URL(fileURLWithPath: "/tmp/scene.html")))
+        XCTAssertFalse(SceneScript.allowsNavigation(to: URL(string: "https://example.com")))
+    }
+
     func testFormatting() {
         XCTAssertEqual(Fmt.temp(71.6), "72°")
         XCTAssertEqual(Fmt.compass(0), "N")

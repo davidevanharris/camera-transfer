@@ -18,6 +18,16 @@ targets:
     platform: iOS
     sources:
       - path: WeatherFrog
+        excludes:
+          - "Animals/*.html"
+          - "Animals/*.js"
+      # The web animation scene: copied as resources (never compiled), next to the drawings in the bundle root.
+      - path: WeatherFrog/Animals/scene.html
+        buildPhase: resources
+        optional: true
+      - path: WeatherFrog/Animals/scene.bundle.js
+        buildPhase: resources
+        optional: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.davidharris.WeatherFrog

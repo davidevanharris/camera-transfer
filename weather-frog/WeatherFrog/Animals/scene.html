@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Today's animals</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;border:0;background:none;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.land{position:absolute;inset:0;overflow:hidden}
+.landpic{position:absolute;left:0;width:100%;z-index:0;pointer-events:none;transition:filter .6s}
+.landpic.night{filter:brightness(.62) saturate(.8) hue-rotate(-8deg)}
+#animals{position:absolute;inset:0}
+.critter{position:absolute;border-radius:12px;z-index:2}
+#critterCanvas{position:absolute;left:0;top:0;z-index:2;pointer-events:none}
+#spots{position:absolute;inset:0;z-index:1;pointer-events:none}
+.spot{position:absolute;pointer-events:auto;border-radius:16px}
+.spot .spotname{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sparkle{position:absolute;left:50%;top:6%;width:44px;height:44px;margin-left:-22px;pointer-events:none;animation:sparkle 1.6s ease-out forwards}
+.sparkle svg{width:100%;height:100%;filter:drop-shadow(0 0 6px rgba(255,246,176,.9))}
+@keyframes sparkle{0%{transform:scale(.2) rotate(0);opacity:0}25%{transform:scale(1.15) rotate(25deg);opacity:1}70%{opacity:1}100%{transform:scale(.9) rotate(60deg);opacity:0}}
+#tags{position:absolute;inset:0;z-index:6;pointer-events:none}
+#tags.off{display:none}
+.tag{position:absolute;text-align:center;background:rgba(10,20,14,.66);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:9px;padding:4px 8px;color:#fff;line-height:1.2;width:max-content;max-width:46vw;pointer-events:auto}
+.tag b{display:block;font-size:.8125rem;font-weight:600}
+.tag i{display:block;font-size:.6875rem;font-style:italic;opacity:.95}
+</style>
+</head>
+<body>
+<div class="land haspic" id="land">
+  <img id="landPic" class="landpic" alt="" aria-hidden="true">
+  <p class="sr" id="landTitle"></p>
+  <div id="spots" role="group" aria-label="Secret spots in the picture"></div>
+  <div id="animals"></div>
+  <div id="tags" aria-hidden="true"></div>
+  <p class="sr" id="spotsLine"></p>
+  <p class="sr" id="spotsLive" aria-live="polite"></p>
+</div>
+<script>window.WF_SPRITES = "";</script>
+<script src="scene.bundle.js"></script>
+</body>
+</html>
