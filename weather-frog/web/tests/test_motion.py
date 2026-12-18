@@ -1,6 +1,7 @@
 """Animal movement: each animal moves in its own way for the weather, slowly by default, with a speed slider."""
 import json
 from harness import test, Session
+from test_app import SCENE_CANVAS, SCENE_NOW
 
 MOODS = ["sunny", "clearNight", "cloudy", "foggy", "rainy", "stormy", "snowy", "windy", "hot", "cold"]
 
@@ -42,14 +43,23 @@ def motion_model(browser, base):
 def motion_in_the_scene(browser, base):
     s = Session(browser, base, demo=True, day=20805)  # two animals
     p = s.open()
-    p.wait_for_function("[...document.querySelectorAll('#animals .critter .sprite')].some(e => e.style.transform)")
-    grab = "() => [...document.querySelectorAll('#animals .critter .sprite')].map(e => e.style.transform)"
-    a = p.evaluate(grab); p.wait_for_timeout(700); b = p.evaluate(grab)
-    assert len(a) >= 2 and all(a) and a != b, "the animals move"
-    assert len(set(b)) == len(b), "no two animals move alike"
-    # The haze over a far animal moves with it.
-    pairs = p.evaluate("() => [...document.querySelectorAll('#animals .critter')].filter(e => e.querySelector('.haze')).map(e => [e.querySelector('.sprite').style.transform === e.querySelector('.haze').style.transform])")
-    assert all(x[0] for x in pairs)
+    # The live clock runs at about real time and the picture changes.
+    p.wait_for_function("window.__wfScene().t > 0.3")
+    a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)
+    p.wait_for_timeout(700)
+    b = p.evaluate(SCENE_NOW)
+    assert 0.3 < b["t"] - a["t"] < 2, (a["t"], b["t"])
+    assert p.evaluate(SCENE_CANVAS) != c, "the animals move"
+    rate1 = (b["t"] - a["t"]) / 0.7
+    # Stepped by hand, the animals do things and go places, each in its own way.
+    p.evaluate("window.__wfClock.auto = false")
+    tr = p.evaluate("([n, dt]) => { const out = []; for (let i = 0; i < n; i++) { window.__wfClock.step(dt); out.push(window.__wfScene()); } return out; }", [400, 0.1])
+    for k in range(2):
+        xs = [x["animals"][k]["x"] for x in tr]
+        states = {x["animals"][k]["state"] for x in tr}
+        assert max(xs) - min(xs) > 0.01 and len(states) >= 2, (k, min(xs), max(xs), states)
+    assert [x["animals"][0]["x"] for x in tr] != [x["animals"][1]["x"] for x in tr], "no two animals move alike"
+    p.evaluate("window.__wfClock.auto = true")
     # Slider: default is the gentle speed; it can be changed by keyboard, is remembered, and is off while the scene is kept still.
     p.click("#t-places"); p.click("#openSettings")
     p.wait_for_selector("#speed", state="visible")
@@ -60,9 +70,18 @@ def motion_in_the_scene(browser, base):
     assert p.input_value("#speed") == "3" and p.inner_text("#speedName") == "Fast"
     assert p.get_attribute("#speed", "aria-valuetext") == "Fast"
     assert p.evaluate("JSON.parse(localStorage.getItem('wf-speed'))") == 3
+    # At Fast the scene clock runs about three times as fast.
+    p.click("#settingsBack"); p.click("#t-forecast")
+    a = p.evaluate(SCENE_NOW); p.wait_for_timeout(700); b = p.evaluate(SCENE_NOW)
+    assert (b["t"] - a["t"]) / 0.7 > 1.8 * rate1, (rate1, (b["t"] - a["t"]) / 0.7)
+    p.click("#t-places"); p.click("#openSettings")
     p.check("#calm")
     assert p.is_disabled("#speed")
-    p.wait_for_function("[...document.querySelectorAll('#animals .critter .sprite')].every(e => !e.style.transform)")
+    p.click("#settingsBack"); p.click("#t-forecast")
+    p.wait_for_timeout(200)
+    a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)
+    p.wait_for_timeout(600)
+    assert p.evaluate(SCENE_NOW) == a and p.evaluate(SCENE_CANVAS) == c, "kept still"
     s.close()
 
 
@@ -71,5 +90,8 @@ def motion_respects_reduced_motion(browser, base):
     s = Session(browser, base, demo=True, reduced=True)
     p = s.open()
     p.wait_for_timeout(500)
-    assert p.evaluate("[...document.querySelectorAll('#animals .critter .sprite')].every(e => !e.style.transform)")
+    a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)
+    assert c and c[1] > 500, "the animals are drawn"
+    p.wait_for_timeout(700)
+    assert a["t"] == 0 and p.evaluate(SCENE_NOW) == a and p.evaluate(SCENE_CANVAS) == c
     s.close()

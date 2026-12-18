@@ -3476,7 +3476,7 @@
     }
     hipHeight(e) {
       const a = this.angles(e);
-      return Math.max(this.P.foot[3] * 0.5, this.lt * Math.cos(a.t) + this.ls * Math.cos(a.s) + Math.max(this.P.foot[3] * 0.5, this.lf * Math.cos(a.f)));
+      return Math.max(this.P.foot[3] * 0.5, this.lt * Math.cos(a.t) + this.ls * Math.cos(a.s) + Math.max(this.P.foot[3] * 0.8, this.lf * Math.cos(a.f)));
     }
     // How far the ankle sits in front of the hip. The foot stays where it is, so the body moves by the difference.
     reach(e) {
@@ -3572,7 +3572,7 @@
       this.bw = P.body[2];
       this.bh = P.body[3];
       this.ws = P.wing[3];
-      this.wingScale = ch.rig.wingScale || (ch.rig.plan === "bat" ? 1.55 : 1.15);
+      this.wingScale = ch.rig.wingScale || Math.min(ch.rig.plan === "bat" ? 1.5 : 1.15, 1.25 * this.bw / this.ws);
       this.flap = ch.rand() * TAU;
       this.open = 0;
       this.pitch = { x: 0, v: 0 };
@@ -3701,25 +3701,20 @@
       this.fit = 1.75;
       this.top = this.th * 1.6;
       this.dir = 1;
-      for (let i = 0; i <= this.n; i++) this.pts.push({ x: -i * this.seg * 0.9, y: Math.sin(i * 0.5) * this.th * 1.5 * Math.min(1, i / 5) });
+      this.lambda = this.th * 5.5;
+      this.swing = 0.45;
+      this.hood = P.head[3] > P.head[2];
+      for (let i = 0; i <= this.n; i++) this.pts.push({ x: -i * this.seg * 0.92, y: 0 });
     }
     update(dt) {
       const ch = this.ch, k = ch.k, v = ch.vx / k, speed = Math.abs(v);
-      if (speed > 0.5) this.dir = Math.sign(v);
-      this.wave += speed * dt * TAU / (this.th * 6.5);
-      const head = this.pts[0], amp = this.th * 3.2 * clamp(speed / (ch.pace / k * 0.4 + 1e-6), 0.3, 1);
-      for (const p of this.pts) p.x -= v * dt;
-      head.x = 0;
-      head.y = approach(head.y, Math.sin(this.wave) * amp, 20, dt);
-      for (let i = 1; i <= this.n; i++) {
-        const a = this.pts[i - 1], b = this.pts[i];
-        let dx = b.x - a.x, dy = b.y - a.y;
-        const d = Math.hypot(dx, dy) || 1;
-        dx /= d;
-        dy /= d;
-        b.x = a.x + dx * this.seg;
-        b.y = a.y + dy * this.seg;
-        if (speed < 1) b.y *= 1 - 0.12 * dt;
+      this.wave += speed * dt * TAU / this.lambda;
+      this.swing = approach(this.swing, clamp(speed / (ch.pace / k * 0.4 + 1e-6), 0.45, 1), 3, dt);
+      for (let i = 0; i <= this.n; i++) {
+        const env = Math.min(1, 0.25 + i / 7) * (1 - 0.35 * Math.pow(i / this.n, 2));
+        this.pts[i].x = -i * this.seg * 0.92;
+        const amp = this.th * 1.7 * env * this.swing;
+        this.pts[i].y = (Math.sin(this.wave - i * this.seg * TAU / this.lambda) - 1) * amp;
       }
       spring(this.lift, (speed < 1 ? 0.45 : 0.04) * (1 - ch.asleep) + ch.nod, 40, 9, dt);
       this.tongue -= dt;
@@ -3733,7 +3728,7 @@
       if (!pic.ok) return;
       const ground = -th * 0.5, sw = strip[2], slice = Math.min(sw * 0.2, this.seg * 1.2), usable = Math.max(1, sw - slice - 2);
       const lifted = (i) => this.lift.x * th * 1.6 * Math.pow(Math.max(0, 1 - i / 6), 2);
-      const P2 = (i) => ({ x: pts[i].x, y: ground + pts[i].y * 0.5 - lifted(i) });
+      const P2 = (i) => ({ x: pts[i].x, y: ground + pts[i].y * 0.42 - lifted(i) });
       const tip = P2(n), prev = P2(n - 1), ta = Math.atan2(prev.y - tip.y, prev.x - tip.x);
       if (P.tailTip) {
         ctx.save();
@@ -3756,6 +3751,15 @@
       }
       const h = P2(0), nx = P2(1), ha = Math.atan2(h.y - nx.y, h.x - nx.x), flip = Math.cos(ha) < 0;
       const name = this.eyesShut() && P.headShut ? "headShut" : this.tongue > 0 && P.headTongue ? "headTongue" : "head";
+      if (this.hood) {
+        const s = th * 2.9 / P.head[3];
+        ctx.save();
+        ctx.translate(h.x, h.y + th * 0.4);
+        ctx.scale(s, s);
+        this.part(ctx, name, P[name][2] * 0.5, P[name][3] * 0.92);
+        ctx.restore();
+        return;
+      }
       ctx.save();
       ctx.translate(nx.x, nx.y);
       ctx.rotate(ha);
@@ -3869,8 +3873,10 @@
         this.stateT = 0;
       }
     }
+    // Each animal keeps to its own stretch of ground: the group's range, shifted along by its place in the group.
     goTo(x, then, delay = 0) {
-      this.plan = { x: clamp(x, this.low, this.high), then: then || "rest", delay, started: false };
+      const off = this.spacing * this.slot;
+      this.plan = { x: clamp(x, this.low + off, this.high + off), then: then || "rest", delay, started: false };
       this.pose = null;
     }
     think(dt) {
@@ -3882,6 +3888,11 @@
           return;
         }
         if (!p.started) {
+          if (Math.abs(p.x - this.x) < Math.max(2, this.size * 0.03) && !this.airborne) {
+            this.plan = null;
+            if (p.then !== "rest") this.act(p.then);
+            return;
+          }
           p.started = true;
           this.dropAccessory();
           this.setState("move");
@@ -3903,13 +3914,16 @@
       const r = this.rand(), night = w.mood === "clearNight";
       this.count++;
       if (night && this.count % 3 === 0) w.direct(this, "sleep");
-      else if (r < 0.55) w.direct(this, "go", this.low + (this.high - this.low) * this.rand());
-      else if (r < 0.78) w.direct(this, "eat");
+      else if (r < 0.55) {
+        let x = this.x;
+        for (let i = 0; i < 5 && Math.abs(x - this.x) < this.size * 0.4; i++) x = this.low + (this.high - this.low) * this.rand();
+        w.direct(this, "go", x);
+      } else if (r < 0.78) w.direct(this, "eat");
       else w.direct(this, "special");
       this.wait = (3 + this.rand() * 5) / (fx.sleepy ? 0.8 : 1);
     }
     act(what) {
-      this.dropAccessory();
+      if (what !== "sleep") this.dropAccessory();
       if (what === "sleep") {
         this.setState("sleep");
         this.hold = 9 + this.rand() * 3;
@@ -3960,7 +3974,7 @@
       let want = 0, arrived = false;
       if (p) {
         const dist = p.x - this.x, dir = Math.sign(dist) || 1;
-        if (Math.abs(dist) < Math.max(1.5, this.size * 0.02) && !this.airborne) arrived = true;
+        if (Math.abs(dist) < Math.max(1.5, this.size * 0.02) && (!this.airborne || this.flyer)) arrived = true;
         else {
           if (dir !== this.facing && Math.abs(dist) > this.size * 0.05) {
             this.facing = dir;
@@ -4035,14 +4049,14 @@
         }
         const dist = Math.abs(p.x - this.x), near = clamp(dist / (this.size * 1.4), 0, 1);
         const done = 1 - clamp(dist / this.trip, 0, 1);
-        const targetY = this.hung ? perchY - this.size * 0.5 * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
+        const targetY = this.hung ? perchY - this.size * 0.28 * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
         const before = this.vx;
         this.vx = approach(this.vx, want, 3.2, dt);
         this.ax = (this.vx - before) / (dt * (this.pace + 1e-6));
         this.vy = approach(this.vy, (targetY - this.y) * 3.2, 5, dt);
         this.x += this.vx * dt;
         this.y += this.vy * dt;
-        if (this.y < this.size * 0.12 && this.hung) this.y = this.size * 0.12;
+        if (this.y < this.size * 0.3 && this.hung) this.y = this.size * 0.3;
         if (!this.hung && this.y < 0) {
           this.y = 0;
         }
@@ -4246,6 +4260,7 @@
     // members: [{ id, kind, move, size, d, home (0..1), low, high (0..1), leaderId, index, spacing (0..1) }]
     setCast(members, { W, ground, sizeOf: sizeOf2 }) {
       const old = new Map(this.chars.map((c) => [c.id, c]));
+      const oldW = this.W;
       this.W = W;
       this.ground = ground;
       this.chars = members.map((m) => {
@@ -4264,10 +4279,10 @@
         };
         const c = old.get(m.id);
         if (c && c.rig === (this.rigs && this.rigs[m.id] || c.rig)) {
-          const rel = c.x / (c.world.W || W);
+          const rel = c.x / (oldW || W);
           Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing });
           c.x = rel * W;
-          if (c.plan) c.plan = null;
+          if (c.plan) c.plan.x = c.plan.x / (oldW || W) * W;
           c.resize(size);
           return c;
         }
@@ -4278,6 +4293,7 @@
     setMood(mood) {
       if (mood !== this.mood) {
         this.mood = mood;
+        this.props = [];
         for (const c of this.chars) if (c.accessoryOn) c.accessoryOn = false;
       }
     }
@@ -4298,7 +4314,7 @@
     sendAll(x, then, instant) {
       this.poi = { x, t: this.time };
       for (const c of this.chars) {
-        const tx = clamp(x + c.spacing * c.slot, c.low, c.high + c.spacing * c.slot);
+        const tx = clamp(x, c.low, c.high) + c.spacing * c.slot;
         if (instant) {
           c.x = tx;
           c.plan = null;
@@ -4308,7 +4324,6 @@
           if (c.state === "sleep") c.setState("rest");
           c.pose = null;
           c.goTo(tx, then, c.leader ? 0.3 * c.slot + c.rand() * 0.25 : c.rand() * 0.15);
-          c.plan.x = tx;
         }
       }
     }
@@ -4415,7 +4430,7 @@
   }
 
   // wf-web/js/data/rigs.js
-  var RIGS = { "alala": { "parts": { "body": [0, 302, 264, 146], "bodyShut": [266, 302, 264, 146], "leg": [532, 302, 19, 137], "legFar": [553, 302, 19, 137], "tail": [0, 450, 255, 37], "wing": [0, 0, 255, 300], "wingFar": [257, 0, 255, 300], "wingFold": [514, 0, 92, 273] }, "plan": "bird" }, "bat-flyingfox": { "parts": { "body": [0, 302, 259, 201], "bodyShut": [261, 302, 259, 201], "extra": [0, 505, 263, 123], "leg": [265, 505, 55, 118], "wing": [140, 0, 184, 210], "wingFar": [326, 0, 184, 210], "wingFold": [0, 0, 138, 300] }, "plan": "bat" }, "bat-painted": { "parts": { "body": [0, 302, 264, 146], "bodyShut": [266, 302, 264, 146], "extra": [0, 450, 255, 37], "leg": [532, 302, 19, 137], "wing": [0, 0, 255, 300], "wingFar": [257, 0, 255, 300], "wingFold": [514, 0, 92, 273] }, "plan": "bat" }, "bat-spectacled": { "parts": { "body": [0, 302, 264, 146], "bodyShut": [266, 302, 264, 146], "extra": [0, 450, 255, 37], "leg": [532, 302, 19, 137], "wing": [0, 0, 255, 300], "wingFar": [257, 0, 255, 300], "wingFold": [514, 0, 92, 273] }, "plan": "bat" }, "bat-white": { "parts": { "body": [0, 302, 264, 146], "bodyShut": [266, 302, 264, 146], "extra": [0, 450, 255, 37], "leg": [532, 302, 19, 137], "wing": [0, 0, 255, 300], "wingFar": [257, 0, 255, 300], "wingFold": [514, 0, 92, 273] }, "plan": "bat" }, "bluesided": { "parts": { "arm": [262, 0, 40, 204], "armFar": [304, 0, 40, 204], "body": [346, 0, 300, 194], "bodyShut": [0, 225, 300, 194], "foot": [302, 225, 242, 40], "footFar": [0, 421, 242, 40], "shin": [80, 0, 49, 223], "shinFar": [211, 0, 49, 223], "thigh": [0, 0, 78, 223], "thighFar": [131, 0, 78, 223] }, "plan": "frog" }, "capy-guineapig": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad" }, "capy-mara": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad" }, "glass-balionotus": { "parts": { "arm": [0, 0, 105, 262], "armFar": [107, 0, 105, 262], "body": [0, 264, 298, 257], "bodyShut": [214, 0, 298, 258], "foot": [80, 523, 300, 152], "footFar": [382, 523, 300, 152], "shin": [572, 264, 78, 202], "shinFar": [0, 523, 78, 202], "thigh": [300, 264, 134, 218], "thighFar": [436, 264, 134, 218] }, "plan": "frog" }, "glass-manduriacu": { "parts": { "arm": [0, 280, 127, 261], "armFar": [129, 280, 127, 261], "body": [0, 0, 300, 278], "bodyShut": [302, 0, 299, 277], "foot": [79, 543, 236, 131], "footFar": [317, 543, 236, 131], "shin": [546, 280, 77, 226], "shinFar": [0, 543, 77, 226], "thigh": [258, 280, 142, 245], "thighFar": [402, 280, 142, 245] }, "plan": "frog" }, "glass-mashpi": { "parts": { "arm": [262, 0, 40, 204], "armFar": [304, 0, 40, 204], "body": [346, 0, 300, 194], "bodyShut": [0, 225, 300, 194], "foot": [302, 225, 242, 40], "footFar": [0, 421, 242, 40], "shin": [80, 0, 49, 223], "shinFar": [211, 0, 49, 223], "thigh": [0, 0, 78, 223], "thighFar": [131, 0, 78, 223] }, "plan": "frog" }, "glass-nouns": { "parts": { "arm": [0, 266, 124, 254], "armFar": [126, 266, 124, 254], "body": [0, 0, 300, 264], "bodyShut": [302, 0, 300, 264], "foot": [0, 522, 272, 132], "footFar": [274, 522, 272, 132], "shin": [530, 266, 83, 207], "shinFar": [615, 266, 83, 207], "thigh": [252, 266, 137, 240], "thighFar": [391, 266, 137, 240] }, "plan": "frog" }, "golden": { "parts": { "arm": [262, 0, 40, 204], "armFar": [304, 0, 40, 204], "body": [346, 0, 300, 194], "bodyShut": [0, 225, 300, 194], "foot": [302, 225, 242, 40], "footFar": [0, 421, 242, 40], "shin": [80, 0, 49, 223], "shinFar": [211, 0, 49, 223], "thigh": [0, 0, 78, 223], "thighFar": [131, 0, 78, 223] }, "plan": "frog" }, "golfodulcean": { "parts": { "arm": [262, 0, 40, 204], "armFar": [304, 0, 40, 204], "body": [346, 0, 300, 194], "bodyShut": [0, 225, 300, 194], "foot": [302, 225, 242, 40], "footFar": [0, 421, 242, 40], "shin": [80, 0, 49, 223], "shinFar": [211, 0, 49, 223], "thigh": [0, 0, 78, 223], "thighFar": [131, 0, 78, 223] }, "plan": "frog" }, "harlequin": { "parts": { "arm": [262, 0, 40, 204], "armFar": [304, 0, 40, 204], "body": [346, 0, 300, 194], "bodyShut": [0, 225, 300, 194], "foot": [302, 225, 242, 40], "footFar": [0, 421, 242, 40], "shin": [80, 0, 49, 223], "shinFar": [211, 0, 49, 223], "thigh": [0, 0, 78, 223], "thighFar": [131, 0, 78, 223] }, "plan": "frog" }, "koala-joey": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad", "style": "joey" }, "koala-nsw": { "parts": { "back": [0, 0, 148, 239], "backFar": [150, 0, 148, 239], "body": [0, 459, 275, 180], "extra": [277, 459, 161, 135], "front": [300, 0, 126, 237], "frontFar": [428, 0, 126, 237], "head": [0, 241, 300, 216], "headShut": [302, 241, 299, 216] }, "plan": "quad" }, "koala-qld": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad" }, "koala-vic": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad" }, "lemurleaf": { "parts": { "arm": [262, 0, 40, 204], "armFar": [304, 0, 40, 204], "body": [346, 0, 300, 194], "bodyShut": [0, 225, 300, 194], "foot": [302, 225, 242, 40], "footFar": [0, 421, 242, 40], "shin": [80, 0, 49, 223], "shinFar": [211, 0, 49, 223], "thigh": [0, 0, 78, 223], "thighFar": [131, 0, 78, 223] }, "plan": "frog" }, "panda-chinese-red": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [0, 477, 264, 73], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad", "tail": true }, "panda-giant": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad" }, "panda-qinling": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad" }, "panda-red": { "parts": { "back": [0, 0, 140, 228], "backFar": [142, 0, 140, 228], "body": [0, 436, 296, 193], "extra": [298, 436, 300, 170], "front": [284, 0, 115, 222], "frontFar": [401, 0, 115, 222], "head": [0, 230, 226, 204], "headShut": [228, 230, 226, 204] }, "plan": "quad", "tail": true }, "sihek": { "parts": { "body": [0, 302, 285, 229], "bodyShut": [287, 302, 285, 229], "leg": [574, 302, 104, 125], "legFar": [0, 533, 104, 125], "tail": [106, 533, 213, 103], "wing": [0, 0, 219, 300], "wingFar": [221, 0, 219, 300], "wingFold": [442, 0, 175, 271] }, "plan": "bird" }, "sloth-maned": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad", "style": "sloth" }, "sloth-pygmy": { "parts": { "back": [220, 0, 133, 225], "backFar": [355, 0, 133, 225], "body": [0, 274, 300, 193], "extra": [226, 469, 170, 173], "front": [0, 0, 108, 272], "frontFar": [110, 0, 108, 272], "head": [302, 274, 222, 187], "headShut": [0, 469, 224, 186] }, "plan": "quad", "style": "sloth" }, "sloth-southern-maned": { "parts": { "back": [0, 0, 92, 255], "backFar": [94, 0, 92, 255], "body": [204, 257, 300, 182], "extra": [506, 257, 28, 182], "front": [188, 0, 64, 246], "frontFar": [254, 0, 64, 246], "head": [320, 0, 202, 218], "headShut": [0, 257, 202, 218] }, "plan": "quad", "style": "sloth" }, "snake-kingcobra": { "parts": { "extra": [498, 82, 187, 54], "head": [0, 0, 200, 80], "headShut": [202, 0, 200, 80], "headTongue": [404, 0, 240, 80], "strip": [0, 82, 300, 54], "tailTip": [302, 82, 194, 54] }, "plan": "snake" }, "snake-racer": { "parts": { "extra": [498, 82, 187, 54], "head": [0, 0, 200, 80], "headShut": [202, 0, 200, 80], "headTongue": [404, 0, 240, 80], "strip": [0, 82, 300, 54], "tailTip": [302, 82, 194, 54] }, "plan": "snake" }, "snake-roundisland": { "parts": { "extra": [498, 82, 187, 54], "head": [0, 0, 200, 80], "headShut": [202, 0, 200, 80], "headTongue": [404, 0, 240, 80], "strip": [0, 82, 300, 54], "tailTip": [302, 82, 194, 54] }, "plan": "snake" }, "snake-sfgarter": { "parts": { "extra": [290, 126, 281, 101], "head": [0, 0, 262, 124], "headShut": [264, 0, 260, 124], "headTongue": [0, 126, 288, 124], "strip": [288, 252, 300, 76], "tailTip": [0, 252, 286, 77] }, "plan": "snake" } };
+  var RIGS = { "alala": { "parts": { "body": [0, 302, 285, 209], "bodyShut": [287, 302, 285, 209], "leg": [0, 513, 137, 201], "legFar": [139, 513, 137, 201], "tail": [278, 513, 202, 148], "wing": [0, 0, 202, 300], "wingFar": [204, 0, 202, 300], "wingFold": [408, 0, 169, 292] }, "plan": "bird" }, "bat-flyingfox": { "parts": { "body": [0, 302, 259, 201], "bodyShut": [261, 302, 259, 201], "extra": [0, 505, 263, 123], "leg": [265, 505, 55, 118], "wing": [140, 0, 184, 210], "wingFar": [326, 0, 184, 210], "wingFold": [0, 0, 138, 300] }, "plan": "bat" }, "bat-painted": { "parts": { "body": [0, 302, 239, 211], "bodyShut": [241, 302, 239, 211], "extra": [0, 515, 229, 121], "leg": [482, 302, 74, 127], "wing": [0, 0, 206, 300], "wingFar": [208, 0, 206, 300], "wingFold": [416, 0, 97, 260] }, "plan": "bat" }, "bat-spectacled": { "parts": { "body": [258, 302, 254, 210], "bodyShut": [0, 302, 256, 211], "extra": [0, 515, 198, 102], "leg": [514, 302, 87, 115], "wing": [129, 0, 229, 263], "wingFar": [360, 0, 229, 263], "wingFold": [0, 0, 127, 300] }, "plan": "bat" }, "bat-white": { "parts": { "body": [266, 302, 266, 237], "bodyShut": [0, 302, 264, 238], "extra": [0, 542, 286, 147], "leg": [288, 542, 92, 109], "wing": [135, 0, 200, 249], "wingFar": [337, 0, 200, 249], "wingFold": [0, 0, 133, 300] }, "plan": "bat" }, "bluesided": { "parts": { "arm": [0, 0, 154, 259], "armFar": [156, 0, 154, 259], "body": [0, 261, 297, 238], "bodyShut": [299, 261, 300, 237], "foot": [70, 501, 265, 170], "footFar": [337, 501, 265, 170], "shin": [601, 261, 68, 224], "shinFar": [0, 501, 68, 224], "thigh": [312, 0, 106, 240], "thighFar": [420, 0, 106, 240] }, "plan": "frog" }, "capy-guineapig": { "parts": { "back": [234, 211, 132, 183], "backFar": [368, 211, 132, 183], "body": [0, 0, 300, 209], "extra": [0, 419, 113, 130], "front": [502, 211, 89, 169], "frontFar": [593, 211, 89, 169], "head": [302, 0, 232, 206], "headShut": [0, 211, 232, 206] }, "plan": "quad" }, "capy-mara": { "parts": { "back": [375, 0, 110, 243], "backFar": [487, 0, 110, 243], "body": [74, 281, 300, 180], "extra": [376, 281, 115, 73], "front": [599, 0, 72, 242], "frontFar": [0, 281, 72, 242], "head": [0, 0, 186, 279], "headShut": [188, 0, 185, 279] }, "plan": "quad" }, "glass-balionotus": { "parts": { "arm": [0, 0, 105, 262], "armFar": [107, 0, 105, 262], "body": [0, 264, 298, 257], "bodyShut": [214, 0, 298, 258], "foot": [80, 523, 300, 152], "footFar": [382, 523, 300, 152], "shin": [572, 264, 78, 202], "shinFar": [0, 523, 78, 202], "thigh": [300, 264, 134, 218], "thighFar": [436, 264, 134, 218] }, "plan": "frog" }, "glass-manduriacu": { "parts": { "arm": [0, 280, 127, 261], "armFar": [129, 280, 127, 261], "body": [0, 0, 300, 278], "bodyShut": [302, 0, 299, 277], "foot": [79, 543, 236, 131], "footFar": [317, 543, 236, 131], "shin": [546, 280, 77, 226], "shinFar": [0, 543, 77, 226], "thigh": [258, 280, 142, 245], "thighFar": [402, 280, 142, 245] }, "plan": "frog" }, "glass-mashpi": { "parts": { "arm": [0, 268, 97, 261], "armFar": [99, 268, 97, 261], "body": [0, 0, 300, 266], "bodyShut": [302, 0, 299, 266], "foot": [0, 531, 270, 148], "footFar": [272, 531, 270, 148], "shin": [462, 268, 70, 203], "shinFar": [534, 268, 70, 203], "thigh": [198, 268, 130, 219], "thighFar": [330, 268, 130, 219] }, "plan": "frog" }, "glass-nouns": { "parts": { "arm": [0, 266, 124, 254], "armFar": [126, 266, 124, 254], "body": [0, 0, 300, 264], "bodyShut": [302, 0, 300, 264], "foot": [0, 522, 272, 132], "footFar": [274, 522, 272, 132], "shin": [530, 266, 83, 207], "shinFar": [615, 266, 83, 207], "thigh": [252, 266, 137, 240], "thighFar": [391, 266, 137, 240] }, "plan": "frog" }, "golden": { "parts": { "arm": [0, 0, 104, 295], "armFar": [106, 0, 104, 295], "body": [0, 297, 299, 246], "bodyShut": [301, 297, 300, 246], "foot": [85, 545, 284, 152], "footFar": [371, 545, 284, 152], "shin": [603, 297, 83, 239], "shinFar": [0, 545, 83, 239], "thigh": [212, 0, 137, 253], "thighFar": [351, 0, 137, 253] }, "plan": "frog" }, "golfodulcean": { "parts": { "arm": [0, 0, 101, 244], "armFar": [103, 0, 101, 244], "body": [0, 246, 300, 195], "bodyShut": [302, 246, 300, 195], "foot": [0, 443, 237, 118], "footFar": [239, 443, 237, 118], "shin": [460, 0, 73, 206], "shinFar": [535, 0, 73, 206], "thigh": [206, 0, 125, 226], "thighFar": [333, 0, 125, 226] }, "plan": "frog" }, "harlequin": { "parts": { "arm": [0, 0, 119, 292], "armFar": [121, 0, 119, 292], "body": [242, 0, 300, 279], "bodyShut": [0, 294, 299, 277], "foot": [81, 573, 262, 157], "footFar": [345, 573, 262, 157], "shin": [597, 294, 79, 236], "shinFar": [0, 573, 79, 236], "thigh": [301, 294, 146, 255], "thighFar": [449, 294, 146, 255] }, "plan": "frog" }, "koala-joey": { "parts": { "back": [272, 0, 168, 267], "backFar": [442, 0, 168, 267], "body": [0, 0, 270, 282], "extra": [302, 532, 156, 147], "front": [0, 284, 111, 246], "frontFar": [113, 284, 111, 246], "head": [226, 284, 299, 235], "headShut": [0, 532, 300, 234] }, "plan": "quad", "style": "joey" }, "koala-nsw": { "parts": { "back": [0, 0, 148, 239], "backFar": [150, 0, 148, 239], "body": [0, 459, 275, 180], "extra": [277, 459, 161, 135], "front": [300, 0, 126, 237], "frontFar": [428, 0, 126, 237], "head": [0, 241, 300, 216], "headShut": [302, 241, 299, 216] }, "plan": "quad" }, "koala-qld": { "parts": { "back": [0, 0, 162, 267], "backFar": [164, 0, 162, 267], "body": [0, 497, 269, 186], "extra": [271, 497, 209, 186], "front": [328, 0, 110, 251], "frontFar": [440, 0, 110, 251], "head": [302, 269, 300, 225], "headShut": [0, 269, 300, 226] }, "plan": "quad" }, "koala-vic": { "parts": { "back": [0, 0, 174, 264], "backFar": [176, 0, 174, 264], "body": [0, 486, 280, 196], "extra": [282, 486, 150, 176], "front": [352, 0, 135, 253], "frontFar": [489, 0, 135, 253], "head": [302, 266, 295, 216], "headShut": [0, 266, 300, 218] }, "plan": "quad" }, "lemurleaf": { "parts": { "arm": [0, 0, 105, 252], "armFar": [107, 0, 105, 252], "body": [0, 254, 291, 205], "bodyShut": [293, 254, 293, 205], "foot": [0, 461, 300, 165], "footFar": [302, 461, 300, 165], "shin": [309, 0, 46, 226], "shinFar": [452, 0, 46, 226], "thigh": [214, 0, 93, 226], "thighFar": [357, 0, 93, 226] }, "plan": "frog" }, "panda-chinese-red": { "parts": { "back": [460, 0, 140, 208], "backFar": [0, 221, 140, 208], "body": [396, 221, 300, 180], "extra": [0, 431, 277, 164], "front": [142, 221, 125, 189], "frontFar": [269, 221, 125, 189], "head": [0, 0, 228, 219], "headShut": [230, 0, 228, 219] }, "plan": "quad", "tail": true }, "panda-giant": { "parts": { "back": [0, 0, 197, 275], "backFar": [199, 0, 197, 275], "body": [157, 531, 300, 229], "extra": [398, 0, 159, 267], "front": [494, 277, 155, 248], "frontFar": [0, 531, 155, 248], "head": [0, 277, 245, 252], "headShut": [247, 277, 245, 252] }, "plan": "quad" }, "panda-qinling": { "parts": { "back": [0, 507, 151, 231], "backFar": [153, 507, 151, 231], "body": [312, 0, 300, 254], "extra": [523, 264, 142, 239], "front": [0, 0, 154, 262], "frontFar": [156, 0, 154, 262], "head": [263, 264, 258, 240], "headShut": [0, 264, 261, 241] }, "plan": "quad" }, "panda-red": { "parts": { "back": [0, 0, 140, 228], "backFar": [142, 0, 140, 228], "body": [0, 436, 296, 193], "extra": [298, 436, 300, 170], "front": [284, 0, 115, 222], "frontFar": [401, 0, 115, 222], "head": [0, 230, 226, 204], "headShut": [228, 230, 226, 204] }, "plan": "quad", "tail": true }, "sihek": { "parts": { "body": [0, 302, 285, 229], "bodyShut": [287, 302, 285, 229], "leg": [574, 302, 104, 125], "legFar": [0, 533, 104, 125], "tail": [106, 533, 213, 103], "wing": [0, 0, 219, 300], "wingFar": [221, 0, 219, 300], "wingFold": [442, 0, 175, 271] }, "plan": "bird" }, "sloth-maned": { "parts": { "back": [260, 0, 129, 248], "backFar": [391, 0, 129, 248], "body": [0, 503, 300, 217], "extra": [302, 503, 144, 169], "front": [0, 0, 128, 281], "frontFar": [130, 0, 128, 281], "head": [0, 283, 239, 218], "headShut": [241, 283, 240, 218] }, "plan": "quad", "style": "sloth" }, "sloth-pygmy": { "parts": { "back": [220, 0, 133, 225], "backFar": [355, 0, 133, 225], "body": [0, 274, 300, 193], "extra": [226, 469, 170, 173], "front": [0, 0, 108, 272], "frontFar": [110, 0, 108, 272], "head": [302, 274, 222, 187], "headShut": [0, 469, 224, 186] }, "plan": "quad", "style": "sloth" }, "sloth-southern-maned": { "parts": { "back": [302, 253, 117, 199], "backFar": [421, 253, 117, 199], "body": [0, 253, 300, 209], "extra": [540, 253, 126, 133], "front": [0, 0, 102, 251], "frontFar": [104, 0, 102, 251], "head": [208, 0, 220, 219], "headShut": [430, 0, 220, 219] }, "plan": "quad", "style": "sloth" }, "snake-kingcobra": { "parts": { "extra": [0, 232, 236, 88], "head": [0, 0, 164, 230], "headShut": [166, 0, 164, 230], "headTongue": [332, 0, 186, 230], "strip": [238, 232, 300, 53], "tailTip": [0, 322, 251, 53] }, "plan": "snake" }, "snake-racer": { "parts": { "extra": [0, 125, 283, 96], "head": [255, 0, 214, 121], "headShut": [471, 0, 210, 120], "headTongue": [0, 0, 253, 123], "strip": [0, 223, 300, 53], "tailTip": [285, 125, 262, 54] }, "plan": "snake" }, "snake-roundisland": { "parts": { "extra": [0, 105, 267, 92], "head": [0, 0, 217, 103], "headShut": [219, 0, 217, 103], "headTongue": [438, 0, 238, 103], "strip": [269, 105, 300, 55], "tailTip": [0, 199, 259, 54] }, "plan": "snake" }, "snake-sfgarter": { "parts": { "extra": [290, 126, 281, 101], "head": [0, 0, 262, 124], "headShut": [264, 0, 260, 124], "headTongue": [0, 126, 288, 124], "strip": [288, 252, 300, 76], "tailTip": [0, 252, 286, 77] }, "plan": "snake" } };
 
   // wf-web/js/scene.js
   var SPOT_ACTIONS = ["special", "eat", "hop", "rest"];

@@ -70,4 +70,4 @@ export function spriteStyle(s, cellOrMood) {
   const cell = typeof cellOrMood === "number" ? cellOrMood : restCell(cellOrMood);
   return `background-image:url(sprites/${s.id}.webp);background-position:${cellPos(cell)}`;
 }
-export const landImage = (land) => `sprites/land-${land.id}.webp`;
+export const landImage = (land) => `${typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/"}land-${land.id}.webp`;

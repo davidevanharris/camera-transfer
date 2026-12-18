@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>rig test</title>
+<body style="margin:0;background:#9cc7a0"><canvas id="c"></canvas>
+<script type="module">
+import { World } from "../js/critters.js";
+const q = new URLSearchParams(location.search), base = q.get("base") || "../sprites/";
+const rigs = await (await fetch(base + "rigs.json")).json();
+const ids = (q.get("ids") || Object.keys(rigs).join(",")).split(",");
+const moves = JSON.parse(q.get("moves") || "{}"), mood = q.get("mood") || "sunny";
+const CW = 230, CH = 230, size = +(q.get("size") || 120);
+const scen = [
+  ["rest", (w) => { w.step(2.0); }],
+  ["go 0.5s", (w) => { w.direct(w.chars[0], "go", CW * 3); w.step(0.5); }],
+  ["go 0.9s", (w) => { w.direct(w.chars[0], "go", CW * 3); w.step(0.9); }],
+  ["go 1.15s", (w) => { w.direct(w.chars[0], "go", CW * 3); w.step(1.15); }],
+  ["go 1.4s", (w) => { w.direct(w.chars[0], "go", CW * 3); w.step(1.4); }],
+  ["left", (w) => { w.chars[0].x = CW * 3; w.direct(w.chars[0], "go", -CW * 3); w.step(1.3); }],
+  ["sleep", (w) => { w.chars[0].act("sleep"); w.step(2.5); }],
+  ["poke", (w) => { w.step(0.5); w.poke(w.chars[0].id); w.step(0.14); }],
+];
+if (q.get("seq")) { scen.length = 0; for (let i = 0; i < 8; i++) { const t = 0.7 + i * +q.get("seq"); scen.push(["go " + t.toFixed(2), (w) => { w.direct(w.chars[0], "go", CW * 3); w.step(t); }]); } }
+const cv = document.getElementById("c"); cv.width = CW * scen.length; cv.height = CH * ids.length;
+const ctx = cv.getContext("2d");
+const worlds = [];
+ids.forEach((id, r) => scen.forEach(([name, run], c) => {
+  const w = new World({ seed: 7, base, rigs });
+  w.setMood(mood);
+  w.setCast([{ id, kind: "k", move: moves[id] || "walk", d: 1, home: 0.5, low: -50, high: 50, index: 0, spacing: 0 }], { W: CW, ground: () => CH - 40, sizeOf: () => size });
+  w.chars[0].wait = 1e9;
+  worlds.push({ w, r, c, name, run });
+}));
+// wait for the pictures, then run each scenario and draw
+await new Promise((res) => { const t = setInterval(() => { if (worlds.every((o) => o.w.chars[0].sheet.ok || o.w.chars[0].sheet.failed) && worlds.every((o) => !o.w.rigs[o.w.chars[0].id] || o.w.chars[0].partsPic.ok || o.w.chars[0].partsPic.failed)) { clearInterval(t); res(); } }, 50); });
+for (const o of worlds) {
+  o.run(o.w);
+  const ch = o.w.chars[0];
+  ctx.save(); ctx.translate(o.c * CW, o.r * CH); ctx.beginPath(); ctx.rect(0, 0, CW, CH); ctx.clip();
+  ctx.fillStyle = "#7fb383"; ctx.fillRect(0, CH - 40, CW, 40);
+  ctx.translate(CW / 2 - ch.x, 0); o.w.draw(ctx);
+  const b = ch.box(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.strokeRect(b.x - b.w / 2, b.top, b.w, b.bottom - b.top);
+  ctx.restore();
+  ctx.fillStyle = "#123"; ctx.font = "11px sans-serif"; ctx.fillText(ch.id + " · " + o.name, o.c * CW + 4, o.r * CH + 12);
+}
+window.__done = true;
+</script>
