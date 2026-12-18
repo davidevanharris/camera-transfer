@@ -19,7 +19,15 @@ final class BestPhotosModel {
     init(now: Date = Date()) {
         best = BestOfDayModel()
         range = BestPhotosRange.preset(.today, now: now) ?? BestPhotosRange(start: now, end: now)
+        if !SampleMode.isActive, let saved = BestPhotosUnfinished.load() {
+            range = BestPhotosRange(start: saved.start, end: saved.end)
+            amount = saved.amount
+            unfinished = saved
+        }
     }
+
+    /// The request that was still running when the app last stopped, until it is started or closed.
+    private(set) var unfinished: BestPhotosUnfinished?
 
     /// Capture dates of everything listed.
     var dates: [CullContentID: Date] {
@@ -61,6 +69,10 @@ final class BestPhotosModel {
         askCount = nil
         paused = false
         started = true
+        unfinished = nil
+        if !SampleMode.isActive {
+            BestPhotosUnfinished(start: range.start, end: range.end, amount: amount).save()
+        }
         best.category = .all
         best.settings.listLength = max(amount * 3, amount + 20)
         let calendar = Calendar.current
@@ -79,6 +91,8 @@ final class BestPhotosModel {
     func close() {
         best.close()
         started = false
+        unfinished = nil
+        if !SampleMode.isActive { BestPhotosUnfinished.clear() }
     }
 
     var shareItems: [ShareItem] {
@@ -130,7 +144,13 @@ struct BestPhotosView: View {
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     } footer: {
-                        Text("Judged on this device from sharpness, light, faces and framing. Nothing is changed until you tap \u{2665}.")
+                        VStack(alignment: .leading, spacing: 6) {
+                            if let saved = model.unfinished {
+                                Text(BestPhotosUnfinished.note(saved))
+                                    .foregroundStyle(.primary)
+                            }
+                            Text("Judged on this device from sharpness, light, faces and framing. Nothing is changed until you tap \u{2665}.")
+                        }
                     }
                 } else {
                     status
