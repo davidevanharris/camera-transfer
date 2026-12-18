@@ -207,6 +207,7 @@ struct SubjectAlbumPage: View {
     private var model: LibraryToolsModel { .shared }
     @State private var shown = 200
     @State private var name = ""
+    @State private var choosing: LTSubjectEntry?
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 64
 
     var body: some View {
@@ -232,6 +233,14 @@ struct SubjectAlbumPage: View {
         }
         .navigationTitle(subject.title)
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("This photo", isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
+                            titleVisibility: .visible, presenting: choosing) { entry in
+            Button("Leave Out") { model.correct(entry.id, to: nil) }
+            ForEach(LTSubject.allCases.filter { $0 != subject }) { other in
+                Button("Move to \(model.subjectTitle(other))") { model.correct(entry.id, to: other) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .onAppear { name = model.subjectTitle(subject) }
         .onDisappear { model.renameSubjectAlbum(subject, to: name) }
     }
@@ -248,25 +257,17 @@ struct SubjectAlbumPage: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: Spacing.s)
-            Menu {
-                Button {
-                    model.correct(entry.id, to: nil)
-                } label: {
-                    Label("Leave Out", systemImage: "minus.circle")
-                }
-                Divider()
-                ForEach(LTSubject.allCases.filter { $0 != subject }) { other in
-                    Button {
-                        model.correct(entry.id, to: other)
-                    } label: {
-                        Label("Move to \(model.subjectTitle(other))", systemImage: other.symbol)
-                    }
-                }
+            // A button that opens a dialog owned by the page: a menu inside a row is closed again when the
+            // list is rebuilt for progress.
+            Button {
+                choosing = entry
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .font(.title3)
                     .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
             .accessibilityLabel("More")
         }
         .accessibilityElement(children: .contain)

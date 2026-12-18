@@ -47,6 +47,7 @@ struct PhotoEditSlider: View {
         .accessibilityLabel(spec.title)
         .accessibilityValue(valueText)
         .accessibilityHint(spec.hint)
+        .accessibilityIdentifier("editor.slider.\(spec.title)")
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: onChange(spec.clamp(value + spec.step))

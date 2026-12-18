@@ -200,9 +200,7 @@ struct ReviewBeforeSharingView: View {
                         }
                         Spacer()
                         Button(caption == nil ? "Add\u{2026}" : "Change\u{2026}") { showCaption = true }
-                    }
-                    .sheet(isPresented: $showCaption) {
-                        CaptionDraftsView(facts: captionFacts, thumbnails: thumbnails) { chosen in caption = chosen }
+                            .buttonStyle(.borderless)
                     }
                 }
             }
@@ -224,6 +222,12 @@ struct ReviewBeforeSharingView: View {
         .navigationTitle("Review Before Sharing")
         .navigationBarTitleDisplayMode(.inline)
         .bottomActionBar { shareButton }
+        // On the list itself, not on a row of the optional caption section.
+        .sheet(isPresented: $showCaption) {
+            if let captionFacts {
+                CaptionDraftsView(facts: captionFacts, thumbnails: thumbnails) { chosen in caption = chosen }
+            }
+        }
         .task { await check() }
     }
 

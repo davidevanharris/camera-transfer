@@ -180,7 +180,8 @@ struct DJIRemoteCard: View {
                     Label("Shutter", systemImage: "circle.inset.filled")
                 }
                 .buttonStyle(.ds(.primary, compact: true))
-                Menu {
+                // The list of modes never changes; battery and status updates must not close it while open.
+                StableMenu(key: "mode") {
                     ForEach(DJICameraMode.selectable) { mode in
                         Button(mode.name) {
                             act { try await remote.switchMode(mode) }
@@ -189,6 +190,7 @@ struct DJIRemoteCard: View {
                 } label: {
                     Label("Mode", systemImage: "camera.badge.ellipsis")
                 }
+                .equatable()
                 .buttonStyle(.ds(.secondary, compact: true))
             }
             HStack {

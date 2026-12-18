@@ -155,7 +155,7 @@ struct BestOfDayResultsView: View {
             .accessibilityLabel(model.settings.gridLayout ? "Show Large Photos" : "Show Grid")
             Menu {
                 Button {
-                    confirmTop = true
+                    presentAfterMenu { confirmTop = true }
                 } label: {
                     Label("Favorite the Top\u{2026}", systemImage: "heart")
                 }
@@ -167,13 +167,14 @@ struct BestOfDayResultsView: View {
                 }
                 .disabled(model.trimmableVideos.isEmpty)
                 Button {
-                    shareTarget = CullShareTarget(ids: model.favoritesInList)
+                    let ids = model.favoritesInList
+                    presentAfterMenu { shareTarget = CullShareTarget(ids: ids) }
                 } label: {
                     Label("Share Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
                 }
                 .disabled(model.favoritesInList.isEmpty)
                 Button {
-                    showSettings = true
+                    presentAfterMenu { showSettings = true }
                 } label: {
                     Label("List Options\u{2026}", systemImage: "slider.horizontal.3")
                 }

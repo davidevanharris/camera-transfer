@@ -65,6 +65,12 @@ struct BurstReviewView: View {
 
     private var burst: CullBurstState? { model.burst(burstID) }
 
+    private struct FramesMenuKey: Equatable {
+        let frames: [CullContentID]
+        let chosen: [CullContentID]
+        let current: CullContentID?
+    }
+
     /// Frames on screen: the current one, then the compare frames.
     private var paneIDs: [CullContentID] {
         guard let current else { return [] }
@@ -79,6 +85,7 @@ struct BurstReviewView: View {
     }
 
     var body: some View {
+        let _ = SampleTicker.watch()
         Group {
             if let burst {
                 GeometryReader { geometry in
@@ -144,17 +151,6 @@ struct BurstReviewView: View {
                 }
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, _ in keyFocus = true }
-                .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
-                .fullScreenCover(item: $editing) { source in
-                    PhotoEditorView(source: source) { editing = nil }
-                }
-                .fullScreenCover(isPresented: $showFullScreen) {
-                    if let start = fullScreenStart {
-                        CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
-                            closeFullScreen(panes)
-                        }
-                    }
-                }
                 .onChange(of: burstID) { _, _ in
                     if let burst = self.burst { resetIfNeeded(burst) }
                     keyFocus = true
@@ -163,23 +159,45 @@ struct BurstReviewView: View {
                 .navigationTitle(title(burst))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar(burst: burst) }
-                .sheet(item: $compositeBurst) { target in
-                    GroupCompositeView(session: model, burstID: target.id)
-                }
-                .sheet(item: $clipBurst) { target in
-                    BurstVideoSheet(model: model, burstID: target.id)
-                }
-                .confirmationDialog(deleteBurstTitle(burst), isPresented: $confirmDeleteBurst, titleVisibility: .visible) {
-                    Button("Delete \(burst.count) photos", role: .destructive) {
-                        Task { model.reviewNotice = await model.deleteWholeBurst(burst) }
-                    }
-                } message: {
-                    Text(deleteBurstMessage(burst))
-                }
             } else {
                 ContentUnavailableView("Burst not found", systemImage: "photo.stack",
                                        description: Text("It may have been regrouped. Pick a burst from the list."))
             }
+        }
+        // Every sheet, cover and dialog hangs on the screen's root, not on the branch that shows the burst:
+        // the burst can be missing for a moment (regrouped, filtered out) and a presentation attached
+        // inside it would be dropped while shown.
+        .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
+        .fullScreenCover(item: $editing) { source in
+            PhotoEditorView(source: source) { editing = nil }
+        }
+        .fullScreenCover(isPresented: $showFullScreen) {
+            if let start = fullScreenStart {
+                CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
+                    closeFullScreen(panes)
+                }
+            }
+        }
+        .sheet(item: $compositeBurst) { target in
+            GroupCompositeView(session: model, burstID: target.id)
+        }
+        .sheet(item: $clipBurst) { target in
+            BurstVideoSheet(model: model, burstID: target.id)
+        }
+        .sheet(isPresented: $showDetails) {
+            if let current {
+                CullFrameDetailsView(model: model, id: current, rank: burst?.ranks[current])
+                    .presentationDetents([.medium, .large])
+            }
+        }
+        .confirmationDialog(burst.map(deleteBurstTitle) ?? "Delete this burst?", isPresented: $confirmDeleteBurst, titleVisibility: .visible) {
+            if let burst {
+                Button("Delete \(burst.count) photos", role: .destructive) {
+                    Task { model.reviewNotice = await model.deleteWholeBurst(burst) }
+                }
+            }
+        } message: {
+            if let burst { Text(deleteBurstMessage(burst)) }
         }
         .task(id: loadKey) { await loadPanes() }
         .onChange(of: current) { _, _ in model.reviewNotice = nil }
@@ -471,12 +489,6 @@ struct BurstReviewView: View {
         }
         .padding(.horizontal, Spacing.l)
         .padding(.vertical, Spacing.s)
-        .sheet(isPresented: $showDetails) {
-            if let current {
-                CullFrameDetailsView(model: model, id: current, rank: burst.ranks[current])
-                    .presentationDetents([.medium, .large])
-            }
-        }
     }
 
     /// The current frame in words: name and mark, position and sharpness, anything notable (blur, eyes,
@@ -579,7 +591,8 @@ struct BurstReviewView: View {
     private func viewTools(burst: CullBurstState) -> some View {
         HStack(spacing: Spacing.s) {
             if compareMode {
-                Menu {
+                // Rebuilt only when the frames or the chosen ones change, not for every analysis update.
+                StableMenu(key: FramesMenuKey(frames: burst.frameIDs, chosen: compareIDs, current: current)) {
                     ForEach(burst.frameIDs.filter { $0 != current }, id: \.self) { id in
                         Button {
                             toggleCompareFrame(id)
@@ -599,6 +612,7 @@ struct BurstReviewView: View {
                         .frame(minHeight: HitTarget.minimum)
                         .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
                 }
+                .equatable()
                 .accessibilityLabel("Frames to compare")
             }
             HStack(spacing: 0) {
@@ -825,7 +839,7 @@ struct BurstReviewView: View {
                     }
                     .disabled(!burst.isReady || burst.count < 2)
                     Button {
-                        clipBurst = GroupCompositeTarget(id: burst.id)
+                        presentAfterMenu { clipBurst = GroupCompositeTarget(id: burst.id) }
                     } label: {
                         Label("Burst to Video\u{2026}", systemImage: "film.stack")
                     }
@@ -887,7 +901,7 @@ struct BurstReviewView: View {
                 if experimentalComposite && burst.count >= 2 && !(model.analyses[burst.bestID]?.faces ?? []).isEmpty {
                     Section("Experimental") {
                         Button {
-                            compositeBurst = GroupCompositeTarget(id: burst.id)
+                            presentAfterMenu { compositeBurst = GroupCompositeTarget(id: burst.id) }
                         } label: {
                             Label("Group composite (everyone smiling)...", systemImage: "person.3")
                         }
@@ -906,7 +920,7 @@ struct BurstReviewView: View {
                 }
                 Section("View") {
                     Button {
-                        openFullScreen(burst: burst)
+                        presentAfterMenu { openFullScreen(burst: burst) }
                     } label: {
                         Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right")
                     }
@@ -921,7 +935,7 @@ struct BurstReviewView: View {
                         Label("Show why", systemImage: "text.bubble")
                     }
                     Button {
-                        showKeys = true
+                        presentAfterMenu { showKeys = true }
                     } label: {
                         Label("Keyboard Shortcuts", systemImage: "keyboard")
                     }

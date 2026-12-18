@@ -29,6 +29,28 @@ jobs:
           set -o pipefail
           UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
           echo "Simulator: $UDID"
+          # A heartbeat every 60 s: if the run hangs, the log names the last test that started and the last line.
+          ( while true; do
+              sleep 60
+              echo "heartbeat $(date -u +%H:%M:%S) | last started: $(grep 'Test Case.*started' test.log 2>/dev/null | tail -1 | cut -c1-200) | last line: $(tail -1 test.log 2>/dev/null | cut -c1-200)"
+            done ) &
+          HEARTBEAT=$!
+          # xcodebuild sometimes never exits after every test has passed (seen several times: all tests
+          # done, then silence until the 45 min limit). Two minutes after "All tests passed" it is stopped,
+          # and the run counts as passed on what the log says.
+          ( while true; do
+              sleep 20
+              if grep -q "Test Suite 'All tests' passed" test.log 2>/dev/null; then
+                sleep 120
+                if pgrep -x xcodebuild > /dev/null; then
+                  echo "watchdog: all tests passed but xcodebuild did not exit; stopping it"
+                  touch stopped-after-pass
+                  pkill -x xcodebuild
+                fi
+                break
+              fi
+            done ) &
+          WATCHDOG=$!
           xcodebuild test \
             -project CameraTransfer.xcodeproj \
             -scheme CameraTransfer \
@@ -39,7 +61,11 @@ jobs:
             -maximum-test-execution-time-allowance 300 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee test.log | grep -E "error:|Test Case.*(failed)|Test case.*failed|exceeded|Executed|TEST (SUCCEEDED|FAILED)" || true
-          if ! grep -q "TEST SUCCEEDED" test.log; then
+          kill $HEARTBEAT $WATCHDOG 2>/dev/null
+          PASSED=no
+          if grep -q "TEST SUCCEEDED" test.log; then PASSED=yes; fi
+          if [ -f stopped-after-pass ] && grep -q "Test Suite 'All tests' passed" test.log && ! grep -qE "Test Case.*failed|with [1-9][0-9]* failures" test.log; then PASSED=yes; fi
+          if [ "$PASSED" != yes ]; then
             echo "---- failure detail ----"
             grep -nE "error|failed|Failing|XCTAssert|Restarting|crash|timed out|exceeded" test.log | grep -v "warning:" | head -60
             echo "---- around crashes, restarts and launch failures ----"

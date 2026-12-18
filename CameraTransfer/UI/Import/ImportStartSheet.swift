@@ -194,6 +194,7 @@ struct ImportStartSheet: View {
             get: { model.filter.notYetImported },
             set: { model.filter.notYetImported = $0; model.optionsTouched = true }),
                         values: [(true, "New Photos Only"), (false, "All Photos")])
+            .equatable()
         if !model.rejectedEarlierIDs.isEmpty {
             Divider().padding(.leading, Spacing.screen)
             VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -216,6 +217,7 @@ struct ImportStartSheet: View {
             get: { ImportRawChoice(model.options) },
             set: { ImportOptionsWording.apply($0, to: &model.options); model.optionsTouched = true }),
                         values: ImportRawChoice.allCases.map { ($0, $0.label) })
+            .equatable()
         Divider().padding(.leading, Spacing.screen)
         Toggle(isOn: Binding(
             get: { ImportOptionsWording.includesVideos(model.options) },
@@ -240,12 +242,14 @@ struct ImportStartSheet: View {
                 get: { model.options.deleteAfterImport },
                 set: { model.options.deleteAfterImport = $0; model.optionsTouched = true }),
                             values: [(false, "Keep on Card"), (true, "Delete After Verifying\u{2026}")])
+            .equatable()
         }
         Divider().padding(.leading, Spacing.screen)
         ImportPickerRow(label: "Add To", selection: Binding(
             get: { model.options.destination },
             set: { model.options.destination = $0; model.optionsTouched = true }),
                         values: [(.photos, "Photos"), (.appFolder, "This App\u{2019}s Folder"), (.share, "Share Sheet")])
+            .equatable()
     }
 
     private var figures: some View {
@@ -450,10 +454,17 @@ struct ImportChevronRow: View {
 }
 
 /// A row whose value is chosen from a menu.
-struct ImportPickerRow<Value: Hashable>: View {
+struct ImportPickerRow<Value: Hashable>: View, Equatable {
     let label: String
     @Binding var selection: Value
     let values: [(Value, String)]
+
+    /// Rebuilt only when what it shows changes, so the start sheet re-rendering for other values (card
+    /// scan counts, space figures) cannot close an open menu. Use with `.equatable()`.
+    static func == (lhs: ImportPickerRow, rhs: ImportPickerRow) -> Bool {
+        lhs.label == rhs.label && lhs.selection == rhs.selection
+            && lhs.values.map { $0.1 } == rhs.values.map { $0.1 }
+    }
 
     var body: some View {
         Menu {

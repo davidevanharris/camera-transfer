@@ -33,9 +33,22 @@ struct ActivityControlsView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(direct.accessibilityLabel)
             }
-            if controls.contains(where: \.asksFirst) {
-                Menu {
-                    ForEach(controls.filter(\.asksFirst), id: \.title) { control in
+            switch ActivityControlsLayout.make(askFirst: controls.filter(\.asksFirst)) {
+            case .none:
+                EmptyView()
+            case .button(let control):
+                // A button, not a menu: the pill and the Activity rows are rebuilt for every progress update.
+                Button { actions.perform(control) } label: {
+                    Image(systemName: control.symbol)
+                        .font(.body.weight(.semibold))
+                        .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(control.accessibilityLabel)
+            case .menu(let asking):
+                StableMenu(key: asking.map(\.title)) {
+                    ForEach(asking, id: \.title) { control in
                         Button { actions.perform(control) } label: { Label(control.title, systemImage: control.symbol) }
                     }
                 } label: {
@@ -44,7 +57,9 @@ struct ActivityControlsView: View {
                         .frame(width: HitTarget.minimum, height: HitTarget.minimum)
                         .contentShape(Rectangle())
                 }
+                .equatable()
                 .accessibilityLabel("More")
+                .accessibilityIdentifier("activity.pill.more")
             }
         }
     }
@@ -63,6 +78,7 @@ struct ActivityPill: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let _ = SampleTicker.watch()
         if let summary = ActivityCenter.summary(items) {
             let controls = importActions == nil ? [] : ActivityControls.controls(forPill: items)
             HStack(spacing: Spacing.xs) {

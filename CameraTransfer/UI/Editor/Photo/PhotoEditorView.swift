@@ -170,7 +170,7 @@ struct PhotoEditorView: View {
         Menu {
             Section {
                 Button {
-                    sheet = .copy
+                    presentAfterMenu { sheet = .copy }
                 } label: { Label("Copy Edits\u{2026}", systemImage: "doc.on.doc") }
                 Button {
                     model.pasteEdits()
@@ -178,9 +178,9 @@ struct PhotoEditorView: View {
                 .disabled(!model.canPaste)
             }
             Section {
-                Button { sheet = .presets } label: { Label("Presets\u{2026}", systemImage: "camera.filters") }
-                Button { sheet = .versions } label: { Label("Versions\u{2026}", systemImage: "square.stack") }
-                Button { sheet = .history } label: { Label("History\u{2026}", systemImage: "clock.arrow.circlepath") }
+                Button { presentAfterMenu { sheet = .presets } } label: { Label("Presets\u{2026}", systemImage: "camera.filters") }
+                Button { presentAfterMenu { sheet = .versions } } label: { Label("Versions\u{2026}", systemImage: "square.stack") }
+                Button { presentAfterMenu { sheet = .history } } label: { Label("History\u{2026}", systemImage: "clock.arrow.circlepath") }
             }
             Section {
                 Toggle(isOn: $model.splitCompare) { Label("Before and After Split", systemImage: "rectangle.split.2x1") }

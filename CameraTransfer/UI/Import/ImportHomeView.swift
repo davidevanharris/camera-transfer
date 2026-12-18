@@ -25,6 +25,7 @@ struct ImportHomeView: View {
     private var importer: ImporterModel { app.importer }
 
     var body: some View {
+        let _ = SampleTicker.watch()
         NavigationSplitView {
             List(selection: $app.importRoute) {
                 if !browsingDevices && !SampleMode.isActive {
@@ -87,6 +88,17 @@ struct ImportHomeView: View {
             }
         } detail: {
             detail
+        }
+        // On the screen's root, not on a row or section that is rebuilt while it is shown.
+        .confirmationDialog(ImportInProgressWording.removeQuestion,
+                            isPresented: Binding(get: { removeTarget != nil }, set: { if !$0 { removeTarget = nil } }),
+                            titleVisibility: .visible, presenting: removeTarget) { state in
+            Button(ImportSessionWording.discardButtonTitle(state), role: .destructive) {
+                importer.discardUnfinished(state)
+            }
+            Button("Keep It", role: .cancel) {}
+        } message: { state in
+            Text(ImportSessionWording.discardMessage(state))
         }
         .sheet(item: $app.noCardSourceFor, onDismiss: {
             if browseAfterHelp {
@@ -208,17 +220,18 @@ struct ImportHomeView: View {
                             ImportProgressRow(row: row)
                             if let removable {
                                 Spacer(minLength: 0)
-                                Menu {
-                                    Button(ImportInProgressWording.removeTitle, systemImage: "xmark.circle", role: .destructive) {
-                                        removeTarget = removable
-                                    }
+                                // One action: a plain button, not a menu. A menu inside a list row is
+                                // closed again each time the row is rebuilt for progress.
+                                Button {
+                                    removeTarget = removable
                                 } label: {
                                     Image(systemName: "ellipsis.circle")
                                         .font(.title3)
                                         .frame(width: 44, height: 44)
                                         .contentShape(Rectangle())
                                 }
-                                .accessibilityLabel("More for \(row.name)")
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("\(ImportInProgressWording.removeTitle): \(row.name)")
                             }
                         }
                     }
@@ -238,16 +251,6 @@ struct ImportHomeView: View {
             }
         } header: {
             Text("In Progress")
-        }
-        .confirmationDialog(ImportInProgressWording.removeQuestion,
-                            isPresented: Binding(get: { removeTarget != nil }, set: { if !$0 { removeTarget = nil } }),
-                            titleVisibility: .visible, presenting: removeTarget) { state in
-            Button(ImportSessionWording.discardButtonTitle(state), role: .destructive) {
-                importer.discardUnfinished(state)
-            }
-            Button("Keep It", role: .cancel) {}
-        } message: { state in
-            Text(ImportSessionWording.discardMessage(state))
         }
     }
 

@@ -80,7 +80,7 @@ struct WildlifeLogView: View {
     @State private var open: WildlifeEntry?
     @State private var share: [ShareItem]?
     @State private var level = CullPhotosAccess.level
-    @State private var showDates = false
+    @State private var dates = SheetGate()
     @State private var customStart = Calendar.current.startOfDay(for: Date())
     @State private var customEnd = Calendar.current.startOfDay(for: Date())
 
@@ -91,6 +91,7 @@ struct WildlifeLogView: View {
     }
 
     var body: some View {
+        let _ = SampleTicker.watch()
         NavigationStack {
             List {
                 Section {
@@ -103,6 +104,7 @@ struct WildlifeLogView: View {
                                 .padding(.horizontal, Spacing.m)
                                 .frame(minHeight: 36)
                                 .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                                .accessibilityIdentifier("wildlife.dateChip")
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Choose the dates")
@@ -189,7 +191,8 @@ struct WildlifeLogView: View {
             .sheet(item: $open) { entry in
                 WildlifeEntryView(model: model, entry: entry)
             }
-            .sheet(isPresented: $showDates) { datesSheet }
+            .sheet(item: dates.binding) { _ in datesSheet }
+            .background(PresentationProbe(box: dates.probe).frame(width: 0, height: 0).accessibilityHidden(true))
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
                 if let share { ShareFlowView(items: share) }
             }
@@ -200,7 +203,7 @@ struct WildlifeLogView: View {
         let calendar = Calendar.current
         customStart = calendar.startOfDay(for: model.range.start)
         customEnd = BestPhotosDates.lastDay(of: model.range, calendar: calendar)
-        showDates = true
+        dates.open()
     }
 
     private func setRange(_ range: BestPhotosRange) {
@@ -215,7 +218,7 @@ struct WildlifeLogView: View {
                     ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
                         Button(preset.label) {
                             if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
-                            showDates = false
+                            dates.close()
                         }
                     }
                 }
@@ -224,14 +227,14 @@ struct WildlifeLogView: View {
                     DatePicker("To", selection: $customEnd, in: ...Date(), displayedComponents: .date)
                     Button("Use These Dates") {
                         setRange(BestPhotosDates.range(from: customStart, to: customEnd, calendar: .current))
-                        showDates = false
+                        dates.close()
                     }
                 }
             }
             .navigationTitle("Dates")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { showDates = false } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dates.close() } }
             }
         }
         .presentationDetents([.large])

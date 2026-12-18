@@ -7,11 +7,20 @@ import UniformTypeIdentifiers
 struct PhotoEditorSampleHost: View {
     let scene: String
     @State private var url: URL?
+    /// `-SampleInteractive YES` only: Close was tapped (the host has nothing to return to).
+    @State private var closed = false
 
     var body: some View {
         Group {
-            if let url {
-                PhotoEditorView(source: .file(url), sampleSetup: { model in setUp(model) }, onClose: {})
+            if closed {
+                Text("Editor closed")
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black)
+                    .accessibilityIdentifier("sample.editorClosed")
+            } else if let url {
+                PhotoEditorView(source: .file(url), sampleSetup: { model in setUp(model) },
+                                onClose: { if SampleMode.interactive { closed = true } })
             } else {
                 Color.black.ignoresSafeArea()
             }

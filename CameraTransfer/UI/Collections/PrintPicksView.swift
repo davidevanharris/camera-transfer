@@ -194,13 +194,13 @@ struct PrintPicksView: View {
                         .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button { share = model.selected.sorted().map { .asset($0, isVideo: false) } } label: {
-                            Label("Share\u{2026}", systemImage: "square.and.arrow.up")
-                        }
-                        .disabled(model.selected.isEmpty)
-                    } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 44) }
-                        .accessibilityLabel("More")
+                    // One action: a plain button. A menu with one item is an extra tap, and this screen re-renders
+                    // while photos are measured, which closes an open menu again.
+                    Button { share = model.selected.sorted().map { .asset($0, isVideo: false) } } label: {
+                        Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+                    }
+                    .disabled(model.selected.isEmpty)
+                    .accessibilityLabel("Share")
                 }
             }
             .safeAreaInset(edge: .bottom) {

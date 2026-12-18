@@ -59,10 +59,10 @@ struct StoryHomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button { showSearch = true } label: { Label("Search Videos", systemImage: "magnifyingglass") }
+                        Button { presentAfterMenu { showSearch = true } } label: { Label("Search Videos", systemImage: "magnifyingglass") }
                             .keyboardShortcut("f", modifiers: .command)
-                        Button { showTranscripts = true } label: { Label("Transcripts\u{2026}", systemImage: "text.quote") }
-                        Button { showLanguage = true } label: { Label("Speech Languages\u{2026}", systemImage: "globe") }
+                        Button { presentAfterMenu { showTranscripts = true } } label: { Label("Transcripts\u{2026}", systemImage: "text.quote") }
+                        Button { presentAfterMenu { showLanguage = true } } label: { Label("Speech Languages\u{2026}", systemImage: "globe") }
                     } label: {
                         Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
                     }
@@ -380,9 +380,10 @@ struct StoryTranscribingView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+                // Rebuilt only when what it offers changes: this screen updates with every transcript.
+                StableMenu(key: "\(model.phase)|\(model.finishedTranscripts)") {
                     if model.phase == .transcribing || model.phase == .paused {
-                        Button("Stop Transcribing\u{2026}", role: .destructive) { confirmStop = true }
+                        Button("Stop Transcribing\u{2026}", role: .destructive) { presentAfterMenu { confirmStop = true } }
                     }
                     if model.phase == .stopped || model.phase == .paused, model.finishedTranscripts > 0 {
                         Button("Build the Edit from \(model.finishedTranscripts) Videos") { model.makeFromWhatIsDone() }
@@ -390,6 +391,7 @@ struct StoryTranscribingView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
                 }
+                .equatable()
                 .accessibilityLabel("More")
             }
         }

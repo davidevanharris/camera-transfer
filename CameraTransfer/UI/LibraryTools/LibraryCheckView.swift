@@ -162,12 +162,12 @@ struct LibraryCheckListView: View {
         .toolbar {
             if category == .badDates && !items.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button("Not a Date Error") { confirmDismiss = true }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
+                    // One action: a plain button. Its confirmation is the dialog below; a menu would only add a
+                    // step and could drop the dialog while it closes.
+                    Button { confirmDismiss = true } label: {
+                        Image(systemName: "eye.slash")
                     }
-                    .accessibilityLabel("More")
+                    .accessibilityLabel("Not a Date Error")
                 }
             }
         }
