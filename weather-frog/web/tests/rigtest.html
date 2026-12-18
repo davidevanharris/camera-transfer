@@ -18,6 +18,7 @@ const scen = [
   ["poke", (w) => { w.step(0.5); w.poke(w.chars[0].id); w.step(0.14); }],
 ];
 if (q.get("seq")) { scen.length = 0; for (let i = 0; i < 8; i++) { const t = 0.7 + i * +q.get("seq"); scen.push(["go " + t.toFixed(2), (w) => { w.direct(w.chars[0], "go", CW * 3); w.step(t); }]); } }
+if (q.get("idle")) { scen.length = 0; for (let i = 0; i < 8; i++) { const t = 0.9 + i * +q.get("idle"); scen.push(["rest " + t.toFixed(1), (w) => { w.step(t); }]); } }
 const cv = document.getElementById("c"); cv.width = CW * scen.length; cv.height = CH * ids.length;
 const ctx = cv.getContext("2d");
 const worlds = [];

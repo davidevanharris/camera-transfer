@@ -13,8 +13,9 @@ import { esc, store } from "./util.js";
 // What the animals do when they reach each hidden spot (index 0 to 3). At night the last one is a nap.
 export const SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
 
-// Inside the iPhone app the app decides (WF_OWN_STILLNESS): its "Keep the scene still" switch is the only thing that stops the animals.
-const still = () => S.calm || S.speed <= 0 || (!window.WF_OWN_STILLNESS && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+// The animals are the point of the scene, so only the "Keep the scene still" switch stops them. The device's Reduce
+// Motion setting still calms the decorative effects (falling rain, drifting clouds, sparkles) through the style sheet.
+const still = () => S.calm || S.speed <= 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Where the drawings are: "sprites/" on the web; the iPhone app keeps them beside the page.

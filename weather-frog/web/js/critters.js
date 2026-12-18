@@ -110,6 +110,8 @@ class QuadBody extends Body {
       const l = this.leg(this.phase + this.offsets[key]), front = key[0] === "f";
       const base = front ? this.splay : -this.splay;
       let a = base + l.a * g;
+      if (!front) a = lerp(a, 62 * RAD, smooth(Math.min(1, ch.sit * 2)) * (1 - g));          // sitting: back legs fold under
+      if (key === "bn" && ch.scratch > 0) a += (0.9 + 0.35 * Math.sin(ch.t * 26)) * smooth(Math.min(1, ch.scratch * 3)) * (1 - g); // scratching
       a = lerp(a, (front ? 80 : 68) * RAD, lie);
       const lift = l.lift * g * (1 - lie);
       this.legs[key] = { a, lift };
@@ -120,14 +122,15 @@ class QuadBody extends Body {
     this.hf = nf ? Math.max(floor, hf / nf) : approach(this.hf, this.L * 0.92, 12, dt);
     // The head lags behind the body's bobbing; the tail swings, wags and blows in the wind.
     const bob = Math.sin(this.phase * TAU * 2) * 0.05 * g;
-    spring(this.head, bob + ch.look * 0.22 + lie * 0.42 + ch.nod, 90, 12, dt);
+    const sniffing = ch.sniff > 0 ? 0.55 + 0.12 * Math.sin(ch.t * 16) : 0;
+    spring(this.head, bob + ch.look * 0.3 + lie * 0.42 + ch.nod + sniffing + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
     this.wag = Math.max(0, this.wag - dt);
     spring(this.tail, -0.25 * g + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.35 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.06) + lie * 0.35, 60, 9, dt);
     const P = this.P;
     this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + P.head[3] * 0.5 * (1 - lie * 0.6);
   }
   frame() {
-    const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.018 * (1 + this.ch.pant);
+    const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.032 * (1 + this.ch.pant);
     const rot = -Math.atan2(this.hf - this.hb, this.span) * 0.9;
     const cy = -((this.hb + this.hf) / 2 + this.bh * 0.14);
     return { rot, cy, breathe };
@@ -157,17 +160,19 @@ class FrogBody extends Body {
     super(ch);
     const P = this.P;
     this.bw = P.body[2]; this.bh = P.body[3];
-    this.lt = P.thigh[3] * 0.78; this.ls = P.shin[3] * 0.8; this.lf = P.foot[2] * 0.86; this.la = P.arm[3] * 0.84;
+    // The part sheets draw arms and legs much too big for the body, so they are drawn smaller (limb scale).
+    const m = this.m = ch.rig.limb != null ? ch.rig.limb : 0.55;
+    this.lt = P.thigh[3] * 0.78 * m; this.ls = P.shin[3] * 0.8 * m; this.lf = P.foot[2] * 0.86 * m; this.la = P.arm[3] * 0.84 * m; this.footH = P.foot[3] * m;
     this.e = 0; this.eFar = 0; this.trail = 0; this.arm = 0.2; this.phase = ch.rand(); this.crawl = 0;
     this.sit = ch.rig.sit != null ? ch.rig.sit : 0; this.pitch = { x: this.sit, v: 0 }; this.shift = 0;
-    this.natural = this.bh * 1.25 + this.ls * 0.3; this.fit = 0.56;
+    this.natural = this.bh * 0.95 + this.lt * Math.cos(72 * RAD) + this.ls * Math.cos(66 * RAD) + this.footH * 0.8; this.fit = 0.66;
     this.hip = 0;
   }
   // Leg angles, from straight down, positive toward the front: folded (e = 0) to stretched out behind (e = 1).
   // Stretched means two things: pushing off the ground (legs point down and back, lifting the body) and
   // trailing behind in the air. `this.trail` blends between them.
   angles(e) { const tr = this.trail; return { t: lerp(72, lerp(-36, -64, tr), e) * RAD, s: lerp(-66, lerp(-44, -84, tr), e) * RAD, f: lerp(90, lerp(-52, -106, tr), e) * RAD }; }
-  hipHeight(e) { const a = this.angles(e); return Math.max(this.P.foot[3] * 0.5, this.lt * Math.cos(a.t) + this.ls * Math.cos(a.s) + Math.max(this.P.foot[3] * 0.8, this.lf * Math.cos(a.f))); }
+  hipHeight(e) { const a = this.angles(e); return Math.max(this.footH * 0.5, this.lt * Math.cos(a.t) + this.ls * Math.cos(a.s) + Math.max(this.footH * 0.8, this.lf * Math.cos(a.f))); }
   // How far the ankle sits in front of the hip. The foot stays where it is, so the body moves by the difference.
   reach(e) { const a = this.angles(e); return this.lt * Math.sin(a.t) + this.ls * Math.sin(a.s); }
   update(dt) {
@@ -182,21 +187,23 @@ class FrogBody extends Body {
     else if (ch.move !== "hop" && Math.abs(ch.vx) > 1) {
       // Walking frogs and toads crawl: each back leg pushes in turn, the arms swing.
       this.phase += Math.abs(ch.vx) * dt / (this.lt * 1.3 * k);
-      const push = (p) => { p = ((p % 1) + 1) % 1; return p < 0.6 ? 0.3 * (p / 0.6) : 0.3 * (1 - (p - 0.6) / 0.4); };
-      e = push(this.phase); eFar = push(this.phase + 0.5); arm = 0.2 + 0.5 * Math.sin(this.phase * TAU); pitch = this.sit + 0.06 * Math.sin(this.phase * TAU * 2);
+      const push = (p) => { p = ((p % 1) + 1) % 1; return p < 0.6 ? 0.5 * (p / 0.6) : 0.5 * (1 - (p - 0.6) / 0.4); };
+      e = push(this.phase); eFar = push(this.phase + 0.5); arm = 0.2 + 0.75 * Math.sin(this.phase * TAU); pitch = this.sit + 0.09 * Math.sin(this.phase * TAU * 2);
     }
+    if (ch.stretch > 0 && !ch.airborne) eFar = Math.max(eFar, 0.28 * Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9)));
+    if (ch.reachT > 0 && !ch.airborne) arm = 0.2 + 0.9 * Math.sin(Math.PI * Math.min(1, ch.reachT / 0.8));
     if (ch.crouch > 0) pitch += 0.12 * ch.crouch;
     this.trail = approach(this.trail, ch.airborne ? 1 : 0, ch.airborne ? 9 : 30, dt);
     this.e = approach(this.e, e, 34, dt); this.eFar = approach(this.eFar, eFar, 34, dt); this.arm = approach(this.arm, arm, 16, dt);
     spring(this.pitch, pitch + ch.nod * 0.5, 120, 14, dt);
-    const big = Math.max(this.e, this.eFar);
+    const big = ch.stretch > 0 && !ch.airborne && ch.launch <= 0 ? this.e : Math.max(this.e, this.eFar);
     const hipNow = this.hipHeight(big) * (1 - 0.25 * ch.crouch) * (1 - 0.3 * ch.asleep);
     this.hip = ch.airborne ? approach(this.hip, this.hipHeight(0.25), 5, dt) : approach(this.hip, hipNow, 40, dt);
     this.shift = this.reach(0) - this.reach(big);
     this.top = this.hip + this.bh * 1.0;
   }
   frame() {
-    const rot = this.pitch.x, hipL = { x: -this.bw * 0.3, y: this.bh * 0.2 };
+    const rot = this.pitch.x, hipL = { x: -this.bw * 0.3, y: this.bh * 0.3 };
     // The body hangs from the hip: put the hip at its height, then find the body centre.
     const c = Math.cos(rot), s = Math.sin(rot);
     const cx = -(hipL.x * c - hipL.y * s) - this.bw * 0.18 + this.shift, cy = -this.hip - (hipL.x * s + hipL.y * c);
@@ -208,20 +215,22 @@ class FrogBody extends Body {
     const P = this.P, f = this.frame(), ch = this.ch;
     const leg = (e, far) => {
       const a = this.angles(e), sfx = far ? "Far" : "", dx = far ? this.bw * 0.06 : 0, dy = far ? -this.bh * 0.03 : 0;
-      const hip = this.at(f, -this.bw * 0.3, this.bh * 0.2); hip.x += dx; hip.y += dy;
+      const hip = this.at(f, -this.bw * 0.3, this.bh * 0.3); hip.x += dx; hip.y += dy;
       const knee = { x: hip.x + this.lt * Math.sin(a.t), y: hip.y + this.lt * Math.cos(a.t) };
       const ankle = { x: knee.x + this.ls * Math.sin(a.s), y: knee.y + this.ls * Math.cos(a.s) };
       const name = (n) => (P[n + sfx] ? n + sfx : n);
-      this.put(ctx, name("foot"), ankle.x, ankle.y, -(a.f - Math.PI / 2), P.foot[2] * 0.07, P.foot[3] * 0.5);
-      this.put(ctx, name("shin"), knee.x, knee.y, -a.s, P.shin[2] / 2, P.shin[3] * 0.1);
-      this.put(ctx, name("thigh"), hip.x, hip.y, -a.t, P.thigh[2] / 2, P.thigh[3] * 0.11);
+      const m = this.m;
+      this.put(ctx, name("foot"), ankle.x, ankle.y, -(a.f - Math.PI / 2), P.foot[2] * 0.07, P.foot[3] * 0.5, m, m);
+      this.put(ctx, name("shin"), knee.x, knee.y, -a.s, P.shin[2] / 2, P.shin[3] * 0.1, m, m);
+      this.put(ctx, name("thigh"), hip.x, hip.y, -a.t, P.thigh[2] / 2, P.thigh[3] * 0.11, m, m);
     };
     const arm = (far) => {
       const sh = this.at(f, this.bw * 0.2, this.bh * 0.22), n = far && P.armFar ? "armFar" : "arm";
-      this.put(ctx, n, sh.x + (far ? this.bw * 0.07 : 0), sh.y, -(this.arm + (far ? 0.25 : 0)), P.arm[2] / 2, P.arm[3] * 0.08);
+      this.put(ctx, n, sh.x + (far ? this.bw * 0.07 : 0), sh.y, -(this.arm + (far ? 0.25 : 0)), P.arm[2] / 2, P.arm[3] * 0.08, this.m, this.m);
     };
     leg(this.eFar, true); arm(true);
-    const breathe = 1 + Math.sin(ch.t * 9 + ch.seedPhase) * 0.012 * (ch.airborne ? 0 : 1);
+    // A frog's throat never stops: a quick shallow pulse, deeper when it gulps.
+    const breathe = 1 + Math.sin(ch.t * 9 + ch.seedPhase) * (0.022 + 0.035 * Math.min(1, ch.gulp)) * (ch.airborne ? 0 : 1);
     ctx.save(); ctx.translate(f.cx, f.cy); ctx.rotate(f.rot); ctx.scale(1, breathe * (1 - 0.08 * ch.asleep));
     this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2); ctx.restore();
     arm(false); leg(this.e, false);
@@ -242,12 +251,14 @@ class FlyerBody extends Body {
   }
   update(dt) {
     const ch = this.ch, flying = ch.airborne;
-    this.open = approach(this.open, flying ? 1 : 0, flying ? 14 : 9, dt);
+    const stretchOpen = ch.wingStretch > 0 ? (this.bat ? 0.28 : 0.85) * Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0;
+    this.open = approach(this.open, flying ? 1 : stretchOpen, flying ? 14 : 9, dt);
     const effort = flying ? clamp(0.55 + ch.vy / (ch.pace * 0.8) + Math.abs(ch.ax) * 0.4, 0.25, 1.3) : 0;
     this.effort = approach(this.effort || 0, effort, 6, dt);
     this.flap += dt * TAU * (this.bat ? 5.2 : 4.4) * (0.45 + 0.55 * this.effort) * ch.tempo;
     const pitch = flying ? clamp(-ch.vy / (Math.abs(ch.vx) + ch.pace * 0.6), -0.6, 0.6) * 0.6 : 0;
-    spring(this.pitch, pitch + ch.nod * 0.4, 70, 11, dt);
+    const peck = ch.peck > 0 ? 0.55 * Math.abs(Math.sin(ch.peck * 7)) : 0;
+    spring(this.pitch, pitch + ch.nod * 0.4 + peck + (flying ? 0 : ch.look * 0.12), 70, 11, dt);
     spring(this.tail, flying ? -this.pitch.x * 0.6 : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.08 + ch.wind * 0.2, 60, 9, dt);
     spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
     const hang = this.bat ? 1 - this.open : 0;
@@ -308,7 +319,7 @@ class SnakeBody extends Body {
     const ch = this.ch, k = ch.k, v = ch.vx / k, speed = Math.abs(v);
     // The wave is tied to the ground the snake has covered: it travels down the body exactly as fast as the snake
     // moves forward, so each bend stays where it was made, as with a real snake. Standing still freezes it.
-    this.wave += speed * dt * TAU / this.lambda;
+    this.wave += speed * dt * TAU / this.lambda + (ch.ripple > 0 ? dt * 2.2 : 0);
     this.swing = approach(this.swing, clamp(speed / (ch.pace / k * 0.4 + 1e-6), 0.45, 1), 3, dt);
     for (let i = 0; i <= this.n; i++) {
       const env = Math.min(1, 0.25 + i / 7) * (1 - 0.35 * Math.pow(i / this.n, 2));
@@ -370,9 +381,10 @@ class Character {
     this.rig = rig || { plan: "sprite", parts: {} };
     this.partsPic = rig ? picture(world.base + spec.id + "-parts.webp") : { ok: false };
     this.x = spec.x; this.y = 0; this.vx = 0; this.vy = 0; this.ax = 0; this.facing = spec.facing || 1;
-    this.t = 0; this.state = "rest"; this.stateT = 0; this.plan = null; this.wait = 1 + this.rand() * 3;
+    this.t = 0; this.state = "rest"; this.stateT = 0; this.plan = null; this.wait = 0.8 + this.rand() * 2;
     this.asleep = 0; this.crouch = 0; this.launch = 0; this.airborne = false; this.nod = 0; this.look = 0; this.lookAt = null;
     this.squash = { x: 1, v: 0 }; this.turn = 1; this.pose = null; this.poseMix = 0; this.shakeT = 0; this.shiver = 0; this.pant = 0;
+    this.fidT = 0.6 + this.rand() * 1.5; this.lookBias = 0; this.lookHold = 0; this.sniff = 0; this.sit = 0; this.scratch = 0; this.gulp = 0; this.stretch = 0; this.reachT = 0; this.peck = 0; this.wingStretch = 0; this.ripple = 0;
     this.wind = 0; this.tempo = 1; this.breathRate = 2.2; this.count = 0; this.hopPause = 0; this.acc = null; this.accessoryOn = false; this.restT = 0;
     this.body = new (BODIES[this.rig.plan] || SpriteBody)(this);
     this.flyer = this.rig.plan === "bat" || this.rig.plan === "bird" || (this.rig.plan === "sprite" && this.move === "fly");
@@ -407,6 +419,7 @@ class Character {
       return;
     }
     if (this.leader) return; // followers copy their leader (see World.direct)
+    if (w.chars.some((c) => c.leader === this && c.plan)) return; // wait for the group to catch up before the next idea
     this.wait -= dt;
     if (this.wait > 0) return;
     const r = this.rand(), night = w.mood === "clearNight";
@@ -420,13 +433,13 @@ class Character {
     }
     else if (r < 0.78) w.direct(this, "eat");
     else w.direct(this, "special");
-    this.wait = (3 + this.rand() * 5) / (fx.sleepy ? 0.8 : 1);
+    this.wait = (2.5 + this.rand() * 4) / (fx.sleepy ? 0.8 : 1);
   }
   act(what) {
     if (what !== "sleep") this.dropAccessory(); // a nightcap (or hat) stays on for a nap
     if (what === "sleep") { this.setState("sleep"); this.hold = 9 + this.rand() * 3; }
     else if (what === "hop") { this.setState("hop"); this.hold = 0.9; this.jump(0.55); }
-    else if (what === "eat" || what === "special") { this.setState(what); this.hold = 4; this.pose = { cell: what === "eat" ? 3 : 4 }; }
+    else if (what === "eat" || what === "special") { this.setState(what); this.hold = 4; this.pose = this.body.sprite ? { cell: what === "eat" ? 3 : 4 } : null; }
     else { this.setState("rest"); }
   }
   jump(power) { if (!this.airborne && !this.flyer) { this.vy = this.g * 0.33 * power; this.airborne = true; this.squash.v = 3; } }
@@ -441,6 +454,61 @@ class Character {
     const h = this.body.headAnchor && this.body.headAnchor(); const gy = this.world.ground(this.d);
     if (!h) return { x: this.x, y: gy - this.size * 0.8, rot: 0, none: true };
     return { x: this.x + h.x * this.k * this.facing, y: gy - this.y + h.y * this.k, rot: h.rot * this.facing };
+  }
+  // ---- eating and the special behaviour, acted out by the puppet (called every step while they last)
+  perform() {
+    const plan = this.rig.plan, eat = this.state === "eat", t = this.stateT, b = this.body;
+    const beat = (every) => Math.floor(t / every) !== Math.floor((t - STEP) / every);   // true once every `every` seconds
+    if (plan === "quad") {
+      if (eat) this.sniff = 0.3;                                                   // head down, chewing
+      else { this.sit = 0.6; if (beat(0.9)) b.wag = 0.7; this.lookBias = Math.sin(t * 2.2); this.lookHold = 0.3; if (beat(1.6)) this.nod = -0.35; }
+    } else if (plan === "frog") {
+      if (eat) { if (beat(1.0)) { this.nod = 0.55; this.reachT = 0.5; this.squash.v += 1.5; } this.gulp = 1; }   // lunge and swallow
+      else { this.gulp = 1.6; if (beat(1.3)) this.stretch = 0.9; if (t > 2.6 && t < 2.7) this.jump(0.45); }
+    } else if (plan === "bird") {
+      if (eat) this.peck = 0.6;
+      else { if (beat(1.4)) this.wingStretch = 0.9; if (beat(0.7)) this.nod = -0.4; if (b.tail && beat(0.5)) b.tail.v += 6; }
+    } else if (plan === "bat") {
+      if (eat) { if (beat(0.45)) this.nod = 0.5; }
+      else { if (beat(1.5)) this.wingStretch = 0.9; if (beat(1.5) && b.sway) b.sway.v += 2; }
+    } else if (plan === "snake") {
+      if (eat) { if (beat(0.5)) b.tongue = 0.3; if (beat(1.2)) this.nod = -0.5; }
+      else { this.nod = 0.9 + 0.25 * Math.sin(t * 3); this.ripple = 0.3; }                // rear up and sway
+    }
+  }
+  // ---- fidgets: the small things a resting animal does, so it is never a statue
+  fidget(dt) {
+    this.fidT -= dt;
+    if (this.fidT > 0) return;
+    const r = this.rand(), plan = this.rig.plan, b = this.body;
+    this.fidT = 1.1 + this.rand() * 2.2;
+    if (plan === "quad") {
+      if (r < 0.28) { this.lookBias = (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.5); this.lookHold = 1.2 + this.rand(); }  // look round
+      else if (r < 0.5) { this.sniff = 1.1; }                                         // sniff the ground
+      else if (r < 0.68) { b.wag = 1.4; }                                             // swish the tail
+      else if (r < 0.82) { this.sit = 2.5 + this.rand() * 2.5; }                      // sit down for a bit
+      else if (r < 0.92) { this.scratch = 1.2; }                                      // scratch with a back leg
+      else this.jump(0.22);                                                          // a little bounce
+    } else if (plan === "frog") {
+      if (r < 0.35) this.gulp = 1.6;                                                  // throat pumping
+      else if (r < 0.55) { this.stretch = 0.9; }                                      // stretch a back leg
+      else if (r < 0.75) { this.reachT = 0.8; }                                       // lift an arm, shuffle
+      else if (r < 0.9) { this.body.blink = 0.4; this.nod = 0.25; }                   // slow blink and a bob
+      else this.jump(0.3);                                                           // hop on the spot
+    } else if (plan === "bird") {
+      if (r < 0.35) this.peck = 0.9;                                                  // peck at the ground
+      else if (r < 0.6) { if (b.tail) b.tail.v += 9; }                                // flick the tail
+      else if (r < 0.8) this.wingStretch = 0.9;                                       // stretch the wings
+      else { this.lookBias = this.rand() < 0.5 ? -1 : 1; this.lookHold = 0.8; this.nod = -0.25; }
+    } else if (plan === "bat") {
+      if (r < 0.5) { if (b.sway) b.sway.v += (this.rand() < 0.5 ? -1 : 1) * 2.2; }    // swing on the twig
+      else if (r < 0.8) this.wingStretch = 0.8;                                       // unfold a wing a little
+      else this.nod = 0.5;
+    } else if (plan === "snake") {
+      if (r < 0.45) b.tongue = 0.4;                                                   // taste the air
+      else if (r < 0.8) { this.nod = 0.6; }                                           // raise the head
+      else this.ripple = 1.5;                                                         // a slow ripple down the body
+    }
   }
   // ---- movement
   steer(dt) {
@@ -513,6 +581,11 @@ class Character {
     this.think(dt);
     this.steer(dt);
     const resting = this.state === "rest" && !this.plan && !this.airborne;
+    if (resting) this.fidget(dt);
+    const acting = !this.body.sprite && (this.state === "eat" || this.state === "special") && !this.airborne;
+    if (acting) this.perform();
+    for (const key of ["sniff", "sit", "scratch", "gulp", "stretch", "reachT", "peck", "wingStretch", "ripple", "lookHold"]) this[key] = resting || acting ? Math.max(0, this[key] - dt) : 0;
+    if (this.lookHold <= 0) this.lookBias = 0;
     // Accessories go back on after a quiet moment; they come off (and fall) when the animal sets off.
     this.restT = resting ? this.restT + dt : 0;
     if (resting && this.restT > 1.2 && this.restCell && !this.accessoryOn && !this.hung) this.accessoryOn = true;
@@ -530,7 +603,7 @@ class Character {
     // Blinks, and looking at whatever is going on nearby.
     this.body.blink -= dt; if (this.body.blink < -2.2 - this.rand() * 3.5) this.body.blink = 0.13;
     const target = w.interest(this);
-    this.look = approach(this.look, target == null ? 0 : clamp((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6, 4, dt);
+    this.look = approach(this.look, target == null ? this.lookBias * 0.9 : clamp((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6, 4, dt);
     if (resting && target != null && Math.sign(target - this.x) !== this.facing && Math.abs(target - this.x) > this.size * 0.6 && this.restT > 0.8) { this.facing = -this.facing; this.turn = 0.15; }
     this.body.update(dt);
   }

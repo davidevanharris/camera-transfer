@@ -544,12 +544,13 @@ def accessibility_names_and_targets(browser, base):
 def reduced_motion_and_dark_mode(browser, base):
     s = Session(browser, base, places=["pdx"], reduced=True, scheme="dark")
     p = s.open()
-    # Reduce Motion: the animals stay still (no clock, no change on the canvas) and nothing in the scene runs a CSS animation.
+    # Reduce Motion: the animals are the point of the scene, so they keep moving (only "Keep the scene still" stops
+    # them), but nothing decorative in the scene runs a CSS animation.
     p.wait_for_timeout(300)
     a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)
     assert c and c[1] > 500, "the animals are drawn"
-    p.wait_for_timeout(700)
-    assert p.evaluate(SCENE_NOW) == a and a["t"] == 0 and p.evaluate(SCENE_CANVAS) == c
+    p.wait_for_timeout(900)
+    assert p.evaluate(SCENE_NOW)["t"] > a["t"], "the animals' clock runs with Reduce Motion on"
     anims = p.evaluate("[...document.querySelectorAll('#animals *')].map(e => getComputedStyle(e).animationName).filter(n => n !== 'none')")
     assert not anims, anims
     p.click("#t-places")

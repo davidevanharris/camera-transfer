@@ -92,6 +92,7 @@ def motion_respects_reduced_motion(browser, base):
     p.wait_for_timeout(500)
     a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)
     assert c and c[1] > 500, "the animals are drawn"
-    p.wait_for_timeout(700)
-    assert a["t"] == 0 and p.evaluate(SCENE_NOW) == a and p.evaluate(SCENE_CANVAS) == c
+    # Reduce Motion no longer freezes the animals (the "Keep the scene still" switch does that): time passes and the picture changes.
+    p.wait_for_timeout(1500)
+    assert p.evaluate(SCENE_NOW)["t"] > a["t"] and p.evaluate(SCENE_CANVAS) != c
     s.close()
