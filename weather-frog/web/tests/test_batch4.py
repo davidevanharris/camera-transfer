@@ -849,3 +849,37 @@ def batch4_screenshots(browser, base):
                 s.shot(f"80-gate-{w}")
             s.assert_no_console_errors()
             s.close()
+
+
+@test
+def bring_for_later(browser, base):
+    """What to wear now, and under it what to take for the rest of the day (layers, umbrella, rain boots)."""
+    s, p = demo(browser, base, 20803)
+    got = p.evaluate("""async () => {
+      const { bringLater } = await import('./js/planner.js');
+      const H = (t, o) => Object.assign({ time: t * 3600e3, temp: 75, feels: 75, pop: 5, code: 1, wind: 4, gusts: 6, uv: 1, isDay: true }, o);
+      const when = (h) => h.time / 3600e3 + ":00";
+      return {
+        same: bringLater(H(9), [H(10), H(11), H(12)], 'imperial', when),
+        cold: bringLater(H(15), [H(16), H(19, { feels: 52, temp: 54 })], 'imperial', when),
+        rain: bringLater(H(9), [H(12, { code: 63, pop: 85 }), H(13, { code: 63, pop: 90 })], 'imperial', when),
+        drizzle: bringLater(H(9), [H(12, { code: 51, pop: 45 })], 'imperial', when),
+        raining: bringLater(H(9, { code: 63, pop: 90 }), [H(12, { code: 63, pop: 85 })], 'imperial', when),
+        snow: bringLater(H(9, { feels: 30, temp: 33 }), [H(14, { feels: 28, temp: 30, code: 73 })], 'imperial', when),
+        sun: bringLater(H(8), [H(12, { uv: 8 })], 'imperial', when),
+        none: bringLater(H(9), [], 'imperial', when),
+      }; }""")
+    assert got["same"] == [] and got["none"] == [], got
+    assert any("light layer" in x and "52°" in x and "19:00" in x for x in got["cold"]), got["cold"]
+    assert any("umbrella" in x.lower() and "12:00" in x for x in got["rain"]) and any("Rain boots" in x for x in got["rain"]), got["rain"]
+    assert any("umbrella" in x.lower() for x in got["drizzle"]) and not any("boots" in x for x in got["drizzle"]), got["drizzle"]
+    assert not any("umbrella" in x.lower() for x in got["raining"]), got["raining"]  # already dressed for rain now
+    assert any("snow around 14:00" in x for x in got["snow"]), got["snow"]
+    assert any("Sunscreen" in x for x in got["sun"]), got["sun"]
+    # On the page: the card shows "now" on top and the bring list under it; previewing another hour hides the bring list.
+    card = p.locator("#wearCard")
+    assert card.locator("#h-wear").inner_text() == "What to wear now"
+    assert p.locator("#bringBox").is_visible() and p.locator("#h-bring").inner_text() in ("Bring for later today", "Bring for tonight")
+    assert p.locator("#bring li").count() >= 1
+    s.assert_no_console_errors()
+    s.close()

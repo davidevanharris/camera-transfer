@@ -13,7 +13,8 @@ import { esc, store } from "./util.js";
 // What the animals do when they reach each hidden spot (index 0 to 3). At night the last one is a nap.
 export const SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
 
-const still = () => S.calm || S.speed <= 0 || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+// Inside the iPhone app the app decides (WF_OWN_STILLNESS): its "Keep the scene still" switch is the only thing that stops the animals.
+const still = () => S.calm || S.speed <= 0 || (!window.WF_OWN_STILLNESS && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Where the drawings are: "sprites/" on the web; the iPhone app keeps them beside the page.
@@ -69,7 +70,7 @@ export function sendTo(n, clientX) {
   const px = box ? clamp(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
   sc.cmd.x = px / sc.layout.W;
   sc.world.sendAll(px, then, still());
-  if (still()) sc.world.tick(0);
+  if (still()) sc.world.settle();
   renderSpotsLine(firstTime ? spot.name : null);
   draw(true);
 }
@@ -110,16 +111,18 @@ export function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}
 // Builds the scene for a day. Keeps the animals where they are when only the weather, size or hour changes.
 export function setScene({ day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad }) {
   const key = `${day}:${land.id}`;
+  let fresh = false;
   if (!sc || sc.key !== key || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
     // Scene time starts at 0 for each day's scene; the loop is a function of that time.
     sc = { key, day, land, list, members: makeMembers(list), start: clock.t, t: 0, cmd: null, mood, found: loadFound(key), layout: null, els: [],
       world: new World({ seed: day, base: SPRITES, rigs: RIGS }) };
+    fresh = true;
   }
   sc.mood = mood; sc.night = !!isNight;
   sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
   sc.world.setMood(mood);
   sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf });
-  sc.world.tick(0);
+  if (fresh || still()) sc.world.settle();
   build();
   draw(true);
   return sc;
@@ -216,9 +219,10 @@ function placeTags() {
 }
 
 // ---------------- The clock ----------------
-let last = 0, lastDraw = 0, running = false;
-function frame(now) {
-  requestAnimationFrame(frame);
+let last = 0, lastDraw = 0, running = false, lastTick = 0;
+function frame(now, fromTimer) {
+  if (!fromTimer) requestAnimationFrame(frame);
+  lastTick = now;
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   if (!clock.auto || document.hidden || S.tab !== "forecast" || still()) { lastDraw = now; return; }
   clock.t += dt * S.speed;
@@ -229,8 +233,11 @@ function frame(now) {
 }
 export function startScene() {
   if (running) return;
-  running = true; last = performance.now();
+  running = true; last = performance.now(); lastTick = last;
   requestAnimationFrame(frame);
+  // Some web views stop giving animation frames while the page is still on screen. If none has come for a
+  // moment, keep the scene going from a plain timer instead.
+  setInterval(() => { const now = performance.now(); if (clock.auto && !document.hidden && now - lastTick > 300) frame(now, true); }, 50);
 }
 // Test hook: a clock tests can stop and step. step(s) moves the scene on by s seconds at the current speed.
 window.__wfClock = {

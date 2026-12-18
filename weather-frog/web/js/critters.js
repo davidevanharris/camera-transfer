@@ -12,7 +12,9 @@ const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const approach = (v, target, rate, dt) => v + (target - v) * (1 - Math.exp(-rate * dt));
+// Eases v toward target. While a scene is being settled (see World.settle) it jumps straight there.
+let SNAP = false;
+const approach = (v, target, rate, dt) => (SNAP ? target : v + (target - v) * (1 - Math.exp(-rate * dt)));
 
 function fnv(s) { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0; return h; }
 function makeRng(seed) {
@@ -623,7 +625,8 @@ export class World {
       const delay = c === leader ? 0 : 0.35 * c.slot + c.rand() * 0.3;
       if (what === "go") c.goTo(x + c.spacing * c.slot, "rest", delay);
       else if (c === leader) c.act(what);
-      else { c.plan = null; c.act(what === "special" && c.rand() < 0.5 ? "eat" : what); }
+      else if (c.state === "sleep" && what !== "sleep") continue; // let a sleeping friend sleep
+      else { c.plan = null; c.act(what === "special" && c.rand() < 0.5 ? "eat" : what); if (what === "sleep") c.hold = leader.hold - 0.3 * c.slot; } // a group naps and wakes together
     }
   }
   // Everyone goes to a place, then does something there. Used by the hidden spots and by taps on the ground.
@@ -644,6 +647,9 @@ export class World {
     return best;
   }
   splash(c) { const b = c.box(); for (let i = 0; i < 8; i++) this.drops.push({ x: c.x + (this.rand() - 0.5) * c.size * 0.5, y: b.top + c.size * 0.3, vx: (this.rand() - 0.5) * c.size * 3, vy: -this.rand() * c.size * 2.2, t: 0 }); }
+  // Puts every animal straight into its finished pose without letting time pass. Needed when a scene first
+  // appears and whenever the scene is kept still: with no time passing, nothing would ease into place.
+  settle() { SNAP = true; try { for (const c of this.chars) c.update(0); } finally { SNAP = false; } }
   step(seconds) {
     this.acc += seconds; let n = 0;
     while (this.acc >= STEP - 1e-9 && n < 600) { this.acc -= STEP; this.tick(STEP); n++; }

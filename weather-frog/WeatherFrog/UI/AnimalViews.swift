@@ -412,7 +412,8 @@ struct LandscapeView: View {
             }
             SceneWebView(script: SceneScript.call(day: day, mood: mood.rawValue, night: !isDay,
                                                   speed: model.animationSpeed,
-                                                  calm: model.calmScene || reduceMotion),
+                                                  // Only the app's own "Keep the scene still" switch stops the animals here.
+                                                  calm: model.calmScene),
                          onReady: { webScene = .ready },
                          onAnimal: { id in openAnimal(id: id) },
                          onSpots: { list, _ in updateFound(list) },

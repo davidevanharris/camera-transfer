@@ -127,6 +127,36 @@ export function outfit(a, h, units) {
   return o.concat(a[9]);
 }
 
+// What to take along for the rest of the day: things the weather later will call for that "now" does not.
+// `now` is the hour being dressed for, `later` the hours after it, `when(hour)` writes an hour's clock time.
+export function bringLater(now, later, units, when) {
+  const F = (h) => toF(num(h.feels) ?? num(h.temp) ?? 60, units);
+  const band = (f) => (f >= 80 ? 5 : f >= 65 ? 4 : f >= 50 ? 3 : f >= 38 ? 2 : f >= 25 ? 1 : 0);
+  const windOf = (h) => Math.max(toMph(num(h.wind) || 0, units), toMph(num(h.gusts) || 0, units) * 0.7);
+  const wet = (h) => { const k = condKind(h.code); return k === "rain" || k === "storm" || k === "drizzle" || (num(h.pop) || 0) >= 50; };
+  const shown = (h) => Math.round(num(h.feels) ?? num(h.temp) ?? 0) + "°";
+  const o = [];
+  if (!later.length) return o;
+  const nowF = F(now), cold = later.reduce((m, h) => (F(h) < F(m) ? h : m)), warm = later.reduce((m, h) => (F(h) > F(m) ? h : m));
+  if (F(cold) <= nowF - 8 && band(F(cold)) < band(nowF) && band(F(cold)) < 4) {
+    const layer = ["Your warmest coat, hat and gloves", "A warm coat, hat and gloves", "A jacket or fleece", "A light layer or long sleeves"][band(F(cold))];
+    o.push(`${layer}: it will feel like ${shown(cold)} around ${when(cold)}`);
+  }
+  if (F(warm) >= nowF + 10 && band(F(warm)) > band(nowF)) o.push(`Layers you can take off: it warms up to about ${shown(warm)} by ${when(warm)}`);
+  const snow = later.find((h) => condKind(h.code) === "snow"), rain = later.find(wet);
+  if (snow && condKind(now.code) !== "snow") o.push(`Waterproof boots and gloves: snow around ${when(snow)}`);
+  else if (rain && !wet(now)) {
+    o.push(`An umbrella or rain jacket: rain is likely around ${when(rain)}`);
+    const soaking = later.filter((h) => { const k = condKind(h.code); return k === "rain" || k === "storm"; });
+    if (soaking.length >= 2 || soaking.some((h) => (num(h.pop) || 0) >= 80)) o.push("Rain boots: it could get properly wet");
+  }
+  const windy = later.find((h) => windOf(h) >= 18);
+  if (windy && windOf(now) < 18) o.push(`A windproof layer: it gets windy around ${when(windy)}`);
+  const sunny = later.find((h) => h.isDay !== false && (num(h.uv) || 0) >= 6);
+  if (sunny && (num(now.uv) || 0) < 3) o.push(`Sunscreen and a hat: strong sun around ${when(sunny)}`);
+  return o;
+}
+
 // Summary for one activity over the next 48 hours.
 export function plan(a, hours, units, off = null) {
   const sc = scores(a, hours, units), wn = windows(sc, 65, 3, off);

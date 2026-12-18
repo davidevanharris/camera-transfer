@@ -668,6 +668,24 @@ struct WearNowCard: View {
                         Label(item, systemImage: "checkmark")
                             .font(.subheadline)
                     }
+                    if hour == nil {
+                        let later = ActivityPlanner.hoursLater(in: weather)
+                        let bring = ActivityPlanner.bringLater(now: shown, later: later.hours, units: units, zone: weather.timeZone)
+                        Text(later.tonight ? "Bring for tonight" : "Bring for later today")
+                            .font(.headline)
+                            .padding(.top, 6)
+                            .accessibilityAddTraits(.isHeader)
+                        if bring.isEmpty {
+                            Label(later.tonight ? "Nothing extra. The next few hours look much like now." : "Nothing extra. The rest of today looks much like now.",
+                                  systemImage: "checkmark")
+                                .font(.subheadline)
+                        } else {
+                            ForEach(Array(bring.enumerated()), id: \.offset) { _, item in
+                                Label(item, systemImage: "plus")
+                                    .font(.subheadline)
+                            }
+                        }
+                    }
                     Text("For a walk outside. Suggestions from the forecast only.")
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.8))

@@ -3243,7 +3243,8 @@
     t = clamp(t, 0, 1);
     return t * t * (3 - 2 * t);
   };
-  var approach = (v, target, rate, dt) => v + (target - v) * (1 - Math.exp(-rate * dt));
+  var SNAP = false;
+  var approach = (v, target, rate, dt) => SNAP ? target : v + (target - v) * (1 - Math.exp(-rate * dt));
   function fnv(s) {
     let h = 2166136261;
     for (const ch of String(s)) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
@@ -4304,9 +4305,11 @@
         const delay = c === leader ? 0 : 0.35 * c.slot + c.rand() * 0.3;
         if (what === "go") c.goTo(x + c.spacing * c.slot, "rest", delay);
         else if (c === leader) c.act(what);
+        else if (c.state === "sleep" && what !== "sleep") continue;
         else {
           c.plan = null;
           c.act(what === "special" && c.rand() < 0.5 ? "eat" : what);
+          if (what === "sleep") c.hold = leader.hold - 0.3 * c.slot;
         }
       }
     }
@@ -4350,6 +4353,16 @@
     splash(c) {
       const b = c.box();
       for (let i = 0; i < 8; i++) this.drops.push({ x: c.x + (this.rand() - 0.5) * c.size * 0.5, y: b.top + c.size * 0.3, vx: (this.rand() - 0.5) * c.size * 3, vy: -this.rand() * c.size * 2.2, t: 0 });
+    }
+    // Puts every animal straight into its finished pose without letting time pass. Needed when a scene first
+    // appears and whenever the scene is kept still: with no time passing, nothing would ease into place.
+    settle() {
+      SNAP = true;
+      try {
+        for (const c of this.chars) c.update(0);
+      } finally {
+        SNAP = false;
+      }
     }
     step(seconds) {
       this.acc += seconds;
@@ -4434,7 +4447,7 @@
 
   // wf-web/js/scene.js
   var SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
-  var still = () => S.calm || S.speed <= 0 || window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var still = () => S.calm || S.speed <= 0 || !window.WF_OWN_STILLNESS && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
   var SPRITES = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
   var sc = null;
@@ -4492,7 +4505,7 @@
     const px = box ? clamp2(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
     sc.cmd.x = px / sc.layout.W;
     sc.world.sendAll(px, then, still());
-    if (still()) sc.world.tick(0);
+    if (still()) sc.world.settle();
     renderSpotsLine(firstTime ? spot.name : null);
     draw(true);
   }
@@ -4533,6 +4546,7 @@
   }
   function setScene({ day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad }) {
     const key = `${day}:${land.id}`;
+    let fresh = false;
     if (!sc || sc.key !== key || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
       sc = {
         key,
@@ -4549,13 +4563,14 @@
         els: [],
         world: new World({ seed: day, base: SPRITES, rigs: RIGS })
       };
+      fresh = true;
     }
     sc.mood = mood;
     sc.night = !!isNight;
     sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
     sc.world.setMood(mood);
     sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf });
-    sc.world.tick(0);
+    if (fresh || still()) sc.world.settle();
     build();
     draw(true);
     return sc;
@@ -4668,8 +4683,10 @@
   var last = 0;
   var lastDraw = 0;
   var running = false;
-  function frame(now) {
-    requestAnimationFrame(frame);
+  var lastTick = 0;
+  function frame(now, fromTimer) {
+    if (!fromTimer) requestAnimationFrame(frame);
+    lastTick = now;
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1e3));
     last = now;
     if (!clock.auto || document.hidden || S.tab !== "forecast" || still()) {
@@ -4689,7 +4706,12 @@
     if (running) return;
     running = true;
     last = performance.now();
+    lastTick = last;
     requestAnimationFrame(frame);
+    setInterval(() => {
+      const now = performance.now();
+      if (clock.auto && !document.hidden && now - lastTick > 300) frame(now, true);
+    }, 50);
   }
   window.__wfClock = {
     get auto() {
