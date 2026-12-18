@@ -293,7 +293,7 @@ enum SpeciesWording {
         switch taxClass {
         case "Aves": return "bird"
         case "Mammalia": return "mammal"
-        case "Reptilia": return "reptile"
+        case "Reptilia", "Squamata", "Testudines", "Crocodylia", "Sphenodontia": return "reptile"
         case "Amphibia": return "amphibian"
         case "Insecta": return "insect"
         default: break

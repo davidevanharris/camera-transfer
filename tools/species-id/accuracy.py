@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Accuracy sanity check for the offline species identifier (CI only; nothing is committed or uploaded).
 
-Fetches 30-40 test photos at run time (Wikimedia Commons first, iNaturalist's public API as a fallback; only
+Fetches 30-40 test photos at run time (iNaturalist's public API, research-grade observations with CC licences, first; Wikimedia Commons as a fallback and for the hard cases; only
 CC0 / public domain / CC BY / CC BY-SA photos are accepted; title, licence, author and source page are printed
 for attribution; the files live in a temp folder that is deleted at the end), embeds them with BioCLIP 2
 (fp32 and simulated 8 / 6 / 4-bit weights) and scores them against the combined label list:
@@ -44,7 +44,6 @@ PROBABLY_AT = 0.80
 MINIMUM_SIMILARITY = 0.0  # off in the app
 
 BUTTERFLY_FAMILIES = {"Papilionidae", "Pieridae", "Nymphalidae", "Lycaenidae", "Riodinidae", "Hesperiidae", "Hedylidae"}
-VERT_CLASSES = ("Aves", "Mammalia", "Reptilia", "Amphibia")
 
 
 def article(word):
@@ -125,7 +124,7 @@ TESTS = [
 
 BAD_TITLE = re.compile(r"map|distribution|range|skull|skeleton|egg|drawing|illustration|plate|stamp|painting|specimen|"
                        r"museum|track|nest|tadpole|larva|caterpillar|pupa|chrysalis|cocktail|dish|food|logo|diagram|"
-                       r"herbarium|taxidermy|fossil|coin|\.svg|\.png|\.gif|\.tif|\.pdf|\.webp|\.ogv|\.webm", re.I)
+                       r"curtis|botanical magazine|lithograph|pl\. \d|herbarium|taxidermy|fossil|coin|\.svg|\.png|\.gif|\.tif|\.pdf|\.webp|\.ogv|\.webm", re.I)
 
 
 def free_licence(short):
@@ -139,14 +138,14 @@ def strip_tags(s):
     return html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()[:70]
 
 
-def http_get(url, params=None, tries=4, stream=False):
+def http_get(url, params=None, tries=5, stream=False):
     import requests
     last = None
     for k in range(tries):
         try:
             r = requests.get(url, params=params, headers=UA, timeout=60)
             if r.status_code == 429 or r.status_code >= 500:
-                time.sleep(2 + 3 * k)
+                time.sleep(3 + 6 * k)
                 last = f"HTTP {r.status_code}"
                 continue
             return r
@@ -197,13 +196,13 @@ def commons_candidates(spec, rng):
     return out
 
 
-def inat_candidates(spec):
+def inat_candidates(spec, rng):
     name = spec["name"]
     if spec["group"] in ("hard", "nonwild"):
         return []
     r = http_get("https://api.inaturalist.org/v1/observations", params=dict(
         taxon_name=name, photo_license="cc0,cc-by,cc-by-sa", quality_grade="research", photos="true", per_page=8,
-        order_by="votes"))
+        order_by="votes", rank="species"))
     if r is None or r.status_code != 200:
         return []
     out = []
@@ -218,7 +217,8 @@ def inat_candidates(spec):
                             f"https://www.inaturalist.org/observations/{o.get('id')}"))
     except Exception:
         pass
-    return out
+    rng.shuffle(out)
+    return out[:6]
 
 
 def load_image(url, path):
@@ -287,11 +287,11 @@ def fetch_tests(folder, limit):
             else:
                 print(f"  [skip] {spec['name']}: source photos missing")
             continue
-        cands = commons_candidates(spec, rng)
-        source = "commons"
+        cands = inat_candidates(spec, rng)
+        source = "inaturalist"
         if not cands:
-            cands = inat_candidates(spec)
-            source = "inaturalist"
+            cands = commons_candidates(spec, rng)
+            source = "commons"
         ok = False
         for url, title, lic, author, page in cands:
             if load_image(url, path):
@@ -302,7 +302,7 @@ def fetch_tests(folder, limit):
                 break
         if not ok:
             print(f"  [skip] {spec['name']}: no free-licence photo could be fetched")
-        time.sleep(0.5)
+        time.sleep(1.5)
     print(f"fetched {len(tests)} of {len(order)} planned photos")
     return tests
 
@@ -310,10 +310,16 @@ def fetch_tests(folder, limit):
 # ---- label lists ---------------------------------------------------------------------------------------------
 def build_lists(names, emb):
     """Returns (matrix float32 N x D unit rows, ranks list of 7-tuples, common list, source tag list)."""
-    from build_labels import clean_common
+    from build_labels import clean_common, is_vertebrate, binomial
     ranks = [tuple(n[0]) for n in names]
+    cls = {}
+    for r in ranks:
+        if len(r) == 7 and r[1] == "Chordata":
+            cls[r[2]] = cls.get(r[2], 0) + 1
+    print("Chordata classes in the source (rows):", sorted(cls.items(), key=lambda kv: -kv[1])[:14])
+    ranks = [r[:6] + (binomial(r),) if len(r) == 7 else r for r in ranks]
     ok = [i for i, r in enumerate(ranks) if len(r) == 7]
-    vert = [i for i in ok if ranks[i][2] in VERT_CLASSES and ranks[i][5] and ranks[i][6]]
+    vert = [i for i in ok if is_vertebrate(ranks[i]) and ranks[i][5] and ranks[i][6]]
     strict = [i for i in ok if ranks[i][5] and ranks[i][6] and ranks[i][2] == "Insecta"
               and (ranks[i][3] == "Odonata" or (ranks[i][3] == "Lepidoptera" and ranks[i][4] in BUTTERFLY_FAMILIES))]
     plant_rows = [i for i in ok if ranks[i][0] == "Plantae" and ranks[i][1] == "Tracheophyta" and ranks[i][5] and ranks[i][6]]

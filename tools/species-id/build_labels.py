@@ -30,14 +30,29 @@ EMB = "embeddings/txt_emb_bioclip-2.npy"
 NAMES = "embeddings/txt_emb_bioclip-2.json"
 RANKS = ["kingdom", "phylum", "class", "order", "family", "genus", "species"]
 
+# Reptiles are not one class in this taxonomy (a GBIF-style backbone): lizards and snakes sit under the class
+# Squamata, turtles under Testudines, crocodilians under Crocodylia. Filtering on "Reptilia" alone dropped most
+# reptiles (measured: an iguana, a basilisk, a sea turtle and a garter snake all failed against that list).
+REPTILE_NAMES = ("Reptilia", "Squamata", "Testudines", "Crocodylia", "Sphenodontia", "Rhynchocephalia")
+
+
+def is_vertebrate(r):
+    """Birds, mammals, amphibians and every reptile group (r is the 7-tuple of rank names)."""
+    return r[2] in ("Aves", "Mammalia", "Amphibia") + REPTILE_NAMES or r[3] in REPTILE_NAMES
+
+
+def binomial(r):
+    """The source stores the species rank as the epithet only ("sulfuratus"): return the full binomial."""
+    sp = r[6]
+    return sp if (not sp or " " in sp) else f"{r[5]} {sp}"
+
+
 # Candidate lists: name -> predicate on the rank tuple (and optional 'mode').
 LISTS = {
     "birds": {"filter": lambda r: r[2] == "Aves"},
-    "birds_mammals_reptiles_amphibians": {
-        "filter": lambda r: r[2] in ("Aves", "Mammalia", "Reptilia", "Amphibia")},
+    "birds_mammals_reptiles_amphibians": {"filter": is_vertebrate},
     "animals_core": {  # the above + butterflies/moths and dragonflies
-        "filter": lambda r: r[2] in ("Aves", "Mammalia", "Reptilia", "Amphibia")
-        or (r[2] == "Insecta" and r[3] in ("Lepidoptera", "Odonata"))},
+        "filter": lambda r: is_vertebrate(r) or (r[2] == "Insecta" and r[3] in ("Lepidoptera", "Odonata"))},
     "butterflies_dragonflies": {
         "filter": lambda r: r[2] == "Insecta" and r[3] in ("Lepidoptera", "Odonata")},
     "plants_species": {"filter": lambda r: r[0] == "Plantae" and r[1] == "Tracheophyta"},
@@ -126,7 +141,7 @@ def main():
         idx = sorted(idx)
         matrix = np.asarray(emb[idx], dtype=np.float32)
         matrix /= np.linalg.norm(matrix, axis=1, keepdims=True) + 1e-12
-        label_rows = [(ranks[i], clean_common(names[i][1] if len(names[i]) > 1 else "")) for i in idx]
+        label_rows = [(ranks[i][:6] + (binomial(ranks[i]),), clean_common(names[i][1] if len(names[i]) > 1 else "")) for i in idx]
 
     with open(os.path.join(args.out, "species_labels.tsv"), "w", encoding="utf-8") as f:
         for r, common in label_rows:
