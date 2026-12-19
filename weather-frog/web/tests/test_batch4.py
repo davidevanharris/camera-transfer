@@ -541,6 +541,8 @@ def groups_move_together(browser, base):
         trips = starts(tr, ids[0])
         assert trips, "the leader travels at least once"
         for i in trips:
+            if i + 12 >= len(tr):
+                continue  # the recording ends before the followers' moment to set off
             for aid in ids[1:]:
                 # A follower still finishing its last hop when the leader sets off again is already travelling: that counts.
                 travelling = any(a["state"] == "move" for k in range(i, min(len(tr), i + 13)) for a in tr[k]["animals"] if a["id"] == aid)
