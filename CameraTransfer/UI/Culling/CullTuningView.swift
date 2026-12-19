@@ -150,6 +150,15 @@ struct CullTuningView: View {
                 }
                 Section {
                     NavigationLink {
+                        SpeciesSettingsView()
+                    } label: {
+                        Label("Animals and plants", systemImage: "leaf")
+                    }
+                } footer: {
+                    Text("Name the animal or plant in a burst, on this device. Off until you turn it on.")
+                }
+                Section {
+                    NavigationLink {
                         AssessmentLabView(model: model)
                     } label: {
                         Label("Assessment lab", systemImage: "chart.bar.xaxis")

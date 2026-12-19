@@ -57,12 +57,23 @@ struct SpeciesLabel: Hashable, Sendable {
 /// The label list and its embedding matrix (row-major, `count` x `dim`, rows unit length).
 struct SpeciesIndex: Sendable {
     var labels: [SpeciesLabel]
+    /// Float rows (tests, small lists). Empty when `quantized` is used.
     var matrix: [Float]
     var dim: Int
     var logitScale: Float
+    /// The shipped form: `count * dim` int8 values (row-major) at the start of this data; value = int8 * rowScales[row].
+    var quantized: Data? = nil
+    var rowScales: [Float] = []
+    /// The finest rank this list can name: .species for the animal list, .genus for the plant genus centroids
+    /// (a genus row has no species name, so a "species" answer from it would just be the genus again).
+    var finestRank: SpeciesRank = .species
 
     var count: Int { labels.count }
-    var isConsistent: Bool { dim > 0 && !labels.isEmpty && matrix.count == labels.count * dim && logitScale > 0 }
+    var isConsistent: Bool {
+        guard dim > 0, !labels.isEmpty, logitScale > 0 else { return false }
+        if let quantized { return quantized.count >= labels.count * dim && rowScales.count == labels.count }
+        return matrix.count == labels.count * dim
+    }
 }
 
 enum SpeciesMath {
@@ -136,17 +147,52 @@ enum SpeciesMath {
         return Double(1 - ab / (aa.squareRoot() * bb.squareRoot()))
     }
 
+    /// Cosine similarity of `embedding` (unit length) to every row. Float rows or int8 rows with one scale per row
+    /// (converted a block at a time, so the Float copy stays small). Nil when the index is inconsistent or the
+    /// sizes differ.
+    static func similarities(embedding: [Float], index: SpeciesIndex) -> [Float]? {
+        guard index.isConsistent, embedding.count == index.dim else { return nil }
+        let rows = index.count
+        let dim = index.dim
+        var result = [Float](repeating: 0, count: rows)
+        guard let quantized = index.quantized else {
+            // y = A x, A is count x dim, row-major.
+            cblas_sgemv(CblasRowMajor, CblasNoTrans, Int32(rows), Int32(dim), 1,
+                        index.matrix, Int32(dim), embedding, 1, 0, &result, 1)
+            return result
+        }
+        let block = 1024
+        var buffer = [Float](repeating: 0, count: min(block, rows) * dim)
+        quantized.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            let values = raw.bindMemory(to: Int8.self)
+            guard let base = values.baseAddress else { return }
+            var start = 0
+            while start < rows {
+                let n = min(block, rows - start)
+                vDSP_vflt8(base + start * dim, 1, &buffer, 1, vDSP_Length(n * dim))
+                result.withUnsafeMutableBufferPointer { out in
+                    cblas_sgemv(CblasRowMajor, CblasNoTrans, Int32(n), Int32(dim), 1,
+                                buffer, Int32(dim), embedding, 1, 0, out.baseAddress! + start, 1)
+                }
+                start += n
+            }
+        }
+        for i in 0..<rows { result[i] *= index.rowScales[i] }
+        return result
+    }
+
     /// Softmax probabilities over every row: exp(logitScale * (row . embedding)) normalised.
     /// `embedding` must be unit length. Returns nil when the index is inconsistent or the sizes differ.
     static func probabilities(embedding: [Float], index: SpeciesIndex) -> [Float]? {
-        guard index.isConsistent, embedding.count == index.dim else { return nil }
-        var logits = [Float](repeating: 0, count: index.count)
-        // y = A x, A is count x dim, row-major.
-        cblas_sgemv(CblasRowMajor, CblasNoTrans, Int32(index.count), Int32(index.dim), 1,
-                    index.matrix, Int32(index.dim), embedding, 1, 0, &logits, 1)
+        guard let sims = similarities(embedding: embedding, index: index) else { return nil }
+        return softmax(sims, scale: index.logitScale)
+    }
+
+    static func softmax(_ similarities: [Float], scale: Float) -> [Float]? {
+        var logits = similarities
         var best = -Float.infinity
         for (i, value) in logits.enumerated() {
-            let scaled = value * index.logitScale
+            let scaled = value * scale
             logits[i] = scaled
             if scaled > best { best = scaled }
         }
@@ -206,8 +252,10 @@ enum SpeciesConfig {
     ]
     /// From this probability the wording says "Probably", below it "Possibly".
     static let probablyAt = 0.80
-    /// Below this best cosine similarity the photo is treated as "not in the list" (0 = off until calibrated).
-    static let minimumSimilarity: Float = 0
+    /// Below this best cosine similarity the photo is treated as "not in the list" (0 = off).
+    /// PROVISIONAL: 0.66 comes from a 37-photo sanity check (CI run, fp32 and fp16 labels), not from a benchmark;
+    /// it must be re-measured on the owner's own confirmed photos with the int8 model before it is trusted.
+    static let minimumSimilarity: Float = 0.66
 }
 
 enum SpeciesClassifier {
@@ -244,20 +292,19 @@ enum SpeciesClassifier {
     static func predict(embedding: [Float], index: SpeciesIndex, k: Int = 5,
                         minimum: [(SpeciesRank, Double)] = SpeciesConfig.minimum,
                         minimumSimilarity: Float = SpeciesConfig.minimumSimilarity) -> SpeciesPrediction? {
-        guard let probabilities = SpeciesMath.probabilities(embedding: embedding, index: index) else { return nil }
+        guard let similarities = SpeciesMath.similarities(embedding: embedding, index: index),
+              let probabilities = SpeciesMath.softmax(similarities, scale: index.logitScale) else { return nil }
         var bestRow = 0
-        var bestSimilarity = -Float.infinity
         // The most likely row decides kingdom / class wording.
         for (i, p) in probabilities.enumerated() where p > probabilities[bestRow] { bestRow = i }
-        let similarity = SpeciesMath.dot(embedding, Array(index.matrix[(bestRow * index.dim)..<((bestRow + 1) * index.dim)]))
-        bestSimilarity = similarity
+        let bestSimilarity = similarities[bestRow]
         let label = index.labels[bestRow]
         let speciesP = Double(probabilities[bestRow])
         var result = SpeciesPrediction(rank: nil, top: [], kingdom: label.name(at: .kingdom),
                                        taxClass: label.name(at: .taxClass), speciesProbability: speciesP,
                                        bestSimilarity: bestSimilarity)
         if minimumSimilarity > 0, bestSimilarity < minimumSimilarity { return result }
-        for (rank, floor) in minimum {
+        for (rank, floor) in minimum where rank <= index.finestRank {
             let candidates = ranked(probabilities, index: index, rank: rank, k: k)
             guard let first = candidates.first, first.probability >= floor, !first.name.isEmpty else { continue }
             result.rank = rank

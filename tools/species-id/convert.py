@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""BioCLIP 2 image encoder -> Core ML (fp16 and smaller variants), with sanity checks. Linux-safe.
+"""RESEARCH script: BioCLIP 2 image encoder -> Core ML (fp16 and smaller variants), with sanity checks. Linux-safe.
+The shipping build is build_model.py (pinned, deterministic, int8 only, packed); this file stays for the size / accuracy
+comparisons and still reads the model unpinned from the hub.
 
 What it does (everything is PRINTED; nothing is uploaded or committed):
  1. loads imageomics/bioclip-2 with open_clip, prints the structure facts (embed dim, vision parameters);

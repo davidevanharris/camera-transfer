@@ -8,3 +8,9 @@ fastlane/report.xml
 fastlane/README.md
 *.ipa
 *.dSYM.zip
+
+# Species model files (fetched at build time by tools/species-id/fetch_model.sh; never committed)
+/CameraTransfer/Resources/Models/Species/
+/.species-model-state
+/work/
+/species-cache/

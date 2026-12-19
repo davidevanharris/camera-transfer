@@ -581,9 +581,10 @@ def main():
         print("TOO FEW PHOTOS FETCHED: the accuracy check cannot mean anything; stopping.")
         sys.exit(1)
 
-    from huggingface_hub import hf_hub_download
-    names = json.load(open(hf_hub_download(REPO, NAMES, repo_type="dataset", local_dir=args.cache)))
-    emb = np.load(hf_hub_download(REPO, EMB, repo_type="dataset", local_dir=args.cache), mmap_mode="r")
+    import pins
+    pinned = pins.fetch_embeddings(args.cache)
+    names = json.load(open(pinned[NAMES]))
+    emb = np.load(pinned[EMB], mmap_mode="r")
     if emb.shape[0] != len(names) and emb.shape[1] == len(names):
         emb = np.ascontiguousarray(emb.T)
     emb = np.asarray(emb)

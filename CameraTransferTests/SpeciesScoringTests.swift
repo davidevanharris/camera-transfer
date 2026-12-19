@@ -62,7 +62,7 @@ final class SpeciesScoringTests: XCTestCase {
     }
 
     func testClearPhotoGivesSpeciesWithCommonName() throws {
-        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: unit(3), index: index()))
+        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: unit(3), index: index(), minimumSimilarity: 0))
         XCTAssertEqual(prediction.rank, .species)
         XCTAssertEqual(prediction.best?.name, "Vulpes vulpes")
         XCTAssertEqual(prediction.best?.common, "red fox")
@@ -73,7 +73,7 @@ final class SpeciesScoringTests: XCTestCase {
     func testTwoCloseEaglesFallBackToGenus() throws {
         // Halfway between the two eagles: neither species reaches 0.6, the genus does.
         let both = try XCTUnwrap(SpeciesMath.normalised(zip(unit(0), unit(1)).map { $0 + $1 }))
-        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: both, index: index()))
+        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: both, index: index(), minimumSimilarity: 0))
         XCTAssertEqual(prediction.rank, .genus)
         XCTAssertEqual(prediction.best?.name, "Haliaeetus")
         XCTAssertEqual(SpeciesWording.text(prediction), "Probably a bird of the genus Haliaeetus")
@@ -85,7 +85,7 @@ final class SpeciesScoringTests: XCTestCase {
         let mix = try XCTUnwrap(SpeciesMath.normalised(zip(unit(0), unit(2)).map { $0 + 0.894 * $1 }))
         var soft = index()
         soft.logitScale = 10
-        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: mix, index: soft))
+        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: mix, index: soft, minimumSimilarity: 0))
         // The eagles (one order) hold half of the probability, the duck the other half: order or class, never finer.
         XCTAssertTrue(prediction.rank == .order || prediction.rank == .taxClass)
         XCTAssertTrue(["Accipitriformes", "Aves"].contains(prediction.best?.name ?? ""))
@@ -102,7 +102,7 @@ final class SpeciesScoringTests: XCTestCase {
         let labels = rows.map { SpeciesLabel(ranks: $0, common: "") }
         let squamates = SpeciesIndex(labels: labels, matrix: matrix, dim: dim, logitScale: 50)
         let both = try XCTUnwrap(SpeciesMath.normalised(zip(unit(0), unit(1)).map { $0 + $1 }))
-        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: both, index: squamates))
+        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: both, index: squamates, minimumSimilarity: 0))
         XCTAssertEqual(prediction.rank, .taxClass)
         XCTAssertEqual(prediction.best?.name, "Squamata")
     }
@@ -112,7 +112,7 @@ final class SpeciesScoringTests: XCTestCase {
         var flat = index()
         flat.logitScale = 0.01
         let strict: [(SpeciesRank, Double)] = [SpeciesRank.species, .genus, .family, .order, .taxClass].map { ($0, 0.99) }
-        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: unit(6), index: flat, minimum: strict))
+        let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: unit(6), index: flat, minimum: strict, minimumSimilarity: 0))
         XCTAssertNil(prediction.rank)
         XCTAssertEqual(prediction.certainty, .unclear)
         XCTAssertEqual(SpeciesWording.text(prediction), "Species unclear")

@@ -25,6 +25,21 @@ struct SpeciesEvidence: Codable, Hashable, Sendable {
     var speciesProbability: Double?
     /// Which bundled label list and model produced it; a different one invalidates the result.
     var model: String
+    /// The words a screen shows (`SpeciesWording.text`), kept so no screen needs the model: "Probably a ...".
+    var text: String? = nil
+    /// Which matrix answered.
+    var matrix: SpeciesMatrixKind? = nil
+
+    /// Int8 per element, as the existing feature print is stored (the vector is unit length).
+    static func quantise(_ embedding: [Float]) -> Data {
+        Data(embedding.map { UInt8(bitPattern: Int8(max(-127, min(127, (($0.isFinite ? $0 : 0) * 127).rounded())))) })
+    }
+
+    static func make(embedding: [Float], answer: SpeciesAnswer, modelTag: String) -> SpeciesEvidence {
+        SpeciesEvidence(embedding: quantise(embedding), rank: answer.prediction.rank, name: answer.prediction.best?.name,
+                        probability: answer.prediction.best?.probability, speciesProbability: answer.prediction.speciesProbability,
+                        model: modelTag, text: SpeciesWording.text(answer.prediction), matrix: answer.matrix)
+    }
 }
 
 /// The switch. Off unless the person turns it on; the default must stay off until the numbers are measured.

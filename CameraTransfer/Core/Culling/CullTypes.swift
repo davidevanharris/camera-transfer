@@ -337,6 +337,10 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     var featurePrint: Data?
     var workingLongEdge: Int = 0
     var lowConfidence: Bool = false
+    /// Species identification of this frame (animals and plants), when the person turned it on and the model is in
+    /// the build. Optional and written later than the rest of the analysis, so `currentVersion` does not change and
+    /// results saved without it stay valid.
+    var species: SpeciesEvidence?
 
     /// Subject sharpness divided by background sharpness at the same scale (low = background in focus, subject soft).
     var subjectToBackground: Double? {
