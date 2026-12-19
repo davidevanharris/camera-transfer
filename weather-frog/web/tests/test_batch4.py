@@ -545,7 +545,8 @@ def groups_move_together(browser, base):
                 # A follower still finishing its last hop when the leader sets off again is already travelling: that counts.
                 travelling = any(a["state"] == "move" for k in range(i, min(len(tr), i + 13)) for a in tr[k]["animals"] if a["id"] == aid)
                 if not travelling and not [j for j in starts(tr, aid) if i < j <= i + 12]:
-                    problems.append(f"ENGINE: {day}: {aid} did not follow the trip at {tr[i]['t']:.1f} s")
+                    seen = [(round(x["t"], 1), [(q["state"], round(q["x"], 3), q["airborne"], round(q["asleep"], 2)) for q in x["animals"]]) for x in tr[max(0, i - 3):i + 16:3]]
+                    problems.append(f"ENGINE: {day}: {aid} did not follow the trip at {tr[i]['t']:.1f} s; W={tr[i]['animals'][0]['W']} seen={seen}")
             done = next((k for k in range(i + 12, len(tr)) if all(a["state"] != "move" for a in tr[k]["animals"])), None)
             if done is None:
                 continue
