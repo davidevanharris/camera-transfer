@@ -1,0 +1,143 @@
+import Foundation
+import Observation
+import WatchConnectivity
+
+/// Everything the watch shows: the place, its forecast and the day's animals.
+/// The place comes from the iPhone app when it has shared one, otherwise from the watch's own location.
+@MainActor
+@Observable
+final class WatchModel {
+    enum PlaceState: Equatable {
+        /// Waiting for the phone or the watch's location.
+        case looking
+        /// Neither the phone nor the watch's location gave a place.
+        case none
+        case ready
+    }
+
+    private(set) var place: Place?
+    private(set) var units: Units
+    private(set) var weather: Weather?
+    private(set) var placeState: PlaceState = .looking
+    private(set) var isLoading = false
+    private(set) var errorMessage: String?
+    /// True when the units came from the phone's setting rather than the watch's region.
+    private(set) var unitsFromPhone = false
+
+    private let defaults: UserDefaults
+    private let link = PhoneLink()
+    private let location = LocationManager()
+    private var started = false
+    private static let contextKey = "phoneContext"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        units = Locale.current.measurementSystem == .us ? .imperial : .metric
+        if let saved = defaults.dictionary(forKey: Self.contextKey), let context = WatchPlaceContext(dictionary: saved) {
+            apply(context, save: false)
+        }
+    }
+
+    /// The day's animals, chosen exactly as the phone chooses them.
+    func todayAnimals(at date: Date = Date()) -> [Animal] {
+        DailyScene.scene(on: date).animals
+    }
+
+    func start() {
+        guard !started else { return }
+        started = true
+        link.onContext = { [weak self] context in
+            guard let self else { return }
+            let changed = context.place.id != self.place?.id || context.units != self.units || self.weather == nil
+            self.apply(context, save: true)
+            if changed {
+                Task { await self.refresh(force: true) }
+            }
+        }
+        link.start()
+
+        if place == nil {
+            location.onLocation = { [weak self] latitude, longitude, name, _ in
+                guard let self, self.place == nil || self.place?.isCurrentLocation == true else { return }
+                self.place = Place(id: Place.currentLocationID, name: name, region: "",
+                                   latitude: WatchPlaceContext.rounded(latitude),
+                                   longitude: WatchPlaceContext.rounded(longitude), isCurrentLocation: true)
+                self.placeState = .ready
+                Task { await self.refresh(force: true) }
+            }
+            location.start()
+            // Give the phone and the location a little while, then say plainly what to do.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(12))
+                guard let self, self.place == nil else { return }
+                self.placeState = .none
+            }
+            if location.isDenied { placeState = .none }
+        } else {
+            Task { await refresh(force: false) }
+        }
+    }
+
+    private func apply(_ context: WatchPlaceContext, save: Bool) {
+        place = context.place
+        units = context.units
+        unitsFromPhone = true
+        placeState = .ready
+        if save {
+            defaults.set(context.dictionary, forKey: Self.contextKey)
+        }
+    }
+
+    func refresh(force: Bool = true) async {
+        guard let place else { return }
+        if !force, let weather, Date().timeIntervalSince(weather.fetchedAt) < 600 { return }
+        if weather == nil, let saved = WeatherService.cachedWeather(for: place, units: units) {
+            weather = saved
+        }
+        isLoading = true
+        defer { isLoading = false }
+        let requestedPlace = place.id
+        let requestedUnits = units
+        do {
+            let result = try await WeatherService.weather(for: place, units: requestedUnits)
+            // The place or units changed while this loaded: a newer refresh will follow.
+            guard requestedPlace == self.place?.id, requestedUnits == units else { return }
+            weather = result
+            errorMessage = nil
+        } catch {
+            if weather == nil {
+                errorMessage = "Could not get the weather. Check the connection and try again."
+            } else {
+                weather?.isCached = true
+            }
+        }
+    }
+}
+
+/// Receives the place the iPhone app shows (see WatchLink.swift in the phone app).
+final class PhoneLink: NSObject, WCSessionDelegate {
+    var onContext: (@MainActor (WatchPlaceContext) -> Void)?
+
+    func start() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        session.delegate = self
+        session.activate()
+    }
+
+    private func deliver(_ dictionary: [String: Any]) {
+        guard let context = WatchPlaceContext(dictionary: dictionary) else { return }
+        Task { @MainActor in
+            self.onContext?(context)
+        }
+    }
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        let latest = session.receivedApplicationContext
+        if !latest.isEmpty { deliver(latest) }
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        deliver(applicationContext)
+    }
+}

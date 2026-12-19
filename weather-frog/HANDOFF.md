@@ -18,6 +18,18 @@ there. iPhone and iPad (SwiftUI, iOS 17+), plus a web/Android version in `web/`.
 - `web/` plain HTML/JS web app. `web/js/critters.js` is the animation engine; `web/js/scene.js` is the page around it.
 - `web/tests/` Playwright tests: `python3 tests/run_all.py` from `web/` (needs `sprites/`: copy `WeatherFrog/Animals/*.webp` into `web/sprites/` first).
 
+## Apple Watch app
+`WatchApp/` is a single-target SwiftUI watch app (watchOS 10+, target `WeatherFrogWatch`, bundle ID
+`com.davidharris.WeatherFrog.watchkitapp`), embedded in the iPhone app (`WeatherFrog.app/Watch`). Pages: Now (place,
+temperature, one-line summary, high/low, today's main animal), What to wear, Next 8 hours, About; tapping the animal
+opens its status and home sentence. It compiles the phone's `Core/` files listed in `project.yml` rather than copies.
+- Place: the phone sends its selected place (name, coordinates rounded to 2 decimals) and units with
+  WatchConnectivity (`Core/WatchLink.swift` on the phone, `PhoneLink` in `WatchApp/WatchModel.swift`). Without that,
+  the watch asks for its own location; failing both it asks the child to open the phone app.
+- Animal pictures: small PNGs of cell 0 in `WatchApp/Animals/`, made by `python3 tools/make_watch_pictures.py`
+  (rerun after adding an animal; a unit test checks every animal has one). WebP atlases are not shipped to the watch.
+- Never seen on a watch or simulator screen yet: CI only compiles it.
+
 ## How the animals are animated
 One engine for every platform: `web/js/critters.js`. Each animal is a skeleton puppet (plans: quad, frog, bat, bird,
 snake) run by a fixed 1/60 s simulation with a small brain per animal. On iPhone the landscape scene is that same web
@@ -54,6 +66,6 @@ To look at rigs outside the app, open `web/tests/rigtest.html` through a local w
 - New drawings are made in ChatGPT only with the owner's say-so (part sheets: `web/tools/slice_parts.py` explains the format).
 
 ## Shipping
-GitHub Actions: "Weather Frog build and test" runs on every push; "Weather Frog TestFlight" (lane `beta`) uploads a
+GitHub Actions: "Weather Frog build and test" runs on every push (it compiles the watch app too); "Weather Frog TestFlight" (lane `beta`) uploads a
 build: `gh workflow run weather-frog-testflight.yml --ref main -f lane=beta`. The shared Mac runner is often busy;
 a run that fails with no steps just needs dispatching again.

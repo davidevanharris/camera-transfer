@@ -30,6 +30,8 @@ struct WeatherFrogApp: App {
                     model.updateCurrentLocation(latitude: latitude, longitude: longitude, name: name, region: region)
                 }
                 location.start()
+                WatchLink.shared.start()
+                sendPlaceToWatch()
                 await model.refresh(force: false)
                 // Keep the forecast fresh while the app stays open.
                 while !Task.isCancelled {
@@ -37,12 +39,22 @@ struct WeatherFrogApp: App {
                     await model.refresh(force: false)
                 }
             }
+            .onChange(of: model.selectedPlace) { _, _ in sendPlaceToWatch() }
+            .onChange(of: model.units) { _, _ in sendPlaceToWatch() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     location.start()
+                    sendPlaceToWatch()
                     Task { await model.refresh(force: false) }
                 }
             }
         }
+    }
+
+    /// The Apple Watch app shows the forecast for the place the phone last showed.
+    private func sendPlaceToWatch() {
+        guard let place = model.selectedPlace else { return }
+        WatchLink.shared.send(WatchPlaceContext(name: place.name, latitude: place.latitude,
+                                                longitude: place.longitude, units: model.units))
     }
 }

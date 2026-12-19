@@ -26,6 +26,17 @@ jobs:
         run: |
           which xcodegen || brew install xcodegen
           xcodegen
+      - name: Compile Apple Watch app (watchOS Simulator, no signing)
+        run: |
+          set -o pipefail
+          xcodebuild -showsdks | grep -i watch || true
+          xcodebuild build \
+            -project WeatherFrog.xcodeproj \
+            -scheme WeatherFrogWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee watch-build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" watch-build.log || { grep -iE "not installed|download" watch-build.log | head -5; exit 1; }
       - name: Compile app (iOS Simulator, no signing)
         run: |
           set -o pipefail
@@ -36,6 +47,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Check the watch app is inside the iPhone app
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -type d -path "*Debug-iphonesimulator/WeatherFrog.app" 2>/dev/null | head -1)
+          echo "iPhone app: ${APP##*/DerivedData/}"
+          ls "$APP/Watch"
+          test -f "$APP/Watch/WeatherFrogWatch.app/Info.plist"
+          plutil -p "$APP/Watch/WeatherFrogWatch.app/Info.plist" | grep -E "WKApplication|WKCompanionAppBundleIdentifier|CFBundleIdentifier"
+          ls "$APP/Watch/WeatherFrogWatch.app" | grep -c "^watch-.*\.png$"
       - name: Run unit tests
         run: |
           set -o pipefail
@@ -46,6 +65,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee test.log | grep -E "error:|Test Case.*(failed)|Executed|TEST (SUCCEEDED|FAILED)" || true
+          grep -E "Test Case.*testWatch|Test Case.*testEveryAnimalHasAWatchPicture|skipped" test.log | grep -vE "started" || true
           grep -q "TEST SUCCEEDED" test.log || { tail -40 test.log; exit 1; }
       - name: Upload logs
         if: always()
@@ -53,5 +73,6 @@ jobs:
         with:
           name: weather-frog-logs
           path: |
+            weather-frog/watch-build.log
             weather-frog/build.log
             weather-frog/test.log

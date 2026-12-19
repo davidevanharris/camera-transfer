@@ -794,4 +794,61 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(weather.daily.first?.condition.kind, .rain)
         XCTAssertEqual(weather.timeZone.identifier, "America/Los_Angeles")
     }
+
+    // MARK: Apple Watch
+
+    func testWatchPlaceContextRoundTrip() {
+        // Portland, rounded to about a kilometre.
+        let context = WatchPlaceContext(name: "Portland", latitude: 45.5152, longitude: -122.6784, units: .imperial)
+        XCTAssertEqual(context.latitude, 45.52, accuracy: 0.0001)
+        XCTAssertEqual(context.longitude, -122.68, accuracy: 0.0001)
+        XCTAssertEqual(WatchPlaceContext(dictionary: context.dictionary), context)
+
+        let lisbon = WatchPlaceContext(name: "Lisbon", latitude: 38.7223, longitude: -9.1393, units: .metric)
+        XCTAssertEqual(WatchPlaceContext(dictionary: lisbon.dictionary)?.units, .metric)
+        XCTAssertEqual(lisbon.place.latitude, 38.72, accuracy: 0.0001)
+
+        XCTAssertNil(WatchPlaceContext(dictionary: [:]))
+        XCTAssertNil(WatchPlaceContext(dictionary: ["name": "Denver", "lat": 139.7, "lon": -104.99]))
+        XCTAssertEqual(WatchPlaceContext(dictionary: ["name": "  ", "lat": 39.74, "lon": -104.99])?.name, "Your place")
+    }
+
+    func testWatchShortAnimalNames() {
+        XCTAssertEqual(Animal(id: "a", common: "Koala (Queensland)").shortCommon, "Koala")
+        XCTAssertEqual(Animal(id: "b", common: "King cobra (Northern king cobra)").shortCommon, "King cobra")
+        XCTAssertEqual(Animal(id: "c", common: "Red panda").shortCommon, "Red panda")
+        for animal in AnimalLibrary.all {
+            XCTAssertFalse(animal.shortCommon.contains("("), animal.id)
+            XCTAssertFalse(animal.shortCommon.isEmpty, animal.id)
+        }
+    }
+
+    /// The watch and the phone must show the same landscape and animals on the same day.
+    func testWatchPicksTheSameDayAsThePhone() {
+        let calendar = Calendar.current
+        var date = Date(timeIntervalSince1970: 1_800_000_000)
+        for _ in 0..<60 {
+            let day = DailyScene.dayNumber(for: date)
+            let land = DailyScene.landscape(day: day)
+            let phone: [Animal] = land.map { DailyScene.animals(day: day, landscape: $0) } ?? []
+            let watch = DailyScene.scene(on: date, calendar: calendar)
+            XCTAssertEqual(watch.landscape?.id, land?.id)
+            XCTAssertEqual(watch.animals.map(\.id), phone.map(\.id))
+            XCTAssertFalse(watch.animals.isEmpty)
+            date = date.addingTimeInterval(86_400 * 3 + 3_600)
+        }
+    }
+
+    /// Every animal has the small still picture the watch shows (made by tools/make_watch_pictures.py).
+    func testEveryAnimalHasAWatchPicture() throws {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("WatchApp/Animals")
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: folder.path), "Source folder not reachable from the test")
+        XCTAssertFalse(AnimalLibrary.all.isEmpty)
+        for animal in AnimalLibrary.all {
+            let file = folder.appendingPathComponent("watch-\(animal.id).png")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "Missing watch picture for \(animal.id)")
+        }
+    }
 }

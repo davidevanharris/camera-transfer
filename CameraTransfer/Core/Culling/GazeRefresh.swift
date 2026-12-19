@@ -73,13 +73,13 @@ enum GazeFaces {
     static func observe(_ image: CGImage) throws -> [GazeObservation] {
         let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
         let rectangles = VNDetectFaceRectanglesRequest()
-        try handler.perform([rectangles])
+        try handler.performBackgroundSafe([rectangles])
         let found = Array((rectangles.results ?? []).prefix(maxFaces))
         guard !found.isEmpty else { return [] }
         var pupils: [Double?] = found.map { _ in nil }
         let landmarks = VNDetectFaceLandmarksRequest()
         landmarks.inputFaceObservations = found
-        if (try? handler.perform([landmarks])) != nil, let results = landmarks.results, results.count == found.count {
+        if (try? handler.performBackgroundSafe([landmarks])) != nil, let results = landmarks.results, results.count == found.count {
             for (index, result) in results.enumerated() {
                 if let marks = result.landmarks { pupils[index] = VisionFrameAnalyzer.pupilOffset(marks) }
             }
