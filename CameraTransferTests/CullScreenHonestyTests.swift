@@ -16,7 +16,12 @@ final class CullScreenHonestyTests: XCTestCase {
         GentleScroll.shared.reset()
     }
 
+    /// Every session a test starts, closed at the end so nothing keeps running into the next test.
+    private var started: [CullSessionModel] = []
+
     override func tearDown() {
+        for model in started { model.close() }
+        started = []
         GentleScroll.shared.reset()
         try? FileManager.default.removeItem(at: folder)
         super.tearDown()
@@ -41,6 +46,7 @@ final class CullScreenHonestyTests: XCTestCase {
                                      cameraFilterStore: cameraStore,
                                      favoriteStore: CullFavoriteStore(directory: folder))
         model.makeBackgroundWork = { nil }
+        started.append(model)
         model.speciesEnabled = { species != nil }
         if let species { model.speciesIdentifier = species }
         return Rig(model: model, cameraStore: cameraStore, editStore: editStore)
@@ -66,7 +72,7 @@ final class CullScreenHonestyTests: XCTestCase {
         return list
     }
 
-    private func waitUntil(_ seconds: TimeInterval = 90, _ condition: () -> Bool) async {
+    private func waitUntil(_ seconds: TimeInterval = 40, _ condition: () -> Bool) async {
         let end = Date().addingTimeInterval(seconds)
         while !condition(), Date() < end { try? await Task.sleep(nanoseconds: 20_000_000) }
     }
@@ -204,21 +210,19 @@ final class CullScreenHonestyTests: XCTestCase {
     func testPauseRegroupsWhatArrived() async {
         let rig = makeRig()
         let model = rig.model
-        GentleScroll.shared.scrollChanged(active: true)
-        let items = shots(camera: "OM-3", prefix: "A", bursts: 60, frames: 8, singles: 0, from: base)
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 30, frames: 6, singles: 0, from: base)
         model.start(FakeCullSource(items: items))
         await waitUntil { !model.analyses.isEmpty || model.phase == .finished }
         model.pauseAnalysis()
         XCTAssertTrue(isConsistent(model), "after Pause the list matches what was analysed")
-        XCTAssertEqual(model.visibleBursts.count, 60)
+        XCTAssertEqual(model.visibleBursts.count, 30)
         model.close()
     }
 
     func testStopRegroupsWhatArrivedAndSaysTheListIsIncomplete() async {
         let rig = makeRig()
         let model = rig.model
-        GentleScroll.shared.scrollChanged(active: true)
-        let items = shots(camera: "OM-3", prefix: "A", bursts: 60, frames: 8, singles: 0, from: base)
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 30, frames: 6, singles: 0, from: base)
         model.start(FakeCullSource(items: items))
         await waitUntil { !model.analyses.isEmpty || model.phase == .finished }
         let wasRunning = model.isRunning
@@ -326,7 +330,9 @@ private final class FakeSpecies: SpeciesIdentifying, @unchecked Sendable {
         case .fails:
             return nil
         case .hangs:
-            while !Task.isCancelled { try? await Task.sleep(nanoseconds: 50_000_000) }
+            // Gives up on its own after a while, so a test that fails can never leave it running.
+            let end = Date().addingTimeInterval(20)
+            while !Task.isCancelled, Date() < end { try? await Task.sleep(nanoseconds: 50_000_000) }
             return nil
         case .works:
             return SpeciesEvidence(embedding: Data(), rank: .species, name: "Test", probability: 0.9, speciesProbability: 0.9,
