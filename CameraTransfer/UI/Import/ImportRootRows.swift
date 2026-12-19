@@ -49,6 +49,14 @@ struct ImportProgressRow: View {
                     }
                 }
                 .font(.subheadline)
+                if let warning = row.cardWarning {
+                    Label {
+                        Text(warning).fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusStyle.amber)
+                    }
+                    .font(.footnote)
+                }
                 if !row.canOpen {
                     Text("Connect the card to open it.")
                         .font(.footnote)

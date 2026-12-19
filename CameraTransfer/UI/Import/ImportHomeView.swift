@@ -274,7 +274,8 @@ struct ImportHomeView: View {
                                             name: importer.displayName(for: state.header.sourceID) ?? state.header.sourceName,
                                             status: .running, word: "Importing",
                                             detail: block?.count ?? "",
-                                            canOpen: isConnected(state.header.sourceID)))
+                                            canOpen: isConnected(state.header.sourceID),
+                                            cardWarning: importer.cardWarning(forSource: state.header.sourceID)))
         }
         for state in importer.unfinishedSessions where !seen.contains(state.header.sessionID) {
             let added = ImporterModel.addedCount(state)
@@ -288,7 +289,8 @@ struct ImportHomeView: View {
                                             status: block?.status ?? (ended ? .stopped : .paused),
                                             word: block?.word ?? (ended ? "Stopped" : "Paused"),
                                             detail: "\(added.formatted()) of \(ImportCountWording.photos(total))",
-                                            canOpen: isConnected(state.header.sourceID)))
+                                            canOpen: isConnected(state.header.sourceID),
+                                            cardWarning: importer.cardWarning(forSource: state.header.sourceID)))
         }
         for queued in importer.queuedImports {
             rows.append(ImportInProgressRow(id: queued.id.uuidString, sourceID: queued.source.id, name: queued.sourceName,

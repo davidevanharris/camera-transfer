@@ -329,6 +329,24 @@ struct ImportScrollHeader: View {
     }
 }
 
+// MARK: - Don't format this card yet
+
+/// A calm, always-visible note while any session of the card still has photos only on it.
+struct CardKeepWarning: View {
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusStyle.amber)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, Spacing.screen)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Under the block: sentences and lists
 
 struct ImportStateBody: View {
@@ -354,6 +372,18 @@ struct ImportStateBody: View {
                 }
                 .font(.body)
                 .padding(.horizontal, Spacing.screen)
+            } else if let line = block.cardKeepLine {
+                // Never a green check while a photo exists only on the card.
+                Label {
+                    Text(line).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusStyle.amber)
+                }
+                .font(.body)
+                .padding(.horizontal, Spacing.screen)
+            }
+            if let warning = model.cardWarningText, block.cardKeepLine == nil {
+                CardKeepWarning(text: warning)
             }
             if !block.sentences.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
@@ -450,6 +480,20 @@ struct ImportStateBody: View {
         }
     }
 
+    /// Under the details while an import runs. "Everything is off the card" only when the one rule
+    /// (`CardRemovalSafety`) says so for every session of this card.
+    private var runningFootnote: String {
+        let stay = "The screen stays on during the import."
+        let id = model.session?.header.sourceID ?? model.currentSourceID
+        let verdict = id.map { model.cardRemovalVerdict(forSource: $0) } ?? .safe
+        if case .keep(let count) = verdict {
+            return CardRemovalWording.keepLine(count) + " " + stay
+        }
+        return model.cardFinished || model.addingStagedOnly
+            ? "Everything is off the card. " + stay
+            : "Keep the card connected until step 1 is finished. " + stay
+    }
+
     /// "828 files · 96 RAW + JPEG pairs".
     private var finishCounts: String? {
         guard let summary = model.summary, summary.importedFiles > 0 else { return nil }
@@ -526,9 +570,7 @@ struct ImportStateBody: View {
             .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, Spacing.screen)
             if model.isImporting {
-                Text(model.cardFinished || model.addingStagedOnly
-                     ? "Everything is off the card. The screen stays on during the import."
-                     : "Keep the card connected until step 1 is finished. The screen stays on during the import.")
+                Text(runningFootnote)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

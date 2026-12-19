@@ -194,8 +194,12 @@ final class ImporterModel {
     var report: ImportHistoryEntry?
     /// Time remaining and speed for the progress card (nil until there is enough data).
     var eta: ImportETA?
-    /// Every file of the running import is off the card (adding to Photos goes on).
+    /// Every file of the running import is off the card (adding to Photos goes on). That is about this
+    /// run's reading only: "you can remove the card" is decided by `cardRemovalVerdict`, over every
+    /// session of the card.
     var cardFinished = false
+    /// The running session as the engine last journaled it (newer than `session` during a run).
+    private var liveJournal: ImportSessionState?
     /// Why the running import copies one item at a time (not enough free space), if it does.
     var pipelineNote: String?
     /// The running import only adds files already copied off the card (the card is not connected).
@@ -1236,6 +1240,7 @@ final class ImporterModel {
         // A card being read keeps being read (only files already copied can go to Photos meanwhile).
         if !isScanning { phase = .importing }
         session = state
+        liveJournal = state
         pendingResume = nil
         resumeNote = nil
         showsRunDetails = false
@@ -1333,6 +1338,7 @@ final class ImporterModel {
             self.slowWatcher?.cancel()
             self.slowWatcher = nil
             self.session = finalState
+            self.liveJournal = nil
             self.summary = summary
             self.eta = nil
             self.addingStagedOnly = false
@@ -1440,6 +1446,7 @@ final class ImporterModel {
         // A snapshot that arrives after a newer one is dropped (the numbers never go back).
         guard snapshot.sequence >= lastSnapshotSequence else { return }
         lastSnapshotSequence = snapshot.sequence
+        liveJournal = journal
         let counts = ImportJournalCounts(journal)
         liveCounts = counts
         let now = Date()
@@ -1496,7 +1503,36 @@ final class ImporterModel {
     /// What the progress card says once everything is off the card.
     var cardFinishedText: String {
         let keepForDelete = session?.header.options.deleteAfterImport == true && session?.header.options.allowsDelete == true
-        return ImportCardStage.message(notCopied: progress.cardNotCopied, keepForDelete: keepForDelete)
+        let needed = session.map { cardRemovalVerdict(forSource: $0.header.sourceID).count } ?? 0
+        return ImportCardStage.message(notCopied: progress.cardNotCopied, keepForDelete: keepForDelete, cardNeeded: needed)
+    }
+
+    // MARK: Can the card be removed? (one rule: `CardRemovalSafety`)
+
+    /// Whether the card `sourceID` can be removed: only when no photo of ANY of its sessions (running,
+    /// just finished, unfinished in the journal) exists only on it.
+    func cardRemovalVerdict(forSource sourceID: String) -> CardRemovalSafety.Verdict {
+        var sessions = unfinishedSessions
+        let newest: [ImportSessionState?] = [pendingResume, session, isImporting ? liveJournal : nil]
+        for extra in newest {
+            sessions = CardRemovalSafety.merged(journal: sessions, live: extra)
+        }
+        let volume = sourceID == currentSourceID ? currentVolumeSnapshot : nil
+        return CardRemovalSafety.verdict(sessions: sessions, forCard: sourceID, volume: volume)
+    }
+
+    /// "Don't format this card yet. 188 photos are only on it." for the open (or running) card; nil when
+    /// nothing is only on it.
+    var cardWarningText: String? {
+        guard let id = currentSourceID ?? session?.header.sourceID else { return nil }
+        guard case .keep(let count) = cardRemovalVerdict(forSource: id) else { return nil }
+        return CardRemovalWording.warning(count)
+    }
+
+    /// The warning for a card by id (the import home rows).
+    func cardWarning(forSource sourceID: String) -> String? {
+        guard case .keep(let count) = cardRemovalVerdict(forSource: sourceID) else { return nil }
+        return CardRemovalWording.warning(count)
     }
 
     /// Writes the run's outcome to the history and the log, and opens the report when something
@@ -2060,6 +2096,7 @@ final class ImporterModel {
             input.failedKept = counts.failedKept
             input.needCard = counts.needCard
             input.rawUnconfirmed = counts.rawUnconfirmed
+            input.cardNeeded = cardRemovalVerdict(forSource: pending.header.sourceID).count
             switch marks.mark(for: pending.header.sessionID) {
             case .ended?: input.ended = true
             case .paused?: input.pauseCause = .you
@@ -2069,7 +2106,10 @@ final class ImporterModel {
                     ?? (counts.needCard == 0 && counts.stagedToAdd > 0 ? .waiting : .appClosed)
             }
             // The card is read and shows none of what is left: say so (Resume would add nothing).
-            if !input.ended, cardShowsNoneOf(pending) { input.pauseCause = .notListed }
+            if !input.ended, cardShowsNoneOf(pending) {
+                input.pauseCause = .notListed
+                input.cardShowsNone = true
+            }
             return input
         }
         // Another card's unfinished import waits for its card while this one is connected.
@@ -2149,6 +2189,8 @@ final class ImporterModel {
             input.failed = max(counts.failed, summary.failed.count + summary.skippedForSpace.count)
             input.failedKept = counts.failedKept
             input.needCard = counts.needCard
+            input.cardNeeded = cardRemovalVerdict(forSource: state.header.sourceID).count
+            input.cardShowsNone = (input.needCard ?? 0) > 0 && cardShowsNoneOf(state)
             input.tookSeconds = lastRunSeconds
             input.ended = marks.mark(for: state.header.sessionID) == .ended
             if marks.mark(for: state.header.sessionID) == .paused {
@@ -2201,6 +2243,7 @@ final class ImporterModel {
         input.rawCheckPending = progress.rawChecksWaiting
         input.cardFinished = cardFinished
         input.stagedOnly = addingStagedOnly
+        input.cardNeeded = cardRemovalVerdict(forSource: state.header.sourceID).count
         // The bar covers both steps by size and continues from the photos done before this run.
         let runUnits = max(0, runSessionTotal - runBaseline)
         let runFraction = progress.bytesTotal > 0 ? Double(progress.bytesDone) / Double(progress.bytesTotal) : 0
