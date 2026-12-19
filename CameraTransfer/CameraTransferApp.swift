@@ -7,6 +7,8 @@ struct CameraTransferApp: App {
 
     init() {
         LiveActivityWorker.endLeftoversAtLaunch()
+        // What happened to the last long job, in the import log (ended by iOS, crashed, or fine).
+        RunBreadcrumbStore.shared.reportPreviousRun { ImportLog.shared.append($0) }
         // Screenshot mode only (launch argument -SampleScreen): sample settings before anything reads them.
         SampleData.prepareDefaults()
         // First launch of a new install? Decided before any default is generated.
