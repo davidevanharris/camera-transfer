@@ -37,9 +37,19 @@ final class BestPhotosModel {
         return result
     }
 
+    /// Favorites from before this run, fixed when each photo was first listed.
+    @ObservationIgnored private let baseline = FavoriteBaselineBox()
+
+    /// About `amount` new suggestions, plus the favorites you already had that the list surfaces.
     var picks: [CullContentID] {
-        BestPhotosPlan.choose(best.visible.map(\.id), dates: dates, amount: amount, minPerDay: 2)
+        let ranked = best.visible.map(\.id)
+        baseline.value.observe(ranked) { best.isFavorite($0) }
+        return BestPhotosPlan.choosePlusFavorites(ranked, dates: dates, amount: amount, minPerDay: 2,
+                                                  existingFavorites: baseline.value.favorites)
     }
+
+    /// How many shown photos were favorites before the run.
+    var earlierFavoriteCount: Int { picks.filter { baseline.value.favorites.contains($0) }.count }
 
     var days: [BestPhotosPlan.Day] { BestPhotosPlan.days(picks, dates: dates) }
 
@@ -122,6 +132,7 @@ final class BestPhotosModel {
 
     private func resetFavoriteLog() {
         favoriteLog = FavoriteSessionLog()
+        baseline.value = FavoriteBaseline()
         autoHandled = []
         autoQueue = []
         sessionAlbumName = nil
@@ -146,7 +157,8 @@ final class BestPhotosModel {
     }
 
     var summary: String {
-        BestPhotosPlan.summary(picked: picks.count, photos: photoCount, videos: videoCount, days: days)
+        BestPhotosPlan.summary(picked: picks.count, photos: photoCount, videos: videoCount, days: days,
+                               earlierFavorites: earlierFavoriteCount)
     }
 
     func suggestion(_ id: CullContentID) -> BestSuggestion? { best.visible.first { $0.id == id } }
@@ -176,6 +188,9 @@ final class BestPhotosModel {
         }
         best.category = .all
         best.settings.listLength = max(amount * 3, amount + 20)
+        // Best Photos favours people who look at the camera (BestPeoplePreference.swift); Best of the Day does not.
+        best.settings.peopleBonus = BestPhotosPeople.strength
+        best.settings.peopleShareFloor = BestPhotosPeople.minimumShare
         let calendar = Calendar.current
         if range.days(calendar) == 1 {
             best.start(photos: .day(calendar.startOfDay(for: range.start)))
@@ -223,6 +238,7 @@ struct BestPhotosView: View {
     @State private var viewer: BestViewerTarget?
     @State private var highlights: BestVideoItem?
     @State private var share: [ShareItem]?
+    @State private var shareIsNew = false
     @State private var showAlbumOption = false
     @State private var level = CullPhotosAccess.level
 
@@ -254,7 +270,7 @@ struct BestPhotosView: View {
                                 Text(BestPhotosUnfinished.note(saved))
                                     .foregroundStyle(.primary)
                             }
-                            Text("Judged on this device from sharpness, light, faces and framing. Nothing is changed until you tap \u{2665}.")
+                            Text("Judged on this device from sharpness, light, faces and framing; people looking at the camera rank higher. The number is new suggestions: favorites you already have in these dates are shown too. Nothing is changed until you tap \u{2665}.")
                         }
                     }
                 } else {
@@ -273,9 +289,9 @@ struct BestPhotosView: View {
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button { share = model.allItems } label: { Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus") }
+                        Button { shareIsNew = false; share = model.allItems } label: { Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus") }
                             .disabled(model.allItems.isEmpty)
-                        Button { share = model.newFavoriteItems } label: {
+                        Button { shareIsNew = true; share = model.newFavoriteItems } label: {
                             Label(NewFavorites.addButton(count: model.favoriteSplit.newFavorites.count), systemImage: "heart.rectangle")
                         }
                         .disabled(model.newFavoriteItems.isEmpty)
@@ -316,7 +332,7 @@ struct BestPhotosView: View {
             .onChange(of: model.favorites) { model.sync() }
             .sheet(isPresented: $showAlbumOption) { NewFavoritesAlbumSheet() }
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
-                if let share { ShareFlowView(items: share, captionFacts: captionFacts) }
+                if let share { ShareFlowView(items: share, captionFacts: captionFacts, forNewFavorites: shareIsNew) }
             }
         }
     }
@@ -353,7 +369,7 @@ struct BestPhotosView: View {
         .buttonStyle(.plain)
         .accessibilityHint("Choose the dates")
         Button { openOptions() } label: {
-            Label("About \(model.amount)", systemImage: "number").chipStyle()
+            Label("About \(model.amount) new", systemImage: "number").chipStyle()
         }
         .buttonStyle(.plain)
         .accessibilityHint("Choose how many photos")
@@ -457,13 +473,14 @@ struct BestPhotosView: View {
                     Label(problem, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(StatusStyle.red)
                 }
                 Button(BestPhotosPlan.mainAction(favorites: model.favorites.count, picked: model.picks.count)) {
+                    shareIsNew = false
                     share = model.favorites.isEmpty ? model.allItems : model.shareItems
                 }
                 .buttonStyle(StoryButtonStyle(primary: true))
                 if let note = NewFavorites.mainActionNote(new: split.newFavorites.count, earlier: split.earlierFavorites.count) {
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }
-                Button(NewFavorites.addButton(count: split.newFavorites.count)) { share = model.newFavoriteItems }
+                Button(NewFavorites.addButton(count: split.newFavorites.count)) { shareIsNew = true; share = model.newFavoriteItems }
                     .buttonStyle(.bordered)
                     .disabled(model.newFavoriteItems.isEmpty)
             }
@@ -493,7 +510,7 @@ struct BestPhotosView: View {
                 }
                 Section("How Many") {
                     Picker("Photos", selection: Binding(get: { model.amount }, set: { model.amount = $0 })) {
-                        ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0)").tag($0) }
+                        ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0) new").tag($0) }
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()

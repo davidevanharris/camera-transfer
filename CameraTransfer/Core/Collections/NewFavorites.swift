@@ -37,6 +37,26 @@ struct FavoriteSessionLog: Equatable, Sendable {
     }
 }
 
+/// Which listed photos were already favorites when they were first listed in this run. The amount asked
+/// for in Best Photos counts only the others, so this must not change when a photo is hearted later.
+struct FavoriteBaseline: Equatable, Sendable {
+    private(set) var favorites: Set<CullContentID> = []
+    private var seen: Set<CullContentID> = []
+
+    /// The first sight of a photo fixes its state; later calls for it change nothing.
+    mutating func observe(_ ids: [CullContentID], isFavorite: (CullContentID) -> Bool) {
+        for id in ids where !seen.contains(id) {
+            seen.insert(id)
+            if isFavorite(id) { favorites.insert(id) }
+        }
+    }
+}
+
+/// Holds the baseline so a computed property of the screen's model can record first sights.
+final class FavoriteBaselineBox {
+    var value = FavoriteBaseline()
+}
+
 struct NewFavoritesSplit: Equatable, Sendable {
     /// Favorite now and chosen in this run, in pick order.
     var newFavorites: [CullContentID]

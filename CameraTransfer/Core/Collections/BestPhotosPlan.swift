@@ -93,6 +93,16 @@ enum BestPhotosPlan {
         return chosen.sorted { (order[$0] ?? 0) < (order[$1] ?? 0) }
     }
 
+    /// The amount asked for counts only photos that were not favorites when the run started. Every
+    /// favorite from before (`existingFavorites`) that the list surfaces is shown as well, in addition:
+    /// "about 40" means about 40 new suggestions, however many favorites there already are. Rank order is kept.
+    static func choosePlusFavorites(_ ranked: [CullContentID], dates: [CullContentID: Date], amount: Int, minPerDay: Int,
+                                    existingFavorites: Set<CullContentID>, calendar: Calendar = .current) -> [CullContentID] {
+        let others = ranked.filter { !existingFavorites.contains($0) }
+        let fresh = Set(choose(others, dates: dates, amount: amount, minPerDay: minPerDay, calendar: calendar))
+        return ranked.filter { existingFavorites.contains($0) || fresh.contains($0) }
+    }
+
     /// Picks grouped by day (newest day first), rank order inside a day.
     static func days(_ picks: [CullContentID], dates: [CullContentID: Date], calendar: Calendar = .current) -> [Day] {
         var groups: [Date: [CullContentID]] = [:]
@@ -106,9 +116,13 @@ enum BestPhotosPlan {
     }
 
     /// "40 suggested from 2,846 photos and 64 videos, at least 2 from each of the 9 days."
-    static func summary(picked: Int, photos: Int, videos: Int, days: [Day]) -> String {
+    static func summary(picked: Int, photos: Int, videos: Int, days: [Day], earlierFavorites: Int = 0) -> String {
         let number = NumberFormatter.localizedString(from: NSNumber(value: photos), number: .decimal)
-        var text = "\(picked) suggested from \(number) \(photos == 1 ? "photo" : "photos")"
+        var text = "\(picked - earlierFavorites) suggested"
+        if earlierFavorites > 0 {
+            text += ", plus \(earlierFavorites) \(earlierFavorites == 1 ? "favorite" : "favorites") you already had,"
+        }
+        text += " from \(number) \(photos == 1 ? "photo" : "photos")"
         if videos > 0 { text += " and \(videos) \(videos == 1 ? "video" : "videos")" }
         let dated = days.filter { $0.date != .distantPast }
         if dated.count > 1, let least = dated.map(\.ids.count).min() {
