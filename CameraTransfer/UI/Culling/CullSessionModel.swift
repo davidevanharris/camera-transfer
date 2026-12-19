@@ -337,7 +337,7 @@ final class CullSessionModel {
     }
 
     func isWildlifeOrPlant(_ burst: CullBurstState) -> Bool {
-        burst.kind?.kind == .animal || burst.kind?.kind == .plant
+        burst.kind?.kind == .plant || (burst.kind?.kind == .animal && countsAsAnimal(burst))
     }
 
     /// Filters offered: "Singles" only when single photos are shown; "Reviewed earlier" only when the
@@ -1645,7 +1645,7 @@ extension CullSessionModel {
     /// burst reuses it. nil when the setting is off or nothing was identified.
     func speciesLine(for burst: CullBurstState) -> String? {
         guard showsSpecies else { return nil }
-        if let text = SpeciesPass.best(of: burst.frameIDs.map { analyses[$0]?.species })?.text { return text }
+        if let text = guardedSpeciesText(for: burst) { return text }
         guard SampleMode.isActive, !speciesIdentifier.isAvailable,
               let kind = burst.kind?.kind, kind == .animal || kind == .plant else { return nil }
         return SpeciesSample.line(kind: kind, wildlife: nil, seed: burst.id.rawValue)
@@ -1656,13 +1656,14 @@ extension CullSessionModel {
         var result: [SpeciesTarget] = []
         for burst in bursts where !speciesTried.contains(burst.id) {
             guard let kind = burst.kind?.kind else { continue }
-            guard SpeciesPass.needsIdentifying(kind: kind, existing: burst.frameIDs.map { analyses[$0]?.species }) else { continue }
+            guard SpeciesPass.needsIdentifying(kind: kind, existing: burst.frameIDs.map { analyses[$0]?.species }),
+                  speciesPassAllowed(burst) else { continue }
             let scores = burst.frameIDs.compactMap { id -> (id: CullContentID, score: Double)? in
                 guard let rank = burst.ranks[id], rank.suggestion != .failed, analyses[id] != nil else { return nil }
                 return (id: id, score: rank.score)
             }
             for id in SpeciesPass.frames(scores: scores) {
-                guard let frame = item(id), let analysis = analyses[id] else { continue }
+                guard let frame = item(id), let analysis = analyses[id], !frameIsPerson(analysis, in: burst) else { continue }
                 let box: NormRect? = analysis.subjectMethod == .centre ? nil : analysis.subjectBox
                 result.append(SpeciesTarget(item: frame, box: box, kind: kind, burst: burst.id))
             }
