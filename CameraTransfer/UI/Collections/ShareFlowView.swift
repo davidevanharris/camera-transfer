@@ -8,6 +8,8 @@ struct ShareFlowView: View {
     /// Facts for Caption Drafts (nil: no caption step).
     var captionFacts: CaptionFacts?
     var thumbnails: [BestVideoItem] = []
+    /// The new-favorites action: a new album starts with the dated session name.
+    var forNewFavorites = false
     var onDone: (String?) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
@@ -16,6 +18,7 @@ struct ShareFlowView: View {
     @State private var albums: [(id: String, title: String, count: Int)] = []
     @State private var showReview = false
     @State private var showAlbumPicker = false
+    @State private var showNewAlbum = false
 
     private var reviewButton: some View {
         Button("Review Before Sharing") { showReview = true }
@@ -52,6 +55,9 @@ struct ShareFlowView: View {
                                 if case .photosAlbum(_, let title) = destination {
                                     Text(title).foregroundStyle(.secondary)
                                     Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                } else if case .newPhotosAlbum(let title) = destination {
+                                    Text(title).foregroundStyle(.secondary).lineLimit(1)
+                                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
                                 }
                             }
                         }
@@ -81,15 +87,34 @@ struct ShareFlowView: View {
             }
             .sheet(isPresented: $showAlbumPicker) {
                 NavigationStack {
-                    List(albums, id: \.id) { album in
-                        Button {
-                            destination = .photosAlbum(id: album.id, title: album.title)
-                            showAlbumPicker = false
-                        } label: {
-                            LabeledContent(album.title, value: "\(album.count)")
+                    List {
+                        Section {
+                            Button { showNewAlbum = true } label: {
+                                Label("New Album\u{2026}", systemImage: "plus.rectangle.on.rectangle")
+                            }
+                        }
+                        Section {
+                            ForEach(albums, id: \.id) { album in
+                                Button {
+                                    destination = .photosAlbum(id: album.id, title: album.title)
+                                    showAlbumPicker = false
+                                } label: {
+                                    LabeledContent(album.title, value: "\(album.count)")
+                                }
+                            }
+                        } footer: {
+                            if albums.isEmpty { Text("No albums yet. Albums need Full Access to Photos.") }
                         }
                     }
-                    .overlay { if albums.isEmpty { Text("No albums. Albums need Full Access to Photos.").foregroundStyle(.secondary).padding() } }
+                    .sheet(isPresented: $showNewAlbum) {
+                        NewAlbumNameView(initial: NewAlbumName.initialText(forNewFavorites: forNewFavorites,
+                                                                          base: NewFavoritesAlbumSettings.load().name,
+                                                                          now: Date())) { title in
+                            destination = .newPhotosAlbum(title: title)
+                            showNewAlbum = false
+                            showAlbumPicker = false
+                        }
+                    }
                     .navigationTitle("An Album in Photos")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showAlbumPicker = false } } }
@@ -145,6 +170,7 @@ struct ReviewBeforeSharingView: View {
     @State private var removeLocation = true
     @State private var caption: String?
     @State private var showCaption = false
+    @State private var showWrite = false
     @State private var checking = true
     @State private var online = true
     @State private var working: String?
@@ -191,7 +217,7 @@ struct ReviewBeforeSharingView: View {
                     }
                 }
             }
-            if let captionFacts {
+            if destination.isShared {
                 Section {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -199,9 +225,19 @@ struct ReviewBeforeSharingView: View {
                             Text(caption ?? "None").font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                         }
                         Spacer()
-                        Button(caption == nil ? "Add\u{2026}" : "Change\u{2026}") { showCaption = true }
+                        Button(caption == nil ? "Write\u{2026}" : "Change\u{2026}") { showWrite = true }
                             .buttonStyle(.borderless)
                     }
+                    if captionFacts != nil {
+                        Button("Suggest Drafts\u{2026}") { showCaption = true }
+                            .buttonStyle(.borderless)
+                    }
+                    if let caption {
+                        Button("Copy Caption") { UIPasteboard.general.string = caption }
+                            .buttonStyle(.borderless)
+                    }
+                } footer: {
+                    Text(ShareCaption.footer)
                 }
             }
             if !online, destination.isShared, destination != .otherApps {
@@ -228,6 +264,9 @@ struct ReviewBeforeSharingView: View {
                 CaptionDraftsView(facts: captionFacts, thumbnails: thumbnails) { chosen in caption = chosen }
             }
         }
+        .sheet(isPresented: $showWrite) {
+            CaptionWriteView(initial: caption ?? "") { chosen in caption = chosen }
+        }
         .task { await check() }
     }
 
@@ -252,7 +291,7 @@ struct ReviewBeforeSharingView: View {
         case .sharedAlbum(_, let title): return "\(things) to \(title)."
         case .newSharedAlbum: return "\(things) to a new Shared Album."
         case .otherApps: return "\(things) to an app you choose next."
-        case .photosAlbum(_, let title): return "\(things) to the album \u{201C}\(title)\u{201D} in Photos."
+        case .photosAlbum(_, let title), .newPhotosAlbum(let title): return "\(things) to the album \u{201C}\(title)\u{201D} in Photos."
         }
     }
 
@@ -322,14 +361,37 @@ struct ReviewBeforeSharingView: View {
                 problem = "Couldn\u{2019}t add to the album: \(error.localizedDescription)"
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
             }
+        case .newPhotosAlbum(let title):
+            working = "Adding\u{2026}"
+            let existed = CollectionAlbums.existing(title) != nil
+            let target = await CollectionAlbums.target(title)
+            guard let album = target.album else {
+                working = nil
+                problem = NewAlbumName.failureMessage(target.problem ?? "the album could not be used.")
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                return
+            }
+            let ids = sharing.compactMap { item -> String? in if case .asset(let id, _) = item { return id } else { return nil } }
+            do {
+                let added = try await CollectionAlbums.add(ids, to: album)
+                working = nil
+                let message = existed ? NewAlbumName.existingMessage(title) : NewAlbumName.createdMessage(count: added.count, title: title)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                UndoCenter.shared.post(message) {
+                    Task { try? await CollectionAlbums.remove(added, from: album) }
+                }
+                onFinished(message)
+            } catch {
+                working = nil
+                problem = NewAlbumName.failureMessage(error.localizedDescription)
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+            }
         case .sharedAlbum, .newSharedAlbum, .otherApps:
             working = "Preparing copies\u{2026}"
             let copies = await ShareCopies.copy(sharing, keepLocation: !removeLocation)
             working = nil
-            var shareItems: [Any] = copies.files
             let texts = sharing.compactMap { item -> String? in if case .text(let text) = item { return text } else { return nil } }
-            shareItems += texts
-            if let caption, !caption.isEmpty { shareItems.append(caption) }
+            let shareItems = ShareCaption.activityItems(files: copies.files, texts: texts, caption: caption)
             guard !shareItems.isEmpty else {
                 problem = copies.failures.first ?? "Nothing could be prepared."
                 return

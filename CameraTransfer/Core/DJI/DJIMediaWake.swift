@@ -79,7 +79,7 @@ final class DJIMediaWake {
 
         switch reply {
         case .alreadyPaired:
-            log("Camera reports this iPhone as already paired (00 01)")
+            log("Camera reports this \(DeviceWords.word) as already paired (00 01)")
         case .approvalRequired:
             log("Camera asks for approval (00 02): confirm on the camera's screen; waiting up to 90 s")
             onApprovalNeeded()

@@ -102,6 +102,10 @@ struct BestFacts: Hashable, Sendable {
     var noun: String?
     /// Scenes: tilt in degrees when measured.
     var tilt: Double?
+    /// People: how much the prominent faces look at the camera, 0...1 (nil: not measured, e.g. an older
+    /// saved analysis) and the tallest clear face's height as a share of the frame (0: none).
+    var lookingAtCamera: Double?
+    var tallestFace = 0.0
 }
 
 /// What an assessor knows about one candidate. The built-in assessor works from the cached analysis.
@@ -198,6 +202,8 @@ struct OnDeviceSignalsAssessor: PhotoAssessor {
             result.facts.smilingEyesOpen = smiling
             let clear = faces.filter { BestPeople.isClearFace($0) }
             result.facts.clearFaces = clear.count
+            result.facts.lookingAtCamera = LookingAtCamera.photoScore(faces)
+            result.facts.tallestFace = LookingAtCamera.tallestFace(faces)
             if !clear.isEmpty {
                 let cut = clear.filter { $0.box.touchesEdge(margin: 0.004) }.count
                 result.facts.facesCutOff = cut
@@ -355,6 +361,12 @@ struct BestOfDaySettings: Codable, Equatable, Sendable {
     /// A photo below this score is never added only to fill the people / not-people quota.
     var quotaFloor = 0.35
     var peopleBalance = BestPeopleBalance.balanced
+    /// Best Photos only (0 elsewhere): the most a photo of clearly visible people looking at the camera
+    /// gains on its score (see BestPeopleBoost).
+    var peopleBonus = 0.0
+    /// Best Photos only (0 elsewhere): people take at least this share of the list when enough good
+    /// people photos exist (the larger of this and the People in the list setting is used).
+    var peopleShareFloor = 0.0
     var variety = BestVariety.normal
     var videoShare = BestVideoShare.some
     /// Large feed (false) or compact grid (true).
@@ -545,6 +557,8 @@ extension BestOfDaySettings {
         redundancyWeight = try c.decodeIfPresent(Double.self, forKey: .redundancyWeight) ?? redundancyWeight
         cameraSpreadWeight = try c.decodeIfPresent(Double.self, forKey: .cameraSpreadWeight) ?? cameraSpreadWeight
         quotaFloor = try c.decodeIfPresent(Double.self, forKey: .quotaFloor) ?? quotaFloor
+        peopleBonus = try c.decodeIfPresent(Double.self, forKey: .peopleBonus) ?? peopleBonus
+        peopleShareFloor = try c.decodeIfPresent(Double.self, forKey: .peopleShareFloor) ?? peopleShareFloor
         peopleBalance = (try? c.decodeIfPresent(BestPeopleBalance.self, forKey: .peopleBalance)) ?? peopleBalance
         variety = (try? c.decodeIfPresent(BestVariety.self, forKey: .variety)) ?? variety
         videoShare = (try? c.decodeIfPresent(BestVideoShare.self, forKey: .videoShare)) ?? videoShare
@@ -564,8 +578,12 @@ struct BestScored: Identifiable, Hashable, Sendable {
     var score: Double
     /// What your taste added to the score (0 when nothing was learned for its kind).
     var tasteAdjustment: Double = 0
+    /// What the people preference added to the score (0 unless Best Photos asked for it).
+    var peopleBonus: Double = 0
 
     var id: CullContentID { candidate.id }
+    /// The score without the people bonus: what the quota floor is judged on.
+    var floorScore: Double { score - peopleBonus }
     var pinned: Bool { candidate.user.pinned }
 }
 
@@ -732,7 +750,10 @@ enum BestOfDay {
                               kind: candidate.assessment.facts.kind, isPeople: candidate.isPeople)
             if let video = candidate.assessment.facts.video { value -= video.penalty }
             let adjustment = adjustments[candidate.id] ?? 0
-            return BestScored(candidate: candidate, normalised: values, score: value + adjustment, tasteAdjustment: adjustment)
+            let bonus = BestPeopleBoost.bonus(strength: settings.peopleBonus, isPeople: candidate.isPeople,
+                                              facts: candidate.assessment.facts, normalised: values)
+            return BestScored(candidate: candidate, normalised: values, score: value + adjustment + bonus,
+                              tasteAdjustment: adjustment, peopleBonus: bonus)
         }
     }
 

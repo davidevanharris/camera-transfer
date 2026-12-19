@@ -211,12 +211,18 @@ final class BestOfDayModel {
         watchTask?.cancel()
         watchTask = Task { [weak self] in
             var videosStarted = false
+            var lastRankSeconds = 0.0
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                // A big library is re-ranked less often while photos are still being analysed.
+                let analysing = self?.session.phase == .analysing
+                let wait = AnalysisLoad.rerankInterval(lastRankSeconds: lastRankSeconds, analysing: analysing)
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
                 guard let self, !Task.isCancelled else { return }
                 let known = self.session.analyses.count + self.videoSummaries.count
                 if known != self.rankedAt && (self.session.phase == .analysing || self.session.phase == .finished || self.isAnalysingVideos) {
+                    let started = Date()
                     await self.rank()
+                    lastRankSeconds = Date().timeIntervalSince(started)
                 }
                 if self.session.phase == .finished && !videosStarted {
                     videosStarted = true

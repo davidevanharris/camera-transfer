@@ -21,6 +21,13 @@ struct CullFace: Codable, Hashable, Sendable {
     var eyeAspect: Double?
     /// Gradient sharpness inside the face box (compare only within a burst).
     var sharpness: Double?
+    /// Vision head pose, radians (Vision face observation yaw / pitch): 0 = the head faces the camera.
+    /// nil in analyses saved before these were recorded (they get a neutral "looking at the camera" score).
+    var yaw: Double?
+    var pitch: Double?
+    /// Landmarks: how far the pupils sit from the middle of the eye openings, 0 = centred, 1 = at the
+    /// corner (mean over the eyes found). nil when no pupil points were found.
+    var pupilOffset: Double?
 }
 
 /// People facts for the explanation.

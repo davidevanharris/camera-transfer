@@ -213,6 +213,6 @@ struct AVBestTrimBackend: BestTrimBackend {
         if let date = video.date {
             try? FileManager.default.setAttributes([.creationDate: date, .modificationDate: date], ofItemAtPath: target.path)
         }
-        return "Saved as \"\(target.lastPathComponent)\" in the app's Best Parts folder (Files > On My iPhone)"
+        return "Saved as \"\(target.lastPathComponent)\" in the app's Best Parts folder (Files > On My \(DeviceWords.word))"
     }
 }

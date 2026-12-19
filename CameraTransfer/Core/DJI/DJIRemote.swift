@@ -177,7 +177,7 @@ final class DJIRemoteController: DJIRemoteControlling {
         let frame = RSDKFrame(cmdType: RSDKFrame.waitResult, seq: requestSeq, cmdSet: RSDK.setGeneral, cmdID: RSDK.idConnection,
                               payload: RSDK.connectionRequest(deviceID: identity.deviceID, mac: identity.mac, verifyMode: mode, verifyData: code))
         let mark = ble.frameMark
-        phase = .connecting(mode == .pair ? "Asking the camera to accept this iPhone…" : "Reconnecting to the camera…")
+        phase = .connecting(mode == .pair ? "Asking the camera to accept this \(DeviceWords.word)…" : "Reconnecting to the camera…")
         try await ble.send(frame, description: "connection request (verify mode \(mode.rawValue), code \(code))")
 
         // 1. The camera answers at once (response frame) - or, on some bodies, goes straight to step 3.
