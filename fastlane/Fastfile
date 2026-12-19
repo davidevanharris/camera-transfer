@@ -15,8 +15,14 @@ APP_NAME  = "Multi-Camera Transfer"
 # (no capabilities, no app group). App ID names may not contain special characters.
 LIVE_ACTIVITY_BUNDLE_ID = "#{BUNDLE_ID}.LiveActivity"
 LIVE_ACTIVITY_NAME      = "Photo Super App Live Activity"
-# Every bundle that is signed: the app and its embedded extensions.
-APP_IDENTIFIERS = [BUNDLE_ID, LIVE_ACTIVITY_BUNDLE_ID]
+# Apple Watch app (single-target watchOS app, embedded in the iPhone app). OFF by default: with CT_WATCH=1 in
+# the environment the lane registers its App ID, gets its App Store profile, embeds the watch app and checks
+# it in the IPA. Without it nothing here changes. See docs/WATCH-APP.md ("Turning it on").
+WATCH_BUNDLE_ID = "#{BUNDLE_ID}.watchkitapp"
+WATCH_NAME      = "Photo Super App Watch"
+WATCH_ENABLED   = ENV["CT_WATCH"] == "1"
+# Every bundle that is signed: the app and its embedded extensions (and the watch app when it is on).
+APP_IDENTIFIERS = [BUNDLE_ID, LIVE_ACTIVITY_BUNDLE_ID] + (WATCH_ENABLED ? [WATCH_BUNDLE_ID] : [])
 # Lines of match output that name the signing certificate's holder (see without_account_details).
 ACCOUNT_DETAIL_LINES = /Common Name|Organi[sz]ation|Certificate Name|certificate-name|Apple (Distribution|Development):|Country/
 
@@ -83,6 +89,7 @@ platform :ios do
     connect_spaceship
     # The app's ID exists (see register); the extension's is created on first use.
     ensure_bundle_id(LIVE_ACTIVITY_BUNDLE_ID, LIVE_ACTIVITY_NAME)
+    ensure_bundle_id(WATCH_BUNDLE_ID, WATCH_NAME) if WATCH_ENABLED
     repo = ENV.fetch("GITHUB_REPOSITORY")
     without_account_details do
       match(
@@ -100,6 +107,9 @@ platform :ios do
     profiles = APP_IDENTIFIERS.map { |id| [id, ENV.fetch("sigh_#{id}_appstore_profile-name")] }.to_h
     team     = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_team-id")
     build    = ENV.fetch("GITHUB_RUN_NUMBER", "1")
+    # Link the watch app into the iPhone app (the committed project leaves it out; this edits the checked-out copy only).
+    sh("python3 ../scripts/watch_embed.py on") if WATCH_ENABLED
+    watch_profile = WATCH_ENABLED ? "CT_WATCH_PROFILE='#{profiles[WATCH_BUNDLE_ID]}' " : ""
     # Each target's Release config reads its own profile variable (PROVISIONING_PROFILE_SPECIFIER =
     # $(CT_APP_PROFILE) / $(CT_LIVE_ACTIVITY_PROFILE)): a single PROVISIONING_PROFILE_SPECIFIER on the
     # command line would apply the app's profile to the extension too.
@@ -112,6 +122,7 @@ platform :ios do
       xcargs: "CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=#{team} " \
               "CT_APP_PROFILE='#{profiles[BUNDLE_ID]}' " \
               "CT_LIVE_ACTIVITY_PROFILE='#{profiles[LIVE_ACTIVITY_BUNDLE_ID]}' " \
+              "#{watch_profile}" \
               "CODE_SIGN_IDENTITY='Apple Distribution' " \
               "CURRENT_PROJECT_VERSION=#{build}",
       export_options: { provisioningProfiles: profiles }
@@ -135,7 +146,13 @@ platform :ios do
       plist = lambda do |file, key|
         sh("/usr/libexec/PlistBuddy -c #{"Print :#{key}".shellescape} #{file.shellescape} 2>/dev/null || true", log: false).strip
       end
-      { app => BUNDLE_ID, appex => LIVE_ACTIVITY_BUNDLE_ID }.each do |bundle, expected_id|
+      bundles = { app => BUNDLE_ID, appex => LIVE_ACTIVITY_BUNDLE_ID }
+      watch_app = File.join(app, "Watch", "CameraTransferWatch.app")
+      if WATCH_ENABLED
+        UI.user_error!("The watch app is not embedded") unless File.directory?(watch_app)
+        bundles[watch_app] = WATCH_BUNDLE_ID
+      end
+      bundles.each do |bundle, expected_id|
         info = File.join(bundle, "Info.plist")
         id = plist.call(info, "CFBundleIdentifier")
         UI.user_error!("#{File.basename(bundle)}: bundle ID #{id}, expected #{expected_id}") unless id == expected_id
@@ -151,6 +168,17 @@ platform :ios do
       app_build = plist.call(File.join(app, "Info.plist"), "CFBundleVersion")
       ext_build = plist.call(File.join(appex, "Info.plist"), "CFBundleVersion")
       UI.user_error!("Build numbers differ: app #{app_build}, extension #{ext_build}") unless app_build == ext_build
+      if WATCH_ENABLED
+        watch_info = File.join(watch_app, "Info.plist")
+        companion = plist.call(watch_info, "WKCompanionAppBundleIdentifier")
+        UI.user_error!("Watch app companion is #{companion}, expected #{BUNDLE_ID}") unless companion == BUNDLE_ID
+        UI.user_error!("The watch app is not a single-target watch app (WKApplication)") unless plist.call(watch_info, "WKApplication") == "true"
+        watch_build = plist.call(watch_info, "CFBundleVersion")
+        UI.user_error!("Build numbers differ: app #{app_build}, watch app #{watch_build}") unless app_build == watch_build
+        app_version = plist.call(File.join(app, "Info.plist"), "CFBundleShortVersionString")
+        watch_version = plist.call(watch_info, "CFBundleShortVersionString")
+        UI.user_error!("Versions differ: app #{app_version}, watch app #{watch_version}") unless app_version == watch_version
+      end
       live = plist.call(File.join(app, "Info.plist"), "NSSupportsLiveActivities")
       UI.user_error!("NSSupportsLiveActivities is not set in the app") unless live == "true"
       point = plist.call(File.join(appex, "Info.plist"), "NSExtension:NSExtensionPointIdentifier")
@@ -175,6 +203,7 @@ platform :ios do
       UI.success("Registered bundle ID #{BUNDLE_ID}")
     end
     ensure_bundle_id(LIVE_ACTIVITY_BUNDLE_ID, LIVE_ACTIVITY_NAME)
+    ensure_bundle_id(WATCH_BUNDLE_ID, WATCH_NAME) if WATCH_ENABLED
     begin
       bundle = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
       existing_caps = (bundle.get_capabilities rescue []).map { |c| c.capability_type }
