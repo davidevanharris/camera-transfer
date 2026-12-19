@@ -70,6 +70,7 @@ targets:
       - path: WeatherFrog/Core/FrogBrain.swift
       - path: WeatherFrog/Core/ActivityPlanner.swift
       - path: WeatherFrog/Core/Animals.swift
+      - path: WeatherFrog/Core/AnimalChoreography.swift
       - path: WeatherFrog/Core/LocationManager.swift
       - path: WeatherFrog/Core/WatchShared.swift
       - path: WeatherFrog/Animals/animals.json
