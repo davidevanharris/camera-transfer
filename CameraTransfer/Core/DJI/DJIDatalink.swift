@@ -12,7 +12,7 @@ enum DJIDatalinkError: LocalizedError {
         case .timeout(let step):
             return "Timed out while \(step)."
         case .noHandshake:
-            return "The camera did not answer on its Wi-Fi datalink (UDP 9004). Check that this iPhone is on the camera's Wi-Fi and that Local Network access is allowed for this app (Settings > Privacy & Security > Local Network)."
+            return "The camera did not answer on its Wi-Fi datalink (UDP 9004). Check that this \(DeviceWords.word) is on the camera's Wi-Fi and that Local Network access is allowed for this app (Settings > Privacy & Security > Local Network)."
         case .notOpen:
             return "The Wi-Fi session with the camera is not open."
         case .listUnanswered:
@@ -72,7 +72,7 @@ final class DJIUDPChannel: @unchecked Sendable {
                     log("UDP socket ready")
                     if gate.claim() { continuation.resume() }
                 case .waiting(let error):
-                    log("UDP socket waiting: \(error) (is this iPhone on the camera's Wi-Fi, and is Local Network allowed?)")
+                    log("UDP socket waiting: \(error) (is this \(DeviceWords.word) on the camera's Wi-Fi, and is Local Network allowed?)")
                 case .failed(let error):
                     log("UDP socket failed: \(error)")
                     if gate.claim() { continuation.resume(throwing: error) }

@@ -21,6 +21,16 @@ struct CullFace: Codable, Hashable, Sendable {
     var eyeAspect: Double?
     /// Gradient sharpness inside the face box (compare only within a burst).
     var sharpness: Double?
+    /// Vision head pose, radians (Vision face observation yaw / pitch): 0 = the head faces the camera.
+    /// nil in analyses saved before these were recorded (they get a neutral "looking at the camera" score).
+    var yaw: Double?
+    var pitch: Double?
+    /// Landmarks: how far the pupils sit from the middle of the eye openings, 0 = centred, 1 = at the
+    /// corner (mean over the eyes found). nil when no pupil points were found.
+    var pupilOffset: Double?
+    /// Set by the faces-only refresh (`GazeRefresh`) once a photo analysed before the gaze fields existed was
+    /// looked at again, so it is not looked at on every run when Vision found no head pose either.
+    var gazeChecked: Bool?
 }
 
 /// People facts for the explanation.

@@ -894,6 +894,13 @@ struct CullBurstRow: View {
                 Text(burst.label)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let species = model.speciesLine(for: burst) {
+                    Text(species)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .accessibilityIdentifier("cull.species")
+                }
                 if let stack = burst.stack {
                     Label(stack.evidence == .heuristic ? "Looks like a focus stack · \(stack.count)" : "Focus stack · \(stack.count)",
                           systemImage: "square.stack.3d.down.right")

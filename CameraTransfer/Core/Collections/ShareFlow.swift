@@ -49,11 +49,13 @@ enum ShareDestination: Hashable, Sendable {
     case otherApps
     /// A regular album in Photos: nothing is shared.
     case photosAlbum(id: String, title: String)
+    /// A new regular album in Photos with a name typed in the app (an album with exactly that name is reused).
+    case newPhotosAlbum(title: String)
 
     var isShared: Bool {
         switch self {
         case .sharedAlbum, .newSharedAlbum, .otherApps: return true
-        case .photosAlbum: return false
+        case .photosAlbum, .newPhotosAlbum: return false
         }
     }
 }
@@ -83,7 +85,7 @@ enum ShareFlowText {
         case .sharedAlbum(_, let title): return "Share \(things) to \(title)"
         case .newSharedAlbum: return "Share \(things) to a New Shared Album"
         case .otherApps: return "Share \(things)\u{2026}"
-        case .photosAlbum(_, let title): return "Add \(things) to \u{201C}\(title)\u{201D}"
+        case .photosAlbum(_, let title), .newPhotosAlbum(let title): return "Add \(things) to \u{201C}\(title)\u{201D}"
         }
     }
 
@@ -94,7 +96,7 @@ enum ShareFlowText {
             return "Sharing uses Apple\u{2019}s iCloud Shared Albums and needs the internet. Everything up to here happened on this device. In the next sheet, choose \u{201C}Add to Shared Album\u{201D}."
         case .otherApps:
             return "The app you choose next decides where these go. Everything up to here happened on this device."
-        case .photosAlbum:
+        case .photosAlbum, .newPhotosAlbum:
             return "Adds \(count == 1 ? "1 item" : "\(count) items") to the album. Nothing is shared."
         }
     }
@@ -423,6 +425,14 @@ enum ShareCopies {
 
 /// Regular albums in Photos (by title): find or create, add, remove (for Undo). Needs Full Access.
 enum CollectionAlbums {
+    /// A regular album whose title is exactly `title`, if there is one (needs Full Access).
+    static func existing(_ title: String) -> PHAssetCollection? {
+        guard PhotoAccess.hasFullLibrary() else { return nil }
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "title == %@", title)
+        return PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: options).firstObject
+    }
+
     static func target(_ title: String) async -> PhotoAlbums.Target {
         guard PhotoAccess.hasFullLibrary() else {
             return PhotoAlbums.Target(album: nil, wantedTitle: title,

@@ -70,6 +70,8 @@ def starts(trace, aid, state="move"):
 def spot_target(a, sx):
     """Where an animal stops when sent to sx (0..1): the leader goes as near sx as its group's range allows (low..high),
     each follower stops in its slot, one spacing per place in line to the leader's right."""
+    if a.get("roost") is not None:
+        return a["roost"]  # a bat only visits the place, then flies home to the branch or leaf where it sleeps
     return min(1.0, max(0.0, min(max(sx, a["low"]), a["high"]) + a["spacing"] * a["index"]))
 
 
@@ -502,7 +504,8 @@ def travel_styles(browser, base):
         if x0["rig"] == "bird":
             assert max(f["lift"] for f in mv) > 0.5, (aid, max(f["lift"] for f in mv))
         else:
-            assert min(f["lift"] for f in mv) < x0["lift"] - 0.2, (aid, "a bat swoops below its perch", x0["lift"])
+            # A bat whose roost is low over the ground has no room to swoop under it: it must at least leave and come back.
+            assert min(f["lift"] for f in mv) < x0["lift"] - 0.2 or x0["lift"] < 0.6, (aid, "a bat swoops below its perch", x0["lift"])
         end = fr[-1]
         if end["state"] == "move" or end["airborne"] or abs(end["lift"] - x0["lift"]) > 1e-6:
             problems.append(f"{aid} ({x0['rig']}) never lands: after {tr[-1]['t'] - tr[0]['t']:.0f} s it is still '{end['state']}', airborne={end['airborne']}, "
@@ -594,8 +597,9 @@ def hidden_spots(browser, base):
             bad = arrival(a, cmd["x"])
             if bad:
                 problems.append(f"ENGINE: spot {n}: {bad}")
-            else:
-                assert a["low"] - 1e-9 <= a["x"] - a["spacing"] * a["index"] <= a["high"] + 1e-9
+            elif a.get("roost") is None:
+                tol = (max(1.5, a["size"] * 0.02) + 1.5) / a["W"]  # the same stopping tolerance as near()
+                assert a["low"] - tol <= a["x"] - a["spacing"] * a["index"] <= a["high"] + tol, (a["id"], a["x"], a["low"], a["high"], a["spacing"], a["index"], cmd)
             last = max(i for i, f in enumerate(fr) if f["state"] == "move")
             assert fr[last + 1]["state"] == then[n], (n, a["id"], fr[last + 1]["state"])
         if n == 2:

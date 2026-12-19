@@ -26,7 +26,7 @@ struct CullPipeline: Sendable {
     var keepOrder = false
 
     static var defaultConcurrency: Int {
-        min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
+        AnalysisLoad.currentConcurrency()
     }
 
     /// What the cache already knows about a list of items.
@@ -135,14 +135,20 @@ struct CullPipeline: Sendable {
 
         await withTaskGroup(of: (CullContentID, Result<FrameAnalysis, Error>).self) { group in
             var next = 0
-            while next < min(remaining.count, max(1, concurrency)) {
+            var inFlight = 0
+            // The limit is read again after each photo: heat and Low Power Mode lower it while the run goes on.
+            let configured = concurrency
+            let limit = { min(max(1, configured), AnalysisLoad.currentConcurrency()) }
+            while next < min(remaining.count, limit()) {
                 let item = remaining[next]
                 next += 1
+                inFlight += 1
                 group.addTask { await work(item) }
             }
 
             while let finished = await group.next() {
                 let (id, outcome) = finished
+                inFlight -= 1
                 switch outcome {
                 case .success(let analysis):
                     pending.analyses.append((id, analysis))
@@ -155,10 +161,13 @@ struct CullPipeline: Sendable {
                 }
                 if Task.isCancelled {
                     group.cancelAll()
-                } else if next < remaining.count {
-                    let item = remaining[next]
-                    next += 1
-                    group.addTask { await work(item) }
+                } else {
+                    while next < remaining.count && inFlight < limit() {
+                        let item = remaining[next]
+                        next += 1
+                        inFlight += 1
+                        group.addTask { await work(item) }
+                    }
                 }
                 let count = pending.analyses.count + pending.failures.count
                 if count >= batchSize || (count > 0 && Date().timeIntervalSince(lastDelivery) >= batchInterval) {

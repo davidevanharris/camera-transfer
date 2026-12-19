@@ -138,3 +138,22 @@ Bluetooth). No code, data or text from it is included.
   affects the use of the resulting weights is not settled law. No images from either dataset are in this
   repository or the app; the test images in `CameraTransferTests/ModelParity/` are synthetic, generated
   by the conversion script.
+
+## BioCLIP 2 species model and labels (Imageomics Institute)
+
+Model: BioCLIP 2 (ViT-L/14), Gu et al., NeurIPS 2025, `imageomics/bioclip-2` on the Hugging Face hub, pinned at commit
+`2957b322090f9cb17ae72c71981c7218a28d81e0` (weights SHA-256 `b7b2bf6fbc95799e42630e394cf95803892ab447c1a8ab629dbc82fbeaf7dfef`).
+MIT licence (model card; the text of the code repository's licence, Copyright (c) 2023-2026 Imageomics Institute and others,
+is in `CameraTransfer/Resources/Models/LICENSE-BioCLIP2-MIT.txt` and is shown in the app). MIT is compatible with the GPL-3.0.
+
+- Bundled (when built with the model, not committed): the image encoder converted to Core ML with int8 weights
+  (`tools/species-id/build_model.py`, coremltools 8.3.0), packed in `species_model.pack`.
+- Labels: text embeddings published with TreeOfLife-200M (`imageomics/TreeOfLife-200M`, commit
+  `5f2dc493b3dc0e544438a04038ab15faa646b749`), sliced and quantised to int8; plant rows are per-genus averages. The dataset
+  card marks the compilation CC0 1.0; its images (not used here) carry their own licences. Taxonomy names and English common
+  names come from the GBIF Backbone Taxonomy (GBIF Secretariat, DOI 10.15468/39omei), licensed CC BY 4.0 according to GBIF's
+  dataset record: credit is given here and in the app. Vernacular names inside it have their own upstream sources; no
+  separate licence for them was found, so only the ASCII English name of each species is used, as listed by GBIF.
+- Training data (stated honestly): BioCLIP 2 was trained on TreeOfLife-200M images, many under CC licences with
+  restrictions on the images; whether that affects the weights is not settled law. No training image is in this repository or
+  the app.

@@ -78,7 +78,7 @@ struct DJIRemoteCard: View {
                 act { try await remote.sleepCamera() }
             }
         } message: {
-            Text("This iPhone cannot wake it again. Press a button on the camera to wake it.")
+            Text("This \(DeviceWords.word) cannot wake it again. Press a button on the camera to wake it.")
         }
     }
 

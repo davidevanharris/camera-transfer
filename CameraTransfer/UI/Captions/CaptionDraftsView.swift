@@ -37,7 +37,7 @@ struct CaptionDraftsView: View {
                     }
                 } footer: {
                     if modelOff {
-                        Text("Caption drafts need Apple Intelligence, which is off on this iPhone. A plain line is offered instead. Read before you share.")
+                        Text("Caption drafts need Apple Intelligence, which is off on this \(DeviceWords.word). A plain line is offered instead. Read before you share.")
                     } else {
                         Text("Drafts are written on this device and may be wrong. Nobody is named. Read before you share.")
                     }

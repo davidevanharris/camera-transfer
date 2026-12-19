@@ -97,6 +97,11 @@ const spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|a
 // The picture is as wide as the scene and sits on its bottom. Animals stand on its ground, nearer ones lower and bigger.
 // Drawing size: the member's size (as on a 430-wide scene) scaled to this scene's width, a little bigger on wide screens.
 const sizeOf = (m) => (m.size * sc.layout.W) / 430;
+// Where bats sleep in each landscape picture: a branch or big leaf, as a share of the picture's width and height.
+const ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.2, 0.61] };
+function roostNow() { const r = ROOSTS[sc.land.id], L = sc.layout; return r ? { x: r[0] * L.W, y: L.picTop + r[1] * L.picH } : null; }
+// One short name on a tag: "Painted bat (painted woolly bat)" shows as "Painted bat". The full name stays on the animal's card.
+const shortName = (name) => String(name).replace(/\s*\([^)]*\)\s*/g, " ").trim();
 function groundAt(d) { const L = sc.layout; return L.yFar + (L.yNear - L.yFar) * Math.pow(d, 1.2); }
 // A name tag always goes under its animal's feet, never over its body, so the nearest ground line leaves room for one
 // (TAG_ROOM) above the floor: the lowest place a tag may reach. `fromTop` puts the picture at the top of the scene
@@ -105,7 +110,8 @@ const TAG_ROOM = 54;
 export function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}) {
   const scale = clamp(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = fromTop ? 0 : H - picH;
   const floor = H - (bottomPad != null ? bottomPad : wide ? 6 : 30);
-  const yFar = picTop + picH * 0.5, yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
+  const yFar = picTop + picH * 0.74;   // the far edge of the grass in the pictures: nobody stands in the treetops
+  const yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
   return { W, H, scale, picH, picTop, yFar, yNear, wide, floor };
 }
 
@@ -122,7 +128,7 @@ export function setScene({ day, land, list, mood, night: isNight, W, H, wide, fr
   sc.mood = mood; sc.night = !!isNight;
   sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
   sc.world.setMood(mood);
-  sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf });
+  sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
   if (fresh || still()) sc.world.settle();
   build();
   draw(true);
@@ -157,7 +163,7 @@ function build() {
     `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(words)}. Learn more"></button>`).join("");
   sc.canvas = document.getElementById("critterCanvas"); sc.dpr = dpr;
   document.getElementById("tags").innerHTML = sc.members.map((a) =>
-    `<div class="tag" data-card="${a.id}"><b>${esc(a.s.common)}</b><i>${esc(a.s.latin)}</i></div>`).join("");
+    `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i></div>`).join("");
   sc.els = sc.members.map((a) => {
     const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
     // A touch makes the animal jump and look; the click that follows opens its card.
@@ -198,19 +204,25 @@ function placeTags() {
   const L = sc.layout, floor = L.floor, ceil = 2;
   const items = (sc.info || sc.world.info()).map((f, i) => {
     const base = groundAt(f.d);
-    return { e: sc.els[i], x: f.x, top: base + 4, head: Math.min(f.top, base - f.size * 0.6), w: sc.tagSizes[i][0], h: sc.tagSizes[i][1] };
+    return { e: sc.els[i], x: f.x, top: base + 4, head: Math.min(f.top, base - f.size * 0.6), w: sc.tagSizes[i][0], h: sc.tagSizes[i][1],
+      // An animal flying past is gone in a moment: tags do not dodge it.
+      body: f.airborne ? { left: 0, w: 0, top: 0, h: 0 } : { left: f.x - f.size * 0.4, w: f.size * 0.8, top: f.top + (f.bottom - f.top) * 0.1, h: (f.bottom - f.top) * 0.8 } };
   }).sort((p, q) => q.top - p.top);
   const placed = [];
   const clampX = (l, w) => Math.max(6, Math.min(L.W - 6 - w, l));
-  const overlap = (g) => placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
+  const hit = (g, p) => Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top));
+  const bodies = (g) => items.reduce((sum, o) => sum + (o === g.self ? 0 : hit(g, o.body)), 0);
+  // Other tags must not be covered at all; covering part of another animal is allowed only when nothing better exists.
+  const overlap = (g) => bodies(g) + 20 * placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
   for (const g of items) {
     const size = g.top - 4 - g.head, mid = g.head + size / 2 - g.h / 2;
     // Under the feet first; if another tag is there, slide sideways under the animal; only then above or beside it.
     const under = Math.min(g.top, floor - g.h);
-    const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]]
+    const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w * 1.3, under], [g.x + g.w * 0.3, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x - g.w / 2, g.head - g.h * 2 - 8], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]]
       .map(([l, t]) => ({ left: clampX(l, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
-    let best = null, bestScore = Infinity;
-    for (const c of cands) { const s = overlap({ ...g, ...c }); if (s < bestScore) { best = c; bestScore = s; } if (s === 0) break; }
+    let best = null, bestScore = Infinity, pick = 0;
+    for (const [k, c] of cands.entries()) { const s = overlap({ ...g, ...c, self: g }) + (k > 4 ? g.w * g.h * 0.15 : 0) - (k === g.e.cand ? g.w * g.h * 0.2 : 0); /* under the feet is where a tag belongs */ if (s < bestScore) { best = c; bestScore = s; pick = k; } }
+    g.e.cand = pick;   // a tag stays where it was unless somewhere else is clearly better, so it does not jump about
     Object.assign(g, best);
     const st = g.e.tag.style, l = g.left.toFixed(1) + "px", tp = g.top.toFixed(1) + "px";
     if (st.left !== l) st.left = l;
@@ -253,7 +265,7 @@ window.__wfScene = () => sc && {
   key: sc.key, land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length,
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
-      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, asleep: f.asleep, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
+      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
 };
 export const sceneNow = () => sc;
 export { todayNumber };

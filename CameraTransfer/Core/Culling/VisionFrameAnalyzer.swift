@@ -365,11 +365,17 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         let faces = Array(found.prefix(12))
         let width = Double(image.width), height = Double(image.height)
         var aspects: [Double?] = faces.map { _ in nil }
+        var yaws: [Double?] = faces.map { $0.yaw?.doubleValue }
+        var pitches: [Double?] = faces.map { $0.pitch?.doubleValue }
+        var pupils: [Double?] = faces.map { _ in nil }
         let landmarks = VNDetectFaceLandmarksRequest()
         landmarks.inputFaceObservations = faces
         if (try? handler.performBackgroundSafe([landmarks])) != nil, let results = landmarks.results, results.count == faces.count {
             for (index, result) in results.enumerated() {
+                if yaws[index] == nil { yaws[index] = result.yaw?.doubleValue }
+                if pitches[index] == nil { pitches[index] = result.pitch?.doubleValue }
                 guard let marks = result.landmarks else { continue }
+                pupils[index] = pupilOffset(marks)
                 var values: [Double] = []
                 for region in [marks.leftEye, marks.rightEye].compactMap({ $0 }) where region.pointCount >= 4 {
                     let box = result.boundingBox
@@ -396,6 +402,9 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             let b = face.boundingBox
             let box = NormRect(x: Double(b.minX), y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height))
             var result = CullFace(box: box, quality: index < qualities.count ? qualities[index] : nil, eyeAspect: aspects[index])
+            result.yaw = yaws[index]
+            result.pitch = pitches[index]
+            result.pupilOffset = pupils[index]
             if let match = ciFaces.max(by: { overlap($0.box, box) < overlap($1.box, box) }), overlap(match.box, box) >= 0.3 {
                 result.smiling = match.smile
                 result.eyeClosed = match.closed
@@ -405,6 +414,21 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
             return result
         }
+    }
+
+    /// How far the pupils are from the middle of their eye openings: 0 = centred, 1 = at an eye corner
+    /// (mean over the eyes with both a pupil point and an eye contour). Landmarks only, on the device;
+    /// nothing is identified or kept except this one number per face.
+    static func pupilOffset(_ marks: VNFaceLandmarks2D) -> Double? {
+        var values: [Double] = []
+        for (eye, pupil) in [(marks.leftEye, marks.leftPupil), (marks.rightEye, marks.rightPupil)] {
+            guard let eye, let pupil, eye.pointCount >= 4, let point = pupil.normalizedPoints.first else { continue }
+            let xs = eye.normalizedPoints.map { Double($0.x) }
+            guard let low = xs.min(), let high = xs.max(), high - low > 0.001 else { continue }
+            let offset = abs(Double(point.x) - (low + high) / 2) / ((high - low) / 2)
+            values.append(min(1, offset))
+        }
+        return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
     }
 
     /// Intersection over union of two rectangles.

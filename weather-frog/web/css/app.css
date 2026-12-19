@@ -123,8 +123,8 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 #tags{position:absolute;inset:0;z-index:6;pointer-events:none}
 #tags.off{display:none}
 .tag{position:absolute;text-align:center;background:rgba(10,20,14,.66);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:9px;padding:4px 8px;color:#fff;line-height:1.2;width:max-content}
-.tag b{display:block;font-size:.8125rem;font-weight:600}
-.tag i{display:block;font-size:.6875rem;font-style:italic;opacity:.95}
+.tag b{display:block;font-size:.75rem;font-weight:600}
+.tag i{display:block;font-size:.625rem;font-style:italic;opacity:.95}
 /* Name tags open the animal's card. The invisible edge makes the tap area at least 44px tall. */
 .tag{pointer-events:auto;cursor:pointer}
 .tag::after{content:"";position:absolute;inset:-5px -2px}

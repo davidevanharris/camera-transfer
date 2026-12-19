@@ -104,7 +104,7 @@ struct EditorMediaBrowser: View {
                     .accessibilityHint(connect ? "Adds above the storyline" : "Adds to the storyline at the playhead")
                 }
             } header: {
-                Text("On iPhone")
+                Text("On \(DeviceWords.word)")
             } footer: {
                 Text("Files kept in this app are read in place and never changed.")
             }

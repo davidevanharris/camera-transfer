@@ -299,6 +299,7 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
         if let image = best.image {
             return CullLoadedImage(image: image)
         }
+        try Task.checkCancellation()
         // The rendered version did not come (original in iCloud with downloads off, or a RAW original
         // Photos could not render): read the JPEG resource that is on this device, never the network.
         if let image = await PhotosResourceImage.localJPEG(of: asset, maxPixelSize: maxPixelSize) {
@@ -433,18 +434,63 @@ enum PhotosImageRequest {
             options.resizeMode = .fast
         }
         let once = Once()
-        return await withCheckedContinuation { (continuation: CheckedContinuation<Result, Never>) in
-            // Never wait forever: a request Photos does not answer ends as "no image" after 20 s.
-            DispatchQueue.global().asyncAfter(deadline: .now() + 20) {
-                if once.claim() { continuation.resume(returning: Result(image: nil, inCloud: false)) }
+        let ticket = Ticket()
+        // A request whose task is cancelled (a tile scrolled away, Pause) is cancelled in Photos too and
+        // answers "no image" at once, instead of finishing a decode nobody wants.
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Result, Never>) in
+                ticket.arm {
+                    if once.claim() { continuation.resume(returning: Result(image: nil, inCloud: false)) }
+                }
+                // Never wait forever: a request Photos does not answer ends as "no image" after 20 s.
+                DispatchQueue.global().asyncAfter(deadline: .now() + 20) {
+                    if once.claim() { continuation.resume(returning: Result(image: nil, inCloud: false)) }
+                }
+                let requestID = PHImageManager.default().requestImage(for: asset, targetSize: targetSize, contentMode: .aspectFit, options: options) { image, info in
+                    let degraded = (info?[PHImageResultIsDegradedKey] as? NSNumber)?.boolValue ?? false
+                    if degraded && mode != .fast { return }
+                    guard once.claim() else { return }
+                    let inCloud = (info?[PHImageResultIsInCloudKey] as? NSNumber)?.boolValue ?? false
+                    continuation.resume(returning: Result(image: image?.cgImage, inCloud: inCloud))
+                }
+                ticket.set(requestID)
             }
-            PHImageManager.default().requestImage(for: asset, targetSize: targetSize, contentMode: .aspectFit, options: options) { image, info in
-                let degraded = (info?[PHImageResultIsDegradedKey] as? NSNumber)?.boolValue ?? false
-                if degraded && mode != .fast { return }
-                guard once.claim() else { return }
-                let inCloud = (info?[PHImageResultIsInCloudKey] as? NSNumber)?.boolValue ?? false
-                continuation.resume(returning: Result(image: image?.cgImage, inCloud: inCloud))
-            }
+        } onCancel: {
+            ticket.cancel()
+        }
+    }
+
+    /// Knows the Photos request number, so a cancelled task can cancel the request.
+    private final class Ticket: @unchecked Sendable {
+        private let lock = NSLock()
+        private var requestID: PHImageRequestID?
+        private var cancelled = false
+        private var finish: (@Sendable () -> Void)?
+
+        func arm(_ finish: @escaping @Sendable () -> Void) {
+            lock.lock()
+            self.finish = finish
+            let already = cancelled
+            lock.unlock()
+            if already { finish() }
+        }
+
+        func set(_ id: PHImageRequestID) {
+            lock.lock()
+            requestID = id
+            let already = cancelled
+            lock.unlock()
+            if already { PHImageManager.default().cancelImageRequest(id) }
+        }
+
+        func cancel() {
+            lock.lock()
+            cancelled = true
+            let id = requestID
+            let finish = self.finish
+            lock.unlock()
+            if let id { PHImageManager.default().cancelImageRequest(id) }
+            finish?()
         }
     }
 }

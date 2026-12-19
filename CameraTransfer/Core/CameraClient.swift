@@ -93,7 +93,7 @@ enum CameraError: LocalizedError, Equatable {
             switch urlError.code {
             case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost,
                  .notConnectedToInternet, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed:
-                return "Could not reach \(host). Make sure the camera's Wi-Fi is switched on, this iPhone is joined to the camera's network in Settings > Wi-Fi, and Local Network access is allowed for this app (Settings > Privacy & Security > Local Network)."
+                return "Could not reach \(host). Make sure the camera's Wi-Fi is switched on, this \(DeviceWords.word) is joined to the camera's network in Settings > Wi-Fi, and Local Network access is allowed for this app (Settings > Privacy & Security > Local Network)."
             case .appTransportSecurityRequiresSecureConnection:
                 return "iOS blocked the plain-HTTP connection to \(host). The address must be a local IP address or localhost."
             case .cancelled:

@@ -228,6 +228,7 @@ struct BurstReviewView: View {
     /// "Similar shots · 81", "Focus stack · 15 frames".
     private func groupLabel(_ burst: CullBurstState) -> String {
         if let stack = burst.stack { return "Focus stack · \(stack.count) frames" }
+        if let species = model.speciesLine(for: burst) { return "\(burst.label) · \(species)" }
         return burst.label
     }
 

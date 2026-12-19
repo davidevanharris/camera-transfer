@@ -39,8 +39,9 @@ final class WildlifeLogModel {
             if kind == .unclear, evidence.source == .animalDetector { kind = .mammal }
             let date = session.item(burst.bestID)?.captureDate ?? .distantPast
             let kept = burst.frameIDs.filter { session.decision($0) == .keep }.count
+            let species = session.speciesLine(for: burst)
             return WildlifeBurst(id: burst.id.rawValue, date: date, frames: burst.count, kept: kept, kind: kind,
-                                 bestFrame: burst.bestID.rawValue)
+                                 bestFrame: burst.bestID.rawValue, species: species)
         }
     }
 
@@ -170,7 +171,9 @@ struct WildlifeLogView: View {
                 }
                 Section {
                 } footer: {
-                    Text("Kinds are estimates and general. Species are not identified. Open an entry to confirm or change its kind.")
+                    Text(SpeciesSettings.isEnabled() || SampleMode.isActive
+                         ? "Kinds are estimates and general. Species are estimated on this device and can be wrong. Open an entry to confirm or change its kind."
+                         : "Kinds are estimates and general. Species are not identified. Open an entry to confirm or change its kind.")
                 }
             }
             .navigationTitle("Wildlife Log")
@@ -251,6 +254,9 @@ struct WildlifeLogView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(WildlifeLog.wording(entry, note: model.notes[entry.id])).font(.headline)
+                if let species = WildlifeLog.speciesLine(entry, note: model.notes[entry.id]) {
+                    Text(species).font(.subheadline).accessibilityIdentifier("wildlife.species")
+                }
                 Text("\(entry.date.formatted(date: .omitted, time: .shortened)) \u{00B7} \(entry.counts)")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -274,6 +280,9 @@ struct WildlifeEntryView: View {
             List {
                 Section {
                     Text(WildlifeLog.wording(entry, note: model.notes[entry.id])).font(.headline)
+                    if let species = WildlifeLog.speciesLine(entry, note: model.notes[entry.id]) {
+                        Text(species)
+                    }
                     Text(entry.counts).foregroundStyle(.secondary)
                 }
                 Section("Bursts") {
