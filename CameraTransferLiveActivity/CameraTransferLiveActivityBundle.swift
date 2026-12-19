@@ -7,6 +7,10 @@ import WidgetKit
 @main
 struct CameraTransferLiveActivityBundle: WidgetBundle {
     var body: some Widget {
-        ImportLiveActivityWidget()
+        if #available(iOS 18.0, *) {
+            ImportLiveActivityWidgetWithWatch()
+        } else {
+            ImportLiveActivityWidget()
+        }
     }
 }

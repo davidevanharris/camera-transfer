@@ -414,6 +414,7 @@ final class BackgroundWork {
     /// Starts a job: "Importing from OM-3", "800 items".
     func begin(title: String, subtitle: String) {
         BackgroundCompute.start()
+        crumb(.started, detail: subtitle, force: true)
         if let activityCenter {
             let activity = ActivityKind.from(kind, awake: KeepAwake.active)
             activityKind = activity
@@ -427,6 +428,7 @@ final class BackgroundWork {
 
     /// Progress as a fraction 0...1, with optional new text ("Importing 120 of 800").
     func report(fraction: Double, title: String? = nil, subtitle: String? = nil) {
+        crumb(.running, detail: "\(Int((min(1, max(0, fraction.isFinite ? fraction : 0)) * 100).rounded(.down))) %", force: false)
         liveActivity?.report(fraction: fraction, title: title, phase: subtitle)
         reportToPillAndSystem(fraction: fraction, title: title, subtitle: subtitle)
     }
@@ -444,6 +446,7 @@ final class BackgroundWork {
     func report(done: Int, of total: Int, verb: String, subtitle: String? = nil) {
         let fraction = total > 0 ? Double(done) / Double(total) : 0
         let title = "\(verb) \(done) of \(total)"
+        crumb(.running, detail: "\(done) of \(total)", force: false)
         // The Live Activity keeps the job's title ("Analysing OM-3") and shows the count itself.
         liveActivity?.report(done: done, total: total, phase: subtitle)
         reportToPillAndSystem(fraction: fraction, title: title, subtitle: subtitle)
@@ -463,6 +466,11 @@ final class BackgroundWork {
     }
 
     func finish(_ outcome: BackgroundWorkOutcome) {
+        switch outcome {
+        case .success: crumb(.finished, detail: "", force: true)
+        case .cancelled: crumb(.stoppedByUser, detail: "", force: true)
+        case .failure: crumb(.failed, detail: "", force: true)
+        }
         if let activityKind {
             // A result stays on the pill for a few seconds; a failure is told by the screen that owns it.
             switch outcome {
@@ -485,6 +493,16 @@ final class BackgroundWork {
 
     // MARK: Internals
 
+    private var lastDetail = ""
+
+    /// The local note of what this job was doing (see RunBreadcrumb).
+    private func crumb(_ phase: RunBreadcrumb.Phase, detail: String, force: Bool) {
+        if !detail.isEmpty { lastDetail = detail }
+        let scene: RunBreadcrumb.Scene = BackgroundCompute.isBackground ? .background : .foreground
+        RunBreadcrumbStore.shared.write(kind: kind.rawValue, phase: phase, scene: scene,
+                                        detail: detail.isEmpty ? lastDetail : detail, now: now(), force: force)
+    }
+
     private func run(_ commands: [BackgroundWorkMachine.Command]) {
         for command in commands {
             switch command {
@@ -498,6 +516,7 @@ final class BackgroundWork {
                 handle?.complete(success: success)
                 handle = nil
             case .pauseWork:
+                crumb(.pausedByIOS, detail: lastDetail, force: true)
                 liveActivity?.pause()
                 onPause?()
             case .log(let text):
@@ -604,6 +623,11 @@ enum BackgroundCompute {
     nonisolated(unsafe) private static var background = false
     nonisolated(unsafe) private static var started = false
 
+    static var isBackground: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return background
+    }
+
     static var cpuOnly: Bool {
         lock.lock(); defer { lock.unlock() }
         return BackgroundPolicy.cpuOnly(appIsInBackground: background)
@@ -624,9 +648,11 @@ enum BackgroundCompute {
         let center = NotificationCenter.default
         center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
             BackgroundCompute.set(background: true)
+            RunBreadcrumbStore.shared.sceneChanged(.background)
         }
         center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in
             BackgroundCompute.set(background: false)
+            RunBreadcrumbStore.shared.sceneChanged(.foreground)
         }
     }
 }

@@ -1,6 +1,7 @@
 import XCTest
 @testable import CameraTransfer
 
+@MainActor
 final class BackgroundPolicyTests: XCTestCase {
     func testContinuationByOSVersion() {
         XCTAssertEqual(BackgroundPolicy.continuation(osMajorVersion: 26, hasScheduler: true), .continuedTask)
@@ -63,5 +64,56 @@ final class BackgroundPolicyTests: XCTestCase {
         XCTAssertEqual(presenter.updates.last?.content.state, .paused)
         XCTAssertEqual(presenter.updates.last?.content.phase, "Paused at 4,212 of 11,070 \u{00B7} open the app to continue")
         work.finish(.cancelled)
+    }
+}
+
+final class RunBreadcrumbTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func store() -> RunBreadcrumbStore {
+        let defaults = UserDefaults(suiteName: "RunBreadcrumbTests-\(UUID().uuidString)")!
+        return RunBreadcrumbStore(defaults: defaults)
+    }
+
+    func testBackgroundEndIsToldApartFromForegroundCrash() {
+        let inBackground = RunBreadcrumb(kind: "importing", phase: .running, scene: .background, at: t0, detail: "12 of 40")
+        let inFront = RunBreadcrumb(kind: "importing", phase: .running, scene: .foreground, at: t0, detail: "12 of 40")
+        XCTAssertTrue(inBackground.verdict(now: t0.addingTimeInterval(600))?.contains("iOS ended it while it was in the background") == true)
+        XCTAssertTrue(inFront.verdict(now: t0.addingTimeInterval(600))?.contains("a crash, or the app was closed") == true)
+        XCTAssertTrue(inBackground.verdict(now: t0.addingTimeInterval(600))?.contains("10 minutes before") == true)
+    }
+
+    func testFinishedRunsSayNothing() {
+        for phase in [RunBreadcrumb.Phase.finished, .stoppedByUser, .failed] {
+            XCTAssertNil(RunBreadcrumb(kind: "importing", phase: phase, scene: .foreground, at: t0).verdict(now: t0))
+        }
+    }
+
+    func testPausedByIOSIsReported() {
+        let paused = RunBreadcrumb(kind: "cullingAnalysis", phase: .pausedByIOS, scene: .background, at: t0, detail: "4212 of 11070")
+        XCTAssertTrue(paused.verdict(now: t0.addingTimeInterval(7200))?.contains("paused by iOS") == true)
+    }
+
+    func testStoreWritesThrottlesAndReportsOnce() {
+        let store = store()
+        store.write(kind: "importing", phase: .started, scene: .foreground, now: t0)
+        store.write(kind: "importing", phase: .running, scene: .foreground, detail: "1 of 9", now: t0.addingTimeInterval(5), force: false)
+        XCTAssertEqual(store.load()?.phase, .started, "a running update within 15 s is held back")
+        store.write(kind: "importing", phase: .running, scene: .foreground, detail: "5 of 9", now: t0.addingTimeInterval(20), force: false)
+        XCTAssertEqual(store.load()?.detail, "5 of 9")
+        store.sceneChanged(.background, now: t0.addingTimeInterval(30))
+        XCTAssertEqual(store.load()?.scene, .background)
+        var lines: [String] = []
+        store.reportPreviousRun(now: t0.addingTimeInterval(900)) { lines.append($0) }
+        XCTAssertEqual(lines.count, 1)
+        store.reportPreviousRun(now: t0.addingTimeInterval(901)) { lines.append($0) }
+        XCTAssertEqual(lines.count, 1, "told once")
+    }
+
+    func testFinishedRunIsNotOverwrittenBySceneChange() {
+        let store = store()
+        store.write(kind: "importing", phase: .finished, scene: .foreground, now: t0)
+        store.sceneChanged(.background, now: t0.addingTimeInterval(5))
+        XCTAssertEqual(store.load()?.scene, .foreground)
     }
 }
