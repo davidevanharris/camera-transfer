@@ -772,7 +772,12 @@ final class ImportEngine {
                                                unitNames: units.map(\.name),
                                                startedAt: Date(),
                                                sourceVolume: source.volumeIdentity,
-                                               unitBytes: units.map(\.totalSize))
+                                               unitBytes: units.map(\.totalSize),
+                                               unitCaptureDates: units.map { unit in
+                                                   unit.items.compactMap { item in
+                                                       item.captureDate ?? item.modified.map { CaptureTimeReader.cameraClock(fromLocal: $0) }
+                                                   }.min()
+                                               })
         try journal.begin(header)
         log.append("Import started from \(source.displayName): \(units.count) items to \(options.destination.label)")
         return ImportSessionState(header: header)

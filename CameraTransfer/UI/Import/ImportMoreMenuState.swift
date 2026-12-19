@@ -17,6 +17,8 @@ struct ImportMoreMenuState: Equatable {
     var notAddedCount = 0
     /// Files that can be deleted from the card after a finished import (0: the item is not offered).
     var deletableCount = 0
+    /// Some photo exists only on this card (the list of them is offered).
+    var hasMissingPhotos = false
 
     /// The items of the first section: the running import, or the ways to start one.
     enum Item: Hashable {
