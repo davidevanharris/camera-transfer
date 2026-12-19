@@ -56,6 +56,8 @@ struct WildlifeBurst: Hashable, Sendable, Identifiable {
     var kept: Int
     var kind: WildlifeKind
     var bestFrame: String
+    /// The species words for this burst ("Probably a red fox (Vulpes vulpes)"), when identification is on and it ran.
+    var species: String? = nil
 }
 
 /// Bursts of the same kind close in time, as one log entry.
@@ -112,6 +114,14 @@ enum WildlifeLog {
         return entry.kind == .unclear ? "Possible animal, kind unclear" : "Possible \(entry.kind.noun)"
     }
 
+    /// The species line of an entry: the clearest burst's words, unless the person changed the kind (their own
+    /// choice wins: the words were for the kind the app saw) or marked it as not an animal.
+    static func speciesLine(_ entry: WildlifeEntry, note: WildlifeNote?) -> String? {
+        if note?.notAnimal == true { return nil }
+        let candidates = entry.bursts.filter { burst in note?.kind == nil || note?.kind == burst.kind }
+        return candidates.compactMap(\.species).first { $0 != "Species unclear" } ?? candidates.compactMap(\.species).first
+    }
+
     /// Chip counts: All, then each kind present.
     static func counts(_ entries: [WildlifeEntry]) -> [(kind: WildlifeKind?, count: Int)] {
         var result: [(WildlifeKind?, Int)] = [(nil, entries.count)]
@@ -130,12 +140,19 @@ enum WildlifeLog {
         formatter.locale = calendar.locale ?? Locale.current
         formatter.setLocalizedDateFormatFromTemplate("EEEMMMdjmm")
         var lines = ["Wildlife Log"]
+        var anySpecies = false
         for entry in entries {
-            var line = "\(formatter.string(from: entry.date)): \(wording(entry, note: notes[entry.id])) (\(entry.counts))"
+            var line = "\(formatter.string(from: entry.date)): \(wording(entry, note: notes[entry.id]))"
+            if let species = speciesLine(entry, note: notes[entry.id]) {
+                line += "; \(species)"
+                anySpecies = true
+            }
+            line += " (\(entry.counts))"
             if let text = notes[entry.id]?.notes, !text.isEmpty { line += " \u{2014} \(text)" }
             lines.append(line)
         }
-        lines.append("Kinds are estimates and general; species are not identified.")
+        lines.append(anySpecies ? "Kinds are estimates and general. Species are estimated on this device and can be wrong."
+                                : "Kinds are estimates and general; species are not identified.")
         return lines.joined(separator: "\n")
     }
 }

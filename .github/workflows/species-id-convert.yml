@@ -1,15 +1,34 @@
 name: Species ID conversion (feasibility)
-# Manual only, Linux only. Downloads BioCLIP 2 from the model hub, converts the image encoder to Core ML,
-# builds the label matrix and PRINTS sizes and sanity checks. Nothing is committed, pushed or uploaded
-# (no artifact either): read the numbers in the log. No Mac runner is used.
+# Manual only, Linux only (no Mac runner). Downloads the PINNED BioCLIP 2 model and TreeOfLife-200M embeddings,
+# builds the two int8 label matrices and the int8 Core ML package packed into one file, TWICE, and PRINTS the
+# SHA-256 of every output file of both runs (determinism proof) and the final sizes. Nothing is committed,
+# pushed or uploaded: no artifact, no release. The one optional write is an Actions cache entry, only when
+# `save_cache` is ticked. A cache entry can be restored only by runs on the branch that saved it or on the default
+# branch's own saves: run this workflow on main to make the model available to every branch. Entries not used for
+# 7 days are deleted: run it again (same inputs, same key, same archive hash) to refresh.
 on:
   workflow_dispatch:
+    inputs:
+      which:
+        description: "deterministic = build twice and compare; accuracy = the 35-photo sanity check"
+        default: deterministic
+        type: choice
+        options: [deterministic, accuracy]
+      save_cache:
+        description: "Also save the model archive in the Actions cache (key species-model-<archive sha256>)"
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
-  convert:
+  deterministic:
+    if: ${{ inputs.which == 'deterministic' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
+    env:
+      PYTHONHASHSEED: "0"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      OMP_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,12 +36,81 @@ jobs:
           python-version: "3.11"
       - name: Install
         run: |
-          pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -r tools/species-id/requirements.txt
-          pip list 2>/dev/null | grep -iE "^(torch|open[-_]clip|coremltools|numpy|huggingface)" || true
-      - name: Label lists and matrix
+          echo "== pip freeze (copy into a constraints file to pin the transitive packages too) =="
+          pip freeze
+      - name: Labels, run 1 and run 2
         run: |
           df -h . | tail -1
-          python tools/species-id/build_labels.py --out work/labels --list animals_core 2>&1
-      - name: Convert and check
-        run: python tools/species-id/convert.py --out work/models --labels work/labels 2>&1
+          python tools/species-id/build_labels.py --out work/run1/labels 2>&1
+          python tools/species-id/build_labels.py --out work/run2/labels 2>&1
+      - name: Model, run 1
+        shell: bash
+        run: python tools/species-id/build_model.py --out work/run1/model --labels work/run1/labels 2>&1 | (grep -v "passes" || true)
+      - name: Model, run 2 (a separate process, same inputs)
+        shell: bash
+        run: python tools/species-id/build_model.py --out work/run2/model --labels work/run2/labels 2>&1 | (grep -v "passes" || true)
+      - name: Check the pack reads back (Python reader of the format the app reads)
+        run: python tools/species-id/pack.py check work/run1/model/species_model.pack
+      - name: Archive the files the app bundles (tar, fixed order and times) and compare
+        run: |
+          set -e
+          for r in run1 run2; do
+            mkdir -p work/$r/bundle
+            cp work/$r/model/species_model.pack work/$r/labels/species_animals_labels.tsv work/$r/labels/species_animals_embeddings.i8 \
+               work/$r/labels/species_plants_labels.tsv work/$r/labels/species_plants_embeddings.i8 work/$r/labels/species_meta.json work/$r/bundle/
+            (cd work/$r/bundle && tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf ../species-model.tar *)
+          done
+          echo "== SHA-256 of every bundled file, run 1 | run 2 =="
+          for f in work/run1/bundle/*; do
+            n=$(basename "$f")
+            printf '%s  %s  %10d  %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$(sha256sum work/run2/bundle/$n | cut -d' ' -f1)" "$(stat -c %s "$f")" "$n"
+          done
+          echo "== archive =="
+          sha256sum work/run1/species-model.tar work/run2/species-model.tar
+          ls -l work/run1/species-model.tar
+      - name: Determinism report (every file, including those inside the package)
+        shell: bash
+        run: |
+          python tools/species-id/determinism_report.py work/run1/model work/run2/model 2>&1 | tee work/report-model.txt || true
+          python tools/species-id/determinism_report.py work/run1/labels work/run2/labels 2>&1 | tee work/report-labels.txt || true
+          cmp work/run1/species-model.tar work/run2/species-model.tar && echo "ARCHIVE: byte-identical between the two runs" | tee work/report-archive.txt || echo "ARCHIVE: DIFFERENT" | tee work/report-archive.txt
+      - name: Final sizes
+        run: |
+          echo "== sizes (bytes on disk) =="
+          du -sb work/run1/model/BioCLIP2Image-int8.mlpackage work/run1/model/species_model.pack work/run1/labels/* work/run1/species-model.tar
+          cat work/run1/model/model_info.json | head -c 1500
+      - name: Verdict (fails the job when any file differs; the tables above say which and where)
+        shell: bash
+        run: |
+          grep -h "^RESULT:\|^ARCHIVE:" work/report-model.txt work/report-labels.txt work/report-archive.txt
+          ! grep -qh "differ\|DIFFERENT" work/report-model.txt work/report-labels.txt work/report-archive.txt
+      - name: Stage the archive for the cache (only when asked)
+        if: ${{ inputs.save_cache }}
+        run: |
+          mkdir -p species-cache
+          cp work/run1/species-model.tar species-cache/species-model.tar
+          echo "Archive SHA-256 to pin in tools/species-id/MODEL-SHA256: $(sha256sum species-cache/species-model.tar | cut -d' ' -f1)"
+      - name: Cache write (key = hash of the conversion inputs, so a refresh after eviction finds the same key)
+        if: ${{ inputs.save_cache }}
+        uses: actions/cache/save@v4
+        with:
+          path: species-cache
+          key: species-model-${{ hashFiles('tools/species-id/pins.py', 'tools/species-id/build_labels.py', 'tools/species-id/build_model.py', 'tools/species-id/pack.py', 'tools/species-id/requirements.txt') }}
+  accuracy:
+    # Sanity check on ~35 web photos fetched at run time (licences printed in the log, nothing stored).
+    if: ${{ inputs.which == 'accuracy' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r tools/species-id/requirements.txt
+      - name: Accuracy check
+        run: python tools/species-id/accuracy.py --work work/accuracy 2>&1

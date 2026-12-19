@@ -1,0 +1,36 @@
+# Offline species identification (branch `species-id`)
+
+Status: built and unit-tested on the Mac build; **not measured on a phone**. Off by default (Tuning > Animals and plants).
+
+## Rules this keeps
+- No network request for this feature. Model, labels and matrices are bundled files; the app has no URL text for it (the offline scanners stay green). CI may download at BUILD time only.
+- Heavy work only on `CullBlockingWork.run/perform(.analysis)`; nothing blocks the main actor. The pass runs inside the analysis run, so Pause, Stop and the background-time limit stop it (results so far are cached).
+- Wording is an estimate ("Probably a ...", "Possibly a bird of the genus ...", "Species unclear"); the person's own kind in the Wildlife Log wins.
+- The app builds and runs without the model files: the feature is off and says "Species model is not in this build."
+
+## What is measured and what is not
+Measured (CI runs, not a phone): Core ML packages fp16 608.3 MB, int8 305.1 MB, 6-bit 228.8 MB; int8 simulated weights lost no accuracy on a 37-photo sanity check (animals species top-1 21-22 of 26, top-5 25 of 26; confidently wrong: a juvenile gull, a swallowtail pulled to a plant family); list sizes: vertebrates 31,916 rows, butterflies (families) + dragonflies 16,269, plant genus centroids 14,855, combined int8 48.5 MB; plant rows pull some animal photos away when in one list (hence two matrices); `SpeciesScoringTests` pass on the Mac.
+NOT measured: speed, memory, heat and compute units on a phone (the Benchmark row measures them), accuracy on the owner's photos, the out-of-list threshold with the int8 model, delta-update behaviour of TestFlight, first-launch preparation time, Core ML output vs PyTorch on a Mac.
+
+## Lists (two passes)
+- `animals` = vertebrates (birds, mammals, amphibians, every reptile group: the source has no `Reptilia` class, lizards and snakes sit under `Squamata`, turtles `Testudines`, crocodiles `Crocodylia`) + `butterflies_dragonflies_strict` (Odonata + butterfly families, not moths). Species level, full binomials (the source stores only the epithet; `binomial()` fixes it).
+- `plants` = `plants_genus_centroids`: one row per vascular-plant genus (normalised mean of its species rows). Finest answer: genus.
+- Both int8 with one float16 scale per row (`species_<list>_embeddings.i8` = N*D int8 then N float16 scales).
+- Choice (`SpeciesPlan`, pure, unit-tested): the image is embedded once. Vision kind `plant` -> plant matrix only. Otherwise the animal matrix; the plant matrix is also consulted only when the animal answer is unsure (nothing or coarser than family) AND the kind is not `animal`.
+- Out-of-list guard: `SpeciesConfig.minimumSimilarity = 0.66`, **provisional** (from the 37-photo check; re-measure with int8 on real photos). Below it the answer is "Species unclear".
+- Rank thresholds (`SpeciesConfig.minimum`) and `probablyAt = 0.80` are uncalibrated first guesses.
+
+## Reproducible build (`tools/species-id`)
+`pins.py` pins `imageomics/bioclip-2` at commit `2957b322...` (weights SHA-256 checked) and the TreeOfLife-200M embeddings at `5f2dc493...` (SHA-256 of the .npy and .json checked); `requirements.txt` pins direct tool versions (transitive ones are printed by `pip freeze` in the log). `build_labels.py` writes both lists; `build_model.py` converts to ONE int8 package, rewrites the two things that vary between processes (random UUID keys in `Manifest.json`; protobuf map order in `model.mlmodel`, re-serialised deterministically; found by experiment on a toy model) and packs it (`pack.py`, format "CTPACK01"). The workflow `Species ID conversion` (`which = deterministic`) builds twice in separate processes and prints the SHA-256 of every file of both runs (`determinism_report.py`), then the tar archive hash and the final sizes. Run it; the result is recorded in the status notes, not here.
+
+## Bundle format and why
+The bundle gets ONE plain file, `species_model.pack`, plus the two label files, two matrix files and `species_meta.json`. A plain file is copied byte for byte, so it is identical between builds; an `.mlpackage` in the target is compiled by Xcode and that output may differ between Xcode versions. On the device the pack is unpacked once (each file checked against its SHA-256), compiled with `MLModel.compileModel` and kept in Application Support under `<pack id>-<OS version>` (excluded from backup; a different id removes the old copy). Costs: about the model size again on disk (pack in the bundle + compiled copy; the unpacked copy is deleted), and a one-time preparation at first use (unmeasured). Apple documents that App Store updates carry only changed file content; for TestFlight that is **unproven**: compare the update size iOS shows (App Store / TestFlight "Update" size, or Settings > General > iPhone Storage app size) and the device's cellular/Wi-Fi counters for two consecutive builds with an identical pack hash.
+
+## Delivery to the build (no public artifact)
+`tools/species-id/fetch_model.sh SOURCE SHA256` installs the archive into `CameraTransfer/Resources/Models/Species/` (git-ignored) and refuses anything with another hash. SOURCE is a local file (restored from the Actions cache) or an https address (a GitHub Release asset, **not used**: the owner chose the private cache). The cache entry is written only by the manual `species-id-convert.yml` run with `save_cache`, keyed by a hash of the conversion inputs. Scope: a run restores caches of its own branch or the default branch, so the refresh must run on `main` once this is merged. Entries unused for 7 days are deleted; run the refresh again (deterministic build: same archive hash, no code change). Exposure: caches are readable by workflow runs of this repository (and, per GitHub, by anyone who can open a pull request against it); the model is MIT material, so this is tidiness, not secrecy.
+
+## Wiring
+`FrameAnalysis.species: SpeciesEvidence?` (optional; `currentVersion` stays 4; old caches stay valid). After the measures of an analysis run, `identifySpecies` takes the best 1 (2 from three frames up) frames of every animal/plant burst without a result, crops to the padded subject box, embeds off the main thread and stores the evidence with the frame; the burst shows the clearest result. Wildlife Log: the species line under the kind; export keeps the hedge words ("Kinds are estimates and general. Species are estimated on this device and can be wrong."). Cull: the burst row and review label show it; a "Wildlife and plants" filter appears in the existing button+dialog chooser when the setting is on. Settings row "Animals and plants" has the switch, licence and credit, and the Benchmark. Sample mode shows canned lines when no model is in the bundle. `SpeciesBurst` helpers (split by subject, pose variety, confidence factor) remain unwired; `SpeciesSettings.experimentalKey` exists (off) but no switch is shown because nothing reads it yet.
+
+## Licences
+See THIRD-PARTY-NOTICES.md: BioCLIP 2 weights MIT; TreeOfLife-200M compilation CC0 1.0; taxonomy and common names from the GBIF Backbone Taxonomy, CC BY 4.0 (credit shown in the app). All three are compatible with shipping inside a GPL-3.0 app (permissive; the combination is distributed under the GPL).
