@@ -159,6 +159,11 @@ final class CullSessionModel {
     /// Each analysis run gets a number; a cancelled run's tail does nothing once a newer run started.
     @ObservationIgnored private var runGeneration = 0
     @ObservationIgnored private var backgroundWork: BackgroundWork?
+    /// The job's system/Lock Screen link while analysis is paused in the background; reused on resume.
+    @ObservationIgnored private var pausedWork: BackgroundWork?
+    /// Resumes a background pause by itself when the app becomes active (the screens that own a session
+    /// do not all watch the scene phase).
+    @ObservationIgnored private var activeWatcher: Task<Void, Never>?
     /// Continued processing (system progress while the app is not in front); replaceable in tests.
     @ObservationIgnored var makeBackgroundWork: @MainActor () -> BackgroundWork? = { BackgroundWork(kind: .cullingAnalysis) }
     @ObservationIgnored let cameraFilterStore: CullCameraFilterStore
@@ -192,6 +197,11 @@ final class CullSessionModel {
         self.cache = cache
         self.decisionStore = decisionStore
         self.burstEditStore = burstEditStore
+        activeWatcher = BackgroundWork.whenAppBecomesActive { [weak self] in
+            guard let self else { return false }
+            self.resumeIfPaused()
+            return true
+        }
     }
 
     var hasSession: Bool { source != nil }
@@ -393,6 +403,7 @@ final class CullSessionModel {
         runGeneration += 1
         phase = .finished
         pausedInBackground = true
+        pausedWork = backgroundWork
         backgroundWork = nil
         appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
         message = "Analysis paused while the app was in the background; it continues when you return."
@@ -425,7 +436,8 @@ final class CullSessionModel {
 
     /// Back in the foreground after a pause: continue the analysis.
     func resumeIfPaused() {
-        guard pausedInBackground, source != nil, !isRunning else { return }
+        guard BackgroundPolicy.shouldResume(pausedInBackground: pausedInBackground, hasSource: source != nil,
+                                            isRunning: isRunning, appIsActive: UIApplication.shared.applicationState != .background) else { return }
         pausedInBackground = false
         message = nil
         ensureAnalysed()
@@ -627,7 +639,8 @@ final class CullSessionModel {
 
     private func beginBackgroundWork(total: Int) {
         if backgroundWork?.isActive != true {
-            backgroundWork = makeBackgroundWork()
+            backgroundWork = pausedWork ?? makeBackgroundWork()
+            pausedWork = nil
             backgroundWork?.onPause = { [weak self] in self?.pauseForBackground() }
             backgroundWork?.begin(title: "Analysing \(sourceTitle)", subtitle: "\(total) photos")
         } else {
@@ -638,6 +651,8 @@ final class CullSessionModel {
     private func finishBackgroundWork(_ outcome: BackgroundWorkOutcome) {
         backgroundWork?.finish(outcome)
         backgroundWork = nil
+        pausedWork?.finish(.cancelled)
+        pausedWork = nil
     }
 
     /// After "Show single photos" is turned on: analyse the frames that were skipped.

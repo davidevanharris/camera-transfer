@@ -34,7 +34,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
         // Feature print (grouping, near-duplicates).
         let printRequest = VNGenerateImageFeaturePrintRequest()
-        if (try? handler.perform([printRequest])) != nil, let observation = printRequest.results?.first {
+        if (try? handler.performBackgroundSafe([printRequest])) != nil, let observation = printRequest.results?.first {
             analysis.featurePrint = VisionFrameAnalyzer.quantizedPrint(observation)
         }
 
@@ -45,7 +45,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Subject: foreground instance mask, else animal pose box, else objectness saliency, else centre.
         var mask: SubjectMask?
         let maskRequest = VNGenerateForegroundInstanceMaskRequest()
-        if (try? handler.perform([maskRequest])) != nil, let observation = maskRequest.results?.first {
+        if (try? handler.performBackgroundSafe([maskRequest])) != nil, let observation = maskRequest.results?.first {
             mask = VisionFrameAnalyzer.largestInstanceMask(observation)
         }
         if let found = mask, let box = found.boundingBox, found.areaFraction >= 0.0005 {
@@ -60,7 +60,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         } else {
             mask = nil
             let saliency = VNGenerateObjectnessBasedSaliencyImageRequest()
-            if (try? handler.perform([saliency])) != nil,
+            if (try? handler.performBackgroundSafe([saliency])) != nil,
                let objects = saliency.results?.first?.salientObjects,
                let largest = objects.max(by: { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height }),
                largest.boundingBox.width * largest.boundingBox.height > 0.0005 {
@@ -117,13 +117,13 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         var faceObservations: [VNFaceObservation] = []
         if detectFaces {
             let faces = VNDetectFaceRectanglesRequest()
-            if (try? handler.perform([faces])) != nil, let found = faces.results, !found.isEmpty {
+            if (try? handler.performBackgroundSafe([faces])) != nil, let found = faces.results, !found.isEmpty {
                 faceObservations = found
                 analysis.faceCount = found.count
                 let quality = VNDetectFaceCaptureQualityRequest()
                 quality.inputFaceObservations = found
                 var qualities: [Double?] = found.map { _ in nil }
-                if (try? handler.perform([quality])) != nil, let rated = quality.results {
+                if (try? handler.performBackgroundSafe([quality])) != nil, let rated = quality.results {
                     let values = rated.compactMap { $0.faceCaptureQuality }.map(Double.init)
                     analysis.faceQuality = values.max()
                     if rated.count == found.count {
@@ -135,7 +135,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             // People seen from behind or too small for a face (Best of the day's people / not-people split).
             let humans = VNDetectHumanRectanglesRequest()
             humans.upperBodyOnly = false
-            if (try? handler.perform([humans])) != nil, let found = humans.results {
+            if (try? handler.performBackgroundSafe([humans])) != nil, let found = humans.results {
                 analysis.humanBodies = found.prefix(12).map { observation in
                     let b = observation.boundingBox
                     return CullBody(box: NormRect(x: Double(b.minX), y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height)),
@@ -200,7 +200,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         if let frame = frameLuma {
             var scene = SceneGeometry.measure(frame, grid: analysis.focusGrid)
             let horizon = VNDetectHorizonRequest()
-            if (try? handler.perform([horizon])) != nil, let found = horizon.results?.first {
+            if (try? handler.performBackgroundSafe([horizon])) != nil, let found = horizon.results?.first {
                 scene.horizonTilt = Double(found.angle) * 180 / .pi
                 scene.horizonSource = "vision"
             }
@@ -210,7 +210,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Overall aesthetics (iOS 18+).
         if #available(iOS 18.0, *) {
             let aesthetics = VNCalculateImageAestheticsScoresRequest()
-            if (try? handler.perform([aesthetics])) != nil, let observation = aesthetics.results?.first {
+            if (try? handler.performBackgroundSafe([aesthetics])) != nil, let observation = aesthetics.results?.first {
                 analysis.aesthetics = Double(observation.overallScore)
                 analysis.isUtility = observation.isUtility
             }
@@ -238,12 +238,12 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         input.bodies = bodies.map { (area: $0.box.area, confidence: $0.confidence) }
         var animal: Double? = pose.map { Double($0.confidence) }
         let animals = VNRecognizeAnimalsRequest()
-        if (try? handler.perform([animals])) != nil, let found = animals.results {
+        if (try? handler.performBackgroundSafe([animals])) != nil, let found = animals.results {
             if let best = found.map({ Double($0.confidence) }).max() { animal = max(animal ?? 0, best) }
         }
         input.animalDetector = animal
         let classify = VNClassifyImageRequest()
-        if (try? handler.perform([classify])) != nil, let found = classify.results {
+        if (try? handler.performBackgroundSafe([classify])) != nil, let found = classify.results {
             input.labels = found.filter { $0.confidence >= 0.05 }
                 .sorted { $0.confidence > $1.confidence }
                 .prefix(60)
@@ -299,7 +299,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     /// The most confident animal body pose (cats and dogs only), nil when none.
     static func animalPose(_ handler: VNImageRequestHandler) -> VNAnimalBodyPoseObservation? {
         let request = VNDetectAnimalBodyPoseRequest()
-        guard (try? handler.perform([request])) != nil, let results = request.results, !results.isEmpty else { return nil }
+        guard (try? handler.performBackgroundSafe([request])) != nil, let results = request.results, !results.isEmpty else { return nil }
         return results.max { $0.confidence < $1.confidence }
     }
 
@@ -326,7 +326,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                                  headBox: NormRect(x: Double(box.minX), y: Double(1 - box.maxY), width: Double(box.width), height: Double(box.height)))
         let landmarks = VNDetectFaceLandmarksRequest()
         landmarks.inputFaceObservations = [face]
-        if (try? handler.perform([landmarks])) != nil, let found = landmarks.results?.first?.landmarks {
+        if (try? handler.performBackgroundSafe([landmarks])) != nil, let found = landmarks.results?.first?.landmarks {
             let width = Double(image.width), height = Double(image.height)
             var aspects: [Double] = []
             var centres: [NormPoint] = []
@@ -367,7 +367,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         var aspects: [Double?] = faces.map { _ in nil }
         let landmarks = VNDetectFaceLandmarksRequest()
         landmarks.inputFaceObservations = faces
-        if (try? handler.perform([landmarks])) != nil, let results = landmarks.results, results.count == faces.count {
+        if (try? handler.performBackgroundSafe([landmarks])) != nil, let results = landmarks.results, results.count == faces.count {
             for (index, result) in results.enumerated() {
                 guard let marks = result.landmarks else { continue }
                 var values: [Double] = []
@@ -586,5 +586,17 @@ enum LumaRenderer {
         guard drawn else { return nil }
         let scaleFactor: Float = 1.0 / 255.0
         return LumaImage(width: width, height: height, pixels: bytes.map { Float($0) * scaleFactor })
+    }
+}
+
+extension VNImageRequestHandler {
+    /// `perform`, but CPU-only while the app is in the background: the GPU is not available there for
+    /// this app, and a request that wants it would fail instead of running slower.
+    @discardableResult
+    func performBackgroundSafe(_ requests: [VNRequest]) throws -> Void {
+        if BackgroundCompute.cpuOnly {
+            for request in requests { request.usesCPUOnly = true }
+        }
+        try perform(requests)
     }
 }

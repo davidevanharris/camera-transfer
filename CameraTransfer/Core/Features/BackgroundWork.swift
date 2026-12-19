@@ -413,6 +413,7 @@ final class BackgroundWork {
 
     /// Starts a job: "Importing from OM-3", "800 items".
     func begin(title: String, subtitle: String) {
+        BackgroundCompute.start()
         if let activityCenter {
             let activity = ActivityKind.from(kind, awake: KeepAwake.active)
             activityKind = activity
@@ -551,5 +552,101 @@ final class BackgroundWork {
     private func stopHeartbeat() {
         heartbeatTask?.cancel()
         heartbeatTask = nil
+    }
+}
+
+// MARK: - Policy (pure decisions, unit-tested)
+
+/// What happens to a long job when the person leaves the app, and how it comes back. Pure.
+enum BackgroundPolicy {
+    enum Continuation: Equatable, Sendable {
+        /// iOS/iPadOS 26+: a continued processing task keeps the job running with system progress.
+        case continuedTask
+        /// Before iOS 26 (or no scheduler): iOS suspends the app soon after it leaves the screen; the
+        /// job freezes where it is and carries on by itself when the app is back in front.
+        case suspendsWithApp
+    }
+
+    static func continuation(osMajorVersion: Int, hasScheduler: Bool) -> Continuation {
+        osMajorVersion >= 26 && hasScheduler ? .continuedTask : .suspendsWithApp
+    }
+
+    /// Should a job that was paused because background time ended start again now?
+    static func shouldResume(pausedInBackground: Bool, hasSource: Bool, isRunning: Bool, appIsActive: Bool) -> Bool {
+        pausedInBackground && hasSource && !isRunning && appIsActive
+    }
+
+    /// Vision and Core ML must not use the GPU while the app is not in front (the GPU entitlement for
+    /// continued tasks is not part of this app); CPU-only requests are allowed.
+    static func cpuOnly(appIsInBackground: Bool) -> Bool { appIsInBackground }
+
+    /// Lock Screen wording for a paused job. Counts are shown only when known.
+    static func pausedPhase(done: Int, total: Int) -> String {
+        guard total > 0, done >= 0 else { return "Paused \u{00B7} open the app to continue" }
+        return "Paused at \(grouped(done)) of \(grouped(total)) \u{00B7} open the app to continue"
+    }
+
+    private static func grouped(_ value: Int) -> String {
+        let digits = String(max(0, value))
+        var out = ""
+        for (index, character) in digits.reversed().enumerated() {
+            if index > 0, index % 3 == 0 { out.append(",") }
+            out.append(character)
+        }
+        return String(out.reversed())
+    }
+}
+
+/// True while the app is in the background, readable from any thread (Vision work runs off the main
+/// thread). Kept up to date by the app lifecycle notifications once `BackgroundCompute.start()` ran.
+enum BackgroundCompute {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var background = false
+    nonisolated(unsafe) private static var started = false
+
+    static var cpuOnly: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return BackgroundPolicy.cpuOnly(appIsInBackground: background)
+    }
+
+    static func set(background value: Bool) {
+        lock.lock(); background = value; lock.unlock()
+    }
+
+    /// Idempotent; call on the main actor.
+    @MainActor static func start() {
+        lock.lock()
+        let first = !started
+        started = true
+        lock.unlock()
+        guard first else { return }
+        set(background: UIApplication.shared.applicationState == .background)
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
+            BackgroundCompute.set(background: true)
+        }
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in
+            BackgroundCompute.set(background: false)
+        }
+    }
+}
+
+extension BackgroundWork {
+    /// Calls `action` each time the app becomes active. `action` returns false when its owner is gone,
+    /// which ends the watching. Use it to resume a job that `onPause` stopped:
+    ///
+    ///     activeWatcher = BackgroundWork.whenAppBecomesActive { [weak self] in
+    ///         guard let self else { return false }
+    ///         self.resumeIfPaused()
+    ///         return true
+    ///     }
+    @MainActor
+    static func whenAppBecomesActive(_ action: @escaping @MainActor () -> Bool) -> Task<Void, Never> {
+        BackgroundCompute.start()
+        return Task { @MainActor in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) {
+                if Task.isCancelled || !action() { return }
+            }
+        }
     }
 }

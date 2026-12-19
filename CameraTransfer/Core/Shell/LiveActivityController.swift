@@ -184,7 +184,7 @@ final class ImportLiveActivity {
 
     /// The work was paused to resume later (the app is in the background).
     func pause() {
-        setState(.paused, phase: "Paused \u{00B7} continues when you open the app")
+        setState(.paused, phase: BackgroundPolicy.pausedPhase(done: current?.done ?? 0, total: current?.total ?? 0))
     }
 
     /// Ends with the outcome of a `BackgroundWork` job.
