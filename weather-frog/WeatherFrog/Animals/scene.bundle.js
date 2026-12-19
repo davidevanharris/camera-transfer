@@ -3490,16 +3490,20 @@
       this.steps.update(ch, dt, ch.airborne);
       this.dist += Math.abs(ch.vx) * dt / (this.steps.stride * ch.k);
       const H = this.L * this.ride * (1 - 0.6 * lie), sit = smooth(Math.min(1, ch.sit * 2)) * (moving ? 0 : 1);
-      this.hb = approach(this.hb, Math.max(this.bh * 0.3, H * (1 - 0.5 * sit)), 12, dt);
-      this.hf = approach(this.hf, Math.max(this.bh * 0.3, H), 12, dt);
+      this.hb = approach(this.hb, Math.max(this.bh * 0.3, H * (1 - 0.5 * sit) - (this.sinkB || 0)), 16, dt);
+      const fl = this.steps.feet, give = moving && !ch.airborne ? this.L * 0.5 : 0;
+      const frontLift = (fl[0].lift + fl[1].lift) / (this.steps.liftHeight || 1), backLift = (fl[2].lift + fl[3].lift) / (this.steps.liftHeight || 1);
+      this.hf = approach(this.hf, Math.max(this.bh * 0.3, H - give * 0.16 * frontLift), 16, dt);
+      this.hb -= 0;
+      this.sinkB = give * 0.16 * backLift;
       const stepBob = this.steps.lift * 0.4 + (moving ? Math.abs(Math.sin(this.dist * TAU)) * this.L * 0.035 : 0) + (this.run && moving ? Math.abs(Math.sin(this.dist * Math.PI)) * this.L * 0.16 : 0);
       this.bob = approach(this.bob, stepBob, 22, dt);
       const sniffing = ch.sniff > 0 ? 0.55 + 0.12 * Math.sin(ch.t * 16) : 0;
-      spring(this.head, (moving ? Math.sin(this.dist * TAU * 2 + 1) * 0.07 : 0) + ch.look * 0.3 + lie * 0.42 + ch.nod + sniffing + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
+      spring(this.head, (moving ? Math.sin(this.dist * TAU * 2 + 1) * 0.05 + (this.hf - this.hb) / this.span * 0.9 : 0) + ch.look * 0.3 + lie * 0.42 + ch.nod + sniffing + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
       this.wag = Math.max(0, this.wag - dt);
       spring(this.tail, 0.12 - 0.3 * clamp(Math.abs(ch.vx) / (ch.pace + 1e-6), 0, 1) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3, 60, 9, dt);
-      this.ta[0] = this.tail.x;
-      for (let i = 1; i < this.ta.length; i++) this.ta[i] = approach(this.ta[i], this.ta[i - 1] - 0.1, 13 - i * 2, dt);
+      this.ta[0] = this.tail.x - 0.5;
+      for (let i = 1; i < this.ta.length; i++) this.ta[i] = approach(this.ta[i], this.ta[i - 1] + 0.14, 13 - i * 2, dt);
       this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + this.P.head[3] * 0.5 * (1 - lie * 0.6);
     }
     frame() {
@@ -3540,7 +3544,7 @@
       drawLeg(3, P.backFar ? "backFar" : "back");
       drawLeg(1, P.frontFar ? "frontFar" : "front");
       if (ch.rig.tail && P.extra) {
-        const t0 = this.at(f, -this.bw * 0.43, -this.bh * 0.1), seg = P.extra[2] * 0.94 / this.ta.length, pts = [[t0.x, t0.y]];
+        const t0 = this.at(f, -this.bw * 0.4, this.bh * 0.1), seg = P.extra[2] * 0.94 / this.ta.length, pts = [[t0.x, t0.y]];
         for (const a of this.ta) {
           const p = pts[pts.length - 1];
           pts.push([p[0] - Math.cos(a + f.rot) * seg, Math.min(-P.extra[3] * 0.3, p[1] - Math.sin(a + f.rot) * seg)]);
@@ -3574,7 +3578,7 @@
       this.sitH = this.lt * 0.3 + this.footH * 0.7;
       this.hopper = ch.move === "hop";
       const far = this.bw * 0.06;
-      this.steps = new Stepper([this.bw * 0.3, this.bw * 0.3 + far, -this.bw * 0.2, -this.bw * 0.2 + far], this.lt * 1, 0.2, this.footH * 0.9);
+      this.steps = new Stepper([this.bw * 0.3, this.bw * 0.3 + far, -this.bw * 0.2, -this.bw * 0.2 + far], this.lt * 0.9, 0.17, this.footH * 0.9);
       this.sit = ch.rig.sit != null ? ch.rig.sit : 0;
       this.pitch = { x: this.sit, v: 0 };
       this.ext = 0;
@@ -3586,18 +3590,22 @@
     }
     update(dt) {
       const ch = this.ch, air = ch.airborne;
-      if (this.wasAir && !air && this.steps.feet) this.steps.plant(ch);
+      if (this.wasAir && !air && this.steps.feet) {
+        this.steps.plant(ch);
+        this.land = 1;
+      }
+      this.land = Math.max(0, (this.land || 0) - dt * 3.2);
       this.wasAir = air;
       this.steps.update(ch, dt, air || this.hopper && ch.launch > 0);
       const moving = Math.abs(ch.vx) > 1 && !air;
       const push = air ? 0 : ch.launch;
-      this.hip = approach(this.hip, (this.sitH * (1 - 0.3 * ch.crouch) * (1 - 0.3 * ch.asleep) + (moving ? this.lt * 0.25 : 0)) * (1 - push) + (this.lt + this.ls) * 0.8 * push, 40, dt);
+      this.hip = approach(this.hip, (this.sitH * (1 - 0.3 * ch.crouch) * (1 - 0.45 * Math.sin(Math.PI * Math.min(1, this.land * 1.2))) * (1 - 0.3 * ch.asleep) + (moving ? this.lt * 0.3 + this.steps.lift * 1.2 : 0)) * (1 - push) + (this.lt + this.ls) * 0.8 * push, 40, dt);
       this.fwd = approach(this.fwd, push * (this.lt + this.ls) * 0.55, 40, dt);
       this.ext = approach(this.ext, air ? ch.vy > 0 ? 1 : 0.45 : 0, air ? 22 : 30, dt);
       let pitch = this.sit + ch.asleep * 0.12;
-      if (air) pitch = this.sit - Math.atan2(ch.vy, Math.abs(ch.vx) + 1) * 0.7 + 0.25;
+      if (air) pitch = this.sit + clamp(-Math.atan2(ch.vy, Math.abs(ch.vx) + 1) * 0.55 + 0.2, -0.55, 0.45);
       else if (push > 0) pitch = this.sit - 0.25;
-      else if (moving) pitch = this.sit + 0.05 * Math.sin(ch.t * 6);
+      else if (moving) pitch = this.sit - 0.06 + 0.09 * (this.steps.feet[0].lift + this.steps.feet[1].lift - (this.steps.feet[2].lift + this.steps.feet[3].lift)) / (this.footH * 0.9);
       if (ch.crouch > 0) pitch += 0.12 * ch.crouch;
       spring(this.pitch, pitch + ch.nod * 0.5, 120, 14, dt);
       this.top = this.hip + this.bh;
@@ -3640,6 +3648,7 @@
         } else {
           ax = this.steps.local(ch, i);
           ay = -this.footH * 0.5 - this.steps.feet[i].lift;
+          footRot = 0.7 * this.steps.feet[i].lift / (this.footH * 0.9);
         }
         if (i === 3 && ch.stretch > 0 && !air) {
           const a = Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9));
@@ -3692,7 +3701,7 @@
       this.bw = P.body[2];
       this.bh = P.body[3];
       this.ws = P.wing[3];
-      this.wingScale = ch.rig.wingScale || Math.min(ch.rig.plan === "bat" ? 1.5 : 1.15, 1.25 * this.bw / this.ws);
+      this.wingScale = ch.rig.wingScale || Math.min(ch.rig.plan === "bat" ? 1.4 : 0.98, 1.25 * this.bw / this.ws);
       this.flap = ch.rand() * TAU;
       this.open = 0;
       this.pitch = { x: 0, v: 0 };
@@ -3713,7 +3722,7 @@
       const pitch = flying ? clamp(-ch.vy / (Math.abs(ch.vx) + ch.pace * 0.6), -0.6, 0.6) * 0.6 : 0;
       const peck = ch.peck > 0 ? 0.55 * Math.abs(Math.sin(ch.peck * 7)) : 0;
       spring(this.pitch, pitch + ch.nod * 0.4 + peck + (flying ? 0 : ch.look * 0.12), 70, 11, dt);
-      spring(this.tail, flying ? -this.pitch.x * 0.6 : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.08 + ch.wind * 0.2, 60, 9, dt);
+      spring(this.tail, flying ? -this.pitch.x * 0.6 + Math.sin(this.flap - 1) * 0.16 : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.08 + ch.wind * 0.2, 60, 9, dt);
       spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
       const hang = this.bat ? 1 - this.open : 0;
       this.hang = hang;
@@ -3725,23 +3734,23 @@
     draw(ctx) {
       const P = this.P, ch = this.ch, o = this.open, bat = this.bat;
       const wing = (far) => {
-        const name = far && P.wingFar ? "wingFar" : "wing", ph = this.flap + (far ? 0.4 : 0), len = P.wing[3] * this.wingScale * 0.94;
+        const name = far && P.wingFar ? "wingFar" : "wing", ph = this.flap + (far ? 0.4 : 0), len = P.wing[3] * this.wingScale * 0.94 * (ch.airborne ? 1 : 0.35 + 0.65 * o);
         const dir = (a) => [-Math.sin(a) * 0.65, -Math.cos(a)];
-        const inner = 0.95 + 0.8 * Math.sin(ph), outer = 1 + 0.95 * Math.sin(ph - 0.75);
+        const air = ch.airborne, inner = air ? 0.95 + 0.8 * Math.sin(ph) : 0.75, outer = air ? 1 + 0.95 * Math.sin(ph - 0.75) : 1.15;
         const sx = far ? this.bw * 0.1 : 0, sy = far ? -this.bh * 0.04 : 0, d1 = dir(inner), d2 = dir(outer);
         const w = [sx + d1[0] * len * 0.45, sy + d1[1] * len * 0.45], t = [w[0] + d2[0] * len * 0.55, w[1] + d2[1] * len * 0.55];
         this.bent(ctx, name, [[sx, sy], w, t], { cap: 0.04, up: true, wide: this.wingScale * (far ? 0.92 : 1), px: 0.8, alpha: Math.min(1, o * 3) });
       };
       if (bat) {
         const twigY = -ch.hangHeight / ch.k, hang = this.hang, rot = lerp(this.pitch.x, Math.PI / 2 + this.sway.x, hang);
-        const cy2 = lerp(-ch.y / ch.k, twigY + this.legL * 0.7 + this.bw * 0.5, hang);
-        if (hang > 0.02 && P.extra) {
+        const cy2 = lerp(-ch.y / ch.k, twigY + this.legL * 0.7 + this.bw * 0.5, hang) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.08 * (1 - hang) : 0);
+        if (hang > 0.02 && P.extra && !ch.roost) {
           ctx.save();
           ctx.globalAlpha *= clamp(hang * 1.5, 0, 1);
           this.part(ctx, "extra", -(-P.extra[2] / 2), -(twigY - P.extra[3] * 0.5));
           ctx.restore();
         }
-        if (hang > 0.5 && P.leg) this.put(ctx, "leg", this.sway.x * this.legL * 0.3, twigY + P.extra[3] * 0.1, this.sway.x, P.leg[2] / 2, P.leg[3] * 0.1);
+        if (hang > 0.5 && P.leg) this.put(ctx, "leg", this.sway.x * this.legL * 0.3, twigY + (P.extra ? P.extra[3] * 0.1 : 0), this.sway.x, P.leg[2] / 2, P.leg[3] * 0.1);
         ctx.save();
         ctx.translate(Math.sin(this.sway.x) * this.bw * 0.4 * hang, cy2);
         ctx.rotate(rot);
@@ -3769,14 +3778,14 @@
         ctx.restore();
         return;
       }
-      const stand = this.legL * (1 - o) * (1 - 0.3 * ch.asleep), cy = -(stand + this.bh * 0.5);
+      const stand = this.legL * (1 - o) * (1 - 0.3 * ch.asleep), cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);
       if (P.leg && o < 0.9) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, 0, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, 1 - o);
       ctx.save();
       ctx.translate(0, cy);
       ctx.rotate(this.pitch.x);
       const fluff = 1 + 0.05 * ch.asleep + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015;
       if (P.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P.tail[2] * 0.95, P.tail[3] * 0.5);
-      if (o > 0.05) {
+      if (o > 0.05 && ch.airborne) {
         ctx.save();
         ctx.translate(this.bw * 0.04, -this.bh * 0.1);
         wing(true);
@@ -3797,7 +3806,7 @@
         ctx.translate(this.bw * 0.05, -this.bh * 0.08);
         ctx.rotate(0.35);
         ctx.scale(0.8, 0.8);
-        this.part(ctx, "wingFold", P.wingFold[2] * 0.78, P.wingFold[3] * 0.1, 1 - o);
+        this.part(ctx, "wingFold", P.wingFold[2] * 0.78, P.wingFold[3] * 0.1, clamp(1 - o * 2.5, 0, 1));
         ctx.restore();
       }
       ctx.restore();
@@ -3847,7 +3856,12 @@
       if (!pic.ok) return;
       const ground = -th * 0.5, sw = strip[2], slice = Math.min(sw * 0.2, this.seg * 1.2), usable = Math.max(1, sw - slice - 2);
       const lifted = (i) => this.lift.x * th * 1.6 * Math.pow(Math.max(0, 1 - i / 6), 2);
-      const P2 = (i) => ({ x: pts[i].x, y: ground + pts[i].y * 0.42 - lifted(i) });
+      const m = 12, rise = this.hood ? th * 1.7 * (1 - 0.6 * this.ch.asleep) : 0;
+      const P2 = (i) => {
+        if (!this.hood || i >= m) return { x: pts[i].x, y: ground + pts[i].y * 0.42 - lifted(i) };
+        const u = 1 - i / m, e = u * u, base = pts[m];
+        return { x: base.x + (pts[i].x - base.x) * (1 - 0.55 * u * u), y: ground + pts[i].y * 0.42 * (1 - e) - rise * e };
+      };
       const tip = P2(n), prev = P2(n - 1), ta = Math.atan2(prev.y - tip.y, prev.x - tip.x);
       if (P.tailTip) {
         ctx.save();
@@ -3858,7 +3872,8 @@
         this.part(ctx, "tailTip", P.tailTip[2] * 0.98, P.tailTip[3] / 2);
         ctx.restore();
       }
-      for (let i = n - 1; i >= 1; i--) {
+      const first = this.hood ? 4 : 0;
+      for (let i = n - 1; i >= 1 + first; i--) {
         const a = P2(i), b = P2(i - 1), ang = Math.atan2(b.y - a.y, b.x - a.x), d = Math.hypot(b.x - a.x, b.y - a.y);
         const t = i / n, w = th * (1 - 0.5 * t * t);
         const sx = strip[0] + 1 + i * slice * 0.8 % usable;
@@ -3868,13 +3883,15 @@
         ctx.drawImage(pic.img, sx, strip[1], slice, strip[3], -1, -w / 2, d + 2, w);
         ctx.restore();
       }
-      const h = P2(0), nx = P2(1), ha = Math.atan2(h.y - nx.y, h.x - nx.x), flip = Math.cos(ha) < 0;
+      const h = P2(first), nx = P2(first + 1), ha = Math.atan2(h.y - nx.y, h.x - nx.x), flip = Math.cos(ha) < 0;
       const name = this.eyesShut() && P.headShut ? "headShut" : this.tongue > 0 && P.headTongue ? "headTongue" : "head";
       if (this.hood) {
         const s = th * 2.9 / P.head[3];
-        this.hat = { x: h.x, y: h.y + th * 0.4 - P.head[3] * s * 0.9, rot: 0 };
+        this.hat = { x: h.x, y: h.y + th * 0.5 - P.head[3] * s * 0.9, rot: 0 };
         ctx.save();
-        ctx.translate(h.x, h.y + th * 0.4);
+        const lean = clamp((Math.atan2(h.y - nx.y, h.x - nx.x) + Math.PI / 2) * 0.35, -0.3, 0.3);
+        ctx.translate(h.x, h.y + th * 0.5);
+        ctx.rotate(lean);
         ctx.scale(s, s);
         this.part(ctx, name, P[name][2] * 0.5, P[name][3] * 0.92);
         ctx.restore();
@@ -3933,6 +3950,7 @@
       const rig = world.rigs && world.rigs[spec.id];
       this.rig = rig || { plan: "sprite", parts: {} };
       this.partsPic = rig ? picture(world.base + spec.id + "-parts.webp") : { ok: false };
+      this.roost = spec.roost || null;
       this.x = spec.x;
       this.y = 0;
       this.vx = 0;
@@ -3987,7 +4005,7 @@
       this.k = size * this.body.fit / this.body.natural;
       this.pace = size * (PACE[this.move] || 0.42);
       this.g = size * 9;
-      this.hangHeight = size * 1.05;
+      this.hangHeight = this.roost ? this.roost.h : size * 1.05;
       if (this.hung) {
         this.perchY = this.hangHeight - (this.body.legL * 0.7 + this.body.bw * 0.5) * this.k;
         if (!this.airborne) this.y = this.perchY;
@@ -4093,7 +4111,7 @@
       if (!this.accessoryOn) return;
       this.accessoryOn = false;
       const a = this.accessoryPoint();
-      this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.5 + this.wind * this.size, vy: -this.size * 1.6, rot: 0, vr: (this.rand() - 0.5) * 10, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
+      this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.35 + this.wind * this.size, vy: -this.size * 0.45, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
     }
     accessoryPoint() {
       const h = this.body.headAnchor && this.body.headAnchor();
@@ -4210,8 +4228,13 @@
       if (p) {
         const dist = p.x - this.x, dir = Math.sign(dist) || 1;
         if (Math.abs(dist) < Math.max(1.5, this.size * 0.02) && (!this.airborne || this.flyer)) arrived = true;
-        else {
-          if (dir !== this.facing && Math.abs(dist) > this.size * 0.05) {
+        if (arrived && this.roost && !p.back) {
+          p.back = true;
+          p.x = this.roost.x;
+          this.trip = Math.max(Math.abs(p.x - this.x), 1);
+          arrived = false;
+        } else {
+          if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) {
             this.facing = dir;
             this.turn = 0.2;
           }
@@ -4284,7 +4307,7 @@
         }
         const dist = Math.abs(p.x - this.x), near = clamp(dist / (this.size * 1.4), 0, 1);
         const done = 1 - clamp(dist / this.trip, 0, 1);
-        const targetY = this.hung ? perchY - this.size * 0.28 * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
+        const targetY = this.hung ? perchY + this.size * (this.roost ? 0.7 : -0.28) * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
         const before = this.vx;
         this.vx = approach(this.vx, want, 3.2, dt);
         this.ax = (this.vx - before) / (dt * (this.pace + 1e-6));
@@ -4498,13 +4521,16 @@
       this.rand = makeRng(seed ^ 2654435769);
     }
     // members: [{ id, kind, move, size, d, home (0..1), low, high (0..1), leaderId, index, spacing (0..1) }]
-    setCast(members, { W, ground, sizeOf: sizeOf2 }) {
+    // roost: { x, y } in scene pixels, the spot in the picture where bats hang (optional).
+    setCast(members, { W, ground, sizeOf: sizeOf2, roost = null }) {
       const old = new Map(this.chars.map((c) => [c.id, c]));
       const oldW = this.W;
       this.W = W;
       this.ground = ground;
       this.chars = members.map((m) => {
-        const size = sizeOf2(m), spec = {
+        const bat = this.rigs && this.rigs[m.id] && this.rigs[m.id].plan === "bat";
+        const size = sizeOf2(m) * (bat ? 0.62 : 1), home = bat && roost ? { x: roost.x + m.index * size * 0.55, h: Math.max(size * 0.5, ground(m.d) - roost.y) } : null;
+        const spec = {
           id: m.id,
           kind: m.kind,
           move: m.leaderMove || m.move,
@@ -4514,15 +4540,16 @@
           high: m.high * W,
           slot: m.index,
           spacing: m.spacing * W,
-          x: clamp((m.home + m.spacing * m.index) * W, 0, W),
-          facing: m.index % 2 ? -1 : 1
+          x: home ? home.x : clamp((m.home + m.spacing * m.index) * W, 0, W),
+          facing: m.index % 2 ? -1 : 1,
+          roost: home
         };
         const c = old.get(m.id);
         if (c && c.rig === (this.rigs && this.rigs[m.id] || c.rig)) {
           const rel = c.x / (oldW || W);
-          Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing });
-          c.x = rel * W;
-          if (c.plan) c.plan.x = c.plan.x / (oldW || W) * W;
+          Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home });
+          c.x = home && !c.airborne && !c.plan ? home.x : rel * W;
+          if (c.plan) c.plan.x = c.plan.back && home ? home.x : c.plan.x / (oldW || W) * W;
           c.resize(size);
           return c;
         }
@@ -4672,7 +4699,8 @@
           rig: c.rig.plan,
           accessory: c.accessoryOn,
           leader: c.leader ? c.leader.id : null,
-          asleep: c.asleep
+          asleep: c.asleep,
+          roost: c.roost ? c.roost.x : null
         };
       });
     }
@@ -4772,6 +4800,12 @@
   }
   var spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|an) /i, "the ");
   var sizeOf = (m) => m.size * sc.layout.W / 430;
+  var ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.2, 0.61] };
+  function roostNow() {
+    const r = ROOSTS[sc.land.id], L = sc.layout;
+    return r ? { x: r[0] * L.W, y: L.picTop + r[1] * L.picH } : null;
+  }
+  var shortName = (name) => String(name).replace(/\s*\([^)]*\)\s*/g, " ").trim();
   function groundAt(d) {
     const L = sc.layout;
     return L.yFar + (L.yNear - L.yFar) * Math.pow(d, 1.2);
@@ -4780,7 +4814,8 @@
   function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}) {
     const scale = clamp2(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = fromTop ? 0 : H - picH;
     const floor = H - (bottomPad != null ? bottomPad : wide ? 6 : 30);
-    const yFar = picTop + picH * 0.5, yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
+    const yFar = picTop + picH * 0.74;
+    const yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
     return { W, H, scale, picH, picTop, yFar, yNear, wide, floor };
   }
   function setScene({ day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad }) {
@@ -4808,7 +4843,7 @@
     sc.night = !!isNight;
     sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
     sc.world.setMood(mood);
-    sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf });
+    sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
     if (fresh || still()) sc.world.settle();
     build();
     draw(true);
@@ -4849,7 +4884,7 @@
     document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` + sc.members.map((a) => `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(words)}. Learn more"></button>`).join("");
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
-    document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"><b>${esc(a.s.common)}</b><i>${esc(a.s.latin)}</i></div>`).join("");
+    document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i></div>`).join("");
     sc.els = sc.members.map((a) => {
       const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
       el.addEventListener("pointerdown", () => {
@@ -4894,24 +4929,36 @@
     const L = sc.layout, floor = L.floor, ceil = 2;
     const items = (sc.info || sc.world.info()).map((f, i) => {
       const base = groundAt(f.d);
-      return { e: sc.els[i], x: f.x, top: base + 4, head: Math.min(f.top, base - f.size * 0.6), w: sc.tagSizes[i][0], h: sc.tagSizes[i][1] };
+      return {
+        e: sc.els[i],
+        x: f.x,
+        top: base + 4,
+        head: Math.min(f.top, base - f.size * 0.6),
+        w: sc.tagSizes[i][0],
+        h: sc.tagSizes[i][1],
+        // An animal flying past is gone in a moment: tags do not dodge it.
+        body: f.airborne ? { left: 0, w: 0, top: 0, h: 0 } : { left: f.x - f.size * 0.4, w: f.size * 0.8, top: f.top + (f.bottom - f.top) * 0.1, h: (f.bottom - f.top) * 0.8 }
+      };
     }).sort((p, q) => q.top - p.top);
     const placed = [];
     const clampX = (l, w) => Math.max(6, Math.min(L.W - 6 - w, l));
-    const overlap = (g) => placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
+    const hit = (g, p) => Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top));
+    const bodies = (g) => items.reduce((sum, o) => sum + (o === g.self ? 0 : hit(g, o.body)), 0);
+    const overlap = (g) => bodies(g) + 20 * placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
     for (const g of items) {
       const size = g.top - 4 - g.head, mid = g.head + size / 2 - g.h / 2;
       const under = Math.min(g.top, floor - g.h);
-      const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]].map(([l2, t]) => ({ left: clampX(l2, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
-      let best = null, bestScore = Infinity;
-      for (const c of cands) {
-        const s = overlap({ ...g, ...c });
+      const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w * 1.3, under], [g.x + g.w * 0.3, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x - g.w / 2, g.head - g.h * 2 - 8], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]].map(([l2, t]) => ({ left: clampX(l2, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
+      let best = null, bestScore = Infinity, pick = 0;
+      for (const [k, c] of cands.entries()) {
+        const s = overlap({ ...g, ...c, self: g }) + (k > 4 ? g.w * g.h * 0.15 : 0) - (k === g.e.cand ? g.w * g.h * 0.2 : 0);
         if (s < bestScore) {
           best = c;
           bestScore = s;
+          pick = k;
         }
-        if (s === 0) break;
       }
+      g.e.cand = pick;
       Object.assign(g, best);
       const st = g.e.tag.style, l = g.left.toFixed(1) + "px", tp = g.top.toFixed(1) + "px";
       if (st.left !== l) st.left = l;
@@ -5005,6 +5052,7 @@
         rig: f.rig,
         accessory: f.accessory,
         asleep: f.asleep,
+        roost: f.roost == null ? null : f.roost / sc.layout.W,
         top: f.top,
         bottom: f.bottom,
         vx: f.vx / f.size
