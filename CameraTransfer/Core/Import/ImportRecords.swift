@@ -386,6 +386,10 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         /// Bytes of each unit (parallel to `units`), so the size of the import stays the same through
         /// every run and relaunch. nil for records written before this was kept.
         var unitBytes: [Int64]? = nil
+        /// Capture time of each unit (parallel to `units`; the camera's clock stored as if it were UTC), so
+        /// the list of photos only on the card can say when they were taken. nil for records written
+        /// before this was kept; an entry is nil when the file had no capture or modification time.
+        var unitCaptureDates: [Date?]? = nil
     }
 
     struct Event: Codable, Equatable, Sendable {

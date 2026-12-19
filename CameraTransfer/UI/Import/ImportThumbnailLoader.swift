@@ -38,9 +38,26 @@ final class ImportThumbnailLoader {
     }
 
     private func key(_ item: ImportItem, size: Int) -> String {
-        let text = "\(sourceID)|\(item.id)|\(item.size)|\(size)"
+        Self.key(sourceID: sourceID, itemID: item.id, itemSize: item.size, size: size)
+    }
+
+    nonisolated private static func key(sourceID: String, itemID: String, itemSize: Int64, size: Int) -> String {
+        let text = "\(sourceID)|\(itemID)|\(itemSize)|\(size)"
         let digest = SHA256.hash(data: Data(text.utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// A thumbnail saved earlier on this device (memory or disk) for a file of `sourceID`. Never asks the
+    /// source: nil when none was saved (or the system cleared it).
+    func savedImage(sourceID: String, itemID: String, itemSize: Int64, size: Int) async -> UIImage? {
+        let key = Self.key(sourceID: sourceID, itemID: itemID, itemSize: itemSize, size: size)
+        if sourceID == self.sourceID, let image = memory.object(forKey: key as NSString) { return image }
+        let file = diskDirectory.appendingPathComponent(key + ".jpg")
+        let saved: UIImage? = await Task.detached(priority: .userInitiated) {
+            guard let data = try? Data(contentsOf: file) else { return nil }
+            return UIImage(data: data)?.preparingForDisplay()
+        }.value
+        return saved
     }
 
     func cached(_ item: ImportItem, size: Int) -> UIImage? {

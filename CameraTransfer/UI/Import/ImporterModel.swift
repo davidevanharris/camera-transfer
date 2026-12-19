@@ -142,6 +142,10 @@ final class ImporterModel {
     var asksToDiscard = false
     /// More › End Import… asks first (the screen presents it).
     var asksToEnd = false
+    /// The Missing Photos screen: opened by a button on the screen, presented from its root.
+    let missingPhotosGate = SheetGate()
+    /// The card the Missing Photos screen shows.
+    var missingPhotosShownSourceID: String?
     /// Cards whose "Different card connected" screen was answered with Open (per connection).
     var differentCardDismissed: Set<String> = []
     /// Why things on the card were left out, counted when the import starts (Nothing New).
@@ -1512,13 +1516,75 @@ final class ImporterModel {
     /// Whether the card `sourceID` can be removed: only when no photo of ANY of its sessions (running,
     /// just finished, unfinished in the journal) exists only on it.
     func cardRemovalVerdict(forSource sourceID: String) -> CardRemovalSafety.Verdict {
+        let volume = sourceID == currentSourceID ? currentVolumeSnapshot : nil
+        return CardRemovalSafety.verdict(sessions: newestSessions(), forCard: sourceID, volume: volume)
+    }
+
+    /// Every session known now, each in its newest copy (journal, resumable, finished, running).
+    private func newestSessions() -> [ImportSessionState] {
         var sessions = unfinishedSessions
         let newest: [ImportSessionState?] = [pendingResume, session, isImporting ? liveJournal : nil]
         for extra in newest {
             sessions = CardRemovalSafety.merged(journal: sessions, live: extra)
         }
-        let volume = sourceID == currentSourceID ? currentVolumeSnapshot : nil
-        return CardRemovalSafety.verdict(sessions: sessions, forCard: sourceID, volume: volume)
+        return sessions
+    }
+
+    // MARK: Photos only on the card (the Missing Photos screen)
+
+    /// The photos of card `sourceID` that exist only on it, oldest first (same rule as the verdict). A
+    /// capture time the journal did not keep is taken from the card's listing only while that card is
+    /// open and read; the card itself is never read for this.
+    func missingPhotos(forSource sourceID: String) -> [MissingPhoto] {
+        let isOpen = sourceID == currentSourceID
+        let volume = isOpen ? currentVolumeSnapshot : nil
+        return MissingPhotos.list(sessions: newestSessions(), forCard: sourceID, volume: volume) { [self] fileID in
+            guard isOpen, let item = itemByID[fileID] else { return nil }
+            return item.captureDate ?? item.modified.map { CaptureTimeReader.cameraClock(fromLocal: $0) }
+        }
+    }
+
+    /// What the Missing Photos screen shows for card `sourceID`.
+    func missingPhotosContent(forSource sourceID: String) -> MissingPhotosContent {
+        let name = displayName(for: sourceID)
+            ?? newestSessions().first(where: { $0.header.sourceID == sourceID })?.header.sourceName
+            ?? "the card"
+        return MissingPhotosContent(photos: missingPhotos(forSource: sourceID), cardName: name)
+    }
+
+    /// The card this screen is about, when some photo exists only on it (the button and menu item).
+    var missingPhotosSourceID: String? {
+        guard let id = currentSourceID ?? session?.header.sourceID else { return nil }
+        return cardRemovalVerdict(forSource: id).isSafe ? nil : id
+    }
+
+    /// Opens the Missing Photos screen (presented from the screen's root through the gate).
+    func showMissingPhotos(forSource sourceID: String) {
+        missingPhotosShownSourceID = sourceID
+        missingPhotosGate.open()
+    }
+
+    /// A thumbnail saved on this device while the card was browsed. Only the saved copy is read: never
+    /// the card. A pair's thumbnail is found only while the card's listing is still known (its file
+    /// sizes are not in the journal); a single file's size is the photo's size.
+    func savedThumbnail(for photo: MissingPhoto) async -> UIImage? {
+        for fileID in photo.fileIDs {
+            let size: Int64?
+            if photo.sourceID == currentSourceID, let item = itemByID[fileID] {
+                size = item.size
+            } else if photo.fileIDs.count == 1 {
+                size = photo.bytes
+            } else {
+                size = nil
+            }
+            guard let size else { continue }
+            for edge in [200, 360] {
+                if let image = await thumbnails.savedImage(sourceID: photo.sourceID, itemID: fileID, itemSize: size, size: edge) {
+                    return image
+                }
+            }
+        }
+        return nil
     }
 
     /// "Don't format this card yet. 188 photos are only on it." for the open (or running) card; nil when
@@ -1664,6 +1730,27 @@ final class ImporterModel {
     }
 
     private func discardUnfinishedNow(_ state: ImportSessionState) {
+        // Photos that exist only on the card: their list is saved in Files first, so the record of what
+        // is missing survives removing this import from the list. If it cannot be saved, nothing is
+        // discarded.
+        if !SampleMode.isActive {
+            let missing = MissingPhotos.list(sessions: [state], forCard: state.header.sourceID) { [self] fileID in
+                guard state.header.sourceID == currentSourceID, let item = itemByID[fileID] else { return nil }
+                return item.captureDate ?? item.modified.map { CaptureTimeReader.cameraClock(fromLocal: $0) }
+            }
+            if !missing.isEmpty {
+                let folder = LibraryStore.shared.documentsURL.appendingPathComponent(ImportStagingJanitor.recoveredFolderName, isDirectory: true)
+                do {
+                    try MissingPhotosExport.save(photos: missing, cardName: state.header.sourceName, into: folder)
+                    let note = "A list of \(missing.count == 1 ? "1 photo" : "\(missing.count.formatted()) photos") only on \(state.header.sourceName) is saved in \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
+                    message = [message, note].compactMap { $0 }.joined(separator: " ")
+                } catch {
+                    message = "The list of photos only on \(state.header.sourceName) could not be saved, so the import was kept in the list."
+                    ImportLog.shared.append("Discard stopped: the missing photos list could not be saved")
+                    return
+                }
+            }
+        }
         let id = state.header.sessionID
         let onlyHere = state.filesOnlyInStaging
         try? FileManager.default.removeItem(at: ImportPaths.staging.appendingPathComponent(ImportJournal.folderName(id), isDirectory: true))
