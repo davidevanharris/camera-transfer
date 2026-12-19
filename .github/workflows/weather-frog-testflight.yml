@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       lane:
-        description: "register = set up the bundle ID; beta = build and upload to TestFlight"
+        description: "register = set up the bundle IDs (iPhone and Watch); beta = build and upload to TestFlight"
         type: choice
         options: [beta, beta_refresh_profile, register]
         default: beta

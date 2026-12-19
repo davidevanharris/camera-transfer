@@ -6,6 +6,9 @@ default_platform(:ios)
 
 BUNDLE_ID = "com.davidharris.WeatherFrog"
 APP_NAME  = "Weather Frog"
+# The Apple Watch app, embedded in the iPhone app. It needs its own App ID and App Store profile.
+WATCH_BUNDLE_ID = "#{BUNDLE_ID}.watchkitapp"
+WATCH_NAME = "Weather Frog Watch"
 
 platform :ios do
   def asc_key
@@ -18,7 +21,7 @@ platform :ios do
     )
   end
 
-  desc "Register the bundle identifier in the developer account if it is missing"
+  desc "Register the bundle identifiers (iPhone app and Watch app) in the developer account if they are missing"
   lane :register do
     asc_key
     Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
@@ -26,11 +29,14 @@ platform :ios do
       issuer_id: ENV.fetch("ASC_ISSUER_ID").strip,
       key: ENV.fetch("ASC_KEY_P8")
     )
-    if Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
-      UI.success("Bundle ID #{BUNDLE_ID} is already registered")
-    else
-      Spaceship::ConnectAPI::BundleId.create(name: APP_NAME, platform: "IOS", identifier: BUNDLE_ID)
-      UI.success("Registered bundle ID #{BUNDLE_ID}")
+    # Watch app identifiers are registered with the IOS platform too.
+    { BUNDLE_ID => APP_NAME, WATCH_BUNDLE_ID => WATCH_NAME }.each do |identifier, name|
+      if Spaceship::ConnectAPI::BundleId.find(identifier)
+        UI.success("Bundle ID #{identifier} is already registered")
+      else
+        Spaceship::ConnectAPI::BundleId.create(name: name, platform: "IOS", identifier: identifier)
+        UI.success("Registered bundle ID #{identifier}")
+      end
     end
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
     if app
@@ -52,7 +58,7 @@ platform :ios do
     repo = ENV.fetch("GITHUB_REPOSITORY")
     match(
       type: "appstore",
-      app_identifier: BUNDLE_ID,
+      app_identifier: [BUNDLE_ID, WATCH_BUNDLE_ID],
       api_key: api_key,
       readonly: false,
       force: options[:force_profile] == true,
@@ -62,6 +68,7 @@ platform :ios do
       git_basic_authorization: Base64.strict_encode64("x-access-token:#{ENV.fetch('GITHUB_TOKEN')}")
     )
     profile = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_profile-name")
+    watch_profile = ENV.fetch("sigh_#{WATCH_BUNDLE_ID}_appstore_profile-name")
     team    = ENV.fetch("sigh_#{BUNDLE_ID}_appstore_team-id")
     build   = ENV.fetch("GITHUB_RUN_NUMBER", "1")
     build_app(
@@ -70,11 +77,12 @@ platform :ios do
       configuration: "Release",
       export_method: "app-store",
       output_directory: "build",
+      # Each target reads its own profile from these (see PROVISIONING_PROFILE_SPECIFIER in project.yml).
       xcargs: "CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=#{team} " \
-              "PROVISIONING_PROFILE_SPECIFIER='#{profile}' " \
+              "WF_IOS_PROFILE='#{profile}' WF_WATCH_PROFILE='#{watch_profile}' " \
               "CODE_SIGN_IDENTITY='Apple Distribution' " \
               "CURRENT_PROJECT_VERSION=#{build}",
-      export_options: { provisioningProfiles: { BUNDLE_ID => profile } }
+      export_options: { provisioningProfiles: { BUNDLE_ID => profile, WATCH_BUNDLE_ID => watch_profile } }
     )
     upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
   end
