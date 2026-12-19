@@ -288,7 +288,10 @@ final class BestOfDayModel {
         let analyses = session.analyses
         let items = session.items
         let targets = await Task.detached(priority: .utility) { () -> [CullContentID] in
-            GazeRefresh.select(items.compactMap { item in analyses[item.id].map { (id: item.id, analysis: $0) } })
+            GazeRefresh.select(items.compactMap { item -> (id: CullContentID, analysis: FrameAnalysis)? in
+                guard let analysis = analyses[item.id] else { return nil }
+                return (id: item.id, analysis: analysis)
+            })
         }.value
         guard !targets.isEmpty, !Task.isCancelled else { return }
         let work: [GazeRefresher.Entry] = targets.compactMap { id in

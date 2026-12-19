@@ -92,11 +92,11 @@ enum BestPhotosRunWording {
         let first = calendar.startOfDay(for: start)
         let lastDay = max(first, calendar.startOfDay(for: end.addingTimeInterval(-1)))
         func style(_ year: Bool, _ month: Bool) -> Date.FormatStyle {
-            var style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-            if month { style = style.month(.abbreviated) }
-            style = style.day()
-            if year { style = style.year() }
-            return style
+            var format = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+            if month { format = format.month(.abbreviated) }
+            format = format.day()
+            if year { format = format.year() }
+            return format
         }
         if lastDay == first { return first.formatted(style(false, true)) }
         let a = calendar.dateComponents([.year, .month], from: first)
