@@ -285,11 +285,22 @@ enum SubjectKindClassifier {
         var result = SubjectKindEvidence(kind: best,
                                          confidence: agreeing.map(\.confidence).reduce(0, +) / Double(max(1, counts[best] ?? 1)),
                                          source: agreeing.first?.source ?? .none)
+        result.labels = mergedLabels(agreeing.flatMap(\.labels))
         let nouns = agreeing.compactMap(\.noun)
         if !nouns.isEmpty {
             result.noun = nouns.filter { $0 == "flower" }.count * 2 >= nouns.count ? "flower" : "plant"
         }
         return result
+    }
+
+    /// The strongest confidence per label over several frames, best five (a burst keeps its labels so lists can
+    /// name the kind).
+    static func mergedLabels(_ labels: [SubjectLabel]) -> [SubjectLabel] {
+        var best: [String: Double] = [:]
+        for label in labels { best[label.identifier] = max(best[label.identifier] ?? 0, label.confidence) }
+        return best.map { SubjectLabel(identifier: $0.key, confidence: $0.value) }
+            .sorted { $0.confidence != $1.confidence ? $0.confidence > $1.confidence : $0.identifier < $1.identifier }
+            .prefix(5).map { $0 }
     }
 
     /// Whether head / eye logic may run for this kind.

@@ -147,6 +147,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // What the photo shows, decided before any head / eye logic (see SubjectKind.swift).
         analysis.kind = VisionFrameAnalyzer.subjectKind(handler: handler, faces: faceObservations,
                                                          bodies: analysis.humanBodies ?? [], pose: pose, config: config)
+        if analysis.kind?.kind == .animal { analysis.human = HumanProbe.observe(handler: handler) }  // person guard: hand / body pose
 
         // Eye: face landmarks for people, pose eye joints for cats and dogs, else the dark-blob heuristic.
         // All are measured and cached; `FrameAnalysis.gated(for:)` keeps only what the kind supports, so a

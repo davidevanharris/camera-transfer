@@ -30,11 +30,45 @@ final class WildlifeLogModel {
         session.start(PhotosCullSource(scope: scope, excludeFavorites: false, allowNetwork: false))
     }
 
-    func close() { session.close() }
+    func close() {
+        peopleTask?.cancel()
+        session.close()
+    }
+
+    /// Photos saved before hand and body pose were looked at: a second, small look (cancellable) so a person's
+    /// hand, foot or leg is not listed as an animal. Runs once the analysis is done; results are kept.
+    var peopleChecked = 0
+    var peopleTotal = 0
+    @ObservationIgnored private var peopleTask: Task<Void, Never>?
+
+    func refreshPeople() {
+        guard peopleTask == nil, started, !session.isRunning, let source = session.source else { return }
+        let ids = session.humanRefreshTargets()
+        let work: [HumanRefresher.Entry] = ids.compactMap { id in
+            guard let item = session.item(id), let analysis = session.analyses[id] else { return nil }
+            return (item: item, analysis: analysis)
+        }
+        guard !work.isEmpty else { return }
+        peopleTotal = work.count
+        peopleChecked = 0
+        let refresher = HumanRefresher(source: source, cache: session.gazeCache)
+        peopleTask = Task { [weak self] in
+            await refresher.run(work) { done, updates in
+                await self?.receivePeople(done: done, updates: updates)
+            }
+            self?.peopleTask = nil
+            self?.peopleTotal = 0
+        }
+    }
+
+    private func receivePeople(done: Int, updates: [(CullContentID, FrameAnalysis)]) {
+        session.replaceAnalyses(updates)
+        peopleChecked = min(done, peopleTotal)
+    }
 
     var bursts: [WildlifeBurst] {
         session.bursts.compactMap { burst -> WildlifeBurst? in
-            guard let evidence = burst.kind, evidence.kind == .animal else { return nil }
+            guard let evidence = burst.kind, evidence.kind == .animal, session.countsAsAnimal(burst) else { return nil }
             var kind = WildlifeKind.from(labels: evidence.labels.map { (identifier: $0.identifier, confidence: $0.confidence) }).kind
             if kind == .unclear, evidence.source == .animalDetector { kind = .mammal }
             let date = session.item(burst.bestID)?.captureDate ?? .distantPast
@@ -152,6 +186,12 @@ struct WildlifeLogView: View {
                                         progress: CullProgressWording.fraction(loading: loading, done: model.session.progressDone, total: model.session.progressTotal))
                         }
                     }
+                    if model.peopleTotal > 0 {
+                        Section {
+                            StatusLabel(kind: .running, text: HumanRefresh.progressLine(photos: model.peopleTotal),
+                                        progress: Double(model.peopleChecked) / Double(max(1, model.peopleTotal)))
+                        }
+                    }
                     if let message = model.session.message, !model.session.isRunning {
                         Section { Text(message).foregroundStyle(.secondary) }
                     }
@@ -175,6 +215,9 @@ struct WildlifeLogView: View {
                          ? "Kinds are estimates and general. Species are estimated on this device and can be wrong. Open an entry to confirm or change its kind."
                          : "Kinds are estimates and general. Species are not identified. Open an entry to confirm or change its kind.")
                 }
+            }
+            .onChange(of: model.session.isRunning) { _, running in
+                if !running { model.refreshPeople() }
             }
             .navigationTitle("Wildlife Log")
             .navigationBarTitleDisplayMode(.inline)
