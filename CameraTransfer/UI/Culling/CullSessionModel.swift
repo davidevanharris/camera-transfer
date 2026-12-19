@@ -724,10 +724,26 @@ final class CullSessionModel {
         let delay = CullRegroupPacing.delay(lastDuration: lastRegroupSeconds)
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            // Not while the results list is being scrolled (see GentleScroll); at most about a minute.
+            var waits = 0
+            while GentleScroll.shared.isGentle(), waits < 120, !Task.isCancelled {
+                waits += 1
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
             guard let self else { return }
             self.regroupScheduled = false
             await self.regroupInBackground()
         }
+    }
+
+    /// The analysis cache, for the faces-only refresh (`GazeRefresher`).
+    var gazeCache: CullAnalysisCache { cache }
+
+    /// Puts refreshed analyses (same photos, gaze fields filled in) in place of the ones held, then regroups.
+    func replaceAnalyses(_ updates: [(CullContentID, FrameAnalysis)]) {
+        guard !updates.isEmpty else { return }
+        for (id, analysis) in updates where analyses[id] != nil { analyses[id] = analysis }
+        scheduleRegroup()
     }
 
     /// What a regroup reads, copied now (on the main actor).
