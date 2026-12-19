@@ -523,7 +523,7 @@ struct CullBurstListView: View {
     }
 
     private var burstListTitle: some View {
-        Text(model.filter == .all ? "Bursts" : model.filter.rawValue)
+        Text(model.effectiveFilter == .all ? "Bursts" : model.effectiveFilter.rawValue)
     }
 
     /// With the "Reviewed earlier" filter on: every one of them again, after a confirmation.
@@ -540,13 +540,13 @@ struct CullBurstListView: View {
         Button {
             showFilterChoices = true
         } label: {
-            Label("Show", systemImage: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+            Label("Show", systemImage: model.effectiveFilter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 .labelStyle(.iconOnly)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel("Show: \(model.filter.rawValue)")
+        .accessibilityLabel("Show: \(model.effectiveFilter.rawValue)")
     }
 
     var body: some View {
@@ -620,7 +620,7 @@ struct CullBurstListView: View {
             } header: {
                 // The title, then (Reviewed earlier filter on) Review All Again, then the filter menu: on one
                 // line when they fit, else the title and the menu above the action.
-                let showsReviewAll = model.filter == .reviewedEarlier && !model.reviewedEarlierBursts.isEmpty
+                let showsReviewAll = model.effectiveFilter == .reviewedEarlier && !model.reviewedEarlierBursts.isEmpty
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         burstListTitle.lineLimit(1).fixedSize()
@@ -639,7 +639,7 @@ struct CullBurstListView: View {
                 }
             } footer: {
                 if !model.showSingles {
-                    Text("Single photos are not shown. To review them too, turn them on in Tuning.")
+                    Text(CullScreenWording.singlesFooter(count: model.hiddenSinglesCount))
                 }
             }
         }
@@ -708,7 +708,7 @@ struct CullBurstListView: View {
         }
         .confirmationDialog("Show", isPresented: $showFilterChoices, titleVisibility: .visible) {
             ForEach(model.availableFilters) { filter in
-                Button(filter == model.filter ? "\(filter.rawValue) \u{2713}" : filter.rawValue) { model.filter = filter }
+                Button(filter == model.effectiveFilter ? "\(filter.rawValue) \u{2713}" : filter.rawValue) { model.filter = filter }
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -802,21 +802,29 @@ struct CullProgressHeader: View {
             case .choosingCameras:
                 Text("\(model.items.count) photos found. Choose the cameras to cull.").font(.subheadline)
             case .analysing:
-                if model.checkingSavedAnalysis {
+                if model.speciesTotal > 0 {
+                    ProgressView(value: Double(model.speciesDone), total: Double(max(1, model.speciesTotal)))
+                } else if model.checkingSavedAnalysis {
                     ProgressView()
                 } else {
                     ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
                 }
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(CullProgressWording.headline(checkingSaved: model.checkingSavedAnalysis,
-                                                          done: model.progressDone, total: model.progressTotal))
-                            .monospacedDigit()
-                        if !model.checkingSavedAnalysis,
-                           let saved = CullProgressWording.savedLine(saved: model.savedAnalysedCount, total: model.progressTotal) {
-                            Text(saved).monospacedDigit()
+                        if model.speciesTotal > 0 {
+                            Text(CullScreenWording.identifying(done: model.speciesDone, total: model.speciesTotal))
+                                .monospacedDigit()
+                            Text("The bursts are listed below; the names are added as they are found.")
+                        } else {
+                            Text(CullProgressWording.headline(checkingSaved: model.checkingSavedAnalysis,
+                                                              done: model.progressDone, total: model.progressTotal))
+                                .monospacedDigit()
+                            if !model.checkingSavedAnalysis,
+                               let saved = CullProgressWording.savedLine(saved: model.savedAnalysedCount, total: model.progressTotal) {
+                                Text(saved).monospacedDigit()
+                            }
+                            if !model.checkingSavedAnalysis { TimeEstimateText(estimate: model.analysisEstimate) }
                         }
-                        if !model.checkingSavedAnalysis { TimeEstimateText(estimate: model.analysisEstimate) }
                     }
                     Spacer()
                     // Pause is direct; Stop Analysis is in More and asks first (status rules).
@@ -840,8 +848,17 @@ struct CullProgressHeader: View {
                 }
                 let needs = model.visibleBursts.filter { model.needsReview($0) }.count
                 let all = model.visibleBursts.count
-                Text(needs == 0 ? "Every burst is reviewed" : "\(needs) of \(all) bursts to review")
+                Text(all == 0 ? "No bursts to review" : (needs == 0 ? "Every burst is reviewed" : "\(needs) of \(all) bursts to review"))
                     .font(.headline)
+                if model.analysisIsIncomplete {
+                    Text(CullScreenWording.stopped(done: model.progressDone, total: model.progressTotal))
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                    Button(CullScreenWording.continueAnalysis) { model.continueAnalysis() }
+                        .font(.footnote)
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
+                }
                 if all > 0 {
                     ProgressView(value: Double(all - needs), total: Double(all))
                         .accessibilityLabel("Bursts reviewed")
@@ -863,6 +880,27 @@ struct CullProgressHeader: View {
                     .font(.footnote)
                     .buttonStyle(.borderless)
                     .frame(minHeight: 44)
+                }
+            }
+            if model.phase != .loading, model.phase != .choosingCameras {
+                // What the list leaves out is said here, with a way to bring it back.
+                if model.photosHiddenByCameras > 0,
+                   let note = CullScreenWording.cameraNote(shown: model.scopedItems.count, total: model.items.count,
+                                                           cameras: model.cameraSelection.label(available: model.cameraCounts.map(\.name))) {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                    Button(CullScreenWording.showAllCameras) { model.showAllCameras() }
+                        .font(.footnote)
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
+                }
+                if model.burstsHiddenByFilter > 0,
+                   let note = CullScreenWording.filterNote(shown: model.filteredBursts.count, of: model.visibleBursts.count,
+                                                           filter: model.effectiveFilter.rawValue) {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                    Button(CullScreenWording.showAllBursts) { model.showAllBursts() }
+                        .font(.footnote)
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
                 }
             }
             if let message = model.message {
