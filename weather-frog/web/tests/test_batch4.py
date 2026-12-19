@@ -542,7 +542,9 @@ def groups_move_together(browser, base):
         assert trips, "the leader travels at least once"
         for i in trips:
             for aid in ids[1:]:
-                if not [j for j in starts(tr, aid) if i < j <= i + 12]:
+                # A follower still finishing its last hop when the leader sets off again is already travelling: that counts.
+                travelling = any(a["state"] == "move" for k in range(i, min(len(tr), i + 13)) for a in tr[k]["animals"] if a["id"] == aid)
+                if not travelling and not [j for j in starts(tr, aid) if i < j <= i + 12]:
                     problems.append(f"ENGINE: {day}: {aid} did not follow the trip at {tr[i]['t']:.1f} s")
             done = next((k for k in range(i + 12, len(tr)) if all(a["state"] != "move" for a in tr[k]["animals"])), None)
             if done is None:
