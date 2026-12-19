@@ -3731,8 +3731,9 @@
       this.tongue -= dt;
       if (this.tongue < -2.5 - ch.rand() * 3 && !ch.asleep) this.tongue = 0.35;
     }
+    // The top of the head, as it was last drawn (so a hat sits on the head wherever the head is).
     headAnchor() {
-      return { x: this.th * 1.3 * this.dir * this.ch.facing, y: -this.th * 1.25 - this.lift.x * this.th * 1.6, rot: 0 };
+      return this.hat || { x: this.th, y: -this.th * 1.3, rot: 0 };
     }
     draw(ctx) {
       const P = this.P, pts = this.pts, n = this.n, th = this.th, strip = P.strip, pic = this.ch.partsPic;
@@ -3764,6 +3765,7 @@
       const name = this.eyesShut() && P.headShut ? "headShut" : this.tongue > 0 && P.headTongue ? "headTongue" : "head";
       if (this.hood) {
         const s = th * 2.9 / P.head[3];
+        this.hat = { x: h.x, y: h.y + th * 0.4 - P.head[3] * s * 0.9, rot: 0 };
         ctx.save();
         ctx.translate(h.x, h.y + th * 0.4);
         ctx.scale(s, s);
@@ -3776,6 +3778,7 @@
       ctx.rotate(ha);
       if (flip) ctx.scale(1, -1);
       const hs = th * 1.25 / Math.min(P.head[3], th * 2.2) * (P.head[3] > th * 2.2 ? th * 2.2 / P.head[3] : 1) || 1;
+      this.hat = { x: nx.x + Math.cos(ha) * P.head[2] * hs * 0.6, y: nx.y + Math.sin(ha) * P.head[2] * hs * 0.6 - P.head[3] * hs * 0.42, rot: flip ? 0 : ha };
       ctx.scale(hs, hs);
       this.part(ctx, name, P[name][2] * 0.08, P[name][3] * 0.5);
       ctx.restore();
