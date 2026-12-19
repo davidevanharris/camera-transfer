@@ -261,7 +261,7 @@ struct ImportStartSheet: View {
             if facts.spaceIsShort {
                 ImportFigureRow(label: "Available Storage",
                                 value: "\(facts.available.map(ImportFormat.bytes) ?? "Unknown") \u{00B7} needs \(ImportFormat.bytes(facts.bytesNeeded))",
-                                footnote: "Not everything fits on this iPhone.")
+                                footnote: "Not everything fits on this \(DeviceWords.word).")
             } else {
                 ImportFigureRow(label: "Available Storage", value: facts.available.map(ImportFormat.bytes) ?? "Unknown",
                                 footnote: "This import needs about \(ImportFormat.bytes(facts.bytesNeeded))")

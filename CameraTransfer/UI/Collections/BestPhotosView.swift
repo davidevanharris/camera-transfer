@@ -15,33 +15,227 @@ final class BestPhotosModel {
     var askCount: Int?
     private(set) var photoCount = 0
     private(set) var videoCount = 0
+    /// Saved runs, newest first (read when the screen opens).
+    private(set) var runs: [BestPhotosRun] = []
+    /// The run on screen (saved at its start, when it finishes and when its picks or hearts change).
+    private(set) var currentRun: BestPhotosRun?
+    /// A finished run that was reopened: its saved picks are shown as they were, not ranked again.
+    private(set) var pinned: [CullContentID]?
+    /// The opt-in line "Show responsiveness while analysing".
+    @ObservationIgnored let responsiveness = ResponsivenessMonitor()
+    @ObservationIgnored private let store: BestPhotosRunStore
+    @ObservationIgnored private let persistent: Bool
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var progressThrottle = Throttle(interval: 15)
+    private static let saveQueue = DispatchQueue(label: "bestphotos.runs.save", qos: .utility)
 
-    init(now: Date = Date()) {
+    init(now: Date = Date(), store: BestPhotosRunStore = .shared, persistent: Bool = !SampleMode.isActive) {
         best = BestOfDayModel()
         range = BestPhotosRange.preset(.today, now: now) ?? BestPhotosRange(start: now, end: now)
-        if !SampleMode.isActive, let saved = BestPhotosUnfinished.load() {
-            range = BestPhotosRange(start: saved.start, end: saved.end)
-            amount = saved.amount
-            unfinished = saved
+        self.store = store
+        self.persistent = persistent
+    }
+
+    // MARK: Saved runs
+
+    /// Reads the saved runs (an older unfinished request becomes one first).
+    func loadRuns() async {
+        guard persistent else { return }
+        let store = self.store
+        runs = await Task.detached(priority: .utility) { () -> [BestPhotosRun] in
+            store.migrateUnfinished()
+            return store.loadAll()
+        }.value
+    }
+
+    /// Takes a run off the list. Only the app's own record goes; nothing in Photos is touched.
+    func remove(_ id: UUID) {
+        runs.removeAll { $0.id == id }
+        guard persistent else { return }
+        let store = self.store
+        BestPhotosModel.saveQueue.async { store.remove(id: id) }
+    }
+
+    func rename(_ id: UUID, to text: String) {
+        guard let index = runs.firstIndex(where: { $0.id == id }) else { return }
+        runs[index].title = BestPhotosRun.cleanTitle(text)
+        guard persistent else { return }
+        let run = runs[index]
+        let store = self.store
+        BestPhotosModel.saveQueue.async { store.save(run) }
+    }
+
+    /// A row of Recent Runs was tapped: a finished run shows its picks from the saved analysis; an unfinished
+    /// one continues the analysis. Either way it carries on the same new-favorites session.
+    func open(_ run: BestPhotosRun) {
+        guard !started else { return }
+        resetFavoriteLog()
+        range = BestPhotosRange(start: run.start, end: run.end)
+        amount = run.amount
+        baseline.value = run.baseline
+        favoriteLog = run.log
+        sessionAlbumName = run.albumName
+        autoHandled = Set(run.albumHandled)
+        currentRun = run
+        pinned = run.isFinished ? run.picks : nil
+        countRange()
+        if run.isFinished || photoCount <= BestPhotosPlan.askAbove { self.run() } else { askCount = photoCount }
+    }
+
+    /// What is saved for the run on screen, from what the screen knows now.
+    private func snapshotRun() -> BestPhotosRun? {
+        guard var run = currentRun else { return nil }
+        run.start = range.start
+        run.end = range.end
+        run.amount = amount
+        run.baseline = baseline.value
+        run.log = favoriteLog
+        run.albumName = sessionAlbumName
+        run.albumHandled = autoHandled.map(\.rawValue).sorted().map { CullContentID(rawValue: $0) }
+        let session = best.session
+        if run.state == .analysing, started, session.progressTotal > 0, session.phase == .analysing || session.phase == .finished {
+            run.total = session.progressTotal
+            run.done = min(session.progressDone, run.total)
+        }
+        if run.isFinished {
+            run.picks = pinned ?? picks
+            run.newFavoriteCount = favoriteSplit.newFavorites.count
+        }
+        return run
+    }
+
+    /// Saves soon (about 1.5 s after the last change).
+    private func scheduleSave() {
+        guard persistent, currentRun != nil else { return }
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return }
+            self?.saveNow()
         }
     }
 
-    /// The request that was still running when the app last stopped, until it is started or closed.
-    private(set) var unfinished: BestPhotosUnfinished?
+    /// Saves now (in the background, in order).
+    func saveNow() {
+        saveTask?.cancel()
+        saveTask = nil
+        guard persistent, let run = snapshotRun() else { return }
+        currentRun = run
+        let store = self.store
+        BestPhotosModel.saveQueue.async { store.save(run) }
+    }
+
+    /// Called as photos are analysed: counts are saved at most every 15 seconds.
+    func noteProgress() {
+        guard persistent, started, currentRun?.state == .analysing, progressThrottle.allow() else { return }
+        saveNow()
+    }
+
+    /// Everything is done (analysis, faces, videos, last ranking): the run is finished and its picks are saved.
+    func updateFinishedState() {
+        guard started, !paused, best.settled else { return }
+        responsiveness.stop()
+        guard var run = currentRun, run.state != .finished else { return }
+        run.state = .finished
+        if run.total > 0 { run.done = run.total }
+        currentRun = run
+        saveNow()
+    }
+
+    // MARK: The list
+
+    private struct PicksKey: Equatable {
+        var version: Int
+        var amount: Int
+        var items: Int
+        var videos: Int
+        var category: BestCategoryFilter
+        var pinned: Int?
+    }
+
+    private struct PicksValue {
+        var picks: [CullContentID] = []
+        var days: [BestPhotosPlan.Day] = []
+        var reasons: [CullContentID: String] = [:]
+        var missing = 0
+    }
+
+    private final class PicksMemo {
+        var key: PicksKey?
+        var value = PicksValue()
+    }
+
+    @ObservationIgnored private let picksMemo = PicksMemo()
+
+    /// The picks, ranked and grouped by day, worked out again only when the list, the amount or what is
+    /// listed changed. (They were worked out from scratch on every read, about twenty times for each screen
+    /// update, and the screen updated with every progress step.)
+    private var current: PicksValue {
+        let key = PicksKey(version: best.listVersion, amount: amount, items: best.session.items.count, videos: best.videos.count,
+                           category: best.category, pinned: pinned?.count)
+        if picksMemo.key == key { return picksMemo.value }
+        var value = PicksValue()
+        let dates = self.dates
+        if let pinned {
+            let resolved = BestPhotosRunPicks.resolve(pinned) { best.session.item($0) != nil || best.video($0) != nil }
+            value.picks = resolved.shown
+            value.missing = resolved.missing
+        } else {
+            let visible = best.visible
+            let ranked = visible.map(\.id)
+            baseline.value.observe(ranked) { best.isFavorite($0) }
+            value.picks = BestPhotosPlan.choosePlusFavorites(ranked, dates: dates, amount: amount, minPerDay: 2,
+                                                             existingFavorites: baseline.value.favorites)
+            let wanted = Set(value.picks)
+            for suggestion in visible where wanted.contains(suggestion.id) { value.reasons[suggestion.id] = suggestion.reason }
+        }
+        value.days = BestPhotosPlan.days(value.picks, dates: dates)
+        picksMemo.key = key
+        picksMemo.value = value
+        return value
+    }
 
     /// Capture dates of everything listed.
     var dates: [CullContentID: Date] {
+        // Built once per listing: this is read many times for every screen update, and a library has
+        // thousands of photos.
+        let stamp = best.session.items.count * 1_000_000 + best.videos.count
+        if datesCache.stamp == stamp, !datesCache.value.isEmpty { return datesCache.value }
         var result: [CullContentID: Date] = [:]
         for item in best.session.items { if let date = item.captureDate { result[item.id] = date } }
         for video in best.videos { if let date = video.date { result[video.id] = date } }
+        datesCache.stamp = stamp
+        datesCache.value = result
         return result
     }
 
-    var picks: [CullContentID] {
-        BestPhotosPlan.choose(best.visible.map(\.id), dates: dates, amount: amount, minPerDay: 2)
+    @ObservationIgnored private let datesCache = DatesCache()
+    private final class DatesCache {
+        var stamp = -1
+        var value: [CullContentID: Date] = [:]
     }
 
-    var days: [BestPhotosPlan.Day] { BestPhotosPlan.days(picks, dates: dates) }
+    /// Favorites from before this run, fixed when each photo was first listed.
+    @ObservationIgnored private let baseline = FavoriteBaselineBox()
+
+    /// About `amount` new suggestions, plus the favorites you already had that the list surfaces.
+    var picks: [CullContentID] { current.picks }
+
+    /// How many shown photos were favorites before the run.
+    var earlierFavoriteCount: Int { picks.filter { baseline.value.favorites.contains($0) }.count }
+
+    var days: [BestPhotosPlan.Day] { current.days }
+
+    /// Why the top photo of a day was chosen.
+    func reason(for id: CullContentID?) -> String? {
+        id.flatMap { current.reasons[$0] }
+    }
+
+    /// "3 photos are no longer in the library": saved picks of a reopened run that Photos no longer has.
+    var missingLine: String? {
+        guard pinned != nil, best.settled else { return nil }
+        return BestPhotosRunWording.missing(current.missing)
+    }
 
     var favorites: [CullContentID] { picks.filter { best.isFavorite($0) } }
 
@@ -58,6 +252,7 @@ final class BestPhotosModel {
     func sync() {
         for id in picks { favoriteLog.observe(id, isFavorite: best.isFavorite(id)) }
         autoAddNewFavorites()
+        scheduleSave()
     }
 
     // MARK: Automatic album (option, off by default). It runs when the heart is tapped.
@@ -122,6 +317,7 @@ final class BestPhotosModel {
 
     private func resetFavoriteLog() {
         favoriteLog = FavoriteSessionLog()
+        baseline.value = FavoriteBaseline()
         autoHandled = []
         autoQueue = []
         sessionAlbumName = nil
@@ -146,19 +342,25 @@ final class BestPhotosModel {
     }
 
     var summary: String {
-        BestPhotosPlan.summary(picked: picks.count, photos: photoCount, videos: videoCount, days: days)
+        BestPhotosPlan.summary(picked: picks.count, photos: photoCount, videos: videoCount, days: days,
+                               earlierFavorites: earlierFavoriteCount)
     }
 
-    func suggestion(_ id: CullContentID) -> BestSuggestion? { best.visible.first { $0.id == id } }
-
-    /// Counts the range, asks first when it is large, then starts.
-    func start() {
-        resetFavoriteLog()
+    /// Counts the photos and videos of the range.
+    private func countRange() {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@", range.start as NSDate, range.end as NSDate)
         let assets = PHAsset.fetchAssets(with: options)
         photoCount = assets.countOfAssets(with: .image)
         videoCount = assets.countOfAssets(with: .video)
+    }
+
+    /// Counts the range, asks first when it is large, then starts a new run.
+    func start() {
+        resetFavoriteLog()
+        currentRun = nil
+        pinned = nil
+        countRange()
         if photoCount > BestPhotosPlan.askAbove {
             askCount = photoCount
         } else {
@@ -170,31 +372,42 @@ final class BestPhotosModel {
         askCount = nil
         paused = false
         started = true
-        unfinished = nil
-        if !SampleMode.isActive {
-            BestPhotosUnfinished(start: range.start, end: range.end, amount: amount).save()
-        }
+        if currentRun == nil { currentRun = BestPhotosRun(start: range.start, end: range.end, amount: amount) }
         best.category = .all
         best.settings.listLength = max(amount * 3, amount + 20)
+        // Best Photos favours people who look at the camera (BestPeoplePreference.swift); Best of the Day does not.
+        best.settings.peopleBonus = BestPhotosPeople.strength
+        best.settings.peopleShareFloor = BestPhotosPeople.minimumShare
+        // Photos analysed before head pose and pupils were recorded get a second look at their faces (GazeRefresh).
+        best.refreshGaze = BestPhotosPeople.strength > 0
         let calendar = Calendar.current
         if range.days(calendar) == 1 {
             best.start(photos: .day(calendar.startOfDay(for: range.start)))
         } else {
             best.start(photos: .dateRange(range.start, range.end))
         }
+        responsiveness.start()
+        saveNow()
     }
 
     func pause() {
         paused = true
         best.stop()
+        responsiveness.stop()
+        saveNow()
     }
 
+    /// Closes the screen. The run stays in Recent Runs with what was done so far; nothing is deleted.
     func close() {
+        if started { saveNow() }
+        saveTask?.cancel()
+        saveTask = nil
         resetFavoriteLog()
+        responsiveness.stop()
         best.close()
         started = false
-        unfinished = nil
-        if !SampleMode.isActive { BestPhotosUnfinished.clear() }
+        currentRun = nil
+        pinned = nil
     }
 
     var shareItems: [ShareItem] {
@@ -223,13 +436,19 @@ struct BestPhotosView: View {
     @State private var viewer: BestViewerTarget?
     @State private var highlights: BestVideoItem?
     @State private var share: [ShareItem]?
+    @State private var shareIsNew = false
     @State private var showAlbumOption = false
     @State private var level = CullPhotosAccess.level
+    /// Recent Runs: the run to rename (a sheet from this screen) and the run to take off the list (a dialog
+    /// from this screen). Neither is attached to a row, which is rebuilt as the list changes.
+    @State private var renaming: RunRenameTarget?
+    @State private var removing: BestPhotosRun?
 
     private var earlierFavorites: Set<CullContentID> { Set(model.favoriteSplit.earlierFavorites) }
 
     var body: some View {
         let _ = SampleTicker.watch()
+        let earlierSet = earlierFavorites
         NavigationStack {
             List {
                 Section {
@@ -249,20 +468,23 @@ struct BestPhotosView: View {
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     } footer: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            if let saved = model.unfinished {
-                                Text(BestPhotosUnfinished.note(saved))
-                                    .foregroundStyle(.primary)
-                            }
-                            Text("Judged on this device from sharpness, light, faces and framing. Nothing is changed until you tap \u{2665}.")
-                        }
+                        Text("Judged on this device from sharpness, light, faces and framing; people looking at the camera rank higher. The number is new suggestions: favorites you already have in these dates are shown too. Nothing is changed until you tap \u{2665}.")
                     }
+                    recentRuns
                 } else {
-                    status
+                    BestPhotosStatusSection(model: model)
                     ForEach(model.days) { day in
-                        daySection(day)
+                        daySection(day, earlier: earlierSet)
                     }
                 }
+            }
+            .modifier(ScrollActivity())
+            .confirmationDialog(BestPhotosRunWording.removeTitle, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                                titleVisibility: .visible, presenting: removing) { run in
+                Button(BestPhotosRunWording.removeButton, role: .destructive) { model.remove(run.id) }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text(BestPhotosRunWording.removeMessage)
             }
             .navigationTitle("Best Photos")
             .navigationBarTitleDisplayMode(.inline)
@@ -273,9 +495,9 @@ struct BestPhotosView: View {
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button { share = model.allItems } label: { Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus") }
+                        Button { shareIsNew = false; share = model.allItems } label: { Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus") }
                             .disabled(model.allItems.isEmpty)
-                        Button { share = model.newFavoriteItems } label: {
+                        Button { shareIsNew = true; share = model.newFavoriteItems } label: {
                             Label(NewFavorites.addButton(count: model.favoriteSplit.newFavorites.count), systemImage: "heart.rectangle")
                         }
                         .disabled(model.newFavoriteItems.isEmpty)
@@ -298,8 +520,17 @@ struct BestPhotosView: View {
             .sheet(item: dates.binding) { _ in datesSheet }
             .background(PresentationProbe(box: dates.probe).frame(width: 0, height: 0).accessibilityHidden(true))
             .task {
+                await model.loadRuns()
                 // Screenshot mode only (`best-photos-full`): find the best of the synthetic library.
                 if SampleMode.screen == .bestPhotosFull, !model.started { model.start() }
+            }
+            .sheet(item: $renaming) { target in
+                BestPhotosRenameSheet(initial: target.title) { text in
+                    model.rename(target.id, to: text)
+                    renaming = nil
+                } onCancel: {
+                    renaming = nil
+                }
             }
             .fullScreenCover(item: $viewer) { target in
                 BestOfDayViewer(model: model.best, start: target.id, onClose: { viewer = nil })
@@ -314,9 +545,10 @@ struct BestPhotosView: View {
             }
             .onChange(of: model.picks) { model.sync() }
             .onChange(of: model.favorites) { model.sync() }
+            .onChange(of: model.best.settled) { model.updateFinishedState() }
             .sheet(isPresented: $showAlbumOption) { NewFavoritesAlbumSheet() }
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
-                if let share { ShareFlowView(items: share, captionFacts: captionFacts) }
+                if let share { ShareFlowView(items: share, captionFacts: captionFacts, forNewFavorites: shareIsNew) }
             }
         }
     }
@@ -353,7 +585,7 @@ struct BestPhotosView: View {
         .buttonStyle(.plain)
         .accessibilityHint("Choose the dates")
         Button { openOptions() } label: {
-            Label("About \(model.amount)", systemImage: "number").chipStyle()
+            Label("About \(model.amount) new", systemImage: "number").chipStyle()
         }
         .buttonStyle(.plain)
         .accessibilityHint("Choose how many photos")
@@ -374,57 +606,33 @@ struct BestPhotosView: View {
         }
     }
 
+    /// "Recent Runs": newest first. A finished run opens its picks; an unfinished one continues.
     @ViewBuilder
-    private var status: some View {
-        Section {
-            if model.best.isRunning && !model.paused {
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    if let progress = model.best.photoProgress {
-                        StatusLabel(kind: .running, text: CullProgressWording.line(loading: false, done: progress.done, total: progress.total),
-                                    progress: CullProgressWording.fraction(loading: false, done: progress.done, total: progress.total))
-                    } else {
-                        StatusLabel(kind: .running, text: "Analyzing\u{2026}")
-                    }
-                    Button("Pause") { model.pause() }
-                        .buttonStyle(.bordered)
+    private var recentRuns: some View {
+        if !model.runs.isEmpty {
+            Section {
+                ForEach(model.runs) { run in
+                    BestPhotosRunRow(run: run) { model.open(run) }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) { removing = run } label: { Label("Remove", systemImage: "minus.circle") }
+                            Button { renaming = RunRenameTarget(id: run.id, title: run.title ?? "") } label: { Label("Rename", systemImage: "pencil") }
+                                .tint(.blue)
+                        }
                 }
-            } else if model.paused {
-                HStack {
-                    StatusLabel(kind: .paused)
-                    Spacer()
-                    Button("Resume") { model.run() }.buttonStyle(.bordered)
-                }
-            }
-            if model.best.hasResults {
-                if model.picks.isEmpty && !model.best.isRunning {
-                    Text("No photos or videos in these dates.").foregroundStyle(.secondary)
-                } else if !model.picks.isEmpty {
-                    Text(model.summary).font(.subheadline)
-                }
+            } header: {
+                Text(BestPhotosRunWording.sectionTitle)
             }
         }
     }
 
-    private func daySection(_ day: BestPhotosPlan.Day) -> some View {
+    private func daySection(_ day: BestPhotosPlan.Day, earlier: Set<CullContentID>) -> some View {
         Section {
-            if let first = day.ids.first {
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    HStack(alignment: .top, spacing: Spacing.s) {
-                        tile(first, side: 180)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Spacing.s)], spacing: Spacing.s) {
-                            ForEach(day.ids.dropFirst().prefix(4), id: \.self) { tile($0, side: 84) }
-                        }
-                    }
-                    if let reason = model.suggestion(first)?.reason {
-                        Text(reason).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    if day.ids.count > 5 {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Spacing.s)], spacing: Spacing.s) {
-                            ForEach(day.ids.dropFirst(5), id: \.self) { tile($0, side: 84) }
-                        }
-                    }
+            if !day.ids.isEmpty {
+                BestPhotosDayContent(best: model.best, day: day, earlier: Set(day.ids.filter { earlier.contains($0) }),
+                                     reason: model.reason(for: day.ids.first)) { id in
+                    if let video = model.best.video(id) { highlights = video } else { viewer = BestViewerTarget(id: id) }
                 }
-                .padding(.vertical, Spacing.xs)
+                .equatable()
             }
         } header: {
             HStack {
@@ -432,12 +640,6 @@ struct BestPhotosView: View {
                 Spacer()
                 Text("\(day.ids.count) suggested").textCase(nil)
             }
-        }
-    }
-
-    private func tile(_ id: CullContentID, side: CGFloat) -> some View {
-        BestPhotosTile(model: model.best, id: id, side: side, earlierFavorite: earlierFavorites.contains(id)) {
-            if let video = model.best.video(id) { highlights = video } else { viewer = BestViewerTarget(id: id) }
         }
     }
 
@@ -457,13 +659,14 @@ struct BestPhotosView: View {
                     Label(problem, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(StatusStyle.red)
                 }
                 Button(BestPhotosPlan.mainAction(favorites: model.favorites.count, picked: model.picks.count)) {
+                    shareIsNew = false
                     share = model.favorites.isEmpty ? model.allItems : model.shareItems
                 }
                 .buttonStyle(StoryButtonStyle(primary: true))
                 if let note = NewFavorites.mainActionNote(new: split.newFavorites.count, earlier: split.earlierFavorites.count) {
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }
-                Button(NewFavorites.addButton(count: split.newFavorites.count)) { share = model.newFavoriteItems }
+                Button(NewFavorites.addButton(count: split.newFavorites.count)) { shareIsNew = true; share = model.newFavoriteItems }
                     .buttonStyle(.bordered)
                     .disabled(model.newFavoriteItems.isEmpty)
             }
@@ -493,7 +696,7 @@ struct BestPhotosView: View {
                 }
                 Section("How Many") {
                     Picker("Photos", selection: Binding(get: { model.amount }, set: { model.amount = $0 })) {
-                        ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0)").tag($0) }
+                        ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0) new").tag($0) }
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
@@ -509,8 +712,54 @@ struct BestPhotosView: View {
     }
 }
 
-/// A tile: the photo (or video with its length), a heart; no numbers.
-struct BestPhotosTile: View {
+/// One day's picks: a large tile and four small ones, then the rest. It is redrawn only when its own inputs
+/// change (the day's list, which of its photos were favorites before, the reason, the model), not on every
+/// progress step of the analysis.
+struct BestPhotosDayContent: View, Equatable {
+    let best: BestOfDayModel
+    let day: BestPhotosPlan.Day
+    let earlier: Set<CullContentID>
+    let reason: String?
+    var onOpen: (CullContentID) -> Void
+
+    static func == (lhs: BestPhotosDayContent, rhs: BestPhotosDayContent) -> Bool {
+        lhs.best === rhs.best && lhs.key == rhs.key
+    }
+
+    var key: BestPhotosDayKey { BestPhotosDayKey(day: day, earlier: earlier, reason: reason) }
+
+    var body: some View {
+        if let first = day.ids.first {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                HStack(alignment: .top, spacing: Spacing.s) {
+                    tile(first, side: 180)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Spacing.s)], spacing: Spacing.s) {
+                        ForEach(day.ids.dropFirst().prefix(4), id: \.self) { tile($0, side: 84) }
+                    }
+                }
+                if let reason {
+                    Text(reason).font(.footnote).foregroundStyle(.secondary)
+                }
+                if day.ids.count > 5 {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Spacing.s)], spacing: Spacing.s) {
+                        ForEach(day.ids.dropFirst(5), id: \.self) { tile($0, side: 84) }
+                    }
+                }
+            }
+            .padding(.vertical, Spacing.xs)
+        }
+    }
+
+    private func tile(_ id: CullContentID, side: CGFloat) -> some View {
+        BestPhotosTile(model: best, id: id, side: side, earlierFavorite: earlier.contains(id)) { onOpen(id) }
+            .equatable()
+    }
+}
+
+/// A tile: the photo (or video with its length), a heart; no numbers. Equal while its photo, size and caption
+/// are the same, so a list update does not redraw every tile; the photo, the heart and the video badge still
+/// update themselves when their own data change.
+struct BestPhotosTile: View, Equatable {
     let model: BestOfDayModel
     let id: CullContentID
     let side: CGFloat
@@ -518,6 +767,22 @@ struct BestPhotosTile: View {
     var earlierFavorite = false
     var onOpen: () -> Void
     @State private var image: UIImage?
+
+    init(model: BestOfDayModel, id: CullContentID, side: CGFloat, earlierFavorite: Bool = false, onOpen: @escaping () -> Void) {
+        self.model = model
+        self.id = id
+        self.side = side
+        self.earlierFavorite = earlierFavorite
+        self.onOpen = onOpen
+        // A picture already held is there on the first frame (no grey square while scrolling back).
+        _image = State(initialValue: model.cachedImage(id, grid: side < 300))
+    }
+
+    static func == (lhs: BestPhotosTile, rhs: BestPhotosTile) -> Bool {
+        lhs.model === rhs.model && lhs.key == rhs.key
+    }
+
+    var key: BestPhotosTileKey { BestPhotosTileKey(id: id, side: side, earlierFavorite: earlierFavorite) }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -558,7 +823,159 @@ struct BestPhotosTile: View {
                 .scaleEffect(side < 100 ? 0.75 : 1)
         }
         .frame(width: side, height: side)
-        .task(id: id) { image = await model.image(id, grid: side < 300) }
+        .task(id: id) {
+            if image != nil { return }
+            // Leaving the screen cancels this, and the request in Photos with it.
+            let loaded = await model.image(id, grid: side < 300)
+            if !Task.isCancelled, let loaded { image = loaded }
+        }
+    }
+}
+
+// MARK: - Progress (its own small views, so a progress step does not redraw the list)
+
+/// The progress rows, the summary and the optional responsiveness line. They read the progress themselves.
+private struct BestPhotosStatusSection: View {
+    let model: BestPhotosModel
+
+    var body: some View {
+        Section {
+            if model.best.isRefreshingFaces && !model.paused {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    let total = model.best.gazeTotal
+                    StatusLabel(kind: .running, text: GazeRefresh.progressLine(photos: total),
+                                progress: total > 0 ? Double(model.best.gazeDone) / Double(total) : nil)
+                    TimeEstimateText(estimate: model.best.gazeEstimate)
+                    Button("Pause") { model.pause() }
+                        .buttonStyle(.bordered)
+                }
+            } else if model.best.isRunning && !model.paused {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    if let progress = model.best.photoProgress {
+                        StatusLabel(kind: .running, text: CullProgressWording.line(loading: false, done: progress.done, total: progress.total),
+                                    progress: CullProgressWording.fraction(loading: false, done: progress.done, total: progress.total))
+                    } else {
+                        StatusLabel(kind: .running, text: "Analyzing\u{2026}")
+                    }
+                    Button("Pause") { model.pause() }
+                        .buttonStyle(.bordered)
+                }
+                .onChange(of: model.best.session.progressDone) { model.noteProgress() }
+            } else if model.paused {
+                HStack {
+                    StatusLabel(kind: .paused)
+                    Spacer()
+                    Button("Resume") { model.run() }.buttonStyle(.bordered)
+                }
+            }
+            if model.best.hasResults {
+                if model.picks.isEmpty && !model.best.isRunning {
+                    Text("No photos or videos in these dates.").foregroundStyle(.secondary)
+                } else if !model.picks.isEmpty {
+                    Text(model.summary).font(.subheadline)
+                }
+            }
+            if let missing = model.missingLine {
+                Text(missing).font(.footnote).foregroundStyle(.secondary)
+            }
+            if ResponsivenessSetting.isOn {
+                ResponsivenessLine(monitor: model.responsiveness)
+            }
+        }
+    }
+}
+
+private struct ResponsivenessLine: View {
+    let monitor: ResponsivenessMonitor
+
+    var body: some View {
+        Text(monitor.line)
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("bestphotos.responsiveness")
+    }
+}
+
+// MARK: - Recent Runs
+
+private struct RunRenameTarget: Identifiable {
+    let id: UUID
+    let title: String
+}
+
+private struct BestPhotosRunRow: View {
+    let run: BestPhotosRun
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 2) {
+                if let title = run.title {
+                    Text(title).font(.headline)
+                    Text(BestPhotosRunWording.line(run)).font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text(BestPhotosRunWording.line(run)).font(.subheadline)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(BestPhotosRunWording.accessibility(run))
+        .accessibilityHint(run.isFinished ? "Shows these photos again" : "Continues the analysis")
+    }
+}
+
+private struct BestPhotosRenameSheet: View {
+    var onSave: (String) -> Void
+    var onCancel: () -> Void
+    @State private var text: String
+
+    init(initial: String, onSave: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
+        self.onSave = onSave
+        self.onCancel = onCancel
+        _text = State(initialValue: initial)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(BestPhotosRunWording.renamePlaceholder, text: $text)
+                        .submitLabel(.done)
+                        .onSubmit { onSave(text) }
+                } footer: {
+                    Text(BestPhotosRunWording.renameFooter)
+                }
+            }
+            .navigationTitle(BestPhotosRunWording.renameTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { onSave(text) } }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+// MARK: - Gentle while scrolling
+
+/// Tells `GentleScroll` when the list is scrolled (iOS 18 and later: the scroll phase; before that: a drag
+/// that runs alongside the list's own gestures).
+private struct ScrollActivity: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollPhaseChange { _, newPhase in
+                GentleScroll.shared.scrollChanged(active: newPhase != .idle)
+            }
+        } else {
+            content.simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { _ in GentleScroll.shared.dragMoved() }
+                    .onEnded { _ in GentleScroll.shared.scrollChanged(active: false) }
+            )
+        }
     }
 }
 

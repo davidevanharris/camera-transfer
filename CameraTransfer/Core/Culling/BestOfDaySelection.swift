@@ -72,7 +72,8 @@ enum BestSelector {
         var result = BestSelection()
         result.picks = pinned
 
-        var targetPeople = Int((Double(length) * settings.peopleBalance.share).rounded())
+        let peopleShare = max(settings.peopleBalance.share, settings.peopleShareFloor)
+        var targetPeople = Int((Double(length) * peopleShare).rounded())
         var targetOthers = length - targetPeople
         result.peopleTarget = targetPeople
         let maxVideos = settings.maxVideos
@@ -81,7 +82,8 @@ enum BestSelector {
         // Similarity 1 at distance 0, falling to 0 at 1.5 × the scene distance.
         let redundancyScale = max(0.05, settings.sceneDistance * 1.5)
         // Prefix balance: a side may run ahead of its share by this many places.
-        let slack = Double(max(2, length / 20))
+        // (Tighter when Best Photos asks for a people share, so the share holds in the part that is shown.)
+        let slack = Double(settings.peopleShareFloor > 0 ? 2 : max(2, length / 20))
 
         var cameraTotals: [String: Int] = [:]
         for entry in pool { if let camera = entry.candidate.camera { cameraTotals[camera, default: 0] += 1 } }
@@ -162,7 +164,7 @@ enum BestSelector {
                 let peopleFull = people >= targetPeople
                 let othersFull = others >= targetOthers
                 if peopleFull && !othersFull {
-                    if pool[o.index].score < settings.quotaFloor {
+                    if pool[o.index].floorScore < settings.quotaFloor {
                         othersShort = true
                         targetOthers = others
                         targetPeople = length - others
@@ -171,7 +173,7 @@ enum BestSelector {
                         choice = o.index
                     }
                 } else if othersFull && !peopleFull {
-                    if pool[p.index].score < settings.quotaFloor {
+                    if pool[p.index].floorScore < settings.quotaFloor {
                         peopleShort = true
                         targetPeople = people
                         targetOthers = length - people
@@ -187,10 +189,10 @@ enum BestSelector {
                     let next = Double(picked + 1)
                     if preferPeople {
                         let ahead = Double(people + 1) > share * next + slack
-                        choice = ahead && pool[o.index].score >= settings.quotaFloor ? o.index : p.index
+                        choice = ahead && pool[o.index].floorScore >= settings.quotaFloor ? o.index : p.index
                     } else {
                         let ahead = Double(others + 1) > (1 - share) * next + slack
-                        choice = ahead && pool[p.index].score >= settings.quotaFloor ? p.index : o.index
+                        choice = ahead && pool[p.index].floorScore >= settings.quotaFloor ? p.index : o.index
                     }
                 }
             }

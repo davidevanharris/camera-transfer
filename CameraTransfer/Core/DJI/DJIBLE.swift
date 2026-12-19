@@ -430,7 +430,7 @@ final class DJIBLE {
             bleLog("Remembered camera not known to iOS any more; scanning")
         }
         if let connected = central.retrieveConnectedPeripherals(withServices: [DJIBLEUUID.service]).first {
-            bleLog("Using a DJI camera that is already connected to this iPhone: \(connected.name ?? connected.identifier.uuidString)")
+            bleLog("Using a DJI camera that is already connected to this \(DeviceWords.word): \(connected.name ?? connected.identifier.uuidString)")
             peripheralsByID[connected.identifier] = connected
             remember(id: connected.identifier, name: connected.name ?? "DJI camera")
             return connected

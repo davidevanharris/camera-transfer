@@ -18,6 +18,7 @@ struct CullTuningView: View {
     @AppStorage(SettingsKey.cullStrictSharpness) private var strictSharpness = false
     @AppStorage(SettingsKey.cullSimilarWindow) private var similarWindow = 60.0
     @AppStorage(SettingsKey.cullSimilarThreshold) private var similarThreshold = 0.3
+    @AppStorage(ResponsivenessSetting.key) private var showResponsiveness = false
 
     var body: some View {
         NavigationStack {
@@ -122,6 +123,13 @@ struct CullTuningView: View {
                     Text("Similar shots")
                 } footer: {
                     Text("Slower successions of the same scene from one camera (for example five single frames of the same bird over half a minute) become one group labelled \"Similar shots\". Each shot must look like its neighbour and like the group's first shot (Apple's image feature print), so unrelated scenes are not chained. Rapid bursts are never split by this.")
+                }
+                Section {
+                    Toggle(ResponsivenessWording.settingTitle, isOn: $showResponsiveness)
+                } header: {
+                    Text("Best Photos")
+                } footer: {
+                    Text(ResponsivenessWording.settingFooter)
                 }
                 Section {
                     Toggle("Group composite (everyone smiling)", isOn: $experimentalComposite)

@@ -45,7 +45,8 @@ final class BestPhotosPlanTests: XCTestCase {
         XCTAssertEqual(BestPhotosRange(start: week.start, end: week.end).label(calendar), "Dec 6 \u{2013} 12")
         let question = BestPhotosPlan.question(photos: 12_400)
         XCTAssertEqual(question.title, "Analyze 12,400 photos?")
-        XCTAssertEqual(question.message, "About 21 minutes on this iPhone. You can keep using the app.")
+        XCTAssertEqual(BestPhotosPlan.question(photos: 12_400, measuredSecondsPerPhoto: nil, device: "iPad").message,
+                       "Roughly 1.5 to 3.5 hours on this iPad. Photos analysed before are skipped. You can keep using the app.")
         XCTAssertEqual(BestPhotosPlan.mainAction(favorites: 1, picked: 40), "Share 1 Favorite\u{2026}")
         XCTAssertEqual(BestPhotosPlan.mainAction(favorites: 0, picked: 40), "Add 40 to an Album\u{2026}")
     }

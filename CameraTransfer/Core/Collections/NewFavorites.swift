@@ -13,7 +13,7 @@ import Foundation
 /// Changes made outside the app during the run cannot be told from taps: the log only compares what it
 /// sees each time, so an outside change is treated like a tap. A photo it has never seen is recorded as it
 /// is at that moment. Nothing here can fail or crash for an unknown photo.
-struct FavoriteSessionLog: Equatable, Sendable {
+struct FavoriteSessionLog: Equatable, Sendable, Codable {
     private(set) var wasFavorite: Set<CullContentID> = []
     private(set) var rehearted: Set<CullContentID> = []
     private var lastSeen: [CullContentID: Bool] = [:]
@@ -35,6 +35,26 @@ struct FavoriteSessionLog: Equatable, Sendable {
     func split(picks: [CullContentID], current: Set<CullContentID>) -> NewFavoritesSplit {
         NewFavorites.split(picks: picks, wasFavorite: wasFavorite, rehearted: rehearted, current: current)
     }
+}
+
+/// Which listed photos were already favorites when they were first listed in this run. The amount asked
+/// for in Best Photos counts only the others, so this must not change when a photo is hearted later.
+struct FavoriteBaseline: Equatable, Sendable, Codable {
+    private(set) var favorites: Set<CullContentID> = []
+    private var seen: Set<CullContentID> = []
+
+    /// The first sight of a photo fixes its state; later calls for it change nothing.
+    mutating func observe(_ ids: [CullContentID], isFavorite: (CullContentID) -> Bool) {
+        for id in ids where !seen.contains(id) {
+            seen.insert(id)
+            if isFavorite(id) { favorites.insert(id) }
+        }
+    }
+}
+
+/// Holds the baseline so a computed property of the screen's model can record first sights.
+final class FavoriteBaselineBox {
+    var value = FavoriteBaseline()
 }
 
 struct NewFavoritesSplit: Equatable, Sendable {
