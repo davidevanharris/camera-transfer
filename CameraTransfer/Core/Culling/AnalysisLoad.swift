@@ -19,7 +19,13 @@ enum AnalysisLoad {
     /// The limit right now (read again each time a photo finishes, so heat and Low Power Mode count).
     static func currentConcurrency() -> Int {
         let info = ProcessInfo.processInfo
-        return concurrency(cores: info.activeProcessorCount, thermal: info.thermalState, lowPower: info.isLowPowerModeEnabled)
+        let base = concurrency(cores: info.activeProcessorCount, thermal: info.thermalState, lowPower: info.isLowPowerModeEnabled)
+        return gentle(base, scrolling: GentleScroll.shared.isGentle())
+    }
+
+    /// One photo at a time while the results list is being scrolled (see `GentleScroll`).
+    static func gentle(_ base: Int, scrolling: Bool) -> Int {
+        scrolling ? 1 : max(1, base)
     }
 
     /// Seconds between re-ranking the results while photos are still being analysed: at least 4, and four

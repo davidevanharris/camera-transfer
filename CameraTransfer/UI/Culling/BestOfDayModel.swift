@@ -44,6 +44,18 @@ final class BestOfDayModel {
     private(set) var candidateCount = 0
     private(set) var hasResults = false
     private(set) var isRanking = false
+    /// Bumped whenever the listed suggestions change (a ranking, "not this one", a swap, a new list). Screens
+    /// that derive from the list compare it instead of comparing the list.
+    private(set) var listVersion = 0
+    /// The analysis, the faces check, the videos and the last ranking are all finished.
+    private(set) var settled = false
+    /// Best Photos only: after the analysis, look again at the faces of photos analysed before the gaze fields
+    /// existed (`GazeRefresh`), before the final ranking.
+    @ObservationIgnored var refreshGaze = false
+    private(set) var gazeTotal = 0
+    private(set) var gazeDone = 0
+    private(set) var isRefreshingFaces = false
+    private(set) var gazeEstimate = TimeEstimate()
     var category = BestCategoryFilter.all
     var settings = BestOfDaySettings.load()
 
@@ -64,6 +76,8 @@ final class BestOfDayModel {
     @ObservationIgnored private var videoScope: VideoScope?
     @ObservationIgnored private var videoTask: Task<Void, Never>?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
+    @ObservationIgnored private var gazeTask: Task<Void, Never>?
+    @ObservationIgnored private var videoIndex: [CullContentID: Int] = [:]
     @ObservationIgnored private var rankAgain = false
     /// Stop was tapped: videos are not started afterwards.
     @ObservationIgnored private var stoppedByUser = false
@@ -86,6 +100,9 @@ final class BestOfDayModel {
         session.skipCameraChooser = true
         feedImages.countLimit = 40
         gridImages.countLimit = 400
+        // Also bounded by memory (cost = bytes), so a big screen never keeps hundreds of large images alive.
+        feedImages.totalCostLimit = 96 * 1_048_576
+        gridImages.totalCostLimit = 80 * 1_048_576
     }
 
     // MARK: Lists
@@ -166,6 +183,8 @@ final class BestOfDayModel {
 
     func close() {
         stopVideos()
+        gazeTask?.cancel()
+        gazeTask = nil
         watchTask?.cancel()
         watchTask = nil
         session.close()
@@ -175,12 +194,20 @@ final class BestOfDayModel {
     /// Stops measuring (photos and videos); what is done stays in the list.
     func stop() {
         stoppedByUser = true
+        gazeTask?.cancel()
         session.cancelAnalysis()
         stopVideos()
         Task { await rank() }
     }
 
     private func reset() {
+        listVersion &+= 1
+        settled = false
+        isRefreshingFaces = false
+        gazeTotal = 0
+        gazeDone = 0
+        gazeEstimate = TimeEstimate()
+        videoIndex = [:]
         suggestions = []
         notes = []
         dismissed = []
@@ -206,17 +233,26 @@ final class BestOfDayModel {
         gridImages.removeAllObjects()
     }
 
-    /// Re-ranks every couple of seconds while results come in, then starts the videos.
+    /// Re-ranks every few seconds while results come in (not while the list is being scrolled), then checks
+    /// faces of earlier analyses (Best Photos) and starts the videos.
     private func watch() {
         watchTask?.cancel()
+        settled = false
         watchTask = Task { [weak self] in
             var videosStarted = false
+            var gazeStarted = false
             var lastRankSeconds = 0.0
+            var clock = RerankClock()
             while !Task.isCancelled {
                 // A big library is re-ranked less often while photos are still being analysed.
                 let analysing = self?.session.phase == .analysing
                 let wait = AnalysisLoad.rerankInterval(lastRankSeconds: lastRankSeconds, analysing: analysing)
-                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                clock.reset()
+                // Counted in short slices: the clock holds while the results list is being scrolled.
+                repeat {
+                    try? await Task.sleep(nanoseconds: UInt64(RerankClock.slice * 1_000_000_000))
+                    guard self != nil, !Task.isCancelled else { return }
+                } while !clock.advance(interval: wait, gentle: GentleScroll.shared.isGentle())
                 guard let self, !Task.isCancelled else { return }
                 let known = self.session.analyses.count + self.videoSummaries.count
                 if known != self.rankedAt && (self.session.phase == .analysing || self.session.phase == .finished || self.isAnalysingVideos) {
@@ -224,15 +260,70 @@ final class BestOfDayModel {
                     await self.rank()
                     lastRankSeconds = Date().timeIntervalSince(started)
                 }
+                if self.session.phase == .finished && !gazeStarted {
+                    gazeStarted = true
+                    if self.refreshGaze && !self.stoppedByUser {
+                        await self.refreshFaces()
+                        if !Task.isCancelled && !self.stoppedByUser { await self.rank() }
+                    }
+                }
                 if self.session.phase == .finished && !videosStarted {
                     videosStarted = true
                     self.startVideos()
                 }
                 if videosStarted && !self.isAnalysingVideos && self.session.phase != .analysing && known == self.rankedAt {
+                    self.settled = !self.stoppedByUser
                     return
                 }
             }
         }
+    }
+
+    // MARK: Faces of photos analysed earlier
+
+    /// Looks again at the faces of photos analysed before head pose and pupils were recorded (only those that
+    /// have a clear face and no gaze data), and updates their saved analyses. Counted in `gazeDone` / `gazeTotal`.
+    private func refreshFaces() async {
+        guard let source = session.source else { return }
+        let analyses = session.analyses
+        let items = session.items
+        let targets = await Task.detached(priority: .utility) { () -> [CullContentID] in
+            GazeRefresh.select(items.compactMap { item -> (id: CullContentID, analysis: FrameAnalysis)? in
+                guard let analysis = analyses[item.id] else { return nil }
+                return (id: item.id, analysis: analysis)
+            })
+        }.value
+        guard !targets.isEmpty, !Task.isCancelled else { return }
+        let work: [GazeRefresher.Entry] = targets.compactMap { id in
+            guard let item = session.item(id), let analysis = analyses[id] else { return nil }
+            return (item: item, analysis: analysis)
+        }
+        guard !work.isEmpty else { return }
+        gazeTotal = work.count
+        gazeDone = 0
+        gazeEstimate = TimeEstimate()
+        isRefreshingFaces = true
+        defer { isRefreshingFaces = false }
+        session.appendLog("Faces: looking again at \(work.count) photos analysed before head pose was recorded")
+        let refresher = GazeRefresher(source: source, cache: session.gazeCache)
+        let task = Task { [weak self] in
+            await refresher.run(work) { done, updates in
+                await self?.receiveGaze(done: done, updates: updates)
+            }
+        }
+        gazeTask = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        gazeTask = nil
+    }
+
+    private func receiveGaze(done: Int, updates: [(CullContentID, FrameAnalysis)]) {
+        session.replaceAnalyses(updates)
+        gazeDone = min(done, gazeTotal)
+        gazeEstimate.add(done: Double(gazeDone), total: Double(gazeTotal), at: Date())
     }
 
     // MARK: Ranking
@@ -260,26 +351,12 @@ final class BestOfDayModel {
                 CullPhotosUserState.fetch(identifiers)
             }.value
         }
-        var users: [CullContentID: BestUserState] = [:]
-        var dates: [CullContentID: Date] = [:]
-        var cameras: [CullContentID: String] = [:]
-        for item in items {
-            var user = BestUserState()
-            if let identifier = item.assetIdentifier, let info = photosInfo[identifier] {
-                user.stars = info.stars
-                user.edited = info.edited
-                user.screenshot = info.screenshot
-            }
-            user.favorite = session.isFavorite(item.id)
-            user.rejected = session.decision(item.id) == .reject
-            users[item.id] = user
-            if let date = item.captureDate { dates[item.id] = date }
-            if let camera = item.cameraName { cameras[item.id] = camera }
-        }
-        let groups = session.bursts.map { burst in
-            BestGroup(frameIDs: burst.frameIDs, bestID: burst.bestID, isSimilarShots: burst.isSimilarShots, ranks: burst.ranks,
-                      kind: burst.kind)
-        }
+        // Everything per photo is built off the main thread from copies (arrays and dictionaries are copied
+        // only when changed): on a big library a loop over every photo here was a visible stall.
+        let info = photosInfo
+        let favorites = session.favorites
+        let decisions = session.decisions
+        let bursts = session.bursts
         let analyses = session.analyses
         let assessors = self.assessors
         let config = session.config
@@ -303,14 +380,31 @@ final class BestOfDayModel {
             }
         }
         let known = analyses.count + videoSummaries.count
-        let finalUsers = users
-        let finalDates = dates
-        let finalCameras = cameras
         let finalVideos = videoCandidates
         let finalVideoExcluded = videoExcluded
         let result = await Task.detached(priority: .userInitiated) { () -> (run: (suggestions: [BestSuggestion], notes: [String]), excluded: [BestExclusion: Int], count: Int) in
-            let built = BestOfDay.candidates(groups: groups, analyses: analyses, users: finalUsers, dates: finalDates,
-                                             assessors: assessors, config: config, cameras: finalCameras)
+            var users: [CullContentID: BestUserState] = [:]
+            var dates: [CullContentID: Date] = [:]
+            var cameras: [CullContentID: String] = [:]
+            for item in items {
+                var user = BestUserState()
+                if let identifier = item.assetIdentifier, let found = info[identifier] {
+                    user.stars = found.stars
+                    user.edited = found.edited
+                    user.screenshot = found.screenshot
+                }
+                user.favorite = favorites.contains(item.id)
+                user.rejected = (decisions[item.id] ?? .undecided) == .reject
+                users[item.id] = user
+                if let date = item.captureDate { dates[item.id] = date }
+                if let camera = item.cameraName { cameras[item.id] = camera }
+            }
+            let groups = bursts.map { burst in
+                BestGroup(frameIDs: burst.frameIDs, bestID: burst.bestID, isSimilarShots: burst.isSimilarShots, ranks: burst.ranks,
+                          kind: burst.kind)
+            }
+            let built = BestOfDay.candidates(groups: groups, analyses: analyses, users: users, dates: dates,
+                                             assessors: assessors, config: config, cameras: cameras)
             let all = built.candidates + finalVideos
             var excluded = built.excluded
             for (reason, count) in finalVideoExcluded { excluded[reason, default: 0] += count }
@@ -322,6 +416,7 @@ final class BestOfDayModel {
         notes = result.run.notes
         // A swap stays only while its suggestion is still listed.
         swaps = swaps.filter { pair in suggestions.contains { $0.id == pair.key } }
+        listVersion &+= 1
         hasResults = true
         rankedAt = known
         if session.phase == .finished && !isAnalysingVideos {
@@ -353,6 +448,7 @@ final class BestOfDayModel {
             }.value
             guard let self, !Task.isCancelled else { return }
             self.videos = found
+            self.videoIndex = Dictionary(found.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
             self.videoFavorites = Set(found.filter(\.favorite).map(\.id))
             await self.analyseVideos(found)
         }
@@ -417,7 +513,10 @@ final class BestOfDayModel {
     }
 
     func video(_ id: CullContentID) -> BestVideoItem? {
-        videos.first { $0.id == id }
+        // Reading `videos` first lets a screen that calls this refresh when the videos arrive.
+        guard !videos.isEmpty else { return nil }
+        guard let index = videoIndex[id], videos.indices.contains(index), videos[index].id == id else { return nil }
+        return videos[index]
     }
 
     /// The clip finder of a video (kept while this list is open, so its analysis goes on when the video's
@@ -432,6 +531,7 @@ final class BestOfDayModel {
     // MARK: Actions
 
     func dismiss(_ id: CullContentID) {
+        listVersion &+= 1
         recordDismissTaste(id)
         if let original = swaps.first(where: { $0.value == id })?.key {
             dismissed.insert(original)
@@ -441,11 +541,13 @@ final class BestOfDayModel {
     }
 
     func restoreDismissed() {
+        listVersion &+= 1
         dismissed = []
     }
 
     /// Shows `alternative` in place of the suggestion `id` (or back to the suggestion).
     func swap(_ id: CullContentID, with alternative: CullContentID) {
+        listVersion &+= 1
         let original = swaps.first(where: { $0.value == id })?.key ?? id
         swaps[original] = alternative == original ? nil : alternative
         // Your taste: another frame of the same group chosen over the suggestion.
@@ -598,8 +700,12 @@ final class BestOfDayModel {
             image = UIImage(cgImage: loaded.image)
         }
         guard let image, !Task.isCancelled else { return image }
-        (grid ? gridImages : feedImages).setObject(image, forKey: id.rawValue as NSString)
-        return image
+        // Decoded off the main thread, so the first draw while scrolling does not do it.
+        let ready = await image.byPreparingForDisplay() ?? image
+        guard !Task.isCancelled else { return ready }
+        let cost = Int(ready.size.width * ready.scale * ready.size.height * ready.scale) * 4
+        (grid ? gridImages : feedImages).setObject(ready, forKey: id.rawValue as NSString, cost: cost)
+        return ready
     }
 
     private func videoFrame(_ video: BestVideoItem, at time: Double, size: Int) async -> UIImage? {

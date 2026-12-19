@@ -28,6 +28,9 @@ struct CullFace: Codable, Hashable, Sendable {
     /// Landmarks: how far the pupils sit from the middle of the eye openings, 0 = centred, 1 = at the
     /// corner (mean over the eyes found). nil when no pupil points were found.
     var pupilOffset: Double?
+    /// Set by the faces-only refresh (`GazeRefresh`) once a photo analysed before the gaze fields existed was
+    /// looked at again, so it is not looked at on every run when Vision found no head pose either.
+    var gazeChecked: Bool?
 }
 
 /// People facts for the explanation.
