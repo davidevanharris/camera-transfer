@@ -49,6 +49,14 @@ struct CullBurstState: Identifiable, Hashable {
     }
 }
 
+/// What the species pass needs from the identifier (a stand-in in tests).
+protocol SpeciesIdentifying: Sendable {
+    var isAvailable: Bool { get }
+    func evidenceInBackground(_ image: CGImage, subject: NormRect?, kind: SubjectKind?) async -> SpeciesEvidence?
+}
+
+extension SpeciesIdentifier: SpeciesIdentifying {}
+
 enum CullFilter: String, CaseIterable, Identifiable {
     case all = "All"
     case needsReview = "Needs review"
@@ -89,6 +97,11 @@ final class CullSessionModel {
     private(set) var pausedInBackground = false
     /// The analysis was paused with Pause (it continues only with Resume).
     private(set) var pausedByYou = false
+    /// The analysis ended before every photo was done (stopped, or paused when the app left the foreground).
+    private(set) var stoppedEarly = false
+    /// While animals and plants are being identified: frames done and frames to do (0 when it is not running).
+    private(set) var speciesDone = 0
+    private(set) var speciesTotal = 0
     /// "About 4 min left" for the analysis (shell `TimeEstimate`).
     private(set) var analysisEstimate = TimeEstimate()
     var analyses: [CullContentID: FrameAnalysis] = [:]
@@ -162,7 +175,15 @@ final class CullSessionModel {
     @ObservationIgnored private var runGeneration = 0
     /// Bursts the species pass has already looked at in this session (so a failed frame is not tried again and again).
     @ObservationIgnored private var speciesTried: Set<CullContentID> = []
+    /// The species identifier and its setting (replaceable in tests).
+    @ObservationIgnored var speciesIdentifier: SpeciesIdentifying = SpeciesIdentifier.shared
+    @ObservationIgnored var speciesEnabled: () -> Bool = { SpeciesSettings.isEnabled() }
     @ObservationIgnored private var backgroundWork: BackgroundWork?
+    /// The job's system/Lock Screen link while analysis is paused in the background; reused on resume.
+    @ObservationIgnored private var pausedWork: BackgroundWork?
+    /// Resumes a background pause by itself when the app becomes active (the screens that own a session
+    /// do not all watch the scene phase).
+    @ObservationIgnored private var activeWatcher: Task<Void, Never>?
     /// Continued processing (system progress while the app is not in front); replaceable in tests.
     @ObservationIgnored var makeBackgroundWork: @MainActor () -> BackgroundWork? = { BackgroundWork(kind: .cullingAnalysis) }
     @ObservationIgnored let cameraFilterStore: CullCameraFilterStore
@@ -196,6 +217,11 @@ final class CullSessionModel {
         self.cache = cache
         self.decisionStore = decisionStore
         self.burstEditStore = burstEditStore
+        activeWatcher = BackgroundWork.whenAppBecomesActive { [weak self] in
+            guard let self else { return false }
+            self.resumeIfPaused()
+            return true
+        }
     }
 
     var hasSession: Bool { source != nil }
@@ -254,9 +280,53 @@ final class CullSessionModel {
         showSingles ? bursts : bursts.filter { $0.count > 1 }
     }
 
+    /// The filter in force: a filter that is no longer offered (its bursts are gone, or its setting is off) counts as
+    /// "All", so a leftover choice can never hide the list.
+    var effectiveFilter: CullFilter {
+        availableFilters.contains(filter) ? filter : .all
+    }
+
+    /// Bursts the filter leaves out (the header says so and offers "Show all bursts").
+    var burstsHiddenByFilter: Int {
+        max(0, visibleBursts.count - filteredBursts.count)
+    }
+
+    /// Shots left out because only some cameras are chosen.
+    var photosHiddenByCameras: Int {
+        max(0, items.count - scopedItems.count)
+    }
+
+    /// Single photos that are not shown (they are only listed when "Show single photos" is on).
+    var hiddenSinglesCount: Int {
+        showSingles ? 0 : bursts.filter { $0.count == 1 }.count
+    }
+
+    func showAllBursts() {
+        filter = .all
+    }
+
+    func showAllCameras() {
+        setCameraSelection(.all)
+    }
+
+    /// "Continue analysis" after the analysis ended early.
+    func continueAnalysis() {
+        guard source != nil, !isRunning else { return }
+        pausedInBackground = false
+        pausedByYou = false
+        message = nil
+        // Nothing left to measure: the analysis was in fact complete.
+        if !ensureAnalysed(continuing: false) { stoppedEarly = false }
+    }
+
+    /// The analysis ended early with photos still to do: the screen says the list may be incomplete.
+    var analysisIsIncomplete: Bool {
+        stoppedEarly && !pausedByYou && progressDone < progressTotal
+    }
+
     var filteredBursts: [CullBurstState] {
         let visible = visibleBursts
-        switch filter {
+        switch effectiveFilter {
         case .all: return visible
         case .needsReview: return visible.filter { needsReview($0) }
         case .bursts: return visible.filter { $0.count > 1 }
@@ -267,7 +337,7 @@ final class CullSessionModel {
     }
 
     func isWildlifeOrPlant(_ burst: CullBurstState) -> Bool {
-        burst.kind?.kind == .animal || burst.kind?.kind == .plant
+        burst.kind?.kind == .plant || (burst.kind?.kind == .animal && countsAsAnimal(burst))
     }
 
     /// Filters offered: "Singles" only when single photos are shown; "Reviewed earlier" only when the
@@ -351,6 +421,9 @@ final class CullSessionModel {
         config = CullPreferences.config()
         burstEdits = burstEditStore.edits
         showSingles = forceShowSingles || CullPreferences.showSingles()
+        // A new source starts with everything shown, whatever filter the last one was left on.
+        filter = .all
+        stoppedEarly = false
         history.clear()
         withdrawPostedUndoIfGone()
         zoom = .fit
@@ -384,14 +457,19 @@ final class CullSessionModel {
         task?.cancel()
         task = nil
         runGeneration += 1
-        if isRunning {
+        let wasRunning = isRunning
+        endSpeciesProgress()
+        if wasRunning {
             phase = .finished
+            stoppedEarly = true
             appendLog("Analysis stopped by the user (\(progressDone) of \(progressTotal) done; results so far are kept)")
             message = "Analysis stopped. Results so far are kept; open the source again to continue."
             ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis Stopped", detail: sourceTitle)
         }
         finishBackgroundWork(.cancelled)
         keepAwake(false)
+        // What arrived before the stop is grouped now, not left to a regroup that may never come.
+        if wasRunning { regroup() }
     }
 
     /// The system ended the background time while the app was not in front: stop cleanly (every result
@@ -403,11 +481,15 @@ final class CullSessionModel {
         runGeneration += 1
         phase = .finished
         pausedInBackground = true
+        stoppedEarly = true
+        endSpeciesProgress()
+        pausedWork = backgroundWork
         backgroundWork = nil
         appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
         message = "Analysis paused while the app was in the background; it continues when you return."
         ActivityCenter.shared.update(.cullAnalysis, title: "Paused", detail: "Continues when you return to the app", status: .paused)
         keepAwake(false)
+        regroup()
     }
 
     /// Pause (status rules: Pause is direct; ending the analysis is in More and asks first). Every result
@@ -419,11 +501,13 @@ final class CullSessionModel {
         runGeneration += 1
         phase = .finished
         pausedByYou = true
+        endSpeciesProgress()
         finishBackgroundWork(.cancelled)
         keepAwake(false)
         appendLog("Analysis paused (\(progressDone) of \(progressTotal) done)")
         let left = max(0, progressTotal - progressDone)
         ActivityCenter.shared.update(.cullAnalysis, title: "Paused", detail: "\(left) left to analyze", status: .paused)
+        regroup()
     }
 
     func resumeAnalysis() {
@@ -435,7 +519,8 @@ final class CullSessionModel {
 
     /// Back in the foreground after a pause: continue the analysis.
     func resumeIfPaused() {
-        guard pausedInBackground, source != nil, !isRunning else { return }
+        guard BackgroundPolicy.shouldResume(pausedInBackground: pausedInBackground, hasSource: source != nil,
+                                            isRunning: isRunning, appIsActive: UIApplication.shared.applicationState != .background) else { return }
         pausedInBackground = false
         message = nil
         ensureAnalysed()
@@ -471,6 +556,8 @@ final class CullSessionModel {
         pausedInBackground = false
         runGeneration += 1
         speciesTried = []
+        stoppedEarly = false
+        endSpeciesProgress()
         finishBackgroundWork(.cancelled)
         itemIndex = [:]
         analyses = [:]
@@ -577,6 +664,7 @@ final class CullSessionModel {
             task?.cancel()
             task = nil
             runGeneration += 1
+            endSpeciesProgress()
             phase = .finished
             task = Task { [weak self] in
                 await self?.analyseScope(from: source)
@@ -600,6 +688,8 @@ final class CullSessionModel {
         let generation = runGeneration
         phase = .analysing
         pausedByYou = false
+        stoppedEarly = false
+        endSpeciesProgress()
         analysisEstimate = TimeEstimate()
         runStarted = Date()
         analysedThisRun = 0
@@ -619,7 +709,7 @@ final class CullSessionModel {
             await self?.receive(batch, from: source, generation: generation)
         }
         guard self.source === source, generation == runGeneration else { return }
-        if !Task.isCancelled, SpeciesSettings.isEnabled() {
+        if !Task.isCancelled, speciesEnabled() {
             // Species of animal and plant bursts, after the measures, still inside the analysis run: it stops
             // with Pause, Stop and the background-time limit like the rest of it.
             regroup()
@@ -646,7 +736,8 @@ final class CullSessionModel {
 
     private func beginBackgroundWork(total: Int) {
         if backgroundWork?.isActive != true {
-            backgroundWork = makeBackgroundWork()
+            backgroundWork = pausedWork ?? makeBackgroundWork()
+            pausedWork = nil
             backgroundWork?.onPause = { [weak self] in self?.pauseForBackground() }
             backgroundWork?.begin(title: "Analysing \(sourceTitle)", subtitle: "\(total) photos")
         } else {
@@ -657,6 +748,8 @@ final class CullSessionModel {
     private func finishBackgroundWork(_ outcome: BackgroundWorkOutcome) {
         backgroundWork?.finish(outcome)
         backgroundWork = nil
+        pausedWork?.finish(.cancelled)
+        pausedWork = nil
     }
 
     /// After "Show single photos" is turned on: analyse the frames that were skipped.
@@ -672,7 +765,7 @@ final class CullSessionModel {
         let missing = order.filter { analyses[$0.id] == nil && failures[$0.id] == nil }
         guard !missing.isEmpty else {
             // Nothing left to measure; species may still be pending (a run that was paused or stopped).
-            guard SpeciesSettings.isEnabled(), SpeciesIdentifier.shared.isAvailable, !speciesTargets().isEmpty else { return false }
+            guard speciesEnabled(), speciesIdentifier.isAvailable, !speciesTargets().isEmpty else { return false }
             let done = order.count
             task = Task { [weak self] in
                 await self?.analyse([], from: source, alreadyDone: done)
@@ -1545,15 +1638,15 @@ extension CullSessionModel {
 
     /// Species lines are shown when the setting is on; in screenshot mode without a model, canned lines stand in.
     var showsSpecies: Bool {
-        SpeciesSettings.isEnabled() || (SampleMode.isActive && !SpeciesIdentifier.shared.isAvailable)
+        speciesEnabled() || (SampleMode.isActive && !speciesIdentifier.isAvailable)
     }
 
     /// "Probably a red fox (Vulpes vulpes)": the clearest result among the frames of the burst. The rest of the
     /// burst reuses it. nil when the setting is off or nothing was identified.
     func speciesLine(for burst: CullBurstState) -> String? {
         guard showsSpecies else { return nil }
-        if let text = SpeciesPass.best(of: burst.frameIDs.map { analyses[$0]?.species })?.text { return text }
-        guard SampleMode.isActive, !SpeciesIdentifier.shared.isAvailable,
+        if let text = guardedSpeciesText(for: burst) { return text }
+        guard SampleMode.isActive, !speciesIdentifier.isAvailable,
               let kind = burst.kind?.kind, kind == .animal || kind == .plant else { return nil }
         return SpeciesSample.line(kind: kind, wildlife: nil, seed: burst.id.rawValue)
     }
@@ -1563,13 +1656,14 @@ extension CullSessionModel {
         var result: [SpeciesTarget] = []
         for burst in bursts where !speciesTried.contains(burst.id) {
             guard let kind = burst.kind?.kind else { continue }
-            guard SpeciesPass.needsIdentifying(kind: kind, existing: burst.frameIDs.map { analyses[$0]?.species }) else { continue }
+            guard SpeciesPass.needsIdentifying(kind: kind, existing: burst.frameIDs.map { analyses[$0]?.species }),
+                  speciesPassAllowed(burst) else { continue }
             let scores = burst.frameIDs.compactMap { id -> (id: CullContentID, score: Double)? in
                 guard let rank = burst.ranks[id], rank.suggestion != .failed, analyses[id] != nil else { return nil }
                 return (id: id, score: rank.score)
             }
             for id in SpeciesPass.frames(scores: scores) {
-                guard let frame = item(id), let analysis = analyses[id] else { continue }
+                guard let frame = item(id), let analysis = analyses[id], !frameIsPerson(analysis, in: burst) else { continue }
                 let box: NormRect? = analysis.subjectMethod == .centre ? nil : analysis.subjectBox
                 result.append(SpeciesTarget(item: frame, box: box, kind: kind, burst: burst.id))
             }
@@ -1580,27 +1674,39 @@ extension CullSessionModel {
     /// Identifies the frames from `speciesTargets()` one at a time, off the main actor, and keeps each result with
     /// the frame's saved analysis. Returns early (results so far are kept) when the run is cancelled or replaced.
     func identifySpecies(source: CullSource, generation: Int) async {
-        guard SpeciesSettings.isEnabled(), SpeciesIdentifier.shared.isAvailable else { return }
+        guard speciesEnabled(), speciesIdentifier.isAvailable else { return }
         let targets = speciesTargets()
         guard !targets.isEmpty else { return }
         appendLog("Identifying animals and plants in \(targets.count) frames")
+        speciesDone = 0
+        speciesTotal = targets.count
+        // Whatever happens here (a failure, a slow first start of the model, a stop) only the species lines are
+        // affected: the bursts were grouped before this started and are grouped again when it ends.
+        defer { if generation == runGeneration { endSpeciesProgress() } }
         var done = 0
         for target in targets {
             if Task.isCancelled || generation != runGeneration || self.source !== source { return }
             speciesTried.insert(target.burst)
             ActivityCenter.shared.update(.cullAnalysis, verb: "Identifying", done: done, total: targets.count, detail: sourceTitle)
+            speciesDone = done
             done += 1
             guard let loaded = try? await source.image(for: target.item, maxPixelSize: 1024, purpose: .analysis) else { continue }
             if Task.isCancelled || generation != runGeneration || self.source !== source {
                 speciesTried.remove(target.burst)
                 return
             }
-            guard let evidence = await SpeciesIdentifier.shared.evidenceInBackground(loaded.image, subject: target.box, kind: target.kind) else { continue }
+            guard let evidence = await speciesIdentifier.evidenceInBackground(loaded.image, subject: target.box, kind: target.kind) else { continue }
             guard generation == runGeneration, self.source === source, var analysis = analyses[target.item.id] else { continue }
             analysis.species = evidence
             analyses[target.item.id] = analysis
             cache.store(analysis, forKey: target.item.analysisKey)
         }
         cache.flush()
+    }
+
+    /// The species pass is not running (any more): the header stops mentioning it.
+    func endSpeciesProgress() {
+        speciesDone = 0
+        speciesTotal = 0
     }
 }

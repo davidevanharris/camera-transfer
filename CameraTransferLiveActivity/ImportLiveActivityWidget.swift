@@ -2,44 +2,100 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// Lock Screen banner and Dynamic Island for `ImportActivityAttributes`.
+/// The Dynamic Island, shared by both configurations below.
+func importDynamicIsland(_ context: ActivityViewContext<ImportActivityAttributes>) -> DynamicIsland {
+    DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+            ImportSymbol(context: context)
+                .font(.title2)
+                .padding(.leading, 4)
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+            ImportTrailingText(context: context)
+                .font(.headline)
+                .padding(.trailing, 4)
+        }
+        DynamicIslandExpandedRegion(.center) {
+            Text(context.state.title)
+                .font(.headline)
+                .lineLimit(1)
+        }
+        DynamicIslandExpandedRegion(.bottom) {
+            VStack(alignment: .leading, spacing: 6) {
+                ImportProgressBar(context: context)
+                ImportDetailLine(context: context)
+                    .font(.caption)
+            }
+            .padding(.horizontal, 4)
+        }
+    } compactLeading: {
+        ImportSymbol(context: context)
+    } compactTrailing: {
+        ImportCompactTrailing(context: context)
+    } minimal: {
+        ImportMinimal(context: context)
+    }
+    .keylineTint(ImportStyle.tint(context))
+}
+
+/// Lock Screen banner and Dynamic Island for `ImportActivityAttributes` (iOS 17).
 struct ImportLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ImportActivityAttributes.self) { context in
             ImportLockScreenView(context: context)
         } dynamicIsland: { context in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    ImportSymbol(context: context)
-                        .font(.title2)
-                        .padding(.leading, 4)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    ImportTrailingText(context: context)
-                        .font(.headline)
-                        .padding(.trailing, 4)
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    Text(context.state.title)
-                        .font(.headline)
-                        .lineLimit(1)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ImportProgressBar(context: context)
-                        ImportDetailLine(context: context)
-                            .font(.caption)
-                    }
-                    .padding(.horizontal, 4)
-                }
-            } compactLeading: {
+            importDynamicIsland(context)
+        }
+    }
+}
+
+/// The same, plus its own layout for the Apple Watch Smart Stack (iOS 18 and later). Without it the
+/// watch shows only the compact Dynamic Island views.
+@available(iOS 18.0, *)
+struct ImportLiveActivityWidgetWithWatch: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: ImportActivityAttributes.self) { context in
+            ImportFamilyView(context: context)
+        } dynamicIsland: { context in
+            importDynamicIsland(context)
+        }
+        .supplementalActivityFamilies([.small])
+    }
+}
+
+@available(iOS 18.0, *)
+struct ImportFamilyView: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .small:
+            ImportWatchView(context: context)
+        default:
+            ImportLockScreenView(context: context)
+        }
+    }
+}
+
+/// Smart Stack: the percent large, the bar, and one short line.
+struct ImportWatchView: View {
+    let context: ActivityViewContext<ImportActivityAttributes>
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
                 ImportSymbol(context: context)
-            } compactTrailing: {
-                ImportCompactTrailing(context: context)
-            } minimal: {
-                ImportMinimal(context: context)
+                Spacer(minLength: 4)
+                ImportTrailingText(context: context)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(ImportStyle.tint(context))
             }
-            .keylineTint(ImportStyle.tint(context))
+            ImportProgressBar(context: context)
+            Text(ImportStyle.detail(context))
+                .font(.caption2)
+                .lineLimit(2)
+                .foregroundStyle(.secondary)
         }
     }
 }

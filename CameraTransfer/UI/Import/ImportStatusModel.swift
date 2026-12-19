@@ -136,6 +136,9 @@ struct ImportStatusBlock: Equatable {
     var secondaryButton: ImportSlotAction? = nil
     /// Figures under the sentences (spec 2.7, 2.9: storage, why nothing was imported, the cards).
     var lists: [ImportFigureList] = []
+    /// Replaces `cardDoneLine` whenever some photo of this card still exists only on it: "Keep the
+    /// card. 188 photos are only on it." Never a green check.
+    var cardKeepLine: String? = nil
 
     /// One VoiceOver element: "Importing, step 1 of 2, Reading Card A, 412 of 732, About 6 min left".
     var accessibilityLabel: String {
@@ -252,10 +255,29 @@ struct ImportStatusInput: Equatable {
     var needCard: Int?
     /// Of `failed`, the photos whose copy is kept in this app.
     var failedKept = 0
+    /// Photos that exist only on this card, over EVERY session of the card (`CardRemovalSafety`). While
+    /// it is above 0 no line says the card can be removed.
+    var cardNeeded = 0
+    /// The card is open, fully read, and shows none of the photos that are left (formatted or swapped).
+    var cardShowsNone = false
 }
 
 enum ImportStatusWording {
+    /// The status block. The single guard of the card-removal claim lives here: whatever the block
+    /// below says, no "you can remove the card" or green check survives while any photo of this
+    /// card (any session) exists only on it.
     static func block(_ input: ImportStatusInput) -> ImportStatusBlock? {
+        guard var block = unguardedBlock(input) else { return nil }
+        let needed = max(input.cardNeeded, input.needCard ?? 0)
+        if needed > 0, block.cardDoneLine != nil {
+            block.cardDoneLine = nil
+            block.cardKeepLine = block.status == .running ? CardRemovalWording.stepTwoLine(needed)
+                                                           : CardRemovalWording.keepLine(needed)
+        }
+        return block
+    }
+
+    private static func unguardedBlock(_ input: ImportStatusInput) -> ImportStatusBlock? {
         let card = input.cardName
         let left = max(0, input.total - input.added)
         let fraction = input.total > 0 ? Double(input.added) / Double(input.total) : nil
@@ -385,11 +407,15 @@ enum ImportStatusWording {
                                                      "Open the card again with Browse Files, then tap Resume."],
                                          button: .resume)
             case .notListed:
+                var notFound: [String] = ["\(card) did not show \(onCard.formatted()) of the photos of this import."]
+                // A card that shows none of what is left may have been formatted or swapped: say so.
+                if input.cardShowsNone { notFound.append(CardRemovalWording.cardShowsNone) }
+                notFound.append(safe)
+                notFound.append("Check that this is the right card, then tap Try Again to read it again.")
                 return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
                                          title: "\(ImportCountWording.photos(onCard).capitalizedFirst) not found on \(card)", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
-                                         sentences: ["\(card) did not show \(onCard.formatted()) of the photos of this import.", safe,
-                                                     "Check that this is the right card, then tap Try Again to read it again."],
+                                         sentences: notFound,
                                          button: .readAgain)
             case .you, .iOS, .appClosed, .waiting:
                 let first: String
@@ -587,6 +613,8 @@ struct ImportInProgressRow: Identifiable, Equatable {
     var detail: String
     /// The card is connected (its screen can be opened).
     var canOpen: Bool
+    /// "Don't format this card yet. 188 photos are only on it." while any session of the card needs it.
+    var cardWarning: String? = nil
 }
 
 enum ImportRootAction: Equatable {

@@ -341,6 +341,9 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// the build. Optional and written later than the rest of the analysis, so `currentVersion` does not change and
     /// results saved without it stay valid.
     var species: SpeciesEvidence?
+    /// Hand and body poses of animal-looking frames (see `PersonGuard`). Optional like `species`: nil in results saved
+    /// before it existed, which stay valid; `HumanRefresh` fills it in.
+    var human: HumanEvidence?
 
     /// Subject sharpness divided by background sharpness at the same scale (low = background in focus, subject soft).
     var subjectToBackground: Double? {

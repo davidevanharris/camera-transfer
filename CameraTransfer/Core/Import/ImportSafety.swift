@@ -23,10 +23,15 @@ enum ImportCardStage {
     }
 
     /// What the running import says once card reading has ended.
-    static func message(notCopied: Int, keepForDelete: Bool) -> String {
+    /// `cardNeeded`: photos only on the card over every session of it (`CardRemovalSafety`); while it
+    /// is above 0 the run's own "all copied" never says the card can be removed.
+    static func message(notCopied: Int, keepForDelete: Bool, cardNeeded: Int = 0) -> String {
         if notCopied > 0 {
             let items = notCopied == 1 ? "1 item" : "\(notCopied) items"
             return "\(items) could not be copied off the card. Keep the card and don\u{2019}t format it; the summary lists what is missing."
+        }
+        if cardNeeded > 0 {
+            return CardRemovalWording.keepLine(cardNeeded) + " Adding to Photos continues\u{2026}"
         }
         return keepForDelete
             ? "All files are copied off the card. Adding to Photos continues\u{2026} Keep the card connected to delete the imported files from it afterwards."
@@ -99,6 +104,12 @@ enum ImportSessionWording {
         if onlyHere > 0 {
             let files = onlyHere == 1 ? "1 file exists" : "\(onlyHere) files exist"
             text += " \(files) only in this app (copied off the card, not in Photos) and will be deleted from this device. If the card was erased, they are gone for good."
+        }
+        // Photos that exist only on the card: removing this record does not copy them anywhere.
+        let onlyOnCard = CardRemovalSafety.photosOnlyOnCard(state)
+        if onlyOnCard > 0 {
+            let photos = onlyOnCard == 1 ? "1 photo is" : "\(onlyOnCard.formatted()) photos are"
+            text += " \(photos) only on \(state.header.sourceName). If the card is formatted or erased, \(onlyOnCard == 1 ? "it is" : "they are") gone for good."
         }
         let pending = state.rawHeldIDs.count
         if pending > 0 {

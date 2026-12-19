@@ -21,8 +21,11 @@ enum ImportNotificationWording {
         let safe = "\(ImportCountWording.photos(input.added).capitalizedFirst) \(input.added == 1 ? "is" : "are") in Photos."
         switch block.status {
         case .done:
+            // "All originals copied" only when no photo of any session of this card is only on it.
+            let needed = max(input.cardNeeded, input.needCard ?? 0)
             return ImportNotificationContent(title: "\(card): Done",
-                                             body: "\(ImportCountWording.photos(input.newlyAdded).capitalizedFirst) added to Photos. All originals copied: you can remove the card.")
+                                             body: CardRemovalWording.doneNotification(added: input.newlyAdded,
+                                                                                       verdict: needed > 0 ? .keep(needed) : .safe))
         case .partlyDone:
             return ImportNotificationContent(title: "\(card): Partly Done",
                                              body: "\(input.added.formatted()) of \(ImportCountWording.photos(input.total)) added. \(input.failed.formatted()) \(input.failed == 1 ? "is" : "are") still on the card. Open the app to try \(input.failed == 1 ? "it" : "them") again.")
