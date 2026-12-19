@@ -36,5 +36,20 @@ jobs:
           XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
           [ -n "$XC" ] && sudo xcode-select -s "$XC"
           xcodebuild -version
+      - name: Restore species model (Actions cache; optional)
+        uses: actions/cache/restore@v4
+        with:
+          path: species-cache
+          enableCrossOsArchive: true
+          key: species-model-${{ hashFiles('tools/species-id/pins.py', 'tools/species-id/build_labels.py', 'tools/species-id/build_model.py', 'tools/species-id/pack.py', 'tools/species-id/requirements.txt') }}
+      - name: Install species model (hash-checked) or say that it is missing
+        run: |
+          if [ -f tools/species-id/MODEL-SHA256 ] && [ -f species-cache/species-model.tar ]; then
+            tools/species-id/fetch_model.sh species-cache/species-model.tar "$(cat tools/species-id/MODEL-SHA256)"
+            ls -l CameraTransfer/Resources/Models/Species
+          else
+            echo "::warning title=Species model::NOT in this build (cache miss or no pinned hash). Run 'Species ID conversion' on main with save_cache."
+            echo "### Species model is NOT in this build" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Run fastlane
         run: fastlane ios ${{ inputs.lane }}

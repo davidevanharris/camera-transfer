@@ -97,6 +97,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: species-cache
+          enableCrossOsArchive: true
           key: species-model-${{ hashFiles('tools/species-id/pins.py', 'tools/species-id/build_labels.py', 'tools/species-id/build_model.py', 'tools/species-id/pack.py', 'tools/species-id/requirements.txt') }}
   accuracy:
     # Sanity check on ~35 web photos fetched at run time (licences printed in the log, nothing stored).
