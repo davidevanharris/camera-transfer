@@ -55,8 +55,6 @@ enum BestPhotosPlan {
     static let amounts = [10, 20, 40, 80]
     /// Above this many items the app asks before analysing.
     static let askAbove = 3_000
-    /// Rough time per photo for the question (first guess; cached photos are much faster).
-    static let secondsPerPhoto = 0.1
 
     /// A day's picks, best first.
     struct Day: Hashable, Sendable, Identifiable {
@@ -132,10 +130,12 @@ enum BestPhotosPlan {
     }
 
     /// "Analyze 12,400 photos? About 20 minutes on this iPhone."
-    static func question(photos: Int) -> (title: String, message: String) {
+    static func question(photos: Int, measuredSecondsPerPhoto: Double? = AnalysisEstimate.storedRate(),
+                         device: String = DeviceWords.word) -> (title: String, message: String) {
         let number = NumberFormatter.localizedString(from: NSNumber(value: photos), number: .decimal)
-        let minutes = max(1, Int((Double(photos) * secondsPerPhoto / 60).rounded()))
-        return ("Analyze \(number) photos?", "About \(minutes) \(minutes == 1 ? "minute" : "minutes") on this iPhone. You can keep using the app.")
+        let range = AnalysisEstimate.rangeText(photos: photos, measured: measuredSecondsPerPhoto)
+        return ("Analyze \(number) photos?",
+                "\(range) on this \(device). Photos analysed before are skipped. You can keep using the app.")
     }
 
     /// The bottom button: share the hearted ones, or add all to an album when none are hearted.

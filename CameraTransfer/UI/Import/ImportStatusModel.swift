@@ -350,11 +350,11 @@ enum ImportStatusWording {
                                                      "Reconnect the card to import the remaining \(left.formatted())."],
                                          button: input.cardConnected ? .resume : .resumeLater)
             case .storage(let needed, let free):
-                var toFree = "Free up space on this iPhone, then tap Resume."
+                var toFree = "Free up space on this \(DeviceWords.word), then tap Resume."
                 var lists: [ImportFigureList] = []
                 let need = needed ?? input.storageRemaining.map { $0 + (input.storageWorking ?? 0) }
                 if let need, let free, need > free {
-                    toFree = "Free up at least \(ImportFormat.bytes(need - free)) on this iPhone, then tap Resume."
+                    toFree = "Free up at least \(ImportFormat.bytes(need - free)) on this \(DeviceWords.word), then tap Resume."
                     var rows: [ImportFigureList.Row] = []
                     if let remaining = input.storageRemaining {
                         rows.append(.init(label: "Remaining \(left.formatted()) \(left == 1 ? "Photo" : "Photos")", value: ImportFormat.bytes(remaining)))
@@ -365,7 +365,7 @@ enum ImportStatusWording {
                     }
                     rows.append(.init(label: "Available Storage", value: ImportFormat.bytes(free)))
                     rows.append(.init(label: "Free Up at Least", value: ImportFormat.bytes(need - free), bold: true))
-                    lists = [ImportFigureList(title: "Storage on This iPhone", rows: rows)]
+                    lists = [ImportFigureList(title: "Storage on This \(DeviceWords.word)", rows: rows)]
                 }
                 return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil, title: "Not enough storage", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
@@ -395,8 +395,8 @@ enum ImportStatusWording {
                 let first: String
                 switch input.pauseCause ?? .appClosed {
                 case .you: first = "You paused this import."
-                case .iOS: first = "iOS paused this import when the iPhone locked."
-                case .waiting: first = "Some photos are copied to this iPhone and still to be added to Photos."
+                case .iOS: first = "iOS paused this import when the \(DeviceWords.word) locked."
+                case .waiting: first = "Some photos are copied to this \(DeviceWords.word) and still to be added to Photos."
                 default: first = "The app was closed during this import."
                 }
                 let next = input.cardConnected || left == 0 || onCard == 0
@@ -417,7 +417,7 @@ enum ImportStatusWording {
     /// After it: the pairs whose RAW Photos has not confirmed yet, and what that means.
     static func rawPendingSentences(_ pairs: Int) -> [String] {
         ["\(pairs == 1 ? "1 pair" : "\(pairs.formatted()) pairs"): RAW check pending",
-         "\(pairs == 1 ? "It is" : "They are") in Photos. The app checks that each RAW file is there when it can; until then their copies stay on this iPhone and Check Before Formatting does not count them as verified."]
+         "\(pairs == 1 ? "It is" : "They are") in Photos. The app checks that each RAW file is there when it can; until then their copies stay on this \(DeviceWords.word) and Check Before Formatting does not count them as verified."]
     }
 
     /// Everything is in Photos, but for some pairs the RAW could not be confirmed.
@@ -702,7 +702,7 @@ enum ImportNextStep: String, Hashable {
         switch self {
         case .backUpOriginals: return "Copy the original files to a drive and verify them"
         case .checkBeforeFormatting: return "Checks which files on the card were imported"
-        case .matchLocations: return "From photos taken with this iPhone at about the same time"
+        case .matchLocations: return "From photos taken with this \(DeviceWords.word) at about the same time"
         case .adjustCaptureTime: return "Shift the capture time saved in Photos"
         }
     }

@@ -653,7 +653,7 @@ final class StoryEditorModel {
                 let free = StorySaveEstimate.freeSpace().map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "less"
                 saveState = .failed(reason: outOfSpace ? "Not enough space" : "The video was not saved",
                                     detail: outOfSpace
-                                        ? "This video needs about \(ByteCountFormatter.string(fromByteCount: option.bytes, countStyle: .file)). \(free) is free on this iPhone."
+                                        ? "This video needs about \(ByteCountFormatter.string(fromByteCount: option.bytes, countStyle: .file)). \(free) is free on this \(DeviceWords.word)."
                                         : error.localizedDescription,
                                     outOfSpace: outOfSpace, option: option)
                 UINotificationFeedbackGenerator().notificationOccurred(.error)

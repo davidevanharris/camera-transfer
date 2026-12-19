@@ -323,7 +323,7 @@ struct MatchLocationsView: View {
             } else if clockLooksWrong {
                 Section {
                     StatusLabel(kind: .needsYou, text: "Adjust capture time first", font: .headline)
-                    Text("Photos from \(cardName) look off by whole hours compared with this iPhone, so locations matched by time would be wrong.")
+                    Text("Photos from \(cardName) look off by whole hours compared with this \(DeviceWords.word), so locations matched by time would be wrong.")
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -359,7 +359,7 @@ struct MatchLocationsView: View {
                 }
             } else {
                 Section {
-                    StatusLabel(kind: .preparing, text: "Comparing with photos on this iPhone\u{2026}")
+                    StatusLabel(kind: .preparing, text: "Comparing with photos on this \(DeviceWords.word)\u{2026}")
                 }
             }
         }

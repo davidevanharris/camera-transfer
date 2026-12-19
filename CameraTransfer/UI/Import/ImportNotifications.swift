@@ -38,7 +38,7 @@ enum ImportNotificationWording {
                                                  body: "\(card) was disconnected at \(at). \(safe) Reconnect the card to import the remaining \(left.formatted()).")
             case .storage?:
                 return ImportNotificationContent(title: "\(card): Needs You",
-                                                 body: "This iPhone is out of space at \(at). \(safe) Free up space, then open the app.")
+                                                 body: "This \(DeviceWords.word) is out of space at \(at). \(safe) Free up space, then open the app.")
             default:
                 return ImportNotificationContent(title: "\(card): Needs You",
                                                  body: "The import stopped at \(at). \(safe) Open the app to see what it needs.")

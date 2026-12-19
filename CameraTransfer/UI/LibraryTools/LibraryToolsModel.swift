@@ -124,13 +124,13 @@ final class LibraryToolsModel {
                 guard self.job != nil else { return }
                 self.progress = update
                 if let fraction = update.fraction {
-                    self.background.report(fraction: fraction, title: update.title, subtitle: update.detail ?? "On this iPhone")
+                    self.background.report(fraction: fraction, title: update.title, subtitle: update.detail ?? "On this \(DeviceWords.word)")
                 }
             }
         })
         self.control = control
         if keepAwake { KeepAwake.begin(.libraryTools) }
-        background.begin(title: job.verb, subtitle: "On this iPhone")
+        background.begin(title: job.verb, subtitle: "On this \(DeviceWords.word)")
         Task.detached(priority: .utility) { [self] in
             let outcome: BackgroundWorkOutcome
             var value: T?

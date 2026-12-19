@@ -610,6 +610,7 @@ final class CullSessionModel {
         guard self.source === source, generation == runGeneration else { return }
         if !Task.isCancelled {
             phase = .finished
+            if let runStarted { AnalysisEstimate.record(seconds: Date().timeIntervalSince(runStarted), photos: analysedThisRun) }
             let failed = failures.count
             ActivityCenter.shared.finish(.cullAnalysis, status: .done,
                                          title: "Analyzed \(progressTotal) photo\(progressTotal == 1 ? "" : "s")", detail: sourceTitle)

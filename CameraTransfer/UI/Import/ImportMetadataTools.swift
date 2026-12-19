@@ -38,7 +38,7 @@ enum CaptureTimeShift {
         guard let hours = detectedHours else { return "Shift the capture time of photos from \(card)" }
         let early = hours > 0
         let n = abs(hours)
-        return "Photos from \(card) look \(n == 1 ? "1 hour" : "\(n) hours") \(early ? "early" : "late") compared with photos taken on this iPhone at about the same time."
+        return "Photos from \(card) look \(n == 1 ? "1 hour" : "\(n) hours") \(early ? "early" : "late") compared with photos taken on this \(DeviceWords.word) at about the same time."
     }
 
     /// The button: "Shift 732 Photos by +1 Hour"; "Choose a Shift" at 0.
@@ -206,7 +206,7 @@ enum LocationMatcher {
     }
 
     static func headline(matchable: Int, total: Int) -> String {
-        "\(matchable.formatted()) of \(ImportCountWording.photos(total)) can get a location from photos taken with this iPhone at about the same time."
+        "\(matchable.formatted()) of \(ImportCountWording.photos(total)) can get a location from photos taken with this \(DeviceWords.word) at about the same time."
     }
 
     static let footer = "Only photos without a location are included. Adds the location saved in Photos (metadata); your original image files are not changed. You can undo this right after with Undo."

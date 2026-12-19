@@ -31,10 +31,22 @@ final class BestPhotosModel {
 
     /// Capture dates of everything listed.
     var dates: [CullContentID: Date] {
+        // Built once per listing: this is read many times for every screen update, and a library has
+        // thousands of photos.
+        let stamp = best.session.items.count * 1_000_000 + best.videos.count
+        if datesCache.stamp == stamp, !datesCache.value.isEmpty { return datesCache.value }
         var result: [CullContentID: Date] = [:]
         for item in best.session.items { if let date = item.captureDate { result[item.id] = date } }
         for video in best.videos { if let date = video.date { result[video.id] = date } }
+        datesCache.stamp = stamp
+        datesCache.value = result
         return result
+    }
+
+    @ObservationIgnored private let datesCache = DatesCache()
+    private final class DatesCache {
+        var stamp = -1
+        var value: [CullContentID: Date] = [:]
     }
 
     /// Favorites from before this run, fixed when each photo was first listed.

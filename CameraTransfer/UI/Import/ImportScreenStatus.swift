@@ -103,7 +103,7 @@ enum ImportResultWording {
                                           next: stillToDo > 0 ? "\(photos(stillToDo)) still to import. Connect the card, then tap Resume." : "Connect the card, then try again.",
                                           showsDestination: false)
             case .storageFull:
-                return ImportResultStatus(tone: .warning, title: "Nothing was added: this iPhone is out of space.",
+                return ImportResultStatus(tone: .warning, title: "Nothing was added: this \(DeviceWords.word) is out of space.",
                                           next: "Free up space, then tap Resume.", showsDestination: false)
             case .photosAccess:
                 return ImportResultStatus(tone: .warning, title: "Nothing was added: Photos access is off for this app.",

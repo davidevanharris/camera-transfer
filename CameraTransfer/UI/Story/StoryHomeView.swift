@@ -455,7 +455,7 @@ struct StoryTranscribingView: View {
                 Label(count == 1 ? "1 video could not be transcribed" : "\(count) videos could not be transcribed", systemImage: "exclamationmark.triangle")
                     .font(.headline)
                     .foregroundStyle(StoryStyle.needsYou)
-                Text("Speech was heard but not recognized. It may be in a language this iPhone can\u{2019}t transcribe on the device" + (installedNames.isEmpty ? "." : " (it can transcribe \(installedNames))."))
+                Text("Speech was heard but not recognized. It may be in a language this \(DeviceWords.word) can\u{2019}t transcribe on the device" + (installedNames.isEmpty ? "." : " (it can transcribe \(installedNames))."))
                 Text("The other \(model.finishedTranscripts) videos are transcribed and saved. Nothing was sent anywhere.")
                     .foregroundStyle(.secondary)
                 Button("Continue with Picture and Sound") { model.makeFromWhatIsDone() }
@@ -471,7 +471,7 @@ struct StoryTranscribingView: View {
     private var noLanguage: some View {
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Label("Speech can\u{2019}t be transcribed on this iPhone yet", systemImage: "exclamationmark.triangle")
+                Label("Speech can\u{2019}t be transcribed on this \(DeviceWords.word) yet", systemImage: "exclamationmark.triangle")
                     .font(.headline)
                     .foregroundStyle(StoryStyle.needsYou)
                 Text("No speech language is installed for on-device recognition. The edit will use picture and sound only.")

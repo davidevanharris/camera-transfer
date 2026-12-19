@@ -929,7 +929,7 @@ struct StorySaveSheet: View {
             Section {
                 LabeledContent("Duration", value: StoryText.clock(model.composition?.duration ?? 0))
                 LabeledContent("Estimated size", value: choice.map { StorySaveEstimate.about($0.bytes) } ?? "\u{2013}")
-                LabeledContent("Free on this iPhone", value: free.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "Unknown")
+                LabeledContent("Free on this \(DeviceWords.word)", value: free.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "Unknown")
                 LabeledContent("Save to", value: "Photos, album \u{201C}\(StoryAlbum.title)\u{201D}")
             } footer: {
                 Text("Saves Version \(model.current?.id ?? 1) as a new video. Your \(model.storyVideos.count) original video files are not changed.")
