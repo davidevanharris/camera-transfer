@@ -3328,6 +3328,63 @@
       this.part(ctx, name, px, py);
       ctx.restore();
     }
+    // Draws a long part (a leg, an arm, a tail, a wing) bent smoothly through a chain of points, by cutting it into
+    // thin slices and laying each along the chain. The picture's joint end goes at the first point.
+    //   cap: share of the picture that lies behind the first joint (the rounded top hidden under the body)
+    //   up: the picture's joint end is at its bottom (wings); across: the picture lies sideways, joint end at its right (tails)
+    //   wide: width scale; px: where across the picture's width the joint sits (0..1)
+    bent(ctx, name, pts, { cap = 0, up = false, across = false, wide = 1, px = 0.5, alpha = null } = {}) {
+      const r = this.P[name];
+      if (!r || !this.ch.partsPic.ok) return;
+      const img = this.ch.partsPic.img, seg = [];
+      let T = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        seg.push(d);
+        T += d;
+      }
+      if (T < 1e-3) return;
+      const at = (s) => {
+        let d = clamp(s, 0, 1) * T;
+        for (let i = 0; i < seg.length; i++) {
+          if (d <= seg[i] || i === seg.length - 1) {
+            const u = seg[i] ? Math.min(1, d / seg[i]) : 0;
+            return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)];
+          }
+          d -= seg[i];
+        }
+        return pts[pts.length - 1];
+      };
+      const ang = (s) => {
+        const a = at(s - 0.16), b = at(s + 0.16);
+        return Math.atan2(b[1] - a[1], b[0] - a[0]);
+      };
+      const long = across ? r[2] : r[3], thick = (across ? r[3] : r[2]) * wide, capPx = long * cap, bodyPx = long - capPx, n = 12, step = T / n, sl = bodyPx / n;
+      if (alpha != null) {
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+      }
+      for (let i = -1; i < n; i++) {
+        if (i < 0 && capPx < 0.5) continue;
+        const p = at(Math.max(0, i / n)), a = ang(Math.max(0.1, (i + 0.5) / n));
+        const over = i < 0 || i === n - 1 ? 1 : 1.7;
+        const d0 = i < 0 ? -capPx * (T / bodyPx) : 0, len = (i < 0 ? capPx * (T / bodyPx) : step) * over, s0 = i < 0 ? 0 : capPx + sl * i, sLen = (i < 0 ? capPx : sl) * over;
+        ctx.save();
+        ctx.translate(p[0], p[1]);
+        if (across) {
+          ctx.rotate(a - Math.PI);
+          ctx.drawImage(img, r[0] + r[2] - s0 - sLen, r[1], sLen, r[3], -d0 - len - 0.5, -thick * px, len + 1, thick);
+        } else if (up) {
+          ctx.rotate(a + Math.PI / 2);
+          ctx.drawImage(img, r[0], r[1] + r[3] - s0 - sLen, r[2], sLen, -thick * px, -d0 - len - 0.5, thick, len + 1);
+        } else {
+          ctx.rotate(a - Math.PI / 2);
+          ctx.drawImage(img, r[0], r[1] + s0, r[2], sLen, -thick * px, d0 - 0.5, thick, len + 1);
+        }
+        ctx.restore();
+      }
+      if (alpha != null) ctx.restore();
+    }
     eyesShut() {
       return this.ch.asleep > 0.5 || this.blink > 0;
     }
@@ -3339,6 +3396,66 @@
     draw() {
     }
   };
+  function reach(ax, ay, bx, by, a, b, side) {
+    let dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1e-6;
+    const max = (a + b) * 0.998;
+    if (d > max) {
+      bx = ax + dx / d * max;
+      by = ay + dy / d * max;
+      dx = bx - ax;
+      dy = by - ay;
+      d = max;
+    }
+    const along = (a * a - b * b + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a * a - along * along));
+    const px = ax + dx / d * along, py = ay + dy / d * along, ox = -dy / d * off, oy = dx / d * off;
+    if (!side) side = px + ox - 0.6 * (py + oy) > px - ox - 0.6 * (py - oy) ? 1 : -1;
+    return { jx: px + ox * side, jy: py + oy * side, ex: bx, ey: by };
+  }
+  var Stepper = class {
+    constructor(rest, stride, stepTime, liftHeight) {
+      Object.assign(this, { rest, stride, stepTime, liftHeight });
+      this.feet = null;
+    }
+    home(ch, i) {
+      return ch.x + ch.facing * this.rest[i] * ch.k;
+    }
+    plant(ch) {
+      this.feet = this.rest.map((_, i) => ({ x: this.home(ch, i), lift: 0, u: 1, from: 0, to: 0 }));
+    }
+    update(ch, dt, free) {
+      if (!this.feet || SNAP) this.plant(ch);
+      const k = ch.k, moving = Math.abs(ch.vx) > ch.pace * 0.06, dir = Math.sign(ch.vx) || ch.facing, stride = this.stride * k, all = this.feet.every((o) => o.u >= 1);
+      this.feet.forEach((ft, i) => {
+        const home = this.home(ch, i), partner = this.feet[i ^ 1], diag = this.feet[this.feet.length - 1 - i];
+        if (free) {
+          ft.x = home;
+          ft.lift = 0;
+          ft.u = 1;
+          return;
+        }
+        if (ft.u < 1) {
+          ft.u = Math.min(1, ft.u + dt / this.stepTime);
+          ft.x = lerp(ft.from, ft.to, smooth(ft.u));
+          ft.lift = Math.sin(Math.PI * ft.u) * this.liftHeight;
+          return;
+        }
+        ft.lift = 0;
+        const behind = (home - ft.x) * dir, far = Math.abs(home - ft.x);
+        if (moving && behind > stride * 0.5 && partner.u >= 1 && (diag.u >= 1 || diag.u > 0.45) || !moving && far > stride * 0.16 && all || far > stride * 1.4) {
+          ft.from = ft.x;
+          ft.to = home + (moving ? dir * stride * 0.5 + ch.vx * this.stepTime * 0.6 : 0);
+          ft.u = 0;
+        }
+      });
+    }
+    // Where foot i is, in body units forward of the body.
+    local(ch, i) {
+      return (this.feet[i].x - ch.x) * ch.facing / ch.k;
+    }
+    get lift() {
+      return this.feet ? this.feet.reduce((a, f) => a + f.lift, 0) / this.feet.length : 0;
+    }
+  };
   var QuadBody = class extends Body {
     constructor(ch) {
       super(ch);
@@ -3347,71 +3464,47 @@
       this.bh = P.body[3];
       this.L = Math.min(P.front[3], P.back[3]) * 0.8;
       this.span = this.bw * 0.5;
-      this.splay = sloth ? 34 * RAD : 0;
-      this.A = (ch.move === "run" ? 32 : ch.move === "climb" ? 28 : 27) * RAD;
-      this.duty = ch.move === "run" ? 0.42 : ch.move === "climb" ? 0.74 : 0.64;
-      this.offsets = ch.move === "run" ? { bn: 0, bf: 0.08, fn: 0.45, ff: 0.53 } : { bn: 0, fn: 0.25, bf: 0.5, ff: 0.75 };
-      this.stride = 2 * this.L * Math.sin(this.A) / this.duty;
-      this.phase = ch.rand();
-      this.gait = 0;
-      this.hb = this.L;
-      this.hf = this.L;
+      this.bone = this.L * 0.56;
+      this.ride = sloth ? 0.6 : 0.9;
+      this.run = ch.move === "run";
+      const splay = sloth ? this.L * 0.5 : 0, far = this.bw * 0.07;
+      this.steps = new Stepper(
+        [this.span / 2 + splay, this.span / 2 + splay + far, -this.span / 2 - splay, -this.span / 2 - splay + far],
+        this.L * (this.run ? 1.15 : ch.move === "climb" ? 0.62 : 0.8),
+        this.run ? 0.13 : ch.move === "climb" ? 0.4 : 0.2,
+        this.L * (this.run ? 0.3 : 0.2)
+      );
+      this.hb = this.L * this.ride;
+      this.hf = this.hb;
+      this.dist = ch.rand();
+      this.bob = 0;
       this.head = { x: 0, v: 0 };
       this.tail = { x: 0, v: 0 };
       this.wag = 0;
-      this.natural = this.L * Math.cos(this.splay) + this.bh * 0.62 + P.head[3] * 0.55;
+      this.ta = [0, 0, 0, 0, 0];
+      this.natural = this.L * this.ride + this.bh * 0.62 + P.head[3] * 0.55;
       this.fit = sloth ? 0.66 : 0.8;
-      this.legs = {};
-    }
-    leg(p) {
-      p = (p % 1 + 1) % 1;
-      if (p < this.duty) return { a: this.A * (1 - 2 * p / this.duty), lift: 0, stance: true };
-      const u = (p - this.duty) / (1 - this.duty);
-      return { a: -this.A + 2 * this.A * smooth(u), lift: Math.sin(Math.PI * u), stance: false };
     }
     update(dt) {
-      const ch = this.ch, k = ch.k;
-      const moving = clamp(Math.abs(ch.vx) / (ch.pace * 0.5 + 1e-6), 0, 1);
-      this.gait = approach(this.gait, ch.airborne ? 0.4 : moving, 10, dt);
-      this.phase += Math.abs(ch.vx) * dt / (this.stride * k);
-      const lie = ch.asleep, g = this.gait;
-      let hb = 0, hf = 0, nb = 0, nf = 0;
-      for (const key of ["bn", "bf", "fn", "ff"]) {
-        const l = this.leg(this.phase + this.offsets[key]), front = key[0] === "f";
-        const base = front ? this.splay : -this.splay;
-        let a = base + l.a * g;
-        if (!front) a = lerp(a, 62 * RAD, smooth(Math.min(1, ch.sit * 2)) * (1 - g));
-        if (key === "bn" && ch.scratch > 0) a += (0.9 + 0.35 * Math.sin(ch.t * 26)) * smooth(Math.min(1, ch.scratch * 3)) * (1 - g);
-        a = lerp(a, (front ? 80 : 68) * RAD, lie);
-        const lift = l.lift * g * (1 - lie);
-        this.legs[key] = { a, lift };
-        if (l.stance || g < 0.5) {
-          const h = this.L * Math.cos(a);
-          if (front) {
-            hf += h;
-            nf++;
-          } else {
-            hb += h;
-            nb++;
-          }
-        }
-      }
-      const floor = this.bh * 0.3;
-      this.hb = nb ? Math.max(floor, hb / nb) : approach(this.hb, this.L * 0.92, 12, dt);
-      this.hf = nf ? Math.max(floor, hf / nf) : approach(this.hf, this.L * 0.92, 12, dt);
-      const bob = Math.sin(this.phase * TAU * 2) * 0.05 * g;
+      const ch = this.ch, lie = ch.asleep, moving = Math.abs(ch.vx) > ch.pace * 0.06;
+      this.steps.update(ch, dt, ch.airborne);
+      this.dist += Math.abs(ch.vx) * dt / (this.steps.stride * ch.k);
+      const H = this.L * this.ride * (1 - 0.6 * lie), sit = smooth(Math.min(1, ch.sit * 2)) * (moving ? 0 : 1);
+      this.hb = approach(this.hb, Math.max(this.bh * 0.3, H * (1 - 0.5 * sit)), 12, dt);
+      this.hf = approach(this.hf, Math.max(this.bh * 0.3, H), 12, dt);
+      const stepBob = this.steps.lift * 0.4 + (moving ? Math.abs(Math.sin(this.dist * TAU)) * this.L * 0.035 : 0) + (this.run && moving ? Math.abs(Math.sin(this.dist * Math.PI)) * this.L * 0.16 : 0);
+      this.bob = approach(this.bob, stepBob, 22, dt);
       const sniffing = ch.sniff > 0 ? 0.55 + 0.12 * Math.sin(ch.t * 16) : 0;
-      spring(this.head, bob + ch.look * 0.3 + lie * 0.42 + ch.nod + sniffing + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
+      spring(this.head, (moving ? Math.sin(this.dist * TAU * 2 + 1) * 0.07 : 0) + ch.look * 0.3 + lie * 0.42 + ch.nod + sniffing + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
       this.wag = Math.max(0, this.wag - dt);
-      spring(this.tail, -0.25 * g + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.35 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.06) + lie * 0.35, 60, 9, dt);
-      const P = this.P;
-      this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + P.head[3] * 0.5 * (1 - lie * 0.6);
+      spring(this.tail, 0.12 - 0.3 * clamp(Math.abs(ch.vx) / (ch.pace + 1e-6), 0, 1) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3, 60, 9, dt);
+      this.ta[0] = this.tail.x;
+      for (let i = 1; i < this.ta.length; i++) this.ta[i] = approach(this.ta[i], this.ta[i - 1] - 0.1, 13 - i * 2, dt);
+      this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + this.P.head[3] * 0.5 * (1 - lie * 0.6);
     }
     frame() {
       const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.032 * (1 + this.ch.pant);
-      const rot = -Math.atan2(this.hf - this.hb, this.span) * 0.9;
-      const cy = -((this.hb + this.hf) / 2 + this.bh * 0.14);
-      return { rot, cy, breathe };
+      return { rot: -Math.atan2(this.hf - this.hb, this.span) * 0.9, cy: -((this.hb + this.hf) / 2 + this.bh * 0.14) - this.bob, breathe };
     }
     at(f, lx, ly) {
       const c = Math.cos(f.rot), s = Math.sin(f.rot);
@@ -3422,19 +3515,37 @@
       return { x: n.x + this.P.head[2] * 0.12, y: n.y - this.P.head[3] * 0.62, rot: f.rot + this.head.x };
     }
     draw(ctx) {
-      const P = this.P, f = this.frame(), L = this.L;
-      const drawLeg = (key, name, dx) => {
-        const front = key[0] === "f", l = this.legs[key];
-        if (!l) return;
-        const hip = this.at(f, (front ? 1 : -1) * this.span / 2 + dx, this.bh * 0.14), r = P[name];
-        if (!r) return;
-        this.put(ctx, name, hip.x, hip.y - l.lift * L * 0.07, -l.a, r[2] / 2, r[3] - L, 1, 1 - 0.2 * l.lift);
+      const P = this.P, f = this.frame(), L = this.L, ch = this.ch, lie = ch.asleep;
+      const drawLeg = (i, name) => {
+        const front = i < 2, r = P[name];
+        if (!r || !this.steps.feet) return;
+        const hip = this.at(f, (front ? 1 : -1) * this.span / 2 + (i % 2 ? this.bw * 0.07 : 0), this.bh * 0.14);
+        let fx = this.steps.local(ch, i), fy = -this.steps.feet[i].lift;
+        if (ch.airborne) {
+          fx = hip.x + (front ? 0.16 : -0.12) * L;
+          fy = hip.y + L * 0.78;
+        }
+        if (lie > 0.01) {
+          fx = lerp(fx, hip.x + L * (front ? 0.85 : 0.7), lie);
+          fy = lerp(fy, -r[2] * 0.25, lie);
+        }
+        if (i === 2 && ch.scratch > 0 && !ch.airborne) {
+          const a = smooth(Math.min(1, ch.scratch * 3));
+          fx = lerp(fx, hip.x + L * 0.5, a);
+          fy = lerp(fy, hip.y + L * (0.3 + 0.07 * Math.sin(ch.t * 26)), a);
+        }
+        const k = reach(hip.x, hip.y, fx, fy, this.bone, this.bone, front ? -1 : 1);
+        this.bent(ctx, name, [[hip.x, hip.y], [k.jx, k.jy], [k.ex, k.ey]], { cap: 1 - L / r[3] });
       };
-      drawLeg("bf", P.backFar ? "backFar" : "back", this.bw * 0.07);
-      drawLeg("ff", P.frontFar ? "frontFar" : "front", this.bw * 0.07);
-      if (this.ch.rig.tail && P.extra) {
-        const t = this.at(f, -this.bw * 0.43, -this.bh * 0.1);
-        this.put(ctx, "extra", t.x, t.y, f.rot + this.tail.x, P.extra[2] * 0.94, P.extra[3] * 0.5);
+      drawLeg(3, P.backFar ? "backFar" : "back");
+      drawLeg(1, P.frontFar ? "frontFar" : "front");
+      if (ch.rig.tail && P.extra) {
+        const t0 = this.at(f, -this.bw * 0.43, -this.bh * 0.1), seg = P.extra[2] * 0.94 / this.ta.length, pts = [[t0.x, t0.y]];
+        for (const a of this.ta) {
+          const p = pts[pts.length - 1];
+          pts.push([p[0] - Math.cos(a + f.rot) * seg, Math.min(-P.extra[3] * 0.3, p[1] - Math.sin(a + f.rot) * seg)]);
+        }
+        this.bent(ctx, "extra", pts, { cap: 0.06, across: true });
       }
       ctx.save();
       ctx.translate(0, f.cy);
@@ -3442,10 +3553,10 @@
       ctx.scale(1, f.breathe);
       this.part(ctx, "body", this.bw / 2, this.bh / 2);
       ctx.restore();
-      drawLeg("bn", "back", 0);
-      drawLeg("fn", "front", 0);
+      drawLeg(2, "back");
+      drawLeg(0, "front");
       const n = this.at(f, this.bw * 0.4, -this.bh * 0.24), hd = this.eyesShut() && P.headShut ? "headShut" : "head";
-      this.put(ctx, hd, n.x, n.y + this.ch.asleep * this.bh * 0.16, f.rot + this.head.x, P.head[2] * 0.34, P.head[3] * 0.7);
+      this.put(ctx, hd, n.x, n.y + lie * this.bh * 0.16, f.rot + this.head.x, P.head[2] * 0.34, P.head[3] * 0.7);
     }
   };
   var FrogBody = class extends Body {
@@ -3455,83 +3566,45 @@
       this.bw = P.body[2];
       this.bh = P.body[3];
       const m = this.m = ch.rig.limb != null ? ch.rig.limb : 0.55;
-      this.lt = P.thigh[3] * 0.78 * m;
+      this.lt = P.thigh[3] * 0.8 * m;
       this.ls = P.shin[3] * 0.8 * m;
       this.lf = P.foot[2] * 0.86 * m;
       this.la = P.arm[3] * 0.84 * m;
       this.footH = P.foot[3] * m;
-      this.e = 0;
-      this.eFar = 0;
-      this.trail = 0;
-      this.arm = 0.2;
-      this.phase = ch.rand();
-      this.crawl = 0;
+      this.sitH = this.lt * 0.3 + this.footH * 0.7;
+      this.hopper = ch.move === "hop";
+      const far = this.bw * 0.06;
+      this.steps = new Stepper([this.bw * 0.3, this.bw * 0.3 + far, -this.bw * 0.2, -this.bw * 0.2 + far], this.lt * 1, 0.2, this.footH * 0.9);
       this.sit = ch.rig.sit != null ? ch.rig.sit : 0;
       this.pitch = { x: this.sit, v: 0 };
-      this.shift = 0;
-      this.natural = this.bh * 0.95 + this.lt * Math.cos(72 * RAD) + this.ls * Math.cos(66 * RAD) + this.footH * 0.8;
+      this.ext = 0;
+      this.hip = this.sitH;
+      this.fwd = 0;
+      this.wasAir = false;
+      this.natural = this.bh * 0.95 + this.sitH;
       this.fit = 0.66;
-      this.hip = 0;
-    }
-    // Leg angles, from straight down, positive toward the front: folded (e = 0) to stretched out behind (e = 1).
-    // Stretched means two things: pushing off the ground (legs point down and back, lifting the body) and
-    // trailing behind in the air. `this.trail` blends between them.
-    angles(e) {
-      const tr = this.trail;
-      return { t: lerp(72, lerp(-36, -64, tr), e) * RAD, s: lerp(-66, lerp(-44, -84, tr), e) * RAD, f: lerp(90, lerp(-52, -106, tr), e) * RAD };
-    }
-    hipHeight(e) {
-      const a = this.angles(e);
-      return Math.max(this.footH * 0.5, this.lt * Math.cos(a.t) + this.ls * Math.cos(a.s) + Math.max(this.footH * 0.8, this.lf * Math.cos(a.f)));
-    }
-    // How far the ankle sits in front of the hip. The foot stays where it is, so the body moves by the difference.
-    reach(e) {
-      const a = this.angles(e);
-      return this.lt * Math.sin(a.t) + this.ls * Math.sin(a.s);
     }
     update(dt) {
-      const ch = this.ch, k = ch.k;
-      let e = 0, eFar = 0, arm = 0.2, pitch = this.sit + ch.asleep * 0.12;
-      if (ch.airborne) {
-        const rising = ch.vy > 0;
-        e = rising ? 1 : lerp(1, 0.3, clamp(-ch.vy / (ch.g * 0.22), 0, 1));
-        eFar = e;
-        arm = rising ? -0.5 : 1;
-        pitch = this.sit - Math.atan2(ch.vy, Math.abs(ch.vx) + 1) * 0.7 + 0.25;
-      } else if (ch.launch > 0) {
-        e = eFar = ch.launch;
-        arm = -0.2;
-        pitch = this.sit - 0.2;
-      } else if (ch.move !== "hop" && Math.abs(ch.vx) > 1) {
-        this.phase += Math.abs(ch.vx) * dt / (this.lt * 1.3 * k);
-        const push = (p) => {
-          p = (p % 1 + 1) % 1;
-          return p < 0.6 ? 0.5 * (p / 0.6) : 0.5 * (1 - (p - 0.6) / 0.4);
-        };
-        e = push(this.phase);
-        eFar = push(this.phase + 0.5);
-        arm = 0.2 + 0.75 * Math.sin(this.phase * TAU);
-        pitch = this.sit + 0.09 * Math.sin(this.phase * TAU * 2);
-      }
-      if (ch.stretch > 0 && !ch.airborne) eFar = Math.max(eFar, 0.28 * Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9)));
-      if (ch.reachT > 0 && !ch.airborne) arm = 0.2 + 0.9 * Math.sin(Math.PI * Math.min(1, ch.reachT / 0.8));
+      const ch = this.ch, air = ch.airborne;
+      if (this.wasAir && !air && this.steps.feet) this.steps.plant(ch);
+      this.wasAir = air;
+      this.steps.update(ch, dt, air || this.hopper && ch.launch > 0);
+      const moving = Math.abs(ch.vx) > 1 && !air;
+      const push = air ? 0 : ch.launch;
+      this.hip = approach(this.hip, (this.sitH * (1 - 0.3 * ch.crouch) * (1 - 0.3 * ch.asleep) + (moving ? this.lt * 0.25 : 0)) * (1 - push) + (this.lt + this.ls) * 0.8 * push, 40, dt);
+      this.fwd = approach(this.fwd, push * (this.lt + this.ls) * 0.55, 40, dt);
+      this.ext = approach(this.ext, air ? ch.vy > 0 ? 1 : 0.45 : 0, air ? 22 : 30, dt);
+      let pitch = this.sit + ch.asleep * 0.12;
+      if (air) pitch = this.sit - Math.atan2(ch.vy, Math.abs(ch.vx) + 1) * 0.7 + 0.25;
+      else if (push > 0) pitch = this.sit - 0.25;
+      else if (moving) pitch = this.sit + 0.05 * Math.sin(ch.t * 6);
       if (ch.crouch > 0) pitch += 0.12 * ch.crouch;
-      this.trail = approach(this.trail, ch.airborne ? 1 : 0, ch.airborne ? 9 : 30, dt);
-      this.e = approach(this.e, e, 34, dt);
-      this.eFar = approach(this.eFar, eFar, 34, dt);
-      this.arm = approach(this.arm, arm, 16, dt);
       spring(this.pitch, pitch + ch.nod * 0.5, 120, 14, dt);
-      const big = ch.stretch > 0 && !ch.airborne && ch.launch <= 0 ? this.e : Math.max(this.e, this.eFar);
-      const hipNow = this.hipHeight(big) * (1 - 0.25 * ch.crouch) * (1 - 0.3 * ch.asleep);
-      this.hip = ch.airborne ? approach(this.hip, this.hipHeight(0.25), 5, dt) : approach(this.hip, hipNow, 40, dt);
-      this.shift = this.reach(0) - this.reach(big);
-      this.top = this.hip + this.bh * 1;
+      this.top = this.hip + this.bh;
     }
     frame() {
-      const rot = this.pitch.x, hipL = { x: -this.bw * 0.3, y: this.bh * 0.3 };
-      const c = Math.cos(rot), s = Math.sin(rot);
-      const cx = -(hipL.x * c - hipL.y * s) - this.bw * 0.18 + this.shift, cy = -this.hip - (hipL.x * s + hipL.y * c);
-      return { rot, cx, cy };
+      const rot = this.pitch.x, hipL = { x: -this.bw * 0.3, y: this.bh * 0.3 }, c = Math.cos(rot), s = Math.sin(rot);
+      return { rot, cx: -(hipL.x * c - hipL.y * s) - this.bw * 0.2 + this.fwd, cy: -this.hip - (hipL.x * s + hipL.y * c) };
     }
     at(f, lx, ly) {
       const c = Math.cos(f.rot), s = Math.sin(f.rot);
@@ -3541,36 +3614,74 @@
       const f = this.frame(), p = this.at(f, this.bw * 0.3, -this.bh * 0.5);
       return { x: p.x, y: p.y, rot: f.rot * 0.6 };
     }
+    // One straight part stretched between two points (a thigh, a shin).
+    bone(ctx, name, a, b, base) {
+      const r = this.P[name] || this.P[base], m = this.m, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      ctx.save();
+      ctx.translate(a[0], a[1]);
+      ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2);
+      ctx.scale(m, len / (r[3] * 0.8));
+      this.part(ctx, this.P[name] ? name : base, r[2] / 2, r[3] * 0.1);
+      ctx.restore();
+    }
     draw(ctx) {
-      const P = this.P, f = this.frame(), ch = this.ch;
-      const leg = (e, far) => {
-        const a = this.angles(e), sfx = far ? "Far" : "", dx = far ? this.bw * 0.06 : 0, dy = far ? -this.bh * 0.03 : 0;
+      const P = this.P, f = this.frame(), ch = this.ch, air = ch.airborne, m = this.m, reachLen = this.lt + this.ls;
+      const leg = (i, sfx) => {
         const hip = this.at(f, -this.bw * 0.3, this.bh * 0.3);
-        hip.x += dx;
-        hip.y += dy;
-        const knee = { x: hip.x + this.lt * Math.sin(a.t), y: hip.y + this.lt * Math.cos(a.t) };
-        const ankle = { x: knee.x + this.ls * Math.sin(a.s), y: knee.y + this.ls * Math.cos(a.s) };
-        const name = (n) => P[n + sfx] ? n + sfx : n;
-        const m = this.m;
-        this.put(ctx, name("foot"), ankle.x, ankle.y, -(a.f - Math.PI / 2), P.foot[2] * 0.07, P.foot[3] * 0.5, m, m);
-        this.put(ctx, name("shin"), knee.x, knee.y, -a.s, P.shin[2] / 2, P.shin[3] * 0.1, m, m);
-        this.put(ctx, name("thigh"), hip.x, hip.y, -a.t, P.thigh[2] / 2, P.thigh[3] * 0.11, m, m);
+        if (i === 3) {
+          hip.x += this.bw * 0.06;
+          hip.y -= this.bh * 0.03;
+        }
+        let ax, ay, footRot = 0;
+        if (air) {
+          ax = hip.x - reachLen * (0.25 + 0.7 * this.ext);
+          ay = hip.y + reachLen * (0.55 - 0.3 * this.ext);
+          footRot = lerp(0.6, 2.5, this.ext);
+        } else {
+          ax = this.steps.local(ch, i);
+          ay = -this.footH * 0.5 - this.steps.feet[i].lift;
+        }
+        if (i === 3 && ch.stretch > 0 && !air) {
+          const a = Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9));
+          ax -= reachLen * 0.7 * a;
+          ay = Math.min(ay, -this.footH * 0.5);
+        }
+        const k = reach(hip.x, hip.y, ax, ay, this.lt, this.ls, 0);
+        this.put(ctx, P["foot" + sfx] ? "foot" + sfx : "foot", k.ex, k.ey, footRot, P.foot[2] * 0.07, P.foot[3] * 0.5, m, m);
+        this.bone(ctx, "shin" + sfx, [k.jx, k.jy], [k.ex, k.ey], "shin");
+        this.bone(ctx, "thigh" + sfx, [hip.x, hip.y], [k.jx, k.jy], "thigh");
       };
-      const arm = (far) => {
-        const sh = this.at(f, this.bw * 0.2, this.bh * 0.22), n = far && P.armFar ? "armFar" : "arm";
-        this.put(ctx, n, sh.x + (far ? this.bw * 0.07 : 0), sh.y, -(this.arm + (far ? 0.25 : 0)), P.arm[2] / 2, P.arm[3] * 0.08, this.m, this.m);
+      const arm = (i, sfx) => {
+        const sh = this.at(f, this.bw * 0.2, this.bh * 0.22);
+        if (i === 1) sh.x += this.bw * 0.07;
+        let hx, hy;
+        if (air) {
+          hx = sh.x + this.la * (ch.vy > 0 ? -0.25 : 0.7);
+          hy = sh.y + this.la * (ch.vy > 0 ? 0.8 : 0.65);
+        } else {
+          hx = this.steps.local(ch, i);
+          hy = -this.footH * 0.25 - this.steps.feet[i].lift;
+        }
+        if (i === 0 && ch.reachT > 0 && !air) {
+          const a = Math.sin(Math.PI * Math.min(1, ch.reachT / 0.8));
+          hx += this.la * 0.5 * a;
+          hy -= this.la * 0.7 * a;
+        }
+        const k = reach(sh.x, sh.y, hx, hy, this.la * 0.52, this.la * 0.52, 1);
+        this.bent(ctx, P["arm" + sfx] ? "arm" + sfx : "arm", [[sh.x, sh.y], [k.jx, k.jy], [k.ex, k.ey]], { cap: 0.08, wide: m });
       };
-      leg(this.eFar, true);
-      arm(true);
-      const breathe = 1 + Math.sin(ch.t * 9 + ch.seedPhase) * (0.022 + 0.035 * Math.min(1, ch.gulp)) * (ch.airborne ? 0 : 1);
+      if (!this.steps.feet) return;
+      leg(3, "Far");
+      arm(1, "Far");
+      const breathe = 1 + Math.sin(ch.t * 9 + ch.seedPhase) * (0.022 + 0.035 * Math.min(1, ch.gulp)) * (air ? 0 : 1);
       ctx.save();
       ctx.translate(f.cx, f.cy);
       ctx.rotate(f.rot);
       ctx.scale(1, breathe * (1 - 0.08 * ch.asleep));
       this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2);
       ctx.restore();
-      arm(false);
-      leg(this.e, false);
+      arm(0, "");
+      leg(2, "");
     }
   };
   var FlyerBody = class extends Body {
@@ -3614,16 +3725,12 @@
     draw(ctx) {
       const P = this.P, ch = this.ch, o = this.open, bat = this.bat;
       const wing = (far) => {
-        const name = far && P.wingFar ? "wingFar" : "wing", ph = this.flap + (far ? 0.5 : 0);
-        const beat = Math.sin(ph), sy = lerp(0.2, 1, (beat + 1) / 2) * (beat > -0.2 ? 1 : 1) * (beat < -0.55 ? -1 : 1);
-        const down = beat < -0.55 ? lerp(0.35, 0.8, (-beat - 0.55) / 0.45) : null;
-        ctx.save();
-        ctx.translate(far ? this.bw * 0.1 : 0, far ? -this.bh * 0.04 : 0);
-        ctx.rotate(-0.25 + 0.2 * Math.cos(ph));
-        const ws = this.wingScale;
-        ctx.scale((far ? 0.92 : 1) * ws, (down != null ? -down : sy) * ws);
-        this.part(ctx, name, P.wing[2] * 0.85, P.wing[3] * 0.95, o);
-        ctx.restore();
+        const name = far && P.wingFar ? "wingFar" : "wing", ph = this.flap + (far ? 0.4 : 0), len = P.wing[3] * this.wingScale * 0.94;
+        const dir = (a) => [-Math.sin(a) * 0.65, -Math.cos(a)];
+        const inner = 0.95 + 0.8 * Math.sin(ph), outer = 1 + 0.95 * Math.sin(ph - 0.75);
+        const sx = far ? this.bw * 0.1 : 0, sy = far ? -this.bh * 0.04 : 0, d1 = dir(inner), d2 = dir(outer);
+        const w = [sx + d1[0] * len * 0.45, sy + d1[1] * len * 0.45], t = [w[0] + d2[0] * len * 0.55, w[1] + d2[1] * len * 0.55];
+        this.bent(ctx, name, [[sx, sy], w, t], { cap: 0.04, up: true, wide: this.wingScale * (far ? 0.92 : 1), px: 0.8, alpha: Math.min(1, o * 3) });
       };
       if (bat) {
         const twigY = -ch.hangHeight / ch.k, hang = this.hang, rot = lerp(this.pitch.x, Math.PI / 2 + this.sway.x, hang);
