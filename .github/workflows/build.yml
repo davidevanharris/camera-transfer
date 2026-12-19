@@ -74,6 +74,21 @@ jobs:
             tail -40 test.log
             exit 1
           fi
+      # The watch app is not part of the iPhone build yet (no signing profile). This only finds out whether it
+      # compiles; a failure here does not fail the run.
+      - name: Compile the watch app (information only)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project CameraTransfer.xcodeproj \
+            -target CameraTransferWatch \
+            -sdk watchsimulator \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee watch-build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" watch-build.log && echo "WATCH-BUILD: succeeded" || { echo "WATCH-BUILD: failed"; tail -30 watch-build.log; exit 1; }
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
