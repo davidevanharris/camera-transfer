@@ -152,6 +152,7 @@ struct BurstReviewView: View {
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, _ in keyFocus = true }
                 .onChange(of: burstID) { _, _ in
+                    swipeRequest = nil
                     if let burst = self.burst { resetIfNeeded(burst) }
                     keyFocus = true
                 }
@@ -766,6 +767,13 @@ struct BurstReviewView: View {
                 // One floating group for the four decisions (glass on iOS 26 and later).
                 .padding(6)
                 .dsFloatingBar(cornerRadius: 40)
+            KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
+                let counts = model.keepOnlyKeptCounts(burst)
+                model.keepOnlyKept(burst)
+                CullHaptics.burstDone()
+                showToast(CullBulkWording.keepOnlyDone(kept: counts.kept, rest: counts.rest))
+                goToNextBurst()
+            }
             AdaptiveActionRow(actions: [
                 RowAction(id: "unmark", title: HardwareKeyboard.title("Unmark", shortcut: "U", keyboard: showsKeyHints),
                           symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
@@ -1188,6 +1196,9 @@ struct BurstReviewView: View {
     }
 
     private func handleSwipe(_ swipe: ZoomSwipe, burst: CullBurstState) {
+        // A button's fly-off request is used once. Left set, a pane created later (another burst, the
+        // layout changing) would play it again and decide a frame nobody chose.
+        swipeRequest = nil
         switch swipe {
         case .left: step(1, burst: burst)
         case .right: step(-1, burst: burst)
@@ -1248,6 +1259,7 @@ struct BurstReviewView: View {
     }
 
     private func goToNextBurst() {
+        swipeRequest = nil
         model.finishBurstIfStarted(burstID)
         if let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1) {
             model.selectedBurstID = next

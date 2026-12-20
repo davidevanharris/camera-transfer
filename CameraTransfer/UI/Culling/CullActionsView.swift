@@ -617,3 +617,21 @@ struct CullActionsView: View {
         }
     }
 }
+
+/// Shown under the Keep / Reject row as soon as you kept a frame of the burst yourself: one tap rejects
+/// every frame you have not decided ("Reject the Other 9"). Hidden when nothing would change.
+struct KeepOnlyKeptButton: View {
+    let counts: (kept: Int, rest: Int)
+    let action: () -> Void
+
+    var body: some View {
+        if counts.kept > 0 && counts.rest > 0 {
+            Button(action: action) {
+                Label(CullBulkWording.keepOnlyTitle(rest: counts.rest), systemImage: "checkmark.rectangle.stack")
+            }
+            .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+            .accessibilityLabel(CullBulkWording.keepOnlyAccessibilityLabel(kept: counts.kept, rest: counts.rest))
+            .accessibilityIdentifier("cull.keepOnlyKept")
+        }
+    }
+}

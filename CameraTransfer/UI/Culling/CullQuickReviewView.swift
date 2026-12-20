@@ -74,7 +74,10 @@ struct CullQuickReviewView: View {
             pickStartBurst()
             keyFocus = true
         }
-        .onChange(of: model.selectedBurstID) { _, _ in resetForBurst() }
+        .onChange(of: model.selectedBurstID) { _, _ in
+            swipeRequest = nil
+            resetForBurst()
+        }
         .onChange(of: model.bursts.count) { _, _ in
             if model.selectedBurstID == nil || burst == nil { pickStartBurst() }
         }
@@ -337,6 +340,13 @@ struct CullQuickReviewView: View {
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: { if let id = current ?? burst.frameIDs.first { toggleFavorite(id) } })
+            KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
+                let counts = model.keepOnlyKeptCounts(burst)
+                model.keepOnlyKept(burst)
+                CullHaptics.burstDone()
+                showToast(CullBulkWording.keepOnlyDone(kept: counts.kept, rest: counts.rest))
+                goToNextBurst()
+            }
             AdaptiveActionRow(actions: [
                 RowAction(id: "accept", title: burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions",
                           symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
@@ -606,6 +616,7 @@ struct CullQuickReviewView: View {
     }
 
     private func goToNextBurst() {
+        swipeRequest = nil
         model.finishBurstIfStarted(burstID)
         let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1)
         model.selectedBurstID = next
@@ -625,6 +636,9 @@ struct CullQuickReviewView: View {
     }
 
     private func handleSwipe(_ swipe: ZoomSwipe, burst: CullBurstState) {
+        // A button's fly-off request is used once. Left set, a pane created later (another burst)
+        // would play it again and decide a frame nobody chose.
+        swipeRequest = nil
         switch swipe {
         case .up: decideCurrent(.keep, burst: burst)
         case .down: decideCurrent(.reject, burst: burst)

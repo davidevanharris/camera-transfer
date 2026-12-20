@@ -286,6 +286,19 @@ enum CullBulkDecisions {
         return changes
     }
 
+    /// "Reject the Other N": once the person has kept frames of a burst themselves, every frame they
+    /// have not decided becomes reject, suggested picks and keep candidates included. Kept and rejected
+    /// frames stay as they are, and a favorite is never rejected. Empty when nothing was kept.
+    static func keepOnlyKept(frameIDs: [CullContentID], decisions: [CullContentID: CullDecision],
+                             favorites: Set<CullContentID> = []) -> [CullContentID: CullDecision] {
+        guard frameIDs.contains(where: { decisions[$0] == .keep }) else { return [:] }
+        var changes: [CullContentID: CullDecision] = [:]
+        for id in frameIDs where (decisions[id] ?? .undecided) == .undecided && !favorites.contains(id) {
+            changes[id] = .reject
+        }
+        return changes
+    }
+
     /// Frames the user kept that are not picks (they survive "Reject the rest").
     static func manualKeeps(frameIDs: [CullContentID], picks: [CullContentID], decisions: [CullContentID: CullDecision]) -> Int {
         let pickSet = Set(picks)
