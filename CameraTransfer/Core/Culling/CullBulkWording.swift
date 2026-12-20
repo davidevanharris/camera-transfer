@@ -10,4 +10,20 @@ enum CullBulkWording {
         if counts.reject > 0 { parts.append("Reject \(counts.reject)") }
         return "Accept: " + parts.joined(separator: ", ")
     }
+
+    /// The button shown once you kept a frame of a burst yourself: "Reject the Other 9".
+    static func keepOnlyTitle(rest: Int) -> String {
+        rest == 1 ? "Reject the Other Photo" : "Reject the Other \(rest)"
+    }
+
+    /// Read aloud: "Keep your 2 kept photos and reject the other 9".
+    static func keepOnlyAccessibilityLabel(kept: Int, rest: Int) -> String {
+        let mine = kept == 1 ? "Keep your 1 kept photo" : "Keep your \(kept) kept photos"
+        return mine + " and reject the other \(rest == 1 ? "photo" : "\(rest)")"
+    }
+
+    /// The Undo message: "Kept 2, rejected the other 9".
+    static func keepOnlyDone(kept: Int, rest: Int) -> String {
+        "Kept \(kept), rejected the other \(rest)"
+    }
 }

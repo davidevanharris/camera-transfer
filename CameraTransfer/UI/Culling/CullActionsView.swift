@@ -617,3 +617,89 @@ struct CullActionsView: View {
         }
     }
 }
+
+/// Shown under the Keep / Reject row as soon as you kept a frame of the burst yourself: one tap rejects
+/// every frame you have not decided ("Reject the Other 9"). Hidden when nothing would change.
+struct KeepOnlyKeptButton: View {
+    let counts: (kept: Int, rest: Int)
+    let action: () -> Void
+
+    var body: some View {
+        if counts.kept > 0 && counts.rest > 0 {
+            Button(action: action) {
+                Label(CullBulkWording.keepOnlyTitle(rest: counts.rest), systemImage: "checkmark.rectangle.stack")
+            }
+            .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+            .accessibilityLabel(CullBulkWording.keepOnlyAccessibilityLabel(kept: counts.kept, rest: counts.rest))
+            .accessibilityIdentifier("cull.keepOnlyKept")
+        }
+    }
+}
+
+// MARK: - Crop and Edit
+
+/// What the photo editor opens: a photo, and the tool to start on (nil: the first tool).
+struct CullEditRequest: Identifiable, Hashable {
+    let source: PhotoEditSource
+    var section: PhotoEditSection? = nil
+    var id: String { source.id }
+}
+
+/// Crop and Edit for the photo in view, over the photo. Crop opens the editor on its Crop tool; Edit
+/// opens it with every tool. Saving is chosen in the editor: a new photo (the original unchanged) or
+/// the original in Photos. Shown only for a photo the editor may open (never a file on a card).
+struct CullEditButtons: View {
+    let source: PhotoEditSource?
+    /// The Photos item to show the library around (nil: not a Photos item, no button).
+    var nearby: String? = nil
+    var showNearby: (NearbyPhotosTarget) -> Void = { _ in }
+    var open: (CullEditRequest) -> Void
+
+    var body: some View {
+        if source != nil || nearby != nil {
+            HStack(spacing: 8) {
+                if let nearby {
+                    button("photo.on.rectangle.angled", label: "Photos Near This One",
+                           hint: "Shows your Photos library around this photo, in time order.") {
+                        showNearby(NearbyPhotosTarget(assetIdentifier: nearby))
+                    }
+                    .accessibilityIdentifier("cull.nearby")
+                }
+                if let source {
+                button("crop", label: "Crop",
+                       hint: "Opens the crop tool. You choose there to save a copy or to change the original in Photos.") {
+                    open(CullEditRequest(source: source, section: .geometry))
+                }
+                .accessibilityIdentifier("cull.crop")
+                button("slider.horizontal.3", label: "Edit",
+                       hint: "Opens the photo editor with all tools. This photo's Keep or Reject stays.") {
+                    open(CullEditRequest(source: source))
+                }
+                .accessibilityIdentifier("cull.edit")
+                }
+            }
+        }
+    }
+
+    private func button(_ symbol: String, label: String, hint: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .overPhotoBackground(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .accessibilityLabel(label)
+        .accessibilityHint(hint)
+    }
+}
+
+extension View {
+    /// The photo editor as a full-screen cover, opened on the request's tool.
+    func cullPhotoEditor(_ request: Binding<CullEditRequest?>) -> some View {
+        fullScreenCover(item: request) { item in
+            PhotoEditorView(source: item.source, startSection: item.section) { request.wrappedValue = nil }
+        }
+    }
+}

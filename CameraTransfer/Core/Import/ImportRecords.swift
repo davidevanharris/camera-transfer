@@ -386,6 +386,10 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         /// Bytes of each unit (parallel to `units`), so the size of the import stays the same through
         /// every run and relaunch. nil for records written before this was kept.
         var unitBytes: [Int64]? = nil
+        /// Capture time of each unit (parallel to `units`; the camera's clock stored as if it were UTC), so
+        /// the list of photos only on the card can say when they were taken. nil for records written
+        /// before this was kept; an entry is nil when the file had no capture or modification time.
+        var unitCaptureDates: [Date?]? = nil
     }
 
     struct Event: Codable, Equatable, Sendable {
@@ -501,9 +505,15 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         unitIDs.filter { if case .rawCheckPending = status(of: $0) { return true } else { return false } }
     }
 
-    /// Whether the session's record may be forgotten: nothing left to do and no copy kept in the
-    /// staging folder (a unit Photos rejected keeps its only copy there; finding 2).
-    var canBeForgotten: Bool { isComplete && stagedRecords.isEmpty }
+    /// Whether the session's record may be forgotten: nothing left to do, no copy kept in the
+    /// staging folder (a unit Photos rejected keeps its only copy there; finding 2) and no photo that
+    /// exists only on the card. A unit that failed or was skipped with no copy on this device keeps
+    /// the record: it is the only thing that still knows the photo is on the card, so the card
+    /// warning and the Missing Photos list survive a relaunch. The record goes when the unit is
+    /// imported or the person discards the import.
+    var canBeForgotten: Bool {
+        isComplete && stagedRecords.isEmpty && CardRemovalSafety.photosOnlyOnCard(self) == 0
+    }
 
     /// Staged units that still go to Photos on Resume (not the failed ones, which wait for Try Again).
     var stagedAwaitingIDs: [String] {

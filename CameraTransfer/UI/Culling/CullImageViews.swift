@@ -73,6 +73,13 @@ final class CullImageCache {
         reduced.object(forKey: id.rawValue as NSString)
     }
 
+    /// What a swipe slides in for a frame that is not the current one: its reduced copy when that is
+    /// decoded, else its filmstrip thumbnail. A soft photo that slides with the finger is better than
+    /// no slide; the sharp image replaces it as soon as the frame is current.
+    func slideImage(_ id: CullContentID) -> UIImage? {
+        cachedReduced(id) ?? cachedThumbnail(id)
+    }
+
     /// A reduced copy (at most `CullImageSizing.neighbourLongEdge` px) of a neighbouring frame: made from the
     /// full image when that is already decoded, else decoded straight at the smaller size. Never keeps a
     /// second full-size image.

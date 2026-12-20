@@ -37,7 +37,8 @@ struct BurstReviewView: View {
     @State private var clipBurst: GroupCompositeTarget?
     @State private var confirmDeleteBurst = false
     /// The photo editor (non-destructive; opens Photos items and files kept in this app).
-    @State private var editing: PhotoEditSource?
+    @State private var editing: CullEditRequest?
+    @State private var nearby: NearbyPhotosTarget?
     @State private var showKeys = false
     /// Full-screen viewer (one photo, or two with Compare 2) and the panes it opens with.
     @State private var showFullScreen = false
@@ -152,6 +153,7 @@ struct BurstReviewView: View {
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, _ in keyFocus = true }
                 .onChange(of: burstID) { _, _ in
+                    swipeRequest = nil
                     if let burst = self.burst { resetIfNeeded(burst) }
                     keyFocus = true
                 }
@@ -168,9 +170,8 @@ struct BurstReviewView: View {
         // the burst can be missing for a moment (regrouped, filtered out) and a presentation attached
         // inside it would be dropped while shown.
         .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
-        .fullScreenCover(item: $editing) { source in
-            PhotoEditorView(source: source) { editing = nil }
-        }
+        .cullPhotoEditor($editing)
+        .cullNearbyPhotos($nearby)
         .fullScreenCover(isPresented: $showFullScreen) {
             if let start = fullScreenStart {
                 CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
@@ -288,13 +289,13 @@ struct BurstReviewView: View {
                               onSwipe: { handleSwipe($0, burst: burst) },
                               onDoubleTap: { point in doubleTap(at: point, on: id) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) },
-                              previousImage: previousID.flatMap { model.images.cachedReduced($0) },
-                              nextImage: nextID.flatMap { model.images.cachedReduced($0) },
+                              previousImage: previousID.flatMap { model.images.slideImage($0) },
+                              nextImage: nextID.flatMap { model.images.slideImage($0) },
                               neighboursAreReduced: true,
-                              placeholder: image == nil ? model.images.cachedReduced(id) : nil,
+                              placeholder: image == nil ? model.images.slideImage(id) : nil,
                               canGoPrevious: !single || previousID != nil,
                               canGoNext: !single || nextID != nil,
-                              imageAfterDecision: afterID.flatMap { model.images.cachedReduced($0) },
+                              imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
                               usesImageAfterDecision: single,
                               request: single ? swipeRequest : nil)
                 .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
@@ -315,7 +316,14 @@ struct BurstReviewView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            // One photo: nothing covers it (its facts are on the line below, Favorite is beside Keep).
+            // Crop and Edit for the photo being decided, in the corner (not over a Compare pane's caption).
+            if id == current {
+                CullEditButtons(source: model.editSource(for: id), nearby: model.item(id)?.assetIdentifier,
+                                showNearby: { nearby = $0 }) { editing = $0 }
+                    .padding(Spacing.s)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .bottomTrailing : .trailing)
+            }
+            // One photo: nothing else covers it (its facts are on the line below, Favorite is beside Keep).
             // Compare: each pane says which frame it is, and has its own Favorite and reason.
             if label != nil {
                 paneChip(id: id, burst: burst, label: label)
@@ -358,7 +366,12 @@ struct BurstReviewView: View {
             Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
             if let source = model.editSource(for: id) {
                 Button {
-                    editing = source
+                    editing = CullEditRequest(source: source, section: .geometry)
+                } label: {
+                    Label("Crop", systemImage: "crop")
+                }
+                Button {
+                    editing = CullEditRequest(source: source)
                 } label: {
                     Label("Edit", systemImage: "slider.horizontal.3")
                 }
@@ -766,6 +779,13 @@ struct BurstReviewView: View {
                 // One floating group for the four decisions (glass on iOS 26 and later).
                 .padding(6)
                 .dsFloatingBar(cornerRadius: 40)
+            KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
+                let counts = model.keepOnlyKeptCounts(burst)
+                model.keepOnlyKept(burst)
+                CullHaptics.burstDone()
+                showToast(CullBulkWording.keepOnlyDone(kept: counts.kept, rest: counts.rest))
+                goToNextBurst()
+            }
             AdaptiveActionRow(actions: [
                 RowAction(id: "unmark", title: HardwareKeyboard.title("Unmark", shortcut: "U", keyboard: showsKeyHints),
                           symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
@@ -1188,6 +1208,9 @@ struct BurstReviewView: View {
     }
 
     private func handleSwipe(_ swipe: ZoomSwipe, burst: CullBurstState) {
+        // A button's fly-off request is used once. Left set, a pane created later (another burst, the
+        // layout changing) would play it again and decide a frame nobody chose.
+        swipeRequest = nil
         switch swipe {
         case .left: step(1, burst: burst)
         case .right: step(-1, burst: burst)
@@ -1248,6 +1271,7 @@ struct BurstReviewView: View {
     }
 
     private func goToNextBurst() {
+        swipeRequest = nil
         model.finishBurstIfStarted(burstID)
         if let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1) {
             model.selectedBurstID = next
@@ -1259,6 +1283,7 @@ struct BurstReviewView: View {
     private func loadPanes() async {
         let ids = paneIDs
         guard let source = model.source else { return }
+        async let neighbours: Void = loadNeighbours(source: source)
         var loaded: [CullContentID: CullDisplayImage] = [:]
         for id in ids {
             if let cached = images[id] ?? model.images.cachedDisplay(id) {
@@ -1294,18 +1319,24 @@ struct BurstReviewView: View {
             peaks = [:]
             model.images.releasePeaking()
         }
-        // Reduced copies of both neighbours and of the frame a decision moves to, so a swipe slides in a
-        // photo that is ready (next first: it is the likeliest). Never a second full-size image.
-        if let current, let burst, let index = burst.frameIDs.firstIndex(of: current) {
-            var wanted = [1, -1].compactMap { burst.frameIDs.indices.contains(index + $0) ? burst.frameIDs[index + $0] : nil }
-            if let after = frameAfterDecision(on: current, burst: burst), !wanted.contains(after) { wanted.append(after) }
-            for id in wanted where model.images.cachedReduced(id) == nil {
-                guard let item = model.item(id) else { continue }
-                _ = await model.images.reducedImage(for: item, source: source)
-                if Task.isCancelled { return }
-            }
+        await neighbours
+    }
+
+    /// Reduced copies of both neighbours and of the frame a decision moves to, so a swipe slides in a
+    /// photo that is ready (next first: it is the likeliest). Never a second full-size image. Runs
+    /// alongside the current photo's own load, not after it: a large photo takes long enough to decode
+    /// that the next swipe would otherwise come before its neighbours are ready.
+    private func loadNeighbours(source: CullSource) async {
+        guard let current, let burst, let index = burst.frameIDs.firstIndex(of: current) else { return }
+        var wanted = [1, -1].compactMap { burst.frameIDs.indices.contains(index + $0) ? burst.frameIDs[index + $0] : nil }
+        if let after = frameAfterDecision(on: current, burst: burst), !wanted.contains(after) { wanted.append(after) }
+        for id in wanted where model.images.cachedReduced(id) == nil {
+            guard let item = model.item(id) else { continue }
+            _ = await model.images.reducedImage(for: item, source: source)
+            if Task.isCancelled { return }
             neighboursReady += 1
         }
+        neighboursReady += 1
     }
 }
 

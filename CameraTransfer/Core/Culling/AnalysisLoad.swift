@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // How hard photo analysis works the device, and how long it says it will take. Pure and unit-tested.
 
@@ -20,7 +21,46 @@ enum AnalysisLoad {
     static func currentConcurrency() -> Int {
         let info = ProcessInfo.processInfo
         let base = concurrency(cores: info.activeProcessorCount, thermal: info.thermalState, lowPower: info.isLowPowerModeEnabled)
-        return gentle(base, scrolling: GentleScroll.shared.isGentle())
+        let gentleBase = gentle(base, scrolling: GentleScroll.shared.isGentle())
+        return memoryLimited(gentleBase, availableMB: availableMemoryMB())
+    }
+
+    /// Megabytes this app may still use before iOS ends it, or nil when iOS does not say (Simulator, Mac).
+    static func availableMemoryMB() -> Double? {
+        let bytes = os_proc_available_memory()
+        return bytes > 0 ? Double(bytes) / 1_048_576 : nil
+    }
+
+    /// Fewer photos at once when little memory is left. Several jobs analyse photos (the main analysis,
+    /// the people check, the gaze refresh) and each holds decoded images and Vision buffers; together
+    /// they ran the app out of memory on a device (crash reports of 2026-12-20). Always at least 1.
+    static func memoryLimited(_ base: Int, availableMB: Double?) -> Int {
+        guard let availableMB else { return max(1, base) }
+        if availableMB < lowMemoryMB { return 1 }
+        if availableMB < comfortableMemoryMB { return max(1, min(base, 2)) }
+        return max(1, base)
+    }
+
+    static let lowMemoryMB: Double = 1024
+    static let comfortableMemoryMB: Double = 2048
+    /// Below this, a new photo waits (see `waitForMemory`).
+    static let criticalMemoryMB: Double = 350
+
+    /// True when a new photo should not start yet.
+    static func shouldWaitForMemory(availableMB: Double?) -> Bool {
+        guard let availableMB else { return false }
+        return availableMB < criticalMemoryMB
+    }
+
+    /// Before a photo is decoded for analysis: waits while memory is nearly used up, at most `limit`
+    /// seconds (then goes on, one photo is better than a stalled run). Photos already being analysed
+    /// finish in that time and give their memory back.
+    static func waitForMemory(limit: TimeInterval = 20) async {
+        let started = Date()
+        while shouldWaitForMemory(availableMB: availableMemoryMB()),
+              Date().timeIntervalSince(started) < limit, !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
     }
 
     /// One photo at a time while the results list is being scrolled (see `GentleScroll`).

@@ -9,6 +9,8 @@ struct PhotoEditorView: View {
     var onClose: () -> Void
     /// Screenshot mode only: puts the editor in a state to show (see `PhotoEditorSampleHost`).
     var sampleSetup: ((PhotoEditorModel) -> Void)? = nil
+    /// The tool to open on (Crop from Cull and Best Photos); nil opens on Light.
+    var startSection: PhotoEditSection? = nil
 
     @State private var model: PhotoEditorModel
     @State private var sheet: PhotoEditorSheet?
@@ -17,8 +19,10 @@ struct PhotoEditorView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(source: PhotoEditSource, sampleSetup: ((PhotoEditorModel) -> Void)? = nil, onClose: @escaping () -> Void) {
+    init(source: PhotoEditSource, startSection: PhotoEditSection? = nil,
+         sampleSetup: ((PhotoEditorModel) -> Void)? = nil, onClose: @escaping () -> Void) {
         self.source = source
+        self.startSection = startSection
         self.onClose = onClose
         self.sampleSetup = sampleSetup
         _model = State(initialValue: PhotoEditorModel(source: source))
@@ -43,6 +47,7 @@ struct PhotoEditorView: View {
         .background(CullWorkspace.surface.ignoresSafeArea())
         .task {
             await model.open()
+            if let startSection, model.toolSections.contains(startSection) { model.select(startSection) }
             sampleSetup?(model)
         }
         .sheet(item: $sheet) { which in

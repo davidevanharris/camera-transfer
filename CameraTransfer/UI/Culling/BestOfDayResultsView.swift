@@ -712,6 +712,8 @@ struct BestOfDayViewer: View {
 
     @State private var current: CullContentID?
     @State private var image: CullDisplayImage?
+    @State private var editing: CullEditRequest?
+    @State private var nearby: NearbyPhotosTarget?
 
     private var list: [BestSuggestion] { model.visible.filter { $0.kind == .photo } }
     private var session: CullSessionModel { model.session }
@@ -719,6 +721,10 @@ struct BestOfDayViewer: View {
     var body: some View {
         let id = current ?? start
         let suggestion = list.first { $0.id == id }
+        // The photos before and after this one, so a swipe slides the next photo in under the finger.
+        let index = list.firstIndex { $0.id == id }
+        let previousID = index.flatMap { $0 > 0 ? list[$0 - 1].id : nil }
+        let nextID = index.flatMap { $0 + 1 < list.count ? list[$0 + 1].id : nil }
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
             ZoomableImageView(image: image?.image ?? model.cachedImage(id),
@@ -743,7 +749,12 @@ struct BestOfDayViewer: View {
                               onUserZoom: { scale, centre in
                                   session.zoom.scale = scale
                                   session.zoom.centre = centre
-                              })
+                              },
+                              previousImage: previousID.flatMap { model.cachedImage($0) },
+                              nextImage: nextID.flatMap { model.cachedImage($0) },
+                              neighboursAreReduced: true,
+                              canGoPrevious: previousID != nil,
+                              canGoNext: nextID != nil)
                 .ignoresSafeArea()
             HStack {
                 Button("Done", action: onClose)
@@ -751,6 +762,8 @@ struct BestOfDayViewer: View {
                 Spacer()
                 if let suggestion { Text("\(suggestion.position) of \(model.shown.count)").foregroundStyle(.white).font(.footnote) }
                 Spacer()
+                CullEditButtons(source: session.editSource(for: id), nearby: session.item(id)?.assetIdentifier,
+                                showNearby: { nearby = $0 }) { editing = $0 }
                 BestHeartButton(model: model, id: id, size: 44)
             }
             .padding()
@@ -785,6 +798,8 @@ struct BestOfDayViewer: View {
                 .background(.black.opacity(0.5))
             }
         }
+        .cullPhotoEditor($editing)
+        .cullNearbyPhotos($nearby)
         .task(id: id) {
             image = nil
             guard let item = session.item(id), let source = session.source else { return }

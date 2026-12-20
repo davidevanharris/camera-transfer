@@ -385,6 +385,12 @@ struct ImportStateBody: View {
             if let warning = model.cardWarningText, block.cardKeepLine == nil {
                 CardKeepWarning(text: warning)
             }
+            if let missingID = model.missingPhotosSourceID {
+                // A plain button on the screen; the screen's root presents the list.
+                Button("Show Missing Photos") { model.showMissingPhotos(forSource: missingID) }
+                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                    .padding(.horizontal, Spacing.screen)
+            }
             if !block.sentences.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(block.sentences.enumerated()), id: \.offset) { _, sentence in

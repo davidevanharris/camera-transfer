@@ -73,4 +73,34 @@ final class AnalysisLoadTests: XCTestCase {
         XCTAssertEqual(AnalysisEstimate.storedRate(suite) ?? 0, 1, accuracy: 0.0001)
         suite.removePersistentDomain(forName: "AnalysisLoadTests")
     }
+
+    // MARK: Memory
+
+    func testFewerPhotosAtOnceWhenMemoryIsShort() {
+        XCTAssertEqual(AnalysisLoad.memoryLimited(4, availableMB: nil), 4, "iOS does not say: unchanged")
+        XCTAssertEqual(AnalysisLoad.memoryLimited(4, availableMB: 6000), 4)
+        XCTAssertEqual(AnalysisLoad.memoryLimited(4, availableMB: 1500), 2)
+        XCTAssertEqual(AnalysisLoad.memoryLimited(1, availableMB: 1500), 1)
+        XCTAssertEqual(AnalysisLoad.memoryLimited(4, availableMB: 800), 1)
+        XCTAssertEqual(AnalysisLoad.memoryLimited(0, availableMB: 6000), 1, "never below one")
+        XCTAssertEqual(AnalysisLoad.memoryLimited(0, availableMB: 10), 1)
+    }
+
+    func testANewPhotoWaitsOnlyWhenMemoryIsNearlyGone() {
+        XCTAssertFalse(AnalysisLoad.shouldWaitForMemory(availableMB: nil))
+        XCTAssertFalse(AnalysisLoad.shouldWaitForMemory(availableMB: 900))
+        XCTAssertTrue(AnalysisLoad.shouldWaitForMemory(availableMB: 200))
+    }
+
+    func testWaitingForMemoryReturnsAtOnceWhenThereIsEnough() async {
+        let started = Date()
+        await AnalysisLoad.waitForMemory(limit: 5)
+        // The Simulator does not report free memory, and a test host has plenty: no wait either way.
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2)
+    }
+
+    func testTheRunNoteCarriesFreeMemory() {
+        XCTAssertEqual(RunBreadcrumb.withMemory("12 of 90", availableMB: 640.4), "12 of 90, 640 MB of memory free")
+        XCTAssertEqual(RunBreadcrumb.withMemory("12 of 90", availableMB: nil), "12 of 90")
+    }
 }

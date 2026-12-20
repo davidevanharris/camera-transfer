@@ -1346,6 +1346,20 @@ final class CullSessionModel {
                                                          decisions: decisions))
     }
 
+    /// What "Reject the Other N" would do in this burst: how many frames you kept yourself and how
+    /// many undecided frames it would reject. `rest` is 0 when you kept nothing or nothing is left.
+    func keepOnlyKeptCounts(_ burst: CullBurstState) -> (kept: Int, rest: Int) {
+        let kept = burst.frameIDs.filter { decisions[$0] == .keep }.count
+        let rest = CullBulkDecisions.keepOnlyKept(frameIDs: burst.frameIDs, decisions: decisions, favorites: favorites).count
+        return (kept, rest)
+    }
+
+    /// Keeps only the frames you kept yourself: every undecided frame of the burst becomes reject
+    /// (one undoable step). Favorites are left alone.
+    func keepOnlyKept(_ burst: CullBurstState) {
+        setDecisions(CullBulkDecisions.keepOnlyKept(frameIDs: burst.frameIDs, decisions: decisions, favorites: favorites))
+    }
+
     /// Keep the undecided best picks, reject every other undecided analysed frame. Frames you kept (or
     /// rejected) yourself stay as they are.
     func rejectAllButPicks(_ burst: CullBurstState) {

@@ -94,6 +94,12 @@ struct ImportTabView: View {
             .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
                 model.folderPicked(result)
             }
+            .sheet(item: model.missingPhotosGate.binding) { _ in
+                if let id = model.missingPhotosShownSourceID {
+                    MissingPhotosView(model: model, sourceID: id, onClose: { model.missingPhotosGate.close() })
+                }
+            }
+            .background(PresentationProbe(box: model.missingPhotosGate.probe).frame(width: 0, height: 0).accessibilityHidden(true))
             .sheet(item: $model.report) { entry in
                 NavigationStack {
                     ImportReportView(entry: entry, onResume: { model.resumeFromHistory(entry) })
@@ -708,6 +714,7 @@ struct ImportTabView: View {
         state.isScanning = model.isScanning
         state.hasImportedPhotos = !model.importedAssetIDs.isEmpty
         state.canReadCardAgain = model.canOpenAnotherSource
+        state.hasMissingPhotos = model.missingPhotosSourceID != nil
         if let saved = model.session ?? model.pendingResume, !model.isImporting {
             state.notAddedCount = saved.stagedFailedIDs.count
         }
@@ -791,6 +798,15 @@ struct ImportTabView: View {
                             .disabled(!state.canUseCardTools)
                         Button { model.relist() } label: { Label("Read Card Again", systemImage: "arrow.clockwise") }
                             .disabled(!state.canReadCardAgain)
+                    }
+                }
+                if state.hasMissingPhotos {
+                    Section {
+                        Button {
+                            if let id = model.missingPhotosSourceID { presentAfterMenu { model.showMissingPhotos(forSource: id) } }
+                        } label: {
+                            Label("Show Missing Photos\u{2026}", systemImage: "exclamationmark.triangle")
+                        }
                     }
                 }
                 if state.notAddedCount > 0 {

@@ -12,6 +12,7 @@ struct ShellRootModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .activityBridge(app: app)
+            .watchLink(app: app)
             .focusedSceneValue(\.shellApp, app)
             .preferredColorScheme(appearance.colorScheme)
             .sheet(isPresented: $app.showShortcuts) { KeyboardShortcutsSheet() }

@@ -117,6 +117,7 @@ struct CullPipeline: Sendable {
 
         let work: @Sendable (CullItem) async -> (CullContentID, Result<FrameAnalysis, Error>) = { item in
             if Task.isCancelled { return (item.id, .failure(CancellationError())) }
+            await AnalysisLoad.waitForMemory()
             do {
                 let image = try await source.image(for: item, maxPixelSize: config.workingSize, purpose: .analysis)
                 if Task.isCancelled { return (item.id, .failure(CancellationError())) }

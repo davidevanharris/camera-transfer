@@ -497,10 +497,11 @@ final class BackgroundWork {
 
     /// The local note of what this job was doing (see RunBreadcrumb).
     private func crumb(_ phase: RunBreadcrumb.Phase, detail: String, force: Bool) {
-        if !detail.isEmpty { lastDetail = detail }
+        // With the free memory, so a report of a crash says whether the app was short of it.
+        if !detail.isEmpty { lastDetail = RunBreadcrumb.withMemory(detail, availableMB: AnalysisLoad.availableMemoryMB()) }
         let scene: RunBreadcrumb.Scene = BackgroundCompute.isBackground ? .background : .foreground
         RunBreadcrumbStore.shared.write(kind: kind.rawValue, phase: phase, scene: scene,
-                                        detail: detail.isEmpty ? lastDetail : detail, now: now(), force: force)
+                                        detail: lastDetail, now: now(), force: force)
     }
 
     private func run(_ commands: [BackgroundWorkMachine.Command]) {

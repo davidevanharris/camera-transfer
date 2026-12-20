@@ -110,6 +110,7 @@ enum ImportSessionWording {
         if onlyOnCard > 0 {
             let photos = onlyOnCard == 1 ? "1 photo is" : "\(onlyOnCard.formatted()) photos are"
             text += " \(photos) only on \(state.header.sourceName). If the card is formatted or erased, \(onlyOnCard == 1 ? "it is" : "they are") gone for good."
+            text += " " + MissingPhotosWording.savedInFiles
         }
         let pending = state.rawHeldIDs.count
         if pending > 0 {
