@@ -38,6 +38,7 @@ struct BurstReviewView: View {
     @State private var confirmDeleteBurst = false
     /// The photo editor (non-destructive; opens Photos items and files kept in this app).
     @State private var editing: CullEditRequest?
+    @State private var nearby: NearbyPhotosTarget?
     @State private var showKeys = false
     /// Full-screen viewer (one photo, or two with Compare 2) and the panes it opens with.
     @State private var showFullScreen = false
@@ -170,6 +171,7 @@ struct BurstReviewView: View {
         // inside it would be dropped while shown.
         .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
         .cullPhotoEditor($editing)
+        .cullNearbyPhotos($nearby)
         .fullScreenCover(isPresented: $showFullScreen) {
             if let start = fullScreenStart {
                 CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
@@ -316,7 +318,8 @@ struct BurstReviewView: View {
             }
             // Crop and Edit for the photo being decided, in the corner (not over a Compare pane's caption).
             if id == current {
-                CullEditButtons(source: model.editSource(for: id)) { editing = $0 }
+                CullEditButtons(source: model.editSource(for: id), nearby: model.item(id)?.assetIdentifier,
+                                showNearby: { nearby = $0 }) { editing = $0 }
                     .padding(Spacing.s)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .bottomTrailing : .trailing)
             }

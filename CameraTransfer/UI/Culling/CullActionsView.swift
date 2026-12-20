@@ -650,11 +650,22 @@ struct CullEditRequest: Identifiable, Hashable {
 /// the original in Photos. Shown only for a photo the editor may open (never a file on a card).
 struct CullEditButtons: View {
     let source: PhotoEditSource?
+    /// The Photos item to show the library around (nil: not a Photos item, no button).
+    var nearby: String? = nil
+    var showNearby: (NearbyPhotosTarget) -> Void = { _ in }
     var open: (CullEditRequest) -> Void
 
     var body: some View {
-        if let source {
+        if source != nil || nearby != nil {
             HStack(spacing: 8) {
+                if let nearby {
+                    button("photo.on.rectangle.angled", label: "Photos Near This One",
+                           hint: "Shows your Photos library around this photo, in time order.") {
+                        showNearby(NearbyPhotosTarget(assetIdentifier: nearby))
+                    }
+                    .accessibilityIdentifier("cull.nearby")
+                }
+                if let source {
                 button("crop", label: "Crop",
                        hint: "Opens the crop tool. You choose there to save a copy or to change the original in Photos.") {
                     open(CullEditRequest(source: source, section: .geometry))
@@ -665,6 +676,7 @@ struct CullEditButtons: View {
                     open(CullEditRequest(source: source))
                 }
                 .accessibilityIdentifier("cull.edit")
+                }
             }
         }
     }

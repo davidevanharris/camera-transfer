@@ -44,6 +44,7 @@ struct CullFullScreenViewer: View {
     @State private var showSharpnessList = false
     /// The photo editor for the steered photo (Photos items and files kept in this app only).
     @State private var editing: CullEditRequest?
+    @State private var nearby: NearbyPhotosTarget?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
@@ -104,6 +105,7 @@ struct CullFullScreenViewer: View {
         }
         .task(id: focusTaskKey) { await updateFocusCheck() }
         .cullPhotoEditor($editing)
+        .cullNearbyPhotos($nearby)
         .sheet(isPresented: $showSharpnessList) {
             CullSharpnessList(model: model, frames: frames, current: panes.activeID) { id in
                 panes.show(id)
@@ -485,7 +487,8 @@ struct CullFullScreenViewer: View {
             } else {
                 if !focusCheckOn { zoomCapsule }
                 focusCheckButton(iconOnly: iconOnlyFocus)
-                CullEditButtons(source: model.editSource(for: panes.activeID)) { editing = $0 }
+                CullEditButtons(source: model.editSource(for: panes.activeID), nearby: model.item(panes.activeID)?.assetIdentifier,
+                                showNearby: { nearby = $0 }) { editing = $0 }
             }
             // Close is top-right in workspaces too (design rules §10).
             Button {
