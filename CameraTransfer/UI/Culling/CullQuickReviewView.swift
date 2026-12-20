@@ -190,10 +190,10 @@ struct CullQuickReviewView: View {
                                   model.zoom.scale = scale
                                   model.zoom.centre = centre
                               },
-                              previousImage: previousID.flatMap { model.images.cachedReduced($0) },
-                              nextImage: nextID.flatMap { model.images.cachedReduced($0) },
+                              previousImage: previousID.flatMap { model.images.slideImage($0) },
+                              nextImage: nextID.flatMap { model.images.slideImage($0) },
                               neighboursAreReduced: true,
-                              placeholder: image == nil ? model.images.cachedReduced(id) : nil,
+                              placeholder: image == nil ? model.images.slideImage(id) : nil,
                               canGoPrevious: previousID != nil,
                               canGoNext: nextID != nil,
                               request: swipeRequest)
@@ -690,6 +690,7 @@ struct CullQuickReviewView: View {
             return
         }
         imageFailure = nil
+        async let neighbours: Void = loadNeighbours(of: id, source: source)
         if let cached = model.images.cachedDisplay(id) {
             image = cached
         } else {
@@ -697,16 +698,21 @@ struct CullQuickReviewView: View {
             image = await model.images.display(for: item, source: source)
             if image == nil { imageFailure = model.images.failure(id) ?? "\(item.name) could not be shown." }
         }
-        // Prefetch reduced copies of both neighbours, so a swipe slides in a photo that is already decoded
-        // (never a second full-size image).
-        if let burst, let index = burst.frameIDs.firstIndex(of: id) {
-            for offset in [1, -1] where burst.frameIDs.indices.contains(index + offset) {
-                if let neighbour = model.item(burst.frameIDs[index + offset]), model.images.cachedReduced(neighbour.id) == nil {
-                    _ = await model.images.reducedImage(for: neighbour, source: source)
-                }
+        await neighbours
+    }
+
+    /// Reduced copies of both neighbours, so a swipe slides in a photo that is already decoded (never a
+    /// second full-size image). Runs alongside the photo's own load, not after it.
+    private func loadNeighbours(of id: CullContentID, source: CullSource) async {
+        guard let burst, let index = burst.frameIDs.firstIndex(of: id) else { return }
+        for offset in [1, -1] where burst.frameIDs.indices.contains(index + offset) {
+            if let neighbour = model.item(burst.frameIDs[index + offset]), model.images.cachedReduced(neighbour.id) == nil {
+                _ = await model.images.reducedImage(for: neighbour, source: source)
+                if Task.isCancelled { return }
+                neighboursReady += 1
             }
-            neighboursReady += 1
         }
+        neighboursReady += 1
     }
 }
 

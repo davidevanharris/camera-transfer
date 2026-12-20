@@ -76,7 +76,12 @@ struct CullSourceReviewView: View {
     }
 
     private func photo(_ id: String, group: String) -> some View {
-        ZStack(alignment: .topLeading) {
+        // The photos before and after this one, so a swipe slides the next photo in under the finger
+        // (a small preview is enough while it moves).
+        let index = items.firstIndex(of: id)
+        let previousID = index.flatMap { $0 > 0 ? items[$0 - 1] : nil }
+        let nextID = index.flatMap { $0 + 1 < items.count ? items[$0 + 1] : nil }
+        return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: images[id] ?? thumbnails[id],
                               scale: zoom.scale,
                               centre: zoom.centre,
@@ -86,7 +91,12 @@ struct CullSourceReviewView: View {
                               onUserZoom: { scale, centre in
                                   zoom.scale = scale
                                   zoom.centre = centre
-                              })
+                              },
+                              previousImage: previousID.flatMap { images[$0] ?? thumbnails[$0] },
+                              nextImage: nextID.flatMap { images[$0] ?? thumbnails[$0] },
+                              neighboursAreReduced: true,
+                              canGoPrevious: previousID != nil,
+                              canGoNext: nextID != nil)
                 .accessibilityLabel(photoLabel(id, group: group))
                 .accessibilityAction(named: "Keep") { decide(.keep, id: id) }
                 .accessibilityAction(named: "Reject") { decide(.reject, id: id) }

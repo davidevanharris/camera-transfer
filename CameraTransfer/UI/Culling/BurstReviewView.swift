@@ -289,13 +289,13 @@ struct BurstReviewView: View {
                               onSwipe: { handleSwipe($0, burst: burst) },
                               onDoubleTap: { point in doubleTap(at: point, on: id) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) },
-                              previousImage: previousID.flatMap { model.images.cachedReduced($0) },
-                              nextImage: nextID.flatMap { model.images.cachedReduced($0) },
+                              previousImage: previousID.flatMap { model.images.slideImage($0) },
+                              nextImage: nextID.flatMap { model.images.slideImage($0) },
                               neighboursAreReduced: true,
-                              placeholder: image == nil ? model.images.cachedReduced(id) : nil,
+                              placeholder: image == nil ? model.images.slideImage(id) : nil,
                               canGoPrevious: !single || previousID != nil,
                               canGoNext: !single || nextID != nil,
-                              imageAfterDecision: afterID.flatMap { model.images.cachedReduced($0) },
+                              imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
                               usesImageAfterDecision: single,
                               request: single ? swipeRequest : nil)
                 .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
@@ -1271,6 +1271,7 @@ struct BurstReviewView: View {
     private func loadPanes() async {
         let ids = paneIDs
         guard let source = model.source else { return }
+        async let neighbours: Void = loadNeighbours(source: source)
         var loaded: [CullContentID: CullDisplayImage] = [:]
         for id in ids {
             if let cached = images[id] ?? model.images.cachedDisplay(id) {
@@ -1306,18 +1307,24 @@ struct BurstReviewView: View {
             peaks = [:]
             model.images.releasePeaking()
         }
-        // Reduced copies of both neighbours and of the frame a decision moves to, so a swipe slides in a
-        // photo that is ready (next first: it is the likeliest). Never a second full-size image.
-        if let current, let burst, let index = burst.frameIDs.firstIndex(of: current) {
-            var wanted = [1, -1].compactMap { burst.frameIDs.indices.contains(index + $0) ? burst.frameIDs[index + $0] : nil }
-            if let after = frameAfterDecision(on: current, burst: burst), !wanted.contains(after) { wanted.append(after) }
-            for id in wanted where model.images.cachedReduced(id) == nil {
-                guard let item = model.item(id) else { continue }
-                _ = await model.images.reducedImage(for: item, source: source)
-                if Task.isCancelled { return }
-            }
+        await neighbours
+    }
+
+    /// Reduced copies of both neighbours and of the frame a decision moves to, so a swipe slides in a
+    /// photo that is ready (next first: it is the likeliest). Never a second full-size image. Runs
+    /// alongside the current photo's own load, not after it: a large photo takes long enough to decode
+    /// that the next swipe would otherwise come before its neighbours are ready.
+    private func loadNeighbours(source: CullSource) async {
+        guard let current, let burst, let index = burst.frameIDs.firstIndex(of: current) else { return }
+        var wanted = [1, -1].compactMap { burst.frameIDs.indices.contains(index + $0) ? burst.frameIDs[index + $0] : nil }
+        if let after = frameAfterDecision(on: current, burst: burst), !wanted.contains(after) { wanted.append(after) }
+        for id in wanted where model.images.cachedReduced(id) == nil {
+            guard let item = model.item(id) else { continue }
+            _ = await model.images.reducedImage(for: item, source: source)
+            if Task.isCancelled { return }
             neighboursReady += 1
         }
+        neighboursReady += 1
     }
 }
 

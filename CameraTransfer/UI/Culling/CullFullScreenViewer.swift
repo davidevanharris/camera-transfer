@@ -242,10 +242,10 @@ struct CullFullScreenViewer: View {
                               onDoubleTap: { point in doubleTap(at: point, pane: index) },
                               onSingleTap: { _ in tapped(pane: index) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, pane: index) },
-                              previousImage: previousID.flatMap { model.images.cachedReduced($0) },
-                              nextImage: nextID.flatMap { model.images.cachedReduced($0) },
+                              previousImage: previousID.flatMap { model.images.slideImage($0) },
+                              nextImage: nextID.flatMap { model.images.slideImage($0) },
                               neighboursAreReduced: true,
-                              placeholder: image == nil ? model.images.cachedReduced(id) : nil,
+                              placeholder: image == nil ? model.images.slideImage(id) : nil,
                               canGoPrevious: comparing || previousID != nil,
                               canGoNext: comparing || nextID != nil,
                               request: isActive && !comparing ? swipeRequest : nil)
@@ -1402,6 +1402,7 @@ struct CullFullScreenViewer: View {
             if Task.isCancelled { return }
         }
         if newPreviews { neighboursReady += 1 }
+        async let neighbours: Void = loadNeighbours(source: source)
         for id in ids where images[id] == nil {
             if let cached = model.images.cachedDisplay(id) {
                 images[id] = cached
@@ -1415,14 +1416,19 @@ struct CullFullScreenViewer: View {
                 failures[id] = model.images.failure(id) ?? "\(item.name) could not be shown."
             }
         }
-        // Reduced copies of the steered photo's neighbours, so a swipe slides in a photo that is ready
-        // (never a second full-size image).
+        await neighbours
+    }
+
+    /// Reduced copies of the steered photo's neighbours, so a swipe slides in a photo that is ready
+    /// (never a second full-size image). Runs alongside the photo's own load, not after it.
+    private func loadNeighbours(source: CullSource) async {
         guard !panes.isComparing else { return }
         for offset in [1, -1] {
             guard let id = panes.neighbour(offset, frames: frames), model.images.cachedReduced(id) == nil,
                   let item = model.item(id) else { continue }
             _ = await model.images.reducedImage(for: item, source: source)
             if Task.isCancelled { return }
+            neighboursReady += 1
         }
         neighboursReady += 1
     }

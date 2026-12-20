@@ -719,6 +719,10 @@ struct BestOfDayViewer: View {
     var body: some View {
         let id = current ?? start
         let suggestion = list.first { $0.id == id }
+        // The photos before and after this one, so a swipe slides the next photo in under the finger.
+        let index = list.firstIndex { $0.id == id }
+        let previousID = index.flatMap { $0 > 0 ? list[$0 - 1].id : nil }
+        let nextID = index.flatMap { $0 + 1 < list.count ? list[$0 + 1].id : nil }
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
             ZoomableImageView(image: image?.image ?? model.cachedImage(id),
@@ -743,7 +747,12 @@ struct BestOfDayViewer: View {
                               onUserZoom: { scale, centre in
                                   session.zoom.scale = scale
                                   session.zoom.centre = centre
-                              })
+                              },
+                              previousImage: previousID.flatMap { model.cachedImage($0) },
+                              nextImage: nextID.flatMap { model.cachedImage($0) },
+                              neighboursAreReduced: true,
+                              canGoPrevious: previousID != nil,
+                              canGoNext: nextID != nil)
                 .ignoresSafeArea()
             HStack {
                 Button("Done", action: onClose)
