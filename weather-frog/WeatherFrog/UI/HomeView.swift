@@ -96,7 +96,7 @@ struct HomeView: View {
                             .padding(.top, 48)
                             .padding(.bottom, 24)
                     }
-                    .background(palette.sheet)
+                    .background(palette.sheet.opacity(0.62))
                 }
             } else {
                 ScrollView {
@@ -106,19 +106,18 @@ struct HomeView: View {
                         cards(weather: weather)
                             .padding(.top, 18)
                             .padding(.bottom, 24)
-                            .background(palette.sheet, in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
+                            .background(palette.sheet.opacity(0.62), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
                             .padding(.top, -22)
                     }
                 }
             }
         }
         .background(
-            // Sky above (for pull to refresh), sheet below (for the end of the list).
-            LinearGradient(stops: [
-                .init(color: palette.sky[0], location: 0), .init(color: palette.sky[0], location: 0.35),
-                .init(color: palette.sheet, location: 0.36), .init(color: palette.sheet, location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-            .ignoresSafeArea()
+            // The weather at the place on screen fills the whole background: its sky, clouds, rain, snow or stars
+            // stay put behind the cards, which sit on a see-through sheet.
+            SkyScene(mood: mood, isDay: preview?.condition.isDay ?? weather.current.condition.isDay, still: model.calmScene)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
         )
         .ignoresSafeArea(edges: .top)
         .refreshable { await model.refresh() }

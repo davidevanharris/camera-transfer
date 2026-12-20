@@ -105,13 +105,11 @@ def demo(browser, base, day, mood="sunny", **kw):
 
 
 def accessory_problems(trace, has):
-    """Accessories follow the rest: on after a quiet moment of rest (for weather that has one), only while resting or napping, never on hanging bats."""
+    """Accessories follow the rest: on after a quiet moment of rest (for weather that has one), kept on while walking, eating or napping, never on hanging bats."""
     out = []
     for aid in [a["id"] for a in trace[0]["animals"]]:
         fr, streak, checked = frames(trace, aid), 0, 0
         for i, f in enumerate(fr):
-            if f["accessory"] and f["state"] not in ("rest", "sleep"):  # it keeps its nightcap (or hat) on for a nap
-                out.append(f"{aid} wears its accessory while {f['state']} at frame {i}")
             if f["rig"] == "bat":
                 if f["accessory"]:
                     out.append(f"{aid} is a hanging bat but wears an accessory at frame {i}")
@@ -367,32 +365,21 @@ def behaviour_loop_and_speed(browser, base):
 
 
 @test
-def accessory_drops_when_moving(browser, base):
-    s, p = demo(browser, base, 20801)  # one mara: every prop in the air is its own
-    found, problems = 0, []
+def accessory_stays_on_when_moving(browser, base):
+    s, p = demo(browser, base, 20801)  # one mara
     for mood in ("sunny", "rainy", "snowy", "clearNight"):
         p.click(f"[data-mood={mood}]")
         p.wait_for_function(f"window.__wfScene().mood === '{mood}'")
         tr = p.evaluate(TRACE, [600, 0.1])
         bad = accessory_problems(tr, True)
-        assert all(m.startswith("ENGINE") for m in bad), (mood, bad[:5])
-        problems += [f"{mood}: {m}" for m in bad]
+        assert not bad, (mood, bad[:5])
         fr = frames(tr, "capy-mara")
-        drops = []
-        for i in range(1, len(fr)):
-            if fr[i - 1]["accessory"] and fr[i]["state"] not in ("rest", "sleep"):
-                # It sets off (or starts eating, or its special move): the accessory comes off and falls.
-                assert not fr[i]["accessory"] and tr[i]["props"] > 0, (mood, i, fr[i], tr[i]["props"])
-            if fr[i - 1]["accessory"] and not fr[i]["accessory"]:
-                drops.append(tr[i]["t"])  # (one that falls while it sits still is reported by accessory_problems)
-        found += len(drops)
-        assert drops, f"{mood}: it never set off wearing its accessory"
-        # Each falling accessory lasts about a second and a half, then it is gone.
-        for x in tr:
-            lo = sum(1 for t in drops if x["t"] - 1.45 <= t <= x["t"] + 1e-9)
-            hi = sum(1 for t in drops if x["t"] - 1.75 <= t <= x["t"] + 1e-9)
-            assert lo <= x["props"] <= hi, (mood, x["t"], x["props"], drops)
-    assert found >= 4, found
+        on = next((i for i, f in enumerate(fr) if f["accessory"]), None)
+        assert on is not None, f"{mood}: it never put its accessory on"
+        # Once on, it stays on while the mara walks, eats and naps: nothing falls unless someone taps the animal.
+        assert all(f["accessory"] for f in fr[on:]), (mood, next(i for i, f in enumerate(fr[on:], on) if not f["accessory"]))
+        assert all(x["props"] == 0 for x in tr), f"{mood}: an accessory fell"
+        assert any(f["state"] == "move" for f in fr[on:]), f"{mood}: it never set off wearing its accessory"
     # Cloudy, foggy and windy weather has no accessory: nothing is worn and nothing falls, though the mara is busy.
     for mood in ("cloudy", "foggy", "windy"):
         p.click(f"[data-mood={mood}]")
@@ -402,7 +389,6 @@ def accessory_drops_when_moving(browser, base):
         assert not any(a["accessory"] for x in tr for a in x["animals"]) and all(x["props"] == 0 for x in tr), mood
         assert any(a["state"] != "rest" for x in tr for a in x["animals"]), mood
     s.close()
-    assert not problems, " | ".join(problems)
 
 
 @test

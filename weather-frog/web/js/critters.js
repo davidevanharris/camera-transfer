@@ -469,9 +469,9 @@ class Character {
       const p = this.plan;
       if (p.delay > 0) { p.delay -= dt; return; }
       if (!p.started) {
-        // Already there: do the thing without setting off (and without losing the hat).
+        // Already there: do the thing without setting off.
         if (Math.abs(p.x - this.x) < Math.max(2, this.size * 0.03) && !this.airborne) { this.plan = null; if (p.then !== "rest") this.act(p.then); return; }
-        p.started = true; this.dropAccessory(); this.setState("move"); this.asleep = 0;
+        p.started = true; this.setState("move"); this.asleep = 0;
       }
       return;
     }
@@ -497,14 +497,14 @@ class Character {
     this.wait = (2.5 + this.rand() * 4) / (fx.sleepy ? 0.8 : 1);
   }
   act(what) {
-    if (what !== "sleep") this.dropAccessory(); // a nightcap (or hat) stays on for a nap
+    if (what === "hop") this.dropAccessory(); // a hat stays on for walking, eating and naps; only a jump shakes it off
     if (what === "sleep") { this.setState("sleep"); this.hold = 9 + this.rand() * 3; }
     else if (what === "hop") { this.setState("hop"); this.hold = 0.9; this.jump(0.55); }
     else if (what === "eat" || what === "special") { this.setState(what); this.hold = 4; this.pose = this.body.sprite ? { cell: what === "eat" ? 3 : 4 } : null; }
     else { this.setState("rest"); }
   }
   jump(power) { if (!this.airborne && !this.flyer) { this.vy = this.g * 0.33 * power; this.airborne = true; this.squash.v = 3; } }
-  poke() { if (this.state === "sleep") { this.setState("rest"); this.pose = null; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
+  poke() { this.dropAccessory(); if (this.state === "sleep") { this.setState("rest"); this.pose = null; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
   dropAccessory() {
     if (!this.accessoryOn) return;
     this.accessoryOn = false;
@@ -649,9 +649,11 @@ class Character {
     if (acting) this.perform();
     for (const key of ["sniff", "sit", "scratch", "gulp", "stretch", "reachT", "peck", "wingStretch", "ripple", "lookHold"]) this[key] = resting || acting ? Math.max(0, this[key] - dt) : 0;
     if (this.lookHold <= 0) this.lookBias = 0;
-    // Accessories go back on after a quiet moment; they come off (and fall) when the animal sets off.
+    // Accessories go on after a quiet moment and stay on while the animal walks, eats or naps; a tap or a jump
+    // shakes one off, and it comes back at the next rest.
     this.restT = resting ? this.restT + dt : 0;
     if (resting && this.restT > 1.2 && this.restCell && !this.accessoryOn && !this.hung) this.accessoryOn = true;
+    if (this.accessoryOn && (this.hung || (this.airborne && this.rig.plan === "bat"))) this.dropAccessory(); // bats fly and hang bare-headed
     this.asleep = approach(this.asleep, this.state === "sleep" ? 1 : 0, 3, dt);
     this.poseMix = approach(this.poseMix, this.pose ? 1 : 0, 9, dt);
     if (this.pose) this.lastPose = this.pose;
