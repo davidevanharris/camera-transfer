@@ -163,7 +163,10 @@ final class MissingPhotosTests: XCTestCase {
         XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.ARW"]), .rawOnly)
         XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.jpeg"]), .jpegOnly)
         XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.MP4"]), .video)
-        XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.PNG"]), .otherPhoto)
+        // A photo format the importer takes that is not one side of a RAW + JPEG pair.
+        XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.HSP"]), .otherPhoto)
+        // The importer does not take PNG files, so one is never listed as a photo.
+        XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.PNG"]), .other)
         XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.XYZ"]), .other)
     }
 
