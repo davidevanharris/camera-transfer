@@ -30,6 +30,7 @@ struct CullQuickReviewView: View {
     @State private var focusNote: String?
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var editing: CullEditRequest?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     struct Toast: Equatable {
@@ -96,6 +97,7 @@ struct CullQuickReviewView: View {
                 }
             }
         }
+        .cullPhotoEditor($editing)
         .sheet(isPresented: $showList) {
             NavigationStack {
                 CullCompactBurstList(model: model) { id in
@@ -236,6 +238,9 @@ struct CullQuickReviewView: View {
             }
             .padding(8)
             .allowsHitTesting(false)
+            CullEditButtons(source: model.editSource(for: id)) { editing = $0 }
+                .padding(8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             // Cull is immersive (and a full-screen cover hides the tab's slot): the Undo message shows here.
             VStack {
                 Spacer()

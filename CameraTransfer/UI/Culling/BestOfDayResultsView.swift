@@ -712,6 +712,7 @@ struct BestOfDayViewer: View {
 
     @State private var current: CullContentID?
     @State private var image: CullDisplayImage?
+    @State private var editing: CullEditRequest?
 
     private var list: [BestSuggestion] { model.visible.filter { $0.kind == .photo } }
     private var session: CullSessionModel { model.session }
@@ -760,6 +761,7 @@ struct BestOfDayViewer: View {
                 Spacer()
                 if let suggestion { Text("\(suggestion.position) of \(model.shown.count)").foregroundStyle(.white).font(.footnote) }
                 Spacer()
+                CullEditButtons(source: session.editSource(for: id)) { editing = $0 }
                 BestHeartButton(model: model, id: id, size: 44)
             }
             .padding()
@@ -794,6 +796,7 @@ struct BestOfDayViewer: View {
                 .background(.black.opacity(0.5))
             }
         }
+        .cullPhotoEditor($editing)
         .task(id: id) {
             image = nil
             guard let item = session.item(id), let source = session.source else { return }

@@ -635,3 +635,59 @@ struct KeepOnlyKeptButton: View {
         }
     }
 }
+
+// MARK: - Crop and Edit
+
+/// What the photo editor opens: a photo, and the tool to start on (nil: the first tool).
+struct CullEditRequest: Identifiable, Hashable {
+    let source: PhotoEditSource
+    var section: PhotoEditSection? = nil
+    var id: String { source.id }
+}
+
+/// Crop and Edit for the photo in view, over the photo. Crop opens the editor on its Crop tool; Edit
+/// opens it with every tool. Saving is chosen in the editor: a new photo (the original unchanged) or
+/// the original in Photos. Shown only for a photo the editor may open (never a file on a card).
+struct CullEditButtons: View {
+    let source: PhotoEditSource?
+    var open: (CullEditRequest) -> Void
+
+    var body: some View {
+        if let source {
+            HStack(spacing: 8) {
+                button("crop", label: "Crop",
+                       hint: "Opens the crop tool. You choose there to save a copy or to change the original in Photos.") {
+                    open(CullEditRequest(source: source, section: .geometry))
+                }
+                .accessibilityIdentifier("cull.crop")
+                button("slider.horizontal.3", label: "Edit",
+                       hint: "Opens the photo editor with all tools. This photo's Keep or Reject stays.") {
+                    open(CullEditRequest(source: source))
+                }
+                .accessibilityIdentifier("cull.edit")
+            }
+        }
+    }
+
+    private func button(_ symbol: String, label: String, hint: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .overPhotoBackground(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .accessibilityLabel(label)
+        .accessibilityHint(hint)
+    }
+}
+
+extension View {
+    /// The photo editor as a full-screen cover, opened on the request's tool.
+    func cullPhotoEditor(_ request: Binding<CullEditRequest?>) -> some View {
+        fullScreenCover(item: request) { item in
+            PhotoEditorView(source: item.source, startSection: item.section) { request.wrappedValue = nil }
+        }
+    }
+}

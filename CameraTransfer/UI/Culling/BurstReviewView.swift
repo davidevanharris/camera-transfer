@@ -37,7 +37,7 @@ struct BurstReviewView: View {
     @State private var clipBurst: GroupCompositeTarget?
     @State private var confirmDeleteBurst = false
     /// The photo editor (non-destructive; opens Photos items and files kept in this app).
-    @State private var editing: PhotoEditSource?
+    @State private var editing: CullEditRequest?
     @State private var showKeys = false
     /// Full-screen viewer (one photo, or two with Compare 2) and the panes it opens with.
     @State private var showFullScreen = false
@@ -169,9 +169,7 @@ struct BurstReviewView: View {
         // the burst can be missing for a moment (regrouped, filtered out) and a presentation attached
         // inside it would be dropped while shown.
         .sheet(isPresented: $showKeys) { CullShortcutsSheet() }
-        .fullScreenCover(item: $editing) { source in
-            PhotoEditorView(source: source) { editing = nil }
-        }
+        .cullPhotoEditor($editing)
         .fullScreenCover(isPresented: $showFullScreen) {
             if let start = fullScreenStart {
                 CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
@@ -316,7 +314,13 @@ struct BurstReviewView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            // One photo: nothing covers it (its facts are on the line below, Favorite is beside Keep).
+            // Crop and Edit for the photo being decided, in the corner (not over a Compare pane's caption).
+            if id == current {
+                CullEditButtons(source: model.editSource(for: id)) { editing = $0 }
+                    .padding(Spacing.s)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .bottomTrailing : .trailing)
+            }
+            // One photo: nothing else covers it (its facts are on the line below, Favorite is beside Keep).
             // Compare: each pane says which frame it is, and has its own Favorite and reason.
             if label != nil {
                 paneChip(id: id, burst: burst, label: label)
@@ -359,7 +363,12 @@ struct BurstReviewView: View {
             Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
             if let source = model.editSource(for: id) {
                 Button {
-                    editing = source
+                    editing = CullEditRequest(source: source, section: .geometry)
+                } label: {
+                    Label("Crop", systemImage: "crop")
+                }
+                Button {
+                    editing = CullEditRequest(source: source)
                 } label: {
                     Label("Edit", systemImage: "slider.horizontal.3")
                 }
