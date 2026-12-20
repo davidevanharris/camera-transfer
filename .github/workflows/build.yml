@@ -23,8 +23,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
+      # A normal run needs about 8 minutes here. Some runs stall with no output; a shorter limit loses less time.
       - name: Run unit tests
-        timeout-minutes: 45
+        timeout-minutes: 22
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
@@ -91,6 +92,7 @@ jobs:
           grep -q "BUILD SUCCEEDED" watch-build.log && echo "WATCH-BUILD: succeeded" || { echo "WATCH-BUILD: failed"; tail -30 watch-build.log; exit 1; }
       - name: Upload logs
         if: always()
+        timeout-minutes: 5
         uses: actions/upload-artifact@v4
         with:
           name: logs
