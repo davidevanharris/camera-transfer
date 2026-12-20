@@ -143,7 +143,9 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         if !latest.isEmpty {
             deliver(latest)
         } else if session.isReachable {
-            session.sendMessage(["wantPlace": true], replyHandler: nil, errorHandler: nil)
+            session.sendMessage(["wantPlace": true], replyHandler: { [weak self] reply in
+                if !reply.isEmpty { self?.deliver(reply) }
+            }, errorHandler: nil)
         }
     }
 

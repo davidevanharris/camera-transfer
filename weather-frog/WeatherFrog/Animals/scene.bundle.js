@@ -4884,7 +4884,7 @@
   }
   var spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|an) /i, "the ");
   var sizeOf = (m) => m.size * sc.layout.W / 430;
-  var ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.2, 0.61] };
+  var ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.228, 0.6] };
   function roostNow() {
     const r = ROOSTS[sc.land.id], L = sc.layout;
     return r ? { x: r[0] * L.W, y: L.picTop + r[1] * L.picH } : null;
@@ -5168,6 +5168,12 @@
       last2 = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28 };
       show();
       startScene();
+      const pic = document.getElementById("landPic"), told = () => post({ type: "shown" });
+      if (!pic || pic.complete && pic.naturalWidth) told();
+      else {
+        pic.addEventListener("load", told, { once: true });
+        pic.addEventListener("error", told, { once: true });
+      }
       const sc2 = sceneNow();
       if (sc2) post({ type: "spots", found: [...sc2.found].sort(), name: "" });
     }

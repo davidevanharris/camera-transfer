@@ -57,7 +57,8 @@ struct PlacesView: View {
                 }
             }
             .navigationTitle("Places")
-            .searchable(text: $query, prompt: "Search for a city")
+            // Always in view: a search field hidden until the list is pulled down is one nobody finds.
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a city")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {

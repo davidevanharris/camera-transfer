@@ -392,6 +392,30 @@ def accessory_stays_on_when_moving(browser, base):
 
 
 @test
+def animals_keep_apart(browser, base):
+    """No two animals on the ground ever stand in each other: not on their own, and not when sent to a hidden spot."""
+    measure = """([n, dt]) => { let worst = null;
+      for (let k = 0; k < n; k++) { window.__wfClock.step(dt); const sc = window.__wfScene(), A = sc.animals;
+        for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j];
+          if (a.airborne || b.airborne || a.roost != null || b.roost != null) continue;
+          const gap = Math.abs(a.x - b.x) * a.W - 0.36 * (a.size + b.size);
+          if (!worst || gap < worst[0]) worst = [Math.round(gap), a.id, b.id, +sc.t.toFixed(1), a.state, b.state]; } }
+      return worst; }"""
+    # Two pandas of different sizes, three glass frogs, a cobra under a bat's roost, two koalas, three different frogs.
+    for day in (20816, 20820, 20825, 20803, 20810, 20830):
+        for width in (390, 1180):
+            s = Session(browser, base, places=["pdx"], day=day, width=width, height=844 if width < 900 else 820, manual_clock=True)
+            p = s.open()
+            worst = [p.evaluate(measure, [240, 0.25])]
+            for spot in range(4):
+                p.evaluate(f"import('./js/scene.js').then(m => m.sendTo({spot}))")
+                worst.append(p.evaluate(measure, [60, 0.25]))
+            s.close()
+            for w in worst:
+                assert w is None or w[0] >= -6, (day, width, w)
+
+
+@test
 def night_rest_and_sleep(browser, base):
     problems = []
     for day in (20805, 20820):

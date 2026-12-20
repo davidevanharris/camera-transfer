@@ -243,17 +243,22 @@ struct HoursPage: View {
                 if let weather = model.weather {
                     let hours = weather.hours(ahead: 8)
                     ForEach(hours) { hour in
-                        HStack(spacing: 6) {
+                        // Sized to fit the smallest watch (about 146 points between the margins) without cutting anything off.
+                        HStack(spacing: 4) {
                             Text(Fmt.hour(hour.time, in: weather.timeZone))
                                 .font(.footnote)
-                                .frame(width: 44, alignment: .leading)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(width: 42, alignment: .leading)
                             Image(systemName: hour.condition.symbol)
                                 .symbolRenderingMode(.multicolor)
-                                .frame(width: 24)
+                                .frame(width: 22)
                                 .accessibilityLabel(hour.condition.title)
                             Text(Fmt.temp(hour.temperature))
                                 .font(.footnote.weight(.semibold))
-                                .frame(width: 36, alignment: .trailing)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(width: 32, alignment: .trailing)
                             Spacer(minLength: 0)
                             HStack(spacing: 1) {
                                 Image(systemName: "drop.fill")
@@ -262,6 +267,8 @@ struct HoursPage: View {
                                     .accessibilityHidden(true)
                                 Text("\(Int(hour.precipProbability.rounded()))%")
                                     .font(.caption2)
+                                    .lineLimit(1)
+                                    .fixedSize()
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityLabel("\(Int(hour.precipProbability.rounded())) percent chance of rain")

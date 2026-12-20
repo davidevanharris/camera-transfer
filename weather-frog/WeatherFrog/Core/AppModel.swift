@@ -40,6 +40,8 @@ final class AppModel {
     var weather: [String: Weather] = [:]
     var isLoading = false
     var errorMessage: String?
+    /// True while the app is still waiting for the device's location on a first run with no saved place.
+    var isFindingPlace = false
     var units: Units = .imperial
     /// Activities pinned to the forecast screen.
     var favoriteActivities: [String] = ["walk", "run", "bike"]

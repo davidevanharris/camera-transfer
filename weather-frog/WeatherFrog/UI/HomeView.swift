@@ -28,6 +28,8 @@ struct HomeView: View {
                     } else {
                         LoadingScene()
                     }
+                } else if model.isFindingPlace {
+                    LoadingScene(text: "Finding your place…")
                 } else {
                     ContentUnavailableView {
                         Label("No place yet", systemImage: "location.slash")
@@ -717,13 +719,14 @@ struct WearNowCard: View {
 
 /// Shown while the first forecast loads: the landscape without animals, so the screen never looks blank.
 struct LoadingScene: View {
+    var text = "Getting the weather…"
     var body: some View {
         let palette = MoodPalette.make(.cloudy, isDay: true)
         VStack(spacing: 14) {
             ProgressView()
                 .controlSize(.large)
                 .tint(.white)
-            Text("Getting the weather…")
+            Text(text)
                 .font(.headline)
                 .foregroundStyle(.white)
             Spacer(minLength: 0)

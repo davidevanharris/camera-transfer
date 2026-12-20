@@ -5,6 +5,7 @@
 //   bottom 28 are covered by the forecast sheet.
 //   The page tells the app (window.webkit.messageHandlers.wf):
 //     { type: "ready" }                          the page has loaded
+//     { type: "shown" }                          the day's landscape picture is on screen (or could not be loaded)
 //     { type: "animal", id }                     an animal was tapped: show its "Learn more" card
 //     { type: "spots", found: [0..3], name }     a hidden spot was tapped; found lists the spots found today
 import { S } from "./state.js";
@@ -23,6 +24,9 @@ window.WFScene = {
     S.tab = "forecast"; S.calm = !!o.calm; S.speed = typeof o.speed === "number" && o.speed > 0 ? o.speed : 1;
     last = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28 };
     show(); startScene();
+    const pic = document.getElementById("landPic"), told = () => post({ type: "shown" });
+    if (!pic || (pic.complete && pic.naturalWidth)) told();
+    else { pic.addEventListener("load", told, { once: true }); pic.addEventListener("error", told, { once: true }); }
     const sc = sceneNow(); if (sc) post({ type: "spots", found: [...sc.found].sort(), name: "" });
   },
 };

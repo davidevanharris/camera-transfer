@@ -16,6 +16,8 @@ struct RadarView: View {
     @State private var fieldFailed = false
     @State private var fieldLoading = false
     @State private var retry = 0
+    /// How tall the control panel is, so the map keeps its own labels (and the place) clear of it.
+    @State private var panelHeight: CGFloat = 0
 
     var body: some View {
         NavigationStack {
@@ -26,6 +28,7 @@ struct RadarView: View {
                          latitude: model.selectedPlace?.latitude ?? 39.5,
                          longitude: model.selectedPlace?.longitude ?? -98.35,
                          placeID: model.selectedPlace?.id ?? "",
+                         bottomInset: panelHeight + 16,
                          onMove: { rect in
                              // After the current screen update, never during it.
                              DispatchQueue.main.async { visible = rect }
@@ -48,6 +51,7 @@ struct RadarView: View {
                 }
                 .padding(14)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             }
@@ -336,6 +340,7 @@ private struct RadarMap: UIViewRepresentable {
     var latitude: Double
     var longitude: Double
     var placeID: String
+    var bottomInset: CGFloat = 0
     var onMove: (MKMapRect) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -353,6 +358,10 @@ private struct RadarMap: UIViewRepresentable {
     func updateUIView(_ map: MKMapView, context: Context) {
         let coordinator = context.coordinator
         coordinator.onMove = onMove
+        // The map's own name and legal link stay in view above the control panel.
+        if abs(map.layoutMargins.bottom - bottomInset) > 0.5 {
+            map.layoutMargins = UIEdgeInsets(top: 8, left: 8, bottom: bottomInset, right: 8)
+        }
 
         if coordinator.placeID != placeID {
             coordinator.placeID = placeID

@@ -479,6 +479,13 @@ final class WeatherFrogTests: XCTestCase {
         }
     }
 
+    func testLocationIsAskedForAgainAFewTimes() {
+        XCTAssertEqual(LocationManager.retryDelay(afterFailures: 1, denied: false), 3)
+        XCTAssertEqual(LocationManager.retryDelay(afterFailures: 3, denied: false), 9)
+        XCTAssertNil(LocationManager.retryDelay(afterFailures: 4, denied: false), "it gives up after three more tries")
+        XCTAssertNil(LocationManager.retryDelay(afterFailures: 1, denied: true), "a no is a no: it never asks again")
+    }
+
     func testAlertHeadlineUsesAChildsWords() {
         XCTAssertEqual(FrogBrain.kidAlertTopic("Hydrologic Outlook"), "flooding")
         XCTAssertEqual(FrogBrain.kidAlertTopic("Flash Flood Warning"), "flooding")
@@ -774,6 +781,7 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(SceneMessage.parse(["type": "animal", "id": "panda-red"]), .animal("panda-red"))
         XCTAssertEqual(SceneMessage.parse(["type": "spots", "found": [0, 2], "name": "the pond"] as [String: Any]), .spots([0, 2], "the pond"))
         XCTAssertEqual(SceneMessage.parse(["type": "ready"]), .ready)
+        XCTAssertEqual(SceneMessage.parse(["type": "shown"]), .shown)
         XCTAssertNil(SceneMessage.parse("ready"))
         XCTAssertTrue(SceneScript.allowsNavigation(to: URL(fileURLWithPath: "/tmp/scene.html")))
         XCTAssertFalse(SceneScript.allowsNavigation(to: URL(string: "https://example.com")))

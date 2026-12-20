@@ -112,7 +112,7 @@ const spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|a
 // Drawing size: the member's size (as on a 430-wide scene) scaled to this scene's width, a little bigger on wide screens.
 const sizeOf = (m) => (m.size * sc.layout.W) / 430;
 // Where bats sleep in each landscape picture: a branch or big leaf, as a share of the picture's width and height.
-const ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.2, 0.61] };
+const ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.228, 0.6] };
 function roostNow() { const r = ROOSTS[sc.land.id], L = sc.layout; return r ? { x: r[0] * L.W, y: L.picTop + r[1] * L.picH } : null; }
 // One short name on a tag: "Painted bat (painted woolly bat)" shows as "Painted bat". The full name stays on the animal's card.
 const shortName = (name) => String(name).replace(/\s*\([^)]*\)\s*/g, " ").trim();
