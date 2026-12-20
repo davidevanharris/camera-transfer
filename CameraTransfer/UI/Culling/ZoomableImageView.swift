@@ -415,7 +415,9 @@ struct ZoomableImageView: UIViewRepresentable {
                 guard interactive else { return }
                 let offset = CullSwipeGesture.displayOffset(translation, axis: axis, size: size,
                                                             canGoPrevious: parent.canGoPrevious, canGoNext: parent.canGoNext)
-                container.setOffset(reduceMotion ? .zero : offset)
+                // The photo follows the finger with Reduce Motion on as well: it is moved by the person,
+                // like scrolling. Reduce Motion only replaces the movement the app adds by itself.
+                container.setOffset(offset)
                 updateBadge(translation: translation, size: size)
             case .ended, .cancelled, .failed:
                 let velocity = recognizer.state == .ended ? recognizer.velocity(in: container) : .zero
@@ -492,8 +494,11 @@ struct ZoomableImageView: UIViewRepresentable {
             let neighbour = outcome == .next ? parent.nextImage : (outcome == .previous ? parent.previousImage : nil)
             let afterDecision = parent.usesImageAfterDecision ? parent.imageAfterDecision : parent.nextImage
             let callback = parent.onSwipe
-            if reduceMotion || ((outcome == .next || outcome == .previous) && neighbour == nil) {
-                // Quick cross-fade (Reduce Motion, or no neighbour image to slide in).
+            let paging = outcome == .next || outcome == .previous
+            if (reduceMotion && !paging) || (paging && neighbour == nil) {
+                // Quick cross-fade: no neighbour image to slide in, or Reduce Motion and a Keep / Reject
+                // fly-off (a movement the app adds). Paging carries on the finger's own slide, so it
+                // stays, as it does in Photos.
                 animate(duration: 0.12, {
                     container.scrollView.alpha = 0
                     container.setOffset(.zero)
