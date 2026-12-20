@@ -51,6 +51,12 @@ struct RunBreadcrumb: Codable, Equatable, Sendable {
         }
     }
 
+    /// "4212 of 11070, 640 MB of memory free". Unchanged when iOS does not say how much is free.
+    static func withMemory(_ detail: String, availableMB: Double?) -> String {
+        guard let availableMB else { return detail }
+        return "\(detail), \(Int(availableMB.rounded())) MB of memory free"
+    }
+
     static func agoText(from: Date, to: Date) -> String {
         let seconds = max(0, Int(to.timeIntervalSince(from)))
         if seconds < 90 { return "moments earlier" }
