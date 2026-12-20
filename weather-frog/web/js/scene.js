@@ -280,7 +280,7 @@ window.__wfScene = () => sc && {
   key: sc.key, land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length,
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
-      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
+      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, gear: f.gear, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
 };
 export const sceneNow = () => sc;
 export { todayNumber };

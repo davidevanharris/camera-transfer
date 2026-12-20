@@ -416,6 +416,26 @@ def animals_keep_apart(browser, base):
 
 
 @test
+def birds_put_legs_down_before_landing(browser, base):
+    """A bird lets its legs down on the way in, so it lands on them; it does not land and then grow legs."""
+    step = """([n, dt]) => { const out = []; for (let k = 0; k < n; k++) { window.__wfClock.step(dt);
+      const a = window.__wfScene().animals[0]; out.push([a.airborne, a.gear, a.lift]); } return out; }"""
+    for day in (20807, 20813):   # the sihek, the 'alala
+        s = Session(browser, base, places=["pdx"], day=day, width=390, height=844, manual_clock=True)
+        p = s.open()
+        p.evaluate(step, [60, 0.05])
+        landings = 0
+        for spot in (3, 0, 2):
+            p.evaluate(f"import('./js/scene.js').then(m => m.sendTo({spot}))")
+            fr = p.evaluate(step, [240, 0.05])
+            for i in range(1, len(fr)):
+                if fr[i - 1][0] and not fr[i][0]:
+                    landings += 1
+                    assert fr[i - 1][1] > 0.85, (day, spot, "legs still up at touchdown", fr[i - 1])
+        s.close()
+        assert landings >= 1, (day, "the bird never flew and landed")
+
+@test
 def night_rest_and_sleep(browser, base):
     problems = []
     for day in (20805, 20820):

@@ -302,6 +302,7 @@ class FrogBody extends Body {
 }
 
 // ---- bats and birds: flapping wings, real flight
+const CROWN = { sihek: [0.4, 0.07], alala: [0.66, 0.08] };
 class FlyerBody extends Body {
   constructor(ch) {
     super(ch);
@@ -312,6 +313,11 @@ class FlyerBody extends Body {
     this.legL = P.leg ? P.leg[3] * 0.85 : this.bh * 0.5;
     this.natural = this.bat ? this.bw * 1.05 + this.legL * 0.6 : this.bh + this.legL; this.fit = this.bat ? 0.78 : 0.62;
     this.perch = this.bat ? 1 : 0;
+    // Legs: down on the ground, tucked up in flight, and let down again on the way in to land (before touching).
+    this.gear = 1; this.reach = 0;
+    // Where the top of the head is in the body picture (share of its width and height): the beak makes the
+    // picture much wider than the head, so the middle of the picture is not the head.
+    this.crown = ch.rig.crown || CROWN[ch.id] || [0.6, 0.06];
   }
   update(dt) {
     const ch = this.ch, flying = ch.airborne;
@@ -327,9 +333,18 @@ class FlyerBody extends Body {
     spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
     const hang = this.bat ? 1 - this.open : 0;
     this.hang = hang;
-    this.top = this.bat ? this.bh : this.legL * (1 - this.open) * (1 - 0.3 * ch.asleep) + this.bh;
+    const down = !flying || ch.landing;
+    this.gear = approach(this.gear, down ? 1 : 0, down ? 12 : 5, dt);
+    this.reach = approach(this.reach, flying && down ? 1 : 0, 10, dt);     // feet reach forward for the ground
+    this.stand = this.legL * this.gear * (1 - 0.3 * ch.asleep);
+    this.top = this.bat ? this.bh : this.stand + this.bh;
   }
-  headAnchor() { return this.bat ? null : { x: this.bw * 0.28, y: -(this.legL * (1 - this.open) + this.bh * 0.95), rot: this.pitch.x }; }
+  // The top of the head, turned with the body, so a hat sits on the head and nods with it.
+  headAnchor() {
+    if (this.bat) return null;
+    const lx = (this.crown[0] - 0.5) * this.bw, ly = (this.crown[1] - 0.5) * this.bh, c = Math.cos(this.pitch.x), s = Math.sin(this.pitch.x);
+    return { x: lx * c - ly * s, y: -(this.stand + this.bh * 0.5) + lx * s + ly * c, rot: this.pitch.x };
+  }
   draw(ctx) {
     const P = this.P, ch = this.ch, o = this.open, bat = this.bat;
     const wing = (far) => {
@@ -355,8 +370,8 @@ class FlyerBody extends Body {
       ctx.restore();
       return;
     }
-    const stand = this.legL * (1 - o) * (1 - 0.3 * ch.asleep), cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);   // the body lifts on each downstroke
-    if (P.leg && o < 0.9) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, 0, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, 1 - o);
+    const stand = this.stand, g = this.gear, cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);   // the body lifts on each downstroke
+    if (P.leg && g > 0.1) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, -0.3 * this.reach, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, g);
     ctx.save(); ctx.translate(0, cy); ctx.rotate(this.pitch.x);
     const fluff = 1 + 0.05 * ch.asleep + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015;
     if (P.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P.tail[2] * 0.95, P.tail[3] * 0.5);
@@ -658,6 +673,7 @@ class Character {
     if (p && !arrived) {
       if (!this.airborne) { this.airborne = true; this.vy = this.hung ? -this.size * 0.6 : this.size * 1.6; this.trip = Math.max(Math.abs(p.x - this.x), 1); }
       const dist = Math.abs(p.x - this.x), near = clamp(dist / (this.size * 1.4), 0, 1);
+      this.landing = !this.hung && dist < this.size * 1.1 && dist < this.trip * 0.6;
       // Birds climb to a cruising height and come down to land; bats let go, swoop low and swing back up to the twig.
       const done = 1 - clamp(dist / this.trip, 0, 1);
       const targetY = this.hung ? perchY + this.size * (this.roost ? 0.7 : -0.28) * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
@@ -669,6 +685,7 @@ class Character {
       if (!this.hung && this.y < 0) { this.y = 0; }
     } else if (this.airborne) {
       // Arrived (or nowhere to go): settle onto the perch.
+      this.landing = true;
       this.vx = approach(this.vx, 0, 6, dt); this.x += this.vx * dt;
       this.vy = approach(this.vy, (perchY - this.y) * 5, 8, dt); this.y += this.vy * dt;
       if (Math.abs(this.y - perchY) < this.size * 0.03 && Math.abs(this.vx) < this.pace * 0.1) {
@@ -863,7 +880,7 @@ export class World {
   // What the page needs to place buttons and name tags, and what tests read.
   info() {
     return this.chars.map((c) => { const b = c.box(); return { id: c.id, x: c.x, top: b.top, bottom: b.bottom, size: c.size, d: c.d, state: c.plan && c.plan.started ? "move" : c.state, facing: c.facing, y: c.y,
-      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null }; });
+      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null, gear: c.body.gear != null ? c.body.gear : null }; });
   }
 }
 export function whenPicturesChange(fn) { onPicture = fn; }

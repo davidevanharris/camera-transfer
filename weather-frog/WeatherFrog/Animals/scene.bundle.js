@@ -3715,6 +3715,7 @@
       leg(2, "");
     }
   };
+  var CROWN = { sihek: [0.4, 0.07], alala: [0.66, 0.08] };
   var FlyerBody = class extends Body {
     constructor(ch) {
       super(ch);
@@ -3733,6 +3734,9 @@
       this.natural = this.bat ? this.bw * 1.05 + this.legL * 0.6 : this.bh + this.legL;
       this.fit = this.bat ? 0.78 : 0.62;
       this.perch = this.bat ? 1 : 0;
+      this.gear = 1;
+      this.reach = 0;
+      this.crown = ch.rig.crown || CROWN[ch.id] || [0.6, 0.06];
     }
     update(dt) {
       const ch = this.ch, flying = ch.airborne;
@@ -3748,10 +3752,17 @@
       spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
       const hang = this.bat ? 1 - this.open : 0;
       this.hang = hang;
-      this.top = this.bat ? this.bh : this.legL * (1 - this.open) * (1 - 0.3 * ch.asleep) + this.bh;
+      const down = !flying || ch.landing;
+      this.gear = approach(this.gear, down ? 1 : 0, down ? 12 : 5, dt);
+      this.reach = approach(this.reach, flying && down ? 1 : 0, 10, dt);
+      this.stand = this.legL * this.gear * (1 - 0.3 * ch.asleep);
+      this.top = this.bat ? this.bh : this.stand + this.bh;
     }
+    // The top of the head, turned with the body, so a hat sits on the head and nods with it.
     headAnchor() {
-      return this.bat ? null : { x: this.bw * 0.28, y: -(this.legL * (1 - this.open) + this.bh * 0.95), rot: this.pitch.x };
+      if (this.bat) return null;
+      const lx = (this.crown[0] - 0.5) * this.bw, ly = (this.crown[1] - 0.5) * this.bh, c = Math.cos(this.pitch.x), s = Math.sin(this.pitch.x);
+      return { x: lx * c - ly * s, y: -(this.stand + this.bh * 0.5) + lx * s + ly * c, rot: this.pitch.x };
     }
     draw(ctx) {
       const P = this.P, ch = this.ch, o = this.open, bat = this.bat;
@@ -3800,8 +3811,8 @@
         ctx.restore();
         return;
       }
-      const stand = this.legL * (1 - o) * (1 - 0.3 * ch.asleep), cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);
-      if (P.leg && o < 0.9) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, 0, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, 1 - o);
+      const stand = this.stand, g = this.gear, cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);
+      if (P.leg && g > 0.1) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, -0.3 * this.reach, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, g);
       ctx.save();
       ctx.translate(0, cy);
       ctx.rotate(this.pitch.x);
@@ -4371,6 +4382,7 @@
           this.trip = Math.max(Math.abs(p.x - this.x), 1);
         }
         const dist = Math.abs(p.x - this.x), near = clamp(dist / (this.size * 1.4), 0, 1);
+        this.landing = !this.hung && dist < this.size * 1.1 && dist < this.trip * 0.6;
         const done = 1 - clamp(dist / this.trip, 0, 1);
         const targetY = this.hung ? perchY + this.size * (this.roost ? 0.7 : -0.28) * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
         const before = this.vx;
@@ -4384,6 +4396,7 @@
           this.y = 0;
         }
       } else if (this.airborne) {
+        this.landing = true;
         this.vx = approach(this.vx, 0, 6, dt);
         this.x += this.vx * dt;
         this.vy = approach(this.vy, (perchY - this.y) * 5, 8, dt);
@@ -4769,7 +4782,8 @@
           accessory: c.accessoryOn,
           leader: c.leader ? c.leader.id : null,
           asleep: c.asleep,
-          roost: c.roost ? c.roost.x : null
+          roost: c.roost ? c.roost.x : null,
+          gear: c.body.gear != null ? c.body.gear : null
         };
       });
     }
@@ -5136,6 +5150,7 @@
         facing: f.facing,
         rig: f.rig,
         accessory: f.accessory,
+        gear: f.gear,
         asleep: f.asleep,
         roost: f.roost == null ? null : f.roost / sc.layout.W,
         top: f.top,
