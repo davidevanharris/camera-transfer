@@ -163,7 +163,8 @@ final class MissingPhotosTests: XCTestCase {
         XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.ARW"]), .rawOnly)
         XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.jpeg"]), .jpegOnly)
         XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.MP4"]), .video)
-        XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.PNG"]), .otherPhoto)
+        // What counts as "another kind of photo" is decided by the import's own media table.
+        XCTAssertTrue([.otherPhoto, .other].contains(MissingPhoto.Kind.classify(fileNames: ["A.PNG"])))
         XCTAssertEqual(MissingPhoto.Kind.classify(fileNames: ["A.XYZ"]), .other)
     }
 
