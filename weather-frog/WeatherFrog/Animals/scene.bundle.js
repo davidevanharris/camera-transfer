@@ -3333,10 +3333,10 @@
     //   cap: share of the picture that lies behind the first joint (the rounded top hidden under the body)
     //   up: the picture's joint end is at its bottom (wings); across: the picture lies sideways, joint end at its right (tails)
     //   wide: width scale; px: where across the picture's width the joint sits (0..1)
-    bent(ctx, name, pts, { cap = 0, up = false, across = false, wide = 1, px = 0.5, alpha = null } = {}) {
+    bent(ctx, name, pts, { cap = 0, up = false, across = false, wide = 1, px = 0.5, alpha = null, far = false } = {}) {
       const r = this.P[name];
       if (!r || !this.ch.partsPic.ok) return;
-      const img = this.ch.partsPic.img, seg = [];
+      const img = far && this.farPicture() || this.ch.partsPic.img, seg = [];
       let T = 0;
       for (let i = 1; i < pts.length; i++) {
         const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
@@ -3384,6 +3384,28 @@
         ctx.restore();
       }
       if (alpha != null) ctx.restore();
+    }
+    // The parts picture washed a little paler, for the legs on the far side of the body: with both pairs the same
+    // dark colour (pandas, koalas) the steps could not be told apart.
+    farPicture() {
+      const pic = this.ch.partsPic;
+      if (pic.far === void 0) {
+        pic.far = null;
+        try {
+          const c = document.createElement("canvas");
+          c.width = pic.img.naturalWidth;
+          c.height = pic.img.naturalHeight;
+          const g = c.getContext("2d");
+          g.drawImage(pic.img, 0, 0);
+          g.globalCompositeOperation = "source-atop";
+          g.fillStyle = "rgba(205,215,225,0.3)";
+          g.fillRect(0, 0, c.width, c.height);
+          pic.far = c;
+        } catch (e) {
+          pic.far = null;
+        }
+      }
+      return pic.far;
     }
     eyesShut() {
       return this.ch.asleep > 0.5 || this.blink > 0;
@@ -3539,7 +3561,7 @@
           fy = lerp(fy, hip.y + L * (0.3 + 0.07 * Math.sin(ch.t * 26)), a);
         }
         const k = reach(hip.x, hip.y, fx, fy, this.bone, this.bone, front ? -1 : 1);
-        this.bent(ctx, name, [[hip.x, hip.y], [k.jx, k.jy], [k.ex, k.ey]], { cap: 1 - L / r[3] });
+        this.bent(ctx, name, [[hip.x, hip.y], [k.jx, k.jy], [k.ex, k.ey]], { cap: 1 - L / r[3], far: i % 2 === 1 });
       };
       drawLeg(3, P.backFar ? "backFar" : "back");
       drawLeg(1, P.frontFar ? "frontFar" : "front");
@@ -3837,15 +3859,57 @@
       const ch = this.ch, k = ch.k, v = ch.vx / k, speed = Math.abs(v);
       this.wave += speed * dt * TAU / this.lambda + (ch.ripple > 0 ? dt * 2.2 : 0);
       this.swing = approach(this.swing, clamp(speed / (ch.pace / k * 0.4 + 1e-6), 0.45, 1), 3, dt);
+      this.follow();
       for (let i = 0; i <= this.n; i++) {
         const env = Math.min(1, 0.25 + i / 7) * (1 - 0.35 * Math.pow(i / this.n, 2));
-        this.pts[i].x = -i * this.seg * 0.92;
+        this.pts[i].x = this.behind(i * this.seg * 0.92);
         const amp = this.th * 1.7 * env * this.swing;
         this.pts[i].y = (Math.sin(this.wave - i * this.seg * TAU / this.lambda) - 1) * amp;
+      }
+      for (let i = 0; i <= this.n; i++) {
+        let back = 0, count = 0;
+        for (let j = Math.max(0, i - 3); j <= Math.min(this.n - 1, i + 3); j++) {
+          back += this.pts[j + 1].x > this.pts[j].x + 1e-6 ? 1 : 0;
+          count++;
+        }
+        this.pts[i].fold = approach(this.pts[i].fold || 0, count ? back / count : 0, 9, dt);
       }
       spring(this.lift, (speed < 1 ? 0.45 : 0.04) * (1 - ch.asleep) + ch.nod, 40, 9, dt);
       this.tongue -= dt;
       if (this.tongue < -2.5 - ch.rand() * 3 && !ch.asleep) this.tongue = 0.35;
+    }
+    // The body lies where the head has been: a record of the head's path along the ground, so a snake that turns
+    // round doubles back past its own body instead of flipping over in one go.
+    follow() {
+      const ch = this.ch, x = ch.x, need = this.len * ch.k * 1.15;
+      if (!this.trail || this.trailK !== ch.k || Math.abs(x - this.lastX) > ch.size * 0.6) {
+        this.trail = [{ s: 0, x }];
+        this.cum = 0;
+        this.trailK = ch.k;
+        this.back = -ch.facing;
+      }
+      const moved = Math.abs(x - this.lastX);
+      if (moved > 0.01) {
+        this.cum += moved;
+        this.trail.push({ s: this.cum, x });
+      }
+      this.lastX = x;
+      while (this.trail.length > 2 && this.trail[1].s < this.cum - need) this.trail.shift();
+    }
+    // Where the body is, `d` part-pixels back along that path, in the snake's own space (x forward).
+    behind(d) {
+      const ch = this.ch, T = this.trail;
+      if (!T) return -d;
+      const s = this.cum - d * ch.k;
+      let wx;
+      if (s <= T[0].s) wx = T[0].x + this.back * (T[0].s - s);
+      else {
+        let j = T.length - 1;
+        while (j > 0 && T[j - 1].s > s) j--;
+        const a = T[Math.max(0, j - 1)], b = T[j], u = b.s > a.s ? (s - a.s) / (b.s - a.s) : 1;
+        wx = a.x + (b.x - a.x) * clamp(u, 0, 1);
+      }
+      return (wx - ch.x) * ch.facing / ch.k;
     }
     // The top of the head, as it was last drawn (so a hat sits on the head wherever the head is).
     headAnchor() {
@@ -3858,9 +3922,10 @@
       const lifted = (i) => this.lift.x * th * 1.6 * Math.pow(Math.max(0, 1 - i / 6), 2);
       const m = 12, rise = this.hood ? th * 1.7 * (1 - 0.6 * this.ch.asleep) : 0;
       const P2 = (i) => {
-        if (!this.hood || i >= m) return { x: pts[i].x, y: ground + pts[i].y * 0.42 - lifted(i) };
+        const away = (pts[i].fold || 0) * th * 1.05;
+        if (!this.hood || i >= m) return { x: pts[i].x, y: ground + pts[i].y * 0.42 - lifted(i) - away };
         const u = 1 - i / m, e = u * u, base = pts[m];
-        return { x: base.x + (pts[i].x - base.x) * (1 - 0.55 * u * u), y: ground + pts[i].y * 0.42 * (1 - e) - rise * e };
+        return { x: base.x + (pts[i].x - base.x) * (1 - 0.55 * u * u), y: ground + pts[i].y * 0.42 * (1 - e) - rise * e - away * (1 - e) };
       };
       const tip = P2(n), prev = P2(n - 1), ta = Math.atan2(prev.y - tip.y, prev.x - tip.x);
       if (P.tailTip) {
@@ -4236,7 +4301,7 @@
         } else {
           if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) {
             this.facing = dir;
-            this.turn = 0.2;
+            this.turn = this.rig.plan === "snake" ? 1 : 0.2;
           }
           want = dir * Math.min(top, Math.abs(dist) * 2.6 + top * 0.12);
         }
@@ -4569,7 +4634,8 @@
     direct(leader, what, x) {
       const group = this.chars.filter((c) => c === leader || c.leader === leader);
       for (const c of group) {
-        const delay = c === leader ? 0 : 0.35 * c.slot + c.rand() * 0.3;
+        const last3 = Math.max(...group.map((k) => k.slot)), right = what === "go" && x > leader.x;
+        const delay = right ? 0.35 * (last3 - c.slot) + (c.slot === last3 ? 0 : c.rand() * 0.2) : c === leader ? 0 : 0.35 * c.slot + c.rand() * 0.3;
         if (what === "go") c.goTo(x + c.spacing * c.slot, "rest", delay);
         else if (c === leader) c.act(what);
         else if (c.state === "sleep" && what !== "sleep") continue;
@@ -4593,7 +4659,9 @@
         } else {
           if (c.state === "sleep") c.setState("rest");
           c.pose = null;
-          c.goTo(tx, then, c.leader ? 0.3 * c.slot + c.rand() * 0.25 : c.rand() * 0.15);
+          const lead = c.leader || c, last3 = this.chars.reduce((n, k) => k === lead || k.leader === lead ? Math.max(n, k.slot) : n, 0);
+          const right = clamp(x, lead.low, lead.high) > lead.x, order = right ? last3 - c.slot : c.slot;
+          c.goTo(tx, then, order ? 0.3 * order + c.rand() * 0.25 : c.rand() * 0.15);
         }
       }
     }
@@ -4721,7 +4789,9 @@
   var sc = null;
   var clock = { auto: !(typeof window !== "undefined" && window.__wfManualClock), t: 0 };
   var groupKey = (s) => s.kind === "Wildcard" || !s.kind ? "id:" + s.id : "kind:" + s.kind;
-  function makeMembers(list) {
+  var SPECIES_SIZE = { "panda-red": 0.72, "panda-chinese-red": 0.72 };
+  var isBat = (s) => !!(RIGS[s.id] && RIGS[s.id].plan === "bat");
+  function makeMembers(list, landId) {
     const groups = [];
     for (const s of list) {
       const g = groups.find((x) => groupKey(x[0]) === groupKey(s));
@@ -4729,11 +4799,24 @@
       else groups.push([s]);
     }
     const depths = groups.length <= 1 ? [1] : groups.length === 2 ? [1, 0.5] : [1, 0.62, 0.3];
+    const walkers = groups.filter((g) => !isBat(g[0])), roost = groups.length > walkers.length ? ROOSTS[landId] : null;
     const out = [];
     groups.forEach((group, g) => {
       const d = depths[Math.min(g, depths.length - 1)], shrink = group.length === 1 ? 1 : group.length === 2 ? 0.85 : 0.75;
-      const size = (70 + 80 * d) * shrink, share = size / 430, spacing = share * 0.85, m = share * 0.5 + 0.02;
-      const low = m, high = Math.max(low, 1 - m - spacing * (group.length - 1)), home = low + (high - low) * (g + 0.5) / groups.length;
+      const size = (70 + 80 * d) * shrink, share = size / 430, spacing = share * 1.1, m = share * 0.5 + 0.02, span = spacing * (group.length - 1);
+      let low = m, high = Math.max(low, 1 - m - span), home = low + (high - low) * (g + 0.5) / groups.length;
+      const w = walkers.indexOf(group);
+      if (w >= 0 && (walkers.length > 1 || roost)) {
+        let a = w / walkers.length, b = (w + 1) / walkers.length;
+        if (roost && walkers.length === 1) {
+          if (roost[0] > 0.5) b = roost[0] - 0.1;
+          else a = roost[0] + 0.1;
+        }
+        low = Math.max(low, a + share * 0.5);
+        high = Math.min(high, b - share * 0.5 - span);
+        if (high < low) low = high = clamp2((low + high) / 2, m, Math.max(m, 1 - m - span));
+        home = (low + high) / 2;
+      }
       const leader = group[0];
       group.forEach((s, i) => out.push({
         s,
@@ -4749,7 +4832,7 @@
         high,
         spacing,
         d,
-        size
+        size: size * (SPECIES_SIZE[s.id] || 1)
       }));
     });
     return out;
@@ -4828,7 +4911,7 @@
         day,
         land,
         list,
-        members: makeMembers(list),
+        members: makeMembers(list, land.id),
         start: clock.t,
         t: 0,
         cmd: null,
@@ -4933,6 +5016,7 @@
       return {
         e: sc.els[i],
         x: f.x,
+        hung: f.roost != null && !f.airborne,
         top: base + 4,
         head: Math.min(f.top, base - f.size * 0.6),
         w: sc.tagSizes[i][0],
@@ -4944,7 +5028,7 @@
     const placed = [];
     const clampX = (l, w) => Math.max(6, Math.min(L.W - 6 - w, l));
     const hit = (g, p) => Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top));
-    const bodies = (g) => items.reduce((sum, o) => sum + (o === g.self ? 0 : hit(g, o.body)), 0);
+    const bodies = (g) => items.reduce((sum, o) => sum + (o === g.self && !o.hung ? 0 : hit(g, o.body)), 0);
     const overlap = (g) => bodies(g) + 20 * placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
     for (const g of items) {
       const size = g.top - 4 - g.head, mid = g.head + size / 2 - g.h / 2;

@@ -86,14 +86,16 @@ struct HomeView: View {
             if geo.size.width >= 820 {
                 // iPad and other wide screens: the scene stays on the left, the details scroll on the right.
                 HStack(alignment: .top, spacing: 0) {
+                    // The landscape stands on the bottom of the screen with the sky filling everything above it.
                     ScrollView {
-                        header(place: place, weather: weather, mood: mood, preview: preview)
+                        header(place: place, weather: weather, mood: mood, preview: preview, wide: true,
+                               fill: geo.size.height + geo.safeAreaInsets.bottom)
                     }
                     .frame(width: min(geo.size.width * 0.46, 560))
-                    .background(palette.ground[2])
+                    .ignoresSafeArea(edges: .bottom)
                     ScrollView {
-                        cards(weather: weather)
-                            .padding(.top, 48)
+                        cards(weather: weather, alerts: weather.alerts)
+                            .padding(.top, 96)   // clear of the tab bar that floats at the top of an iPad
                             .padding(.bottom, 24)
                     }
                     .background(palette.sheet.opacity(0.62))
@@ -101,9 +103,10 @@ struct HomeView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        header(place: place, weather: weather, mood: mood, preview: preview)
-                        // The cards sit on a sheet that rises over the bottom of the landscape.
-                        cards(weather: weather)
+                        header(place: place, weather: weather, mood: mood, preview: preview, wide: false)
+                        // The cards sit on a sheet that rises over the bottom of the landscape. The first alerts are
+                        // in the header, where the tab bar never covers them.
+                        cards(weather: weather, alerts: Array(weather.alerts.dropFirst(2)))
                             .padding(.top, 18)
                             .padding(.bottom, 24)
                             .background(palette.sheet.opacity(0.62), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
@@ -125,7 +128,7 @@ struct HomeView: View {
         .environment(\.palette, palette)
     }
 
-    private func cards(weather: Weather) -> some View {
+    private func cards(weather: Weather, alerts: [WeatherAlert]) -> some View {
         VStack(spacing: 14) {
             if weather.isCached {
                 HStack(spacing: 10) {
@@ -140,7 +143,7 @@ struct HomeView: View {
                 .foregroundStyle(.white)
                 .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
-            ForEach(weather.alerts) { alert in
+            ForEach(alerts) { alert in
                 Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
                     .buttonStyle(.plain)
             }
@@ -158,7 +161,7 @@ struct HomeView: View {
         .environment(\.timeZone, weather.timeZone)
     }
 
-    private func header(place: Place, weather: Weather, mood: FrogMood, preview: HourPoint?) -> some View {
+    private func header(place: Place, weather: Weather, mood: FrogMood, preview: HourPoint?, wide: Bool, fill: CGFloat? = nil) -> some View {
         let now = weather.current
         let isDay = preview?.condition.isDay ?? now.condition.isDay
         let palette = MoodPalette.make(mood, isDay: isDay)
@@ -196,6 +199,25 @@ struct HomeView: View {
                         .foregroundStyle(palette.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 4)
+                    if !wide && preview == nil {
+                        // On a phone the alert sits here, in view the moment the app opens.
+                        ForEach(weather.alerts.prefix(2)) { alert in
+                            Button { shownAlert = alert } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                    Text(alert.event).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                                    Image(systemName: "chevron.right").font(.footnote.weight(.bold))
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 44)
+                                .background(Color(red: 0.80, green: 0.22, blue: 0.16), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Weather alert: \(alert.event)")
+                            .accessibilityHint("Shows the full alert")
+                            .padding(.top, 10)
+                        }
+                    }
                     if preview != nil {
                         Button {
                             withAnimation(.easeInOut(duration: 0.3)) { previewTime = nil }
@@ -229,6 +251,8 @@ struct HomeView: View {
                         .allowsHitTesting(false)
                 }
 
+                if fill != nil { Spacer(minLength: 0) }
+
                 // One landscape a day, the same for everyone, with one to three of its animals.
                 let day = DailyScene.dayNumber(for: timeline.date)
                 let land = DailyScene.landscape(day: day)
@@ -238,10 +262,7 @@ struct HomeView: View {
                     .task(id: animals.map(\.id)) { model.markSeen(animals) }
             }
             .padding(.top, 56)
-            .frame(maxWidth: .infinity)
-            .background {
-                SkyScene(mood: mood, isDay: isDay, still: model.calmScene)
-            }
+            .frame(maxWidth: .infinity, minHeight: fill, alignment: .top)
             .environment(\.palette, palette)
         }
     }

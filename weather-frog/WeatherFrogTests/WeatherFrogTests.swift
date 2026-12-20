@@ -479,6 +479,22 @@ final class WeatherFrogTests: XCTestCase {
         }
     }
 
+    func testAlertHeadlineUsesAChildsWords() {
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Hydrologic Outlook"), "flooding")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Flash Flood Warning"), "flooding")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Fire Weather Watch"), "wildfire danger")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Wind Chill Advisory"), "very cold weather")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("High Wind Warning"), "strong wind")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Winter Storm Watch"), "snow or ice")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Ice Storm Warning"), "snow or ice")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Severe Thunderstorm Warning"), "thunderstorms")
+        XCTAssertNil(FrogBrain.kidAlertTopic("Special Weather Statement"))
+        XCTAssertEqual(FrogBrain.kidAlertSentence(for: "Hydrologic Outlook"),
+                       "There is a weather alert about flooding. Ask a grown-up to read it with you.")
+        // An alert we cannot name keeps the plain sentence, and no alert is ever described as mild or severe.
+        XCTAssertEqual(FrogBrain.kidAlertSentence(for: "Special Weather Statement"), FrogBrain.kidAlertLine)
+    }
+
     func testAlertsOnlyAskedForUSPlaces() {
         XCTAssertTrue(WeatherService.couldBeInUS(latitude: 39.74, longitude: -104.99))   // Denver
         XCTAssertTrue(WeatherService.couldBeInUS(latitude: 21.31, longitude: -157.86))   // Honolulu

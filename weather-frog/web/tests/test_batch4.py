@@ -512,11 +512,12 @@ def groups_move_together(browser, base):
             send(p, spot)
             tr = trip(p)
             tap = tr[-1]["cmd"]["x"]
-            # Followers set off after their leader, in slot order, within a second.
+            # They set off one after another within a second: the leader first when going left, the friend at the far
+            # end first when going right (followers stand to the leader's right), so nobody walks through a friend.
             # An animal that was already walking when the spot was tapped simply changes course: that counts as starting at once.
             first = [0 if frames(tr, aid)[0]["state"] == "move" else (starts(tr, aid)[0] if starts(tr, aid) else None) for aid in ids]
             assert all(f is not None for f in first), (day, spot, first)
-            assert first[-1] <= first[0] + 10 and (first == sorted(first) or max(first) == 0), (day, spot, first)
+            assert max(first) <= min(first) + 10 and (first == sorted(first) or first == sorted(first, reverse=True) or max(first) == 0), (day, spot, first)
             # They end the trip side by side in slot order, a spacing apart, each at its place by the spot.
             end = tr[-1]["animals"]
             bad = [m for m in (arrival(a, tap) for a in end) if m]
@@ -525,7 +526,7 @@ def groups_move_together(browser, base):
                 for a, b in zip(end, end[1:]):
                     assert abs(b["x"] - a["x"] - a["spacing"]) < 0.01, (day, spot, a["x"], b["x"], a["spacing"])
             assert end[0]["spacing"] * end[0]["W"] >= 0.8 * end[0]["size"] * 0.99
-        # On their own, too: whenever the leader sets off, the others follow a moment later and stop in their slots beside it.
+        # On their own, too: whenever the leader sets off, the others travel within a moment of it and stop in their slots beside it.
         tr = p.evaluate(TRACE, [1800, 0.1])
         trips = starts(tr, ids[0])
         assert trips, "the leader travels at least once"
@@ -534,8 +535,9 @@ def groups_move_together(browser, base):
                 continue  # the recording ends before the followers' moment to set off
             for aid in ids[1:]:
                 # A follower still finishing its last hop when the leader sets off again is already travelling: that counts.
-                travelling = any(a["state"] == "move" for k in range(i, min(len(tr), i + 13)) for a in tr[k]["animals"] if a["id"] == aid)
-                if not travelling and not [j for j in starts(tr, aid) if i < j <= i + 12]:
+                # Going right, the friends at the far end set off a moment before the leader: that counts too.
+                travelling = any(a["state"] == "move" for k in range(max(0, i - 12), min(len(tr), i + 13)) for a in tr[k]["animals"] if a["id"] == aid)
+                if not travelling and not [j for j in starts(tr, aid) if i - 12 <= j <= i + 12]:
                     seen = [(round(x["t"], 1), [(q["state"], round(q["x"], 3), q["airborne"], round(q["asleep"], 2)) for q in x["animals"]]) for x in tr[max(0, i - 3):i + 16:3]]
                     problems.append(f"ENGINE: {day}: {aid} did not follow the trip at {tr[i]['t']:.1f} s; W={tr[i]['animals'][0]['W']} seen={seen}")
             done = next((k for k in range(i + 12, len(tr)) if all(a["state"] != "move" for a in tr[k]["animals"])), None)

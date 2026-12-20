@@ -46,10 +46,39 @@ enum FrogBrain {
         return text + "."
     }
 
+    /// What an official alert is about, in a child's words. Only its subject, never how serious it is: the alert
+    /// itself says that, and a grown-up reads it.
+    static func kidAlertTopic(_ event: String) -> String? {
+        let text = event.lowercased()
+        let words = Set(text.split { !$0.isLetter }.map(String.init))
+        let topics: [(String, [String])] = [
+            ("a tornado", ["tornado"]),
+            ("a hurricane or tropical storm", ["hurricane", "tropical", "typhoon"]),
+            ("thunderstorms", ["thunderstorm"]),
+            ("flooding", ["flood", "hydrologic"]),
+            ("wildfire danger", ["fire", "red flag"]),
+            ("snow or ice", ["snow", "blizzard", "winter", "sleet", "freezing rain", "avalanche"]),
+            ("very hot weather", ["heat"]),
+            ("very cold weather", ["cold", "chill", "freeze", "frost"]),
+            ("strong wind", ["wind", "gale"]),
+            ("thick fog", ["fog"]),
+            ("smoke or dusty air", ["air quality", "smoke", "dust", "ashfall"]),
+            ("big waves or high water at the coast", ["surf", "rip current", "coastal", "tsunami"]),
+        ]
+        if let found = topics.first(where: { $0.1.contains { text.contains($0) } }) { return found.0 }
+        return words.contains("ice") || words.contains("icy") ? "snow or ice" : nil
+    }
+
+    /// The headline when an official alert is in effect: its subject in plain words, then who to ask.
+    static func kidAlertSentence(for event: String) -> String {
+        guard let topic = kidAlertTopic(event) else { return kidAlertLine }
+        return "There is a weather alert about \(topic). Ask a grown-up to read it with you."
+    }
+
     /// One or two plain sentences: what matters most right now.
     static func line(for weather: Weather, units: Units) -> String {
         if let alert = weather.alerts.first {
-            return "\(alert.event). \(kidAlertLine)"
+            return kidAlertSentence(for: alert.event)
         }
         if let rain = rainSentence(for: weather) {
             return rain

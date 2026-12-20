@@ -42,6 +42,11 @@ final class WatchLink: NSObject, WCSessionDelegate {
         DispatchQueue.main.async { self.flush() }
     }
 
+    /// The watch app asks for the place when it opens with none: share it again.
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        DispatchQueue.main.async { self.flush() }
+    }
+
     func sessionDidBecomeInactive(_ session: WCSession) {}
 
     func sessionDidDeactivate(_ session: WCSession) {
