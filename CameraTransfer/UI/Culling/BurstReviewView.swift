@@ -1293,12 +1293,16 @@ struct BurstReviewView: View {
         images = loaded
         for id in ids where loaded[id] == nil {
             guard let item = model.item(id) else { continue }
-            if let image = await model.images.display(for: item, source: source) {
-                if Task.isCancelled { return }
+            // Tried again each time the frame is shown: an earlier failure may have been a busy moment.
+            imageFailures[id] = nil
+            let image = await model.images.display(for: item, source: source)
+            // Cancelled (the frame changed): a load cut short is not a failure, and the next task owns the panes.
+            if Task.isCancelled { return }
+            if let image {
                 loaded[id] = image
                 images[id] = image
-            } else if let reason = model.images.failure(id) {
-                imageFailures[id] = reason
+            } else {
+                imageFailures[id] = model.images.failure(id) ?? "\(item.name) could not be loaded."
             }
         }
         if showPeaking {

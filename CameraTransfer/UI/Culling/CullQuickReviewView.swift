@@ -244,6 +244,13 @@ struct CullQuickReviewView: View {
                             showNearby: { nearby = $0 }) { editing = $0 }
                 .padding(8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            if let note = image?.note {
+                // Clear of the Crop, Edit and Nearby buttons in the other corner.
+                CullImageNoteLabel(note: note)
+                    .padding(8)
+                    .padding(.trailing, 150)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            }
             // Cull is immersive (and a full-screen cover hides the tab's slot): the Undo message shows here.
             VStack {
                 Spacer()
@@ -703,8 +710,13 @@ struct CullQuickReviewView: View {
             image = cached
         } else {
             image = nil
-            image = await model.images.display(for: item, source: source)
-            if image == nil { imageFailure = model.images.failure(id) ?? "\(item.name) could not be shown." }
+            let loaded = await model.images.display(for: item, source: source)
+            // Cancelled (the frame changed, the screen closed): the task for the next frame owns the screen
+            // now, and a load cut short is not a failure. Writing here could put this frame's result, or
+            // an error, over another frame.
+            if Task.isCancelled { return }
+            image = loaded
+            if loaded == nil { imageFailure = model.images.failure(id) ?? "\(item.name) could not be loaded." }
         }
         await neighbours
     }
