@@ -121,20 +121,39 @@ final class CullImageCache {
         large.object(forKey: id.rawValue as NSString)
     }
 
+    /// The full-size review image. Nil when the load was cancelled (no reason is recorded: a swipe is not a
+    /// failure) or when nothing could be shown (`failure(_:)` says why). When the full-size image cannot be
+    /// made but a smaller copy can, that copy is returned with a note; it is not kept as the display
+    /// image, so the full size is tried again next time.
     func display(for item: CullItem, source: CullSource) async -> CullDisplayImage? {
         if let cached = cachedDisplay(item.id) { return cached }
+        // A new attempt: an earlier reason may have been a busy or cancelled moment, and a viewer must not
+        // show it while this load runs.
+        failures[item.id] = nil
         do {
             let loaded = try await source.image(for: item, maxPixelSize: CullImageCache.displaySize, purpose: .display)
             let result = CullDisplayImage(image: UIImage(cgImage: loaded.image), lowConfidence: loaded.lowConfidence, note: loaded.note)
             large.setObject(result, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(result.image))
             return result
         } catch {
-            failures[item.id] = (error as? LocalizedError)?.errorDescription ?? "\(item.name) could not be shown."
-            return nil
+            if CullDisplayLoadPolicy.isCancellation(error, taskCancelled: Task.isCancelled) { return nil }
+            let smaller = await reducedImage(for: item, source: source)
+            let edge = smaller?.cgImage.map { max($0.width, $0.height) }
+            switch CullDisplayLoadPolicy.decide(error: error, taskCancelled: Task.isCancelled, name: item.name, smallerLongEdge: edge) {
+            case .cancelled:
+                return nil
+            case .showSmaller(let note):
+                guard let smaller else { return nil }
+                return CullDisplayImage(image: smaller, lowConfidence: true, note: note)
+            case .failed(let reason):
+                failures[item.id] = reason
+                return nil
+            }
         }
     }
 
     /// Why a review image could not be shown (so the review shows a message, not an endless spinner).
+    /// Cleared when the photo is tried again.
     private(set) var failures: [CullContentID: String] = [:]
 
     func failure(_ id: CullContentID) -> String? { failures[id] }
@@ -279,6 +298,23 @@ enum CullStyle {
         case .closed: return .red
         case .uncertain: return .gray
         }
+    }
+}
+
+/// A short line over the photo when what is shown is not the full-size image (a smaller copy, or only a
+/// small preview is on the device), so a soft look is not taken for a soft photo.
+struct CullImageNoteLabel: View {
+    let note: String
+
+    var body: some View {
+        Label(note, systemImage: "exclamationmark.circle")
+            .font(.caption.weight(.semibold))
+            .lineLimit(2)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .overPhotoBackground(RoundedRectangle(cornerRadius: 10))
+            .foregroundStyle(.white)
+            .allowsHitTesting(false)
     }
 }
 

@@ -455,6 +455,13 @@ struct CullFullScreenViewer: View {
                         .padding(.top, 6)
                         .allowsHitTesting(false)
                 }
+                if let note = display(panes.activeID)?.note {
+                    // Not the full-size photo (a smaller copy, or only a small preview is on the device).
+                    CullImageNoteLabel(note: note)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 6)
+                }
                 Spacer(minLength: 0)
                 bottomPanel(width: geometry.size.width)
             }
@@ -1397,11 +1404,15 @@ struct CullFullScreenViewer: View {
                 continue
             }
             guard let item = model.item(id) else { continue }
-            if let image = await model.images.display(for: item, source: source) {
-                if Task.isCancelled { return }
+            // Tried again each time the photo is shown: an earlier failure may have been a busy moment.
+            failures[id] = nil
+            let image = await model.images.display(for: item, source: source)
+            // Cancelled (the photo changed, the viewer closed): a load cut short is not a failure.
+            if Task.isCancelled { return }
+            if let image {
                 images[id] = image
             } else {
-                failures[id] = model.images.failure(id) ?? "\(item.name) could not be shown."
+                failures[id] = model.images.failure(id) ?? "\(item.name) could not be loaded."
             }
         }
         await neighbours
