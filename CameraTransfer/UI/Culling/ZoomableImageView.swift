@@ -421,6 +421,12 @@ struct ZoomableImageView: UIViewRepresentable {
                 impact.prepare()
                 container.badge.alpha = 0
             case .changed:
+                // A second finger came down to pinch: the pinch zooms, the drag stops (springs back).
+                if isPinching {
+                    recognizer.isEnabled = false
+                    recognizer.isEnabled = true
+                    return
+                }
                 if axis == .undecided { axis = CullSwipeGesture.lockAxis(translation) }
                 guard interactive else { return }
                 let offset = CullSwipeGesture.displayOffset(translation, axis: axis, size: size,
@@ -642,9 +648,49 @@ struct ZoomableImageView: UIViewRepresentable {
             onSingleTap(CGPoint(x: point.x / size.width, y: point.y / size.height))
         }
 
+        /// The scroll view's pinch is under way.
+        private var isPinching: Bool {
+            guard let state = scrollView?.pinchGestureRecognizer?.state else { return false }
+            return state == .began || state == .changed
+        }
+
+        /// The navigation controller this photo is shown in, if any.
+        private var navigationController: UINavigationController? {
+            var responder: UIResponder? = container
+            while let next = responder?.next {
+                if let navigation = next as? UINavigationController { return navigation }
+                responder = next
+            }
+            return nil
+        }
+
+        /// The back swipe from the left edge.
+        private func isEdgeBackSwipe(_ recognizer: UIGestureRecognizer) -> Bool {
+            recognizer is UIScreenEdgePanGestureRecognizer || recognizer === navigationController?.interactivePopGestureRecognizer
+        }
+
+        /// A drag that starts at the left edge is the back swipe, not a page to the previous frame: the paging
+        /// drag waits for it to fail (it fails at once for a touch away from the edge).
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            gestureRecognizer === pan && isEdgeBackSwipe(otherGestureRecognizer)
+        }
+
+        /// iOS 26 and later: going back by dragging anywhere on the screen. On the photo it waits for the
+        /// paging drag to fail, so a drag pages the photo (as in Photos); the left-edge back swipe still works.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard gestureRecognizer === pan else { return false }
+            if #available(iOS 26.0, *), let navigation = navigationController {
+                return otherGestureRecognizer === navigation.interactiveContentPopGestureRecognizer
+            }
+            return false
+        }
+
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer, pan === self.pan, let scrollView else { return true }
             guard parent?.onSwipe != nil else { return false }
+            guard !isPinching else { return false }
             guard isZoomed else { return true }
             // Zoomed in: the drag pans the image; it pages only at the image's edge, and never decides.
             let velocity = pan.velocity(in: scrollView)
@@ -660,6 +706,12 @@ struct ZoomableImageView: UIViewRepresentable {
                                shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
             // The paging drag and the scroll view's own pan do not run together (no double movement).
             if gestureRecognizer === pan, otherGestureRecognizer === scrollView?.panGestureRecognizer { return !isZoomed }
+            // Nor with a pinch (the photo would page while it zooms), nor with the back swipe (a drag from
+            // the left edge would page to the previous frame and leave the screen at once).
+            if gestureRecognizer === pan,
+               otherGestureRecognizer === scrollView?.pinchGestureRecognizer || isEdgeBackSwipe(otherGestureRecognizer) {
+                return false
+            }
             return true
         }
     }
