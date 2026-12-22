@@ -255,6 +255,7 @@ struct SonyFTPView: View {
     @AppStorage(AutoTransferSettings.modeKey) private var mode: AutoTransferMode = .manual
     @State private var showSetup = true
     @State private var showActivity = false
+    @Environment(\.openCameraFirmware) private var openFirmware
 
     private var recentFiles: [FTPLogEntry] { Array(controller.log.filter(\.isFile).prefix(5)) }
 
@@ -288,6 +289,9 @@ struct SonyFTPView: View {
                 StableMenu(key: "more") {
                     Button { controller.refreshInfo() } label: { Label("Refresh addresses", systemImage: "arrow.clockwise") }
                     Section {
+                        if let openFirmware {
+                            Button { presentAfterMenu { openFirmware() } } label: { Label("Firmware", systemImage: "cpu") }
+                        }
                         Button { presentAfterMenu { showActivity = true } } label: { Label("Troubleshooting", systemImage: "stethoscope") }
                     }
                 } label: {

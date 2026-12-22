@@ -5,6 +5,8 @@ import SwiftUI
 /// protocol values live in Troubleshooting (the ••• menu).
 struct CameraBrowserView: View {
     @Bindable var model: CameraBrowserViewModel
+    /// Firmware, in this page's More menu (set by the camera page's host).
+    @Environment(\.openCameraFirmware) private var openFirmware
     /// Secondary action: "Import from a card or USB" opens the Import tab (nil hides it).
     var openImporter: (() -> Void)? = nil
     /// DJI only: the Bluetooth remote (R SDK) shown as the "Remote control" card.
@@ -279,6 +281,9 @@ struct CameraBrowserView: View {
                     Button(action: openImporter) { Label("Import from a Card or USB", systemImage: "sdcard") }
                 }
                 Section {
+                    if let openFirmware {
+                        Button { presentAfterMenu { openFirmware() } } label: { Label("Firmware", systemImage: "cpu") }
+                    }
                     Button { presentAfterMenu { showDiagnostics = true } } label: { Label("Troubleshooting", systemImage: "stethoscope") }
                 }
             } label: {
