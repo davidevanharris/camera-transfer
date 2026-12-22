@@ -293,8 +293,8 @@ final class CardRemovalSafetyTests: XCTestCase {
                                                              forCard: "card-1", reasons: reasons), 1,
                        "only E: a name-and-time match in Photos is not a copy made by this app")
         let other = session("X", card: "card-2", names: ["A.JPG"], done: ["A.JPG"])
-        XCTAssertEqual(CardRemovalSafety.filesNotInAnyImport(listed: card, sessions: [other], forCard: "card-1", reasons: reasons), 2,
-                       "another card's session covers nothing here")
+        XCTAssertEqual(CardRemovalSafety.filesNotInAnyImport(listed: card, sessions: [other], forCard: "card-1", reasons: reasons), 3,
+                       "another card's session covers nothing here: A, B and E")
     }
 
     func testRejectedUnselectedAndSkippedRAWsCount() {

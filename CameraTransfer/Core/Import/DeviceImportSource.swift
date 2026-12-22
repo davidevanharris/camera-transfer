@@ -444,7 +444,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             try await withTaskCancellationHandler {
                 // No progress for a minute: the camera stopped answering. The download is cancelled
                 // and reported as a stall (audit finding 9), never waited for without end.
-                try await StallGuard.run(limit: StallGuard.downloadLimit, onStall: { box.cancel() }) { progressed, finish in
+                let _: Void = try await StallGuard.run(limit: StallGuard.downloadLimit, onStall: { box.cancel() }) { progressed, finish in
                     let options: [ICDownloadOption: Any] = [
                         .downloadsDirectoryURL: directory,
                         .saveAsFilename: partName,

@@ -13,9 +13,14 @@ final class LibraryToolsThumbnailCacheTests: XCTestCase {
         }
     }
 
-    func testCostIsDecodedBytes() {
-        let cost = LTThumbnailLoader.cost(of: image(side: 100))
-        XCTAssertGreaterThanOrEqual(cost, 100 * 100 * 4)
+    func testCostIsDecodedBytes() throws {
+        // The renderer may store a flat grey fill in fewer than 4 bytes a pixel: the cost is the
+        // bytes the decoded bitmap really holds, whatever its pixel format.
+        let picture = image(side: 100)
+        let cg = try XCTUnwrap(picture.cgImage)
+        let cost = LTThumbnailLoader.cost(of: picture)
+        XCTAssertEqual(cost, cg.bytesPerRow * cg.height)
+        XCTAssertGreaterThanOrEqual(cost, 100 * 100, "at least a byte a pixel")
         XCTAssertLessThan(cost, 100 * 100 * 4 * 2)
         XCTAssertEqual(LTThumbnailLoader.costLimit, 40_000_000)
     }

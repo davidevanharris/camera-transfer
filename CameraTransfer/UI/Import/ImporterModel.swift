@@ -689,7 +689,8 @@ final class ImporterModel {
     func useExtraSource(_ source: ImportSource) {
         extraSource = source
         rebuildSourceList()
-        select(source.id)
+        // Rebuilding the list may already have opened it (the first source): never read it twice.
+        if currentSourceID != source.id { select(source.id) }
     }
 
     private func rebuildSourceList() {
@@ -796,6 +797,8 @@ final class ImporterModel {
         let token = UUID()
         scanToken = token
         listTask = Task { [weak self] in
+            // Replaced by a newer listing before it began: the card is not read for nothing.
+            guard !Task.isCancelled else { return }
             do {
                 let listed = try await source.listItems(progress: { count in
                     Task { @MainActor in
