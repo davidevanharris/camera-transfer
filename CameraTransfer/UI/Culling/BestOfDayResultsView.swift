@@ -784,25 +784,37 @@ struct BestOfDayViewer: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            HStack {
-                Button("Done", action: onClose)
-                    .buttonStyle(.borderedProminent)
-                Spacer()
+            // Close at the top right, as in Full Screen.
+            HStack(spacing: 8) {
                 if let counter = BestViewerPaging.counter(index: index, count: list.count) {
                     Text(counter)
                         .font(.footnote)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .overPhotoBackground(Capsule())
                         .foregroundStyle(.white)
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 CullEditButtons(source: session.editSource(for: id), nearby: session.item(id)?.assetIdentifier,
                                 showNearby: { nearby = $0 }) { editing = $0 }
                 BestHeartButton(model: model, id: id, size: 44)
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .overPhotoBackground(Circle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel("Close")
+                .layoutPriority(1)
             }
-            .padding()
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
             VStack {
                 Spacer()
                 VStack(alignment: .leading, spacing: Spacing.s) {
