@@ -20,6 +20,9 @@ final class ImportBackgroundActivity {
     private let work: BackgroundWork
     private var totalBytes: Int64 = 1
     private var bytesBefore: Int64 = 0
+    /// The run has finished: a late `beginItem` (hopped to the main actor after the run ended) must not
+    /// open a background task that nothing ends, and whose expiry would pause an import that is over.
+    private var finished = false
     /// Called when the continued task expired while the app was in the background: stop cleanly so
     /// the import can resume later.
     var onExpire: (() -> Void)? {
@@ -45,6 +48,7 @@ final class ImportBackgroundActivity {
     /// `bytesBefore`: the session's bytes done before this run, so the system's bar goes on from
     /// there after a resume instead of starting at 0 again (audit finding 11).
     func start(title: String, subtitle: String, totalBytes: Int64, bytesBefore: Int64 = 0) {
+        finished = false
         self.bytesBefore = max(0, bytesBefore)
         self.totalBytes = max(1, totalBytes + self.bytesBefore)
         work.onPause = onExpire
@@ -65,6 +69,7 @@ final class ImportBackgroundActivity {
     func setTimeRemaining(_ seconds: TimeInterval?) { work.setTimeRemaining(seconds) }
 
     func beginItem(_ name: String) {
+        guard !finished else { return }
         endItem()
         itemTask = beginTask("Import \(name)") { [weak self] in
             guard let self else { return }
@@ -88,6 +93,7 @@ final class ImportBackgroundActivity {
     }
 
     func finish(outcome: BackgroundWorkOutcome) {
+        finished = true
         endItem()
         work.finish(outcome)
     }

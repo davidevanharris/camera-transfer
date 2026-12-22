@@ -495,6 +495,30 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertNotNil(model.summary)
     }
 
+    /// The item hooks hop to the main actor: one that arrives after the run finished must not open a
+    /// background task that nothing ends (its expiry would pause an import that is over).
+    @MainActor
+    func testABackgroundTaskAskedForAfterTheRunFinishedIsNotStarted() {
+        let activity = ImportBackgroundActivity()
+        var begun: [String] = []
+        var ended: [UIBackgroundTaskIdentifier] = []
+        activity.beginTask = { name, _ in
+            begun.append(name)
+            return UIBackgroundTaskIdentifier(rawValue: begun.count)
+        }
+        activity.endTask = { ended.append($0) }
+        activity.start(title: "Importing from Card A", subtitle: "2 items", totalBytes: 100)
+        activity.beginItem("A.JPG")
+        activity.finish(success: true)
+        XCTAssertEqual(ended.count, 1)
+        activity.beginItem("B.JPG")
+        XCTAssertEqual(begun, ["Import A.JPG"], "nothing begun after the run finished")
+        activity.start(title: "Importing from Card A", subtitle: "1 item", totalBytes: 50)
+        activity.beginItem("C.JPG")
+        XCTAssertEqual(begun.last, "Import C.JPG", "the next run takes background time again")
+        activity.finish(success: true)
+    }
+
     /// After a pause in the background a camera's old file list is stale (iOS closed its session):
     /// it is read again before the import goes on, and the person is told it continues.
     @MainActor
