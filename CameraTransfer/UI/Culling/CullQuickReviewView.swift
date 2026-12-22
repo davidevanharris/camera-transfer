@@ -16,7 +16,6 @@ struct CullQuickReviewView: View {
     @State private var current: CullContentID?
     @State private var image: CullDisplayImage?
     @State private var imageFailure: String?
-    @State private var toast: Toast?
     /// A Keep / Reject / Favorite button asks the photo to play the same animation as a swipe.
     @State private var swipeRequest: CullSwipeRequest?
     /// Bumped when the neighbours' images are decoded (the image cache is not observable).
@@ -35,11 +34,6 @@ struct CullQuickReviewView: View {
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
-
-    struct Toast: Equatable {
-        let text: String
-        let id = UUID()
-    }
 
     private var burstID: CullContentID? { model.selectedBurstID }
     private var burst: CullBurstState? { burstID.flatMap { model.burst($0) } }
@@ -406,39 +400,6 @@ struct CullQuickReviewView: View {
         .padding(.bottom, 6)
     }
 
-    @ViewBuilder
-    private func favoriteButton(burst: CullBurstState, size: CGFloat) -> some View {
-        if let id = current ?? burst.frameIDs.first {
-            let on = model.isFavorite(id)
-            Button {
-                toggleFavorite(id)
-            } label: {
-                Image(systemName: on ? "heart.fill" : "heart")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.pink)
-                    .frame(width: size, height: size)
-                    .background(Color(uiColor: .tertiarySystemFill), in: Circle())
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(on ? "Remove Favorite" : "Favorite")
-            .accessibilityHint("Favoriting also keeps the photo.")
-        }
-    }
-
-    private func decisionButton(_ title: String, symbol: String, color: Color, height: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: height)
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(color)
-        .accessibilityHint(title == "Keep" ? "Or swipe up on the photo." : "Or swipe down on the photo.")
-    }
-
     private var finishedView: some View {
         VStack(spacing: 16) {
             Spacer()
@@ -657,7 +618,6 @@ struct CullQuickReviewView: View {
         guard model.canUndo else { return }
         model.undo()
         CullHaptics.undo()
-        withAnimation(reduceMotion ? nil : .default) { toast = nil }
     }
 
     private func showToast(_ text: String) {

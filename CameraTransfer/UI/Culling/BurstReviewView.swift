@@ -43,7 +43,6 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var clipBurst: GroupCompositeTarget?
-    @State private var confirmDeleteBurst = false
     /// The photo editor (non-destructive; opens Photos items and files kept in this app).
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
@@ -53,8 +52,6 @@ struct BurstReviewView: View {
     @State private var fullScreenStart: CullFullScreenPanes?
     /// "100% on the eye" for a moment after Focus Check.
     @State private var focusNote: String?
-    /// After each Keep or Reject (button, key or swipe): what happened, with Undo in thumb reach.
-    @State private var toast: DecisionToast?
     /// A Keep / Reject / Favorite button or key asks the photo to play the same animation as a swipe.
     @State private var swipeRequest: CullSwipeRequest?
     /// Counts up when the neighbouring frames are decoded, so the photo is given them to slide in.
@@ -66,10 +63,6 @@ struct BurstReviewView: View {
     /// Key letters on buttons only on a wide layout with a hardware keyboard (iPad), never on a phone.
     private var showsKeyHints: Bool { HardwareKeyboard.shared.isConnected && sizeClass == .regular }
 
-    struct DecisionToast: Equatable {
-        let text: String
-        let id = UUID()
-    }
     @FocusState private var keyFocus: Bool
 
     private var burst: CullBurstState? { model.burst(burstID) }
@@ -229,32 +222,9 @@ struct BurstReviewView: View {
                     .presentationDetents([.medium, .large])
             }
         }
-        .confirmationDialog(burst.map(deleteBurstTitle) ?? "Delete this burst?", isPresented: $confirmDeleteBurst, titleVisibility: .visible) {
-            if let burst {
-                Button("Delete \(burst.count) photos", role: .destructive) {
-                    Task { model.reviewNotice = await model.deleteWholeBurst(burst) }
-                }
-            }
-        } message: {
-            if let burst { Text(deleteBurstMessage(burst)) }
-        }
         .task(id: loadKey) { await loadPanes() }
         .onChange(of: current) { _, _ in model.reviewNotice = nil }
         .cullWorkspace()
-    }
-
-    private func deleteBurstTitle(_ burst: CullBurstState) -> String {
-        "Delete all \(burst.count) photos of this burst?"
-    }
-
-    private func deleteBurstMessage(_ burst: CullBurstState) -> String {
-        let summary = model.deletionSummary(burst)
-        var text = "\(summary.shots) photos (\(summary.files) files) are marked reject and deleted."
-        if summary.pairs > 0 { text += " \(summary.pairs) of them are RAW + JPEG: both versions are deleted." }
-        text += model.sourceKind == .photos
-            ? " iOS asks you to confirm once more; they stay in Recently Deleted for about 30 days."
-            : " This cannot be undone."
-        return text
     }
 
     /// The bar's title is short (HIG): the time of the burst. What kind of group it is and how many
@@ -815,7 +785,7 @@ struct BurstReviewView: View {
             DecisionRow(width: width - 32 - 12,
                         canUndo: model.canUndo,
                         isFavorite: current.map { model.isFavorite($0) } == true,
-                        onUndo: { model.undo(); toast = nil },
+                        onUndo: { model.undo() },
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: {
@@ -1327,30 +1297,6 @@ struct BurstReviewView: View {
         }
     }
 
-    /// Records a decision; with `advance`, moves to the next undecided frame, and to the next burst that
-    /// needs review once this burst is fully decided.
-    @ViewBuilder
-    private var toastView: some View {
-        if let toast {
-            HStack {
-                Text(toast.text).font(.subheadline).lineLimit(1)
-                Spacer()
-                Button("Undo") {
-                    model.undo()
-                    self.toast = nil
-                }
-                .font(.subheadline.bold())
-                .frame(minWidth: 44, minHeight: 44)
-            }
-            .padding(.leading, Spacing.l)
-            .padding(.trailing, Spacing.s)
-            .frame(maxWidth: 420)
-            .dsFloatingBar(cornerRadius: 22)
-            .padding(Spacing.m)
-            .motionAwareTransition()
-        }
-    }
-
     private func showToast(_ text: String) {
         // The shell's Undo message, bound to exactly this change (see CullSessionModel.postUndo).
         model.postUndo(text)
@@ -1365,6 +1311,8 @@ struct BurstReviewView: View {
         showToast(message)
     }
 
+    /// Records a decision; with `advance`, moves to the next undecided frame, and to the next burst that
+    /// needs review once this burst is fully decided.
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
         model.setDecision(decision, for: id)

@@ -24,7 +24,6 @@ struct CullFullScreenViewer: View {
     /// Pixel size of the image the shared zoom scale was measured on (nil = use the scale as is).
     @State private var zoomReference: CGSize?
     @State private var swipeRequest: CullSwipeRequest?
-    @State private var toast: Toast?
     /// Bumped when the neighbours' images are decoded (the image cache is not observable).
     @State private var neighboursReady = 0
     /// The full-size photo has taken longer than a few seconds (says so over the preview).
@@ -53,13 +52,6 @@ struct CullFullScreenViewer: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-
-    struct Toast: Equatable {
-        let text: String
-        /// Shown with the decision's colour and symbol (swipes in Compare 2).
-        var decision: CullDecision? = nil
-        let id = UUID()
-    }
 
     init(model: CullSessionModel, burstID: CullContentID, start: CullFullScreenPanes,
          onClose: @escaping (CullFullScreenPanes) -> Void) {
@@ -1057,7 +1049,6 @@ struct CullFullScreenViewer: View {
         guard model.canUndo else { return }
         model.undo()
         CullHaptics.undo()
-        withAnimation(reduceMotion ? nil : .default) { toast = nil }
     }
 
     private func showToast(_ text: String, decision: CullDecision? = nil, seconds: Double = 6) {

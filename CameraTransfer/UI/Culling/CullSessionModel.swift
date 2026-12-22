@@ -1290,27 +1290,6 @@ final class CullSessionModel {
         }
     }
 
-    /// Shots of a burst and how many files (RAW and JPEG both counted).
-    func deletionSummary(_ burst: CullBurstState) -> (shots: Int, files: Int, pairs: Int) {
-        let shots = burst.frameIDs.compactMap { item($0) }
-        return (shots.count, CullActionPlanner.fileCount(shots), shots.filter(\.isRAWPlusJPEG).count)
-    }
-
-    /// "Delete whole burst…" after the user confirmed: rejects every frame (undoable record), then
-    /// deletes them through the source (Photos asks once more and keeps them in Recently Deleted).
-    func deleteWholeBurst(_ burst: CullBurstState) async -> String {
-        guard let source, canDeleteDirectly else { return "Deleting is not available for this source." }
-        rejectWholeBurst(burst)
-        let items = CullActionPlanner.rejects(burst.frameIDs.compactMap { item($0) }, decisions: decisions)
-        let outcome = await source.delete(items)
-        removeItems(outcome.deletedIDs)
-        appendLog("Deleted whole burst: \(outcome.deletedItems) shots, \(outcome.deletedFiles) files")
-        var line = "Deleted \(outcome.deletedItems) shots"
-        if outcome.deletedFiles > 0 { line += " (\(outcome.deletedFiles) files)" }
-        if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems: " + outcome.failures.prefix(3).joined(separator: "; ") }
-        return line + "."
-    }
-
     /// The frame's eye / head position for head-locked zoom (nil when not reliable).
     func anchor(for id: CullContentID) -> CGPoint? {
         let eye = burst(id)?.ranks[id]?.eye
