@@ -287,17 +287,20 @@ struct ImportHomeView: View {
             // The same word as the card's own screen (Needs You, Partly Done…) when that screen describes
             // this import; Paused / Stopped otherwise.
             let block = ended ? nil : cardBlock(for: state)
+            // Not open: the word the card's screen gives for why it stopped (Needs You for a pulled card).
+            let fallback = ImportInProgressWording.status(stopReason: importer.history.first { $0.id == state.header.sessionID }?.stopReason,
+                                                          mark: importer.marks.mark(for: state.header.sessionID))
             rows.append(ImportInProgressRow(id: state.header.sessionID, sourceID: state.header.sourceID,
                                             name: importer.displayName(for: state.header.sourceID) ?? state.header.sourceName,
-                                            status: block?.status ?? (ended ? .stopped : .paused),
-                                            word: block?.word ?? (ended ? "Stopped" : "Paused"),
+                                            status: block?.status ?? fallback.status,
+                                            word: block?.word ?? fallback.word,
                                             detail: "\(added.formatted()) of \(ImportCountWording.photos(total))",
                                             canOpen: isConnected(state.header.sourceID),
                                             cardWarning: importer.cardWarning(forSource: state.header.sourceID)))
         }
         for queued in importer.queuedImports {
             rows.append(ImportInProgressRow(id: queued.id.uuidString, sourceID: queued.source.id, name: queued.sourceName,
-                                            status: .paused, word: "Waiting",
+                                            status: .waiting, word: "Waiting",
                                             detail: ImportCountWording.photos(queued.units.count),
                                             canOpen: isConnected(queued.source.id)))
         }
@@ -594,6 +597,18 @@ enum ImportInProgressWording {
         switch status {
         case .needsYou, .partlyDone, .paused, .stopped, .couldnt: return true
         default: return false
+        }
+    }
+
+    /// The word for an unfinished import whose card screen is not open: the same word that screen
+    /// gives for the same stop (`ImportStatusWording`): Stopped when ended, Needs You when the card was
+    /// pulled or storage, Photos or folder access ran out, Paused otherwise.
+    static func status(stopReason: ImportStopReason?, mark: ImportSessionMarks.Mark?) -> (status: StatusKind, word: String) {
+        if mark == .ended { return (.stopped, "Stopped") }
+        if mark == .paused { return (.paused, "Paused") }
+        switch stopReason {
+        case .sourceDisconnected?, .storageFull?, .photosAccess?, .folderAccess?: return (.needsYou, "Needs You")
+        case .userStopped?, .systemPaused?, .appEnded?, .interrupted?, nil: return (.paused, "Paused")
         }
     }
 

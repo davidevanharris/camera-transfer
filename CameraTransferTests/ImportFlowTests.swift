@@ -72,7 +72,7 @@ final class ImportFlowTests: XCTestCase {
     func testPausedByIOSAndAppClosed() throws {
         var ios = input(.ended)
         ios.pauseCause = .iOS
-        XCTAssertEqual(ImportStatusWording.block(ios)?.sentences.first, "iOS paused this import when the iPhone locked.")
+        XCTAssertEqual(ImportStatusWording.block(ios)?.sentences.first, "The import paused while the app was in the background.")
         let closed = input(.unfinished)
         XCTAssertEqual(ImportStatusWording.block(closed)?.sentences.first, "The app was closed during this import.")
         var away = input(.unfinished)
@@ -352,7 +352,7 @@ final class ImportFlowTests: XCTestCase {
 
         var ios = input(.ended)
         ios.pauseCause = .iOS
-        XCTAssertEqual(content(ios)?.body, "iOS paused the import at 298 of 732. Open the app to resume.")
+        XCTAssertEqual(content(ios)?.body, "The import paused at 298 of 732 while the app was in the background. Open the app to continue.")
 
         var partly = input(.ended, added: 720)
         partly.newlyAdded = 720

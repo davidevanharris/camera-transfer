@@ -441,7 +441,8 @@ enum ImportStatusWording {
                 let first: String
                 switch input.pauseCause ?? .appClosed {
                 case .you: first = "You paused this import."
-                case .iOS: first = "iOS paused this import when the \(DeviceWords.word) locked."
+                // iOS ends an app's background time for many reasons (locking is only one): say what is known.
+                case .iOS: first = ImportPauseWording.background
                 case .waiting: first = "Some photos are copied to this \(DeviceWords.word) and still to be added to Photos."
                 default: first = "The app was closed during this import."
                 }
@@ -577,6 +578,13 @@ enum ImportStatusWording {
         case .folderAccess?: return .folderAccess
         }
     }
+}
+
+// MARK: - Pause wording
+
+enum ImportPauseWording {
+    /// iOS ended the app's background time. Never "when the iPhone locked": that is not known.
+    static let background = "The import paused while the app was in the background."
 }
 
 // MARK: - End Import confirmation (spec 1.5)
