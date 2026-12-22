@@ -367,6 +367,46 @@ struct BestHeartButton: View {
     }
 }
 
+/// Share one photo: the system share sheet (Messages, AirDrop, Save to Files…) with a copy of the photo.
+@MainActor
+enum BestPhotoShare {
+    static let title = "Share\u{2026}"
+    static let symbol = "square.and.arrow.up"
+
+    /// Photos only: a video suggestion is not a shot of the session.
+    static func canShare(_ model: BestOfDayModel, _ suggestion: BestSuggestion) -> Bool {
+        suggestion.kind == .photo && model.session.item(suggestion.id) != nil
+    }
+
+    static func share(_ model: BestOfDayModel, _ id: CullContentID) {
+        let session = model.session
+        guard let item = session.item(id) else { return }
+        Task { @MainActor in
+            let prepared = await CullShareExport.prepare([item], allowNetwork: CullPreferences.allowICloudDownload())
+            let folder = prepared.folder
+            guard !prepared.files.isEmpty else {
+                try? FileManager.default.removeItem(at: folder)
+                session.appendLog("Share: \(item.name) could not be prepared: \(prepared.failures.first ?? "no file")")
+                notify(session, "This photo couldn't be shared: its file can't be read now. The photo is unchanged.")
+                return
+            }
+            let shown = CullActivityPresenter.present(items: prepared.files, excluded: []) { activity, completed in
+                try? FileManager.default.removeItem(at: folder)
+                session.appendLog("Share sheet: \(completed ? "shared" : "closed")\(activity.map { " (\($0.rawValue))" } ?? "")")
+            }
+            if !shown {
+                try? FileManager.default.removeItem(at: folder)
+                notify(session, "The share sheet couldn't be shown. Try again.")
+            }
+        }
+    }
+
+    private static func notify(_ session: CullSessionModel, _ text: String) {
+        session.reviewNotice = text
+        AccessibilityNotification.Announcement(text).post()
+    }
+}
+
 /// Rank number over a photo.
 struct BestRankBadge: View {
     let position: Int
@@ -437,6 +477,13 @@ struct BestOfDayCard: View {
                 } label: {
                     Label(model.isFavorite(suggestion.id) ? "Remove Favorite" : "Favorite",
                           systemImage: model.isFavorite(suggestion.id) ? "heart.slash" : "heart")
+                }
+            }
+            if BestPhotoShare.canShare(model, suggestion) {
+                Button {
+                    BestPhotoShare.share(model, suggestion.id)
+                } label: {
+                    Label(BestPhotoShare.title, systemImage: BestPhotoShare.symbol)
                 }
             }
             Button {
@@ -617,6 +664,13 @@ struct BestOfDayGridCell: View {
                     } label: {
                         Label(model.isFavorite(suggestion.id) ? "Remove Favorite" : "Favorite",
                               systemImage: model.isFavorite(suggestion.id) ? "heart.slash" : "heart")
+                    }
+                }
+                if BestPhotoShare.canShare(model, suggestion) {
+                    Button {
+                        BestPhotoShare.share(model, suggestion.id)
+                    } label: {
+                        Label(BestPhotoShare.title, systemImage: BestPhotoShare.symbol)
                     }
                 }
                 Button {
@@ -813,6 +867,19 @@ struct BestOfDayViewer: View {
                 Spacer(minLength: 0)
                 CullEditButtons(source: session.editSource(for: id), nearby: session.item(id)?.assetIdentifier,
                                 showNearby: { nearby = $0 }) { editing = $0 }
+                if session.item(id) != nil {
+                    Button {
+                        BestPhotoShare.share(model, id)
+                    } label: {
+                        Image(systemName: BestPhotoShare.symbol)
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .overPhotoBackground(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.white)
+                    .accessibilityLabel("Share")
+                }
                 BestHeartButton(model: model, id: id, size: 44)
                 Button(action: onClose) {
                     Image(systemName: "xmark")
