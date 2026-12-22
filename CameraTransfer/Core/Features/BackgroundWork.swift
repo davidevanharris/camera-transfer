@@ -358,6 +358,10 @@ extension SystemContinuedTaskScheduler {
 @MainActor
 final class BackgroundWork {
     let kind: BackgroundWorkKind
+    /// This job's own identity: several jobs share a kind (Library Tools, Best Photos and Cull all run
+    /// `.cullingAnalysis`), and each needs its own pill and breadcrumb so one ending does not end or
+    /// overwrite another's.
+    let instance = UUID().uuidString
     private(set) var machine = BackgroundWorkMachine()
     private let scheduler: ContinuedTaskScheduling?
     private let isAppActive: @MainActor () -> Bool
@@ -418,7 +422,7 @@ final class BackgroundWork {
         if let activityCenter {
             let activity = ActivityKind.from(kind, awake: KeepAwake.active)
             activityKind = activity
-            activityCenter.update(activity, source: .backgroundWork, title: title, detail: subtitle, progress: nil)
+            activityCenter.update(activity, source: .backgroundWork, instance: instance, title: title, detail: subtitle, progress: nil)
         }
         liveActivity?.start(LiveActivityProgress(title: title, phase: subtitle))
         guard scheduler != nil else { return }
@@ -436,7 +440,7 @@ final class BackgroundWork {
     /// The activity pill and the continued task (the Live Activity is told by the callers).
     private func reportToPillAndSystem(fraction: Double, title: String?, subtitle: String?) {
         if let activityKind, let activityCenter {
-            activityCenter.update(activityKind, source: .backgroundWork, title: title, detail: subtitle,
+            activityCenter.update(activityKind, source: .backgroundWork, instance: instance, title: title, detail: subtitle,
                                   progress: fraction)
         }
         run(machine.report(fraction: fraction, title: title, subtitle: subtitle, now: now()))
@@ -474,9 +478,9 @@ final class BackgroundWork {
         if let activityKind {
             // A result stays on the pill for a few seconds; a failure is told by the screen that owns it.
             switch outcome {
-            case .success: activityCenter?.finish(activityKind, source: .backgroundWork, status: .done)
-            case .cancelled: activityCenter?.finish(activityKind, source: .backgroundWork, status: .stopped)
-            case .failure: activityCenter?.end(activityKind, source: .backgroundWork)
+            case .success: activityCenter?.finish(activityKind, source: .backgroundWork, instance: instance, status: .done)
+            case .cancelled: activityCenter?.finish(activityKind, source: .backgroundWork, instance: instance, status: .stopped)
+            case .failure: activityCenter?.end(activityKind, source: .backgroundWork, instance: instance)
             }
             self.activityKind = nil
         }
@@ -500,7 +504,7 @@ final class BackgroundWork {
         // With the free memory, so a report of a crash says whether the app was short of it.
         if !detail.isEmpty { lastDetail = RunBreadcrumb.withMemory(detail, availableMB: AnalysisLoad.availableMemoryMB()) }
         let scene: RunBreadcrumb.Scene = BackgroundCompute.isBackground ? .background : .foreground
-        RunBreadcrumbStore.shared.write(kind: kind.rawValue, phase: phase, scene: scene,
+        RunBreadcrumbStore.shared.write(kind: kind.rawValue, instance: instance, phase: phase, scene: scene,
                                         detail: lastDetail, now: now(), force: force)
     }
 
