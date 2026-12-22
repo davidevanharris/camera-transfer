@@ -465,6 +465,23 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(ImportBackgroundProgress.bytes(snapshot), 1_000, "never above the run's bytes")
     }
 
+    // MARK: Finding 6: a device that is gone is "not available", not a read error
+
+    func testAFailedDownloadFromAClosedOrGoneDeviceIsNotAvailable() {
+        XCTAssertEqual(DeviceCopyRecovery.afterFailure(connected: false, changed: false, sessionOpen: false, stalled: false), .notAvailable)
+        XCTAssertEqual(DeviceCopyRecovery.afterFailure(connected: true, changed: false, sessionOpen: false, stalled: false), .listAgainAndRetry,
+                       "the session closed (the app was suspended): read the card again")
+        XCTAssertEqual(DeviceCopyRecovery.afterFailure(connected: true, changed: true, sessionOpen: true, stalled: false), .listAgainAndRetry)
+        XCTAssertEqual(DeviceCopyRecovery.afterFailure(connected: true, changed: false, sessionOpen: true, stalled: true), .listAgainAndRetry)
+        XCTAssertEqual(DeviceCopyRecovery.afterFailure(connected: true, changed: false, sessionOpen: true, stalled: false), .fail,
+                       "a real read error of one file stays a failure of that file")
+        XCTAssertTrue(DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: false, stalled: false))
+        XCTAssertTrue(DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: true, stalled: true))
+        XCTAssertFalse(DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: true, stalled: false))
+        XCTAssertEqual(ImportFailureClassifier.classify(ImportSourceError.notAvailable("Camera"), phase: .copying, file: "A", needed: nil, free: nil),
+                       .sourceDisconnected, "so the run pauses and resumes instead of failing every file")
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {

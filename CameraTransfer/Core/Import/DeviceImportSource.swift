@@ -398,13 +398,34 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         } catch let error where error is CancellationError {
             throw error
         } catch {
-            // After a wake the old object's downloads fail: if the card is still there as a new
-            // object, list it again and try once more; if it is gone, the item stays to do.
+            // After a wake the old object's downloads fail, a closed session fails every download,
+            // and a camera can stop answering mid-file: if the card is still there, list it again
+            // and try once more; if it is gone or still does not answer, the item stays to do.
             let (connected, changed) = await adoptReturnedDevice()
-            guard connected else { throw ImportSourceError.notAvailable(displayName) }
-            guard changed else { throw error }
-            try await relist()
-            try await download(try self.file(for: item), item: item, to: destination, progress: progress)
+            let stalled = error is DeviceDownloadStall
+            switch DeviceCopyRecovery.afterFailure(connected: connected, changed: changed,
+                                                   sessionOpen: device.hasOpenSession, stalled: stalled) {
+            case .notAvailable: throw ImportSourceError.notAvailable(displayName)
+            case .fail: throw error
+            case .listAgainAndRetry: break
+            }
+            if stalled { ImportLog.shared.append("\(displayName): \(item.filename) stopped moving for a minute; reading the card again and trying once more") }
+            do {
+                try await relist()
+            } catch let relistError where relistError is CancellationError {
+                throw relistError
+            } catch {
+                throw ImportSourceError.notAvailable(displayName)
+            }
+            guard device.hasOpenSession else { throw ImportSourceError.notAvailable(displayName) }
+            do {
+                try await download(try self.file(for: item), item: item, to: destination, progress: progress)
+            } catch let retry where !(retry is CancellationError) {
+                if DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: device.hasOpenSession, stalled: retry is DeviceDownloadStall) {
+                    throw ImportSourceError.notAvailable(displayName)
+                }
+                throw retry
+            }
         }
     }
 
