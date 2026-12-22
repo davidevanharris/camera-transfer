@@ -345,11 +345,13 @@ struct VideoEditorWorkspace: View {
         }
         .disabled(!model.history.canUndo)
         .accessibilityLabel(model.history.undoName.map { "Undo \($0)" } ?? "Undo")
+        .accessibilityShowsLargeContentViewer()
         Button { model.redo() } label: {
             Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44)
         }
         .disabled(!model.history.canRedo)
         .accessibilityLabel(model.history.redoName.map { "Redo \($0)" } ?? "Redo")
+        .accessibilityShowsLargeContentViewer()
         moreMenu
         Button {
             model.pause()
@@ -403,6 +405,7 @@ struct VideoEditorWorkspace: View {
             Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
         }
         .accessibilityLabel("More")
+        .accessibilityShowsLargeContentViewer()
     }
 
     /// One contextual row of tools in thumb reach: spread across the width when they fit, otherwise a
