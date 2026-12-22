@@ -1332,7 +1332,7 @@ final class CullSessionModel {
 
     /// "Keep 3, Reject 9" for the Accept Suggestions button ("Nothing to accept" when it changes nothing).
     func acceptSuggestionsTitle(_ burst: CullBurstState) -> String {
-        CullBulkWording.acceptTitle(acceptSuggestionsCounts(burst))
+        CullBulkWording.acceptButtonTitle(acceptSuggestionsCounts(burst), isReady: burst.isReady)
     }
 
     func hasSuggestionsToAccept(_ burst: CullBurstState) -> Bool {

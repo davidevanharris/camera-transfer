@@ -44,6 +44,10 @@ struct CullConfig: Codable, Equatable, Sendable {
     var pickMaxDrop: Double = 0.5
     /// Feature-print distance below which a keep candidate is a near-duplicate of a better pick.
     var nearDuplicateDistance: Double = 0.08
+    /// Keepers suggested per look within a burst: frames within `sameShotDistance` of a better keeper
+    /// (the same moment) are capped at this many; frames that look different are not affected.
+    var burstKeepCap: Int = 2
+    var sameShotDistance: Double = 0.3
     /// Absolute floor: subject sharpness below this is unusable whatever the siblings look like.
     var unusableSharpness: Double = 0.004
     /// Frames this dark or bright on average are unusable.
@@ -137,6 +141,7 @@ struct CullConfig: Codable, Equatable, Sendable {
             config.keepersSmall = keepersPerBurst
             config.keepersMedium = keepersPerBurst
             config.keepersLarge = keepersPerBurst
+            config.burstKeepCap = keepersPerBurst
         }
         let sensitivity = min(1, max(0, gapSensitivity))
         let scale = pow(2, (0.5 - sensitivity) * 2)  // 0.5 ... 2
