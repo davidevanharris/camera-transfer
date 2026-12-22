@@ -119,7 +119,7 @@ enum CullAlbumReadiness: Equatable, Sendable {
         case .ready:
             return "Albums are available."
         case .needsFullLibraryMode:
-            return "iOS already gives the app Full Access, but the app's Photos mode is \"Add only\", so it does not use albums. Turn on \"Full library\" to let Apply put keepers and rejects in albums. This also turns on import albums and \"already in Photos\" detection; everything stays on this device."
+            return "iOS already gives the app Full Access, but the app's Photos mode is \"Add to Photos only\", so it does not use albums. Turn on \"Full access to Photos\" to let Apply put keepers and rejects in albums. This also turns on import albums and \"already in Photos\" detection; everything stays on this device."
         case .limitedAccess:
             return "With Limited Access iOS does not let apps create or use albums. Apply can still rate picks and mark the best as Favorite. For albums, allow Full Access in Settings > Privacy & Security > Photos."
         case .notAsked:

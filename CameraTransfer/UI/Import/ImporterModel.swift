@@ -68,6 +68,8 @@ final class ImporterModel {
     }
     var currentSourceID: String?
     var deviceAuthorization = ""
+    /// Camera access (which iOS uses for reading cards and cameras on a cable) was refused.
+    var cardReadingIsOff: Bool { DeviceBrowserService.isOff(deviceAuthorization) }
     var rememberedFolderName: String?
 
     // Items
@@ -1161,7 +1163,8 @@ final class ImporterModel {
             runExclusions = (state.header.sessionID, currentExclusions)
             run(engine: engine, state: state, units: units, includeFailed: false)
         } catch {
-            message = "Could not start: \(error.localizedDescription)"
+            ImportLog.shared.append("Could not start the import: \(ImportErrorDetail(error).line)")
+            message = ImportErrorWording.didntStart
         }
     }
 
@@ -1518,7 +1521,8 @@ final class ImporterModel {
             ImportLog.shared.append("Starting the queued import from \(next.sourceName)")
             run(engine: engine, state: state, units: next.units, includeFailed: false)
         } catch {
-            message = "Could not start the queued import from \(next.sourceName): \(error.localizedDescription)"
+            ImportLog.shared.append("Could not start the queued import from \(next.sourceName): \(ImportErrorDetail(error).line)")
+            message = ImportErrorWording.queuedDidntStart(next.sourceName)
             startNextQueued()
         }
     }
@@ -1600,6 +1604,8 @@ final class ImporterModel {
         cardFinished = true
         ImportCardActivity.shared.setBusy(false)
         thumbnails.isPaused = false
+        // Felt in a pocket or one hand: the moment the card's originals are all copied.
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         if UIAccessibility.isVoiceOverRunning {
             UIAccessibility.post(notification: .announcement, argument: cardFinishedText)
         }
@@ -1804,7 +1810,8 @@ final class ImporterModel {
                 }
                 ImportLog.shared.append("Added \(added) of \(assets.count) items to the album on retry")
             } catch {
-                self.message = "Could not add them to the album: \(error.localizedDescription)"
+                ImportLog.shared.append("Could not add them to the album: \(ImportErrorDetail(error).line)")
+                self.message = ImportErrorWording.notInAlbum
             }
         }
     }
@@ -2025,7 +2032,8 @@ final class ImporterModel {
                 self.invalidateChecker()
                 self.recomputeImported()
             } catch {
-                self?.libraryIndexStatus = error is CancellationError ? "Indexing stopped." : "Indexing failed: \(error.localizedDescription)"
+                if !(error is CancellationError) { ImportLog.shared.append("Photos index failed: \(ImportErrorDetail(error).line)") }
+                self?.libraryIndexStatus = error is CancellationError ? "Checking stopped." : ImportErrorWording.indexFailed
             }
             self?.libraryIndexProgress = nil
             self?.libraryIndexPaused = false
@@ -2081,7 +2089,7 @@ final class ImporterModel {
                 self.recomputeImported()
                 ImportLog.shared.append("Photos did not answer the check of this card in 20 s; its items are shown as new")
                 if self.message == nil {
-                    self.message = "This card could not be checked against your Photos library (Photos did not answer). Items already in Photos may be imported again."
+                    self.message = ImportErrorWording.photosDidntAnswer
                 }
                 return
             }
@@ -2181,10 +2189,22 @@ final class ImporterModel {
     }
 
     /// Applies the choices last used with this card (or camera model), unless changed by hand.
-    func applyRememberedChoices(store: ImportChoicesStore = .shared) {
+    /// A card never seen starts with Settings › Import Defaults when they were set.
+    func applyRememberedChoices(store: ImportChoicesStore = .shared, defaults: ImportDefaultsStore = .shared) {
         guard !optionsTouched else { return }
         guard let remembered = store.choices(cardKey: currentCardKey, cameraModel: currentCameraModel) else {
             rememberedChoices = nil
+            if let chosen = defaults.load()?.forStorage() {
+                // Only what the page sets: what to copy and where it goes (other options stay).
+                var applied = options
+                applied.what = chosen.options.what
+                applied.rawJPEG = chosen.options.rawJPEG
+                applied.destination = chosen.options.destination
+                applied.deleteAfterImport = false
+                applied.rememberDelete = false
+                options = applied
+                filter.notYetImported = chosen.newOnly
+            }
             return
         }
         rememberedChoices = remembered
@@ -2395,6 +2415,7 @@ final class ImporterModel {
             input.total = counts.total
             input.added = counts.added
             input.newlyAdded = summary.imported
+            input.newlyAddedVideos = summary.importedVideos
             input.rawCheckPending = max(summary.rawCheckPending, state.rawCheckPendingIDs.count)
             input.rawUnconfirmed = counts.rawUnconfirmed
             input.alreadyInPhotos = summary.skippedAlreadyImported
@@ -2441,7 +2462,7 @@ final class ImporterModel {
     }
 
     /// The block of the open card; after a run that added something, the button is the first that
-    /// applies of: Resume {other card} (another import is paused or needs a card) > Cull {n} Photos.
+    /// applies of: Resume {other card} (another import is paused or needs a card) > Done.
     /// The running import's input, whichever card is open (also for the activity pill).
     func runningInput(_ state: ImportSessionState, base: ImportStatusInput? = nil) -> ImportStatusInput {
         var input = base ?? ImportStatusInput(cardName: state.header.sourceName)
@@ -2659,4 +2680,18 @@ final class ImporterModel {
         }
         return url
     }
+}
+
+/// Import messages that used to show raw system text: what happened, whether photos are safe, what to
+/// do. The system's own text goes to the Import Log.
+enum ImportErrorWording {
+    static let didntStart = "The import didn\u{2019}t start. Nothing was copied, and the card is unchanged. Try again; if it fails again, reconnect the card."
+
+    static func queuedDidntStart(_ card: String) -> String {
+        "The next import (from \(card)) didn\u{2019}t start. \(card) is unchanged. Open it and tap Import."
+    }
+
+    static let notInAlbum = "The photos are in Photos, but they couldn\u{2019}t be added to the album. Nothing was lost. Try again, or add them in Photos."
+    static let indexFailed = "Couldn\u{2019}t read your Photos library to spot photos you already have. Imports still work; some may be added twice."
+    static let photosDidntAnswer = "Photos didn\u{2019}t respond, so photos you already have may be added again. Nothing is lost."
 }

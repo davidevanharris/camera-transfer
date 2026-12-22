@@ -126,7 +126,8 @@ final class CullImportRun {
             lateRejectNote = count == 0 ? nil
                 : "\(count) photos you rejected after they were imported are in the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\". Nothing was deleted."
         } catch {
-            lateRejectNote = "Could not update \"\(CullPhotosLibrary.rejectsAlbumTitle)\": \(error.localizedDescription)"
+            lateRejectNote = PlainError.line("Couldn't update the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\". Nothing was deleted, and the photos are unchanged.",
+                                             detail: error.localizedDescription)
         }
     }
 }
@@ -289,7 +290,8 @@ struct CullImportEntryView: View {
                 CullFolderBookmark.remember(url)
                 flow.open(folder: url, mode: chosenMode)
             case .failure(let error):
-                flow.message = error.localizedDescription
+                flow.message = PlainError.line("Couldn't open that folder. Nothing was changed. Choose the card or folder again in Files.",
+                                               detail: error.localizedDescription)
             }
         }
         .onAppear {

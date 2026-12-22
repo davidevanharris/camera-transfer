@@ -64,6 +64,11 @@ final class DeviceBrowserService: NSObject, ICDeviceBrowserDelegate {
         isRunning = false
     }
 
+    /// Whether `describe` said access was refused (card reading cannot work until it is allowed).
+    static func isOff(_ text: String) -> Bool {
+        text == describe(.denied) || text == describe(.restricted)
+    }
+
     static func describe(_ status: ICAuthorizationStatus) -> String {
         switch status {
         case .authorized: return "Allowed"

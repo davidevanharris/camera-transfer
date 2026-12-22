@@ -75,6 +75,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// iOS ended the background time during a download, which was paused: it resumes by itself when
     /// the app is back (after listing the camera again).
     var pausedForBackground = false
+    /// Shown on the download panel after a download that paused in the background went on again.
+    var backgroundNotice: String?
     /// The camera files the paused download was asked for.
     @ObservationIgnored private var resumeIDs: Set<String> = []
     /// Background time for the download in progress; its end pauses the download cleanly.
@@ -705,6 +707,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     func cancelDownloads() {
         pausedForBackground = false
+        backgroundNotice = nil
         resumeIDs = []
         downloadTask?.cancel()
     }
@@ -724,7 +727,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     private func resumeAfterBackground() {
         guard pausedForBackground, !isDownloading, !isFinishingPending else { return }
         guard let client, isConnected else {
-            statusMessage = "Download paused while the app was in the background. Connect to the camera to continue: the remaining files are still new on it."
+            statusMessage = WirelessDownloadWording.pausedConnect
             return
         }
         pausedForBackground = false
@@ -739,12 +742,15 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 self.appendLog("Continuing the paused download: \(PhotosWording.items(items.count)) still to do.")
                 if !items.isEmpty || self.pendingCount > 0 {
                     self.startDownloads(items)
+                    self.backgroundNotice = WirelessDownloadWording.continued
                 } else {
                     self.resumeIDs = []
                 }
             } catch {
                 self.pausedForBackground = true
-                self.statusMessage = "Download paused while the app was in the background, and the camera does not answer now (\(CameraError.userMessage(for: error, baseURL: nil))). Connect to it again to continue: the remaining files are still new on it."
+                // The camera's own error goes to the log; the screen says what to do.
+                self.appendLog("Continuing the paused download failed: \(CameraError.userMessage(for: error, baseURL: nil))")
+                self.statusMessage = WirelessDownloadWording.pausedWake
             }
         }
     }
@@ -815,8 +821,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
             session.record()
             self.lastSession = session
             self.statusMessage = paused
-                ? session.line + ". The download continues when you come back to the app."
+                ? session.line + ". " + WirelessDownloadWording.pausedLine
                 : session.line
+            if !paused { self.backgroundNotice = nil }
             let dates = session.results.filter { !$0.localFiles.isEmpty }.compactMap(\.captureDate)
             self.clockWarning = CameraClockCheck.check(dates: dates)
             for line in session.logLines.prefix(200) { self.appendLog(line) }
@@ -875,4 +882,19 @@ enum RemoteDeliveryState: Equatable, Sendable {
         default: return true
         }
     }
+}
+
+/// What the Wi-Fi download panel says about leaving the app (iOS stops Wi-Fi transfers in the
+/// background). Wording only; the transfer itself pauses and continues as before.
+enum WirelessDownloadWording {
+    /// Always on the download panel while it runs.
+    static let keepOpen = "Keep this app open while photos copy."
+    /// After a pause in the background, once the download went on again.
+    static let continued = "The download paused while the app was in the background, and continued when you came back."
+    /// Added to the result line when the download paused.
+    static let pausedLine = "The download paused because the app was in the background. It continues when you come back to the app."
+    /// Paused, and the camera is not connected now.
+    static let pausedConnect = "The download paused while the app was in the background. Photos already copied are safe. Connect to the camera to continue: the remaining files are still new on it."
+    /// Paused, and the camera did not answer when the app came back.
+    static let pausedWake = "The download paused while the app was in the background. Photos already copied are safe. Wake the camera, then connect to continue: the remaining files are still new on it."
 }

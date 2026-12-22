@@ -48,7 +48,7 @@ final class CardToolsTests: XCTestCase {
                                          files: [SafeToFormatFileStatus(file: a, evidence: [verified], isVerified: true, verifiedLocations: [.photosLibrary]),
                                                  SafeToFormatFileStatus(file: b, evidence: [], isVerified: false, verifiedLocations: [])],
                                          ignored: [], hashFailures: [], checkedAt: Date())
-        XCTAssertEqual(SafeToFormatWording.headline(notSafe, coversWholeCard: true), "Keep this card for now: 1 without a verified copy")
+        XCTAssertEqual(SafeToFormatWording.headline(notSafe, coversWholeCard: true), "Keep the card: 1 file without a verified copy")
         XCTAssertTrue(SafeToFormatWording.explanation(notSafe, coversWholeCard: true).hasPrefix("1 file has no verified copy"))
         XCTAssertEqual(SafeToFormatWording.reason(notSafe.files[1]), "No copy found")
         let empty = SafeToFormatReport(verdict: .nothingChecked, files: [], ignored: [], hashFailures: [], checkedAt: Date())

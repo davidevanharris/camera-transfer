@@ -63,7 +63,7 @@ struct CullCameraChips: View {
             HStack(spacing: 4) {
                 if selected { Image(systemName: "checkmark") }
                 Text(title).lineLimit(1)
-                Text("\(count)").monospacedDigit().foregroundStyle(selected ? Color.white.opacity(0.85) : .secondary)
+                Text(count.formatted()).monospacedDigit().foregroundStyle(selected ? Color.white.opacity(0.85) : .secondary)
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
@@ -75,7 +75,7 @@ struct CullCameraChips: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title), \(count) photos")
+        .accessibilityLabel(CullCameraWording.chipAccessibilityLabel(title: title, count: count))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -88,7 +88,7 @@ struct CullCameraChooserCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("\(model.sourceTitle) has photos from \(model.cameraCounts.count) cameras", systemImage: "camera.on.rectangle")
+            Label(CullCameraWording.headline(photos: model.items.count, cameras: model.cameraCounts.count), systemImage: "camera.on.rectangle")
                 .font(.headline)
             Text("Choose the cameras to cull. Only their photos are analyzed. " + (leftOutNote ?? "Photos from other cameras aren't changed.") + " The choice is remembered for this card or folder.")
                 .font(.footnote)
@@ -97,7 +97,7 @@ struct CullCameraChooserCard: View {
             Button {
                 model.setCameraSelection(model.cameraSelection)
             } label: {
-                Text("Analyze \(model.scopedItems.count) photos")
+                Text(CullCameraWording.analyzeTitle(photos: model.scopedItems.count))
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
@@ -127,7 +127,8 @@ struct CullCameraMenu: View {
                         model.setCameraSelection(model.cameraSelection.toggling(camera.name, available: names))
                     } label: {
                         let on = !model.cameraSelection.isAll && model.cameraSelection.includes(camera.name)
-                        if on { Label("\(camera.name) (\(camera.count))", systemImage: "checkmark") } else { Text("\(camera.name) (\(camera.count))") }
+                        let row = CullCameraWording.cameraRow(name: camera.name, count: camera.count)
+                        if on { Label(row, systemImage: "checkmark") } else { Text(row) }
                     }
                 }
             } label: {
@@ -159,7 +160,7 @@ extension CullCameraMenu {
 /// play nothing when System Haptics is off in Settings.
 enum CullHaptics {
     static func decided(_ decision: CullDecision) {
-        play(.decision)
+        play(CullHapticPattern.pulse(for: decision))
     }
 
     static func favorite(on: Bool) {
@@ -175,9 +176,14 @@ enum CullHaptics {
     }
 
     static func play(_ event: CullHapticEvent) {
-        switch CullHapticPattern.pulse(for: event).style {
+        play(CullHapticPattern.pulse(for: event))
+    }
+
+    private static func play(_ pulse: CullHapticPulse) {
+        switch pulse.style {
         case .light: UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case .medium: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case .rigid: UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         case .selection: UISelectionFeedbackGenerator().selectionChanged()
         case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
         case .error: UINotificationFeedbackGenerator().notificationOccurred(.error)

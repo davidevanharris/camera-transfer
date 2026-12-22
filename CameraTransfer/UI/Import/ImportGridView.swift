@@ -107,6 +107,11 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
 
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
         collectionView.addGestureRecognizer(pinch)
+        // Pinch is not the only way to change the size: VoiceOver and Switch Control get actions.
+        collectionView.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: "Larger thumbnails") { [weak self] _ in MainActor.assumeIsolated { self?.stepZoom(-1) ?? false } },
+            UIAccessibilityCustomAction(name: "Smaller thumbnails") { [weak self] _ in MainActor.assumeIsolated { self?.stepZoom(1) ?? false } }
+        ]
         let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
         pan.delegate = self
         collectionView.addGestureRecognizer(pan)
@@ -230,7 +235,7 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
         guard isViewLoaded, let model else { return }
         if zoom != appliedZoom {
             appliedZoom = zoom
-            collectionView.setCollectionViewLayout(makeLayout(zoom: zoom), animated: appliedContent >= 0)
+            collectionView.setCollectionViewLayout(makeLayout(zoom: zoom), animated: appliedContent >= 0 && !UIAccessibility.isReduceMotionEnabled)
         }
         if contentVersion != appliedContent {
             appliedContent = contentVersion
@@ -312,6 +317,15 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
     }
 
     // MARK: Pinch
+
+    /// One zoom step (negative: larger thumbnails). Returns whether it changed.
+    private func stepZoom(_ delta: Int) -> Bool {
+        guard let model else { return false }
+        let level = max(0, min(ImportSections.zoomSizes.count - 1, model.zoomLevel + delta))
+        guard level != model.zoomLevel else { return false }
+        model.zoomLevel = level
+        return true
+    }
 
     @objc private func handlePinch(_ pinch: UIPinchGestureRecognizer) {
         guard let model else { return }
@@ -497,8 +511,9 @@ final class ImportGridCell: UICollectionViewCell {
         contentView.layer.borderColor = UIColor.tintColor.cgColor
         var spoken = item.filename + ", " + (imported?.label ?? status.label)
         if fieldJPEG && imported == nil { spoken += ", its JPEG is already in Photos" }
-        if selected { spoken += ", selected" }
+        // Selected is a trait (VoiceOver says it in its own way), not part of the name.
         accessibilityLabel = spoken
+        accessibilityTraits = selected ? [.button, .selected] : [.button]
         isAccessibilityElement = true
         setNeedsLayout()
     }

@@ -29,15 +29,18 @@ struct ImportHomeView: View {
         NavigationSplitView {
             List(selection: $app.importRoute) {
                 if !browsingDevices && !SampleMode.isActive {
+                    // First run: the one clear first step. Cards appear by themselves only after it.
                     Section {
                         Button {
                             importer.startDeviceBrowsing()
                         } label: {
                             Label("Find Cards and Cameras on a Cable", systemImage: "cable.connector")
-                                .frame(minHeight: HitTarget.minimum)
                         }
+                        .buttonStyle(.dsPrimary)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     } footer: {
-                        Text("iOS asks once whether this app may read a connected card or camera. After that they appear here by themselves.")
+                        Text(ImportFirstRunWording.findFooter)
                     }
                 }
                 // Spec 2.1: In Progress, Connected, Recent Imports, always in this order.
@@ -287,17 +290,20 @@ struct ImportHomeView: View {
             // The same word as the card's own screen (Needs You, Partly Done…) when that screen describes
             // this import; Paused / Stopped otherwise.
             let block = ended ? nil : cardBlock(for: state)
+            // Not open: the word the card's screen gives for why it stopped (Needs You for a pulled card).
+            let fallback = ImportInProgressWording.status(stopReason: importer.history.first { $0.id == state.header.sessionID }?.stopReason,
+                                                          mark: importer.marks.mark(for: state.header.sessionID))
             rows.append(ImportInProgressRow(id: state.header.sessionID, sourceID: state.header.sourceID,
                                             name: importer.displayName(for: state.header.sourceID) ?? state.header.sourceName,
-                                            status: block?.status ?? (ended ? .stopped : .paused),
-                                            word: block?.word ?? (ended ? "Stopped" : "Paused"),
+                                            status: block?.status ?? fallback.status,
+                                            word: block?.word ?? fallback.word,
                                             detail: "\(added.formatted()) of \(ImportCountWording.photos(total))",
                                             canOpen: isConnected(state.header.sourceID),
                                             cardWarning: importer.cardWarning(forSource: state.header.sourceID)))
         }
         for queued in importer.queuedImports {
             rows.append(ImportInProgressRow(id: queued.id.uuidString, sourceID: queued.source.id, name: queued.sourceName,
-                                            status: .paused, word: "Waiting",
+                                            status: .waiting, word: "Waiting",
                                             detail: ImportCountWording.photos(queued.units.count),
                                             canOpen: isConnected(queued.source.id)))
         }
@@ -371,7 +377,18 @@ struct ImportHomeView: View {
         } header: {
             Text("Connected")
         } footer: {
-            Text("A card reader or a camera on a cable appears here by itself. Anything in the Files app works too.")
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text(ImportFirstRunWording.connectedFooter(browsing: browsingDevices || SampleMode.isActive))
+                if importer.cardReadingIsOff {
+                    // Camera access was refused: card reading cannot work until it is allowed.
+                    Text(ImportFirstRunWording.cardReadingOff)
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .frame(minHeight: HitTarget.minimum)
+                }
+            }
         }
     }
 
@@ -426,15 +443,15 @@ struct ImportHomeView: View {
                 && (isConnected(state.header.sourceID) || !state.stagedAwaitingIDs.isEmpty)
         }
         let single = importer.sources.count == 1 ? importer.sources.first : nil
-        let newPhotos = single.flatMap { entry -> Int? in
+        let planned = single.flatMap { entry -> [ImportUnit]? in
             guard entry.id == importer.currentSourceID, !importer.isScanning else { return nil }
-            let count = importer.plannedUnits.count
-            return count > 0 ? count : nil
+            let units = importer.plannedUnits
+            return units.isEmpty ? nil : units
         }
         return ImportRootAction.choose(isImporting: importer.isImporting,
                                        resumable: resumable.map { (card: importer.displayName(for: $0.header.sourceID) ?? $0.header.sourceName,
                                                                                   sessionID: $0.header.sessionID) },
-                                       newPhotos: newPhotos)
+                                       newPhotos: planned?.count, newVideos: planned?.filter(\.isVideo).count ?? 0)
     }
 
     private func perform(_ action: ImportRootAction) {
@@ -586,6 +603,30 @@ struct NoCardSourceSheet: View {
     }
 }
 
+/// First run: what the Import list says before and after cable browsing is turned on.
+enum ImportFirstRunWording {
+    /// Under "Find Cards and Cameras on a Cable": why iOS asks for Camera access.
+    static let findFooter = "iOS then asks to allow Camera access: that is what lets this app read a card or camera you plug in. Nothing is recorded. After that, cards appear here by themselves."
+
+    /// Under Connected. "By itself" only once browsing is on.
+    static func connectedFooter(browsing: Bool) -> String {
+        browsing ? "A card reader or a camera on a cable appears here by itself. Anything in the Files app works too."
+                 : "Tap Find Cards and Cameras on a Cable first; after that a card reader or camera appears here by itself. Anything in the Files app works too."
+    }
+
+    /// Camera access (which covers card reading) was refused.
+    static let cardReadingOff = "Card reading is off. Allow it in Settings: Camera. Browse Files works without it."
+
+    /// The card screen with nothing connected.
+    static func emptyMessage(browsing: Bool) -> String {
+        browsing ? "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. It shows up here by itself."
+                 : "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. Then tap Find Cards and Cameras on a Cable in Import."
+    }
+
+    /// Names the real button (Browse Files), not one that does not exist.
+    static let nothingShowsUp = "Nothing shows up? Tap Browse Files and pick the card, or its DCIM folder. If the camera asks, set its USB mode to storage, MTP or PTP."
+}
+
 /// Which of the card screen's status words an In Progress row repeats: the states of an unfinished
 /// import (Needs You, Partly Done, Paused, Stopped, Couldn't…). Not Done, Nothing New or Running (a
 /// running import has its own row).
@@ -594,6 +635,18 @@ enum ImportInProgressWording {
         switch status {
         case .needsYou, .partlyDone, .paused, .stopped, .couldnt: return true
         default: return false
+        }
+    }
+
+    /// The word for an unfinished import whose card screen is not open: the same word that screen
+    /// gives for the same stop (`ImportStatusWording`): Stopped when ended, Needs You when the card was
+    /// pulled or storage, Photos or folder access ran out, Paused otherwise.
+    static func status(stopReason: ImportStopReason?, mark: ImportSessionMarks.Mark?) -> (status: StatusKind, word: String) {
+        if mark == .ended { return (.stopped, "Stopped") }
+        if mark == .paused { return (.paused, "Paused") }
+        switch stopReason {
+        case .sourceDisconnected?, .storageFull?, .photosAccess?, .folderAccess?: return (.needsYou, "Needs You")
+        case .userStopped?, .systemPaused?, .appEnded?, .interrupted?, nil: return (.paused, "Paused")
         }
     }
 

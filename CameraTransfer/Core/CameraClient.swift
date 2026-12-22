@@ -77,10 +77,11 @@ enum CameraError: LocalizedError, Equatable {
         switch self {
         case .invalidBaseURL(let value):
             return "The camera address \"\(value)\" is not a valid URL. Check it in Settings."
+        // What to do first; the camera's own answer on a second line (for the log and support).
         case .httpStatus(let code, let path):
-            return "The camera answered HTTP \(code) for \(path)."
+            return "The camera refused the request. Turn the camera\u{2019}s Wi-Fi off and on, then try again.\nDetail: HTTP \(code) for \(path)"
         case .badResponse(let detail):
-            return "Unexpected response from the camera: \(detail)"
+            return "The camera sent something this app can\u{2019}t read. Try again; if it repeats, use the card instead.\nDetail: \(detail)"
         case .wrongCamera(let message):
             return message
         }
@@ -93,13 +94,13 @@ enum CameraError: LocalizedError, Equatable {
             switch urlError.code {
             case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost,
                  .notConnectedToInternet, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed:
-                return "Could not reach \(host). Make sure the camera's Wi-Fi is switched on, this \(DeviceWords.word) is joined to the camera's network in Settings > Wi-Fi, and Local Network access is allowed for this app (Settings > Privacy & Security > Local Network)."
+                return "Can\u{2019}t reach \(host). Check that the camera\u{2019}s Wi-Fi is on, this \(DeviceWords.word) is joined to it in Settings \u{203A} Wi-Fi, and Local Network is allowed for this app in Settings \u{203A} Privacy & Security."
             case .appTransportSecurityRequiresSecureConnection:
                 return "iOS blocked the plain-HTTP connection to \(host). The address must be a local IP address or localhost."
             case .cancelled:
                 return "Cancelled."
             default:
-                return urlError.localizedDescription
+                return "The connection to the camera failed. Photos already copied are safe. Move closer to the camera and try again.\nDetail: \(urlError.localizedDescription)"
             }
         }
         if let localized = error as? LocalizedError, let description = localized.errorDescription {

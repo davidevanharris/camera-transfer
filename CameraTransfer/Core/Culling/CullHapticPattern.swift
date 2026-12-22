@@ -19,7 +19,7 @@ enum CullHapticEvent: CaseIterable, Sendable {
 
 struct CullHapticPulse: Equatable, Sendable {
     enum Style: Equatable, Sendable {
-        case light, medium
+        case light, medium, rigid
         case selection
         case success, error
     }
@@ -35,6 +35,16 @@ enum CullHapticPattern {
         case .detent: return CullHapticPulse(style: .selection)
         case .success: return CullHapticPulse(style: .success)
         case .error: return CullHapticPulse(style: .error)
+        }
+    }
+
+    /// A decision feels like what it was: Keep a soft medium tap, Reject a sharp rigid one, so outdoors without
+    /// looking you know which one landed. Clearing a mark is the plain decision tap.
+    static func pulse(for decision: CullDecision) -> CullHapticPulse {
+        switch decision {
+        case .keep: return CullHapticPulse(style: .medium)
+        case .reject: return CullHapticPulse(style: .rigid)
+        case .undecided: return pulse(for: .decision)
         }
     }
 }

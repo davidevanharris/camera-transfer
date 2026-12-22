@@ -23,11 +23,11 @@ enum CullPhotosAccessLevel: Equatable, Sendable {
 
     var label: String {
         switch self {
-        case .notDetermined: return "Add only (not asked)"
-        case .denied: return "Add only"
+        case .notDetermined: return "Add to Photos only (not asked)"
+        case .denied: return "Add to Photos only"
         case .restricted: return "Restricted"
         case .limited: return "Limited (selected photos)"
-        case .full: return "Full library"
+        case .full: return "Full access to Photos"
         }
     }
 }

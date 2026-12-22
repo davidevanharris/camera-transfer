@@ -183,12 +183,14 @@ struct PhotoEditorView: View {
             .disabled(!model.history.canUndo)
             .frame(width: HitTarget.minimum, height: HitTarget.minimum)
             .accessibilityLabel(model.history.undoLabel.map { "Undo \($0)" } ?? "Undo")
+            .accessibilityShowsLargeContentViewer()
             Button { model.redo() } label: {
                 Image(systemName: "arrow.uturn.forward")
             }
             .disabled(!model.history.canRedo)
             .frame(width: HitTarget.minimum, height: HitTarget.minimum)
             .accessibilityLabel(model.history.redoLabel.map { "Redo \($0)" } ?? "Redo")
+            .accessibilityShowsLargeContentViewer()
             compareButton
             moreMenu
             Spacer(minLength: Spacing.s)
@@ -220,6 +222,7 @@ struct PhotoEditorView: View {
             })
             .accessibilityElement()
             .accessibilityLabel(model.showingOriginal ? "Show Edited" : "Show Original")
+            .accessibilityShowsLargeContentViewer()
             .accessibilityHint("Press and hold to see the original.")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { model.showingOriginal.toggle() }
@@ -275,7 +278,7 @@ struct PhotoEditorView: View {
     @ViewBuilder
     private var messageBanner: some View {
         if let message = model.message {
-            Banner(kind: model.messageIsError ? .error : .info, message: message, onDismiss: { model.message = nil })
+            Banner(kind: model.messageIsError ? .error : (model.messageIsSaved ? .success : .info), message: message, onDismiss: { model.message = nil })
                 .padding(.horizontal, Spacing.s)
                 .padding(.vertical, Spacing.xs)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
@@ -368,6 +371,7 @@ struct PhotoEditorView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(section.longTitle + (edited ? ", edited" : ""))
+        .accessibilityShowsLargeContentViewer()
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 

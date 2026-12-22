@@ -57,8 +57,8 @@ struct StallStats: Equatable, Sendable {
 
 enum ResponsivenessSetting {
     static let key = "bestPhotos.showResponsiveness"
-    /// Off unless the owner turned it on in Tuning.
-    static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
+    /// Off unless the owner turned it on in Cull Options, with Diagnostics on in Settings › Advanced.
+    static var isOn: Bool { DiagnosticsSetting.allows(key) }
 }
 
 enum ResponsivenessWording {

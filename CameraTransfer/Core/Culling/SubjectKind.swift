@@ -63,6 +63,8 @@ enum SubjectKindSource: String, Codable, Hashable, Sendable {
     case body
     case animalDetector
     case classifier
+    /// Vision's image classifier on the chosen subject region (a small bird in a large scene).
+    case region
     /// Nothing ran or nothing was found.
     case none
     /// You chose "Treat as" for the group.
@@ -74,6 +76,7 @@ enum SubjectKindSource: String, Codable, Hashable, Sendable {
         case .body: return "a person's body (Vision)"
         case .animalDetector: return "cat / dog detector (Vision)"
         case .classifier: return "image classifier (Vision)"
+        case .region: return "image classifier on the subject's region (Vision)"
         case .none: return "no detection"
         case .you: return "your choice"
         }
@@ -92,7 +95,7 @@ struct SubjectKindEvidence: Codable, Hashable, Sendable {
     /// 0...1.
     var confidence: Double
     var source: SubjectKindSource
-    /// Plants: "flower" when flower labels lead, else "plant".
+    /// Plants: "flower" when flower labels lead, else "plant". Animals found by region: "bird" or "animal".
     var noun: String?
     /// The strongest classifier labels (for Details).
     var labels: [SubjectLabel] = []
@@ -152,6 +155,8 @@ struct SubjectKindInputs: Sendable {
     var labels: [SubjectLabel] = []
     /// Whether the classifier ran at all (false: unavailable, e.g. in the Simulator).
     var classifierRan = true
+    /// The chosen subject region was classified as a creature (see `SubjectChooser`); nil otherwise.
+    var regionCreature: SubjectCreature?
 }
 
 enum SubjectKindClassifier {
@@ -227,6 +232,12 @@ enum SubjectKindClassifier {
         if let animal = input.animalDetector, animal >= config.animalDetectorMinConfidence {
             return SubjectKindEvidence(kind: .animal, confidence: min(1, animal), source: .animalDetector, labels: top)
         }
+        // The subject region itself was classified as a creature: it is the subject, however small, and the
+        // whole frame's labels (dominated by the scene around it) do not override that.
+        if let creature = input.regionCreature, creature.kind == .animal || creature.kind == .person {
+            return SubjectKindEvidence(kind: creature.kind, confidence: min(1, creature.confidence), source: .region,
+                                       noun: creature.kind == .animal ? creature.noun : nil, labels: top)
+        }
         guard input.classifierRan, !input.labels.isEmpty else {
             return SubjectKindEvidence(kind: .unknown, confidence: 0, source: .none, labels: top)
         }
@@ -288,7 +299,12 @@ enum SubjectKindClassifier {
         result.labels = mergedLabels(agreeing.flatMap(\.labels))
         let nouns = agreeing.compactMap(\.noun)
         if !nouns.isEmpty {
-            result.noun = nouns.filter { $0 == "flower" }.count * 2 >= nouns.count ? "flower" : "plant"
+            if best == .plant {
+                result.noun = nouns.filter { $0 == "flower" }.count * 2 >= nouns.count ? "flower" : "plant"
+            } else if best == .animal {
+                // "bird" only when most frames that name the animal call it a bird.
+                result.noun = nouns.filter { $0 == "bird" }.count * 2 > nouns.count ? "bird" : "animal"
+            }
         }
         return result
     }
@@ -357,9 +373,10 @@ struct SubjectWords: Hashable, Sendable {
         self.noun = noun
     }
 
-    /// "the flower", "the plant", "the subject".
+    /// "the flower", "the plant", "the bird" (an animal named by its region), "the subject".
     var subject: String {
         if kind == .plant { return "the " + (noun ?? "plant") }
+        if kind == .animal, let noun { return "the " + noun }
         return "the subject"
     }
 

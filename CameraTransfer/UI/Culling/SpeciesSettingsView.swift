@@ -7,6 +7,7 @@ struct SpeciesSettingsView: View {
     @AppStorage(SpeciesSettings.enabledKey) private var enabled = false
     @State private var benchmark: SpeciesBenchmarkResult?
     @State private var running = false
+    @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
 
     private var modelPresent: Bool { SpeciesIdentifier.shared.isAvailable }
 
@@ -26,18 +27,20 @@ struct SpeciesSettingsView: View {
             Section("Model") {
                 NavigationLink("License and Credit") { SpeciesLicenceView() }
             }
-            Section {
-                Button(running ? "Running\u{2026}" : "Run Benchmark") { runBenchmark() }
-                    .disabled(running || !modelPresent)
-                if let benchmark {
-                    ForEach(Array(benchmark.lines.enumerated()), id: \.offset) { entry in
-                        Text(entry.element).font(.footnote.monospacedDigit())
+            if diagnostics {
+                Section {
+                    Button(running ? "Running\u{2026}" : "Run Benchmark") { runBenchmark() }
+                        .disabled(running || !modelPresent)
+                    if let benchmark {
+                        ForEach(Array(benchmark.lines.enumerated()), id: \.offset) { entry in
+                            Text(entry.element).font(.footnote.monospacedDigit())
+                        }
                     }
+                } header: {
+                    Text("Benchmark")
+                } footer: {
+                    Text("Times 20 generated images with the species model on this device: load time, compute units, median and 95th percentile, memory and heat. No photo is read; nothing is stored.")
                 }
-            } header: {
-                Text("Benchmark")
-            } footer: {
-                Text("Times 20 generated images with the species model on this device: load time, compute units, median and 95th percentile, memory and heat. No photo is read; nothing is stored.")
             }
         }
         .navigationTitle("Animals and Plants")

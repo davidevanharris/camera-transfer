@@ -79,8 +79,25 @@ enum CopyEvidenceStrength: Int, Codable, Comparable, Sendable {
     case recordedButMissing = 3
     /// Added to Photos, but never read back (add-only access, or found by existence, name or time).
     case notConfirmed = 4
+    /// Added to Photos by an import of this app, but this app cannot look into Photos now (add-only
+    /// access), so the copy can be neither found nor missed. Never a verified copy; it is not called
+    /// "no longer there" either.
+    case addedCantRecheck = 5
 
-    static func < (lhs: CopyEvidenceStrength, rhs: CopyEvidenceStrength) -> Bool { lhs.rawValue < rhs.rawValue }
+    /// Strongest first. A copy that cannot be re-checked ranks above one known to be missing, so the
+    /// "why not" text never says "no longer there" for it.
+    private var rank: Int {
+        switch self {
+        case .checksumMatch: return 0
+        case .photosImportConfirmed: return 1
+        case .metadataMatch: return 2
+        case .addedCantRecheck: return 3
+        case .recordedButMissing: return 4
+        case .notConfirmed: return 5
+        }
+    }
+
+    static func < (lhs: CopyEvidenceStrength, rhs: CopyEvidenceStrength) -> Bool { lhs.rank < rhs.rank }
 
     var label: String {
         switch self {
@@ -89,6 +106,7 @@ enum CopyEvidenceStrength: Int, Codable, Comparable, Sendable {
         case .metadataMatch: return "Same name, size and time (content not compared)"
         case .recordedButMissing: return "Recorded, but the copy is no longer there"
         case .notConfirmed: return "Added to Photos, but not confirmed"
+        case .addedCantRecheck: return "Added when imported. Can\u{2019}t check now: this app can only add to Photos."
         }
     }
 }
@@ -96,8 +114,10 @@ enum CopyEvidenceStrength: Int, Codable, Comparable, Sendable {
 struct CopyEvidence: Equatable, Sendable {
     var location: CopyLocation
     var strength: CopyEvidenceStrength
-    /// Human-readable detail (asset id, path on the drive...).
+    /// Human-readable detail (path on the drive...). Never a Photos identifier.
     var detail: String
+    /// `addedCantRecheck` only: Photos confirmed the copy when it was imported (read back then).
+    var verifiedAtImport = false
 }
 
 /// Which evidence counts as a verified copy.
@@ -118,7 +138,8 @@ protocol VerifiedCopyProvider {
 // MARK: - Providers
 
 /// Photos: importer ledger entries whose asset still exists. With `existingAssetIDs == nil` (the app
-/// cannot read the library, e.g. add-only access) nothing from the ledger counts as present.
+/// cannot read the library, e.g. add-only access) nothing from the ledger counts as present: an entry
+/// with a Photos identifier is `addedCantRecheck` (never verified, never called missing either).
 struct PhotosLedgerCopyProvider: VerifiedCopyProvider {
     private let index: [String: [ImportLedger.Entry]]
     /// RAW sizes recorded for more than one file: name and size cannot tell those files apart.
@@ -158,20 +179,29 @@ struct PhotosLedgerCopyProvider: VerifiedCopyProvider {
             PhotosLedgerCopyProvider.sameFile($0, file, cardSHA256: cardSHA256, sharedRAWSizes: sharedRAWSizes)
         }
         return matches.map { entry in
-            guard let asset = entry.assetIdentifier, let existing = existingAssetIDs, existing.contains(asset) else {
+            guard let asset = entry.assetIdentifier else {
                 return CopyEvidence(location: .photosLibrary, strength: .recordedButMissing,
-                                    detail: existingAssetIDs == nil ? "Imported, but Photos cannot be checked with the current access"
-                                                                    : "Imported, but the photo is no longer in Photos")
+                                    detail: "Imported, but no Photos item was recorded")
+            }
+            guard let existing = existingAssetIDs else {
+                // This app cannot look into Photos now (add-only access): the copy can be neither
+                // found nor missed. Not verified, exactly as strict as before; only the words differ.
+                return CopyEvidence(location: .photosLibrary, strength: .addedCantRecheck,
+                                    detail: "Added to Photos when imported", verifiedAtImport: entry.confirmed == true)
+            }
+            guard existing.contains(asset) else {
+                return CopyEvidence(location: .photosLibrary, strength: .recordedButMissing,
+                                    detail: "Imported, but the photo is no longer in Photos")
             }
             if entry.destination == .photos && entry.confirmed == false {
                 // Sent with add-only access, or found in Photos by existence, name or time only:
                 // never read back (with its RAW), so not a verified copy.
                 return CopyEvidence(location: .photosLibrary, strength: .notConfirmed,
-                                    detail: "Added to Photos, but the app could not confirm the copy (Photos item \(asset))")
+                                    detail: "Added to Photos, but the app could not confirm the copy")
             }
             let compared = cardSHA256 != nil && entry.sha256 != nil
             return CopyEvidence(location: .photosLibrary, strength: compared ? .checksumMatch : .photosImportConfirmed,
-                                detail: "Photos item \(asset)")
+                                detail: "In Photos")
         }
     }
 }
@@ -316,6 +346,10 @@ struct SafeToFormatFileStatus: Equatable, Sendable {
     var verifiedLocations: Set<CopyLocation>
     /// The strongest evidence found, verified or not (for "why not" text).
     var best: CopyEvidence? { evidence.min { $0.strength < $1.strength } }
+    /// Not verified, but added to Photos by an import, and this app cannot look into Photos now.
+    var cantRecheckInPhotos: Bool { !isVerified && evidence.contains { $0.strength == .addedCantRecheck } }
+    /// That copy was also confirmed by Photos when it was imported.
+    var verifiedAtImport: Bool { evidence.contains { $0.strength == .addedCantRecheck && $0.verifiedAtImport } }
 }
 
 enum SafeToFormatVerdict: Equatable, Sendable {
@@ -343,6 +377,15 @@ struct SafeToFormatReport: Equatable, Sendable {
     var verifiedCount: Int { files.filter(\.isVerified).count }
     var unverified: [SafeToFormatFileStatus] { files.filter { !$0.isVerified } }
     var unverifiedBytes: Int64 { unverified.reduce(0) { $0 + $1.file.size } }
+    /// Unverified files added to Photos by an import that cannot be re-checked now (add-only access).
+    var cantRecheck: [SafeToFormatFileStatus] { files.filter(\.cantRecheckInPhotos) }
+    /// Unverified files with no such record: the strict "no verified copy" list.
+    var withoutRecord: [SafeToFormatFileStatus] { files.filter { !$0.isVerified && !$0.cantRecheckInPhotos } }
+    /// Not safe only because Photos cannot be looked into: every unverified file was added to Photos by
+    /// an import, and the listing is complete. The verdict stays `.notSafe`; only the words differ.
+    var onlyNeedsPhotosAccess: Bool {
+        verdict == .notSafe && listingProblems == 0 && hashFailures.isEmpty && !unverified.isEmpty && withoutRecord.isEmpty
+    }
     func count(in location: CopyLocation) -> Int { files.filter { $0.verifiedLocations.contains(location) }.count }
 
     var title: String {

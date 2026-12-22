@@ -329,7 +329,7 @@ final class AutoTransferCoordinator {
                 failures += 1
                 lastError = CameraError.userMessage(for: error, baseURL: nil)
                 if failures >= AutoTransferCoordinator.maxConsecutiveFailures {
-                    phase = .failed("Lost the camera: \(lastError ?? "unknown error")")
+                    phase = .failed("Auto-Transfer lost the camera. Photos already received are safe. Connect again when the camera is back." + (lastError.map { "\nDetail: \($0)" } ?? ""))
                     break
                 }
                 phase = .preparing("Camera not answering, retrying (\(failures))...")

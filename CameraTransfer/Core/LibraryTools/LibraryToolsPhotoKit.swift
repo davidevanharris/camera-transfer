@@ -17,7 +17,7 @@ enum LTError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noAccess:
-            return "Library Tools need \u{201C}Full library (offline)\u{201D} access to Photos."
+            return "Library Tools need \u{201C}Full access to Photos\u{201D}."
         case .albumUnavailable:
             return "The album could not be found or created."
         }

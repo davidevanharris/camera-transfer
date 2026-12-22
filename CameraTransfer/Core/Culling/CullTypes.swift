@@ -271,12 +271,13 @@ enum SubjectMethod: String, Codable, Sendable {
 struct FrameAnalysis: Codable, Hashable, Sendable {
     /// 2: texture-normalised subject sharpness, eye observation, animal-pose subject; 3: head / rest /
     /// background regions (deliberate blur); 4: subject kind, sharpest-area regions, scene measures and
-    /// learned assessment scores.
+    /// learned assessment scores; 5: the subject is a classified creature region when there is one (a small
+    /// bird in front of sharp roots), and `subjectFocus` (subject vs the sharpest area elsewhere).
     ///
     /// Changing this number makes `CullAnalysisCache` drop every saved result, so every card and every Photos
     /// scope is analysed again from nothing. Bump it only when the measures really changed, and say so in
     /// What's New. A test pins the value (`CullKeepAnalysisTests.testAnalysisVersionIsPinned`).
-    static let currentVersion = 4
+    static let currentVersion = 5
 
     var version: Int = FrameAnalysis.currentVersion
     var subjectBox: NormRect = .centre
@@ -320,6 +321,9 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// Subject vs background, both at the frame resolution (nil without a subject region).
     var subjectAtFrameScale: Double?
     var backgroundSharpness: Double?
+    /// Subject detail vs the sharpest area elsewhere, and how the subject was chosen (see SubjectFocus.swift).
+    /// nil in hand-made analyses (tests) and when the frame image was too small to measure.
+    var subjectFocus: SubjectFocusMeasure?
     /// Gradient anisotropy in the subject, 0 (isotropic) ... 1 (all edges one way: motion blur suspect).
     var motionAnisotropy: Double = 0
     /// Estimated noise standard deviation (0...1 luma units).
@@ -357,6 +361,27 @@ enum CullDecision: String, Codable, Sendable, CaseIterable {
     case undecided
     case keep
     case reject
+}
+
+extension CullDecision {
+    /// The state as VoiceOver reads it ("Kept", not the verb "keep").
+    var spoken: String {
+        switch self {
+        case .keep: return "Kept"
+        case .reject: return "Rejected"
+        case .undecided: return "Not decided"
+        }
+    }
+
+    /// A frame's VoiceOver label: the state first, then what matters, then the long file name. Empty parts are
+    /// left out (no ", ," when a frame has no rank or eye state).
+    static func frameLabel(decision: CullDecision, favorite: Bool, suggestion: String?, eye: String?,
+                           name: String?, format: String?) -> String {
+        [decision.spoken, favorite ? "Favorite" : nil, suggestion, eye, name, format]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
+    }
 }
 
 /// The app's suggestion for a frame within its burst.

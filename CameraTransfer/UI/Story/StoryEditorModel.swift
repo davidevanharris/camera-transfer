@@ -425,7 +425,8 @@ final class StoryEditorModel {
         } catch {
             composition = nil
             player.replaceCurrentItem(with: nil)
-            planNote = error.localizedDescription
+            planNote = PlainError.line("Couldn't build the story preview. Your photos and videos are unchanged; try again.",
+                                       detail: error.localizedDescription)
         }
     }
 
@@ -684,7 +685,7 @@ final class StoryEditorModel {
                 saveState = .failed(reason: outOfSpace ? "Not enough space" : "The video was not saved",
                                     detail: outOfSpace
                                         ? "This video needs about \(ByteCountFormatter.string(fromByteCount: option.bytes, countStyle: .file)). \(free) is free on this \(DeviceWords.word)."
-                                        : error.localizedDescription,
+                                        : PlainError.line("Your photos and videos are unchanged. Try again.", detail: error.localizedDescription),
                                     outOfSpace: outOfSpace, option: option)
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
                 work.finish(.failure)

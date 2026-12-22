@@ -304,7 +304,7 @@ struct HistoryEntryDetail: View {
                     if ordered.isEmpty {
                         Footnote(PhotosReadable.canRead
                                  ? "No items of this session are in Photos on this device."
-                                 : "With Add only access, this app can't show what is in Photos. Full library access (Settings › Saving to Photos) shows the items here.")
+                                 : "With \"Add to Photos only\", this app can't show what is in Photos. Full access to Photos (Settings › Saving to Photos) shows the items here.")
                             .padding(.horizontal, Spacing.screen)
                     } else {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 120 : 90), spacing: 2)], spacing: 2) {

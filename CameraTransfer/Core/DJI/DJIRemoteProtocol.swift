@@ -127,8 +127,8 @@ enum RSDK {
     static func describeReturnCode(_ code: UInt8) -> String {
         switch code {
         case 0x00: return "OK"
-        case 0x01: return "the camera could not parse the command (code 1)"
-        case 0x02: return "the camera could not do it (code 2)"
+        case 0x01: return "it didn\u{2019}t understand the command. Updating the camera may help"
+        case 0x02: return "it can\u{2019}t do that right now. Try again in a moment"
         default: return String(format: "the camera answered with code 0x%02X", code)
         }
     }

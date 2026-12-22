@@ -172,6 +172,7 @@ enum ImportStatusDetails {
 struct ImportSlotButton: View {
     let action: ImportSlotAction
     let perform: (ImportSlotAction) -> Void
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button {
@@ -191,6 +192,8 @@ struct ImportSlotButton: View {
             .foregroundStyle(action.isSecondary ? Color.primary : Color.white)
             .background(action.isSecondary ? Color.dsFill : Color.accentColor, in: Capsule())
             .contentShape(Capsule())
+            // Plain style does not dim custom colors.
+            .opacity(isEnabled ? 1 : 0.45)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("import.slotButton")

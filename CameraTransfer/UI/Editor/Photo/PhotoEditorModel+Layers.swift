@@ -116,7 +116,7 @@ extension PhotoEditorModel {
             addLayer(PhotoEditLayer(name: "Image", content: .image(PhotoEditImageContent(fileName: name)), centre: centreOfView(), width: width, height: height),
                      label: "Add Image Layer")
         } catch {
-            show("The picked image could not be stored: \(error.localizedDescription)", error: true)
+            show(PlainError.line("The picked image couldn't be added. Your edit is unchanged; try again.", detail: error.localizedDescription), error: true)
         }
     }
 

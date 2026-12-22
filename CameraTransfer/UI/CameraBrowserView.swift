@@ -826,7 +826,7 @@ struct RemoteThumbnailCell: View {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(Color.white, isSelected ? Color.accentColor : Color.black.opacity(0.2))
+                        .foregroundStyle(Color.white, isSelected ? Color.accentColor : Color.black.opacity(0.4))
                         .shadow(color: .black.opacity(0.3), radius: 2)
                         .padding(5)
                 } else if state == .waitingForPhotos {
@@ -873,6 +873,11 @@ struct DownloadProgressPanel: View {
                         detail: model.currentFileName.map { "\($0) · \(Int(model.currentFileProgress * 100))%" },
                         value: model.overallProgress,
                         onCancel: { model.cancelDownloads() })
+            // iOS pauses Wi-Fi transfers soon after the app leaves the screen: say so while it runs.
+            if let notice = model.backgroundNotice {
+                Footnote(notice)
+            }
+            Footnote(WirelessDownloadWording.keepOpen)
         }
         .padding(Spacing.l)
         .dsFloatingBar()

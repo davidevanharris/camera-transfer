@@ -69,6 +69,15 @@ struct CullWhy: Hashable, Sendable {
     var people: CullPeopleWhy?
     /// What the burst shows and the kind-specific measures (nil: not classified, hand-made test data).
     var kind: CullKindWhy?
+    /// Focus landed somewhere else than on the subject in this frame (`MissedFocus`).
+    var focusMissed = false
+    /// Every usable frame of the burst missed focus on the subject; this frame is the least soft one kept.
+    var allMissedFocus = false
+    /// "bird", "animal", "person" or "subject", for missed-focus wording.
+    var subjectNoun = "subject"
+    /// False when the burst's kind (a plant, an object) is too unsure to be named as the subject in reasons,
+    /// or a creature was seen in the frame but not chosen as the subject: reasons then say "overall".
+    var subjectConfident = true
     /// Your taste moved this frame to the top (nil: it did not change the pick).
     var taste: CullTasteWhy?
     /// When your taste changed the group's pick: the pick without it (for Details).
@@ -188,7 +197,13 @@ enum CullRanker {
                 for (id, value) in scene { rankSharpness[id] = value }
             }
         }
-        let kindFacts = kindMeasures(analysed, kind: burstKind, config: config.kinds)
+        // Focus somewhere else than on the subject (see SubjectFocus.swift).
+        let focusConfig = SubjectFocusConfig.standard
+        let missed = Set(analysed.filter { MissedFocus.isMissed($0.1, kind: kind, config: focusConfig) }.map { $0.0 })
+        let subjectNoun = MissedFocus.noun(kind: kind, noun: burstKind?.noun)
+        let subjectConfident = namesSubject(burstKind, analyses: analysed.map { $0.1 }, config: focusConfig)
+        let movingSubject = CullBlurJudge.movingSubject(burstKind, config: config.kinds)
+        let kindFacts = kindMeasures(analysed, kind: burstKind, missed: missed, config: config.kinds)
         let modelTieBreaks = modelTieBreak(analysed, kind: kind)
         let maxSharpness = rankSharpness.values.max() ?? 0
         let bestHead = analysed.compactMap { $0.1.regions?.head }.max()
@@ -215,7 +230,8 @@ enum CullRanker {
                                                              exposureTime: shots[id]?.exposureTime,
                                                              focalLength: shots[id]?.focalLength,
                                                              burstBestHead: bestHead,
-                                                             markedIntentional: intentionalBlur.contains(id)),
+                                                             markedIntentional: intentionalBlur.contains(id),
+                                                             movingSubject: movingSubject),
                                               config: config.blur)
                 .with(kind: kind)
             // Halving the sharpness costs 0.5.
@@ -245,7 +261,11 @@ enum CullRanker {
                 score -= 0.08
                 penalties.append(.cutOff)
             }
-            if !isScene, analysis.subjectMethod != .centre, let ratio = analysis.subjectToBackground, ratio < config.backgroundFocusRatio {
+            if missed.contains(id) {
+                // The subject is clearly softer than the crispest area elsewhere: focus is on the background.
+                score -= focusConfig.missedFocusPenalty
+                penalties.append(.backgroundSharper)
+            } else if !isScene, analysis.subjectMethod != .centre, let ratio = analysis.subjectToBackground, ratio < config.backgroundFocusRatio {
                 score -= 0.1
                 penalties.append(.backgroundSharper)
             }
@@ -302,7 +322,12 @@ enum CullRanker {
             return lhs.score != rhs.score ? lhs.score > rhs.score : lhs.id < rhs.id
         }
         let wanted = keeperCount(burstSize: frameIDs.count, config: config)
-        let bestScore = byScore.first { $0.unusable == nil }?.score
+        // Frames whose focus missed the subject are never picks. When every usable frame missed, only the
+        // least soft one is kept (labelled honestly), the rest are soft; nothing is called unusable for it.
+        let usableEntries = byScore.filter { $0.unusable == nil }
+        let allMissed = !usableEntries.isEmpty && usableEntries.allSatisfy { missed.contains($0.id) }
+        let leastSoftMissed = allMissed ? usableEntries.first?.id : nil
+        let bestScore = byScore.first { $0.unusable == nil && !missed.contains($0.id) }?.score
         var picks: [Scored] = []
         var suggestions: [CullContentID: CullSuggestion] = [:]
         var duplicateOf: [CullContentID: CullContentID] = [:]
@@ -311,6 +336,9 @@ enum CullRanker {
             var suggestion: CullSuggestion
             if entry.unusable != nil {
                 suggestion = .unusable
+            } else if missed.contains(entry.id) {
+                suggestions[entry.id] = entry.id == leastSoftMissed ? .keep : .soft
+                continue
             } else if let bestScore {
                 if picks.count < wanted && (picks.isEmpty || entry.score >= bestScore - config.pickMaxDrop) {
                     suggestion = .best
@@ -381,6 +409,10 @@ enum CullRanker {
             why.people = people[entry.id]?.why
             why.blur = entry.blur.kind == .none ? nil : entry.blur
             why.kind = kindFacts[entry.id]?.why ?? burstKind.map { CullKindWhy(kind: $0.kind, noun: $0.noun, source: $0.source) }
+            why.focusMissed = missed.contains(entry.id)
+            why.allMissedFocus = allMissed && entry.id == leastSoftMissed
+            why.subjectNoun = subjectNoun
+            why.subjectConfident = subjectConfident
             result[entry.id] = FrameRank(score: entry.score,
                                          relativeSharpness: entry.relative,
                                          sharpnessRank: rankNumber,
@@ -458,6 +490,21 @@ enum CullRanker {
 
     // MARK: Subject kinds
 
+    /// Whether reasons may name the burst's kind as the subject ("on the plant"): not for a plant or object
+    /// classified with less than `namedKindMinConfidence`, nor when a frame's classification mentions a
+    /// creature that was not chosen as the subject (the plant is then probably the background).
+    static func namesSubject(_ kind: SubjectKindEvidence?, analyses: [FrameAnalysis], config: SubjectFocusConfig) -> Bool {
+        guard let kind, kind.source != .you else { return true }
+        switch kind.kind {
+        case .plant, .object:
+            guard kind.confidence >= config.namedKindMinConfidence else { return false }
+            let creature = analyses.compactMap { $0.subjectFocus?.frameCreature }.max() ?? 0
+            return creature < config.frameCreatureEvidence
+        default:
+            return true
+        }
+    }
+
     /// The burst's kind: your "Treat as" choice, else the frames' evidence (nil when no frame has any).
     static func effectiveKind(_ analyses: [FrameAnalysis], override: SubjectKind?) -> SubjectKindEvidence? {
         let detected = SubjectKindClassifier.burstKind(analyses.compactMap(\.kind))
@@ -490,6 +537,7 @@ enum CullRanker {
 
     /// Kind-specific facts per frame, relative to the burst.
     static func kindMeasures(_ analysed: [(CullContentID, FrameAnalysis)], kind evidence: SubjectKindEvidence?,
+                             missed: Set<CullContentID> = [],
                              config: SubjectKindConfig) -> [CullContentID: (why: CullKindWhy, analysis: FrameAnalysis)] {
         guard let evidence else { return [:] }
         let kind = evidence.kind
@@ -516,7 +564,8 @@ enum CullRanker {
             var why = CullKindWhy(kind: kind, noun: evidence.noun, source: evidence.source)
             switch kind {
             case .plant:
-                if count > 1, let ratio = analysis.subjectToBackground, analysis.subjectMethod != .centre,
+                // Never for a frame whose focus missed the subject (its background is the sharp part).
+                if count > 1, !missed.contains(id), let ratio = analysis.subjectToBackground, analysis.subjectMethod != .centre,
                    let bestRatio, ratio >= bestRatio, ratio > 1, ratios.count > 1 {
                     why.cleanestSeparation = true
                 }

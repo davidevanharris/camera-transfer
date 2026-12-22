@@ -259,7 +259,8 @@ struct CullSourceChooserView: View {
                 rememberedFolder = url
                 model.start(FileCullSource(folder: url))
             case .failure(let error):
-                model.message = error.localizedDescription
+                model.appendLog("Folder picker failed: \(error.localizedDescription)")
+                model.message = "Couldn't open that folder. Nothing was changed. Choose the card or folder again in Files."
             }
         }
         .sheet(isPresented: $showTuning) {
@@ -518,6 +519,8 @@ struct CullBurstListView: View {
     @State private var confirmReviewAll = false
     @State private var showFilterChoices = false
     @State private var clipBurst: GroupCompositeTarget?
+    /// Files waiting in the card's set-aside folder (Finish can move them back).
+    @State private var setAsideCount = 0
     /// A phone-width window: Review and Finish sit at the bottom in thumb reach. Decided by the window,
     /// not by this list's own size class, which is compact inside an iPad's sidebar too.
     var usesThumbBar = false
@@ -584,7 +587,7 @@ struct CullBurstListView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             if burst.count > 1 && !model.isFullyRejected(burst) {
                                 Button {
-                                    model.rejectWholeBurst(burst)
+                                    rejectWholeBurst(burst)
                                 } label: {
                                     Label("Reject Burst", systemImage: "xmark.square")
                                 }
@@ -594,7 +597,7 @@ struct CullBurstListView: View {
                         .cullQuickLook(model: model, id: burst.bestID) {
                             if burst.count > 1 {
                                 Button(role: .destructive) {
-                                    model.rejectWholeBurst(burst)
+                                    rejectWholeBurst(burst)
                                 } label: {
                                     Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
                                 }
@@ -608,11 +611,14 @@ struct CullBurstListView: View {
                                 }
                             }
                             Button {
-                                model.acceptSuggestions(burst)
+                                listAction("Suggestions accepted for this burst", burst: burst, haptic: CullHaptics.burstDone) {
+                                    model.acceptSuggestions(burst)
+                                }
                             } label: {
-                                Label("Accept Suggestions", systemImage: "wand.and.stars")
+                                // What it does, with live counts: "Accept: Keep 2, Reject 14".
+                                Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
                             }
-                            .disabled(!burst.isReady)
+                            .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
                             if burst.count > 1 {
                                 Button {
                                     clipBurst = GroupCompositeTarget(id: burst.id)
@@ -644,7 +650,16 @@ struct CullBurstListView: View {
                 }
             } footer: {
                 if !model.showSingles {
-                    Text(CullScreenWording.singlesFooter(count: model.hiddenSinglesCount))
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        Text(CullScreenWording.singlesFooter(count: model.hiddenSinglesCount))
+                        if model.hiddenSinglesCount > 0 {
+                            Button(CullScreenWording.showSinglesButton(count: model.hiddenSinglesCount)) {
+                                model.showSinglesForThisSource()
+                            }
+                            .buttonStyle(.borderless)
+                            .frame(minHeight: 44)
+                        }
+                    }
                 }
             }
         }
@@ -692,13 +707,21 @@ struct CullBurstListView: View {
                 .equatable()
                 // On a phone, Finish sits at the bottom in thumb reach instead.
                 if !usesThumbBar {
-                    // Prominent: the screen's main action, which must not look disabled on the dark workspace.
-                    Button("Finish\u{2026}") {
-                        showActions = true
+                    // The last step: prominent only once there are marks to apply; greyed out (with a hint
+                    // that says why) until something is marked.
+                    let state = finishState
+                    Group {
+                        if state == .prominent {
+                            Button(CullFinishWording.buttonTitle) { showActions = true }
+                                .buttonStyle(.borderedProminent)
+                        } else {
+                            Button(CullFinishWording.buttonTitle) { showActions = true }
+                                .buttonStyle(.bordered)
+                        }
                     }
                     .fontWeight(.semibold)
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
+                    .disabled(state == .disabled)
+                    .accessibilityHint(CullFinishWording.accessibilityHint(state))
                 }
             }
         }
@@ -740,9 +763,10 @@ struct CullBurstListView: View {
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
         }
-        .sheet(isPresented: $showActions) {
+        .sheet(isPresented: $showActions, onDismiss: refreshSetAside) {
             CullActionsView(model: model)
         }
+        .task(id: "\(model.sourceTitle)|\(model.items.isEmpty)") { refreshSetAside() }
         .fullScreenCover(isPresented: $quickReview) {
             NavigationStack {
                 CullQuickReviewView(model: model, onClose: { quickReview = false })
@@ -767,18 +791,33 @@ struct CullBurstListView: View {
         .accessibilityHint("Opens the next burst that needs review.")
     }
 
+    /// Finish's state: greyed out until something is marked, prominent once there are marks to apply.
+    private var finishState: CullFinishWording.ButtonState {
+        let totals = model.totals
+        return CullFinishWording.buttonState(kept: totals.keep, rejected: totals.reject,
+                                             setAside: setAsideCount, pendingFavorites: model.pendingFavorites.count)
+    }
+
+    /// Files set aside on the card earlier: Finish stays usable so they can be moved back.
+    private func refreshSetAside() {
+        setAsideCount = (model.source as? FileCullSource)?.rejectedFileCount() ?? 0
+    }
+
     private var finishButton: some View {
-        Button {
+        let state = finishState
+        return Button {
             showActions = true
         } label: {
-            Text("Finish\u{2026}")
+            Text(CullFinishWording.buttonTitle)
                 .font(.headline)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .frame(maxWidth: .infinity, minHeight: 50)
         }
+        // Review is the bar's main action; Finish stays bordered beside it.
         .buttonStyle(.bordered)
-        .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
+        .disabled(state == .disabled)
+        .accessibilityHint(CullFinishWording.accessibilityHint(state))
     }
 
     /// iPhone: the two main actions at the bottom of the screen, in thumb reach.
@@ -791,6 +830,22 @@ struct CullBurstListView: View {
         .padding(.horizontal)
         .padding(.vertical, 8)
         .background(.bar)
+    }
+
+    private func rejectWholeBurst(_ burst: CullBurstState) {
+        listAction("Rejected the burst (\(burst.count) photos)", burst: burst, haptic: { CullHaptics.decided(.reject) }) {
+            model.rejectWholeBurst(burst)
+        }
+    }
+
+    /// A whole-burst action from the list, as in the review screens: a haptic and the shell's Undo message (read
+    /// aloud by VoiceOver), only when something changed (the Undo would otherwise undo an earlier change).
+    private func listAction(_ message: String, burst: CullBurstState, haptic: () -> Void, _ change: () -> Void) {
+        let before = burst.frameIDs.map { model.decision($0) }
+        change()
+        guard burst.frameIDs.map({ model.decision($0) }) != before else { return }
+        haptic()
+        model.postUndo(message)
     }
 }
 

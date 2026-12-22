@@ -42,35 +42,64 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // there is no foreground mask.
         let pose = VisionFrameAnalyzer.animalPose(handler)
 
-        // Subject: foreground instance mask, else animal pose box, else objectness saliency, else centre.
-        var mask: SubjectMask?
+        // Whole-frame classification, run once: it decides the kind below and whether candidate regions are
+        // worth classifying (see SubjectFocus.swift).
+        let frameLabels = VisionFrameAnalyzer.classify(handler, region: nil)
+        let frameCreature = frameLabels.flatMap { SubjectCreature.from($0)?.confidence } ?? 0
+
+        // Subject candidates: every foreground instance, the cat / dog pose box, and objectness saliency
+        // boxes (when there is no instance or pose, as before, or when the frame mentions a creature).
+        var candidates: [SubjectCandidate] = []
+        var instanceLabels: PixelBufferReader.Labels?
         let maskRequest = VNGenerateForegroundInstanceMaskRequest()
-        if (try? handler.performBackgroundSafe([maskRequest])) != nil, let observation = maskRequest.results?.first {
-            mask = VisionFrameAnalyzer.largestInstanceMask(observation)
+        if (try? handler.performBackgroundSafe([maskRequest])) != nil, let observation = maskRequest.results?.first,
+           let labels = PixelBufferReader.labels(observation.instanceMask) {
+            instanceLabels = labels
+            candidates += VisionFrameAnalyzer.instanceCandidates(labels, instances: observation.allInstances)
         }
-        if let found = mask, let box = found.boundingBox, found.areaFraction >= 0.0005 {
-            analysis.subjectMethod = .foregroundMask
-            analysis.subjectBox = box
-            analysis.subjectArea = found.areaFraction
-        } else if let pose, let box = VisionFrameAnalyzer.poseBox(pose, groups: nil)?.padded(by: 0.15), box.area > 0.0005 {
-            analysis.subjectMethod = .animalPose
-            analysis.subjectBox = box
-            analysis.subjectArea = box.area
-            mask = SubjectMask.box(box)
-        } else {
-            mask = nil
+        if let pose, let box = VisionFrameAnalyzer.poseBox(pose, groups: nil)?.padded(by: 0.15) {
+            candidates.append(SubjectCandidate(box: box, area: box.area, source: .animalPose))
+        }
+        if candidates.isEmpty || frameCreature >= SubjectFocusConfig.standard.frameCreatureEvidence {
             let saliency = VNGenerateObjectnessBasedSaliencyImageRequest()
-            if (try? handler.performBackgroundSafe([saliency])) != nil,
-               let objects = saliency.results?.first?.salientObjects,
-               let largest = objects.max(by: { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height }),
-               largest.boundingBox.width * largest.boundingBox.height > 0.0005 {
-                let b = largest.boundingBox  // Vision: normalised, origin bottom-left
-                let box = NormRect(x: Double(b.minX), y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height))
-                analysis.subjectMethod = .saliency
-                analysis.subjectBox = box
-                analysis.subjectArea = box.area
-                mask = SubjectMask.box(box)
+            if (try? handler.performBackgroundSafe([saliency])) != nil, let objects = saliency.results?.first?.salientObjects {
+                for object in objects.prefix(4) {
+                    let b = object.boundingBox  // Vision: normalised, origin bottom-left
+                    let box = NormRect(x: Double(b.minX), y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height))
+                    candidates.append(SubjectCandidate(box: box, area: box.area, source: .saliency))
+                }
             }
+        }
+        // Classify candidate regions (at most a few, on the already decoded image: nothing is decoded again)
+        // when there is a choice to make; a creature region is the subject however small it is.
+        if frameLabels != nil, SubjectChooser.worthClassifying(candidates, frameCreature: frameCreature) {
+            let classified = SubjectChooser.classificationOrder(candidates).map { candidate -> SubjectCandidate in
+                var copy = candidate
+                copy.creature = VisionFrameAnalyzer.classify(handler, region: candidate.box).flatMap(SubjectCreature.from)
+                return copy
+            }
+            candidates = classified + candidates.filter { candidate in !classified.contains { $0.box == candidate.box && $0.source == candidate.source } }
+        }
+        let chosen = SubjectChooser.choose(candidates, frameCreature: frameCreature)
+        let threshold = frameCreature >= SubjectFocusConfig.standard.frameCreatureEvidence
+            ? SubjectFocusConfig.standard.regionCreatureMinWithFrameEvidence : SubjectFocusConfig.standard.regionCreatureMinConfidence
+        let chosenCreature = chosen?.creature.flatMap { $0.confidence >= threshold ? $0 : nil }
+        var mask: SubjectMask?
+        if let chosen {
+            switch chosen.source {
+            case .foregroundInstance:
+                analysis.subjectMethod = .foregroundMask
+                if let labels = instanceLabels, let instance = chosen.instance {
+                    mask = VisionFrameAnalyzer.instanceMask(labels, instance: instance)
+                }
+            case .animalPose:
+                analysis.subjectMethod = .animalPose
+            case .saliency:
+                analysis.subjectMethod = .saliency
+            }
+            analysis.subjectBox = chosen.box
+            analysis.subjectArea = chosen.area
+            if mask == nil { mask = SubjectMask.box(chosen.box) }
         }
         if mask == nil {
             analysis.subjectMethod = .centre
@@ -117,6 +146,14 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 backgroundAnisotropy = outside.anisotropy
             }
         }
+        // Missed focus: the subject's edge acuity vs the crispest area elsewhere, on one working-size grey
+        // copy of the frame (released straight after).
+        if analysis.subjectMethod != .centre {
+            analysis.subjectFocus = autoreleasepool {
+                VisionFrameAnalyzer.subjectFocus(image, mask: subjectMask, box: analysis.subjectBox,
+                                                 creature: chosenCreature, frameCreature: frameCreature, config: config)
+            }
+        }
 
         // Faces (people shots): capture quality of the best face.
         var faceObservations: [VNFaceObservation] = []
@@ -151,7 +188,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
         // What the photo shows, decided before any head / eye logic (see SubjectKind.swift).
         analysis.kind = VisionFrameAnalyzer.subjectKind(handler: handler, faces: faceObservations,
-                                                         bodies: analysis.humanBodies ?? [], pose: pose, config: config)
+                                                         bodies: analysis.humanBodies ?? [], pose: pose, config: config,
+                                                         frameLabels: .some(frameLabels), regionCreature: chosenCreature)
         if analysis.kind?.kind == .animal { analysis.human = HumanProbe.observe(handler: handler) }  // person guard: hand / body pose
 
         // Eye: face landmarks for people, pose eye joints for cats and dogs, else the dark-blob heuristic.
@@ -242,8 +280,11 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
     /// Faces and bodies (already detected), Vision's cat / dog recogniser and pose, and Vision's image
     /// classifier, combined by `SubjectKindClassifier`.
+    /// `frameLabels`: the whole frame's classification when it already ran (`.some(nil)`: it failed); nil
+    /// runs it here. `regionCreature`: the chosen subject region was classified as a creature.
     static func subjectKind(handler: VNImageRequestHandler, faces: [VNFaceObservation], bodies: [CullBody],
-                            pose: VNAnimalBodyPoseObservation?, config: CullConfig) -> SubjectKindEvidence {
+                            pose: VNAnimalBodyPoseObservation?, config: CullConfig,
+                            frameLabels: [SubjectLabel]?? = nil, regionCreature: SubjectCreature? = nil) -> SubjectKindEvidence {
         var input = SubjectKindInputs()
         input.faceAreas = faces.map { Double($0.boundingBox.width * $0.boundingBox.height) }
         input.bodies = bodies.map { (area: $0.box.area, confidence: $0.confidence) }
@@ -253,17 +294,56 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             if let best = found.map({ Double($0.confidence) }).max() { animal = max(animal ?? 0, best) }
         }
         input.animalDetector = animal
-        let classify = VNClassifyImageRequest()
-        if (try? handler.performBackgroundSafe([classify])) != nil, let found = classify.results {
-            input.labels = found.filter { $0.confidence >= 0.05 }
-                .sorted { $0.confidence > $1.confidence }
-                .prefix(60)
-                .map { SubjectLabel(identifier: $0.identifier, confidence: Double($0.confidence)) }
+        let labels: [SubjectLabel]? = frameLabels ?? classify(handler, region: nil)
+        if let labels {
+            input.labels = labels
             input.classifierRan = true
         } else {
             input.classifierRan = false
         }
+        input.regionCreature = regionCreature
         return SubjectKindClassifier.decide(input, config: config.kinds)
+    }
+
+    /// Vision's image classifier on the whole image, or on `region` (frame coordinates, padded by a quarter
+    /// for context) of the already decoded image. Labels of at least 5%, best first (at most 60); nil when
+    /// the classifier failed (e.g. unavailable in the Simulator).
+    static func classify(_ handler: VNImageRequestHandler, region: NormRect?) -> [SubjectLabel]? {
+        let request = VNClassifyImageRequest()
+        if let region {
+            let padded = region.padded(by: 0.25)
+            guard padded.width > 0, padded.height > 0 else { return nil }
+            request.regionOfInterest = CGRect(x: padded.x, y: 1 - padded.y - padded.height, width: padded.width, height: padded.height)
+        }
+        guard (try? handler.performBackgroundSafe([request])) != nil, let found = request.results else { return nil }
+        return found.filter { $0.confidence >= 0.05 }
+            .sorted { $0.confidence > $1.confidence }
+            .prefix(60)
+            .map { SubjectLabel(identifier: $0.identifier, confidence: Double($0.confidence)) }
+    }
+
+    // MARK: Missed focus
+
+    /// Subject acuity vs the crispest grid cell elsewhere (see `EdgeAcuity`, `MissedFocus`). The subject's
+    /// pixels are those of its mask a few pixels in from the outline, so the background next to the
+    /// outline does not count as the subject. nil when the frame could not be rendered.
+    static func subjectFocus(_ image: CGImage, mask: SubjectMask, box: NormRect, creature: SubjectCreature?,
+                             frameCreature: Double, config: CullConfig) -> SubjectFocusMeasure? {
+        let full = NormRect(x: 0, y: 0, width: 1, height: 1)
+        guard let frame = LumaRenderer.render(image, region: full, maxLongEdge: config.workingSize) else { return nil }
+        let focus = SubjectFocusConfig.standard
+        let dx = 4 / Double(frame.width), dy = 4 / Double(frame.height)
+        let inside: (Double, Double) -> Bool = { x, y in
+            guard x >= box.x, x <= box.x + box.width, y >= box.y, y <= box.y + box.height else { return false }
+            return mask.value(atX: x, y: y) > 0.5 && mask.value(atX: x - dx, y: y) > 0.5 && mask.value(atX: x + dx, y: y) > 0.5
+                && mask.value(atX: x, y: y - dy) > 0.5 && mask.value(atX: x, y: y + dy) > 0.5
+        }
+        let measured = EdgeAcuity.measure(frame, inside: inside, cells: focus.gridCells)
+        let noise = EdgeAcuity.flattestNoise(FocusMeasure.downsample2(frame), cells: focus.gridCells)
+        let elsewhere = MissedFocus.crispestElsewhere(measured.cells, subject: box, noiseSigma: noise, config: focus)
+        return SubjectFocusMeasure(subject: measured.subject?.acuity, elsewhere: elsewhere?.acuity,
+                                   elsewhereBox: elsewhere.map { MissedFocus.cellBox($0.index, cells: focus.gridCells) },
+                                   creature: creature, frameCreature: frameCreature)
     }
 
     // MARK: Head region
@@ -539,22 +619,36 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         return FeaturePrintMath.quantize(values)
     }
 
-    /// The largest foreground instance as a low-resolution mask in image coordinates.
-    static func largestInstanceMask(_ observation: VNInstanceMaskObservation) -> SubjectMask? {
-        let instances = observation.allInstances
-        guard !instances.isEmpty else { return nil }
-        let buffer = observation.instanceMask
-        guard let labels = PixelBufferReader.labels(buffer) else { return nil }
+    /// One candidate per foreground instance: its box and area from the label buffer (one pass).
+    static func instanceCandidates(_ labels: PixelBufferReader.Labels, instances: IndexSet) -> [SubjectCandidate] {
+        guard labels.width > 0, labels.height > 0 else { return [] }
         var counts = [Int](repeating: 0, count: 256)
-        for label in labels.values where label > 0 {
-            counts[Int(label)] += 1
+        var minX = [Int](repeating: Int.max, count: 256), maxX = [Int](repeating: -1, count: 256)
+        var minY = [Int](repeating: Int.max, count: 256), maxY = [Int](repeating: -1, count: 256)
+        for y in 0..<labels.height {
+            for x in 0..<labels.width {
+                let label = Int(labels.values[y * labels.width + x])
+                guard label > 0 else { continue }
+                counts[label] += 1
+                minX[label] = min(minX[label], x); maxX[label] = max(maxX[label], x)
+                minY[label] = min(minY[label], y); maxY[label] = max(maxY[label], y)
+            }
         }
+        let total = Double(labels.width * labels.height)
         let present = counts.indices.filter { counts[$0] > 0 }
-        guard let best = present.filter({ instances.contains($0) }).max(by: { counts[$0] < counts[$1] })
-                ?? present.max(by: { counts[$0] < counts[$1] }) else { return nil }
-        let target = UInt8(best)
-        let values = labels.values.map { $0 == target ? Float(1) : Float(0) }
-        return SubjectMask(width: labels.width, height: labels.height, values: values)
+        let known = present.filter { instances.contains($0) }
+        return (known.isEmpty ? present : known).map { label in
+            let box = NormRect(x: Double(minX[label]) / Double(labels.width), y: Double(minY[label]) / Double(labels.height),
+                               width: Double(maxX[label] - minX[label] + 1) / Double(labels.width),
+                               height: Double(maxY[label] - minY[label] + 1) / Double(labels.height))
+            return SubjectCandidate(box: box, area: Double(counts[label]) / total, source: .foregroundInstance, instance: label)
+        }
+    }
+
+    /// One foreground instance as a mask in image coordinates.
+    static func instanceMask(_ labels: PixelBufferReader.Labels, instance: Int) -> SubjectMask {
+        let target = UInt8(clamping: instance)
+        return SubjectMask(width: labels.width, height: labels.height, values: labels.values.map { $0 == target ? Float(1) : Float(0) })
     }
 }
 

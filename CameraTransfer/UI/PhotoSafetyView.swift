@@ -97,11 +97,11 @@ struct PhotoSafetyView: View {
                 // PhotoAccessMode.fullLibrary, and culling photos in Photos (read-write access).
                 SafetyRow(symbol: "photo.on.rectangle.angled",
                           title: "Read your photo library",
-                          detail: "Only with Full library access, or when you cull, pick the best of a day or use RAW catch-up with photos in Photos. It reads on this device only.")
+                          detail: "Only with full access to Photos, or when you cull, pick the best of a day or use RAW catch-up with photos in Photos. It reads on this device only.")
             } header: {
                 Text("Only if you turned it on")
             } footer: {
-                Text("With the standard \u{201C}Add Photos Only\u{201D} access, iOS lets this app add photos but not see or change any.")
+                Text("With the standard \u{201C}Add to Photos only\u{201D} access, iOS lets this app add photos but not see or change any.")
             }
         }
         .navigationTitle("Your Photos")

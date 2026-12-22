@@ -294,7 +294,7 @@ final class BestPhotosModel {
             autoQueue = []
             let target = await CollectionAlbums.target(title)
             guard let album = target.album else {
-                failAuto("Not added to the album: \(target.problem ?? "the album could not be used.")")
+                failAuto(NewAlbumName.failureMessage(target.problem))
                 break
             }
             do {
@@ -302,7 +302,7 @@ final class BestPhotosModel {
                 autoAdded += added.count
                 autoNote = autoAdded > 0 ? NewFavoritesAlbumSettings.addedNote(count: autoAdded, title: title) : nil
             } catch {
-                failAuto("Not added to the album: \(error.localizedDescription)")
+                failAuto(NewAlbumName.failureMessage(error.localizedDescription))
             }
         }
         autoDraining = false

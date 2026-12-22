@@ -45,7 +45,7 @@ final class UIFixesLayoutTests: XCTestCase {
 
     func testCardButtonUsesTheRootButtonsWords() {
         XCTAssertEqual(ImportButtonWording.label(verb: "Import", count: 46, more: false),
-                       ImportRootAction.importNew(46).label)
+                       ImportRootAction.importNew(photos: 46, videos: 0).label)
         XCTAssertEqual(ImportButtonWording.label(verb: "Import", count: 1, more: false), "Import 1 Photo")
         XCTAssertEqual(ImportButtonWording.label(verb: "Queue", count: 3, more: true), "Queue 3 Photos\u{2026}")
     }
@@ -70,7 +70,7 @@ final class UIFixesLayoutTests: XCTestCase {
         XCTAssertTrue(text.contains("Full library (offline)"))
         XCTAssertTrue(text.contains("Photos Access & Saving"))
         XCTAssertFalse(text.contains("iOS Settings"))
-        XCTAssertEqual(FullLibraryGateWording.action(mode: .addOnly, status: .authorized), .enable("Turn On Full Library"))
+        XCTAssertEqual(FullLibraryGateWording.action(mode: .addOnly, status: .authorized), .enable("Turn On Full Access"))
         XCTAssertTrue(LTAccessWording.message(mode: .addOnly, status: .authorized, appName: "App").contains("Photos Access & Saving"))
     }
 

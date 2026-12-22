@@ -136,8 +136,8 @@ final class PersonGuardTests: XCTestCase {
         XCTAssertFalse(text.contains("\"human\""))
         let decoded = try JSONDecoder().decode(FrameAnalysis.self, from: data)
         XCTAssertNil(decoded.human)
-        XCTAssertEqual(FrameAnalysis.currentVersion, 4)
-        XCTAssertEqual(decoded.version, 4)
+        XCTAssertEqual(FrameAnalysis.currentVersion, 5)
+        XCTAssertEqual(decoded.version, 5)
     }
 
     func testOldAnalysisWithAFaceIsStillCaughtWithoutPoseData() {

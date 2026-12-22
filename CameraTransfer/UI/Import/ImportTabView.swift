@@ -26,6 +26,9 @@ struct ImportTabView: View {
     @State private var showMatchLocations = false
     @State private var showRename = false
     @State private var showBarMore = false
+    @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
+    /// "Review N Photos": a cull session on the photos the import just added.
+    @State private var reviewSession: CullSessionModel?
 
     /// The picked card folder, if the current source is one (the cull-and-import flow starts there).
     private var currentFolder: URL? { (model.currentSource as? FolderImportSource)?.root }
@@ -106,6 +109,11 @@ struct ImportTabView: View {
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) { CloseButton { model.report = nil } }
                         }
+                }
+            }
+            .fullScreenCover(isPresented: Binding(get: { reviewSession != nil }, set: { if !$0 { reviewSession = nil } })) {
+                if let session = reviewSession {
+                    ImportReviewCover(session: session, onClose: { reviewSession = nil })
                 }
             }
             .fullScreenCover(isPresented: $showCullImport) {
@@ -268,9 +276,11 @@ struct ImportTabView: View {
         case .done: model.done()
         case .openSettings:
             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-        case .cull:
+        case .review:
+            // The identifiers go with the finished import: read them before Done clears it.
+            let session = ImportReview.session(assetIDs: model.importedAssetIDs)
             model.done()
-            openCull?()
+            if let session { reviewSession = session } else { openCull?() }
         case .checkRAWs: model.checkRAWsNow()
         case .checkRAWsAgain: model.checkRAWsAgain()
         case .exportOriginals: model.exportUnconfirmedOriginals()
@@ -356,7 +366,7 @@ struct ImportTabView: View {
             scrollHeader(showsCounts: false)
             EmptyStateView(symbol: "sdcard",
                            title: "Not connected",
-                           message: "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. It shows up here by itself.") {
+                           message: ImportFirstRunWording.emptyMessage(browsing: browsingDevices)) {
                 Button {
                     showFolderPicker = true
                 } label: {
@@ -375,9 +385,15 @@ struct ImportTabView: View {
                 .buttonStyle(.dsSecondary)
             }
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Footnote("Nothing shows up? Choose the card, or its DCIM folder, with Choose a folder: anything that appears in the Files app works. If the camera asks, set its USB mode to storage, MTP or PTP.")
-                if !model.deviceAuthorization.isEmpty {
-                    Footnote("Access to connected cameras: \(model.deviceAuthorization)")
+                Footnote(ImportFirstRunWording.nothingShowsUp)
+                if model.cardReadingIsOff {
+                    Footnote(ImportFirstRunWording.cardReadingOff)
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .buttonStyle(.dsSecondary)
+                } else if !model.deviceAuthorization.isEmpty {
+                    Footnote("Reading cards and cameras on a cable: \(model.deviceAuthorization)")
                 }
             }
             .padding(.horizontal, Spacing.xl)
@@ -436,12 +452,19 @@ struct ImportTabView: View {
                                 .fill(Color.dsSeparator)
                                 .frame(width: 1)
                                 .overlay(Capsule().fill(Color.secondary).frame(width: 4, height: 36))
-                                .contentShape(Rectangle().inset(by: -12))
+                                // A 45 pt wide grip, and an adjustable control for VoiceOver.
+                                .contentShape(Rectangle().inset(by: -22))
                                 .gesture(DragGesture().onChanged { value in
                                     let fraction = (geometry.size.width * splitFraction + value.translation.width) / geometry.size.width
                                     splitFraction = min(0.8, max(0.3, fraction))
                                 })
+                                .accessibilityElement()
                                 .accessibilityLabel("Resize")
+                                .accessibilityValue("\(Int((splitFraction * 100).rounded())) percent")
+                                .accessibilityAdjustableAction { direction in
+                                    let step: CGFloat = direction == .increment ? 0.05 : -0.05
+                                    splitFraction = min(0.8, max(0.3, splitFraction + step))
+                                }
                             previewPane
                                 .frame(maxWidth: .infinity)
                         }
@@ -503,6 +526,9 @@ struct ImportTabView: View {
                 ImportPreviewImage(model: model, item: item)
                     .background(Color.black)
                     .onTapGesture(count: 2) { previewID = id }
+                    .accessibilityLabel(item.filename)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { previewID = id }
                 ImportInspectorView(model: model, item: item)
                     .frame(height: 280)
             }
@@ -689,10 +715,12 @@ struct ImportTabView: View {
             if model.needsOptionsFirst { showStartSheet() } else { model.startImport() }
         } label: {
             let verb = model.importWouldQueue ? "Queue" : "Import"
-            let count = model.selection.isEmpty ? model.plannedUnits.count : model.selection.count
+            let units = model.plannedUnits
+            let count = model.selection.isEmpty ? units.count : model.selection.count
+            let videos = units.filter(\.isVideo).count
             // Disabled, it says why (for example "Importing…" while an import runs). Worded like the
-            // Import root's button ("Import 46 Photos").
-            Text(blocked?.label ?? ImportButtonWording.label(verb: verb, count: count, more: model.needsOptionsFirst))
+            // Import root's button ("Import 46 Photos and 3 Videos").
+            Text(blocked?.label ?? ImportButtonWording.label(verb: verb, count: count, videos: videos, more: model.needsOptionsFirst))
                 .lineLimit(shrinks ? 1 : (fixed ? 1 : 2))
                 .minimumScaleFactor(shrinks ? 0.5 : 1)
                 .multilineTextAlignment(.center)

@@ -159,6 +159,9 @@ struct SettingsView: View {
         }
 
         Section {
+            NavigationLink { ImportDefaultsPage() } label: {
+                SettingsLabel(title: "Import Defaults", symbol: "square.and.arrow.down", tint: .blue)
+            }
             NavigationLink(value: SettingsRoute.autoTransfer) {
                 LabeledContent {
                     Text(autoMode == .manual ? "Off" : "On")
@@ -168,7 +171,7 @@ struct SettingsView: View {
             }
             NavigationLink(value: SettingsRoute.photosAccess) {
                 LabeledContent {
-                    Text(PhotoAccessMode(rawValue: photoMode)?.label ?? "Add only")
+                    Text(PhotoAccessMode(rawValue: photoMode)?.label ?? PhotoAccessMode.addOnly.label)
                 } label: {
                     SettingsLabel(title: "Photos Access & Saving", symbol: "photo.on.rectangle", tint: .orange)
                 }

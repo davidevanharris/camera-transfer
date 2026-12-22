@@ -319,6 +319,7 @@ struct StoryEditorWorkspace: View {
 /// with Restore. In list mode the selected row opens to steppers and move buttons (75).
 struct StoryMomentsList: View {
     @Bindable var model: StoryEditorModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -366,7 +367,7 @@ struct StoryMomentsList: View {
             .clipShape(RoundedRectangle(cornerRadius: StoryStyle.cardRadius, style: .continuous))
             .onChange(of: model.currentItemID) { _, id in
                 guard let id, model.isPlaying else { return }
-                withAnimation { proxy.scrollTo(id, anchor: .center) }
+                withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
             }
         }
     }
@@ -471,6 +472,7 @@ struct StoryTimelineStrip: View {
     @Bindable var model: StoryEditorModel
     @State private var dragging: (start: Bool, offset: CGFloat)?
     @State private var reordering: (id: Int, x: CGFloat)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -488,7 +490,7 @@ struct StoryTimelineStrip: View {
                     let lifted = reordering?.id == entry.itemID
                     block(item: items.first { $0.candidateID == entry.itemID }, entry: entry,
                           width: max(4, entry.duration * scale - 2), height: proxy.size.height)
-                        .scaleEffect(lifted ? 1.08 : 1)
+                        .scaleEffect(lifted && !reduceMotion ? 1.08 : 1)
                         .shadow(radius: lifted ? 6 : 0)
                         .offset(x: entry.start * scale + (lifted ? reordering?.x ?? 0 : 0))
                         .zIndex(lifted ? 1 : 0)

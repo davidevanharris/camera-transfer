@@ -366,7 +366,7 @@ struct ReviewBeforeSharingView: View {
                 onFinished(message)
             } catch {
                 working = nil
-                problem = "Couldn\u{2019}t add to the album: \(error.localizedDescription)"
+                problem = NewAlbumName.failureMessage(error.localizedDescription)
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
             }
         case .newPhotosAlbum(let title):
@@ -375,7 +375,7 @@ struct ReviewBeforeSharingView: View {
             let target = await CollectionAlbums.target(title)
             guard let album = target.album else {
                 working = nil
-                problem = NewAlbumName.failureMessage(target.problem ?? "the album could not be used.")
+                problem = NewAlbumName.failureMessage(target.problem)
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
                 return
             }

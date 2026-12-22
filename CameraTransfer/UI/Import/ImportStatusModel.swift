@@ -70,7 +70,8 @@ enum ImportSlotAction: Equatable {
     case tryAgain(photos: Int)
     case done
     case openSettings
-    case cull(photos: Int)
+    /// After an import: review (cull) the photos it just added.
+    case review(photos: Int)
     /// Finish screen: another card's import is waiting.
     case resumeOther(card: String, sessionID: String)
     /// Different card connected: start a new import from this one.
@@ -92,7 +93,7 @@ enum ImportSlotAction: Equatable {
         case .tryAgain(let n): return n == 1 ? "Try 1 Photo Again" : "Try \(n.formatted()) Photos Again"
         case .done: return "Done"
         case .openSettings: return "Open Settings"
-        case .cull(let n): return n == 1 ? "Cull 1 Photo" : "Cull \(n.formatted()) Photos"
+        case .review(let n): return n == 1 ? "Review 1 Photo" : "Review \(n.formatted()) Photos"
         case .resumeOther(let card, _): return "Resume \(card)"
         case .openThisCard(let card): return "Open \(card)"
         case .checkRAWs: return "Check RAWs Now"
@@ -101,10 +102,11 @@ enum ImportSlotAction: Equatable {
         }
     }
 
-    /// Secondary weight (Pause, Resume Later, Done); the others are primary.
+    /// Secondary weight (Pause, Resume Later, Export); the others are primary. Done is the primary
+    /// button of a finished import.
     var isSecondary: Bool {
         switch self {
-        case .pause, .resumeLater, .done, .exportOriginals: return true
+        case .pause, .resumeLater, .exportOriginals: return true
         default: return false
         }
     }
@@ -127,7 +129,7 @@ struct ImportStatusBlock: Equatable {
     /// 0...1; nil: no bar.
     var fraction: Double?
     var line: String?
-    /// Green check line under the block ("All originals copied. You can remove the card.").
+    /// Check line under the block ("All originals are copied. Check the card before you format it.").
     var cardDoneLine: String?
     /// What happened, what is safe, what to do (each optional, in that order).
     var sentences: [String]
@@ -137,7 +139,7 @@ struct ImportStatusBlock: Equatable {
     /// Figures under the sentences (spec 2.7, 2.9: storage, why nothing was imported, the cards).
     var lists: [ImportFigureList] = []
     /// Replaces `cardDoneLine` whenever some photo of this card still exists only on it: "Keep the
-    /// card. 188 photos are only on it." Never a green check.
+    /// card: 188 photos are only on it." Never a green check.
     var cardKeepLine: String? = nil
 
     /// One VoiceOver element: "Importing, step 1 of 2, Reading Card A, 412 of 732, About 6 min left".
@@ -228,6 +230,8 @@ struct ImportStatusInput: Equatable {
     var alreadyInPhotos = 0
     var failed = 0
     var tookSeconds: Double?
+    /// Of `newlyAdded`, how many are videos (never called photos).
+    var newlyAddedVideos = 0
     /// Could not read the card at all.
     var listFailure: String?
     /// The session's card is the one connected now.
@@ -345,7 +349,7 @@ enum ImportStatusWording {
                                      count: "\(shown.formatted()) of \(input.total.formatted())",
                                      fraction: countFraction.map { min(1, max(0, $0)) },
                                      line: input.timeLine ?? "Estimating\u{2026}",
-                                     cardDoneLine: stepTwo ? "All originals copied. You can remove the card." : nil,
+                                     cardDoneLine: stepTwo ? CardRemovalWording.unplugLine : nil,
                                      sentences: input.rawCheckPending > 0 ? [rawCheckingLine(input.rawCheckPending)] : [],
                                      button: .pause)
 
@@ -437,7 +441,8 @@ enum ImportStatusWording {
                 let first: String
                 switch input.pauseCause ?? .appClosed {
                 case .you: first = "You paused this import."
-                case .iOS: first = "iOS paused this import when the \(DeviceWords.word) locked."
+                // iOS ends an app's background time for many reasons (locking is only one): say what is known.
+                case .iOS: first = ImportPauseWording.background
                 case .waiting: first = "Some photos are copied to this \(DeviceWords.word) and still to be added to Photos."
                 default: first = "The app was closed during this import."
                 }
@@ -473,7 +478,7 @@ enum ImportStatusWording {
     private static func rawUnconfirmedBlock(_ input: ImportStatusInput) -> ImportStatusBlock {
         ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
                           title: "\(input.added.formatted()) of \(input.total.formatted()) photos in Photos", count: nil,
-                          fraction: 1, line: nil, cardDoneLine: "All originals copied. You can remove the card.",
+                          fraction: 1, line: nil, cardDoneLine: CardRemovalWording.copiedLine,
                           sentences: rawUnconfirmedSentences(input.rawUnconfirmed),
                           button: .checkRAWsAgain(pairs: input.rawUnconfirmed),
                           secondaryButton: .exportOriginals(pairs: input.rawUnconfirmed))
@@ -495,13 +500,19 @@ enum ImportStatusWording {
         }
         if input.newlyAdded + input.rawCheckPending > 0 {
             let added = input.newlyAdded + input.rawCheckPending
+            let videos = min(input.newlyAddedVideos, added)
+            let photos = added - videos
+            // Done is the button; reviewing the photos just added is offered next to it (never for
+            // videos only). A RAW check that is still to run comes first.
+            let secondary: ImportSlotAction? = input.rawCheckPending > 0 ? .checkRAWs(pairs: input.rawCheckPending)
+                : (photos > 0 ? .review(photos: photos) : nil)
             return ImportStatusBlock(status: .done, word: "Done", step: nil,
-                                     title: "\(ImportCountWording.photos(added)) added", count: nil, fraction: 1,
+                                     title: "\(ImportCountWording.photosAndVideos(photos: photos, videos: videos)) added", count: nil, fraction: 1,
                                      line: input.tookSeconds.map(ImportTimeLeft.took(seconds:)),
-                                     cardDoneLine: "All originals copied. You can remove the card.",
+                                     cardDoneLine: CardRemovalWording.copiedLine,
                                      sentences: input.rawCheckPending > 0 ? rawPendingSentences(input.rawCheckPending) : [],
-                                     button: .cull(photos: added),
-                                     secondaryButton: input.rawCheckPending > 0 ? .checkRAWs(pairs: input.rawCheckPending) : nil)
+                                     button: .done,
+                                     secondaryButton: secondary)
         }
         let exclusions = input.exclusions ?? ImportExclusions(alreadyInPhotos: input.alreadyInPhotos)
         let why = whyNothing(exclusions)
@@ -569,6 +580,13 @@ enum ImportStatusWording {
     }
 }
 
+// MARK: - Pause wording
+
+enum ImportPauseWording {
+    /// iOS ended the app's background time. Never "when the iPhone locked": that is not known.
+    static let background = "The import paused while the app was in the background."
+}
+
 // MARK: - End Import confirmation (spec 1.5)
 
 enum ImportEndWording {
@@ -629,26 +647,31 @@ struct ImportInProgressRow: Identifiable, Equatable {
     var detail: String
     /// The card is connected (its screen can be opened).
     var canOpen: Bool
-    /// "Don't format this card yet. 188 photos are only on it." while any session of the card needs it.
+    /// "Keep the card: 188 photos are only on it." while any session of the card needs it.
     var cardWarning: String? = nil
 }
 
 enum ImportRootAction: Equatable {
     case resume(card: String, sessionID: String)
-    case importNew(Int)
+    /// Photos and videos to import.
+    case importNew(photos: Int, videos: Int)
 
     var label: String {
         switch self {
         case .resume(let card, _): return "Resume \(card)"
-        case .importNew(let n): return n == 1 ? "Import 1 Photo" : "Import \(n.formatted()) Photos"
+        case .importNew(let photos, let videos): return ImportCountWording.importButton(photos: photos, videos: videos)
         }
     }
 
     /// Resume {card} (something in progress needs it) > Import {n} Photos (one card with new photos) > none.
-    static func choose(isImporting: Bool, resumable: (card: String, sessionID: String)?, newPhotos: Int?) -> ImportRootAction? {
+    static func choose(isImporting: Bool, resumable: (card: String, sessionID: String)?, newPhotos: Int?,
+                       newVideos: Int = 0) -> ImportRootAction? {
         guard !isImporting else { return nil }
         if let resumable { return .resume(card: resumable.card, sessionID: resumable.sessionID) }
-        if let newPhotos, newPhotos > 0 { return .importNew(newPhotos) }
+        if let newPhotos, newPhotos > 0 {
+            let videos = min(max(0, newVideos), newPhotos)
+            return .importNew(photos: newPhotos - videos, videos: videos)
+        }
         return nil
     }
 }

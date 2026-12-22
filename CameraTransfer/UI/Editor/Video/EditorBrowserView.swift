@@ -214,7 +214,7 @@ struct EditorExportView: View {
                     Section {
                         Label(destination == .photos ? "Added to Photos" : "Video Ready", systemImage: "checkmark.circle.fill")
                             .font(.headline)
-                            .foregroundStyle(Color.dsSuccess)
+                            .foregroundStyle(StatusStyle.green)
                         Text(line)
                         if destination == .files {
                             Button("Choose Where to Save…") { fileToSave = url }

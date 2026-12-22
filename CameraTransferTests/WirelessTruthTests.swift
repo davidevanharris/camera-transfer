@@ -276,7 +276,7 @@ final class WirelessTruthTests: XCTestCase {
         let item = photo("DJI_0007.JPG", size: 4_000_000)
         let t = WirelessTransfer(camera: .djiAction6, store: store, deliveries: deliveries, sender: sender)
         let result = await t.transfer(WirelessUnit(primary: item, raw: nil), plan: toPhotos, download: writer(Data()))
-        XCTAssertEqual(result.outcome, .downloadFailed("Download failed: the camera sent 0 bytes."))
+        XCTAssertEqual(result.outcome, .downloadFailed(WirelessTransfer.downloadFailedPrefix + "the camera sent 0 bytes."))
         XCTAssertEqual(sender.calls, 0)
         XCTAssertFalse(store.downloadedIDs(for: .djiAction6).contains(item.id))
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.destination(for: item, camera: .djiAction6).path))

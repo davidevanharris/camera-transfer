@@ -74,3 +74,15 @@ enum CullFocusCheck {
         CGPoint(x: min(1, max(0, point.x)), y: min(1, max(0, point.y)))
     }
 }
+
+/// How long the Focus Check note ("Eye sharp") stays on screen: long enough to read outdoors, longer while
+/// VoiceOver runs (the note is also announced).
+enum CullFocusNoteTiming {
+    static func seconds(voiceOver: Bool) -> Double {
+        voiceOver ? 5 : 3
+    }
+
+    static func nanoseconds(voiceOver: Bool) -> UInt64 {
+        UInt64(seconds(voiceOver: voiceOver) * 1_000_000_000)
+    }
+}

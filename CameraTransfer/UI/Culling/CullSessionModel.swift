@@ -152,6 +152,9 @@ final class CullSessionModel {
     // Options for other modes built on a session ("Best of the day").
     /// Show and analyse single photos whatever the Tuning switch says.
     @ObservationIgnored var forceShowSingles = false
+    /// Single photos are shown for the source open now: it has no bursts, or the footer button was tapped.
+    /// Reset when another source is opened.
+    @ObservationIgnored private(set) var singlesShownForThisSource = false
     /// Never stop to ask which cameras to analyse.
     @ObservationIgnored var skipCameraChooser = false
     /// Only these shots of the source are used (e.g. one day of a card).
@@ -305,6 +308,33 @@ final class CullSessionModel {
         filter = .all
     }
 
+    private func singlesSetting() -> Bool {
+        CullSinglesRule.showsSingles(preference: CullPreferences.showSingles(), forced: forceShowSingles,
+                                     shownForThisSource: singlesShownForThisSource)
+    }
+
+    /// The footer button: shows (and analyses) the single photos of the source open now.
+    func showSinglesForThisSource() {
+        guard !showSingles else { return }
+        singlesShownForThisSource = true
+        showSingles = true
+        appendLog("Single photos shown for this source")
+        regroup()
+        ensureAnalysed()
+    }
+
+    /// A source with no bursts would leave an empty list: its single photos are shown by themselves.
+    /// - Returns: true when they were just turned on.
+    @discardableResult
+    private func showSinglesIfNoBursts() -> Bool {
+        guard !showSingles, CullSinglesRule.shouldShowAutomatically(burstSizes: bursts.map(\.count)) else { return false }
+        singlesShownForThisSource = true
+        showSingles = true
+        appendLog("No bursts in this source: its \(bursts.count) single photos are shown")
+        regroup()
+        return true
+    }
+
     func showAllCameras() {
         setCameraSelection(.all)
     }
@@ -420,7 +450,8 @@ final class CullSessionModel {
         loadedTotal = (newSource as? PhotosCullSource)?.count ?? 0
         config = CullPreferences.config()
         burstEdits = burstEditStore.edits
-        showSingles = forceShowSingles || CullPreferences.showSingles()
+        singlesShownForThisSource = false
+        showSingles = singlesSetting()
         // A new source starts with everything shown, whatever filter the last one was left on.
         filter = .all
         stoppedEarly = false
@@ -595,7 +626,7 @@ final class CullSessionModel {
         } catch {
             guard self.source === source else { return }
             phase = .idle
-            message = error is CancellationError ? "Cancelled." : "Could not read \(source.title): \(error.localizedDescription)"
+            message = error is CancellationError ? "Cancelled." : "Couldn't read \(source.title). Nothing on it was changed, and your marks are saved. Reconnect it and open it again."
             appendLog("Load failed: \(error.localizedDescription)")
             self.source?.close()
             self.source = nil
@@ -728,6 +759,7 @@ final class CullSessionModel {
         regroup()
         keepAwake(false)
         if !Task.isCancelled {
+            showSinglesIfNoBursts()
             if !ensureAnalysed(continuing: true) { finishBackgroundWork(.success) }
         }
     }
@@ -930,7 +962,7 @@ final class CullSessionModel {
     /// Re-reads the tuning settings and re-ranks from the cached analysis.
     func applyTuning() {
         config = CullPreferences.config()
-        showSingles = forceShowSingles || CullPreferences.showSingles()
+        showSingles = singlesSetting()
         if filter == .singles && !showSingles { filter = .all }
         regroup()
         ensureAnalysed()
@@ -1073,7 +1105,7 @@ final class CullSessionModel {
         } catch {
             favoriteStore.set(true, for: assets.map(CullContentID.photosAsset))
             appendLog("Import: \(assets.count) hearted photos could not be made Favorites: \(error.localizedDescription)")
-            return "\(assets.count) photos you marked as Favorite were imported but are not Favorites yet (\(error.localizedDescription)). To set them, cull those photos in Photos and tap Apply."
+            return "\(assets.count) photos you marked as Favorite are in Photos but not Favorites yet. To set them, cull those photos in Photos and tap Apply."
         }
     }
 
@@ -1216,14 +1248,14 @@ final class CullSessionModel {
     func putInLookAlbum(_ id: CullContentID) async -> String {
         guard let item = item(id), !item.allAssetIdentifiers.isEmpty else { return "Only photos from Apple Photos can be put in an album." }
         guard CullPhotosAccess.canUseAlbums else {
-            return "Albums need Full Access and \"Full library\" in Settings > Privacy."
+            return "Albums need full access to Photos (in Settings > Privacy)."
         }
         do {
             try await CullPhotosActions.addToAlbum(titled: CullPhotosActions.lookAtThisAlbumTitle, identifiers: item.allAssetIdentifiers)
             appendLog("Put \(item.name) in \"\(CullPhotosActions.lookAtThisAlbumTitle)\"")
             return "\(item.name) is in the album \"\(CullPhotosActions.lookAtThisAlbumTitle)\" (Photos > Albums)."
         } catch {
-            return "Could not add it to the album: \(error.localizedDescription)"
+            return PlainError.line("Not added to the album. The photo is unchanged; try again.", detail: error.localizedDescription)
         }
     }
 

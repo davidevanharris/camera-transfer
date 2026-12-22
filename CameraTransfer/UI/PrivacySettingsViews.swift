@@ -45,13 +45,13 @@ struct PhotoAccessSettingsSection: View {
             Text("Library access")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Add only: this app can add photos but can't see your library. Full library: imports can go into an album, and photos you already have are recognized. Nothing leaves this device.")
+                Text("Add to Photos only: this app can add photos but can't see your library. Full access to Photos: imports can go into an album, and photos you already have are recognized. Nothing leaves this device.")
                 DisclosureGroup("Learn More") {
-                    Text("With Full library access the app reads album names and each item's file name, dates, size, Favorite and edit state. It reads image data only for photos you ask it to pair or cull. With iCloud originals on, iCloud Photos (not this app) fetches an original when a feature such as RAW pairing needs it.")
+                    Text("With full access to Photos the app reads album names and each item's file name, dates, size, Favorite and edit state. It reads image data only for photos you ask it to pair or cull. With iCloud originals on, iCloud Photos (not this app) fetches an original when a feature such as RAW pairing needs it.")
                 }
             }
         }
-        .alert("Full library access", isPresented: $showExplanation) {
+        .alert("Full Access to Photos", isPresented: $showExplanation) {
             Button("Continue") {
                 Task {
                     let result = await PhotoAccess.requestReadWrite()
@@ -140,7 +140,7 @@ struct PrivacyView: View {
                 PrivacyRow(icon: "wifi.router", title: "Joining camera Wi-Fi",
                            detail: "The app can ask iOS to join the Ricoh's or DJI's Wi-Fi for you (you confirm each time); the network is forgotten when the app leaves the foreground.")
                 PrivacyRow(icon: "photo.on.rectangle", title: "Your photo library",
-                           detail: "By default never read: saving uses add-only access, so the app can add but can't see or change anything. With Full library access (your choice) it reads album names and each item's file name, dates, size, Favorite and edit state, on this device only.")
+                           detail: "By default never read: saving uses \"Add to Photos only\", so the app can add but can't see or change anything. With full access to Photos (your choice) it reads album names and each item's file name, dates, size, Favorite and edit state, on this device only.")
                 PrivacyRow(icon: "camera.aperture", title: "RAW pairing (off unless you turn it on)",
                            detail: "Needs Photos access. With Limited Access and no photos selected, the app sees only the photos it added itself. It copies a replaced JPEG's Favorite, hidden state, location and date (on iOS 27 also caption, keywords and rating) to the new RAW+JPEG item, and deletes the replaced JPEG only after iOS asks you.")
                 PrivacyRow(icon: "camera", title: "Camera",

@@ -198,6 +198,7 @@ final class LibraryViewModel {
 
 struct LibraryView: View {
     @Bindable var model: LibraryViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Changes whenever the FTP server receives a file, so the list refreshes.
     var refreshToken: Date?
     /// RAW catch-up screen state and the cameras it can read RAWs from.
@@ -374,7 +375,7 @@ struct LibraryView: View {
         // While selecting, the selection toolbar takes the place of the tab bar, as in Photos:
         // the floating tab bar otherwise sits on top of Select all, Share and Delete.
         .toolbar(model.isSelecting ? .hidden : .visible, for: .tabBar)
-        .animation(.default, value: model.isSelecting)
+        .animation(reduceMotion ? nil : .default, value: model.isSelecting)
         .refreshable { await model.reload() }
         .task { await model.reload() }
         .onReceive(NotificationCenter.default.publisher(for: .importHistoryChanged)) { _ in
@@ -634,7 +635,7 @@ struct LocalThumbnailCell: View {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(Color.white, isSelected ? Color.accentColor : Color.black.opacity(0.2))
+                        .foregroundStyle(Color.white, isSelected ? Color.accentColor : Color.black.opacity(0.4))
                         .shadow(color: .black.opacity(0.3), radius: 2)
                         .padding(5)
                 }
@@ -652,8 +653,8 @@ struct LocalThumbnailCell: View {
             }
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(file.name), \(file.kind.label), \(statusLabel)\(isSelected ? ", selected" : "")")
-            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("\(file.name), \(file.kind.label), \(statusLabel)")
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .task(id: file.id) {
                 if image == nil {
                     image = LocalThumbnailCache.shared.cachedImage(for: file.url)
