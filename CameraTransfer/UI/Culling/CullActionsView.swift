@@ -36,65 +36,24 @@ struct CullActionsView: View {
     private var keepers: [CullItem] { CullActionPlanner.keepers(model.scopedItems, decisions: model.decisions) }
     private var rejects: [CullItem] { CullActionPlanner.rejects(model.scopedItems, decisions: model.decisions) }
 
+    /// Nothing marked and nothing left from earlier: only the empty state, no action rows.
+    private var isEmpty: Bool {
+        let totals = model.totals
+        return CullFinishWording.isEmpty(kept: totals.keep, rejected: totals.reject,
+                                         setAside: rejectedOnCard, pendingFavorites: model.pendingFavorites.count)
+    }
+
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    let totals = model.totals
-                    Text("\(totals.keep) kept, \(totals.reject) rejected, \(totals.undecided) not reviewed")
-                    if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
-                        Text(whole)
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
-                    Text("Only photos you marked are touched here. Photos you didn't mark are never deleted."
-                         + (model.cameraSelection.isAll ? "" : " Only photos from \(model.cameraSelection.label(available: model.cameraCounts.map(\.name))) are included."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                switch model.sourceKind {
-                case .folder?, .library?:
-                    fileActions
-                case .photos?:
-                    photosActions
-                case nil:
-                    EmptyView()
-                }
-                Section("Export") {
-                    if let exportURL {
-                        ShareLink(item: exportURL) {
-                            Label("Share Decisions as a Spreadsheet (CSV)", systemImage: "tablecells")
-                        }
-                    }
-                    ShareLink(item: CullActionPlanner.textList(items: model.scopedItems, decisions: model.decisions)) {
-                        Label("Share List of Kept and Rejected Photos", systemImage: "list.bullet")
-                    }
-                    let hearted = model.scopedItems.map(\.id).filter { model.isFavorite($0) }
-                    Button {
-                        shareTarget = CullShareTarget(ids: hearted)
-                    } label: {
-                        Label("Share \(hearted.count) Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
-                    }
-                    .disabled(hearted.isEmpty)
-                }
-                if busy || summary != nil {
-                    Section("Result") {
-                        if busy {
-                            if let progress {
-                                ProgressView(value: Double(progress.0), total: Double(max(1, progress.1)))
-                                Text("\(progress.0) of \(progress.1)").font(.footnote)
-                            } else {
-                                ProgressView()
-                            }
-                            Button("Stop after the current shot") { cancelRequested = true }
-                        }
-                        if let summary {
-                            Text(summary).font(.footnote)
-                        }
-                    }
+            Group {
+                if isEmpty && !busy && summary == nil {
+                    ContentUnavailableView(CullFinishWording.emptyTitle, systemImage: "checkmark.circle",
+                                           description: Text(CullFinishWording.emptyMessage))
+                } else {
+                    actionList
                 }
             }
-            .navigationTitle("Finish")
+            .navigationTitle(CullFinishWording.sheetTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -128,36 +87,95 @@ struct CullActionsView: View {
         }
     }
 
+    private var actionList: some View {
+        List {
+            Section {
+                let totals = model.totals
+                // What the sheet is for, first, in plain words; then the counts.
+                Text(CullFinishWording.lead(model.sourceKind))
+                    .font(.headline)
+                Text(CullFinishWording.countsLine(kept: totals.keep, rejected: totals.reject, notReviewed: totals.undecided))
+                    .monospacedDigit()
+                if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
+                    Text(whole)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+                Text(CullFinishWording.untouched
+                     + (model.cameraSelection.isAll ? "" : " Only photos from \(model.cameraSelection.label(available: model.cameraCounts.map(\.name))) are included."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            switch model.sourceKind {
+            case .folder?, .library?:
+                fileActions
+            case .photos?:
+                photosActions
+            case nil:
+                EmptyView()
+            }
+            Section("Export") {
+                if let exportURL {
+                    ShareLink(item: exportURL) {
+                        Label("Share Decisions as a Spreadsheet (CSV)", systemImage: "tablecells")
+                    }
+                }
+                ShareLink(item: CullActionPlanner.textList(items: model.scopedItems, decisions: model.decisions)) {
+                    Label("Share List of Kept and Rejected Photos", systemImage: "list.bullet")
+                }
+                let hearted = model.scopedItems.map(\.id).filter { model.isFavorite($0) }
+                Button {
+                    shareTarget = CullShareTarget(ids: hearted)
+                } label: {
+                    Label("Share \(hearted.count) Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
+                }
+                .disabled(hearted.isEmpty)
+            }
+            if busy || summary != nil {
+                Section("Result") {
+                    if busy {
+                        if let progress {
+                            ProgressView(value: Double(progress.0), total: Double(max(1, progress.1)))
+                            Text("\(progress.0) of \(progress.1)").font(.footnote)
+                        } else {
+                            ProgressView()
+                        }
+                        Button("Stop after the current shot") { cancelRequested = true }
+                    }
+                    if let summary {
+                        Text(summary).font(.footnote)
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: Files (card / folder / Library)
 
     @ViewBuilder
     private var fileActions: some View {
-        Section {
-            if keepers.isEmpty {
-                // Nothing to act on: a plain sentence, not an action that cannot be used.
-                Text("No photos are kept yet. Keep photos in the review, then import or copy them from here.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } else {
+        // No row for a zero count: the section shows only when there are keepers.
+        if !keepers.isEmpty {
+            Section {
                 Button {
                     confirmation = .addToPhotos
                 } label: {
-                    Label("Import \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to Photos", systemImage: "photo.badge.plus")
+                    Label(CullFinishWording.importTitle(kept: keepers.count), systemImage: "photo.badge.plus")
                 }
-                .disabled(keepers.isEmpty || busy)
+                .disabled(busy)
                 if model.sourceKind == .folder {
                     Button {
                         confirmation = .copyToLibrary
                     } label: {
-                        Label("Copy \(keepers.count) Kept \(keepers.count == 1 ? "Photo" : "Photos") to This App", systemImage: "folder.badge.plus")
+                        Label(CullFinishWording.copyTitle(kept: keepers.count), systemImage: "folder.badge.plus")
                     }
-                    .disabled(keepers.isEmpty || busy)
+                    .disabled(busy)
                 }
+            } header: {
+                Text("Kept Photos")
+            } footer: {
+                Text("A RAW and its JPEG become one item in Photos. " + albumNote + " Photos you marked as Favorite become Favorites after the import when the app may change photos.")
             }
-        } header: {
-            Text("Kept Photos")
-        } footer: {
-            Text("A RAW and its JPEG become one item in Photos. " + albumNote + " Photos you marked as Favorite become Favorites after the import when the app may change photos.")
         }
         if model.sourceKind == .folder {
             cardOutputs
@@ -165,19 +183,21 @@ struct CullActionsView: View {
         }
         // Cull never deletes from a card or folder (design rules §10); only the app's own storage.
         if model.sourceKind == .library {
-            Section {
-                Button(role: .destructive) {
-                    lastLook(.deleteFiles)
-                } label: {
-                    Label(deleteFilesTitle, systemImage: "trash")
+            if !rejects.isEmpty {
+                Section {
+                    Button(role: .destructive) {
+                        lastLook(.deleteFiles)
+                    } label: {
+                        Label(deleteFilesTitle, systemImage: "trash")
+                    }
+                    .disabled(rejects.isEmpty || busy || checkingProvenance)
+                } header: {
+                    Text("Rejects")
+                } footer: {
+                    Text(model.sourceKind == .folder
+                         ? "Deletes only the files of shots you marked reject (RAW and JPEG together). Keepers and undecided shots are never deleted. A locked or read-only card cannot be changed."
+                         : "Deletes only the files of shots you marked reject from the app's Library.")
                 }
-                .disabled(rejects.isEmpty || busy || checkingProvenance)
-            } header: {
-                Text("Rejects")
-            } footer: {
-                Text(model.sourceKind == .folder
-                     ? "Deletes only the files of shots you marked reject (RAW and JPEG together). Keepers and undecided shots are never deleted. A locked or read-only card cannot be changed."
-                     : "Deletes only the files of shots you marked reject from the app's Library.")
             }
         } else {
             Section {
@@ -200,31 +220,30 @@ struct CullActionsView: View {
 
     @ViewBuilder
     private var cardOutputs: some View {
-        Section {
-            if rejects.isEmpty {
-                Text("No photos are rejected yet.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } else {
-                Button {
-                    lastLook(.moveRejects)
-                } label: {
-                    Label("Move \(rejects.count) Rejected \(rejects.count == 1 ? "Photo" : "Photos") to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
+        // No row for a zero count: shown when there are rejects to set aside or files to move back.
+        if !rejects.isEmpty || rejectedOnCard > 0 {
+            Section {
+                if !rejects.isEmpty {
+                    Button {
+                        lastLook(.moveRejects)
+                    } label: {
+                        Label("Move \(rejects.count) Rejected \(rejects.count == 1 ? "Photo" : "Photos") to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
+                    }
+                    .disabled(busy)
                 }
-                .disabled(busy)
-            }
-            if rejectedOnCard > 0 {
-                Button {
-                    confirmation = .restoreRejects
-                } label: {
-                    Label("Move \(rejectedOnCard) files back from \(CullRejectMover.folderName)", systemImage: "arrow.uturn.backward")
+                if rejectedOnCard > 0 {
+                    Button {
+                        confirmation = .restoreRejects
+                    } label: {
+                        Label("Move \(rejectedOnCard) files back from \(CullRejectMover.folderName)", systemImage: "arrow.uturn.backward")
+                    }
+                    .disabled(busy)
                 }
-                .disabled(busy)
+            } header: {
+                Text("Set rejects aside")
+            } footer: {
+                Text("Moves every file of each shot you marked reject into a \(CullRejectMover.folderName) folder on the card, keeping its folder path. Nothing is deleted; culling and the importer skip that folder, and you can move everything back.")
             }
-        } header: {
-            Text("Set rejects aside")
-        } footer: {
-            Text("Moves every file of each shot you marked reject into a \(CullRejectMover.folderName) folder on the card, keeping its folder path. Nothing is deleted; culling and the importer skip that folder, and you can move everything back.")
         }
     }
 
@@ -271,7 +290,8 @@ struct CullActionsView: View {
     @ViewBuilder
     private var photosActions: some View {
         let full = albumReadiness == .ready
-        if albumReadiness != .ready {
+        // Albums matter only once something is marked.
+        if albumReadiness != .ready && !(keepers.isEmpty && rejects.isEmpty) {
             Section {
                 Text(albumReadiness.explanation).font(.footnote)
                 switch albumReadiness {
@@ -304,40 +324,56 @@ struct CullActionsView: View {
                 Text("Albums")
             }
         }
-        Section {
-            Toggle(CullPhotosActions.ratingsAvailable ? "Set Favorites and Star Ratings" : "Set Favorites", isOn: $ratePicks)
-            Label(applyRatingsLine, systemImage: ratePicks ? "heart.fill" : "heart.slash")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            if !model.pendingFavorites.isEmpty {
-                Label("\(model.pendingFavorites.count) Favorite\(model.pendingFavorites.count == 1 ? "" : "s") you marked with \u{2665} that Photos didn't take yet will also be set.", systemImage: "heart")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+        let kept = keepers.count
+        let rejected = rejects.count
+        let pending = model.pendingFavorites.count
+        let canRate = CullPhotosActions.ratingsAvailable
+        let rows = CullFinishWording.photosRows(kept: kept, rejected: rejected, pendingFavorites: pending, albums: full)
+        // Keepers and rejects first, in place; deleting the rejects comes after, as the other choice for them.
+        if rows.favoriteKeepers || rows.applyWithoutDeleting {
+            Section {
+                if rows.favoriteKeepers {
+                    Toggle(CullFinishWording.favoriteToggleTitle(keepers: kept, canRate: canRate), isOn: $ratePicks)
+                    Label(applyRatingsLine, systemImage: ratePicks ? "heart.fill" : "heart.slash")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if pending > 0 {
+                    Label("\(pending) Favorite\(pending == 1 ? "" : "s") you marked with \u{2665} that Photos didn't take yet will also be set.", systemImage: "heart")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if rows.applyWithoutDeleting {
+                    Button {
+                        lastLook(.applyPhotos)
+                    } label: {
+                        Label(CullFinishWording.applyTitle(kept: kept, rejected: rejected, albums: full, rate: ratePicks, canRate: canRate),
+                              systemImage: "rectangle.stack.badge.plus")
+                    }
+                    .disabled(busy || !CullFinishWording.applyDoesSomething(kept: kept, rejected: rejected, pendingFavorites: pending,
+                                                                            albums: full, rate: ratePicks))
+                }
+            } header: {
+                Text(CullFinishWording.sectionWithoutDeleting)
+            } footer: {
+                Text(CullFinishWording.applyFooter(kept: kept, rejected: rejected, albums: full,
+                                                   keepersAlbum: CullPhotosLibrary.keepersAlbumTitle,
+                                                   rejectsAlbum: CullPhotosLibrary.rejectsAlbumTitle))
             }
-            Button {
-                lastLook(.applyPhotos)
-            } label: {
-                Label("Apply Without Deleting", systemImage: "rectangle.stack.badge.plus")
-            }
-            .disabled(busy || ((!full && !ratePicks) || (keepers.isEmpty && rejects.isEmpty)) && model.pendingFavorites.isEmpty)
-        } header: {
-            Text("Apply in Photos (Nothing Is Deleted)")
-        } footer: {
-            Text(full
-                 ? "Adds rejects to the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\" and keepers to \"\(CullPhotosLibrary.keepersAlbumTitle)\" (created if needed). Nothing is deleted; review the Rejects album in Photos and delete from there when you are sure."
-                 : "Without albums, Apply only rates picks and marks the best as Favorite (if \"Rate picks\" is on). Nothing is moved or deleted.")
         }
-        Section {
-            Button(role: .destructive) {
-                lastLook(.deletePhotos)
-            } label: {
-                Label("Delete \(rejects.count) Rejected Photos\u{2026}", systemImage: "trash")
+        if rows.deleteRejects {
+            Section {
+                Button(role: .destructive) {
+                    lastLook(.deletePhotos)
+                } label: {
+                    Label(CullFinishWording.deleteTitle(rejected: rejected), systemImage: "trash")
+                }
+                .disabled(busy || checkingProvenance)
+            } header: {
+                Text(CullFinishWording.sectionDelete)
+            } footer: {
+                Text(CullFinishWording.deleteFooter(rawPairs: rejects.filter(\.isRAWPlusJPEG).count))
             }
-            .disabled(rejects.isEmpty || busy || checkingProvenance)
-        } header: {
-            Text("Delete")
-        } footer: {
-            Text("One request for all rejects. iOS asks you to confirm, and deleted photos stay in Recently Deleted for about 30 days. A RAW + JPEG shot is deleted as a whole: one item holding both, or both items when they were added separately.")
         }
     }
 
