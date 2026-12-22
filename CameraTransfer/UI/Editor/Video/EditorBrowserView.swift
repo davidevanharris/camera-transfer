@@ -373,6 +373,8 @@ struct EditorExportView: View {
 struct EditorProjectsView: View {
     let currentID: UUID?
     let open: (UUID) -> Void
+    /// Renames the open project through its editor, which would otherwise save its old title back.
+    var renameCurrent: ((String) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var projects: [EditorProjectSummary] = []
     @State private var pendingDelete: EditorProjectSummary?
@@ -453,7 +455,9 @@ struct EditorProjectsView: View {
             .alert("Rename Project", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField("Name", text: $newName)
                 Button("Rename") {
-                    if let project = renaming, var loaded = try? store.load(project.id) {
+                    if let project = renaming, project.id == currentID, let renameCurrent {
+                        renameCurrent(newName)
+                    } else if let project = renaming, var loaded = try? store.load(project.id) {
                         loaded.title = newName.trimmingCharacters(in: .whitespaces).isEmpty ? loaded.title : newName
                         try? store.save(loaded)
                     }

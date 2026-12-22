@@ -277,6 +277,14 @@ final class VideoEditorModel {
         edit("Rename", rebuildAfter: false) { $0.title = trimmed }
     }
 
+    /// Projects… ▸ Rename on the open project: renamed here (the open editor would otherwise write the
+    /// old title back on its next save) and saved at once so the list shows the new name.
+    func renameAndSave(_ title: String) {
+        rename(title)
+        autosaver.schedule(project)
+        autosaver.flush()
+    }
+
     // MARK: Playback
 
     func rebuild(immediately: Bool = false) {

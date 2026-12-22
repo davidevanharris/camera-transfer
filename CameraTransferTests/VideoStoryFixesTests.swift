@@ -85,4 +85,21 @@ final class VideoStoryFixesTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: second.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: saved.path), "the file Share uses is still there")
     }
+
+    // MARK: Renaming the open project from Projects… sticks
+
+    @MainActor
+    func testRenamingTheOpenProjectFromProjectsIsSavedAndNotUndoneOnClose() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("rename-open-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = EditorProjectStore(root: root)
+        let project = EditorProject(title: "Old Name")
+        try store.save(project)
+        let model = VideoEditorModel(project: project, store: store)
+
+        model.renameAndSave("New Name")
+        XCTAssertEqual(try store.load(project.id).title, "New Name", "the list shows the new name at once")
+        model.close()
+        XCTAssertEqual(try store.load(project.id).title, "New Name", "closing the editor does not write the old title back")
+    }
 }
