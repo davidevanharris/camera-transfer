@@ -683,6 +683,9 @@ private final class ImportRunBox: @unchecked Sendable {
     var inFlightFound: Set<String> = []
     /// The re-checks are over (`inFlightFound` is final).
     var inFlightSettled = true
+    /// Files this run has put in the destination (the ledger snapshot the run started with does not
+    /// have them): the same file listed twice is not imported twice (audit finding 15).
+    var doneThisRun = LedgerProvider(identities: [])
     /// The destination answered the first look for those assets (it can read them).
     var inFlightReadable = false
 
@@ -1176,7 +1179,10 @@ final class ImportEngine {
         // Already recorded by this importer (for example by a run that was killed after writing the
         // ledger but before the journal line).
         let checkStart = Date()
-        let alreadyImported = unit.items.allSatisfy { context.ledgerIndex.importedReason(for: $0) != nil }
+        let doneThisRun = box.sync { $0.doneThisRun }
+        let alreadyImported = unit.items.allSatisfy {
+            context.ledgerIndex.importedReason(for: $0) != nil || doneThisRun.importedReason(for: $0) != nil
+        }
         box.sync { $0.summary.timings.duplicateCheckSeconds += Date().timeIntervalSince(checkStart) }
         if alreadyImported {
             record(unit.id, .alreadyImported, context: context)
@@ -1686,6 +1692,9 @@ final class ImportEngine {
             ImportSessionState.Event(unitID: $0.unit.id, status: .done(assetIdentifier: $0.receipt.assetIdentifier),
                                      confirmed: $0.receipt.isConfirmed(for: destination.kind))
         }, fullSync: false, context: context)
+        if context.options.destination != .share {
+            box.sync { box in box.doneThisRun.add(done.flatMap { $0.unit.items.map(\.identity) }) }
+        }
         for (unit, receipt, staged) in done {
             box.sync { box in
                 box.summary.imported += 1

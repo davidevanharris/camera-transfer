@@ -622,6 +622,28 @@ final class ImportAuditFixTests: XCTestCase {
         }
     }
 
+    // MARK: Finding 15: the same file listed twice in one run
+
+    func testTheSameFileListedTwiceInOneRunIsAddedOnce() async throws {
+        let data = Data(repeating: 7, count: 300)
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let items = ["SLOT 1", "SLOT 2"].map { slot in
+            ImportItem(id: slot + "/DCIM/100/A.JPG", filename: "A.JPG", relativePath: "DCIM/100/A.JPG", kind: .photo,
+                       size: 300, captureDate: date)
+        }
+        let source = InMemoryImportSource(items: items, files: Dictionary(uniqueKeysWithValues: items.map { ($0.id, data) }))
+        let destination = FakeBatchDestination()
+        let engine = makeEngine(source, destination)
+        let units = ImportPlanner.units(for: items, options: ImportOptions())
+        XCTAssertEqual(units.count, 2)
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        let (summary, after) = await engine.run(state: begun, units: units, mode: .oneAtATime, isCancelled: { false },
+                                                onProgress: { _, _ in })
+        XCTAssertEqual(destination.delivered.count, 1, "one photo in Photos, not two")
+        XCTAssertEqual(summary.skippedAlreadyImported, 1)
+        XCTAssertTrue(after.isComplete)
+    }
+
     // MARK: Finding 13: a photo a later session imported is no longer "only on the card"
 
     private func cardSession(_ id: String, unit: String, bytes: Int64?, date: Date?, status: ImportUnitStatus?) -> ImportSessionState {
