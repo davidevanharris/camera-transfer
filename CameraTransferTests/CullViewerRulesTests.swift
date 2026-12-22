@@ -1,0 +1,46 @@
+import XCTest
+import CoreGraphics
+@testable import CameraTransfer
+
+/// The rules the cull viewers share: which photo is acted on, where a decision moves to, what stays decoded.
+final class CullViewerRulesTests: XCTestCase {
+    private func id(_ value: String) -> CullContentID { CullContentID(rawValue: value) }
+
+    // MARK: Best Photos viewer
+
+    func testBestViewerPlaysNoKeepOrRejectAnimation() {
+        XCTAssertEqual(CullSwipeDecisions.result(.keep, allowsDecisions: false), .play(.none),
+                       "a swipe up keeps nothing and shows nothing")
+        XCTAssertEqual(CullSwipeDecisions.result(.reject, allowsDecisions: false), .report(.down),
+                       "a swipe down closes the viewer, with no reject fly-off")
+        XCTAssertEqual(CullSwipeDecisions.result(.next, allowsDecisions: false), .play(.next))
+        XCTAssertEqual(CullSwipeDecisions.result(.previous, allowsDecisions: false), .play(.previous))
+        XCTAssertEqual(CullSwipeDecisions.result(.none, allowsDecisions: false), .play(.none))
+    }
+
+    func testReviewsStillDecideBySwipe() {
+        for outcome in [CullSwipeOutcome.keep, .reject, .next, .previous, .none] {
+            XCTAssertEqual(CullSwipeDecisions.result(outcome, allowsDecisions: true), .play(outcome))
+        }
+    }
+
+    func testBestViewerStaysNearAPhotoThatLeftTheList() {
+        let list = [BestViewerPaging.Entry(id: id("a"), position: 1),
+                    BestViewerPaging.Entry(id: id("c"), position: 3),
+                    BestViewerPaging.Entry(id: id("d"), position: 4)]
+        XCTAssertEqual(BestViewerPaging.resolve(id("c"), in: list, lastPosition: 3), id("c"))
+        // "b" (position 2) was re-ranked out: the viewer goes on with the next photo, never gets stuck.
+        XCTAssertEqual(BestViewerPaging.resolve(id("b"), in: list, lastPosition: 2), id("c"))
+        XCTAssertEqual(BestViewerPaging.resolve(id("z"), in: list, lastPosition: 9), id("a"), "past the end: the first photo")
+        XCTAssertEqual(BestViewerPaging.resolve(id("z"), in: list, lastPosition: nil), id("a"))
+        XCTAssertNil(BestViewerPaging.resolve(id("z"), in: [], lastPosition: 2))
+    }
+
+    func testBestViewerCounterCountsWhatItPagesThrough() {
+        // People chip: 20 photos to page through, even if the whole list has 50.
+        XCTAssertEqual(BestViewerPaging.counter(index: 0, count: 20), "1 of 20")
+        XCTAssertEqual(BestViewerPaging.counter(index: 19, count: 20), "20 of 20")
+        XCTAssertNil(BestViewerPaging.counter(index: nil, count: 20))
+        XCTAssertNil(BestViewerPaging.counter(index: 0, count: 0))
+    }
+}

@@ -101,6 +101,9 @@ struct ZoomableImageView: UIViewRepresentable {
     var usesImageAfterDecision = false
     /// Set by a button: plays the same animation as the swipe (keep / reject then calls `onSwipe`).
     var request: CullSwipeRequest? = nil
+    /// Off where a vertical swipe does not keep or reject (the Best Photos viewer): no Keep / Reject badge
+    /// or fly-off; a swipe down is reported as `.down` after the photo springs back, a swipe up does nothing.
+    var allowsDecisionSwipes = true
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -418,7 +421,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 // The photo follows the finger with Reduce Motion on as well: it is moved by the person,
                 // like scrolling. Reduce Motion only replaces the movement the app adds by itself.
                 container.setOffset(offset)
-                updateBadge(translation: translation, size: size)
+                if parent.allowsDecisionSwipes { updateBadge(translation: translation, size: size) }
             case .ended, .cancelled, .failed:
                 let velocity = recognizer.state == .ended ? recognizer.velocity(in: container) : .zero
                 let outcome = recognizer.state == .ended
@@ -468,9 +471,24 @@ struct ZoomableImageView: UIViewRepresentable {
         }
 
         /// Plays the outcome of a released drag (or of a button) and tells the review.
-        private func complete(_ outcome: CullSwipeOutcome, velocity: CGPoint) {
+        private func complete(_ proposed: CullSwipeOutcome, velocity: CGPoint) {
             guard let container, let parent else { return }
             let size = container.bounds.size
+            let outcome: CullSwipeOutcome
+            switch CullSwipeDecisions.result(proposed, allowsDecisions: parent.allowsDecisionSwipes) {
+            case .play(let played):
+                outcome = played
+            case .report(let swipe):
+                // No decision here: the photo springs back and the view is told (a swipe down closes it).
+                let callback = parent.onSwipe
+                animate({
+                    container.setOffset(.zero)
+                    container.badge.alpha = 0
+                    container.badge.transform = .identity
+                })
+                callback?(swipe)
+                return
+            }
             let swipe: ZoomSwipe?
             switch outcome {
             case .none: swipe = nil
