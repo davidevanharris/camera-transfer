@@ -90,7 +90,34 @@ final class LibraryViewModel {
 
     var selectedFiles: [LocalFile] { files.filter { selection.contains($0.id) } }
 
+    @ObservationIgnored private var reloading: Task<Void, Never>?
+    @ObservationIgnored private var reloadAgain = false
+    /// Reads of the files and Photos done so far (for tests).
+    @ObservationIgnored private(set) var reloadPasses = 0
+
+    /// Reloads the list. Calls that arrive while a reload runs (a Sony burst over FTP changes the
+    /// refresh token for every file) do not start reloads of their own beside it: one more pass runs
+    /// after the current one, and every caller waits for that.
     func reload() async {
+        if let running = reloading {
+            reloadAgain = true
+            await running.value
+            return
+        }
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            repeat {
+                self.reloadAgain = false
+                await self.reloadOnce()
+            } while self.reloadAgain
+            self.reloading = nil
+        }
+        reloading = task
+        await task.value
+    }
+
+    private func reloadOnce() async {
+        reloadPasses += 1
         isLoading = true
         let store = self.store
         let result = await Task.detached(priority: .userInitiated) { () -> LibrarySnapshot in
