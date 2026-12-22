@@ -117,6 +117,10 @@ struct CardRecord: Codable, Equatable, Identifiable, Sendable {
     var dcimFolders: [String]
     var firstSeen: Date
     var lastSeen: Date
+    /// Earlier ids of this card: a fingerprint changes when a DCIM folder is added, and `see` then
+    /// recognises the card by `CardRegistry.match`'s looser rule. Kept so an import begun under the
+    /// old id still knows its card (nil in older records).
+    var formerIDs: [String]? = nil
 
     var id: String { identity.kind.rawValue + ":" + identity.key }
     /// What to show: the nickname, else the volume name.
@@ -142,6 +146,13 @@ enum CardRegistry {
             return overlap > 0 && Double(overlap) / Double(max(known.union(folders).count, 1)) >= 0.5
         }
         return loose.count == 1 ? loose[0] : nil
+    }
+
+    /// Whether `recorded` and `current` (card ids, "kind:key") are the same known card: equal, or
+    /// `current`'s record was recognised from `recorded` by the looser rule above.
+    static func sameKnownCard(recorded: String, current: String, in records: [CardRecord]) -> Bool {
+        if recorded == current { return true }
+        return records.contains { $0.id == current && ($0.formerIDs ?? []).contains(recorded) }
     }
 }
 
@@ -171,6 +182,10 @@ final class CardNicknameStore: @unchecked Sendable {
         var all = load()
         let identity = CardIdentity(info)
         if let found = CardRegistry.match(info, in: all), let index = all.firstIndex(where: { $0.id == found.id }) {
+            if found.identity != identity {
+                // The newest ten are plenty: one per new DCIM folder.
+                all[index].formerIDs = Array(((found.formerIDs ?? []) + [found.id]).suffix(10))
+            }
             all[index].identity = identity
             all[index].lastVolumeName = info.volumeName
             all[index].totalCapacity = info.totalCapacity

@@ -101,8 +101,11 @@ final class PhotoEditOriginal: @unchecked Sendable {
     let fullSize: CGSize
     let rawInfo: PhotoEditRAWInfo?
     let fileSize: Int64?
-    /// For files of this app: the Photos item made from the file, when the app recorded one.
+    /// For files of this app: the Photos item made from the file, when the app recorded one and it
+    /// still matches the file (see `PhotoEditLinkCheck`).
     let linkedAsset: String?
+    /// Why a file of this app has no `linkedAsset` (nil for Photos items).
+    let linkProblem: PhotoEditLinkCheck.Problem?
     /// The Photos item was edited by another app; editing starts from that version.
     let otherAppEdit: Bool
     /// The edit stored in Photos' adjustment data by this app.
@@ -113,7 +116,7 @@ final class PhotoEditOriginal: @unchecked Sendable {
 
     private init(source: PhotoEditSource, sourceID: PhotoEditSourceID, name: String, url: URL, rawFilter: CIRAWFilter?,
                  fullSize: CGSize, rawInfo: PhotoEditRAWInfo?, fileSize: Int64?, linkedAsset: String?,
-                 otherAppEdit: Bool, recipeFromPhotos: PhotoEditDocument?) {
+                 linkProblem: PhotoEditLinkCheck.Problem?, otherAppEdit: Bool, recipeFromPhotos: PhotoEditDocument?) {
         self.source = source
         self.sourceID = sourceID
         self.name = name
@@ -124,6 +127,7 @@ final class PhotoEditOriginal: @unchecked Sendable {
         self.rawInfo = rawInfo
         self.fileSize = fileSize
         self.linkedAsset = linkedAsset
+        self.linkProblem = linkProblem
         self.otherAppEdit = otherAppEdit
         self.recipeFromPhotos = recipeFromPhotos
     }
@@ -133,15 +137,37 @@ final class PhotoEditOriginal: @unchecked Sendable {
     static func open(_ source: PhotoEditSource) async throws -> PhotoEditOriginal {
         switch source {
         case .file(let url):
-            let linked = AppFileDeliveries.shared.record(for: url)?.asset
-            return try openFile(url, source: source, sourceID: .forFile(url), linkedAsset: linked)
+            let link = linkedItem(for: url)
+            return try openFile(url, source: source, sourceID: .forFile(url), linkedAsset: link.asset, linkProblem: link.problem)
         case .photosAsset(let id):
             return try await openAsset(id)
         }
     }
 
+    /// The Photos item recorded for a file of this app, only when it can be this file: the file is
+    /// older than the record and (with read access) the item's main photo has the file's name.
+    /// The full check, with the item's size, is made again before Save to Original changes anything.
+    static func linkedItem(for url: URL) -> (asset: String?, problem: PhotoEditLinkCheck.Problem?) {
+        guard let record = AppFileDeliveries.shared.record(for: url), let asset = record.asset else { return (nil, .noRecord) }
+        let created = (try? FileManager.default.attributesOfItem(atPath: url.path)[.creationDate]) as? Date
+        guard PhotoEditLinkCheck.fileCanBeTheRecordedOne(fileCreated: created, recordedAt: record.at) else { return (nil, .newerFile) }
+        guard PhotoAccess.canReadOwnAssets else { return (asset, .needsReadAccess) }
+        guard let item = PHAsset.fetchAssets(withLocalIdentifiers: [asset], options: nil).firstObject else { return (nil, .notInPhotos) }
+        guard PhotoEditLinkCheck.itemMatchesFile(fileName: url.lastPathComponent, fileSize: .zero,
+                                                 primaryNames: primaryNames(of: item), itemOriginalSize: nil) else {
+            return (nil, .otherPhoto)
+        }
+        return (asset, nil)
+    }
+
+    /// File names of the item's main photo (not the RAW of a RAW+JPEG pair, not edited renders).
+    static func primaryNames(of asset: PHAsset) -> [String] {
+        PHAssetResource.assetResources(for: asset).filter { $0.type == .photo }.map(\.originalFilename)
+    }
+
     /// Opens a file. Synchronous; call off the main actor.
     static func openFile(_ url: URL, source: PhotoEditSource, sourceID: PhotoEditSourceID, linkedAsset: String? = nil,
+                         linkProblem: PhotoEditLinkCheck.Problem? = nil,
                          otherAppEdit: Bool = false, recipeFromPhotos: PhotoEditDocument? = nil) throws -> PhotoEditOriginal {
         let name = url.lastPathComponent
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
@@ -161,14 +187,14 @@ final class PhotoEditOriginal: @unchecked Sendable {
                                         defaultLocalToneMap: Double(filter.localToneMapAmount))
             return PhotoEditOriginal(source: source, sourceID: sourceID, name: name, url: url, rawFilter: filter,
                                      fullSize: output.extent.size, rawInfo: info, fileSize: size, linkedAsset: linkedAsset,
-                                     otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos)
+                                     linkProblem: linkProblem, otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos)
         }
         guard let image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]), image.extent.width > 0 else {
             throw PhotoEditOpenError.unreadable(name)
         }
         return PhotoEditOriginal(source: source, sourceID: sourceID, name: name, url: url, rawFilter: nil,
                                  fullSize: image.extent.size, rawInfo: nil, fileSize: size, linkedAsset: linkedAsset,
-                                 otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos)
+                                 linkProblem: linkProblem, otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos)
     }
 
     static func contentEditingInput(for asset: PHAsset) async throws -> PHContentEditingInput {

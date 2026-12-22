@@ -90,7 +90,7 @@ final class ShellActivityCenterTests: XCTestCase {
         XCTAssertEqual(center.activities.first?.title, "Backed up 40 of 80")
         work.finish(.success)
         XCTAssertEqual(center.activities.first?.status, .done, "the result stays for a few seconds")
-        center.end(.backup, source: .backgroundWork)
+        center.end(.backup, source: .backgroundWork, instance: work.instance)
         XCTAssertTrue(center.activities.isEmpty)
     }
 

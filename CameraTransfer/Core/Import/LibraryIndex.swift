@@ -18,6 +18,9 @@ struct LibraryAssetRecord: Codable, Hashable, Sendable {
 /// Matching (pure).
 struct LibraryIndexProvider: ImportedItemProvider {
     private let byName: [String: [LibraryAssetRecord]]
+    /// The whole-hour offsets (Photos' time minus the camera's clock) accepted for this card; nil:
+    /// any whole hour up to 14 (`restricted(to:)` narrows it to the card's own offsets).
+    private(set) var allowedHourOffsets: Set<Int64>?
 
     init(records: [LibraryAssetRecord]) {
         var map: [String: [LibraryAssetRecord]] = [:]
@@ -34,10 +37,56 @@ struct LibraryIndexProvider: ImportedItemProvider {
     func importedReason(for item: ImportItem) -> ImportedReason? {
         let name = item.filename.uppercased()
         guard let candidates = byName[name] else { return nil }
-        return candidates.contains { LibraryIndexProvider.matches($0, item: item, name: name) } ? .inPhotosLibrary : nil
+        return candidates.contains { LibraryIndexProvider.matches($0, item: item, name: name, allowedHourOffsets: allowedHourOffsets) }
+            ? .inPhotosLibrary : nil
     }
 
-    static func matches(_ record: LibraryAssetRecord, item: ImportItem, name: String) -> Bool {
+    /// This provider for the files of one card: a whole-hour difference between Photos' time and the
+    /// camera's clock is accepted only when it is the card's own (the offset most name matches on
+    /// the card share, or one at least a fifth of them share: a second trip in another zone). A
+    /// different photo with the same name after the file counter wrapped matches at a random offset
+    /// and is no longer taken for one in Photos (audit finding 2).
+    func restricted(to items: [ImportItem]) -> LibraryIndexProvider {
+        var counts: [Int64: Int] = [:]
+        for item in items {
+            let name = item.filename.uppercased()
+            guard let candidates = byName[name], let second = LibraryIndexProvider.itemSecond(item) else { continue }
+            var seen = Set<Int64>()
+            for record in candidates where LibraryIndexProvider.matches(record, item: item, name: name) {
+                if let created = record.created, let offset = LibraryIndexProvider.hourOffset(created - second) {
+                    seen.insert(offset)
+                }
+            }
+            for offset in seen { counts[offset, default: 0] += 1 }
+        }
+        var copy = self
+        copy.allowedHourOffsets = LibraryIndexProvider.cardOffsets(counts)
+        return copy
+    }
+
+    /// The offsets a card's name matches agree on: the most common one, and any shared by at least a
+    /// fifth of the matches. With no match at all, only no offset.
+    static func cardOffsets(_ counts: [Int64: Int]) -> Set<Int64> {
+        let total = counts.values.reduce(0, +)
+        guard let top = counts.values.max(), top > 0 else { return [0] }
+        return Set(counts.filter { $0.value == top || $0.value * 5 >= total }.keys)
+    }
+
+    /// The whole number of hours `difference` seconds is within 2 s of, or nil.
+    static func hourOffset(_ difference: Int64) -> Int64? {
+        let hours = (Double(difference) / 3600).rounded()
+        let rest = difference - Int64(hours) * 3600
+        return abs(rest) <= 2 ? Int64(hours) : nil
+    }
+
+    static func itemSecond(_ item: ImportItem) -> Int64? {
+        if let capture = item.captureDate { return Int64(capture.timeIntervalSince1970.rounded(.down)) }
+        if let modified = item.modified { return Int64(modified.timeIntervalSince1970.rounded(.down)) }
+        return nil
+    }
+
+    static func matches(_ record: LibraryAssetRecord, item: ImportItem, name: String,
+                        allowedHourOffsets: Set<Int64>? = nil) -> Bool {
         guard let created = record.created else { return false }
         // Photos' creation date is a real instant; the camera's EXIF time is zone-less, so whole-hour
         // differences are accepted (`ContentIdentity.timesAgree`).
@@ -50,6 +99,9 @@ struct LibraryIndexProvider: ImportedItemProvider {
             return false
         }
         guard ContentIdentity.timesAgree(created, itemSecond, tolerance: 2) else { return false }
+        if let allowedHourOffsets, let offset = hourOffset(created - itemSecond), !allowedHourOffsets.contains(offset) {
+            return false
+        }
         // Pixel dimensions, when both are known and the file is the asset's primary (a RAW's size can
         // differ from the JPEG's).
         if let width = item.pixelWidth, let height = item.pixelHeight, width > 0, height > 0,
@@ -80,7 +132,7 @@ final class LibraryIndexStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if let cache { return cache }
-        let loaded = (try? Data(contentsOf: recordsURL)).flatMap { try? JSONDecoder().decode([LibraryAssetRecord].self, from: $0) } ?? []
+        let loaded = (try? Data(contentsOf: recordsURL, options: .mappedIfSafe)).flatMap { try? JSONDecoder().decode([LibraryAssetRecord].self, from: $0) } ?? []
         cache = loaded
         return loaded
     }
@@ -152,23 +204,31 @@ final class LibraryIndexStore: @unchecked Sendable {
                     var deleted: Set<String> = []
                     var touched: Set<String> = []
                     for change in changes {
-                        let details = try change.changeDetails(for: .asset)
-                        deleted.formUnion(details.deletedLocalIdentifiers)
-                        touched.formUnion(details.insertedLocalIdentifiers)
-                        touched.formUnion(details.updatedLocalIdentifiers)
+                        // Each change's details are autoreleased objects: freed change by change.
+                        try autoreleasepool {
+                            let details = try change.changeDetails(for: .asset)
+                            deleted.formUnion(details.deletedLocalIdentifiers)
+                            touched.formUnion(details.insertedLocalIdentifiers)
+                            touched.formUnion(details.updatedLocalIdentifiers)
+                        }
                     }
-                    var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-                    for id in deleted { byID[id] = nil }
                     let ids = Array(touched.subtracting(deleted))
+                    var fresh: [LibraryAssetRecord] = []
+                    fresh.reserveCapacity(ids.count)
+                    // A page of assets at a time, each page in its own autorelease pool: reading the
+                    // resources of thousands of changed assets with none ever freed ran out of memory
+                    // (audit, LibraryIndex).
                     try await LibraryIndexPaging.walk(total: ids.count, pageSize: 500, shouldPause: shouldPause,
                                                       isCancelled: isCancelled, onPause: onPause) { range in
-                        let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(ids[range]), options: nil)
-                        assets.enumerateObjects { asset, _, _ in
-                            byID[asset.localIdentifier] = LibraryIndexStore.record(for: asset)
+                        autoreleasepool {
+                            let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(ids[range]), options: nil)
+                            assets.enumerateObjects { asset, _, _ in
+                                fresh.append(LibraryIndexStore.record(for: asset))
+                            }
                         }
                         progress(range.upperBound, ids.count)
                     }
-                    let result = Array(byID.values)
+                    let result = LibraryIndexMerge.merge(existing: existing, deleted: deleted, updated: fresh)
                     self.save(result, token: newToken)
                     return result
                 } catch is CancellationError {
@@ -196,6 +256,29 @@ final class LibraryIndexStore: @unchecked Sendable {
             self.save(result, token: newToken)
             return result
         }.value
+    }
+}
+
+/// Applies an incremental update to the index without a second copy of every record keyed by id:
+/// only the ids of the changed records are indexed. Records of `updated` replace those with the same
+/// id (or are added); `deleted` ids go. Pure.
+enum LibraryIndexMerge {
+    static func merge(existing: [LibraryAssetRecord], deleted: Set<String>, updated: [LibraryAssetRecord]) -> [LibraryAssetRecord] {
+        var replacement: [String: LibraryAssetRecord] = [:]
+        replacement.reserveCapacity(updated.count)
+        for record in updated { replacement[record.id] = record }
+        var result: [LibraryAssetRecord] = []
+        result.reserveCapacity(existing.count + updated.count)
+        // Ids only (not records), so each record is listed once.
+        var seen = Set<String>()
+        seen.reserveCapacity(existing.count + updated.count)
+        for record in existing where !deleted.contains(record.id) && seen.insert(record.id).inserted {
+            result.append(replacement[record.id] ?? record)
+        }
+        for record in updated where !deleted.contains(record.id) && seen.insert(record.id).inserted {
+            result.append(record)
+        }
+        return result
     }
 }
 

@@ -1,0 +1,103 @@
+import CoreGraphics
+
+/// Small rules the cull viewers share (Burst Review, Quick Review, Full Screen, the Best Photos viewer and
+/// Similar Photos review), kept free of SwiftUI so they are tested on their own.
+enum CullViewerRules {
+    /// The frame a Keep or Reject on `id` moves to: the next undecided frame after it, else the first
+    /// undecided one; nil when that decision leaves nothing undecided.
+    static func frameAfterDecision(on id: CullContentID, frames: [CullContentID],
+                                   isUndecided: (CullContentID) -> Bool) -> CullContentID? {
+        let undecided = frames.filter { $0 != id && isUndecided($0) }
+        guard let index = frames.firstIndex(of: id) else { return undecided.first }
+        return frames[(index + 1)...].first { $0 != id && isUndecided($0) } ?? undecided.first
+    }
+
+    /// Quick Review: the frame on screen, which is also the one Keep, Reject and Favorite act on. A frame
+    /// that is not (or no longer) in the burst is never acted on: the burst's best frame is shown instead.
+    static func shownFrame(current: CullContentID?, frames: [CullContentID], best: CullContentID) -> CullContentID {
+        if let current, frames.contains(current) { return current }
+        return best
+    }
+
+    /// A swipe or button decision arrives when its fly-off ends. It is recorded for the frame that flew
+    /// off (`decided`); the viewer moves on only if that frame is still the one on screen, so a quick
+    /// second action (another burst, another frame) is never undone or skipped by the late callback.
+    static func movesOn(after decided: CullContentID, current: CullContentID?) -> Bool {
+        decided == current
+    }
+
+    /// Quick Review, when the bursts change (analysis regroups them): choose a burst again only when the
+    /// one shown has gone, or when none was chosen yet and the end of the bursts was not reached. After the
+    /// last burst the "Every burst is reviewed" screen stays.
+    static func needsStartBurst(selected: CullContentID?, selectedExists: Bool, reachedEnd: Bool) -> Bool {
+        if selected != nil { return !selectedExists }
+        return !reachedEnd
+    }
+
+    /// The photos kept decoded at full size: the one shown and the one on each side of it (for paging).
+    static func retained<ID: Hashable>(around id: ID, in items: [ID]) -> Set<ID> {
+        guard let index = items.firstIndex(of: id) else { return [id] }
+        return Set([index - 1, index, index + 1].compactMap { items.indices.contains($0) ? items[$0] : nil })
+    }
+
+    /// Compare with three or four panes: the frames beside the current one are shown from reduced copies
+    /// (about 2048 px), so four full-size images are never held at once.
+    static func comparePaneUsesReducedImage(paneIndex: Int, paneCount: Int) -> Bool {
+        paneCount > 2 && paneIndex > 0
+    }
+
+    /// The shared zoom is in points per image pixel, measured on an image whose long edge is
+    /// `referenceLongEdge` pixels. A pane that shows a copy with a different long edge applies the scale
+    /// that shows the same part of the photo. Nil (fit) stays nil; with no reference the scale is used as is.
+    static func scale(_ shared: CGFloat?, referenceLongEdge: CGFloat?, shownLongEdge: CGFloat?) -> CGFloat? {
+        guard let shared else { return nil }
+        guard let referenceLongEdge, let shownLongEdge, referenceLongEdge > 0, shownLongEdge > 0 else { return shared }
+        return shared * shownLongEdge / referenceLongEdge
+    }
+
+    static func longEdge(_ size: CGSize?) -> CGFloat? {
+        size.map { max($0.width, $0.height) }
+    }
+}
+
+/// What a released drag (or a Keep / Reject button) does in a photo view that does not decide (the Best
+/// Photos viewer): no Keep, and a swipe down is reported without the reject fly-off.
+enum CullSwipeDecisions {
+    enum Result: Equatable {
+        /// Play this outcome as usual.
+        case play(CullSwipeOutcome)
+        /// Spring back, then report this swipe (no fly-off, no badge).
+        case report(ZoomSwipe)
+    }
+
+    static func result(_ outcome: CullSwipeOutcome, allowsDecisions: Bool) -> Result {
+        guard !allowsDecisions else { return .play(outcome) }
+        switch outcome {
+        case .keep: return .play(.none)
+        case .reject: return .report(.down)
+        default: return .play(outcome)
+        }
+    }
+}
+
+/// The Best Photos viewer pages through the suggestions of the chosen category (`list`).
+enum BestViewerPaging {
+    struct Entry: Equatable {
+        let id: CullContentID
+        let position: Int
+    }
+
+    /// The photo the viewer is on. When it left the list (analysis re-ranked it, a filter changed), the
+    /// first photo after the last position seen, else the first photo; nil for an empty list.
+    static func resolve(_ id: CullContentID, in list: [Entry], lastPosition: Int?) -> CullContentID? {
+        if list.contains(where: { $0.id == id }) { return id }
+        if let lastPosition, let after = list.first(where: { $0.position > lastPosition }) { return after.id }
+        return list.first?.id
+    }
+
+    /// "3 of 20": where the photo is in what the viewer pages through.
+    static func counter(index: Int?, count: Int) -> String? {
+        guard let index, count > 0 else { return nil }
+        return "\(index + 1) of \(count)"
+    }
+}

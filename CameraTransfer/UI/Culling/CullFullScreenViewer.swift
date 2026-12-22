@@ -24,7 +24,6 @@ struct CullFullScreenViewer: View {
     /// Pixel size of the image the shared zoom scale was measured on (nil = use the scale as is).
     @State private var zoomReference: CGSize?
     @State private var swipeRequest: CullSwipeRequest?
-    @State private var toast: Toast?
     /// Bumped when the neighbours' images are decoded (the image cache is not observable).
     @State private var neighboursReady = 0
     /// The full-size photo has taken longer than a few seconds (says so over the preview).
@@ -53,13 +52,6 @@ struct CullFullScreenViewer: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-
-    struct Toast: Equatable {
-        let text: String
-        /// Shown with the decision's colour and symbol (swipes in Compare 2).
-        var decision: CullDecision? = nil
-        let id = UUID()
-    }
 
     init(model: CullSessionModel, burstID: CullContentID, start: CullFullScreenPanes,
          onClose: @escaping (CullFullScreenPanes) -> Void) {
@@ -229,6 +221,8 @@ struct CullFullScreenViewer: View {
         // Paging previews only for the single photo (compare panes page without a slide).
         let previousID = !comparing && neighboursReady >= 0 ? panes.neighbour(-1, frames: frames) : nil
         let nextID = !comparing ? panes.neighbour(1, frames: frames) : nil
+        // Keep / Reject moves to the next undecided frame (as in the reviews): that frame flies in.
+        let afterID = !comparing ? (frameAfterDecision(on: id) ?? nextID) : nil
         return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: image?.image,
                               scale: ZoomMath.paneScale(shared: zoom.scale, reference: zoomReference,
@@ -238,7 +232,7 @@ struct CullFullScreenViewer: View {
                               revision: zoom.revision,
                               anchor: anchor,
                               sync: linked ? sync : nil,
-                              onSwipe: { handleSwipe($0, pane: index) },
+                              onSwipe: { handleSwipe($0, id: id, pane: index) },
                               onDoubleTap: { point in doubleTap(at: point, pane: index) },
                               onSingleTap: { _ in tapped(pane: index) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, pane: index) },
@@ -248,6 +242,8 @@ struct CullFullScreenViewer: View {
                               placeholder: image == nil ? model.images.slideImage(id) : nil,
                               canGoPrevious: comparing || previousID != nil,
                               canGoNext: comparing || nextID != nil,
+                              imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
+                              usesImageAfterDecision: !comparing,
                               request: isActive && !comparing ? swipeRequest : nil)
                 .accessibilityLabel(paneLabel(id, index: index, sideBySide: sideBySide))
                 .accessibilityHint(comparing && !isActive ? "Double-tap to steer this photo." : "Actions available: Keep, Reject, Favorite, next and previous photo.")
@@ -315,8 +311,11 @@ struct CullFullScreenViewer: View {
     /// replaced; B also has Previous and Next (design spec v2, screen 17).
     private func paneChip(_ id: CullContentID, index: Int, isActive: Bool) -> some View {
         let letter = index == 0 ? "A" : "B"
+        // Rebuilt only when what the chip and its menu show changes, not on every analysis update.
+        let key = ChipMenuKey(frames: frames, id: id, letter: letter, isActive: isActive, decision: model.decision(id),
+                              favorite: model.isFavorite(id), suggested: isSuggested(id), stacked: usesStackedCompare)
         return HStack(spacing: 4) {
-            Menu {
+            StableMenu(key: key) {
                 ForEach(frames, id: \.self) { frame in
                     Button {
                         panes.activate(index)
@@ -332,6 +331,7 @@ struct CullFullScreenViewer: View {
             } label: {
                 chipLabel(id, letter: letter, isActive: isActive)
             }
+            .equatable()
             .accessibilityLabel(chipAccessibilityLabel(id, letter: letter))
             .accessibilityHint("Choose the frame shown in \(letter).")
             if index == 1 && !usesStackedCompare {
@@ -339,6 +339,32 @@ struct CullFullScreenViewer: View {
                 chipStep("chevron.right", label: "Next Frame in B") { panes.activate(1); step(1) }
             }
         }
+    }
+
+    private struct ChipMenuKey: Equatable {
+        let frames: [CullContentID]
+        let id: CullContentID
+        let letter: String
+        let isActive: Bool
+        let decision: CullDecision
+        let favorite: Bool
+        let suggested: Bool
+        let stacked: Bool
+    }
+
+    private struct MoreMenuKey: Equatable {
+        let frames: [CullContentID]
+        let modes: [CullLinkedZoom]
+        let mode: CullLinkedZoom
+        let canUndo: Bool
+        let capsule: String
+        let iconOnly: Bool
+    }
+
+    /// Suggested as a keeper (Best or Keep), as the chip shows it.
+    private func isSuggested(_ id: CullContentID) -> Bool {
+        guard let suggestion = model.burst(id)?.ranks[id]?.suggestion else { return false }
+        return suggestion == .best || suggestion == .keep
     }
 
     private func chipStep(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
@@ -469,34 +495,17 @@ struct CullFullScreenViewer: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    /// Labelled when it fits; at large text sizes on a phone, Focus Check shows only its icon.
+    /// Close sits on its own at the right, so it never moves off screen. The other controls fit in the rest:
+    /// labelled when they fit; then Focus Check as an icon; then (a phone with Nearby, Crop and Edit) One |
+    /// Compare 2 as one button and Nearby, Crop and Edit in one Photo Actions menu.
     private var topBar: some View {
-        ViewThatFits(in: .horizontal) {
-            topBarRow(iconOnlyFocus: false)
-            topBarRow(iconOnlyFocus: true)
-        }
-    }
-
-    private func topBarRow(iconOnlyFocus: Bool) -> some View {
         HStack(spacing: 10) {
-            // Viewer mode (design spec 03): One | Compare 2.
-            Picker("View", selection: Binding(get: { panes.isComparing }, set: { setCompare($0) })) {
-                Text("One").tag(false)
-                Text("Compare 2").tag(true)
+            ViewThatFits(in: .horizontal) {
+                topBarRow(iconOnlyFocus: false, compact: false)
+                topBarRow(iconOnlyFocus: true, compact: false)
+                topBarRow(iconOnlyFocus: true, compact: true)
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .disabled(frames.count < 2)
-            .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
-            Spacer(minLength: 8)
-            if panes.isComparing {
-                linkedZoomMenu(iconOnly: iconOnlyFocus)
-            } else {
-                if !focusCheckOn { zoomCapsule }
-                focusCheckButton(iconOnly: iconOnlyFocus)
-                CullEditButtons(source: model.editSource(for: panes.activeID), nearby: model.item(panes.activeID)?.assetIdentifier,
-                                showNearby: { nearby = $0 }) { editing = $0 }
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             // Close is top-right in workspaces too (design rules §10).
             Button {
                 close()
@@ -510,9 +519,104 @@ struct CullFullScreenViewer: View {
             .foregroundStyle(.white)
             .keyboardShortcut(.cancelAction)
             .accessibilityLabel("Close Full Screen")
+            .layoutPriority(1)
         }
         .padding(.horizontal, 12)
         .padding(.top, 4)
+    }
+
+    private func topBarRow(iconOnlyFocus: Bool, compact: Bool) -> some View {
+        HStack(spacing: 10) {
+            if compact {
+                compareToggle
+            } else {
+                // Viewer mode (design spec 03): One | Compare 2.
+                Picker("View", selection: Binding(get: { panes.isComparing }, set: { setCompare($0) })) {
+                    Text("One").tag(false)
+                    Text("Compare 2").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .disabled(frames.count < 2)
+                .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
+            }
+            Spacer(minLength: 8)
+            if panes.isComparing {
+                linkedZoomMenu(iconOnly: iconOnlyFocus)
+            } else {
+                if !focusCheckOn { zoomCapsule }
+                focusCheckButton(iconOnly: iconOnlyFocus)
+                if compact {
+                    photoActionsMenu
+                } else {
+                    CullEditButtons(source: model.editSource(for: panes.activeID), nearby: model.item(panes.activeID)?.assetIdentifier,
+                                    showNearby: { nearby = $0 }) { editing = $0 }
+                }
+            }
+        }
+    }
+
+    /// One | Compare 2 as one button, where the segmented control does not fit.
+    private var compareToggle: some View {
+        Button {
+            setCompare(!panes.isComparing)
+        } label: {
+            Image(systemName: panes.isComparing ? "rectangle" : "rectangle.split.2x1")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .overPhotoBackground(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .disabled(frames.count < 2)
+        .opacity(frames.count < 2 ? 0.4 : 1)
+        .accessibilityLabel(panes.isComparing ? "One Photo" : "Compare 2")
+        .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
+    }
+
+    private struct PhotoActionsKey: Equatable {
+        let id: CullContentID
+        let canEdit: Bool
+        let nearby: String?
+    }
+
+    /// Nearby, Crop and Edit in one menu, where the three buttons do not fit.
+    @ViewBuilder
+    private var photoActionsMenu: some View {
+        let id = panes.activeID
+        let source = model.editSource(for: id)
+        let asset = model.item(id)?.assetIdentifier
+        if source != nil || asset != nil {
+            StableMenu(key: PhotoActionsKey(id: id, canEdit: source != nil, nearby: asset)) {
+                if let asset {
+                    Button {
+                        presentAfterMenu { nearby = NearbyPhotosTarget(assetIdentifier: asset) }
+                    } label: {
+                        Label("Photos Near This One", systemImage: "photo.on.rectangle.angled")
+                    }
+                }
+                if let source {
+                    Button {
+                        presentAfterMenu { editing = CullEditRequest(source: source, section: .geometry) }
+                    } label: {
+                        Label("Crop", systemImage: "crop")
+                    }
+                    Button {
+                        presentAfterMenu { editing = CullEditRequest(source: source) }
+                    } label: {
+                        Label("Edit", systemImage: "slider.horizontal.3")
+                    }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .overPhotoBackground(Circle())
+                    .foregroundStyle(.white)
+            }
+            .equatable()
+            .accessibilityLabel("Photo Actions")
+        }
     }
 
     /// "Fit", "100%" or the pinch value (design spec v2, 16); a tap toggles Fit and 100% on the subject.
@@ -644,9 +748,11 @@ struct CullFullScreenViewer: View {
     /// Linked Zoom, Undo, the frame in A and in B, and back to one photo.
     private var axMoreMenu: some View {
         let subjectInBoth = panes.ids.allSatisfy { model.subjectPoint(for: $0) != nil }
-        return Menu {
+        let modes = CullLinkedZoom.available(subjectInBoth: subjectInBoth)
+        let key = MoreMenuKey(frames: frames, modes: modes, mode: linkMode, canUndo: model.canUndo, capsule: "", iconOnly: false)
+        return StableMenu(key: key) {
             Picker("Linked Zoom", selection: $linkMode) {
-                ForEach(CullLinkedZoom.available(subjectInBoth: subjectInBoth)) { mode in
+                ForEach(modes) { mode in
                     Text(mode.label).tag(mode)
                 }
             }
@@ -676,6 +782,7 @@ struct CullFullScreenViewer: View {
                 .font(.body.weight(.semibold))
                 .frame(width: 44, height: 44)
         }
+        .equatable()
         .accessibilityLabel("More")
     }
 
@@ -708,14 +815,17 @@ struct CullFullScreenViewer: View {
     /// "Linked Zoom · 200%": Same Position, Follow Subject (when both panes have a subject), Off. L on a keyboard.
     private func linkedZoomMenu(iconOnly: Bool) -> some View {
         let subjectInBoth = panes.ids.allSatisfy { model.subjectPoint(for: $0) != nil }
-        return Menu {
+        let modes = CullLinkedZoom.available(subjectInBoth: subjectInBoth)
+        let capsule = CullLinkedZoom.capsule(linkMode, scale: model.zoom.scale)
+        let key = MoreMenuKey(frames: [], modes: modes, mode: linkMode, canUndo: false, capsule: capsule, iconOnly: iconOnly)
+        return StableMenu(key: key) {
             Picker("Linked Zoom", selection: $linkMode) {
-                ForEach(CullLinkedZoom.available(subjectInBoth: subjectInBoth)) { mode in
+                ForEach(modes) { mode in
                     Text(mode.label).tag(mode)
                 }
             }
         } label: {
-            Label(CullLinkedZoom.capsule(linkMode, scale: model.zoom.scale), systemImage: "link")
+            Label(capsule, systemImage: "link")
                 .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
@@ -725,6 +835,7 @@ struct CullFullScreenViewer: View {
                 .overPhotoBackground(Capsule())
                 .foregroundStyle(.white)
         }
+        .equatable()
         .accessibilityLabel("Linked Zoom")
         .accessibilityValue(linkMode.label)
     }
@@ -934,16 +1045,20 @@ struct CullFullScreenViewer: View {
         }
     }
 
-    private func handleSwipe(_ swipe: ZoomSwipe, pane index: Int) {
+    /// `id` is the photo that was in the pane when the swipe ended (or the button's fly-off started). The
+    /// decision is for that photo; the viewer moves on only if the pane still shows it.
+    private func handleSwipe(_ swipe: ZoomSwipe, id: CullContentID, pane index: Int) {
         // The request (if a button started this) is used up.
         swipeRequest = nil
-        panes.activate(index)
+        let onScreen = panes.ids.indices.contains(index) && CullViewerRules.movesOn(after: id, current: panes.ids[index])
+        let comparing = panes.isComparing
+        if onScreen { panes.activate(index) }
         switch swipe {
-        case .left: step(1)
-        case .right: step(-1)
+        case .left: if onScreen { step(1) }
+        case .right: if onScreen { step(-1) }
         // Single photo: as in the review, keep / reject and move on. Compare: marks that photo only.
-        case .up: decide(.keep, pane: index, advance: !panes.isComparing, bySwipe: panes.isComparing)
-        case .down: decide(.reject, pane: index, advance: !panes.isComparing, bySwipe: panes.isComparing)
+        case .up: decide(.keep, id: id, pane: index, advance: !comparing && onScreen, bySwipe: comparing)
+        case .down: decide(.reject, id: id, pane: index, advance: !comparing && onScreen, bySwipe: comparing)
         }
     }
 
@@ -962,7 +1077,10 @@ struct CullFullScreenViewer: View {
     /// it was a swipe, shows the decision's colour and stays longer, with Undo.
     private func decide(_ decision: CullDecision, pane index: Int, advance: Bool, bySwipe: Bool = false) {
         guard panes.ids.indices.contains(index) else { return }
-        let id = panes.ids[index]
+        decide(decision, id: panes.ids[index], pane: index, advance: advance, bySwipe: bySwipe)
+    }
+
+    private func decide(_ decision: CullDecision, id: CullContentID, pane index: Int, advance: Bool, bySwipe: Bool = false) {
         model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
         let name = model.item(id)?.name ?? ""
@@ -976,8 +1094,18 @@ struct CullFullScreenViewer: View {
                   decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)
         if advance {
             panes.activate(index)
-            panes.step(1, frames: frames)
+            // The next undecided frame, as in Burst Review and Quick Review; with none left, the next frame.
+            if let next = frameAfterDecision(on: id) {
+                panes.show(next)
+            } else {
+                panes.step(1, frames: frames)
+            }
         }
+    }
+
+    /// The frame a Keep or Reject on `id` moves to: the next undecided one (nil when none is left).
+    private func frameAfterDecision(on id: CullContentID) -> CullContentID? {
+        CullViewerRules.frameAfterDecision(on: id, frames: frames) { model.decision($0) == .undecided }
     }
 
     /// Keep A Only / Keep B Only / Keep Both: one Undo step for both frames.
@@ -1013,7 +1141,6 @@ struct CullFullScreenViewer: View {
         guard model.canUndo else { return }
         model.undo()
         CullHaptics.undo()
-        withAnimation(reduceMotion ? nil : .default) { toast = nil }
     }
 
     private func showToast(_ text: String, decision: CullDecision? = nil, seconds: Double = 6) {
@@ -1422,9 +1549,10 @@ struct CullFullScreenViewer: View {
     /// (never a second full-size image). Runs alongside the photo's own load, not after it.
     private func loadNeighbours(source: CullSource) async {
         guard !panes.isComparing else { return }
-        for offset in [1, -1] {
-            guard let id = panes.neighbour(offset, frames: frames), model.images.cachedReduced(id) == nil,
-                  let item = model.item(id) else { continue }
+        var wanted = [1, -1].compactMap { panes.neighbour($0, frames: frames) }
+        if let after = frameAfterDecision(on: panes.activeID), !wanted.contains(after) { wanted.append(after) }
+        for id in wanted {
+            guard model.images.cachedReduced(id) == nil, let item = model.item(id) else { continue }
             _ = await model.images.reducedImage(for: item, source: source)
             if Task.isCancelled { return }
             neighboursReady += 1

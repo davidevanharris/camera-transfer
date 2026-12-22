@@ -174,11 +174,19 @@ final class WatchLink {
             while !Task.isCancelled {
                 guard let self else { return }
                 self.tick()
-                // A second while something can be sent or is running; slowly while there is no watch to tell.
-                let busy = (self.bridge?.state.isUsable ?? false)
-                try? await Task.sleep(nanoseconds: busy ? 1_000_000_000 : 10_000_000_000)
+                // A second while a job is running and a watch can be told; every few seconds while nothing
+                // runs (a job that starts shows within that); slowly while there is no watch to tell.
+                let usable = self.bridge?.state.isUsable ?? false
+                let running = !ActivityCenter.shared.isEmpty || !(self.lastBuilt?.jobs.isEmpty ?? true)
+                try? await Task.sleep(nanoseconds: WatchLink.tickInterval(usable: usable, running: running))
             }
         })
+    }
+
+    /// Nanoseconds until the next snapshot.
+    nonisolated static func tickInterval(usable: Bool, running: Bool) -> UInt64 {
+        guard usable else { return 10_000_000_000 }
+        return running ? 1_000_000_000 : 5_000_000_000
     }
 
     private func setBackground(_ value: Bool) {

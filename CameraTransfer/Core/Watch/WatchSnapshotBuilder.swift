@@ -76,8 +76,11 @@ enum WatchSnapshotBuilder {
     // MARK: Counts
 
     /// "Importing 412 of 732 · step 1 of 2" -> (412, 732). "step 1 of 2" is never taken for a count.
+    private static let countPattern = try? NSRegularExpression(pattern: #"(?<!step )(\d[\d,]*) of (\d[\d,]*)"#,
+                                                               options: [.caseInsensitive])
+
     static func counts(inTitle title: String) -> (done: Int, total: Int)? {
-        guard let regex = try? NSRegularExpression(pattern: #"(?<!step )(\d[\d,]*) of (\d[\d,]*)"#, options: [.caseInsensitive]) else { return nil }
+        guard let regex = countPattern else { return nil }
         let range = NSRange(title.startIndex..., in: title)
         guard let match = regex.firstMatch(in: title, options: [], range: range),
               let first = Range(match.range(at: 1), in: title),

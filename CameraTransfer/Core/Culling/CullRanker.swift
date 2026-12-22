@@ -53,6 +53,9 @@ struct CullWhy: Hashable, Sendable {
     var similarSofter: Int = 0
     /// Near-duplicates: the pick this frame duplicates.
     var duplicateOf: CullContentID?
+    /// Near-duplicates: a keeper candidate set aside because it looks like `duplicateOf`, which scored
+    /// higher (one moment, one or two keepers; see `CullRanker.capSameShotKeeps`).
+    var sameShot: Bool = false
     /// No subject was found: measured on the centre of the frame.
     var noSubject: Bool = false
     var penalties: [CullPenalty] = []
@@ -340,6 +343,17 @@ enum CullRanker {
             suggestions[entry.id] = suggestion
         }
 
+        // One moment, one or two keepers: frames that look like a better keeper are not all suggested.
+        let capped = capSameShotKeeps(byScore.map { entry in
+            SameShotFrame(id: entry.id, featurePrint: entry.analysis.featurePrint, sharpness: entry.sharpness,
+                          eye: entry.eye, people: people[entry.id]?.bonus ?? 0)
+        }, suggestions: suggestions, protected: intentionalBlur, config: config)
+        for (id, anchor) in capped {
+            suggestions[id] = .nearDuplicate
+            duplicateOf[id] = anchor
+        }
+        picks.removeAll { capped[$0.id] != nil }
+
         let bestPickSharpness = picks.first?.sharpness
         for entry in scored {
             let suggestion = suggestions[entry.id] ?? .soft
@@ -361,8 +375,9 @@ enum CullRanker {
                 }.count
             }
             if suggestion == .best {
-                why.similarSofter = duplicateOf.values.filter { $0 == entry.id }.count
+                why.similarSofter = duplicateOf.filter { $0.value == entry.id && capped[$0.key] == nil }.count
             }
+            why.sameShot = capped[entry.id] != nil
             why.people = people[entry.id]?.why
             why.blur = entry.blur.kind == .none ? nil : entry.blur
             why.kind = kindFacts[entry.id]?.why ?? burstKind.map { CullKindWhy(kind: $0.kind, noun: $0.noun, source: $0.source) }
@@ -382,6 +397,63 @@ enum CullRanker {
             result = TasteRanking.apply(result, features: features, sharpness: rankSharpness, kind: kind, model: model).ranks
         }
         return result
+    }
+
+    // MARK: One moment, one or two keepers
+
+    /// What the same-shot cap needs to know about a frame.
+    struct SameShotFrame {
+        let id: CullContentID
+        let featurePrint: Data?
+        let sharpness: Double
+        let eye: EyeState?
+        /// People bonus (smiles with eyes open); 0 without faces.
+        let people: Double
+    }
+
+    /// Frames suggested as keepers that look like a better keeper (feature-print distance at most
+    /// `sameShotDistance`) are capped at `burstKeepCap` per look: the best frame, plus a second only when
+    /// it looks clearly different (pose or framing, `CullRunnerUpExplainer.differentLookDistance`) or beats
+    /// the first on something it measurably lacks (sharper subject, eye open, more people smiling). The
+    /// rest become near-duplicates of that best frame. Frames without a feature print, frames that look
+    /// different from every keeper (distinct shots grouped together) and frames you marked as deliberately
+    /// blurred are left as they are. `frames` must be best first. Returns capped frame → its better keeper.
+    static func capSameShotKeeps(_ frames: [SameShotFrame], suggestions: [CullContentID: CullSuggestion],
+                                 protected: Set<CullContentID>, config: CullConfig) -> [CullContentID: CullContentID] {
+        let cap = max(1, config.burstKeepCap)
+        var anchors: [(frame: SameShotFrame, count: Int)] = []
+        var capped: [CullContentID: CullContentID] = [:]
+        for frame in frames {
+            guard let suggestion = suggestions[frame.id], suggestion == .best || suggestion == .keep,
+                  let print = frame.featurePrint else { continue }
+            let nearest = anchors.indices.compactMap { index -> (index: Int, distance: Double)? in
+                guard let other = anchors[index].frame.featurePrint,
+                      let d = FeaturePrintMath.distance(other, print), d <= config.sameShotDistance else { return nil }
+                return (index, d)
+            }.min { $0.distance < $1.distance }
+            guard let nearest else {
+                anchors.append((frame, 1))  // a look of its own
+                continue
+            }
+            let anchor = anchors[nearest.index].frame
+            if protected.contains(frame.id) {
+                anchors[nearest.index].count += 1
+            } else if anchors[nearest.index].count < cap && addsSomething(frame, to: anchor, distance: nearest.distance) {
+                anchors[nearest.index].count += 1
+            } else {
+                capped[frame.id] = anchor.id
+            }
+        }
+        return capped
+    }
+
+    /// A second keeper of the same look must bring something the better one lacks.
+    static func addsSomething(_ frame: SameShotFrame, to anchor: SameShotFrame, distance: Double) -> Bool {
+        if distance >= CullRunnerUpExplainer.differentLookDistance { return true }  // a different pose or framing
+        if anchor.sharpness > 0, frame.sharpness >= anchor.sharpness * 1.03 { return true }  // sharper subject
+        if frame.eye == .open && anchor.eye != .open { return true }
+        if frame.people > anchor.people + 1e-9 { return true }
+        return false
     }
 
     // MARK: Subject kinds

@@ -66,7 +66,7 @@ final class DJIUDPChannel: @unchecked Sendable {
         let gate = DJIOnceGate()
         let log = self.log
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            connection.stateUpdateHandler = { state in
+            connection.stateUpdateHandler = { [weak connection] state in
                 switch state {
                 case .ready:
                     log("UDP socket ready")
@@ -76,6 +76,7 @@ final class DJIUDPChannel: @unchecked Sendable {
                 case .failed(let error):
                     log("UDP socket failed: \(error)")
                     if gate.claim() { continuation.resume(throwing: error) }
+                    connection?.cancel()
                 case .cancelled:
                     if gate.claim() { continuation.resume(throwing: CancellationError()) }
                 default:
@@ -85,6 +86,8 @@ final class DJIUDPChannel: @unchecked Sendable {
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + timeout) {
                 if gate.claim() {
+                    // The socket never opened: it is closed, not left waiting (audit finding 17).
+                    self.connection.cancel()
                     continuation.resume(throwing: DJIDatalinkError.timeout("opening the UDP socket"))
                 }
             }
@@ -132,6 +135,12 @@ final class DJIUDPChannel: @unchecked Sendable {
     func close() {
         connection.stateUpdateHandler = nil
         connection.cancel()
+    }
+
+    /// The socket was closed (by `close`, or because it never opened).
+    var isCancelled: Bool {
+        if case .cancelled = connection.state { return true }
+        return false
     }
 
     /// TCP "poke" to port 7001 before the handshake: connect (1.2 s), write `payload`, wait 400 ms,
@@ -268,8 +277,10 @@ actor DJIDatalinkSession {
                                         payload: DJIMediaBLE.setPairingPIN(identifier: DJIMediaBLE.sharedIdentifier).encode(),
                                         log: log)
         let channel = try DJIUDPChannel(host: host, port: DJIDatalinkPacket.port, log: log)
-        self.channel = channel
+        // Kept only once the socket is open: a channel that never opened is not taken for an open
+        // datalink (audit finding 17).
         try await channel.start(timeout: 8)
+        self.channel = channel
 
         var afterHandshake: [[UInt8]] = []
         var answered = false

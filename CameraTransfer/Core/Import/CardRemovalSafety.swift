@@ -47,12 +47,66 @@ enum CardRemovalSafety {
     static func verdict(sessions: [ImportSessionState], forCard sourceID: String, volume: String? = nil) -> Verdict {
         var seen = Set<String>()
         var total = 0
+        let elsewhere = finishedInAnySession(sessions, forCard: sourceID, volume: volume)
         for state in sessions where isSameCard(state, sourceID: sourceID, volume: volume) {
             // The same session can be passed twice (journal copy and live copy): count it once.
             guard seen.insert(state.header.sessionID).inserted else { continue }
-            total += photosOnlyOnCard(state)
+            for (index, unitID) in state.unitIDs.enumerated() where onlyOnCard(unitID, state: state) {
+                if let key = unitKey(state, index: index), elsewhere.contains(key) { continue }
+                total += 1
+            }
         }
         return total == 0 ? .safe : .keep(total)
+    }
+
+    /// One photo of a session, told apart from another file at the same path: its id, recorded size
+    /// and capture time. nil when the session did not record both (then it is never matched).
+    static func unitKey(_ state: ImportSessionState, index: Int) -> String? {
+        let header = state.header
+        guard header.units.indices.contains(index),
+              let sizes = header.unitBytes, sizes.indices.contains(index),
+              let dates = header.unitCaptureDates, dates.indices.contains(index), let date = dates[index] else { return nil }
+        return header.units[index].joined(separator: "+") + "|\(sizes[index])|\(Int64(date.timeIntervalSince1970.rounded(.down)))"
+    }
+
+    /// Photos of this card that some session of it put in Photos (done or already imported), by
+    /// `unitKey`. A photo an earlier session failed on and a later one imported is no longer "only
+    /// on the card" (audit finding 13); only the same id, size and capture time count.
+    static func finishedInAnySession(_ sessions: [ImportSessionState], forCard sourceID: String, volume: String? = nil) -> Set<String> {
+        var keys = Set<String>()
+        for state in sessions where isSameCard(state, sourceID: sourceID, volume: volume) {
+            for (index, unitID) in state.unitIDs.enumerated() {
+                switch state.status(of: unitID) {
+                case .done, .alreadyImported:
+                    if let key = unitKey(state, index: index) { keys.insert(key) }
+                default: break
+                }
+            }
+        }
+        return keys
+    }
+
+    /// Files the card lists that no import of it holds (no session of the card has them as a unit) and
+    /// that no import record covers (`reasons` from the ledger or the old card import). Left out by the
+    /// options (JPEG Only, RAW Only, videos off), a RAW skipped for its field JPEG, rejected in Cull,
+    /// not selected, or only matched in Photos by name and time: none of them is copied by this app,
+    /// so "you can remove the card" never covers them (audit finding 1).
+    static func filesNotInAnyImport(listed: [ImportItem], sessions: [ImportSessionState], forCard sourceID: String,
+                                    volume: String? = nil, reasons: [String: ImportedReason]) -> Int {
+        var inImport = Set<String>()
+        for state in sessions where isSameCard(state, sourceID: sourceID, volume: volume) {
+            for unit in state.header.units { inImport.formUnion(unit) }
+        }
+        // A record of an older version names a camera's file by its path from DCIM (audit finding 7).
+        let legacy = ImportResumeUnits.legacyIndex(Dictionary(listed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }))
+        let legacyCovered = Set(legacy.filter { inImport.contains($0.key) }.map { $0.value.id })
+        return listed.filter { item in
+            if inImport.contains(item.id) || legacyCovered.contains(item.id) { return false }
+            switch reasons[item.id] {
+            case .importedByImporter?, .legacyCardImport?: return false
+            default: return true
+            }
+        }.count
     }
 
     /// The newest copy of each session: `live` replaces the same session in `journal`.
@@ -82,12 +136,30 @@ enum CardRemovalWording {
         "Don\u{2019}t format this card yet. \(photos(count)) \(count == 1 ? "is" : "are") only on it."
     }
 
-    /// The Done notification body.
-    static func doneNotification(added: Int, verdict: CardRemovalSafety.Verdict) -> String {
+    /// Instead of "you can remove the card" when the card holds files no import took: "This import
+    /// is copied. 12 other files on the card were not imported. Check before formatting."
+    static func notImportedLine(_ count: Int) -> String {
+        let files = count == 1 ? "1 other file" : "\(count.formatted()) other files"
+        return "This import is copied. \(files) on the card \(count == 1 ? "was" : "were") not imported. Check before formatting."
+    }
+
+    /// Instead of "you can remove the card" while the card's listing was cut short.
+    static func incompleteListingLine(_ percent: Int) -> String {
+        "Only \(percent)% of the card could be read. Keep the card and check it before formatting."
+    }
+
+    /// The Done notification body. `notImported`: files on the card no import took; `incompleteListing`:
+    /// the percentage of the card listed when its listing was cut short. Either way the card is never
+    /// called removable.
+    static func doneNotification(added: Int, verdict: CardRemovalSafety.Verdict, notImported: Int = 0,
+                                 incompleteListing: Int? = nil) -> String {
         let head = "\(ImportCountWording.photos(added).capitalizedFirst) added to Photos."
         switch verdict {
-        case .safe: return head + " All originals copied: you can remove the card."
         case .keep(let count): return head + " " + keepLine(count)
+        case .safe:
+            if let incompleteListing { return head + " " + incompleteListingLine(incompleteListing) }
+            if notImported > 0 { return head + " " + notImportedLine(notImported) }
+            return head + " All originals copied: you can remove the card."
         }
     }
 

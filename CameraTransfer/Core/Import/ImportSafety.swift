@@ -25,7 +25,10 @@ enum ImportCardStage {
     /// What the running import says once card reading has ended.
     /// `cardNeeded`: photos only on the card over every session of it (`CardRemovalSafety`); while it
     /// is above 0 the run's own "all copied" never says the card can be removed.
-    static func message(notCopied: Int, keepForDelete: Bool, cardNeeded: Int = 0) -> String {
+    /// `notImported`: files on the card no import took; `incompleteListing`: the card's listing was
+    /// cut short (its percentage). Either keeps "you can remove it" away.
+    static func message(notCopied: Int, keepForDelete: Bool, cardNeeded: Int = 0, notImported: Int = 0,
+                        incompleteListing: Int? = nil) -> String {
         if notCopied > 0 {
             let items = notCopied == 1 ? "1 item" : "\(notCopied) items"
             return "\(items) could not be copied off the card. Keep the card and don\u{2019}t format it; the summary lists what is missing."
@@ -33,9 +36,16 @@ enum ImportCardStage {
         if cardNeeded > 0 {
             return CardRemovalWording.keepLine(cardNeeded) + " Adding to Photos continues\u{2026}"
         }
-        return keepForDelete
-            ? "All files are copied off the card. Adding to Photos continues\u{2026} Keep the card connected to delete the imported files from it afterwards."
-            : "All files are copied off the card: you can remove it. Adding to Photos continues\u{2026}"
+        if keepForDelete {
+            return "All files are copied off the card. Adding to Photos continues\u{2026} Keep the card connected to delete the imported files from it afterwards."
+        }
+        if let incompleteListing {
+            return CardRemovalWording.incompleteListingLine(incompleteListing) + " Adding to Photos continues\u{2026}"
+        }
+        if notImported > 0 {
+            return CardRemovalWording.notImportedLine(notImported) + " Adding to Photos continues\u{2026}"
+        }
+        return "All files are copied off the card: you can remove it. Adding to Photos continues\u{2026}"
     }
 }
 
@@ -47,15 +57,23 @@ enum ImportResumeUnits {
     /// are the units still to do that neither provides: the card is not open, or it listed nothing or
     /// only part of its files (as it can right after the phone was unlocked). The engine reports
     /// those as still on the card (`unlistedStayOnCard`) instead of dropping them.
+    ///
+    /// A file found under a recorded path counts only when it still looks like the file of this
+    /// import (audit finding 3): the unit's files together have the size recorded when the session
+    /// began, and a file with a staged copy has that copy's size. Another card with the same folder
+    /// and file names is not taken for this one.
     static func build(state: ImportSessionState, listed: [String: ImportItem], cardIsOpen: Bool,
                       includeFailed: Bool = false) -> (units: [ImportUnit], unlisted: [String]) {
         let remaining = Set(state.remaining(includingFailed: includeFailed))
         var units: [ImportUnit] = []
         var unlisted: [String] = []
-        for ids in state.header.units {
+        let legacy = legacyIndex(listed)
+        for (index, ids) in state.header.units.enumerated() {
             let unitID = ids.joined(separator: "+")
-            let found = ids.compactMap { listed[$0] }
-            if cardIsOpen && found.count == ids.count {
+            // A camera's files are listed under ids that now keep the card slot folder; a record of an
+            // older version names them by their path from DCIM (audit finding 7).
+            let found = ids.compactMap { id in listed[id] ?? legacy[id]?.withID(id) }
+            if cardIsOpen && found.count == ids.count && looksLikeTheSameFiles(found, index: index, unitID: unitID, state: state) {
                 units.append(ImportUnit(items: found))
             } else if let staged = state.stagedRecords[unitID] {
                 units.append(staged.unit)
@@ -64,6 +82,72 @@ enum ImportResumeUnits {
             }
         }
         return (units, unlisted)
+    }
+
+    static let changedOnCardReason = "This file changed on the card after the import began. Import it again from the card."
+
+    /// Units still to do whose files the open card lists, all of them, but not as this import recorded
+    /// them (another size): a file rewritten by the camera, or another card's file at the same path.
+    /// They are not imported from the card (`build` leaves them out) and fail with
+    /// `changedOnCardReason`, instead of stopping the run as if the card were gone.
+    static func changedOnCard(state: ImportSessionState, listed: [String: ImportItem], cardIsOpen: Bool,
+                              includeFailed: Bool = false) -> Set<String> {
+        guard cardIsOpen else { return [] }
+        let remaining = Set(state.remaining(includingFailed: includeFailed))
+        let legacy = legacyIndex(listed)
+        var changed = Set<String>()
+        for (index, ids) in state.header.units.enumerated() {
+            let unitID = ids.joined(separator: "+")
+            guard remaining.contains(unitID), state.stagedRecords[unitID] == nil else { continue }
+            let found = ids.compactMap { id in listed[id] ?? legacy[id]?.withID(id) }
+            if found.count == ids.count && !looksLikeTheSameFiles(found, index: index, unitID: unitID, state: state) {
+                changed.insert(unitID)
+            }
+        }
+        return changed
+    }
+
+    /// Listed files by their path from DCIM, for the ids of older records: only where exactly one
+    /// listed file has that path and its id is not the path itself.
+    static func legacyIndex(_ listed: [String: ImportItem]) -> [String: ImportItem] {
+        var byPath: [String: [ImportItem]] = [:]
+        for item in listed.values where item.id != item.relativePath {
+            byPath[item.relativePath, default: []].append(item)
+        }
+        var result: [String: ImportItem] = [:]
+        for (path, items) in byPath where items.count == 1 && listed[path] == nil {
+            result[path] = items[0]
+        }
+        return result
+    }
+
+    /// The listed files of unit `index` have the size the session recorded for it (when it did) and
+    /// the sizes of the unit's staged copy (when there is one).
+    static func looksLikeTheSameFiles(_ found: [ImportItem], index: Int, unitID: String, state: ImportSessionState) -> Bool {
+        if let sizes = state.header.unitBytes, sizes.indices.contains(index) {
+            guard found.reduce(Int64(0), { $0 + $1.size }) == sizes[index] else { return false }
+        }
+        if let staged = state.stagedRecords[unitID] {
+            for file in staged.files {
+                guard let item = found.first(where: { $0.id == file.id }), file.size <= 0 || item.size == file.size else { return false }
+            }
+        }
+        return true
+    }
+
+    /// The card connected now is known to be another card than the session's: both identities are
+    /// known and differ. Unknown on either side is not a mismatch (cameras over USB report none).
+    /// A card with no volume UUID is identified by name, capacity and DCIM folders, which change when
+    /// the camera adds a folder: when the card registry recognised the current card from the recorded
+    /// id (`CardRegistry.match`'s looser rule), it is the same card. Each file is still checked
+    /// against its recorded size before it is read (`looksLikeTheSameFiles`).
+    static func isDifferentCard(recorded: String?, current: String?, knownCards: [CardRecord] = []) -> Bool {
+        guard let recorded, !recorded.isEmpty, let current, !current.isEmpty else { return false }
+        return !CardRegistry.sameKnownCard(recorded: recorded, current: current, in: knownCards)
+    }
+
+    static func differentCardNote(_ sourceName: String) -> String {
+        "This doesn\u{2019}t look like the card this import came from. Connect \(sourceName), then tap Resume."
     }
 }
 

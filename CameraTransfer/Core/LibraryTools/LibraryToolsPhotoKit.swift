@@ -133,11 +133,12 @@ final class LTRunControl: @unchecked Sendable {
 // MARK: - Records
 
 enum LTPhotoKit {
-    /// The user's own library and synced items, hidden items included; shared-album items are recorded
-    /// (and marked shared) so they are never suggested.
+    /// The user's own library and synced items; shared-album items are recorded (and marked shared) so
+    /// they are never suggested. Hidden items are left out: Photos keeps them behind Face ID, and these
+    /// tools would otherwise show them and file them into albums.
     static func fetchOptions() -> PHFetchOptions {
         let options = PHFetchOptions()
-        options.includeHiddenAssets = true
+        options.includeHiddenAssets = false
         options.includeAssetSourceTypes = [.typeUserLibrary, .typeCloudShared, .typeiTunesSynced]
         options.wantsIncrementalChangeDetails = false
         return options
@@ -511,7 +512,7 @@ enum LTAnalyzer {
             } else if !LTShardKey.overlaps(month, range: scope.range) {
                 continue
             }
-            let photos = store.assets(month).filter { $0.kind == .photo && (month == LTShardKey.undated || scope.contains($0.created)) }
+            let photos = store.assets(month).filter { $0.kind == .photo && !$0.hidden && (month == LTShardKey.undated || scope.contains($0.created)) }
             guard !photos.isEmpty else { continue }
             let done: Set<String>
             switch kind {
@@ -811,16 +812,17 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
         return found
     }
 
-    func add(_ identifiers: [String], toAlbum albumID: String) async throws {
+    func add(_ identifiers: [String], toAlbum albumID: String) async throws -> [String] {
         guard let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
             throw LTError.albumUnavailable
         }
         // Only the user's own items can go into an album (not items of shared albums).
         let assets = LTPhotoKit.assets(identifiers).filter { $0.sourceType.contains(.typeUserLibrary) }
-        guard !assets.isEmpty else { return }
+        guard !assets.isEmpty else { return [] }
         try await PHPhotoLibrary.shared().performChanges {
             PHAssetCollectionChangeRequest(for: album)?.addAssets(assets as NSArray)
         }
+        return assets.map(\.localIdentifier)
     }
 
     /// Undo of an add: the photos leave the album and stay in the library.

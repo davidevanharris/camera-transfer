@@ -171,6 +171,9 @@ enum CullExplainer {
             if let other, let selfName, other.caseInsensitiveCompare(selfName) == .orderedSame {
                 return "Another copy of \(other) is also in this group, so this one is probably a second copy of the same photo."
             }
+            if why.sameShot {
+                return "Looks like \(other ?? "the pick"), which scored higher."
+            }
             let pick = other.map { "of \($0)" } ?? "of the pick"
             return "Near-duplicate \(pick), slightly softer."
         }

@@ -38,6 +38,10 @@ struct PhotoEditBatchView: View {
     @State private var result: String?
     @State private var exportedFiles: [URL] = []
     @State private var showMover = false
+    /// The temporary folder of the files waiting for a folder (removed once they are moved or not).
+    @State private var exportFolder: URL?
+    /// The finished run, to say what became of the files once a folder is chosen (or not).
+    @State private var finishedRun: (applied: Int, problems: [PhotoEditBatchItemResult], stopped: Bool)?
 
     private var photos: [URL] { urls.filter { FileKind.classify(filename: $0.lastPathComponent) != .video } }
 
@@ -141,7 +145,14 @@ struct PhotoEditBatchView: View {
             } message: {
                 Text("Photos already done keep their changes; the rest are not changed.")
             }
-            .fileMover(isPresented: $showMover, files: exportedFiles) { _ in }
+            .fileMover(isPresented: $showMover, files: exportedFiles, onCompletion: { outcome in
+                switch outcome {
+                case .success(let moved): finishFiles(.moved(moved.count))
+                case .failure(let error): finishFiles(.failed(error.localizedDescription))
+                }
+            }, onCancellation: {
+                finishFiles(.noFolderChosen)
+            })
             .onAppear {
                 presets = PhotoEditStore.shared.allPresets()
                 options = storedOptions.isEmpty ? .standard : PhotoEditExportDefaults.load(storedOptions)
@@ -173,6 +184,22 @@ struct PhotoEditBatchView: View {
         let chosenSections = sections
         let exportOptions = options
         let folder = destination == .none ? nil : try? PhotoEditExporter.temporaryFolder()
+        var addedToPhotos = 0
+        /// Add to Photos: files go to Photos in small groups and are removed after, so the
+        /// temporary folder never holds the whole batch.
+        func sendToPhotos() async {
+            guard destination == .photos, !written.isEmpty else { return }
+            let batch = written
+            written = []
+            do {
+                let added = try await PhotoExporter.export(batch, camera: nil)
+                addedToPhotos += added.added
+                problems += added.failures.map { PhotoEditBatchItemResult(name: "", problem: $0) }
+            } catch {
+                problems.append(PhotoEditBatchItemResult(name: "Photos", problem: error.localizedDescription))
+            }
+            for file in batch { try? FileManager.default.removeItem(at: file) }
+        }
         for url in photos {
             if stopRequested { break }
             var document: PhotoEditDocument
@@ -195,35 +222,42 @@ struct PhotoEditBatchView: View {
                     PhotoEditBatch.export(url, document: doc, options: exportOptions, folder: folder)
                 }.value
                 if let file = item.file { written.append(file) } else { problems.append(item) }
+                if written.count >= Self.photosGroupSize { await sendToPhotos() }
             }
             done += 1
         }
-        var exportedCount: Int?
-        var destinationName: String?
         switch destination {
         case .none:
-            break
+            result = PhotoEditBatch.summary(applied: applied, exported: nil, destination: nil, problems: problems, stopped: stopRequested)
         case .photos:
-            destinationName = "Photos"
-            if !written.isEmpty {
-                do {
-                    let added = try await PhotoExporter.export(written, camera: nil)
-                    exportedCount = added.added
-                    problems += added.failures.map { PhotoEditBatchItemResult(name: "", problem: $0) }
-                } catch {
-                    problems.append(PhotoEditBatchItemResult(name: "Photos", problem: error.localizedDescription))
-                    exportedCount = 0
-                }
-            } else {
-                exportedCount = 0
-            }
+            await sendToPhotos()
             if let folder { try? FileManager.default.removeItem(at: folder) }
+            result = PhotoEditBatch.summary(applied: applied, exported: addedToPhotos, destination: "Photos", problems: problems, stopped: stopRequested)
         case .files:
-            destinationName = "a folder you choose"
-            exportedCount = written.count
-            exportedFiles = written
-            if !written.isEmpty { showMover = true }
+            finishedRun = (applied, problems, stopRequested)
+            if written.isEmpty {
+                if let folder { try? FileManager.default.removeItem(at: folder) }
+                result = PhotoEditBatch.summary(applied: applied, exported: 0, destination: "Files", problems: problems, stopped: stopRequested)
+            } else {
+                exportFolder = folder
+                exportedFiles = written
+                result = PhotoEditBatch.summary(applied: applied, exported: nil, destination: nil, problems: problems, stopped: stopRequested,
+                                                files: .waitingForFolder(written.count))
+                showMover = true
+            }
         }
-        result = PhotoEditBatch.summary(applied: applied, exported: exportedCount, destination: destinationName, problems: problems, stopped: stopRequested)
+    }
+
+    /// Files written for Add to Photos are sent this many at a time.
+    static let photosGroupSize = 20
+
+    /// Says what became of the exported files, and removes the temporary ones this run wrote.
+    private func finishFiles(_ outcome: PhotoEditBatch.FilesOutcome) {
+        if let exportFolder { try? FileManager.default.removeItem(at: exportFolder) }
+        exportFolder = nil
+        exportedFiles = []
+        let run = finishedRun ?? (0, [], false)
+        result = PhotoEditBatch.summary(applied: run.applied, exported: nil, destination: nil, problems: run.problems, stopped: run.stopped,
+                                        files: outcome)
     }
 }

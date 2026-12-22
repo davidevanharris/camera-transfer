@@ -617,10 +617,22 @@ final class VerifiedBackupEngine {
                                         outcome: .failed("The copy on the drive does not match the original (checksum differs)."))
             }
             if replacing {
-                // Only reached with `.replace`: the user confirmed replacing the different file.
-                try fileSystem.remove(target)
+                // Only reached with `.replace`: the user confirmed replacing the different file. The old
+                // file is set aside, not removed, until the new one is in its place: if the move fails,
+                // it goes back, so the drive always keeps one copy.
+                let aside = target.deletingLastPathComponent()
+                    .appendingPathComponent(".\(target.lastPathComponent).replaced-\(UUID().uuidString)")
+                try fileSystem.move(target, to: aside)
+                do {
+                    try fileSystem.move(partial, to: target)
+                } catch {
+                    try? fileSystem.move(aside, to: target)
+                    throw error
+                }
+                try? fileSystem.remove(aside)
+            } else {
+                try fileSystem.move(partial, to: target)
             }
-            try fileSystem.move(partial, to: target)
             guard fileSystem.size(of: target) == written else {
                 return BackupFileResult(item: item, destinationRelativePath: targetPath,
                                         outcome: .failed("The copy is not at its place after renaming."))

@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import CoreImage
 import Vision
 
@@ -141,6 +142,23 @@ extension PhotoEditorModel {
         guard target >= 0, target < document.layers.count else { return }
         document.layers.swapAt(index, target)
         commit(up ? "Bring Layer Forward" : "Send Layer Backward")
+    }
+
+    /// Adds the photo picked for an image layer (from the picker on the editor's root).
+    func addImageLayer(picked item: PhotosPickerItem) async {
+        if let id = item.itemIdentifier, PhotoAccess.canReadOwnAssets {
+            // Through PhotoKit, so the app's offline setting for iCloud originals applies.
+            if let picked = await PhotoEditOriginal.imageData(forAsset: id) {
+                addImageLayer(data: picked.0, fileExtension: picked.1)
+            } else {
+                show("The picked photo is not on this device (only in iCloud), and downloading from iCloud is off in this app's settings.", error: true)
+            }
+        } else if let data = try? await item.loadTransferable(type: Data.self) {
+            let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "heic"
+            addImageLayer(data: data, fileExtension: ext)
+        } else {
+            show("The picked image could not be loaded.", error: true)
+        }
     }
 
     /// Loads image layers of the recipe from the edit store (and their cut-outs).

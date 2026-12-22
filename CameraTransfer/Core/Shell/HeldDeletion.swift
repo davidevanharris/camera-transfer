@@ -179,18 +179,26 @@ struct HeldDeletion: Sendable {
     /// At launch: removes only holds made by an earlier run (their Undo offer ended with that run, or
     /// was committed but not yet cleaned up). Holds of this run are left alone. A hold whose Undo was
     /// asked for but could not finish is never removed: its files are moved to "Recovered deletions".
-    /// The counts are written to `log`.
+    /// The counts are written to `log`. `madeBefore`: when the purge runs beside the app (off the main
+    /// thread at launch), a folder created at or after this moment belongs to this run even if its run
+    /// marker is not written yet, and is left alone.
     @discardableResult
     static func purgeLeftovers(holdRoot: URL = defaultHoldRoot(),
                                documentsURL: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0],
                                runID: String = currentRunID,
+                               madeBefore: Date? = nil,
                                fileManager: FileManager = .default,
                                log: (String) -> Void = { ImportLog.shared.append($0) }) -> PurgeReport {
         var report = PurgeReport()
         guard fileManager.fileExists(atPath: holdRoot.path) else { return report }
-        let folders = (try? fileManager.contentsOfDirectory(at: holdRoot, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        let folders = (try? fileManager.contentsOfDirectory(at: holdRoot, includingPropertiesForKeys: [.isDirectoryKey, .creationDateKey])) ?? []
         for folder in folders {
             guard (try? folder.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { continue }
+            if let madeBefore, let created = (try? folder.resourceValues(forKeys: [.creationDateKey]))?.creationDate,
+               created >= madeBefore {
+                report.keptFromThisRun += 1
+                continue
+            }
             let files = heldFiles(in: folder)
             if fileManager.fileExists(atPath: folder.appendingPathComponent(undoRequestedMarker).path) {
                 for file in files {

@@ -40,6 +40,29 @@ enum PhotoEditMaskRenderer {
     static let white = CIColor(red: 1, green: 1, blue: 1)
     static let black = CIColor(red: 0, green: 0, blue: 0)
 
+    /// Places a circle of radius `unit` at the origin as the radial mask's ellipse (Core Image
+    /// space, y up). Positive rotation turns it clockwise on screen.
+    static func radialTransform(centre: PhotoEditPoint, radiusX: Double, radiusY: Double, rotation: Double, extent: CGRect, unit: CGFloat) -> CGAffineTransform {
+        let c = PhotoEditRenderer.ciPoint(centre, in: extent)
+        return CGAffineTransform(scaleX: max(CGFloat(radiusX) * extent.width, 1) / unit, y: max(CGFloat(radiusY) * extent.height, 1) / unit)
+            .concatenating(CGAffineTransform(rotationAngle: CGFloat(-rotation * .pi / 180)))
+            .concatenating(CGAffineTransform(translationX: c.x, y: c.y))
+    }
+
+    /// The radial mask's ellipse point at `angle` (radians), normalised on the original with y
+    /// down, as the editor draws it. Matches `radialTransform`: y points down here, so the turn
+    /// has the opposite sign.
+    static func ellipsePoint(centre: PhotoEditPoint, radiusX: Double, radiusY: Double, rotation: Double, angle: Double,
+                             size: CGSize, scale: Double = 1) -> PhotoEditPoint {
+        let w = Double(size.width), h = Double(size.height)
+        let r = rotation * .pi / 180
+        let ex = cos(angle) * radiusX * w * scale
+        let ey = sin(angle) * radiusY * h * scale
+        let x = centre.x * w + ex * cos(r) - ey * sin(r)
+        let y = centre.y * h + ex * sin(r) + ey * cos(r)
+        return PhotoEditPoint(x: x / max(w, 1), y: y / max(h, 1))
+    }
+
     static func componentImage(_ shape: PhotoEditMaskShape, extent: CGRect, reference: CIImage, options: PhotoEditRenderOptions) -> CIImage? {
         switch shape {
         case .linear(let start, let end):
@@ -60,10 +83,7 @@ enum PhotoEditMaskRenderer {
                 "inputColor0": white,
                 "inputColor1": black
             ])?.outputImage else { return nil }
-            let c = PhotoEditRenderer.ciPoint(centre, in: extent)
-            let t = CGAffineTransform(scaleX: max(CGFloat(radiusX) * extent.width, 1) / unit, y: max(CGFloat(radiusY) * extent.height, 1) / unit)
-                .concatenating(CGAffineTransform(rotationAngle: CGFloat(-rotation * .pi / 180)))
-                .concatenating(CGAffineTransform(translationX: c.x, y: c.y))
+            let t = radialTransform(centre: centre, radiusX: radiusX, radiusY: radiusY, rotation: rotation, extent: extent, unit: unit)
             return circle.transformed(by: t).cropped(to: extent)
         case .brush(let strokes):
             guard let cg = PhotoEditBrushRaster.image(strokes: strokes, size: extent.size) else { return nil }

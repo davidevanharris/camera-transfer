@@ -90,7 +90,34 @@ final class LibraryViewModel {
 
     var selectedFiles: [LocalFile] { files.filter { selection.contains($0.id) } }
 
+    @ObservationIgnored private var reloading: Task<Void, Never>?
+    @ObservationIgnored private var reloadAgain = false
+    /// Reads of the files and Photos done so far (for tests).
+    @ObservationIgnored private(set) var reloadPasses = 0
+
+    /// Reloads the list. Calls that arrive while a reload runs (a Sony burst over FTP changes the
+    /// refresh token for every file) do not start reloads of their own beside it: one more pass runs
+    /// after the current one, and every caller waits for that.
     func reload() async {
+        if let running = reloading {
+            reloadAgain = true
+            await running.value
+            return
+        }
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            repeat {
+                self.reloadAgain = false
+                await self.reloadOnce()
+            } while self.reloadAgain
+            self.reloading = nil
+        }
+        reloading = task
+        await task.value
+    }
+
+    private func reloadOnce() async {
+        reloadPasses += 1
         isLoading = true
         let store = self.store
         let result = await Task.detached(priority: .userInitiated) { () -> LibrarySnapshot in
@@ -392,7 +419,10 @@ struct LibraryView: View {
                 pendingDelete = []
             }
         } message: {
-            Text("They are deleted from this app; you can undo for a few seconds. Copies on the camera and in Photos stay.")
+            let statuses = pendingDelete.map { model.status(of: $0) }
+            Text(LibraryDeleteWording.message(total: pendingDelete.count,
+                                              notInPhotos: statuses.filter { $0 == .onlyHere }.count,
+                                              unknown: statuses.filter { $0 == .unknown }.count))
         }
     }
 
@@ -451,7 +481,7 @@ struct LibraryView: View {
                         }
                         .font(.subheadline.weight(isOn ? .semibold : .regular).monospacedDigit())
                         .padding(.horizontal, Spacing.m)
-                        .frame(minHeight: 44)
+                        .frame(minHeight: HitTarget.minimum)
                         .foregroundStyle(isOn ? Color.white : Color.primary)
                         .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                     }
@@ -608,10 +638,10 @@ struct LocalThumbnailCell: View {
                 if status.isInPhotos {
                     Image(systemName: "photo.fill.on.rectangle.fill")
                         .font(.caption2)
-                        .padding(4)
+                        .padding(Spacing.xs)
                         .background(.black.opacity(0.5), in: Circle())
                         .foregroundStyle(.white)
-                        .padding(4)
+                        .padding(Spacing.xs)
                         .accessibilityHidden(true)
                 }
             }
@@ -635,5 +665,25 @@ struct LocalThumbnailCell: View {
         case .onlyHere: return "only in this app"
         case .unknown: return "no record of being in Photos"
         }
+    }
+}
+
+/// The delete confirmation's message: true for the files chosen. Files that exist only in this app are
+/// named as such, since once Undo ends nothing else has a copy.
+enum LibraryDeleteWording {
+    static func message(total: Int, notInPhotos: Int, unknown: Int) -> String {
+        let one = total == 1
+        var text = one ? "It is deleted from this app; you can undo for a few seconds. Nothing on the camera is deleted."
+                       : "They are deleted from this app; you can undo for a few seconds. Nothing on the camera is deleted."
+        if notInPhotos > 0 {
+            text += one ? " It is not in Photos, so once Undo ends it is gone for good."
+                        : " \(notInPhotos) of them \(notInPhotos == 1 ? "is" : "are") not in Photos and \(notInPhotos == 1 ? "is" : "are") gone for good once Undo ends."
+        } else if unknown > 0 {
+            text += one ? " This app can\u{2019}t check whether it is in Photos."
+                        : " This app can\u{2019}t check whether \(unknown == total ? "they are" : "\(unknown) of them \(unknown == 1 ? "is" : "are")") in Photos."
+        } else {
+            text += one ? " Its copy in Photos stays." : " Their copies in Photos stay."
+        }
+        return text
     }
 }

@@ -72,6 +72,16 @@ enum CullImageDecoder {
     /// RAW previews at least this large are used for analysis, marked lower confidence.
     static let usablePreview = 640
 
+    /// One RAW demosaic at a time (each needs buffers of the full sensor size).
+    static let demosaicGate = DispatchSemaphore(value: 1)
+
+    /// The smallest embedded RAW preview a review image of `maxPixelSize` is shown from instead of demosaicing:
+    /// 2400 px for the full review image; for the reduced neighbour copies (2048 px or less) a 1600 px preview
+    /// will do, so swiping never demosaics the frames beside the current one (Sony previews are 1616 px).
+    static func displayPreviewEdge(for maxPixelSize: Int) -> Int {
+        maxPixelSize <= CullImageSizing.neighbourLongEdge ? min(maxPixelSize, 1600) : min(maxPixelSize, 2400)
+    }
+
     static func load(url: URL, role: CullFileRole, maxPixelSize: Int, purpose: CullImagePurpose) throws -> CullLoadedImage {
         try autoreleasepool {
             let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
@@ -99,12 +109,16 @@ enum CullImageDecoder {
                     return CullLoadedImage(image: embedded, lowConfidence: true, note: "RAW preview \(embeddedEdge) px")
                 }
             case .display:
-                if let embedded, embeddedEdge >= min(maxPixelSize, 2400) {
+                if let embedded, embeddedEdge >= displayPreviewEdge(for: maxPixelSize) {
                     return CullLoadedImage(image: embedded)
                 }
             }
-            // Demosaic (slow): only when the preview is missing or too small.
-            guard let full = thumbnail(source, maxPixelSize: maxPixelSize, fromFullImage: true) else {
+            // Demosaic (slow, and hundreds of MB for a large sensor): only when the preview is missing or too
+            // small, and one RAW at a time in the whole app.
+            demosaicGate.wait()
+            let demosaiced = thumbnail(source, maxPixelSize: maxPixelSize, fromFullImage: true)
+            demosaicGate.signal()
+            guard let full = demosaiced else {
                 if let embedded { return CullLoadedImage(image: embedded, lowConfidence: true, note: "RAW preview \(embeddedEdge) px") }
                 throw CullImageError.unreadable(url.lastPathComponent)
             }
@@ -216,6 +230,8 @@ final class FileCullSource: CullSource, @unchecked Sendable {
 
     func image(for item: CullItem, maxPixelSize: Int, purpose: CullImagePurpose) async throws -> CullLoadedImage {
         guard let primary = item.primaryFile else { throw CullImageError.unreadable(item.name) }
+        // Closed (the folder's access has ended): not a lasting failure, so not remembered as unreadable.
+        if isClosed { throw CullImageError.gone(primary.filename) }
         guard FileManager.default.fileExists(atPath: primary.url.path) else { throw CullImageError.gone(primary.filename) }
         // Decoded off the cooperative thread pool (see `CullBlockingWork`).
         let url = primary.url
@@ -301,6 +317,12 @@ final class FileCullSource: CullSource, @unchecked Sendable {
     /// Number of files waiting in `_Rejected` (card or folder only).
     func rejectedFileCount() -> Int {
         kind == .folder ? CullRejectMover.rejectedFiles(root: root).count : 0
+    }
+
+    private var isClosed: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return closed
     }
 
     func close() {

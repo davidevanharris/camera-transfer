@@ -443,8 +443,9 @@ enum PhotosImageRequest {
                     if once.claim() { continuation.resume(returning: Result(image: nil, inCloud: false)) }
                 }
                 // Never wait forever: a request Photos does not answer ends as "no image" after 20 s.
+                // The Photos request is cancelled too, so it does not go on decoding (or downloading) unseen.
                 DispatchQueue.global().asyncAfter(deadline: .now() + 20) {
-                    if once.claim() { continuation.resume(returning: Result(image: nil, inCloud: false)) }
+                    ticket.cancel()
                 }
                 let requestID = PHImageManager.default().requestImage(for: asset, targetSize: targetSize, contentMode: .aspectFit, options: options) { image, info in
                     let degraded = (info?[PHImageResultIsDegradedKey] as? NSNumber)?.boolValue ?? false

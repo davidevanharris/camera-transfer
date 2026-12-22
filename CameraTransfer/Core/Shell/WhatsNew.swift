@@ -1,7 +1,7 @@
 import Foundation
 
-/// One release in docs/WHATS-NEW.json (bundled as WHATS-NEW.json): what changed and what is still
-/// unverified on real hardware.
+/// One release in docs/WHATS-NEW.json (bundled as WHATS-NEW.json): what changed. `unverified` is for
+/// the team's notes only and is never shown in the app.
 struct WhatsNewEntry: Codable, Equatable, Identifiable, Sendable {
     var version: String
     var title: String
@@ -13,7 +13,10 @@ struct WhatsNewEntry: Codable, Equatable, Identifiable, Sendable {
 enum WhatsNew {
     struct File: Codable { var entries: [WhatsNewEntry] }
 
+    /// Earlier versions recorded the build ("1.0 (12)") here; read once so an update does not show the
+    /// card again for a version already seen.
     static let lastSeenKey = "whatsNewLastSeenBuild"
+    static let lastSeenVersionKey = "whatsNewLastSeenVersion"
 
     static func decode(_ data: Data) -> [WhatsNewEntry] {
         (try? JSONDecoder().decode(File.self, from: data))?.entries ?? []
@@ -32,13 +35,19 @@ enum WhatsNew {
         return "\(short) (\(build))"
     }
 
-    /// The card to show at launch: after an update only (a new install sees the welcome instead), and
-    /// once per build. Records the build either way.
+    /// The card to show at launch: after an update to a new version only (a new install sees the welcome
+    /// instead; a new build of the same version, such as each TestFlight build, shows nothing), and only
+    /// when there is an entry for exactly this version. Records the version either way.
     static func entryToShow(entries: [WhatsNewEntry], build: String, version: String, isNewInstall: Bool,
                             defaults: UserDefaults = .standard) -> WhatsNewEntry? {
-        let last = defaults.string(forKey: lastSeenKey)
-        defaults.set(build, forKey: lastSeenKey)
-        guard !isNewInstall, last != build else { return nil }
-        return entries.first { $0.version == version } ?? entries.first
+        let last = defaults.string(forKey: lastSeenVersionKey) ?? defaults.string(forKey: lastSeenKey).map(versionOfBuild)
+        defaults.set(version, forKey: lastSeenVersionKey)
+        guard !isNewInstall, last != version else { return nil }
+        return entries.first { $0.version == version }
+    }
+
+    /// "1.0" from "1.0 (12)".
+    static func versionOfBuild(_ build: String) -> String {
+        build.components(separatedBy: " (").first ?? build
     }
 }

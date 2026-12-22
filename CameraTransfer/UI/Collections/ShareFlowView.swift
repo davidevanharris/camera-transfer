@@ -306,12 +306,12 @@ struct ReviewBeforeSharingView: View {
                         if let image = images[item.id] { Image(uiImage: image).resizable().scaledToFill() } else { Color.secondary.opacity(0.2) }
                     }
                     .frame(width: 88, height: 88)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                     .opacity(out ? 0.4 : 1)
                     Image(systemName: out ? "circle" : "checkmark.circle.fill")
                         .foregroundStyle(out ? Color.secondary : Color.accentColor)
                         .background(Circle().fill(.background))
-                        .padding(4)
+                        .padding(Spacing.xs)
                 }
                 Text(out ? "Left Out" : "Sharing").font(.caption)
             }
@@ -325,11 +325,19 @@ struct ReviewBeforeSharingView: View {
         checking = true
         located = ShareInspector.withLocation(items)
         online = destination.isShared ? await ShareInspector.isOnline() : true
+        // People who appear only once matter before sharing with others; adding to an album in your own
+        // library skips the face check.
+        guard destination.isShared else {
+            checking = false
+            return
+        }
         var prints: [String: [[Float]]] = [:]
         for item in items where item.isMedia && !item.isVideo {
+            if Task.isCancelled { break }
             guard let image = await ShareInspector.image(item) else { continue }
             if items.count <= 60 { images[item.id] = UIImage(cgImage: image) }
-            let faces = SharePeople.prints(image)
+            // Vision off the main thread, so the screen stays responsive while it checks.
+            let faces = await Task.detached(priority: .userInitiated) { SharePeople.prints(image) }.value
             if !faces.isEmpty { prints[item.id] = faces }
         }
         let flagged = SharePeople.unusual(prints)
@@ -338,6 +346,8 @@ struct ReviewBeforeSharingView: View {
     }
 
     private func finish() async {
+        // A second quick tap does nothing while the first is adding or preparing.
+        guard working == nil else { return }
         problem = nil
         switch destination {
         case .photosAlbum(let id, let title):
@@ -352,9 +362,7 @@ struct ReviewBeforeSharingView: View {
                 working = nil
                 let message = "Added \(added.count == 1 ? "1 item" : "\(added.count) items") to \(title)"
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                UndoCenter.shared.post(message) {
-                    Task { try? await CollectionAlbums.remove(added, from: album) }
-                }
+                UndoCenter.shared.postAlbumAdd(message, added: added, album: album)
                 onFinished(message)
             } catch {
                 working = nil
@@ -377,9 +385,7 @@ struct ReviewBeforeSharingView: View {
                 working = nil
                 let message = existed ? NewAlbumName.existingMessage(title) : NewAlbumName.createdMessage(count: added.count, title: title)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                UndoCenter.shared.post(message) {
-                    Task { try? await CollectionAlbums.remove(added, from: album) }
-                }
+                UndoCenter.shared.postAlbumAdd(message, added: added, album: album)
                 onFinished(message)
             } catch {
                 working = nil

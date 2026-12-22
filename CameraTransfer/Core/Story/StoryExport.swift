@@ -42,7 +42,11 @@ enum StoryAlbum {
 struct StorySaveResult: Sendable {
     var file: URL
     var line: String
+    /// Read back from Photos.
     var confirmed: Bool
+    /// Photos did not say it refused the video (with add-only access it cannot be read back, so an
+    /// unconfirmed save still counts as kept).
+    var kept = true
 }
 
 enum StoryExporter {
@@ -159,6 +163,6 @@ enum StoryExporter {
         let line = PhotosWording.result(confirmed: confirmed, unconfirmed: unconfirmed, failed: failed,
                                         album: outcome.albumTitle, albumProblem: outcome.albumProblem,
                                         noun: { $0 == 1 ? "1 story edit" : "\($0) story edits" })
-        return StorySaveResult(file: file, line: line, confirmed: confirmed == 1)
+        return StorySaveResult(file: file, line: line, confirmed: confirmed == 1, kept: failed == 0)
     }
 }

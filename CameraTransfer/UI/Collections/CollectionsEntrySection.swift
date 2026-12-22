@@ -42,7 +42,7 @@ struct CollectionsEntrySection: View {
             Spacer()
             Image(systemName: "chevron.forward").foregroundStyle(.tertiary).accessibilityHidden(true)
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: HitTarget.minimum)
         .contentShape(Rectangle())
     }
 }

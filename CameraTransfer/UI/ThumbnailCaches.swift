@@ -7,6 +7,29 @@ struct SendableCGImage: @unchecked Sendable {
     init(_ image: CGImage?) { self.image = image }
 }
 
+/// Byte limits for the app's small-image caches: each was bounded only by count, and a count of large images
+/// (a camera's thumbnail that came back as a full JPEG) has no bound in bytes. Each cache also empties itself
+/// when iOS asks for memory.
+enum ThumbnailCacheLimits {
+    /// 64 MB: about 160 thumbnails of 320 px on screen and around it.
+    static let bytes = 64 * 1024 * 1024
+
+    /// Decoded bytes of an image (4 bytes per pixel).
+    static func cost(_ image: UIImage) -> Int {
+        if let cg = image.cgImage { return max(cg.bytesPerRow * cg.height, cg.width * cg.height * 4) }
+        let pixels = image.size.width * image.scale * image.size.height * image.scale
+        return pixels.isFinite ? max(0, Int(pixels) * 4) : 0
+    }
+
+    /// Empties `cache` on every memory warning for as long as the cache lives.
+    static func clearOnMemoryWarning<Key: AnyObject, Value: AnyObject>(_ cache: NSCache<Key, Value>) {
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                               object: nil, queue: nil) { [weak cache] _ in
+            cache?.removeAllObjects()
+        }
+    }
+}
+
 /// Loads camera thumbnails with limited concurrency (cameras dislike many parallel requests)
 /// and caches them in memory. Most recently requested thumbnails are served first.
 @MainActor
@@ -26,6 +49,8 @@ final class RemoteThumbnailLoader {
 
     init() {
         cache.countLimit = 600
+        cache.totalCostLimit = ThumbnailCacheLimits.bytes
+        ThumbnailCacheLimits.clearOnMemoryWarning(cache)
     }
 
     func reset(client: CameraClient?) {
@@ -39,7 +64,7 @@ final class RemoteThumbnailLoader {
 
     /// Puts an image in the cache (screenshot mode's sample thumbnails).
     func prime(_ image: UIImage, for photo: RemotePhoto) {
-        cache.setObject(image, forKey: photo.id as NSString)
+        cache.setObject(image, forKey: photo.id as NSString, cost: ThumbnailCacheLimits.cost(image))
     }
 
     func image(for photo: RemotePhoto) async -> UIImage? {
@@ -60,7 +85,7 @@ final class RemoteThumbnailLoader {
             image = UIImage(data: data)
         }
         if let image {
-            cache.setObject(image, forKey: photo.id as NSString)
+            cache.setObject(image, forKey: photo.id as NSString, cost: ThumbnailCacheLimits.cost(image))
         }
         return image
     }
@@ -98,6 +123,8 @@ final class LocalThumbnailCache: @unchecked Sendable {
 
     init() {
         cache.countLimit = 800
+        cache.totalCostLimit = ThumbnailCacheLimits.bytes
+        ThumbnailCacheLimits.clearOnMemoryWarning(cache)
     }
 
     func cachedImage(for url: URL) -> UIImage? {
@@ -117,7 +144,7 @@ final class LocalThumbnailCache: @unchecked Sendable {
         }
         guard let cgImage else { return nil }
         let image = UIImage(cgImage: cgImage)
-        cache.setObject(image, forKey: url as NSURL)
+        cache.setObject(image, forKey: url as NSURL, cost: ThumbnailCacheLimits.cost(image))
         return image
     }
 

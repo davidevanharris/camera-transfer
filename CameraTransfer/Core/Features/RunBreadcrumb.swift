@@ -66,53 +66,101 @@ struct RunBreadcrumb: Codable, Equatable, Sendable {
     }
 }
 
-/// Reads and writes the breadcrumb. Throttled so a running job writes at most every `minInterval`.
+/// Reads and writes the breadcrumbs, one per running job (kind and instance), so two jobs of one kind
+/// never overwrite each other's record. Throttled so a running job writes at most every `minInterval`.
 final class RunBreadcrumbStore: @unchecked Sendable {
     static let shared = RunBreadcrumbStore()
+    /// The single record earlier versions kept; read once at launch, then removed.
     static let key = "runBreadcrumb.v1"
+    static let recordsKey = "runBreadcrumb.v2"
 
     private let defaults: UserDefaults
     private let lock = NSLock()
-    private var lastWrite: Date?
+    private var lastWrite: [String: Date] = [:]
     var minInterval: TimeInterval = 15
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
+    /// The most recently written record.
     func load() -> RunBreadcrumb? {
-        guard let data = defaults.data(forKey: Self.key) else { return nil }
-        return try? JSONDecoder().decode(RunBreadcrumb.self, from: data)
-    }
-
-    /// `force` writes at once (a change of phase); otherwise a running update is throttled.
-    func write(kind: String, phase: RunBreadcrumb.Phase, scene: RunBreadcrumb.Scene, detail: String = "",
-               now: Date = Date(), force: Bool = true) {
         lock.lock(); defer { lock.unlock() }
-        if !force, let lastWrite, now.timeIntervalSince(lastWrite) < minInterval { return }
-        lastWrite = now
-        let record = RunBreadcrumb(kind: kind, phase: phase, scene: scene, at: now, detail: detail)
-        if let data = try? JSONEncoder().encode(record) { defaults.set(data, forKey: Self.key) }
+        return Self.latest(records())
     }
 
-    /// The scene changed: keep the open record's phase, update where the app was. Never touches a closed one.
+    /// Every record, by job (kind and instance).
+    func loadAll() -> [String: RunBreadcrumb] {
+        lock.lock(); defer { lock.unlock() }
+        return records()
+    }
+
+    /// `force` writes at once (a change of phase); otherwise a running update is throttled. `instance`
+    /// tells apart jobs of one kind (empty: one job of the kind at a time).
+    func write(kind: String, instance: String = "", phase: RunBreadcrumb.Phase, scene: RunBreadcrumb.Scene,
+               detail: String = "", now: Date = Date(), force: Bool = true) {
+        lock.lock(); defer { lock.unlock() }
+        let id = Self.id(kind: kind, instance: instance)
+        if !force, let last = lastWrite[id], now.timeIntervalSince(last) < minInterval { return }
+        lastWrite[id] = now
+        var all = records()
+        // Closed records of other jobs have nothing more to say: keep the list to the open jobs.
+        all = all.filter { $0.key == id || $0.value.phase.isOpen || $0.value.phase == .pausedByIOS }
+        all[id] = RunBreadcrumb(kind: kind, phase: phase, scene: scene, at: now, detail: detail)
+        save(all)
+    }
+
+    /// The scene changed: keep each open record's phase, update where the app was. Never touches a closed one.
     func sceneChanged(_ scene: RunBreadcrumb.Scene, now: Date = Date()) {
         lock.lock(); defer { lock.unlock() }
-        guard var record = load(), record.phase.isOpen || record.phase == .pausedByIOS else { return }
-        record.scene = scene
-        record.at = now
-        if let data = try? JSONEncoder().encode(record) { defaults.set(data, forKey: Self.key) }
+        var all = records()
+        var changed = false
+        for (id, record) in all where record.phase.isOpen || record.phase == .pausedByIOS {
+            var updated = record
+            updated.scene = scene
+            updated.at = now
+            all[id] = updated
+            changed = true
+        }
+        if changed { save(all) }
     }
 
-    /// At launch: says what happened to the previous run (once), then marks it as reported.
+    /// At launch: says what happened to each previous run (once, oldest first), then marks them as reported.
     func reportPreviousRun(now: Date = Date(), log: (String) -> Void) {
         lock.lock()
-        let record = load()
+        var all = records()
+        if let data = defaults.data(forKey: Self.key), let old = try? JSONDecoder().decode(RunBreadcrumb.self, from: data) {
+            all[Self.id(kind: old.kind, instance: "v1")] = old
+            defaults.removeObject(forKey: Self.key)
+        }
         lock.unlock()
-        guard let record, let text = record.verdict(now: now) else { return }
-        log(text)
-        var closed = record
-        closed.phase = .failed
+        var told = false
+        for (id, record) in all.sorted(by: { ($0.value.at, $0.key) < ($1.value.at, $1.key) }) {
+            guard let text = record.verdict(now: now) else { continue }
+            log(text)
+            var closed = record
+            closed.phase = .failed
+            all[id] = closed
+            told = true
+        }
         lock.lock()
-        if let data = try? JSONEncoder().encode(closed) { defaults.set(data, forKey: Self.key) }
+        if told || defaults.data(forKey: Self.recordsKey) == nil { save(all) }
         lock.unlock()
+    }
+
+    // MARK: Internals (call with the lock held)
+
+    private static func id(kind: String, instance: String) -> String { "\(kind)|\(instance)" }
+
+    private static func latest(_ records: [String: RunBreadcrumb]) -> RunBreadcrumb? {
+        records.max { ($0.value.at, $0.key) < ($1.value.at, $1.key) }?.value
+    }
+
+    private func records() -> [String: RunBreadcrumb] {
+        guard let data = defaults.data(forKey: Self.recordsKey),
+              let all = try? JSONDecoder().decode([String: RunBreadcrumb].self, from: data) else { return [:] }
+        return all
+    }
+
+    private func save(_ records: [String: RunBreadcrumb]) {
+        if let data = try? JSONEncoder().encode(records) { defaults.set(data, forKey: Self.recordsKey) }
     }
 }

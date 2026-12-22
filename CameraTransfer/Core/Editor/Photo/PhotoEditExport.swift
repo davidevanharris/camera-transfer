@@ -176,7 +176,7 @@ enum PhotoEditExporter {
 
     /// Writes the final image. Throws when Core Image cannot write the format.
     static func write(_ input: CIImage, originalProperties: [String: Any], to url: URL, options: PhotoEditExportOptions,
-                      context: CIContext = PhotoEditRenderService.shared.context) throws {
+                      context: CIContext = PhotoEditRenderService.shared.exportContext) throws {
         var image = PhotoEditRenderer.atOrigin(sized(input, options: options))
         let extent = image.extent.integral
         image = image.cropped(to: extent)
