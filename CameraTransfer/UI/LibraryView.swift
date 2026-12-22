@@ -635,7 +635,7 @@ struct LocalThumbnailCell: View {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(Color.white, isSelected ? Color.accentColor : Color.black.opacity(0.2))
+                        .foregroundStyle(Color.white, isSelected ? Color.accentColor : Color.black.opacity(0.4))
                         .shadow(color: .black.opacity(0.3), radius: 2)
                         .padding(5)
                 }

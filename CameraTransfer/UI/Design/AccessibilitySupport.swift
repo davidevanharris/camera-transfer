@@ -22,7 +22,6 @@ struct CullDecisionBorder: View {
 /// A word plus a symbol for a decision, for places that otherwise show only a coloured frame.
 struct CullDecisionTag: View {
     let decision: CullDecision
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         if decision != .undecided {
@@ -31,8 +30,10 @@ struct CullDecisionTag: View {
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(CullStyle.color(decision).opacity(reduceTransparency ? 1 : 0.85), in: Capsule())
-                .foregroundStyle(.white)
+                // Solid fills with readable text (about 10:1 black on green, 4.6:1 white on the deeper red).
+                .background(decision == .keep ? Color.green : Color(red: 0xD9 / 255, green: 0x2D / 255, blue: 0x20 / 255),
+                            in: Capsule())
+                .foregroundStyle(decision == .keep ? Color.black : Color.white)
         }
     }
 }
