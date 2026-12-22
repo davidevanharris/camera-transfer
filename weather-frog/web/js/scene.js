@@ -8,6 +8,7 @@ import { applyArtStyle, boilArtStyle, artStyle } from "./artstyles.js";
 import { S } from "./state.js";
 import { World, whenPicturesChange } from "./critters.js";
 import { RIGS } from "./data/rigs.js";
+import { PHOTOS } from "./data/photos.js";
 import { restCell, cellPos, ACCESSORY, RESTING_WORDS, landImage, todayNumber } from "./animals.js";
 import { esc, store } from "./util.js";
 
@@ -163,16 +164,18 @@ export function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}
 }
 
 // Builds the scene for a day. Keeps the animals where they are when only the weather, size or hour changes.
-export function setScene({ day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad }) {
-  const key = `${day}:${land.id}`;
+export function setScene(args) {
+  const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args;
+  const key = `${day}:${land.id}`, set = artStyle(S.art).set || "";   // a photo art set has its own pictures, so its own cast
   let fresh = false;
-  if (!sc || sc.key !== key || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
+  if (!sc || sc.key !== key || sc.set !== set || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
     // Scene time starts at 0 for each day's scene; the loop is a function of that time.
     sc = { key, day, land, list, members: makeMembers(list, land.id), start: clock.t, t: 0, cmd: null, mood, found: loadFound(key), layout: null, els: [],
-      world: new World({ seed: day, base: SPRITES, rigs: RIGS }) };
+      set,
+      world: new World({ seed: day, base: SPRITES, rigs: RIGS, photos: set === "photo" ? new Set(PHOTOS.animals) : null }) };
     fresh = true;
   }
-  sc.mood = mood; sc.night = !!isNight;
+  sc.args = args; sc.mood = mood; sc.night = !!isNight;
   sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
   sc.world.setMood(mood);
   sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
@@ -186,7 +189,7 @@ function build() {
   const L = sc.layout, land = sc.land;
   const pic = document.getElementById("landPic");
   if (pic) {
-    const src = landImage(land);
+    const src = sc.set === "photo" && PHOTOS.lands.includes(land.id) ? `${SPRITES}photo-land-${land.id}.webp` : landImage(land);
     if (!pic.dataset.wired) {
       pic.dataset.wired = "1";
       pic.addEventListener("load", () => { pic.hidden = false; document.getElementById("land").classList.add("haspic"); });
@@ -305,7 +308,11 @@ function frame(now, fromTimer) {
   draw(false);
 }
 // Changes the art style of the scene that is showing.
-export function setArtStyle(id) { S.art = artStyle(id).id; if (sc) applyArtStyle(S.art, { night: sc.night }); }
+export function setArtStyle(id) {
+  S.art = artStyle(id).id;
+  if (sc && (artStyle(S.art).set || "") !== sc.set && sc.args) setScene(sc.args);   // other pictures: build the scene again
+  else if (sc) applyArtStyle(S.art, { night: sc.night });
+}
 export function startScene() {
   if (running) return;
   running = true; last = performance.now(); lastTick = last;
@@ -322,7 +329,7 @@ window.__wfClock = {
 };
 // Test hook: what each animal is doing now (x is 0 to 1 across the scene; lift is height above the ground in body sizes).
 window.__wfScene = () => sc && {
-  key: sc.key, land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length, bits: sc.world.drops.map((d) => d.kind || "drop"),
+  key: sc.key, set: sc.set, photos: sc.world.chars.filter((c) => c.photo).map((c) => c.id), land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length, bits: sc.world.drops.map((d) => d.kind || "drop"),
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
       state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, gear: f.gear, trick: f.trick, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),

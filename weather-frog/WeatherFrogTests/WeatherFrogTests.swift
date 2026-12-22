@@ -819,7 +819,7 @@ final class WeatherFrogTests: XCTestCase {
         // Only a known art style reaches the page; anything else is the default.
         XCTAssertTrue(SceneScript.call(day: 1, mood: "sunny", night: false, speed: 1, calm: false, style: "clay").hasSuffix("\"style\":\"clay\"});"))
         XCTAssertTrue(SceneScript.call(day: 1, mood: "sunny", night: false, speed: 1, calm: false, style: "x\");alert(1)//").hasSuffix("\"style\":\"storybook\"});"))
-        XCTAssertEqual(ArtStyle.allCases.count, 8)
+        XCTAssertEqual(ArtStyle.allCases.count, 9)
         let odd = SceneScript.call(day: 1, mood: "sun\"ny');x", night: false, speed: .nan, calm: true)
         XCTAssertTrue(odd.contains("\"mood\":\"sunnyx\""))
         XCTAssertTrue(odd.contains("\"speed\":1.000"))

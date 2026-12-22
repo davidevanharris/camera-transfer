@@ -525,6 +525,10 @@ class SpriteBody extends Body {
   draw(ctx) {
     const ch = this.ch, moving = Math.abs(ch.vx) > 2 || ch.airborne;
     const cell = ch.asleep > 0.5 ? 5 : moving ? (Math.floor(this.step) % 2 ? 2 : 1) : ch.accessoryOn ? ch.restCell : 0;
+    if (ch.photo) {   // a photograph cannot step, so it rocks a little as it goes and sinks a little when asleep
+      ctx.save(); if (moving) ctx.rotate(Math.sin(this.step * Math.PI) * 0.045); if (ch.asleep > 0.5) ctx.scale(1.03, 0.94);
+      ch.drawCell(ctx, 0, 1); ctx.restore(); return;
+    }
     ch.drawCell(ctx, cell, 1);
   }
 }
@@ -537,8 +541,10 @@ class Character {
       low: spec.low, high: spec.high, leader: null, slot: spec.slot || 0, spacing: spec.spacing || 0 });
     this.rand = makeRng(fnv(spec.id) ^ Math.imul(world.seed + 1, 2654435761));
     this.seedPhase = this.rand() * TAU;
-    this.sheet = picture(world.base + spec.id + ".webp");
-    const rig = world.rigs && world.rigs[spec.id];
+    // A photo art set shows the animal as one cut-out photograph, moved as a whole, where it has one.
+    this.photo = !!(world.photos && world.photos.has(spec.id));
+    this.sheet = picture(world.base + (this.photo ? "photo-" : "") + spec.id + ".webp");
+    const rig = !this.photo && world.rigs && world.rigs[spec.id];
     this.rig = rig || { plan: "sprite", parts: {} };
     this.partsPic = rig ? picture(world.base + spec.id + "-parts.webp") : { ok: false };
     this.roost = spec.roost || null;   // where a bat sleeps: a real branch or leaf in the landscape picture
@@ -558,7 +564,7 @@ class Character {
     this.hangHeight = this.roost ? this.roost.h : size * 1.05;
     if (this.hung) { this.perchY = this.hangHeight - (this.body.legL * 0.7 + this.body.bw * 0.5) * this.k; if (!this.airborne) this.y = this.perchY; }
   }
-  get restCell() { return REST_CELL[this.world.mood] || 0; }
+  get restCell() { return this.photo ? 0 : REST_CELL[this.world.mood] || 0; }   // a photograph wears no drawn hat
   get hung() { return this.rig.plan === "bat"; }
   // ---- what to do next
   setState(s) { if (this.state !== s) { this.state = s; this.stateT = 0; } }
@@ -824,6 +830,10 @@ class Character {
   drawCell(ctx, cell, alpha) {
     // One cell of the 5 x 2 drawing sheet, standing on the origin, 256 units tall.
     if (!this.sheet.ok) return;
+    if (this.photo) {   // one photograph: every "cell" is the same picture, fitted into the same 256-unit box
+      const pim = this.sheet.img, f = 256 / Math.max(pim.naturalWidth, pim.naturalHeight), pw = pim.naturalWidth * f, phh = pim.naturalHeight * f;
+      ctx.save(); ctx.globalAlpha *= alpha; ctx.drawImage(pim, -pw / 2, -phh, pw, phh); ctx.restore(); return;
+    }
     const im = this.sheet.img, cw = im.naturalWidth / 5, chh = im.naturalHeight / 2;
     ctx.save(); ctx.globalAlpha *= alpha; ctx.drawImage(im, (cell % 5) * cw, Math.floor(cell / 5) * chh, cw, chh, -128, -256, 256, 256); ctx.restore();
   }
@@ -909,8 +919,8 @@ function drawProp(ctx, kind, x, y, rot, s, alpha) {
 
 // ---------------------------------------------------------------- the world
 export class World {
-  constructor({ seed = 1, base = "sprites/", rigs = null } = {}) {
-    this.seed = seed; this.base = base; this.rigs = rigs; this.chars = []; this.props = []; this.drops = [];
+  constructor({ seed = 1, base = "sprites/", rigs = null, photos = null } = {}) {
+    this.seed = seed; this.base = base; this.rigs = rigs; this.photos = photos; this.chars = []; this.props = []; this.drops = [];
     this.W = 400; this.ground = () => 300; this.mood = "sunny"; this.time = 0; this.acc = 0; this.poi = null; this.rand = makeRng(seed ^ 0x9e3779b9);
   }
   // members: [{ id, kind, move, size, d, home (0..1), low, high (0..1), leaderId, index, spacing (0..1) }]

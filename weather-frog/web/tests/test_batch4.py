@@ -957,13 +957,13 @@ def secret_spots_put_on_a_show(browser, base):
 
 @test
 def art_styles_can_be_chosen(browser, base):
-    """Settings offers eight art styles; choosing one restyles the scene, changes its pace and is remembered."""
+    """Settings offers nine art styles; choosing one restyles the scene, changes its pace and is remembered."""
     s, p = demo(browser, base, 20806)
     assert p.evaluate("document.getElementById('land').dataset.art") == "storybook"
     assert p.evaluate("document.getElementById('critterCanvas').style.filter") == ""
     p.click("[data-tab=places]") if p.query_selector("[data-tab=places]") else None
     names = p.evaluate("import('./js/artstyles.js').then(m => m.ART_STYLES.map(s => [s.id, s.name, s.fps]))")
-    assert [n[1] for n in names] == ["Storybook", "Watercolor", "Paper cut-outs", "Claymation", "Crayon", "Nature film", "Ink wash", "Shadow puppets"], names
+    assert [n[1] for n in names] == ["Storybook", "Watercolor", "Paper cut-outs", "Claymation", "Crayon", "Nature film", "Real photos", "Ink wash", "Shadow puppets"], names
     for sid, name, fps in names[1:]:
         p.evaluate(f"import('./js/scene.js').then(m => m.setArtStyle('{sid}'))")
         got = p.evaluate("({ art: document.getElementById('land').dataset.art, f: document.getElementById('critterCanvas').style.filter, defs: !!document.getElementById('wfArtDefs') })")
@@ -972,6 +972,11 @@ def art_styles_can_be_chosen(browser, base):
         for ref in p.evaluate("[document.getElementById('critterCanvas').style.filter, document.getElementById('landPic').style.filter].join(' ').match(/#wf-[a-z0-9]+/g) || []"):
             assert p.evaluate(f"!!document.querySelector('{ref}')"), (sid, ref)
         assert fps in (8, 12, 60), (sid, fps)
+    # "Real photos" has its own pictures: the scene is built again with the photo cut-outs for the animals that have one.
+    p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('photo'))")
+    got = p.evaluate("({ set: window.__wfScene().set, photos: window.__wfScene().photos })")
+    assert got == {"set": "photo", "photos": ["panda-qinling"]}, got
+    assert p.evaluate("import('./js/data/photos.js').then(m => m.PHOTOS.animals.length)") >= 20
     # An unknown style falls back to Storybook.
     p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('nope'))")
     assert p.evaluate("document.getElementById('land').dataset.art") == "storybook"

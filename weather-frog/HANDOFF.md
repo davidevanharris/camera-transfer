@@ -18,6 +18,16 @@ there. iPhone and iPad (SwiftUI, iOS 17+), plus a web/Android version in `web/`.
 - `web/` plain HTML/JS web app. `web/js/critters.js` is the animation engine; `web/js/scene.js` is the page around it.
 - `web/tests/` Playwright tests: `python3 tests/run_all.py` from `web/` (needs `sprites/`: copy `WeatherFrog/Animals/*.webp` into `web/sprites/` first).
 
+## "Real photos" art style
+One of the art styles shows 24 of the 32 animals as cut-out photographs (`WeatherFrog/Animals/photo-<id>.webp`); the other
+eight (four glass frogs, three sloths, Round Island boa) have no usable photo on Wikimedia Commons and stay as drawings.
+Landscapes are still the drawings. Each photo is one already shown and credited in that animal's Learn more.
+- `web/tools/build_photos.py` holds the list (animal id, Commons file, whether it is mirrored to face right) and writes the
+  pictures and `web/js/data/photos.js`. Its input is a folder of cut-outs with transparent backgrounds, made from the
+  1280 px Commons files with the Mac's subject cut-out (Vision `VNGenerateForegroundInstanceMaskRequest`).
+- A photo cannot move its legs: the engine moves it as one piece (`Character.photo` in `web/js/critters.js`), with no hats.
+- To add a landscape photo, save `photo-land-<id>.webp` beside the others and list its id in `LANDS` in that tool.
+
 ## Apple Watch app
 `WatchApp/` is a single-target SwiftUI watch app (watchOS 10+, target `WeatherFrogWatch`, bundle ID
 `com.davidharris.WeatherFrog.watchkitapp`), embedded in the iPhone app (`WeatherFrog.app/Watch`). Pages: Now (place,

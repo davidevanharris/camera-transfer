@@ -244,7 +244,7 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 /// How the landscape scene is finished. Every style shows the same animals and the same picture.
 /// The names match the ids in the scene page (web/js/artstyles.js).
 enum ArtStyle: String, CaseIterable, Identifiable {
-    case storybook, watercolor, paper, clay, crayon, nature, ink, shadow
+    case storybook, watercolor, paper, clay, crayon, nature, photo, ink, shadow
 
     var id: String { rawValue }
 
@@ -256,6 +256,7 @@ enum ArtStyle: String, CaseIterable, Identifiable {
         case .clay: return "Claymation"
         case .crayon: return "Crayon"
         case .nature: return "Nature film"
+        case .photo: return "Real photos"
         case .ink: return "Ink wash"
         case .shadow: return "Shadow puppets"
         }
@@ -269,6 +270,7 @@ enum ArtStyle: String, CaseIterable, Identifiable {
         case .clay: return "Soft clay models, one pose at a time."
         case .crayon: return "Drawn with wax crayons."
         case .nature: return "Sharp and smooth, like a wildlife film."
+        case .photo: return "Real photos from Wikimedia Commons, cut out. Credits are in Learn more."
         case .ink: return "Brush and ink on paper."
         case .shadow: return "Dark shapes against a glowing screen."
         }
