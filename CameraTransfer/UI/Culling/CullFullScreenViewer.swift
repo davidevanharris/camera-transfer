@@ -72,6 +72,9 @@ struct CullFullScreenViewer: View {
         .environment(\.colorScheme, .dark)
         .statusBarHidden(!showsOverlay)
         .persistentSystemOverlays(showsOverlay ? .automatic : .hidden)
+        // Swipe up keeps and swipe down rejects: a swipe that starts near the bottom or top edge decides
+        // instead of going Home or opening Notification Center (the system gesture then needs a second swipe).
+        .defersSystemGestures(on: .vertical)
         .focusable()
         .focusEffectDisabled()
         .focused($keyFocus)
