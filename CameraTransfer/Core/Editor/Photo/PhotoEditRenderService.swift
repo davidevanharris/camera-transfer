@@ -86,6 +86,9 @@ final class PhotoEditRenderService: @unchecked Sendable {
     static let shared = PhotoEditRenderService()
 
     let context: CIContext
+    /// For full-resolution saves: keeps no intermediate images, so a 60 MP render does not hold
+    /// several full-size buffers in the cache shared with the preview.
+    let exportContext: CIContext
     let displaySpace: CGColorSpace = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
     let linearSpace: CGColorSpace = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3) ?? CGColorSpaceCreateDeviceRGB()
 
@@ -93,6 +96,11 @@ final class PhotoEditRenderService: @unchecked Sendable {
         self.context = context ?? CIContext(options: [
             .workingFormat: CIFormat.RGBAh,
             .name: "Photo Editor"
+        ])
+        exportContext = CIContext(options: [
+            .workingFormat: CIFormat.RGBAh,
+            .cacheIntermediates: false,
+            .name: "Photo Editor Export"
         ])
     }
 

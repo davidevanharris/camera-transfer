@@ -39,7 +39,7 @@ final class PhotoEditSafetyTests: XCTestCase {
         let write = try XCTUnwrap(saver.range(of: "request.contentEditingOutput = output"))
         XCTAssertLessThan(check.lowerBound, write.lowerBound, "the check comes before Photos is changed")
         let sheet = try source("UI/Editor/Photo/PhotoEditorSheets.swift")
-        XCTAssertTrue(sheet.contains("PhotoEditSaveWording.replaceOtherEditTitle"))
+        XCTAssertTrue(sheet.contains("PhotoEditSaveWording.otherEditQuestion("))
         XCTAssertTrue(sheet.contains("saveToOriginal(replacingOtherEdit: true)"))
     }
 

@@ -15,6 +15,8 @@ enum PhotoEditSaveError: LocalizedError, Equatable {
     case renderFailed
     case recipeTooLarge
     case noLinkedPhotosItem
+    /// The Photos item recorded for the file is a different photo (checked before anything changes).
+    case notTheSamePhoto
     case needsReadAccess
     case photosRefused(String)
     /// The Photos item has an edit made in Photos or another app; saving would replace it.
@@ -28,6 +30,8 @@ enum PhotoEditSaveError: LocalizedError, Equatable {
             return "This edit is too large to store in Photos (very many brush strokes). Use Save as New Photo instead; nothing was changed."
         case .noLinkedPhotosItem:
             return "This file has no Photos item the app knows of. Use Save as New Photo."
+        case .notTheSamePhoto:
+            return "The Photos item recorded for this file is a different photo (its name or size does not match), so it was not changed. Nothing was saved. Use Save as New Photo."
         case .needsReadAccess:
             return "Changing a Photos item needs Limited or Full Access to Photos. Nothing was changed."
         case .photosRefused(let reason):
@@ -45,7 +49,7 @@ enum PhotoEditSaveWording {
         "Adds a new \(format) to Photos. The original stays unchanged, in Photos and in this app."
     }
     static let originalTitle = "Save to Original in Photos"
-    static let originalDetail = "Photos shows the edited version and keeps the original: Revert in Photos removes the edit. This app can open it again with all settings. The file in this app is not changed. If the photo already has an edit made in Photos or another app, you are asked first, because saving replaces that edit."
+    static let originalDetail = "Changes this photo in Photos (saved as JPEG). Photos keeps the original; Revert there undoes it. The file in this app is not changed. If the photo has an edit made elsewhere, you are asked first."
     static let fileTitle = "Export to Files"
     static let fileDetail = "Writes a new file to a folder you choose. Nothing else changes."
     static let keepTitle = "Keep Editing Later"
@@ -53,6 +57,32 @@ enum PhotoEditSaveWording {
     static let replaceOtherEditTitle = "Replace the Edit Made Elsewhere?"
     static let replaceOtherEditMessage = "This photo in Photos already has an edit made in Photos or another app (for example a crop or a filter). Saving here replaces that edit with this one. Photos still keeps the original; Revert in Photos then returns to the original, not to the earlier edit."
     static let replaceOtherEditButton = "Replace Edit"
+    /// When editing started from the version edited elsewhere: that edit is kept, not replaced.
+    static let keepOtherEditTitle = "Save Over the Edit Made Elsewhere?"
+    static let keepOtherEditMessage = "This photo has an edit made in Photos or another app. Your changes were made on top of it and are saved with it as one edit. Revert in Photos returns to the original. Opened here again later, it starts from the original with only your settings."
+    static let keepOtherEditButton = "Save to Original"
+
+    /// The question asked before saving over an edit made elsewhere. `editedOnTop`: the editor
+    /// started from that edited version (so the edit stays in the result).
+    static func otherEditQuestion(editedOnTop: Bool) -> (title: String, message: String, button: String) {
+        editedOnTop ? (keepOtherEditTitle, keepOtherEditMessage, keepOtherEditButton)
+            : (replaceOtherEditTitle, replaceOtherEditMessage, replaceOtherEditButton)
+    }
+}
+
+/// The question when the editor is closed with changes not saved to Photos or Files.
+enum PhotoEditCloseWording {
+    static let title = "Save This Edit?"
+    static let save = "Save\u{2026}"
+    static let keep = "Keep Edit in This App"
+    static let discard = "Discard"
+
+    /// `canKeep` false when the stored edit could not be read (nothing is written then).
+    static func message(canKeep: Bool) -> String {
+        canKeep
+            ? "Your changes are not in Photos or Files. Keep Edit in This App keeps them here only, to open again later. Discard undoes the changes since you opened or last saved it."
+            : "Your changes are not in Photos or Files, and this app cannot store them. Discard undoes the changes since you opened or last saved it."
+    }
 }
 
 /// What a Photos item already carries before Save to Original.
@@ -114,20 +144,23 @@ enum PhotoEditSaver {
         return try await PhotoExporter.export([url], camera: nil)
     }
 
-    /// The Photos item an edit can be saved into: the item itself, or the one made from the file.
-    static func targetAsset(for original: PhotoEditOriginal) -> String? {
-        original.linkedAsset
-    }
-
     /// Save to Original in Photos.
     /// Throws `.otherEditWouldBeReplaced`, changing nothing, when the item has an edit made in Photos
     /// or another app and `replacingOtherEdit` is false (the caller asks the user, then calls again).
     /// The item is read again here, so an edit made after the editor opened is seen too.
     static func saveToOriginal(_ document: PhotoEditDocument, original: PhotoEditOriginal,
                                renderOptions: PhotoEditRenderOptions, replacingOtherEdit: Bool = false) async throws {
-        guard let id = targetAsset(for: original) else { throw PhotoEditSaveError.noLinkedPhotosItem }
+        guard let id = original.linkedAsset else { throw PhotoEditSaveError.noLinkedPhotosItem }
         guard PhotoAccess.canReadOwnAssets else { throw PhotoEditSaveError.needsReadAccess }
         let asset = try PhotoEditOriginal.fetchAsset(id)
+        if case .file = original.source {
+            // The app's record is by path: check the item really is this file before changing it.
+            let itemSize: CGSize? = asset.hasAdjustments ? nil : CGSize(width: asset.pixelWidth, height: asset.pixelHeight)
+            guard PhotoEditLinkCheck.itemMatchesFile(fileName: original.name, fileSize: original.fullSize,
+                                                     primaryNames: PhotoEditOriginal.primaryNames(of: asset), itemOriginalSize: itemSize) else {
+                throw PhotoEditSaveError.notTheSamePhoto
+            }
+        }
         let adjustment = try PhotoEditPhotosFormat.encode(document)
         let input = try await PhotoEditOriginal.contentEditingInput(for: asset)
         let existing = PhotoEditExistingEdit.classify(hasAdjustments: asset.hasAdjustments,

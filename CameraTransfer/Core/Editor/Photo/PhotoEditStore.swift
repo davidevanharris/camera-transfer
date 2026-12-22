@@ -96,6 +96,8 @@ final class PhotoEditStore: @unchecked Sendable {
 
     let directory: URL
     private let lock = NSLock()
+    /// Writes asked for with `storeLater`, one at a time in the order asked.
+    private let writeQueue = DispatchQueue(label: "Photo Edit Store writes", qos: .utility)
 
     init(directory: URL? = nil) {
         let fm = FileManager.default
@@ -121,6 +123,7 @@ final class PhotoEditStore: @unchecked Sendable {
     /// The stored edit, nil when there is none. Throws when one exists but cannot be read (also
     /// when it was written by a newer version): the caller must then not overwrite it.
     func load(_ source: PhotoEditSourceID) throws -> PhotoEditRecord? {
+        waitForWrites()
         lock.lock()
         defer { lock.unlock() }
         let url = url(for: source)
@@ -145,6 +148,25 @@ final class PhotoEditStore: @unchecked Sendable {
         try data.write(to: url(for: record.source), options: [.atomic])
     }
 
+    /// Saves `record` (or removes the stored edit of `source` when `record` is nil) off the
+    /// caller's thread: encoding a long history is slow. Writes happen in the order asked;
+    /// reads wait for them. `failed` is called on the main actor.
+    func storeLater(_ record: PhotoEditRecord?, source: PhotoEditSourceID, failed: @escaping @MainActor @Sendable (String) -> Void) {
+        writeQueue.async { [self] in
+            do {
+                if let record { try save(record) } else { try delete(source) }
+            } catch {
+                let reason = error.localizedDescription
+                Task { @MainActor in failed(reason) }
+            }
+        }
+    }
+
+    /// Returns once every write asked for with `storeLater` is done.
+    func waitForWrites() {
+        writeQueue.sync {}
+    }
+
     /// Removes the app's stored edit (the recipe). Photos and files saved earlier stay.
     func delete(_ source: PhotoEditSourceID) throws {
         lock.lock()
@@ -156,11 +178,13 @@ final class PhotoEditStore: @unchecked Sendable {
     }
 
     func hasEdit(_ source: PhotoEditSourceID) -> Bool {
-        FileManager.default.fileExists(atPath: url(for: source).path)
+        waitForWrites()
+        return FileManager.default.fileExists(atPath: url(for: source).path)
     }
 
     /// Every readable stored edit.
     func allRecords() -> [PhotoEditRecord] {
+        waitForWrites()
         lock.lock()
         defer { lock.unlock() }
         let urls = (try? FileManager.default.contentsOfDirectory(at: recordsDirectory, includingPropertiesForKeys: nil)) ?? []

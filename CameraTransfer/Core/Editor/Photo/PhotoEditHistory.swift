@@ -26,6 +26,9 @@ struct PhotoEditHistory: Codable, Hashable, Sendable {
 
     /// History entries written to disk with the edit.
     static let persistedTail = 200
+    /// At most this much recipe (see `PhotoEditDocument.storageWeight`) is written to disk with the
+    /// history, so many brush strokes never make each save slow and large.
+    static let persistedWeight = 60_000
 
     init(initial: PhotoEditDocument, label: String = "Opened") {
         entries = [PhotoEditHistoryEntry(label: label, document: initial)]
@@ -72,13 +75,29 @@ struct PhotoEditHistory: Codable, Hashable, Sendable {
         return current
     }
 
-    /// The tail kept on disk: at most `persistedTail` entries, the current one included.
+    /// The tail kept on disk: at most `persistedTail` entries and `persistedWeight` of recipe,
+    /// the current entry always included.
     func trimmedForStorage() -> PhotoEditHistory {
-        guard entries.count > PhotoEditHistory.persistedTail else { return self }
-        // A window of `persistedTail` entries that contains the current one, as late as possible.
-        let start = max(0, min(entries.count - PhotoEditHistory.persistedTail, index))
+        var start = 0
+        var end = entries.count
+        if entries.count > PhotoEditHistory.persistedTail {
+            // A window of `persistedTail` entries that contains the current one, as late as possible.
+            start = max(0, min(entries.count - PhotoEditHistory.persistedTail, index))
+            end = start + PhotoEditHistory.persistedTail
+        }
+        // Then by weight: the oldest steps go first, then the furthest redo steps.
+        var weight = entries[start..<end].reduce(0) { $0 + $1.document.storageWeight }
+        while weight > PhotoEditHistory.persistedWeight && start < index {
+            weight -= entries[start].document.storageWeight
+            start += 1
+        }
+        while weight > PhotoEditHistory.persistedWeight && end - 1 > index {
+            end -= 1
+            weight -= entries[end].document.storageWeight
+        }
+        guard start > 0 || end < entries.count else { return self }
         var copy = self
-        copy.entries = Array(entries[start..<(start + PhotoEditHistory.persistedTail)])
+        copy.entries = Array(entries[start..<end])
         copy.index = index - start
         return copy
     }

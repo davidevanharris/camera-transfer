@@ -87,6 +87,7 @@ enum PhotoEditCropMath {
         let mirrored = g.flipHorizontal != g.flipVertical
         let step = (clockwise != mirrored) ? 1 : -1
         out.quarterTurns = ((g.quarterTurns + step) % 4 + 4) % 4
+        out.aspect = g.aspect.turned
         let c = g.crop
         if clockwise {
             out.crop = PhotoEditRect(x: 1 - c.y - c.height, y: c.x, width: c.height, height: c.width)
