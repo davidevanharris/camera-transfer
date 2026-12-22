@@ -305,7 +305,7 @@ struct PrintPicksView: View {
         defer { working = false }
         let target = await CollectionAlbums.target("To Print")
         guard let album = target.album else {
-            message = "Not added: \(target.problem ?? "the album could not be used.")"
+            message = NewAlbumName.failureMessage(target.problem)
             return
         }
         do {
@@ -315,7 +315,7 @@ struct PrintPicksView: View {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             UndoCenter.shared.postAlbumAdd(text, added: added, album: album)
         } catch {
-            message = "Not added: \(error.localizedDescription)"
+            message = NewAlbumName.failureMessage(error.localizedDescription)
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         }
     }

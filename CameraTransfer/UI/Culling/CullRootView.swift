@@ -259,7 +259,8 @@ struct CullSourceChooserView: View {
                 rememberedFolder = url
                 model.start(FileCullSource(folder: url))
             case .failure(let error):
-                model.message = error.localizedDescription
+                model.appendLog("Folder picker failed: \(error.localizedDescription)")
+                model.message = "Couldn't open that folder. Nothing was changed. Choose the card or folder again in Files."
             }
         }
         .sheet(isPresented: $showTuning) {

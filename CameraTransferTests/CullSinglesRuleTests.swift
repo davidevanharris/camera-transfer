@@ -180,3 +180,21 @@ final class CullDecisionHapticTests: XCTestCase {
         XCTAssertEqual(CullHapticPattern.pulse(for: CullDecision.undecided), CullHapticPattern.pulse(for: CullHapticEvent.decision))
     }
 }
+
+/// Error messages say what happened, that photos are safe, and what to do; system text is a detail only.
+final class RoundThreeErrorWordingTests: XCTestCase {
+    func testAlbumFailureIsOneMessageWithTheReasonAsADetail() {
+        let message = NewAlbumName.failureMessage("The operation couldn\u{2019}t be completed.")
+        XCTAssertTrue(message.hasPrefix("Not added to the album. The photos themselves are unchanged."))
+        XCTAssertTrue(message.hasSuffix("\nDetails: The operation couldn\u{2019}t be completed."))
+        XCTAssertFalse(NewAlbumName.failureMessage(nil).contains("Details"))
+    }
+
+    func testNotDoneSaysTheItemsAreUnchanged() {
+        XCTAssertNil(CullOutcomeWording.notDone(0, "deleted", safe: "still there"))
+        XCTAssertEqual(CullOutcomeWording.notDone(1, "deleted", safe: "still there"), "1 could not be deleted and is still there.")
+        XCTAssertEqual(CullOutcomeWording.line("Deleted 3 shots", notDone: CullOutcomeWording.notDone(2, "deleted", safe: "still there")),
+                       "Deleted 3 shots. 2 could not be deleted and are still there.")
+        XCTAssertEqual(CullOutcomeWording.line("Deleted 3 shots", notDone: nil), "Deleted 3 shots.")
+    }
+}

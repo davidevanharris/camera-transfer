@@ -530,8 +530,8 @@ struct CullActionsView: View {
                 if outcome.deletedFiles > 0 {
                     line += " (\(outcome.deletedFiles) files, \(ByteCountFormatter.string(fromByteCount: outcome.freedBytes, countStyle: .file)))"
                 }
-                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
-                report(line + ".", details: outcome.failures)
+                report(CullOutcomeWording.line(line, notDone: CullOutcomeWording.notDone(outcome.failures.count, "deleted", safe: "still there")),
+                       details: outcome.failures)
             case .applyPhotos:
                 await applyInPhotos(keepers: keepers, rejects: rejects)
             case .moveRejects:
@@ -539,9 +539,9 @@ struct CullActionsView: View {
                 let eligible = CullActionPlanner.rejects(rejects, decisions: model.decisions)
                 let outcome = await source.moveToRejected(eligible)
                 model.removeItems(outcome.movedIDs, forgetDecisions: false)
-                var line = "Moved \(outcome.movedIDs.count) shots (\(outcome.moved) files) to \(CullRejectMover.folderName)"
-                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
-                report(line + ".", details: outcome.failures)
+                let line = "Moved \(outcome.movedIDs.count) shots (\(outcome.moved) files) to \(CullRejectMover.folderName)"
+                report(CullOutcomeWording.line(line, notDone: CullOutcomeWording.notDone(outcome.failures.count, "moved", safe: "still in place")),
+                       details: outcome.failures)
                 rejectedOnCard = source.rejectedFileCount()
             case .writeSidecars:
                 guard let source = model.source as? FileCullSource else { return }
@@ -560,9 +560,9 @@ struct CullActionsView: View {
             case .restoreRejects:
                 guard let source = model.source as? FileCullSource else { return }
                 let outcome = await source.restoreRejected()
-                var line = "Moved \(outcome.moved) files back"
-                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
-                report(line + ". Open the card again to see them.", details: outcome.failures)
+                let line = "Moved \(outcome.moved) files back"
+                let notMoved = CullOutcomeWording.notDone(outcome.failures.count, "moved back", safe: "still in \(CullRejectMover.folderName)")
+                report(CullOutcomeWording.line(line + ". Open the card again to see them", notDone: notMoved), details: outcome.failures)
                 rejectedOnCard = source.rejectedFileCount()
             }
             exportURL = writeCSV()
@@ -581,7 +581,7 @@ struct CullActionsView: View {
                 try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.keepersAlbumTitle, identifiers: keeperIDs)
                 if !keepers.isEmpty { done.append("\(keepers.count) keepers added to \"\(CullPhotosLibrary.keepersAlbumTitle)\"") }
             } catch {
-                problems.append("Albums: \(error.localizedDescription)")
+                problems.append("Not added to the albums; the photos themselves are unchanged. (\(error.localizedDescription))")
             }
         }
         if let line = await model.applyPendingFavorites() {
@@ -593,7 +593,7 @@ struct CullActionsView: View {
                 done.append("\(result.rated) rated, \(result.favorited) marked Favorite")
                 if !CullPhotosActions.ratingsAvailable { done.append("star ratings need iOS 27") }
             } catch {
-                problems.append("Ratings: \(error.localizedDescription)")
+                problems.append("Ratings and Favorites not written; the photos themselves are unchanged. (\(error.localizedDescription))")
             }
         }
         report((done.isEmpty ? "Nothing changed" : done.joined(separator: "; ")) + ".", details: problems)

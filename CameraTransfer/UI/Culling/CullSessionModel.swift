@@ -626,7 +626,7 @@ final class CullSessionModel {
         } catch {
             guard self.source === source else { return }
             phase = .idle
-            message = error is CancellationError ? "Cancelled." : "Could not read \(source.title): \(error.localizedDescription)"
+            message = error is CancellationError ? "Cancelled." : "Couldn't read \(source.title). Nothing on it was changed, and your marks are saved. Reconnect it and open it again."
             appendLog("Load failed: \(error.localizedDescription)")
             self.source?.close()
             self.source = nil
@@ -1105,7 +1105,7 @@ final class CullSessionModel {
         } catch {
             favoriteStore.set(true, for: assets.map(CullContentID.photosAsset))
             appendLog("Import: \(assets.count) hearted photos could not be made Favorites: \(error.localizedDescription)")
-            return "\(assets.count) photos you marked as Favorite were imported but are not Favorites yet (\(error.localizedDescription)). To set them, cull those photos in Photos and tap Apply."
+            return "\(assets.count) photos you marked as Favorite are in Photos but not Favorites yet. To set them, cull those photos in Photos and tap Apply."
         }
     }
 
