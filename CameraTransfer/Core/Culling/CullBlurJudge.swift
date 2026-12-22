@@ -147,6 +147,9 @@ struct CullBlurInputs: Sendable {
     /// The sharpest head in the burst (nil: unknown, the head is judged on its own).
     var burstBestHead: Double?
     var markedIntentional = false
+    /// The subject is something that moves on its own: a person, an animal or a vehicle, classified with
+    /// adequate confidence (see `CullBlurJudge.movingSubject`). True for hand-made inputs without a kind.
+    var movingSubject = true
 }
 
 enum CullBlurJudge {
@@ -201,12 +204,31 @@ enum CullBlurJudge {
         if !headSharp {
             return CullBlurVerdict(kind: .headSoft, certain: regions.headSource.isDetected, headSource: regions.headSource)
         }
-        let restSoft = regions.rest.map { $0 <= config.restSoftRatio * regions.head } ?? false
+        // Moving wings or limbs need directional evidence (the rest of the subject streaked in one direction)
+        // on a subject that moves. A sharp / soft mix alone is not motion: a "subject" that is really a
+        // stretch of roots and water at different distances is sharp in one place and soft in another.
         let restStreaked = regions.restAnisotropy.map { $0 >= regions.headAnisotropy + config.restExtraAnisotropy } ?? false
-        if restSoft || restStreaked {
+        if restStreaked, input.movingSubject {
             return CullBlurVerdict(kind: .partMotion, certain: regions.headSource.isDetected, headSource: regions.headSource)
         }
         return .none
+    }
+
+    /// Whether the burst's subject moves on its own (people, animals, vehicles) as far as the evidence goes:
+    /// confident enough to allow head / eye logic, or chosen by you. nil (not classified): true.
+    static func movingSubject(_ evidence: SubjectKindEvidence?, config: SubjectKindConfig) -> Bool {
+        guard let evidence else { return true }
+        switch evidence.kind {
+        case .person, .animal:
+            return evidence.source == .you || evidence.confidence >= config.headLogicMinConfidence
+        case .object:
+            let vehicles: Set<String> = ["vehicle", "car", "bicycle", "motorcycle", "train", "aircraft", "airplane", "boat"]
+            return evidence.confidence >= config.headLogicMinConfidence && evidence.labels.contains { label in
+                label.identifier.lowercased().split(separator: "_").contains { vehicles.contains(SubjectKindClassifier.singular(String($0))) }
+            }
+        case .plant, .landscape, .architecture, .unknown:
+            return false
+        }
     }
 
     /// Whether the motion-blur penalty is waived for this verdict.
