@@ -519,6 +519,8 @@ struct CullBurstListView: View {
     @State private var confirmReviewAll = false
     @State private var showFilterChoices = false
     @State private var clipBurst: GroupCompositeTarget?
+    /// Files waiting in the card's set-aside folder (Finish can move them back).
+    @State private var setAsideCount = 0
     /// A phone-width window: Review and Finish sit at the bottom in thumb reach. Decided by the window,
     /// not by this list's own size class, which is compact inside an iPad's sidebar too.
     var usesThumbBar = false
@@ -705,13 +707,21 @@ struct CullBurstListView: View {
                 .equatable()
                 // On a phone, Finish sits at the bottom in thumb reach instead.
                 if !usesThumbBar {
-                    // Prominent: the screen's main action, which must not look disabled on the dark workspace.
-                    Button("Finish\u{2026}") {
-                        showActions = true
+                    // The last step: prominent only once there are marks to apply; greyed out (with a hint
+                    // that says why) until something is marked.
+                    let state = finishState
+                    Group {
+                        if state == .prominent {
+                            Button(CullFinishWording.buttonTitle) { showActions = true }
+                                .buttonStyle(.borderedProminent)
+                        } else {
+                            Button(CullFinishWording.buttonTitle) { showActions = true }
+                                .buttonStyle(.bordered)
+                        }
                     }
                     .fontWeight(.semibold)
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
+                    .disabled(state == .disabled)
+                    .accessibilityHint(CullFinishWording.accessibilityHint(state))
                 }
             }
         }
@@ -753,9 +763,10 @@ struct CullBurstListView: View {
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
         }
-        .sheet(isPresented: $showActions) {
+        .sheet(isPresented: $showActions, onDismiss: refreshSetAside) {
             CullActionsView(model: model)
         }
+        .task(id: "\(model.sourceTitle)|\(model.items.isEmpty)") { refreshSetAside() }
         .fullScreenCover(isPresented: $quickReview) {
             NavigationStack {
                 CullQuickReviewView(model: model, onClose: { quickReview = false })
@@ -780,18 +791,33 @@ struct CullBurstListView: View {
         .accessibilityHint("Opens the next burst that needs review.")
     }
 
+    /// Finish's state: greyed out until something is marked, prominent once there are marks to apply.
+    private var finishState: CullFinishWording.ButtonState {
+        let totals = model.totals
+        return CullFinishWording.buttonState(kept: totals.keep, rejected: totals.reject,
+                                             setAside: setAsideCount, pendingFavorites: model.pendingFavorites.count)
+    }
+
+    /// Files set aside on the card earlier: Finish stays usable so they can be moved back.
+    private func refreshSetAside() {
+        setAsideCount = (model.source as? FileCullSource)?.rejectedFileCount() ?? 0
+    }
+
     private var finishButton: some View {
-        Button {
+        let state = finishState
+        return Button {
             showActions = true
         } label: {
-            Text("Finish\u{2026}")
+            Text(CullFinishWording.buttonTitle)
                 .font(.headline)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .frame(maxWidth: .infinity, minHeight: 50)
         }
+        // Review is the bar's main action; Finish stays bordered beside it.
         .buttonStyle(.bordered)
-        .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
+        .disabled(state == .disabled)
+        .accessibilityHint(CullFinishWording.accessibilityHint(state))
     }
 
     /// iPhone: the two main actions at the bottom of the screen, in thumb reach.
