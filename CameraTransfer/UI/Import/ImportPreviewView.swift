@@ -43,6 +43,7 @@ struct ImportPreviewScreen: View {
     @State private var showChrome = true
     @State private var showInfo = false
     @State private var dragOffset: CGFloat = 0
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     private var index: Int? { model.visible.firstIndex { $0.id == currentID } }
 
@@ -65,7 +66,17 @@ struct ImportPreviewScreen: View {
                             }
                             withAnimation(.easeOut(duration: 0.15)) { dragOffset = 0 }
                         })
-                    .onTapGesture { withAnimation { showChrome.toggle() } }
+                    // VoiceOver: the photo is named, and paging and closing are actions (not only swipes);
+                    // the controls stay on screen.
+                    .accessibilityLabel(item.filename)
+                    .accessibilityAction(named: "Next photo") {
+                        if let next = model.visible[safe: index + 1] { currentID = next.id }
+                    }
+                    .accessibilityAction(named: "Previous photo") {
+                        if index > 0, let previous = model.visible[safe: index - 1] { currentID = previous.id }
+                    }
+                    .accessibilityAction(.escape) { dismiss() }
+                    .onTapGesture { if !voiceOver { withAnimation { showChrome.toggle() } } }
                 if showChrome {
                     VStack {
                         HStack {

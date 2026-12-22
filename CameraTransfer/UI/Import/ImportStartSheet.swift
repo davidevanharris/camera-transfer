@@ -372,7 +372,7 @@ struct ImportStartStrip: View {
                     .overlay {
                         if index == newest.count - 1, more > 0 {
                             ZStack {
-                                Color.black.opacity(0.35)
+                                Color.black.opacity(0.55)
                                 Text("+\(more.formatted())")
                                     .font(.headline)
                                     .monospacedDigit()

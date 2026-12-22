@@ -16,6 +16,8 @@ struct SafeToFormatView: View {
     @State private var coversWholeCard = false
     @State private var task: Task<Void, Never>?
     @State private var cancel = ImportCancelFlag()
+    /// The verdict takes VoiceOver focus when it appears (the focused Stop button goes away).
+    @AccessibilityFocusState private var verdictFocused: Bool
 
     private var folderRoot: URL? { (source as? FolderImportSource)?.root }
 
@@ -86,6 +88,7 @@ struct SafeToFormatView: View {
             }
             .padding(.vertical, Spacing.xs)
             .accessibilityElement(children: .combine)
+            .accessibilityFocused($verdictFocused)
             ShareLink(item: SafeToFormatWording.shareText(report, cardName: source.displayName, coversWholeCard: coversWholeCard)) {
                 Text("Share Report\u{2026}")
             }
@@ -192,6 +195,11 @@ struct SafeToFormatView: View {
             guard !flag.isSet else { return }
             report = result.0
             coversWholeCard = result.1
+            // The verdict decides whether a card gets formatted: felt, heard, and focused.
+            let headline = SafeToFormatWording.headline(result.0, coversWholeCard: result.1)
+            UINotificationFeedbackGenerator().notificationOccurred(result.0.verdict == .safe ? .success : .warning)
+            AccessibilityNotification.Announcement(headline).post()
+            verdictFocused = true
             ImportLog.shared.append("Safe to format? \(result.0.title): \(result.0.verifiedCount) of \(result.0.totalFiles) verified")
         }
     }

@@ -10,6 +10,7 @@ struct WelcomeView: View {
     @State private var page = 0
     @State private var photosStatus = PHPhotoLibrary.authorizationStatus(for: .addOnly)
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let pageCount = 3
 
@@ -41,7 +42,7 @@ struct WelcomeView: View {
         VStack(spacing: Spacing.s) {
             pageDots
             if page < Self.pageCount - 1 {
-                Button("Continue") { withAnimation { page += 1 } }
+                Button("Continue") { withAnimation(reduceMotion ? nil : .default) { page += 1 } }
                     .buttonStyle(.ds(.primary))
             } else {
                 // Continue asks iOS for add-only access (the one prompt the welcome triggers).

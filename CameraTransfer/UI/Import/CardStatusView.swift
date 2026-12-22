@@ -90,6 +90,8 @@ struct CardStatusView: View {
                     .padding(.horizontal, 20)
                     .background(Color.accentColor, in: Capsule())
                     .contentShape(Capsule())
+                    // Plain style does not dim custom colors: look disabled when it is.
+                    .opacity(model.canUseCardTools ? 1 : 0.45)
             }
             .buttonStyle(.plain)
                 .padding(.horizontal, Spacing.screen)

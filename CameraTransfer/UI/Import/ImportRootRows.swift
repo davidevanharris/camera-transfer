@@ -152,7 +152,7 @@ struct ImportRecentStrip: View {
                     .overlay {
                         if index == shown.count - 1, more > 0 {
                             ZStack {
-                                Color.black.opacity(0.35)
+                                Color.black.opacity(0.55)
                                 Text("+\(more.formatted())").font(.headline).monospacedDigit().foregroundStyle(.white)
                             }
                         }

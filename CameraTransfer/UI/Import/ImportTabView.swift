@@ -452,12 +452,19 @@ struct ImportTabView: View {
                                 .fill(Color.dsSeparator)
                                 .frame(width: 1)
                                 .overlay(Capsule().fill(Color.secondary).frame(width: 4, height: 36))
-                                .contentShape(Rectangle().inset(by: -12))
+                                // A 45 pt wide grip, and an adjustable control for VoiceOver.
+                                .contentShape(Rectangle().inset(by: -22))
                                 .gesture(DragGesture().onChanged { value in
                                     let fraction = (geometry.size.width * splitFraction + value.translation.width) / geometry.size.width
                                     splitFraction = min(0.8, max(0.3, fraction))
                                 })
+                                .accessibilityElement()
                                 .accessibilityLabel("Resize")
+                                .accessibilityValue("\(Int((splitFraction * 100).rounded())) percent")
+                                .accessibilityAdjustableAction { direction in
+                                    let step: CGFloat = direction == .increment ? 0.05 : -0.05
+                                    splitFraction = min(0.8, max(0.3, splitFraction + step))
+                                }
                             previewPane
                                 .frame(maxWidth: .infinity)
                         }
@@ -519,6 +526,9 @@ struct ImportTabView: View {
                 ImportPreviewImage(model: model, item: item)
                     .background(Color.black)
                     .onTapGesture(count: 2) { previewID = id }
+                    .accessibilityLabel(item.filename)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { previewID = id }
                 ImportInspectorView(model: model, item: item)
                     .frame(height: 280)
             }

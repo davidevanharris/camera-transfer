@@ -1604,6 +1604,8 @@ final class ImporterModel {
         cardFinished = true
         ImportCardActivity.shared.setBusy(false)
         thumbnails.isPaused = false
+        // Felt in a pocket or one hand: the moment the card's originals are all copied.
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         if UIAccessibility.isVoiceOverRunning {
             UIAccessibility.post(notification: .announcement, argument: cardFinishedText)
         }
