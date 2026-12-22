@@ -295,9 +295,10 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
 
     func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? {
         guard let file = try? self.file(for: item) else { return nil }
-        let data: Data? = await withCheckedContinuation { continuation in
+        // A camera that never answers is given up on after 30 s (audit finding 9).
+        let data: Data? = try? await StallGuard.run(limit: StallGuard.requestLimit, onStall: {}) { _, finish in
             file.requestThumbnailData(options: [.imageSourceThumbnailMaxPixelSize: maxPixelSize]) { data, _ in
-                continuation.resume(returning: data)
+                finish(.success(data))
             }
         }
         guard let data else { return nil }
@@ -306,11 +307,11 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
 
     func metadata(for item: ImportItem) async -> ImportMetadata? {
         guard let file = try? self.file(for: item) else { return nil }
-        let dictionary: [AnyHashable: Any]? = await withCheckedContinuation { continuation in
+        let dictionary: [AnyHashable: Any]? = try? await StallGuard.run(limit: StallGuard.requestLimit, onStall: {}) { _, finish in
             file.requestMetadataDictionary(options: nil) { metadata, _ in
-                continuation.resume(returning: metadata)
+                finish(.success(MetadataBox(value: metadata)))
             }
-        }
+        }.value
         var properties: [String: Any] = [:]
         for (key, value) in dictionary ?? [:] {
             if let key = key as? String { properties[key] = value }
@@ -441,7 +442,9 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         let size = item.size
         do {
             try await withTaskCancellationHandler {
-                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                // No progress for a minute: the camera stopped answering. The download is cancelled
+                // and reported as a stall (audit finding 9), never waited for without end.
+                try await StallGuard.run(limit: StallGuard.downloadLimit, onStall: { box.cancel() }) { progressed, finish in
                     let options: [ICDownloadOption: Any] = [
                         .downloadsDirectoryURL: directory,
                         .saveAsFilename: partName,
@@ -450,19 +453,20 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                     let downloadProgress = file.requestDownload(options: options) { savedName, error in
                         box.finish()
                         if let error {
-                            continuation.resume(throwing: error)
+                            finish(.failure(error))
                         } else if box.isCancelled {
-                            continuation.resume(throwing: CancellationError())
+                            finish(.failure(CancellationError()))
                         } else {
                             if let savedName, savedName != partName {
                                 let saved = directory.appendingPathComponent(savedName)
                                 try? fileManager.removeItem(at: partURL)
                                 try? fileManager.moveItem(at: saved, to: partURL)
                             }
-                            continuation.resume()
+                            finish(.success(()))
                         }
                     }
                     box.attach(downloadProgress) { fraction in
+                        progressed()
                         // A download's fraction can be NaN or out of range; Int64(_:) of that would crash.
                         let safe = fraction.isFinite ? min(1, max(0, fraction)) : 0
                         progress(Int64(Double(size) * safe))

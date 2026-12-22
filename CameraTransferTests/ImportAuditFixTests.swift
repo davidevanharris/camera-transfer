@@ -482,6 +482,48 @@ final class ImportAuditFixTests: XCTestCase {
                        .sourceDisconnected, "so the run pauses and resumes instead of failing every file")
     }
 
+    // MARK: Finding 9: a camera that stops answering
+
+    func testADownloadWithNoProgressIsGivenUpOn() async {
+        let stalled = StallFlag()
+        let started = Date()
+        do {
+            let _: Void = try await StallGuard.run(limit: 0.3, poll: 0.05, onStall: { stalled.set() }) { _, _ in
+                // The camera never answers.
+            }
+            XCTFail("waited for ever")
+        } catch {
+            XCTAssertTrue(error is DeviceDownloadStall, "\(error)")
+        }
+        XCTAssertTrue(stalled.value, "the download is cancelled")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5)
+    }
+
+    func testADownloadThatKeepsMovingIsNotCutOff() async throws {
+        let value: Int = try await StallGuard.run(limit: 0.3, poll: 0.05, onStall: {}) { progressed, finish in
+            Task {
+                for _ in 0..<8 {
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                    progressed()
+                }
+                finish(.success(7))
+                finish(.success(8))
+            }
+        }
+        XCTAssertEqual(value, 7, "the first answer wins; a second is ignored")
+    }
+
+    func testAnAnswerBeforeTheWaitStartsAndALateAnswerAfterAStallAreSafe() async throws {
+        let now: String = try await StallGuard.run(limit: 5, onStall: {}) { _, finish in finish(.success("at once")) }
+        XCTAssertEqual(now, "at once")
+        var late: ((Result<Int, Error>) -> Void)?
+        do {
+            let _: Int = try await StallGuard.run(limit: 0.2, poll: 0.05, onStall: {}) { _, finish in late = finish }
+            XCTFail("no stall")
+        } catch {}
+        late?(.success(1))
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {
