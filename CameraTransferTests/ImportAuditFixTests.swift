@@ -601,6 +601,27 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(ImportBackgroundActivity.fraction(done: 5_000, before: 600, total: 1_000), 1)
     }
 
+    // MARK: Finding 14: a drain wait's timer never wakes a later wait
+
+    func testAFinishedDrainWaitDoesNotWakeTheNextOne() async {
+        let queue = StagedUnitQueue()
+        let item = ImportItem(id: "a", filename: "A.JPG", relativePath: "A.JPG", kind: .photo, size: 1)
+        let staged = StagedImportUnit(unit: ImportUnit(items: [item]), files: [], record: StagedUnitRecord(files: []),
+                                      directory: directory)
+        for round in 0..<20 {
+            queue.push(staged)
+            let first = Task { await queue.waitForDrain(timeout: 30) }
+            try? await Task.sleep(nanoseconds: 5_000_000)
+            _ = await queue.take(maxUnits: 1, maxBytes: .max)
+            await first.value
+            queue.push(staged)
+            let started = Date()
+            await queue.waitForDrain(timeout: 0.3)
+            XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), 0.25, "round \(round): woken by an earlier wait's timer")
+            _ = await queue.take(maxUnits: 1, maxBytes: .max)
+        }
+    }
+
     // MARK: Finding 13: a photo a later session imported is no longer "only on the card"
 
     private func cardSession(_ id: String, unit: String, bytes: Int64?, date: Date?, status: ImportUnitStatus?) -> ImportSessionState {

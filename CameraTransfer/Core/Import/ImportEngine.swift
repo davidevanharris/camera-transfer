@@ -596,6 +596,8 @@ final class StagedUnitQueue: @unchecked Sendable {
     func waitForDrain(timeout: TimeInterval) async {
         let timer = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+            // Cancelled once its own wait ended: never wake a later caller's wait (audit finding 14).
+            guard !Task.isCancelled else { return }
             self?.takeDrainWaiter()?.resume()
         }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
