@@ -22,7 +22,19 @@ final class CullImageCache {
     /// preload) is decoded once. The decode is cancelled when everyone waiting for it has gone.
     private static var loading: [CullContentID: CullSharedLoad] = [:]
 
+    /// Keys this session put in the shared store: closing it (or its screen) removes only these, never
+    /// the images of another session (the Cull tab keeps its images when Best Photos closes).
+    private var thumbnailKeys = Set<NSString>()
+    private var largeKeys = Set<NSString>()
+    private var peakingKeys = Set<NSString>()
+    private var reducedKeys = Set<NSString>()
+
     init() {}
+
+    private static func remove<Value>(_ keys: inout Set<NSString>, from cache: NSCache<NSString, Value>) {
+        for key in keys { cache.removeObject(forKey: key) }
+        keys = []
+    }
 
     private func peakingKey(_ id: CullContentID, edge: Int) -> NSString {
         "\(id.rawValue)|\(edge)" as NSString
@@ -40,13 +52,17 @@ final class CullImageCache {
         let overlay = await Task.detached(priority: .userInitiated) { () -> UIImage? in
             FocusPeaking.overlay(for: source, maxLongEdge: edge).map { UIImage(cgImage: $0) }
         }.value
-        if let overlay { peaking.setObject(overlay, forKey: peakingKey(id, edge: edge), cost: CullImageCost.bytes(overlay)) }
+        if let overlay {
+            let key = peakingKey(id, edge: edge)
+            peaking.setObject(overlay, forKey: key, cost: CullImageCost.bytes(overlay))
+            peakingKeys.insert(key)
+        }
         return overlay
     }
 
     /// Peaking turned off (or the screen closed): the overlays go.
     func releasePeaking() {
-        peaking.removeAllObjects()
+        Self.remove(&peakingKeys, from: peaking)
     }
 
     func cachedReduced(_ id: CullContentID) -> UIImage? {
@@ -73,14 +89,18 @@ final class CullImageCache {
             let cg = loaded.image
             result = UIImage(cgImage: CullImageResize.downsample(cg, maxLongEdge: edge) ?? cg)
         }
-        if let result { reduced.setObject(result, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(result)) }
+        if let result {
+            let key = item.id.rawValue as NSString
+            reduced.setObject(result, forKey: key, cost: CullImageCost.bytes(result))
+            reducedKeys.insert(key)
+        }
         return result
     }
 
     /// Neighbour copies and overlays go (memory warning, or the screen closes); the images on screen stay.
     func releaseNeighbours() {
-        reduced.removeAllObjects()
-        peaking.removeAllObjects()
+        Self.remove(&reducedKeys, from: reduced)
+        Self.remove(&peakingKeys, from: peaking)
     }
 
     func cachedThumbnail(_ id: CullContentID) -> UIImage? {
@@ -93,7 +113,9 @@ final class CullImageCache {
             return nil
         }
         let image = UIImage(cgImage: loaded.image)
-        thumbnails.setObject(image, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(image))
+        let key = item.id.rawValue as NSString
+        thumbnails.setObject(image, forKey: key, cost: CullImageCost.bytes(image))
+        thumbnailKeys.insert(key)
         return image
     }
 
@@ -112,9 +134,11 @@ final class CullImageCache {
         failures[item.id] = nil
         do {
             let result = try await sharedDisplayLoad(item, source: source)
-            if large.object(forKey: item.id.rawValue as NSString) !== result {
-                large.setObject(result, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(result.image))
+            let key = item.id.rawValue as NSString
+            if large.object(forKey: key) !== result {
+                large.setObject(result, forKey: key, cost: CullImageCost.bytes(result.image))
             }
+            largeKeys.insert(key)
             return result
         } catch {
             if CullDisplayLoadPolicy.isCancellation(error, taskCancelled: Task.isCancelled) { return nil }
@@ -164,11 +188,13 @@ final class CullImageCache {
 
     func failure(_ id: CullContentID) -> String? { failures[id] }
 
+    /// The session closed: its images go from the shared store, other sessions' stay. A memory warning
+    /// still empties the whole store (`CullImageStore.releaseForMemoryWarning`).
     func removeAll() {
-        thumbnails.removeAllObjects()
-        large.removeAllObjects()
-        peaking.removeAllObjects()
-        reduced.removeAllObjects()
+        Self.remove(&thumbnailKeys, from: thumbnails)
+        Self.remove(&largeKeys, from: large)
+        Self.remove(&peakingKeys, from: peaking)
+        Self.remove(&reducedKeys, from: reduced)
     }
 }
 
