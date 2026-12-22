@@ -644,7 +644,16 @@ struct CullBurstListView: View {
                 }
             } footer: {
                 if !model.showSingles {
-                    Text(CullScreenWording.singlesFooter(count: model.hiddenSinglesCount))
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        Text(CullScreenWording.singlesFooter(count: model.hiddenSinglesCount))
+                        if model.hiddenSinglesCount > 0 {
+                            Button(CullScreenWording.showSinglesButton(count: model.hiddenSinglesCount)) {
+                                model.showSinglesForThisSource()
+                            }
+                            .buttonStyle(.borderless)
+                            .frame(minHeight: 44)
+                        }
+                    }
                 }
             }
         }

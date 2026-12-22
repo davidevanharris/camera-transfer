@@ -33,6 +33,11 @@ enum CullScreenWording {
         }
     }
 
+    /// The button under that footer: shows the single photos of this source.
+    static func showSinglesButton(count: Int) -> String {
+        count == 1 ? "Show 1 single photo" : "Show \(count.formatted()) single photos"
+    }
+
     /// An analysis that ended before every photo was done.
     static func stopped(done: Int, total: Int) -> String {
         "Analysis stopped: \(min(done, total).formatted()) of \(total.formatted()) photos analyzed. The list may be incomplete."
@@ -41,5 +46,23 @@ enum CullScreenWording {
     /// While animals and plants are being identified (the bursts are already listed).
     static func identifying(done: Int, total: Int) -> String {
         "Identifying animals and plants\u{2026} \(min(done, total).formatted()) of \(total.formatted())"
+    }
+}
+
+/// When a source's single photos are shown. The Cull Options switch is the default; a source with no bursts at
+/// all shows its single photos by itself (otherwise the list would be empty), and the footer button shows them
+/// for the source open now. Pure, so the rule is tested without a session.
+enum CullSinglesRule {
+    /// - Parameters:
+    ///   - preference: the "Show single photos" switch in Cull Options.
+    ///   - forced: a mode built on a session that always shows them (Best Photos, Print Picks).
+    ///   - shownForThisSource: shown for the source open now (no bursts, or the footer button).
+    static func showsSingles(preference: Bool, forced: Bool, shownForThisSource: Bool) -> Bool {
+        preference || forced || shownForThisSource
+    }
+
+    /// True when the grouping found photos but not one burst of two or more: every photo is a single.
+    static func shouldShowAutomatically(burstSizes: [Int]) -> Bool {
+        !burstSizes.isEmpty && burstSizes.allSatisfy { $0 <= 1 }
     }
 }
