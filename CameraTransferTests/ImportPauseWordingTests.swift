@@ -53,4 +53,16 @@ final class ImportPauseWordingTests: XCTestCase {
         XCTAssertEqual(ImportInProgressWording.status(stopReason: .sourceDisconnected, mark: .ended).word, "Stopped")
         XCTAssertEqual(ImportInProgressWording.status(stopReason: .sourceDisconnected, mark: .paused).word, "Paused")
     }
+
+    // MARK: Item H: Wi-Fi downloads
+
+    func testWiFiDownloadWordingSaysKeepTheAppOpenAndNoRawErrors() {
+        XCTAssertEqual(WirelessDownloadWording.keepOpen, "Keep this app open while photos copy.")
+        for text in [WirelessDownloadWording.continued, WirelessDownloadWording.pausedLine,
+                     WirelessDownloadWording.pausedConnect, WirelessDownloadWording.pausedWake] {
+            XCTAssertTrue(text.contains("in the background"), text)
+            XCTAssertFalse(text.contains("("), "no nested system error text: \(text)")
+        }
+        XCTAssertTrue(WirelessDownloadWording.pausedWake.contains("Photos already copied are safe"))
+    }
 }
