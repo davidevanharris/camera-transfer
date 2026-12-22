@@ -50,7 +50,7 @@ struct CameraBrowserView: View {
                     AutoTransferCard(model: model)
                     setupGuide
                 } else if model.autoTransfer.isRunning {
-                    Banner(kind: .info, message: "Auto-transfer is using the camera. Stop it to browse and download yourself.")
+                    Banner(kind: .info, message: "Auto-Transfer is using the camera. Stop it to browse and download yourself.")
                 }
                 if model.isConnected {
                     photosSection
@@ -350,7 +350,7 @@ struct CameraBrowserView: View {
                 }
             }
             if model.autoTransfer.isRunning {
-                Banner(kind: .info, message: "Auto-transfer is using the camera. Stop it to browse and download yourself.")
+                Banner(kind: .info, message: "Auto-Transfer is using the camera. Stop it to browse and download yourself.")
             }
         }
         .dsCard()
@@ -624,6 +624,9 @@ struct CameraBrowserView: View {
             .padding(.horizontal, Spacing.m)
             .padding(.bottom, Spacing.s)
             .dsReadableWidth()
+            // A solid band behind it, so the steps above do not show through as they scroll under.
+            .frame(maxWidth: .infinity)
+            .background(Color.dsBackground.ignoresSafeArea(edges: .bottom))
         } else if model.isConnected && !model.photos.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 destinationMenu

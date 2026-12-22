@@ -833,7 +833,7 @@ struct BurstReviewView: View {
             .font(.subheadline)
             .frame(maxWidth: 760)
             if !burst.isReady {
-                Text("Still analysing this burst. Suggestions may change.")
+                Text("Still analyzing this burst. Suggestions may change.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -856,14 +856,8 @@ struct BurstReviewView: View {
             .disabled(current == nil)
             .accessibilityLabel("Full screen")
             .accessibilityHint(compareMode ? "Shows the compared photos full screen, two side by side." : "Shows this photo full screen.")
+            // Undo is in the decision row under the photo (one Undo on screen); Redo is here on iPad.
             if sizeClass == .regular {
-                Button {
-                    model.undo()
-                } label: {
-                    Image(systemName: "arrow.uturn.backward")
-                }
-                .disabled(!model.canUndo)
-                .accessibilityLabel("Undo")
                 Button {
                     model.redo()
                 } label: {
@@ -913,15 +907,7 @@ struct BurstReviewView: View {
                     } label: {
                         Label("Automatic grouping for this burst", systemImage: "arrow.counterclockwise")
                     }
-                    Button(role: .destructive) {
-                        if let burst = self.burst {
-                            bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
-                        }
-                    } label: {
-                        Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
-                    }
-                    .disabled(model.isFullyRejected(burst))
-                    // Deleting goes only through Finish and Last Look (design spec v2), never from here.
+                    // Reject Burst is in the actions under the photo (not repeated here). Deleting goes only through Finish and Last Look (design spec v2), never from here.
                 }
                 Section("Focus stack") {
                     if burst.stack == nil {
@@ -966,13 +952,8 @@ struct BurstReviewView: View {
                         findInPhotosButtons(current)
                     }
                 }
+                // Full screen is the toolbar button beside this menu (not repeated here).
                 Section("View") {
-                    Button {
-                        presentAfterMenu { if let burst = self.burst { openFullScreen(burst: burst) } }
-                    } label: {
-                        Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right")
-                    }
-                    .disabled(current == nil)
                     Toggle(isOn: $headLock) {
                         Label("Lock zoom on the eye / head", systemImage: "scope")
                     }
@@ -1524,7 +1505,7 @@ struct CullFrameDetailsView: View {
                         if let aesthetics = a.aesthetics {
                             row("Aesthetics (Apple)", String(format: "%.2f", aesthetics) + (a.isUtility == true ? " (utility image)" : ""))
                         }
-                        row("Analysed at", "\(a.workingLongEdge) px" + (a.lowConfidence ? " (small preview)" : ""))
+                        row("Analyzed at", "\(a.workingLongEdge) px" + (a.lowConfidence ? " (small preview)" : ""))
                     }
                     if let scene = a.scene {
                         Section("Whole frame") {
@@ -1542,7 +1523,7 @@ struct CullFrameDetailsView: View {
                         }
                     }
                 } else if let failure = model.failures[id] {
-                    Section("Not analysed") { Text(failure) }
+                    Section("Not analyzed") { Text(failure) }
                 }
             }
             .navigationTitle("Details")
@@ -1612,7 +1593,7 @@ struct CullSubjectKindSection: View {
 
     private func lookLabel(override: SubjectKind?) -> String {
         if let override { return "\(override.label) (your choice)" }
-        guard let kind = burst.kind else { return "not analysed yet" }
+        guard let kind = burst.kind else { return "not analyzed yet" }
         if kind.kind == .unknown { return "not sure" }
         let noun = kind.kind == .plant && kind.noun == "flower" ? "flower / macro" : kind.kind.label
         return "\(noun) (\(Int((kind.confidence * 100).rounded()))%, \(kind.source.label))"

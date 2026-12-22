@@ -62,6 +62,8 @@ struct WelcomeView: View {
         .padding(.top, Spacing.s)
         .padding(.bottom, Spacing.l)
         .frame(maxWidth: Spacing.readableWidth)
+        // The bar spans the screen; only its buttons keep the readable width (iPad).
+        .frame(maxWidth: .infinity)
         .background(.bar)
     }
 

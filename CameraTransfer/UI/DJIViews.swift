@@ -27,6 +27,8 @@ enum DebugLogMerge {
 struct DJIIntroCard: View {
     /// Opens the Import tab (nil hides the entry).
     let openImporter: (() -> Void)?
+    /// The notes on how the remote and the Wi-Fi beta work, behind an (i) so the actions come first.
+    @State private var showsAbout = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -39,7 +41,20 @@ struct DJIIntroCard: View {
                 .buttonStyle(.plain)
                 Divider()
             }
-            Footnote("Remote control uses DJI's official Bluetooth protocol. Wi-Fi transfer is a beta built on community research into DJI Mimo; it hasn't been tried on an Action 6 yet and a DJI update can break it. The camera must have been set up once in DJI Mimo.")
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { showsAbout.toggle() }
+            } label: {
+                Label("Wi-Fi transfer is a beta", systemImage: "info.circle")
+                    .font(.footnote)
+                    .frame(minHeight: HitTarget.minimum, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.accentColor)
+            .accessibilityValue(showsAbout ? "Expanded" : "Collapsed")
+            if showsAbout {
+                Footnote("Remote control uses DJI's official Bluetooth protocol. Wi-Fi transfer is a beta built on community research into DJI Mimo; it hasn't been tried on an Action 6 yet and a DJI update can break it. The camera must have been set up once in DJI Mimo.")
+            }
         }
         .dsCard()
     }

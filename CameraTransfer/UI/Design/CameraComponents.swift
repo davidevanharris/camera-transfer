@@ -57,7 +57,7 @@ struct CameraStatusSummary: Equatable {
                 }
             }
             if model.autoTransfer.isRunning {
-                summary = CameraStatusSummary(text: "Auto-transfer on", tone: .active, symbol: "bolt.fill")
+                summary = CameraStatusSummary(text: "Auto-Transfer on", tone: .active, symbol: "bolt.fill")
             }
             var details: [String] = []
             if model.isDownloading {
@@ -67,7 +67,7 @@ struct CameraStatusSummary: Equatable {
                 details.append(new == 0 ? "Nothing new" : "\(new) new")
             }
             if !model.autoTransfer.isRunning && mode != .manual {
-                details.append("Auto-transfer ready")
+                details.append("Auto-Transfer ready")
             }
             if model.autoTransfer.transferredCount > 0 {
                 details.append("\(model.autoTransfer.transferredCount) added to Photos")
@@ -144,7 +144,8 @@ struct BatteryReadout: View {
                         .foregroundStyle(.secondary)
                 }
             }
-        } else {
+        } else if Self.reportsBattery(status) {
+            // A camera that never reports its battery shows nothing here, not an empty battery.
             HStack(spacing: Spacing.xs) {
                 Image(systemName: "battery.0percent")
                 Text("—")
@@ -174,7 +175,7 @@ struct BatteryReadout: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-        } else {
+        } else if Self.reportsBattery(status) {
             VStack(alignment: .trailing, spacing: 1) {
                 HStack(spacing: Spacing.xs) {
                     Image(systemName: "battery.0percent")
@@ -188,6 +189,12 @@ struct BatteryReadout: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// False for a camera that has no way to report its battery: then no placeholder either.
+    private static func reportsBattery(_ status: CameraBatteryStatus) -> Bool {
+        if case .unavailable = status.availability { return false }
+        return true
     }
 
     private func shortPlaceholder(_ status: CameraBatteryStatus) -> String {

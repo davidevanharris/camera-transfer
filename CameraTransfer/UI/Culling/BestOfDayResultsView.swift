@@ -46,8 +46,10 @@ struct BestOfDayResultsView: View {
                 .padding(Spacing.m)
             }
         }
-        .navigationTitle(session.sourceTitle.isEmpty ? "Best of the Day" : session.sourceTitle)
+        .navigationTitle(session.sourceTitle.isEmpty ? "Best Photos" : session.sourceTitle)
         .navigationBarTitleDisplayMode(.inline)
+        // The same dark photo workspace as the burst review, so moving between them keeps one look.
+        .cullWorkspace()
         .toolbar { toolbar }
         .confirmationDialog("Favorite the Top Suggestions?", isPresented: $confirmTop, titleVisibility: .visible) {
             ForEach(model.favoriteTopChoices, id: \.self) { count in
@@ -119,9 +121,20 @@ struct BestOfDayResultsView: View {
                 }
             }
         }
+        if items.isEmpty && !model.hasResults && (model.isRunning || model.photoProgress != nil) {
+            // Not blank while the photos are measured: grey tiles where the list will be.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 140 : 104), spacing: Spacing.xs)], spacing: Spacing.xs) {
+                ForEach(0..<(wide ? 12 : 6), id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color(uiColor: .tertiarySystemFill))
+                        .aspectRatio(1, contentMode: .fit)
+                }
+            }
+            .accessibilityHidden(true)
+        }
         if model.hasResults && items.isEmpty && !model.isRunning {
             EmptyStateView(symbol: "sparkles", title: model.suggestions.isEmpty ? "Nothing to Suggest" : "None in This Category",
-                           message: model.suggestions.isEmpty ? "No analysed photo or video of this selection could be suggested." : "Choose All to see the whole list.")
+                           message: model.suggestions.isEmpty ? "No analyzed photo or video of this selection could be suggested." : "Choose All to see the whole list.")
         }
     }
 
@@ -232,13 +245,13 @@ struct BestOfDayHeader: View {
                 ProgressRow(title: "Reading \(session.sourceTitle)\u{2026} \(CullProgressWording.readCount(session.loadedCount, of: session.loadedTotal))", value: nil)
             }
             if let progress = model.photoProgress {
-                ProgressRow(title: "Analysed \(progress.done.formatted()) of \(progress.total.formatted())",
+                ProgressRow(title: "\(progress.done.formatted()) of \(progress.total.formatted()) analyzed",
                             detail: "The list fills in as photos are measured.",
                             value: progress.total > 0 ? Double(progress.done) / Double(progress.total) : nil,
                             cancelTitle: "Stop", onCancel: onStop)
             }
             if model.isAnalysingVideos {
-                ProgressRow(title: model.videos.isEmpty ? "Looking for videos\u{2026}" : "Videos: analysed \(model.videoDone) of \(model.videos.count)",
+                ProgressRow(title: model.videos.isEmpty ? "Looking for videos\u{2026}" : "Videos: analyzed \(model.videoDone) of \(model.videos.count)",
                             value: model.videos.isEmpty ? nil : Double(model.videoDone) / Double(max(1, model.videos.count)),
                             cancelTitle: "Stop", onCancel: { model.stopVideos() })
             }
@@ -655,7 +668,7 @@ struct BestOfDayAlternatives: View {
                 }
                 .padding(Spacing.m)
             }
-            .navigationTitle("Similar Shots")
+            .navigationTitle("Similar Photos")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

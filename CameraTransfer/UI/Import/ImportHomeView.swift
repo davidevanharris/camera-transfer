@@ -78,11 +78,14 @@ struct ImportHomeView: View {
                                             ideal: typeSize.isAccessibilitySize ? 440 : 360,
                                             max: typeSize.isAccessibilitySize ? 520 : 420)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    // The shell's root More menu (Settings, History, What's New, Help); the Import
-                    // tab's own action first.
-                    RootMoreMenu(app: app) {
-                        Button { showLog = true } label: { Label("Import Log", systemImage: "doc.text") }
+                // The shell's root More menu (Settings, History, What's New, Help); the Import tab's
+                // own action first. On iPhone the collapsed split carries sidebar items onto a pushed
+                // camera or card page, which has its own More: only the tab root shows this one.
+                if !(sizeClass == .compact && app.importRoute != nil) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        RootMoreMenu(app: app) {
+                            Button { showLog = true } label: { Label("Import Log", systemImage: "doc.text") }
+                        }
                     }
                 }
             }
@@ -134,10 +137,10 @@ struct ImportHomeView: View {
         .sheet(isPresented: $showLog) {
             NavigationStack {
                 ScrollView {
-                    DebugLogView(lines: ImportLog.shared.lines(), title: "Import log", onClear: { ImportLog.shared.clear() })
+                    DebugLogView(lines: ImportLog.shared.lines(), title: "Import Log", onClear: { ImportLog.shared.clear() })
                         .padding()
                 }
-                .navigationTitle("Import log")
+                .navigationTitle("Import Log")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showLog = false } } }
             }
@@ -407,7 +410,7 @@ struct ImportHomeView: View {
             HStack {
                 Text("Recent Imports")
                 Spacer()
-                Button("History") { app.showHistory = true }
+                Button("Import History") { app.showHistory = true }
                     .font(.subheadline)
                     .textCase(nil)
             }
