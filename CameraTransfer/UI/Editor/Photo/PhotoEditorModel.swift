@@ -139,6 +139,9 @@ final class PhotoEditorModel {
     @ObservationIgnored private var pendingInteractive: Bool?
     @ObservationIgnored private var persistTask: Task<Void, Never>?
     @ObservationIgnored private var tileTask: Task<Void, Never>?
+    /// The full-resolution render of the zoomed tile (cancelled with `tileTask`).
+    @ObservationIgnored private var tileRender: Task<CGImage?, Never>?
+    @ObservationIgnored private var originalPreviewTask: Task<Void, Never>?
     /// The original as decoded with default RAW settings (for Compare).
     @ObservationIgnored private var originalBase: CIImage?
     @ObservationIgnored private var originalGeometry: PhotoEditGeometry?
@@ -769,7 +772,8 @@ final class PhotoEditorModel {
 
     /// Asks for a render; renders run one at a time and only the newest request is kept.
     func requestRender(interactive: Bool) {
-        detailTile = nil
+        // The zoomed tile shows the old edit: drop it and stop rendering it.
+        clearDetail()
         if renderTask != nil {
             pendingInteractive = (pendingInteractive ?? true) && interactive
             return
@@ -778,14 +782,12 @@ final class PhotoEditorModel {
     }
 
     private func startRender(interactive: Bool) {
-        guard let base, let original else { return }
+        guard let base, original != nil else { return }
         let document = self.document
         let target = min(max(displayLongEdge, 600), Self.proxyLongEdge) * (interactive ? 0.66 : 1)
-        var options = PhotoEditRenderOptions(quality: interactive ? .interactive : .final, fullSize: original.fullSize)
+        var options = renderOptions(quality: interactive ? .interactive : .final)
         options.includeCrop = !isCropping
         options.includeFinishing = !isCropping
-        options.aiMasks = aiMasks
-        options.layerImages = layerImages
         let overlayGroup = wantsMaskOverlay ? groupIndex : nil
         let service = self.service
         isRendering = true
@@ -830,12 +832,15 @@ final class PhotoEditorModel {
         var document = PhotoEditDocument()
         document.geometry = geometry
         let options = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
-        Task { [weak self] in
+        originalPreviewTask?.cancel()
+        originalPreviewTask = Task { [weak self] in
             let image = await Task.detached(priority: .utility) { () -> CGImage? in
                 let image = PhotoEditRenderer.render(document, source: PhotoEditRenderService.fit(source, longEdge: target), options: options)
                 return service.bitmap(image, measure: false)?.image
             }.value
-            self?.originalPreview = image
+            // An older turn or crop finishing late never replaces a newer one.
+            guard !Task.isCancelled, let self, self.originalGeometry == geometry, self.originalLongEdge == target else { return }
+            self.originalPreview = image
         }
     }
 
@@ -851,17 +856,16 @@ final class PhotoEditorModel {
     /// preview's own pixels). `rect` is normalised on the output; `pixels` the size to fill.
     func requestDetail(rect: PhotoEditRect, pixels: CGSize) {
         tileTask?.cancel()
+        tileRender?.cancel()
         guard let original, pixels.width >= 1, pixels.height >= 1 else { return }
         let document = self.document
         let service = self.service
-        var options = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
-        options.aiMasks = aiMasks
-        options.layerImages = layerImages
+        let options = renderOptions(quality: .final)
         tileTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
-            guard !Task.isCancelled else { return }
-            let image = await Task.detached(priority: .userInitiated) { () -> CGImage? in
-                guard let full = original.image(develop: document.develop) else { return nil }
+            guard !Task.isCancelled, let self else { return }
+            let render = Task.detached(priority: .userInitiated) { () -> CGImage? in
+                guard !Task.isCancelled, let full = original.image(develop: document.develop), !Task.isCancelled else { return nil }
                 let rendered = PhotoEditRenderer.render(document, source: full, options: options)
                 let e = rendered.extent
                 let region = CGRect(x: e.minX + CGFloat(rect.x) * e.width, y: e.minY + CGFloat(1 - rect.y - rect.height) * e.height,
@@ -871,15 +875,19 @@ final class PhotoEditorModel {
                 let tile = rendered.cropped(to: region)
                     .transformed(by: CGAffineTransform(translationX: -region.minX, y: -region.minY))
                     .transformed(by: CGAffineTransform(scaleX: s, y: s))
+                guard !Task.isCancelled else { return nil }
                 return service.bitmap(tile, measure: false)?.image
-            }.value
-            guard !Task.isCancelled, let self, let image else { return }
+            }
+            self.tileRender = render
+            let image = await render.value
+            guard !Task.isCancelled, let image else { return }
             self.detailTile = (image, rect)
         }
     }
 
     func clearDetail() {
         tileTask?.cancel()
+        tileRender?.cancel()
         detailTile = nil
     }
 }

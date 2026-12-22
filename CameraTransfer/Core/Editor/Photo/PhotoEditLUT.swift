@@ -57,15 +57,20 @@ enum PhotoEditLUT {
     private static let cache: NSCache<NSString, Box> = {
         let cache = NSCache<NSString, Box>()
         cache.countLimit = 24
+        // A 64-point table is 4 MB: at most about 32 MB of tables are kept.
+        cache.totalCostLimit = cacheCostLimit
         return cache
     }()
+
+    /// Bytes of colour tables kept in memory.
+    static let cacheCostLimit = 32 * 1024 * 1024
 
     /// A cached cube for `key`, made with `make` when missing.
     static func cached(key: String, dimension: Int, make: () -> Data) -> Data {
         let fullKey = "\(dimension)|\(key)" as NSString
         if let box = cache.object(forKey: fullKey) { return box.data }
         let data = make()
-        cache.setObject(Box(data), forKey: fullKey)
+        cache.setObject(Box(data), forKey: fullKey, cost: data.count)
         return data
     }
 
