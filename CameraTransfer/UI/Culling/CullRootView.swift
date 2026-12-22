@@ -259,7 +259,8 @@ struct CullSourceChooserView: View {
                 rememberedFolder = url
                 model.start(FileCullSource(folder: url))
             case .failure(let error):
-                model.message = error.localizedDescription
+                model.appendLog("Folder picker failed: \(error.localizedDescription)")
+                model.message = "Couldn't open that folder. Nothing was changed. Choose the card or folder again in Files."
             }
         }
         .sheet(isPresented: $showTuning) {
@@ -584,7 +585,7 @@ struct CullBurstListView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             if burst.count > 1 && !model.isFullyRejected(burst) {
                                 Button {
-                                    model.rejectWholeBurst(burst)
+                                    rejectWholeBurst(burst)
                                 } label: {
                                     Label("Reject Burst", systemImage: "xmark.square")
                                 }
@@ -594,7 +595,7 @@ struct CullBurstListView: View {
                         .cullQuickLook(model: model, id: burst.bestID) {
                             if burst.count > 1 {
                                 Button(role: .destructive) {
-                                    model.rejectWholeBurst(burst)
+                                    rejectWholeBurst(burst)
                                 } label: {
                                     Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
                                 }
@@ -608,11 +609,14 @@ struct CullBurstListView: View {
                                 }
                             }
                             Button {
-                                model.acceptSuggestions(burst)
+                                listAction("Suggestions accepted for this burst", burst: burst, haptic: CullHaptics.burstDone) {
+                                    model.acceptSuggestions(burst)
+                                }
                             } label: {
-                                Label("Accept Suggestions", systemImage: "wand.and.stars")
+                                // What it does, with live counts: "Accept: Keep 2, Reject 14".
+                                Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
                             }
-                            .disabled(!burst.isReady)
+                            .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
                             if burst.count > 1 {
                                 Button {
                                     clipBurst = GroupCompositeTarget(id: burst.id)
@@ -644,7 +648,16 @@ struct CullBurstListView: View {
                 }
             } footer: {
                 if !model.showSingles {
-                    Text(CullScreenWording.singlesFooter(count: model.hiddenSinglesCount))
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        Text(CullScreenWording.singlesFooter(count: model.hiddenSinglesCount))
+                        if model.hiddenSinglesCount > 0 {
+                            Button(CullScreenWording.showSinglesButton(count: model.hiddenSinglesCount)) {
+                                model.showSinglesForThisSource()
+                            }
+                            .buttonStyle(.borderless)
+                            .frame(minHeight: 44)
+                        }
+                    }
                 }
             }
         }
@@ -791,6 +804,22 @@ struct CullBurstListView: View {
         .padding(.horizontal)
         .padding(.vertical, 8)
         .background(.bar)
+    }
+
+    private func rejectWholeBurst(_ burst: CullBurstState) {
+        listAction("Rejected the burst (\(burst.count) photos)", burst: burst, haptic: { CullHaptics.decided(.reject) }) {
+            model.rejectWholeBurst(burst)
+        }
+    }
+
+    /// A whole-burst action from the list, as in the review screens: a haptic and the shell's Undo message (read
+    /// aloud by VoiceOver), only when something changed (the Undo would otherwise undo an earlier change).
+    private func listAction(_ message: String, burst: CullBurstState, haptic: () -> Void, _ change: () -> Void) {
+        let before = burst.frameIDs.map { model.decision($0) }
+        change()
+        guard burst.frameIDs.map({ model.decision($0) }) != before else { return }
+        haptic()
+        model.postUndo(message)
     }
 }
 

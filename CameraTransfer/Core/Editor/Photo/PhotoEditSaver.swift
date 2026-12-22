@@ -52,8 +52,6 @@ enum PhotoEditSaveWording {
     static let originalDetail = "Changes this photo in Photos (saved as JPEG). Photos keeps the original; Revert there undoes it. The file in this app is not changed. If the photo has an edit made elsewhere, you are asked first."
     static let fileTitle = "Export to Files"
     static let fileDetail = "Writes a new file to a folder you choose. Nothing else changes."
-    static let keepTitle = "Keep Editing Later"
-    static let keepDetail = "The edit is kept in this app only (as settings, not pixels) and opens again where you left it."
     static let replaceOtherEditTitle = "Replace the Edit Made Elsewhere?"
     static let replaceOtherEditMessage = "This photo in Photos already has an edit made in Photos or another app (for example a crop or a filter). Saving here replaces that edit with this one. Photos still keeps the original; Revert in Photos then returns to the original, not to the earlier edit."
     static let replaceOtherEditButton = "Replace Edit"
@@ -74,13 +72,14 @@ enum PhotoEditSaveWording {
 enum PhotoEditCloseWording {
     static let title = "Save This Edit?"
     static let save = "Save\u{2026}"
-    static let keep = "Keep Edit in This App"
+    /// Says that nothing goes to Photos: the edit stays in this app only.
+    static let keep = "Keep Edit Here, Not in Photos"
     static let discard = "Discard"
 
     /// `canKeep` false when the stored edit could not be read (nothing is written then).
     static func message(canKeep: Bool) -> String {
         canKeep
-            ? "Your changes are not in Photos or Files. Keep Edit in This App keeps them here only, to open again later. Discard undoes the changes since you opened or last saved it."
+            ? "Your changes are not in Photos or Files. Keep Edit Here keeps them in this app only, to open again later; nothing is saved to Photos. Discard undoes the changes since you opened or last saved it."
             : "Your changes are not in Photos or Files, and this app cannot store them. Discard undoes the changes since you opened or last saved it."
     }
 }

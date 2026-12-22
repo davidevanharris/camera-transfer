@@ -377,6 +377,5 @@ final class PhotoEditModelTests: XCTestCase {
         XCTAssertTrue(PhotoEditSaveWording.newPhotoDetail(format: "HEIC").contains("original stays unchanged"))
         XCTAssertTrue(PhotoEditSaveWording.originalDetail.contains("Revert"))
         XCTAssertTrue(PhotoEditSaveWording.originalDetail.contains("file in this app is not changed"))
-        XCTAssertTrue(PhotoEditSaveWording.keepDetail.contains("not pixels"))
     }
 }

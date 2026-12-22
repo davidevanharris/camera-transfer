@@ -61,7 +61,7 @@ struct PrivacyOfflinePage: View {
             } header: {
                 Text("What This App Can Change")
             } footer: {
-                Text("With add-only access, this app can add to Photos but cannot see your library. With full access, some originals may still be in iCloud and not on this \(AppIdentity.deviceWord).")
+                Text("With \"Add to Photos only\", this app can add to Photos but cannot see your library. With full access to Photos, some originals may still be in iCloud and not on this \(AppIdentity.deviceWord).")
             }
             Section {
                 NavigationLink(value: SettingsRoute.privacy) {

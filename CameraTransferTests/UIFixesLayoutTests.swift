@@ -70,7 +70,7 @@ final class UIFixesLayoutTests: XCTestCase {
         XCTAssertTrue(text.contains("Full library (offline)"))
         XCTAssertTrue(text.contains("Photos Access & Saving"))
         XCTAssertFalse(text.contains("iOS Settings"))
-        XCTAssertEqual(FullLibraryGateWording.action(mode: .addOnly, status: .authorized), .enable("Turn On Full Library"))
+        XCTAssertEqual(FullLibraryGateWording.action(mode: .addOnly, status: .authorized), .enable("Turn On Full Access"))
         XCTAssertTrue(LTAccessWording.message(mode: .addOnly, status: .authorized, appName: "App").contains("Photos Access & Saving"))
     }
 

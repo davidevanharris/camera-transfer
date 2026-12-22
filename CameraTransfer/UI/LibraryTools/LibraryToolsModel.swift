@@ -169,7 +169,8 @@ final class LibraryToolsModel {
             paused = lastRun != nil
             message = paused ? "Paused. What was done so far is kept; Resume continues from there." : "Stopped."
         case .failure:
-            message = "Could not finish: \(error ?? "unknown problem")"
+            message = PlainError.line("Couldn't finish. What was done so far is kept. Try again.",
+                                      detail: error)
         }
         if outcome != .success { stopped(outcome) }
     }

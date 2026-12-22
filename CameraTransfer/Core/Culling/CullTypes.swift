@@ -359,6 +359,27 @@ enum CullDecision: String, Codable, Sendable, CaseIterable {
     case reject
 }
 
+extension CullDecision {
+    /// The state as VoiceOver reads it ("Kept", not the verb "keep").
+    var spoken: String {
+        switch self {
+        case .keep: return "Kept"
+        case .reject: return "Rejected"
+        case .undecided: return "Not decided"
+        }
+    }
+
+    /// A frame's VoiceOver label: the state first, then what matters, then the long file name. Empty parts are
+    /// left out (no ", ," when a frame has no rank or eye state).
+    static func frameLabel(decision: CullDecision, favorite: Bool, suggestion: String?, eye: String?,
+                           name: String?, format: String?) -> String {
+        [decision.spoken, favorite ? "Favorite" : nil, suggestion, eye, name, format]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
+    }
+}
+
 /// The app's suggestion for a frame within its burst.
 enum CullSuggestion: String, Codable, Sendable {
     case best

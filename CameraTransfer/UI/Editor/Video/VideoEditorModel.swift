@@ -645,7 +645,7 @@ final class VideoEditorModel {
             let ref = try store.importMedia(from: url, into: project.id)
             if let clip = await makeClip(ref, name: url.deletingPathExtension().lastPathComponent) { insert([clip], connect: connect) }
         } catch {
-            show("Couldn't add the item: \(error.localizedDescription)", error: true)
+            show(PlainError.line("Couldn't add this item. Your project is unchanged.", detail: error.localizedDescription), error: true)
         }
     }
 
@@ -746,7 +746,7 @@ final class VideoEditorModel {
             show("\(role.label) added. A copy is kept in this project; the file you chose is not changed.")
             if role == .music { ensureSpeechAnalysis() }
         } catch {
-            show("Couldn't add the sound: \(error.localizedDescription)", error: true)
+            show(PlainError.line("Couldn't add this sound. Your project is unchanged.", detail: error.localizedDescription), error: true)
         }
     }
 
@@ -1022,7 +1022,7 @@ final class VideoEditorModel {
                 do {
                     self.activity = nil
                     self.activityProgress = nil
-                    if !(error is CancellationError) { self.show("Couldn't analyze the shake: \(error.localizedDescription)", error: true) }
+                    if !(error is CancellationError) { self.show(PlainError.line("Couldn't analyze the shake in this clip. The clip is unchanged; try again.", detail: error.localizedDescription), error: true) }
                 }
             }
         })
@@ -1071,7 +1071,7 @@ final class VideoEditorModel {
             } catch {
                 self.activity = nil
                 self.activityProgress = nil
-                if !(error is CancellationError) { self.show("Couldn't look at this video: \(error.localizedDescription)", error: true) }
+                if !(error is CancellationError) { self.show(PlainError.line("Couldn't read this video. It is unchanged; try again.", detail: error.localizedDescription), error: true) }
             }
         })
     }
@@ -1153,7 +1153,7 @@ final class VideoEditorModel {
             let version = try store.saveVersion(project, name: name.isEmpty ? "Version \(store.versions(of: project.id).count + 1)" : name)
             show("Saved \(version.name).")
         } catch {
-            show("Couldn't save the version: \(error.localizedDescription)", error: true)
+            show(PlainError.line("Couldn't save the version. Your project is unchanged; try again.", detail: error.localizedDescription), error: true)
         }
     }
 
@@ -1163,7 +1163,7 @@ final class VideoEditorModel {
             edit("Restore Version") { $0 = restored }
             show("Restored \(version.name). Undo goes back.", undo: true)
         } catch {
-            show(error.localizedDescription, error: true)
+            show(PlainError.line("Couldn't open that version. Your project is unchanged.", detail: error.localizedDescription), error: true)
         }
     }
 

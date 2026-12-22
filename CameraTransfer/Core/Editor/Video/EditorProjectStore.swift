@@ -263,7 +263,7 @@ final class EditorAutosaver {
             lastError = nil
             onSaved?()
         } catch {
-            lastError = "Couldn't save the project: \(error.localizedDescription)"
+            lastError = PlainError.line("Couldn't save the project. The last saved version is kept. Free some space and try again.", detail: error.localizedDescription)
         }
     }
 }

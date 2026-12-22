@@ -28,7 +28,7 @@ enum EditorCaptionError: LocalizedError, Equatable {
         case .nothingToListen:
             return "No clip in the project plays sound."
         case .failed(let reason):
-            return "Captions could not be made: \(reason)"
+            return PlainError.line("Captions couldn't be made. Your project is unchanged; try again.", detail: reason)
         }
     }
 }

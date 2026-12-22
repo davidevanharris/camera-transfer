@@ -193,7 +193,7 @@ struct CullActionsView: View {
         if PhotoAlbums.isEnabled() && PhotoAccess.hasFullLibrary() {
             return "They go into your import album \"\(PhotoAlbums.chosenTitle())\" (change it in the Import tab)."
         }
-        return "With Full library access they would also go into your import album."
+        return "With full access to Photos they would also go into your import album."
     }
 
     // MARK: Card outputs (_Rejected)
@@ -279,7 +279,7 @@ struct CullActionsView: View {
                     Button {
                         confirmation = .fullLibraryMode
                     } label: {
-                        Label("Use Full Library Access for Albums\u{2026}", systemImage: "rectangle.stack.badge.plus")
+                        Label("Use Full Access to Photos for Albums\u{2026}", systemImage: "rectangle.stack.badge.plus")
                     }
                 case .notAsked:
                     Button {
@@ -416,7 +416,7 @@ struct CullActionsView: View {
         switch kind {
         case .addToPhotos:
             return Alert(title: Text("Import \(keepers.count) kept photos to Photos?"),
-                         message: Text("Uses add-only access. Files on the card are not changed." + rawNote(keepers)),
+                         message: Text("Only adds to Photos. Files on the card are not changed." + rawNote(keepers)),
                          primaryButton: .default(Text("Add")) { run(kind) },
                          secondaryButton: .cancel())
         case .copyToLibrary:
@@ -461,8 +461,8 @@ struct CullActionsView: View {
                             : .default(Text("Write")) { run(kind) },
                          secondaryButton: .cancel())
         case .fullLibraryMode:
-            return Alert(title: Text("Turn on \"Full library\"?"),
-                         message: Text("The app's Photos mode becomes \"Full library (offline)\" for the whole app: culling albums, import albums and \"already in Photos\" detection. Nothing is uploaded. You can switch back in Settings > Privacy."),
+            return Alert(title: Text("Turn On Full Access to Photos?"),
+                         message: Text("The app's Photos mode becomes \"Full access to Photos\" for the whole app: culling albums, import albums and \"already in Photos\" detection. Nothing is uploaded. You can switch back in Settings > Privacy."),
                          primaryButton: .default(Text("Turn on")) {
                              PhotoAccess.setMode(.fullLibrary)
                              albumReadiness = .current
@@ -530,8 +530,8 @@ struct CullActionsView: View {
                 if outcome.deletedFiles > 0 {
                     line += " (\(outcome.deletedFiles) files, \(ByteCountFormatter.string(fromByteCount: outcome.freedBytes, countStyle: .file)))"
                 }
-                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
-                report(line + ".", details: outcome.failures)
+                report(CullOutcomeWording.line(line, notDone: CullOutcomeWording.notDone(outcome.failures.count, "deleted", safe: "still there")),
+                       details: outcome.failures)
             case .applyPhotos:
                 await applyInPhotos(keepers: keepers, rejects: rejects)
             case .moveRejects:
@@ -539,9 +539,9 @@ struct CullActionsView: View {
                 let eligible = CullActionPlanner.rejects(rejects, decisions: model.decisions)
                 let outcome = await source.moveToRejected(eligible)
                 model.removeItems(outcome.movedIDs, forgetDecisions: false)
-                var line = "Moved \(outcome.movedIDs.count) shots (\(outcome.moved) files) to \(CullRejectMover.folderName)"
-                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
-                report(line + ".", details: outcome.failures)
+                let line = "Moved \(outcome.movedIDs.count) shots (\(outcome.moved) files) to \(CullRejectMover.folderName)"
+                report(CullOutcomeWording.line(line, notDone: CullOutcomeWording.notDone(outcome.failures.count, "moved", safe: "still in place")),
+                       details: outcome.failures)
                 rejectedOnCard = source.rejectedFileCount()
             case .writeSidecars:
                 guard let source = model.source as? FileCullSource else { return }
@@ -560,9 +560,9 @@ struct CullActionsView: View {
             case .restoreRejects:
                 guard let source = model.source as? FileCullSource else { return }
                 let outcome = await source.restoreRejected()
-                var line = "Moved \(outcome.moved) files back"
-                if !outcome.failures.isEmpty { line += "; \(outcome.failures.count) problems" }
-                report(line + ". Open the card again to see them.", details: outcome.failures)
+                let line = "Moved \(outcome.moved) files back"
+                let notMoved = CullOutcomeWording.notDone(outcome.failures.count, "moved back", safe: "still in \(CullRejectMover.folderName)")
+                report(CullOutcomeWording.line(line + ". Open the card again to see them", notDone: notMoved), details: outcome.failures)
                 rejectedOnCard = source.rejectedFileCount()
             }
             exportURL = writeCSV()
@@ -581,7 +581,7 @@ struct CullActionsView: View {
                 try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.keepersAlbumTitle, identifiers: keeperIDs)
                 if !keepers.isEmpty { done.append("\(keepers.count) keepers added to \"\(CullPhotosLibrary.keepersAlbumTitle)\"") }
             } catch {
-                problems.append("Albums: \(error.localizedDescription)")
+                problems.append("Not added to the albums; the photos themselves are unchanged. (\(error.localizedDescription))")
             }
         }
         if let line = await model.applyPendingFavorites() {
@@ -593,7 +593,7 @@ struct CullActionsView: View {
                 done.append("\(result.rated) rated, \(result.favorited) marked Favorite")
                 if !CullPhotosActions.ratingsAvailable { done.append("star ratings need iOS 27") }
             } catch {
-                problems.append("Ratings: \(error.localizedDescription)")
+                problems.append("Ratings and Favorites not written; the photos themselves are unchanged. (\(error.localizedDescription))")
             }
         }
         report((done.isEmpty ? "Nothing changed" : done.joined(separator: "; ")) + ".", details: problems)

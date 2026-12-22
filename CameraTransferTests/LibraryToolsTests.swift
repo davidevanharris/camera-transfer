@@ -578,7 +578,7 @@ final class LibraryToolsPacingTests: XCTestCase {
 
     func testAccessWording() {
         XCTAssertNil(LTAccessWording.action(mode: .fullLibrary, status: .authorized))
-        XCTAssertEqual(LTAccessWording.action(mode: .addOnly, status: .authorized), .enable("Turn On Full Library"))
+        XCTAssertEqual(LTAccessWording.action(mode: .addOnly, status: .authorized), .enable("Turn On Full Access"))
         XCTAssertEqual(LTAccessWording.action(mode: .addOnly, status: .notDetermined), .enable("Allow Full Access"))
         XCTAssertEqual(LTAccessWording.action(mode: .fullLibrary, status: .limited), .openSettings("Open iOS Settings"))
         XCTAssertEqual(LTAccessWording.action(mode: .fullLibrary, status: .denied), .openSettings("Open iOS Settings"))

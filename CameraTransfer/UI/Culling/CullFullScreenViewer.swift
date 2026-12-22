@@ -72,6 +72,9 @@ struct CullFullScreenViewer: View {
         .environment(\.colorScheme, .dark)
         .statusBarHidden(!showsOverlay)
         .persistentSystemOverlays(showsOverlay ? .automatic : .hidden)
+        // Swipe up keeps and swipe down rejects: a swipe that starts near the bottom or top edge decides
+        // instead of going Home or opening Notification Center (the system gesture then needs a second swipe).
+        .defersSystemGestures(on: .vertical)
         .focusable()
         .focusEffectDisabled()
         .focused($keyFocus)
@@ -1088,7 +1091,7 @@ struct CullFullScreenViewer: View {
         switch decision {
         case .keep: verb = "Kept"
         case .reject: verb = "Rejected"
-        case .undecided: verb = "Unmarked"
+        case .undecided: verb = "Cleared mark on"
         }
         showToast(bySwipe ? "Swiped: \(verb) \(name)" : "\(verb) \(name)",
                   decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)
@@ -1426,8 +1429,9 @@ struct CullFullScreenViewer: View {
 
     private func showFocusNote(_ text: String) {
         withAnimation(.easeInOut(duration: 0.2)) { focusNote = text }
+        AccessibilityNotification.Announcement(text).post()
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            try? await Task.sleep(nanoseconds: CullFocusNoteTiming.nanoseconds(voiceOver: UIAccessibility.isVoiceOverRunning))
             if focusNote == text { withAnimation(.easeInOut(duration: 0.3)) { focusNote = nil } }
         }
     }

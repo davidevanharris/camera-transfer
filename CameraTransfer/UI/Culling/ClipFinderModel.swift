@@ -277,7 +277,7 @@ final class ClipFinderModel {
                 if case PhotoExportError.accessDenied? = error as? PhotoExportError {
                     self.saveState = .needsPermission(error.localizedDescription)
                 } else {
-                    self.saveState = .failed("Not saved: \(error.localizedDescription) The original is unchanged.")
+                    self.saveState = .failed(PlainError.line("Not saved. The original is unchanged; try again.", detail: error.localizedDescription))
                 }
             }
         }

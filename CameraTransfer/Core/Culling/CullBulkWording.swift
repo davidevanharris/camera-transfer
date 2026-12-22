@@ -33,3 +33,18 @@ enum CullBulkWording {
         "Kept \(kept), rejected the other \(rest)"
     }
 }
+
+/// The second sentence of an action's result when some items failed: how many, and that they are unchanged.
+/// The per-item reasons follow as details.
+enum CullOutcomeWording {
+    /// "2 could not be deleted and are still there."
+    static func notDone(_ count: Int, _ pastVerb: String, safe: String) -> String? {
+        guard count > 0 else { return nil }
+        return "\(count) could not be \(pastVerb) and \(count == 1 ? "is" : "are") \(safe)."
+    }
+
+    /// "Deleted 3 shots." plus the not-done sentence when there is one.
+    static func line(_ done: String, notDone: String?) -> String {
+        [done + ".", notDone].compactMap { $0 }.joined(separator: " ")
+    }
+}

@@ -307,11 +307,12 @@ struct CullQuickReviewView: View {
                                 CullFavoriteMenuButton(model: model, id: id)
                                 Button("Keep") { mark(.keep, id: id) }
                                 Button("Reject") { mark(.reject, id: id) }
-                                Button("Unmark") { mark(.undecided, id: id) }
+                                Button("Clear Mark") { mark(.undecided, id: id) }
                             }
                             // One element per frame: the badges and thumbnail inside are decorative.
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(decision.rawValue)\(model.isFavorite(id) ? ", Favorite" : "")")
+                            .accessibilityLabel(CullDecision.frameLabel(decision: decision, favorite: model.isFavorite(id), suggestion: nil,
+                                                                                eye: nil, name: model.item(id)?.name, format: nil))
                             .accessibilityAddTraits(id == shownID ? [.isButton, .isSelected] : .isButton)
                     }
                 }
@@ -590,7 +591,7 @@ struct CullQuickReviewView: View {
         guard model.decision(id) != decision else { return }
         model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
-        let verb = decision == .keep ? "Kept" : (decision == .reject ? "Rejected" : "Unmarked")
+        let verb = decision == .keep ? "Kept" : (decision == .reject ? "Rejected" : "Cleared mark on")
         showToast("\(verb) \(model.item(id)?.name ?? "")")
     }
 
@@ -643,8 +644,8 @@ struct CullQuickReviewView: View {
         guard let index = burst.frameIDs.firstIndex(of: shown) else { return }
         let target = index + offset
         if burst.frameIDs.indices.contains(target) {
+            // No haptic for changing frame (as in Full Screen): stepping an 80-frame burst would buzz 80 times.
             self.current = burst.frameIDs[target]
-            UISelectionFeedbackGenerator().selectionChanged()
         }
     }
 
@@ -683,8 +684,9 @@ struct CullQuickReviewView: View {
 
     private func showFocusNote(_ text: String) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { focusNote = text }
+        AccessibilityNotification.Announcement(text).post()
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            try? await Task.sleep(nanoseconds: CullFocusNoteTiming.nanoseconds(voiceOver: UIAccessibility.isVoiceOverRunning))
             if focusNote == text { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { focusNote = nil } }
         }
     }

@@ -12,8 +12,8 @@ enum PhotoAccessMode: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .addOnly: return "Add only"
-        case .fullLibrary: return "Full library (offline)"
+        case .addOnly: return "Add to Photos only"
+        case .fullLibrary: return "Full access to Photos"
         }
     }
 }

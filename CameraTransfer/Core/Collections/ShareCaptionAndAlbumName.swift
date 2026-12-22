@@ -60,5 +60,11 @@ enum NewAlbumName {
         "Added \(count == 1 ? "1 item" : "\(count) items") to the new album \u{201C}\(title)\u{201D}."
     }
 
-    static func failureMessage(_ reason: String) -> String { "Not added to the album: \(reason)" }
+    /// One message for every "couldn't add to an album" (Best Photos, Print Picks, Share): what happened, that the
+    /// photos are safe, and what to do. The system's reason is a second line, not the message.
+    static func failureMessage(_ reason: String?) -> String {
+        let main = "Not added to the album. The photos themselves are unchanged. Albums need full access to Photos: check it in Settings, then try again."
+        guard let reason, !reason.isEmpty else { return main }
+        return main + "\nDetails: " + reason
+    }
 }

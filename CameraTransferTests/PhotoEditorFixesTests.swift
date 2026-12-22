@@ -222,9 +222,10 @@ final class PhotoEditorFixesTests: XCTestCase {
 
     func testTheCloseQuestionIsShortAndPlain() {
         XCTAssertEqual(PhotoEditCloseWording.save, "Save\u{2026}")
-        XCTAssertEqual(PhotoEditCloseWording.keep, "Keep Edit in This App")
+        XCTAssertEqual(PhotoEditCloseWording.keep, "Keep Edit Here, Not in Photos")
         XCTAssertEqual(PhotoEditCloseWording.discard, "Discard")
-        XCTAssertTrue(PhotoEditCloseWording.message(canKeep: true).contains("Keep Edit in This App keeps them here only"))
+        XCTAssertTrue(PhotoEditCloseWording.message(canKeep: true).contains("Keep Edit Here keeps them in this app only"))
+        XCTAssertTrue(PhotoEditCloseWording.message(canKeep: true).contains("nothing is saved to Photos"))
         XCTAssertFalse(PhotoEditCloseWording.message(canKeep: false).contains("Keep Edit"), "not offered when nothing can be stored")
     }
 

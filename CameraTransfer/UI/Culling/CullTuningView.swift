@@ -19,6 +19,8 @@ struct CullTuningView: View {
     @AppStorage(SettingsKey.cullSimilarWindow) private var similarWindow = 60.0
     @AppStorage(SettingsKey.cullSimilarThreshold) private var similarThreshold = 0.3
     @AppStorage(ResponsivenessSetting.key) private var showResponsiveness = false
+    /// Settings › Advanced › Diagnostics: the lab and experimental sections are shown only with it on.
+    @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
 
     var body: some View {
         NavigationStack {
@@ -124,19 +126,21 @@ struct CullTuningView: View {
                 } footer: {
                     Text("Slower successions of the same scene from one camera (for example five single frames of the same bird over half a minute) become one group labelled \"Similar shots\". Each shot must look like its neighbour and like the group's first shot (Apple's image feature print), so unrelated scenes are not chained. Rapid bursts are never split by this.")
                 }
-                Section {
-                    Toggle(ResponsivenessWording.settingTitle, isOn: $showResponsiveness)
-                } header: {
-                    Text("Best Photos")
-                } footer: {
-                    Text(ResponsivenessWording.settingFooter)
-                }
-                Section {
-                    Toggle("Group composite (everyone smiling)", isOn: $experimentalComposite)
-                } header: {
-                    Text("Experimental")
-                } footer: {
-                    Text("Adds \"Group composite\" to a burst's menu: faces from other frames of the burst are blended onto the best frame and saved as a new photo named \"Composite of N frames\". Originals are never changed. It refuses when the frames cannot be aligned or the faces matched confidently. Not tested on many real bursts yet.")
+                if diagnostics {
+                    Section {
+                        Toggle(ResponsivenessWording.settingTitle, isOn: $showResponsiveness)
+                    } header: {
+                        Text("Best Photos")
+                    } footer: {
+                        Text(ResponsivenessWording.settingFooter)
+                    }
+                    Section {
+                        Toggle("Group composite (everyone smiling)", isOn: $experimentalComposite)
+                    } header: {
+                        Text("Experimental")
+                    } footer: {
+                        Text("Adds \"Group composite\" to a burst's menu: faces from other frames of the burst are blended onto the best frame and saved as a new photo named \"Composite of N frames\". Originals are never changed. It refuses when the frames cannot be aligned or the faces matched confidently. Not tested on many real bursts yet.")
+                    }
                 }
                 Section {
                     NavigationLink {
@@ -165,14 +169,16 @@ struct CullTuningView: View {
                 } footer: {
                     Text("Name the animal or plant in a burst, on this device. Off until you turn it on.")
                 }
-                Section {
-                    NavigationLink {
-                        AssessmentLabView(model: model)
-                    } label: {
-                        Label("Assessment lab", systemImage: "chart.bar.xaxis")
+                if diagnostics {
+                    Section {
+                        NavigationLink {
+                            AssessmentLabView(model: model)
+                        } label: {
+                            Label("Assessment lab", systemImage: "chart.bar.xaxis")
+                        }
+                    } footer: {
+                        Text("Every score for each photo of this session side by side: what the photo looks like to the app, Apple's aesthetics, the aesthetic and image quality models, sharpness, exposure, horizon and verticals. For judging whether the models match your taste; nothing is changed.")
                     }
-                } footer: {
-                    Text("Every score for each photo of this session side by side: what the photo looks like to the app, Apple's aesthetics, the aesthetic and image quality models, sharpness, exposure, horizon and verticals. For judging whether the models match your taste; nothing is changed.")
                 }
                 Section {
                     Button("Reset to defaults") {

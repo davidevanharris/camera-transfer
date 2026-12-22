@@ -36,7 +36,7 @@ enum PhotoEditAIMaskFinder {
             let buffer = try observation.generateScaledMaskForImage(forInstances: observation.allInstances, from: handler)
             return .found(greyMask(buffer))
         } catch {
-            return .unavailable("Vision could not look for a subject on this device (\(error.localizedDescription)).")
+            return .unavailable(PlainError.line("Couldn't find a subject in this photo. Draw the mask by hand with the brush.", detail: error.localizedDescription))
         }
     }
 
@@ -52,7 +52,7 @@ enum PhotoEditAIMaskFinder {
             let mask = greyMask(buffer)
             return .found(mask)
         } catch {
-            return .unavailable("Vision could not look for people on this device (\(error.localizedDescription)).")
+            return .unavailable(PlainError.line("Couldn't find people in this photo. Draw the mask by hand with the brush.", detail: error.localizedDescription))
         }
     }
 

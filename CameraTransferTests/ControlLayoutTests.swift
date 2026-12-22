@@ -3,7 +3,7 @@ import XCTest
 
 /// The Cull review must hold up at every text size: rows never squeeze labels into narrow columns.
 final class ControlLayoutTests: XCTestCase {
-    private let burstActions = ["Unmark", "Accept Suggestions", "Reject Burst", "Next Burst"]
+    private let burstActions = ["Clear", "Accept Suggestions", "Reject Burst", "Next Burst"]
     private let viewTools = ["100%", "Compare", "Peaking", "Details"]
     // Usable widths: smallest iPhone (375 - 32), standard (402 - 32), largest (440 - 32).
     private let widths: [Double] = [343, 370, 408]

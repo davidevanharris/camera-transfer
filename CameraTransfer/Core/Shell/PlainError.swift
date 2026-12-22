@@ -26,6 +26,13 @@ struct PlainError: Identifiable, Equatable, Sendable {
                    primaryTitle: count == 1 ? "Try Again" : "Try \(count) Files Again")
     }
 
+    /// A one-string message for toasts and banners: the plain sentences (what happened, what is safe, what to do)
+    /// first, the system's own reason only as a second "Details" line.
+    static func line(_ plain: String, detail: String?) -> String {
+        guard let detail, !detail.isEmpty else { return plain }
+        return plain + "\nDetails: " + detail
+    }
+
     /// Some files kept in this app could not be deleted.
     static func deleteFailed(failed: Int) -> PlainError {
         PlainError(whatHappened: failed == 1 ? "Couldn't delete 1 file" : "Couldn't delete \(failed) files",

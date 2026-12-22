@@ -40,7 +40,10 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
-    @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
+    @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalCompositeSwitch = false
+    /// Settings › Advanced › Diagnostics: experimental features work only with it on.
+    @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
+    private var experimentalComposite: Bool { experimentalCompositeSwitch && diagnostics }
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var clipBurst: GroupCompositeTarget?
     /// The photo editor (non-destructive; opens Photos items and files kept in this app).
@@ -323,7 +326,7 @@ struct BurstReviewView: View {
                     model.toggleFavorite(id)
                     CullHeartFeedback.tapped(on: on)
                 }
-                .accessibilityAction(named: "Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
+                .accessibilityAction(named: "Clear Mark") { decide(.undecided, id: id, burst: burst, advance: false) }
             if image == nil {
                 if let reason = imageFailures[id] {
                     CullImageUnavailable(reason: reason)
@@ -381,7 +384,7 @@ struct BurstReviewView: View {
             CullFavoriteMenuButton(model: model, id: id)
             Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
             Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
-            Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
+            Button("Clear Mark") { decide(.undecided, id: id, burst: burst, advance: false) }
             if let source = model.editSource(for: id) {
                 Button {
                     editing = CullEditRequest(source: source, section: .geometry)
@@ -553,7 +556,7 @@ struct BurstReviewView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(2)
                 frameFlags(id: id, burst: burst, rank: rank, image: image)
                 if showWhy, let caption = model.caption(for: id) {
                     Text(caption)
@@ -597,26 +600,38 @@ struct BurstReviewView: View {
         let note = image?.note ?? ((image?.lowConfidence == true || model.analyses[id]?.lowConfidence == true)
                                    ? "Judged from a small preview: lower confidence" : nil)
         if stackResult || blurLabel != nil || rank?.eye != nil || note != nil {
-            HStack(spacing: Spacing.m) {
-                if stackResult, let stack = burst.stack {
-                    Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
-                        .foregroundStyle(.purple)
+            // Side by side when they fit, else one under another: never cut to a few letters each.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.m) {
+                    flagLabels(stackResult: stackResult, stack: burst.stack, rank: rank, blurLabel: blurLabel, note: note)
                 }
-                if let blur = rank?.why.blur, let blurLabel {
-                    Label(blurLabel, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
-                        .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
+                .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    flagLabels(stackResult: stackResult, stack: burst.stack, rank: rank, blurLabel: blurLabel, note: note)
                 }
-                if let eye = rank?.eye {
-                    Label(eye.label, systemImage: CullStyle.symbol(eye))
-                        .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
-                }
-                if let note {
-                    Label(note, systemImage: "exclamationmark.circle")
-                        .foregroundStyle(.orange)
-                }
+                .lineLimit(2)
             }
             .font(.footnote)
-            .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder
+    private func flagLabels(stackResult: Bool, stack: FocusStackSet?, rank: FrameRank?, blurLabel: String?, note: String?) -> some View {
+        if stackResult, let stack {
+            Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
+                .foregroundStyle(.purple)
+        }
+        if let blur = rank?.why.blur, let blurLabel {
+            Label(blurLabel, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
+                .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
+        }
+        if let eye = rank?.eye {
+            Label(eye.label, systemImage: CullStyle.symbol(eye))
+                .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
+        }
+        if let note {
+            Label(note, systemImage: "exclamationmark.circle")
+                .foregroundStyle(.orange)
         }
     }
 
@@ -701,7 +716,7 @@ struct BurstReviewView: View {
                                 CullFavoriteMenuButton(model: model, id: id)
                                 Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
                                 Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
-                                Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
+                                Button("Clear Mark") { decide(.undecided, id: id, burst: burst, advance: false) }
                                 if id != burst.frameIDs.first {
                                     Button("Start a new burst here") { model.split(burst, before: id) }
                                 }
@@ -775,7 +790,9 @@ struct BurstReviewView: View {
             // frames would otherwise be thousands of accessibility elements.
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(id == current ? [.isSelected, .isButton] : .isButton)
-            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(model.item(id)?.format.accessibilityLabel ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
+            .accessibilityLabel(CullDecision.frameLabel(decision: decision, favorite: model.isFavorite(id), suggestion: rank?.suggestion.label,
+                                                        eye: rank?.eye?.label, name: model.item(id)?.name,
+                                                        format: model.item(id)?.format.accessibilityLabel))
     }
 
     /// Primary decisions stay large in the thumb zone at every size; the secondary burst actions adapt
@@ -785,7 +802,7 @@ struct BurstReviewView: View {
             DecisionRow(width: width - 32 - 12,
                         canUndo: model.canUndo,
                         isFavorite: current.map { model.isFavorite($0) } == true,
-                        onUndo: { model.undo() },
+                        onUndo: { model.undo(); CullHaptics.undo() },
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: {
@@ -807,9 +824,11 @@ struct BurstReviewView: View {
                 goToNextBurst()
             }
             AdaptiveActionRow(actions: [
-                RowAction(id: "unmark", title: HardwareKeyboard.title("Unmark", shortcut: "U", keyboard: showsKeyHints),
+                // "Clear" in the row (it sits beside the photo's mark and keeps the row in words at xLarge); the
+                // menus and VoiceOver say "Clear Mark" / "Clear the mark on this photo".
+                RowAction(id: "unmark", title: HardwareKeyboard.title("Clear", shortcut: "U", keyboard: showsKeyHints),
                           symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
-                          accessibilityLabel: "Unmark this photo") {
+                          accessibilityLabel: "Clear the mark on this photo") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
                 },
                 RowAction(id: "accept", title: model.acceptSuggestionsTitle(burst),
@@ -1068,7 +1087,8 @@ struct BurstReviewView: View {
         case .compare: toggleCompare(burst: burst)
         case .peaking: showPeaking.toggle()
         case .headLock: headLock.toggle()
-        case .undo: model.undo()
+        case .undo:
+            if model.canUndo { model.undo(); CullHaptics.undo() }
         case .redo: model.redo()
         case .rejectBurst:
             if burst.count > 1 { bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) } }
@@ -1166,8 +1186,9 @@ struct BurstReviewView: View {
 
     private func showFocusNote(_ text: String) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { focusNote = text }
+        AccessibilityNotification.Announcement(text).post()
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            try? await Task.sleep(nanoseconds: CullFocusNoteTiming.nanoseconds(voiceOver: UIAccessibility.isVoiceOverRunning))
             if focusNote == text { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { focusNote = nil } }
         }
     }
@@ -1295,15 +1316,19 @@ struct BurstReviewView: View {
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
         model.setDecision(decision, for: id)
-        CullHaptics.decided(decision)
         if decision != .undecided {
             showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
         }
-        guard advance else { return }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
+        // One haptic per tap: the burst-done one when this decision finished the burst, else the decision's own.
+        if advance && undecided.isEmpty && hadUndecided {
+            CullHaptics.burstDone()
+        } else {
+            CullHaptics.decided(decision)
+        }
+        guard advance else { return }
         if undecided.isEmpty {
             if hadUndecided {
-                CullHaptics.burstDone()
                 goToNextBurst()
             }
             return
@@ -1415,6 +1440,8 @@ struct CullFrameDetailsView: View {
     let model: CullSessionModel
     let id: CullContentID
     let rank: FrameRank?
+    /// Settings › Advanced › Diagnostics: the measured numbers are shown only with it on.
+    @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
 
     var body: some View {
         NavigationStack {
@@ -1430,7 +1457,7 @@ struct CullFrameDetailsView: View {
                         }
                         row("Format", item.format.detail)
                         row("Camera", item.cameraName ?? item.cameraKey)
-                        row("Decision", model.decision(id).rawValue)
+                        row("Decision", model.decision(id).spoken)
                     }
                     if let file = item.files.first {
                         ProvenanceFileSection(url: file.url)
@@ -1442,7 +1469,9 @@ struct CullFrameDetailsView: View {
                 if let rank {
                     Section("Suggestion") {
                         row("Suggestion", rank.suggestion.label)
-                        row("Score in burst", String(format: "%.3f", rank.score))
+                        if diagnostics {
+                            row("Score in burst", String(format: "%.3f", rank.score))
+                        }
                         row("Sharpness vs best", "\(Int((rank.relativeSharpness * 100).rounded()))%")
                         row("Sharpness rank", "#\(rank.sharpnessRank)")
                         if let caption = model.caption(for: id) {
@@ -1458,7 +1487,7 @@ struct CullFrameDetailsView: View {
                     if SubjectWords(model.burst(id)?.kind).allowsAnatomy {
                     Section {
                         row("Eye", rank.eye?.label ?? "No eye evidence")
-                        if let eye = model.analyses[id]?.eye {
+                        if diagnostics, let eye = model.analyses[id]?.eye {
                             row("Eye found by", eye.source.label)
                             if let aspect = eye.aspectRatio {
                                 row("Eye openness (height / width)", String(format: "%.2f", aspect))
@@ -1480,7 +1509,7 @@ struct CullFrameDetailsView: View {
                     }
                     }
                 }
-                if let a = model.analyses[id] {
+                if diagnostics, let a = model.analyses[id] {
                     Section("Focus measures") {
                         row("Subject sharpness (texture-normalised)", String(format: "%.4f", a.subjectSharpness))
                         row("Subject gradient energy", String(format: "%.4f", a.subjectMeanSharpness))

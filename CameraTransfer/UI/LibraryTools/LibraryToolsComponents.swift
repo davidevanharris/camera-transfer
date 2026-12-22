@@ -16,9 +16,9 @@ enum LTAccessWording {
     static func message(mode: PhotoAccessMode, status: PHAuthorizationStatus, appName: String) -> String {
         switch status {
         case .authorized where mode == .fullLibrary:
-            return "Full library access is on."
+            return "Full access to Photos is on."
         case .authorized:
-            return "These tools read your whole Photos library to find duplicates, check for problems and sort photos by subject. iOS already allows this, but \(appName) is set to \u{201C}Add only\u{201D}. Turn on \u{201C}Full library (offline)\u{201D} below, or in Settings \u{203A} Photos Access & Saving, to use them. Everything stays on this device; nothing is sent anywhere."
+            return "These tools read your whole Photos library to find duplicates, check for problems and sort photos by subject. iOS already allows this, but \(appName) is set to \u{201C}Add to Photos only\u{201D}. Turn on \u{201C}Full access to Photos\u{201D} below, or in Settings \u{203A} Photos Access & Saving, to use them. Everything stays on this device; nothing is sent anywhere."
         case .notDetermined:
             return "These tools read your whole Photos library to find duplicates, check for problems and sort photos by subject. It all happens on this device, offline. Choose \u{201C}Allow Full Access\u{201D} when iOS asks."
         case .limited:
@@ -31,7 +31,7 @@ enum LTAccessWording {
     static func action(mode: PhotoAccessMode, status: PHAuthorizationStatus) -> Action? {
         switch status {
         case .authorized where mode == .fullLibrary: return nil
-        case .authorized: return .enable("Turn On Full Library")
+        case .authorized: return .enable("Turn On Full Access")
         case .notDetermined: return .enable("Allow Full Access")
         default: return .openSettings("Open iOS Settings")
         }
@@ -48,7 +48,7 @@ struct LTAccessCard: View {
     var body: some View {
         let mode = PhotoAccess.mode()
         let action = LTAccessWording.action(mode: mode, status: status)
-        Banner(kind: .permission, title: "Needs Full Library Access",
+        Banner(kind: .permission, title: "Needs Full Access to Photos",
                message: LTAccessWording.message(mode: mode, status: status, appName: AppIdentity.displayName),
                actionTitle: title(action), action: action == nil || working ? nil : { perform(action) })
             .onAppear { status = PhotoAccess.readWriteStatus() }
