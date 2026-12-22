@@ -74,6 +74,33 @@ struct BurstReviewView: View {
 
     private var burst: CullBurstState? { model.burst(burstID) }
 
+    /// Everything the "Burst and view options" menu shows, so it is rebuilt (and closed) only when that
+    /// changes, not on every analysis batch.
+    private struct OptionsMenuKey: Equatable {
+        let burst: CullContentID
+        let frames: [CullContentID]
+        let isReady: Bool
+        let rejectRestTitle: String
+        let canMergePrevious: Bool
+        let canMergeNext: Bool
+        let isFullyRejected: Bool
+        let isStack: Bool
+        let stackChosen: Bool
+        let showsComposite: Bool
+        let current: CullContentID?
+        let blurIntentional: Bool
+        let photosSource: Bool
+        let canUseAlbums: Bool
+        let headLock: Bool
+        let peaking: Bool
+        let showWhy: Bool
+    }
+
+    private struct StackMenuKey: Equatable {
+        let burst: CullContentID
+        let option: FocusStackOption
+    }
+
     private struct FramesMenuKey: Equatable {
         let frames: [CullContentID]
         let chosen: [CullContentID]
@@ -484,12 +511,13 @@ struct BurstReviewView: View {
                   systemImage: "square.stack.3d.down.right")
                 .foregroundStyle(.purple)
             Spacer()
-            Menu {
+            let chosen = model.stackOption(for: burst)
+            StableMenu(key: StackMenuKey(burst: burst.id, option: chosen)) {
                 ForEach(FocusStackOption.allCases) { option in
                     Button {
                         model.setStackOption(option, for: burst)
                     } label: {
-                        if model.stackOption(for: burst) == option {
+                        if chosen == option {
                             Label(option.label, systemImage: "checkmark")
                         } else {
                             Text(option.label)
@@ -497,8 +525,9 @@ struct BurstReviewView: View {
                     }
                 }
             } label: {
-                Text(model.stackOption(for: burst).label)
+                Text(chosen.label)
             }
+            .equatable()
             Button("Treat as normal burst") { model.setStack(false, for: burst) }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
@@ -869,11 +898,14 @@ struct BurstReviewView: View {
                 .disabled(!model.canRedo)
                 .accessibilityLabel("Redo")
             }
-            Menu {
+            StableMenu(key: optionsMenuKey(burst)) {
                 Section("Burst") {
                     Button {
-                        model.rejectAllButPicks(burst)
-                        goToNextBurst()
+                        // The burst as it is now (the menu keeps the one it was built with).
+                        if let burst = self.burst {
+                            model.rejectAllButPicks(burst)
+                            goToNextBurst()
+                        }
                     } label: {
                         Label(model.rejectRestTitle(burst), systemImage: "star.square.on.square")
                     }
@@ -885,30 +917,30 @@ struct BurstReviewView: View {
                     }
                     .disabled(burst.count < 2)
                     Button {
-                        model.mergeWithPrevious(burst)
+                        if let burst = self.burst { model.mergeWithPrevious(burst) }
                     } label: {
                         Label("Merge with previous burst", systemImage: "arrow.up.to.line")
                     }
                     .disabled(!model.canMergeWithPrevious(burst))
                     Button {
-                        model.mergeWithNext(burst)
+                        if let burst = self.burst { model.mergeWithNext(burst) }
                     } label: {
                         Label("Merge with next burst", systemImage: "arrow.down.to.line")
                     }
                     .disabled(!model.canMergeWithNext(burst))
                     Button {
-                        if let current { model.split(burst, before: current) }
+                        if let current, let burst = self.burst { model.split(burst, before: current) }
                     } label: {
                         Label("Start a new burst at this frame", systemImage: "scissors")
                     }
                     .disabled(current == nil || current == burst.frameIDs.first)
                     Button {
-                        model.resetBurstEdits(burst)
+                        if let burst = self.burst { model.resetBurstEdits(burst) }
                     } label: {
                         Label("Automatic grouping for this burst", systemImage: "arrow.counterclockwise")
                     }
                     Button(role: .destructive) {
-                        model.rejectWholeBurst(burst)
+                        if let burst = self.burst { model.rejectWholeBurst(burst) }
                     } label: {
                         Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
                     }
@@ -918,21 +950,21 @@ struct BurstReviewView: View {
                 Section("Focus stack") {
                     if burst.stack == nil {
                         Button {
-                            model.setStack(true, for: burst)
+                            if let burst = self.burst { model.setStack(true, for: burst) }
                         } label: {
                             Label("Treat as focus stack", systemImage: "square.stack.3d.down.right")
                         }
                         .disabled(burst.count < 2)
                     } else {
                         Button {
-                            model.setStack(false, for: burst)
+                            if let burst = self.burst { model.setStack(false, for: burst) }
                         } label: {
                             Label("Treat as normal burst", systemImage: "photo.stack")
                         }
                     }
                     if model.burstEdits.forceStack.contains(burst.id) || model.burstEdits.forceNormal.contains(burst.id) {
                         Button {
-                            model.setStack(nil, for: burst)
+                            if let burst = self.burst { model.setStack(nil, for: burst) }
                         } label: {
                             Label("Detect automatically", systemImage: "wand.and.stars")
                         }
@@ -960,7 +992,7 @@ struct BurstReviewView: View {
                 }
                 Section("View") {
                     Button {
-                        presentAfterMenu { openFullScreen(burst: burst) }
+                        presentAfterMenu { if let burst = self.burst { openFullScreen(burst: burst) } }
                     } label: {
                         Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right")
                     }
@@ -983,6 +1015,7 @@ struct BurstReviewView: View {
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
+            .equatable()
             .accessibilityLabel("Burst and view options")
             Button {
                 if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id }
@@ -997,6 +1030,26 @@ struct BurstReviewView: View {
             }
             .accessibilityLabel("Next burst")
         }
+    }
+
+    private func optionsMenuKey(_ burst: CullBurstState) -> OptionsMenuKey {
+        OptionsMenuKey(burst: burst.id,
+                       frames: burst.frameIDs,
+                       isReady: burst.isReady,
+                       rejectRestTitle: model.rejectRestTitle(burst),
+                       canMergePrevious: model.canMergeWithPrevious(burst),
+                       canMergeNext: model.canMergeWithNext(burst),
+                       isFullyRejected: model.isFullyRejected(burst),
+                       isStack: burst.stack != nil,
+                       stackChosen: model.burstEdits.forceStack.contains(burst.id) || model.burstEdits.forceNormal.contains(burst.id),
+                       showsComposite: experimentalComposite && burst.count >= 2 && !(model.analyses[burst.bestID]?.faces ?? []).isEmpty,
+                       current: current,
+                       blurIntentional: current.map { model.isBlurIntentional($0) } ?? false,
+                       photosSource: model.sourceKind == .photos,
+                       canUseAlbums: CullPhotosAccess.canUseAlbums,
+                       headLock: headLock,
+                       peaking: showPeaking,
+                       showWhy: showWhy)
     }
 
     /// Hardware keyboard (iPad), mapped by `CullKeyMap`. Letter keys, Space, Return and ⌘ combinations

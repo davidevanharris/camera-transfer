@@ -114,7 +114,12 @@ struct CullCameraMenu: View {
     var body: some View {
         let names = model.cameraCounts.map(\.name)
         if names.count > 1 {
-            Menu {
+            let label = model.cameraSelection.label(available: names)
+            // Rebuilt only when what it shows changes (the counts change while a card is read).
+            let key = [label, model.cameraSelection.isAll ? "all" : ""] + model.cameraCounts.map {
+                "\($0.name)|\($0.count)|\(model.cameraSelection.includes($0.name))"
+            }
+            StableMenu(key: key) {
                 Button {
                     model.setCameraSelection(.all)
                 } label: {
@@ -129,9 +134,10 @@ struct CullCameraMenu: View {
                     }
                 }
             } label: {
-                Label(model.cameraSelection.label(available: names), systemImage: "camera")
+                Label(label, systemImage: "camera")
             }
-            .accessibilityLabel("Cameras: \(model.cameraSelection.label(available: names))")
+            .equatable()
+            .accessibilityLabel("Cameras: \(label)")
         }
     }
 }

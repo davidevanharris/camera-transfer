@@ -153,7 +153,8 @@ struct BestOfDayResultsView: View {
                 Image(systemName: model.settings.gridLayout ? "rectangle.grid.1x2" : "square.grid.3x3")
             }
             .accessibilityLabel(model.settings.gridLayout ? "Show Large Photos" : "Show Grid")
-            Menu {
+            // Rebuilt only when an item turns on or off, not while the list fills in.
+            StableMenu(key: [model.notYetFavorite.isEmpty, model.trimmableVideos.isEmpty, model.favoritesInList.isEmpty]) {
                 Button {
                     presentAfterMenu { confirmTop = true }
                 } label: {
@@ -181,6 +182,7 @@ struct BestOfDayResultsView: View {
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
+            .equatable()
             .accessibilityLabel("More")
         }
     }
