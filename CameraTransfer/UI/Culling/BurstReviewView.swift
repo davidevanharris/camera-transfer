@@ -326,7 +326,7 @@ struct BurstReviewView: View {
                     model.toggleFavorite(id)
                     CullHeartFeedback.tapped(on: on)
                 }
-                .accessibilityAction(named: "Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
+                .accessibilityAction(named: "Clear Mark") { decide(.undecided, id: id, burst: burst, advance: false) }
             if image == nil {
                 if let reason = imageFailures[id] {
                     CullImageUnavailable(reason: reason)
@@ -384,7 +384,7 @@ struct BurstReviewView: View {
             CullFavoriteMenuButton(model: model, id: id)
             Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
             Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
-            Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
+            Button("Clear Mark") { decide(.undecided, id: id, burst: burst, advance: false) }
             if let source = model.editSource(for: id) {
                 Button {
                     editing = CullEditRequest(source: source, section: .geometry)
@@ -704,7 +704,7 @@ struct BurstReviewView: View {
                                 CullFavoriteMenuButton(model: model, id: id)
                                 Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
                                 Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
-                                Button("Unmark") { decide(.undecided, id: id, burst: burst, advance: false) }
+                                Button("Clear Mark") { decide(.undecided, id: id, burst: burst, advance: false) }
                                 if id != burst.frameIDs.first {
                                     Button("Start a new burst here") { model.split(burst, before: id) }
                                 }
@@ -810,9 +810,11 @@ struct BurstReviewView: View {
                 goToNextBurst()
             }
             AdaptiveActionRow(actions: [
-                RowAction(id: "unmark", title: HardwareKeyboard.title("Unmark", shortcut: "U", keyboard: showsKeyHints),
+                // "Clear" in the row (it sits beside the photo's mark and keeps the row in words at xLarge); the
+                // menus and VoiceOver say "Clear Mark" / "Clear the mark on this photo".
+                RowAction(id: "unmark", title: HardwareKeyboard.title("Clear", shortcut: "U", keyboard: showsKeyHints),
                           symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
-                          accessibilityLabel: "Unmark this photo") {
+                          accessibilityLabel: "Clear the mark on this photo") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
                 },
                 RowAction(id: "accept", title: model.acceptSuggestionsTitle(burst),

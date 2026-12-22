@@ -610,9 +610,10 @@ struct CullBurstListView: View {
                             Button {
                                 model.acceptSuggestions(burst)
                             } label: {
-                                Label("Accept Suggestions", systemImage: "wand.and.stars")
+                                // What it does, with live counts: "Accept: Keep 2, Reject 14".
+                                Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
                             }
-                            .disabled(!burst.isReady)
+                            .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
                             if burst.count > 1 {
                                 Button {
                                     clipBurst = GroupCompositeTarget(id: burst.id)

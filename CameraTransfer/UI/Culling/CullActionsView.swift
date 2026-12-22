@@ -193,7 +193,7 @@ struct CullActionsView: View {
         if PhotoAlbums.isEnabled() && PhotoAccess.hasFullLibrary() {
             return "They go into your import album \"\(PhotoAlbums.chosenTitle())\" (change it in the Import tab)."
         }
-        return "With Full library access they would also go into your import album."
+        return "With full access to Photos they would also go into your import album."
     }
 
     // MARK: Card outputs (_Rejected)
@@ -279,7 +279,7 @@ struct CullActionsView: View {
                     Button {
                         confirmation = .fullLibraryMode
                     } label: {
-                        Label("Use Full Library Access for Albums\u{2026}", systemImage: "rectangle.stack.badge.plus")
+                        Label("Use Full Access to Photos for Albums\u{2026}", systemImage: "rectangle.stack.badge.plus")
                     }
                 case .notAsked:
                     Button {
@@ -416,7 +416,7 @@ struct CullActionsView: View {
         switch kind {
         case .addToPhotos:
             return Alert(title: Text("Import \(keepers.count) kept photos to Photos?"),
-                         message: Text("Uses add-only access. Files on the card are not changed." + rawNote(keepers)),
+                         message: Text("Only adds to Photos. Files on the card are not changed." + rawNote(keepers)),
                          primaryButton: .default(Text("Add")) { run(kind) },
                          secondaryButton: .cancel())
         case .copyToLibrary:
@@ -461,8 +461,8 @@ struct CullActionsView: View {
                             : .default(Text("Write")) { run(kind) },
                          secondaryButton: .cancel())
         case .fullLibraryMode:
-            return Alert(title: Text("Turn on \"Full library\"?"),
-                         message: Text("The app's Photos mode becomes \"Full library (offline)\" for the whole app: culling albums, import albums and \"already in Photos\" detection. Nothing is uploaded. You can switch back in Settings > Privacy."),
+            return Alert(title: Text("Turn On Full Access to Photos?"),
+                         message: Text("The app's Photos mode becomes \"Full access to Photos\" for the whole app: culling albums, import albums and \"already in Photos\" detection. Nothing is uploaded. You can switch back in Settings > Privacy."),
                          primaryButton: .default(Text("Turn on")) {
                              PhotoAccess.setMode(.fullLibrary)
                              albumReadiness = .current

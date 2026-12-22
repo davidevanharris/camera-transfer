@@ -1248,7 +1248,7 @@ final class CullSessionModel {
     func putInLookAlbum(_ id: CullContentID) async -> String {
         guard let item = item(id), !item.allAssetIdentifiers.isEmpty else { return "Only photos from Apple Photos can be put in an album." }
         guard CullPhotosAccess.canUseAlbums else {
-            return "Albums need Full Access and \"Full library\" in Settings > Privacy."
+            return "Albums need full access to Photos (in Settings > Privacy)."
         }
         do {
             try await CullPhotosActions.addToAlbum(titled: CullPhotosActions.lookAtThisAlbumTitle, identifiers: item.allAssetIdentifiers)

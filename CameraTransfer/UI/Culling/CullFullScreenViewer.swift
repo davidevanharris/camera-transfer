@@ -1091,7 +1091,7 @@ struct CullFullScreenViewer: View {
         switch decision {
         case .keep: verb = "Kept"
         case .reject: verb = "Rejected"
-        case .undecided: verb = "Unmarked"
+        case .undecided: verb = "Cleared mark on"
         }
         showToast(bySwipe ? "Swiped: \(verb) \(name)" : "\(verb) \(name)",
                   decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)

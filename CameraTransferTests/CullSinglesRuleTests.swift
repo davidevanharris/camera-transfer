@@ -120,3 +120,28 @@ final class CullSinglesRuleTests: XCTestCase {
         XCTAssertEqual(model.hiddenSinglesCount, 2)
     }
 }
+
+/// Round three labels (E3-11, E2-06): what a button does, and one name for each Photos access level.
+final class RoundThreeLabelTests: XCTestCase {
+    func testAcceptShowsWhatItChanges() {
+        XCTAssertEqual(CullBulkWording.acceptTitle((keep: 2, reject: 14)), "Accept: Keep 2, Reject 14")
+        XCTAssertEqual(CullBulkWording.acceptButtonTitle((keep: 2, reject: 14), isReady: false), "Analyzing\u{2026}")
+    }
+
+    func testOneNameForEachPhotosAccessLevel() {
+        XCTAssertEqual(PhotoAccessMode.addOnly.label, "Add to Photos only")
+        XCTAssertEqual(PhotoAccessMode.fullLibrary.label, "Full access to Photos")
+        XCTAssertEqual(CullPhotosAccessLevel.denied.label, "Add to Photos only")
+        XCTAssertEqual(CullPhotosAccessLevel.full.label, "Full access to Photos")
+        XCTAssertTrue(LibraryToolsEntry.accessibilityHint(hasFullLibrary: false).contains("Full access to Photos"))
+    }
+
+    func testClearMarkReplacesUnmark() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("CameraTransfer/UI/Culling")
+        for file in ["BurstReviewView.swift", "CullQuickReviewView.swift", "CullFullScreenViewer.swift"] {
+            let text = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            XCTAssertFalse(text.contains("\"Unmark"), file)
+        }
+    }
+}

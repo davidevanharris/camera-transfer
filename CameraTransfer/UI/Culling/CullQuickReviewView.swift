@@ -307,7 +307,7 @@ struct CullQuickReviewView: View {
                                 CullFavoriteMenuButton(model: model, id: id)
                                 Button("Keep") { mark(.keep, id: id) }
                                 Button("Reject") { mark(.reject, id: id) }
-                                Button("Unmark") { mark(.undecided, id: id) }
+                                Button("Clear Mark") { mark(.undecided, id: id) }
                             }
                             // One element per frame: the badges and thumbnail inside are decorative.
                             .accessibilityElement(children: .ignore)
@@ -590,7 +590,7 @@ struct CullQuickReviewView: View {
         guard model.decision(id) != decision else { return }
         model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
-        let verb = decision == .keep ? "Kept" : (decision == .reject ? "Rejected" : "Unmarked")
+        let verb = decision == .keep ? "Kept" : (decision == .reject ? "Rejected" : "Cleared mark on")
         showToast("\(verb) \(model.item(id)?.name ?? "")")
     }
 
