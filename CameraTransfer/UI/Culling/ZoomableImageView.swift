@@ -198,6 +198,8 @@ struct ZoomableImageView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ container: ZoomContainerView, coordinator: Coordinator) {
+        // A fly-off still running ends here; its decision is passed on after this update, not during it.
+        coordinator.isDismantled = true
         coordinator.finishAnimation()
         coordinator.sync?.remove(container.scrollView)
     }
@@ -278,6 +280,8 @@ struct ZoomableImageView: UIViewRepresentable {
         /// The photo shows a reduced copy (stand-in): its pixel size is not the frame's, so zoom is not
         /// applied or reported until the full image arrives.
         var showingReduced = false
+        /// The view is being taken down: a swipe that finishes now is passed on later (see `deliver`).
+        var isDismantled = false
         private var memoryWarning: NSObjectProtocol?
         private var axis = CullSwipeAxis.undecided
         private var pastThreshold = false
@@ -524,7 +528,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 }, completion: { [weak self] in
                     self?.showIncoming(neighbour ?? (outcome == .keep || outcome == .reject ? afterDecision : nil),
                                        reduced: parent.neighboursAreReduced)
-                    callback?(swipe)
+                    self?.deliver(callback, swipe)
                     self?.animate(duration: 0.14, { container.scrollView.alpha = 1 })
                 })
                 return
@@ -538,7 +542,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 animate(duration: 0.3, initialVelocity: CGVector(dx: relative, dy: 0), { container.setOffset(target) }, completion: { [weak self] in
                     self?.showIncoming(neighbour, reduced: parent.neighboursAreReduced)
                     container.setOffset(.zero)
-                    callback?(swipe)
+                    self?.deliver(callback, swipe)
                 })
             case .keep, .reject:
                 let direction: CGFloat = outcome == .keep ? -1 : 1
@@ -551,7 +555,7 @@ struct ZoomableImageView: UIViewRepresentable {
                     container.badge.transform = .identity
                     container.scrollView.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
                     self?.showIncoming(afterDecision, reduced: parent.neighboursAreReduced)
-                    callback?(swipe)
+                    self?.deliver(callback, swipe)
                     self?.animate(duration: 0.22, {
                         container.scrollView.alpha = 1
                         container.scrollView.transform = .identity
@@ -559,6 +563,19 @@ struct ZoomableImageView: UIViewRepresentable {
                 })
             case .none:
                 break
+            }
+        }
+
+        /// Tells the view a swipe (or a button's fly-off) finished. The callback was taken from the view as
+        /// it was when the gesture ended, so it names the frame that was on screen then. From a view being
+        /// taken down (another burst, the screen closing) it runs on the next turn of the main loop: never
+        /// inside SwiftUI's update.
+        private func deliver(_ callback: ((ZoomSwipe) -> Void)?, _ swipe: ZoomSwipe) {
+            guard let callback else { return }
+            if isDismantled {
+                DispatchQueue.main.async { callback(swipe) }
+            } else {
+                callback(swipe)
             }
         }
 

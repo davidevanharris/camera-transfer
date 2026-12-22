@@ -191,7 +191,7 @@ struct CullQuickReviewView: View {
                               centre: zoom.centre,
                               revision: zoom.revision,
                               anchor: anchor,
-                              onSwipe: { handleSwipe($0, burst: burst) },
+                              onSwipe: { handleSwipe($0, id: id, burst: burst) },
                               onDoubleTap: { point in zoomTo(point) },
                               onSingleTap: { _ in toggleSubjectZoom(id) },
                               onUserZoom: { scale, centre in
@@ -585,10 +585,17 @@ struct CullQuickReviewView: View {
 
     private func decideCurrent(_ decision: CullDecision, burst: CullBurstState) {
         guard let id = shownID else { return }
+        decide(decision, id: id, burst: burst, movesOn: true)
+    }
+
+    /// Records the decision for `id`; with `movesOn` (it is still the frame on screen), moves to the next
+    /// undecided frame, and to the next burst once this one is fully decided.
+    private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, movesOn: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
         model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
         showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
+        guard movesOn else { return }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
         if undecided.isEmpty {
             if hadUndecided {
@@ -658,15 +665,19 @@ struct CullQuickReviewView: View {
         }
     }
 
-    private func handleSwipe(_ swipe: ZoomSwipe, burst: CullBurstState) {
+    /// `id` is the frame that was on screen when the swipe ended (or the button's fly-off started). The
+    /// decision is for that frame, in its own burst; the review moves on only if it is still on screen,
+    /// so a quick Next Burst or filmstrip tap during the fly-off is not overridden.
+    private func handleSwipe(_ swipe: ZoomSwipe, id: CullContentID, burst: CullBurstState) {
         // A button's fly-off request is used once. Left set, a pane created later (another burst)
         // would play it again and decide a frame nobody chose.
         swipeRequest = nil
+        let onScreen = burst.id == burstID && CullViewerRules.movesOn(after: id, current: shownID)
         switch swipe {
-        case .up: decideCurrent(.keep, burst: burst)
-        case .down: decideCurrent(.reject, burst: burst)
-        case .left: step(1, burst: burst)
-        case .right: step(-1, burst: burst)
+        case .up: decide(.keep, id: id, burst: burst, movesOn: onScreen)
+        case .down: decide(.reject, id: id, burst: burst, movesOn: onScreen)
+        case .left: if onScreen { step(1, burst: burst) }
+        case .right: if onScreen { step(-1, burst: burst) }
         }
     }
 

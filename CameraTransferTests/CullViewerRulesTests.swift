@@ -55,4 +55,24 @@ final class CullViewerRulesTests: XCTestCase {
         // A frame of another burst is never acted on.
         XCTAssertEqual(CullViewerRules.shownFrame(current: id("9"), frames: frames, best: id("2")), id("2"))
     }
+
+    // MARK: A late swipe callback decides the frame that flew off
+
+    func testALateDecisionMovesOnOnlyFromTheFrameStillShown() {
+        XCTAssertTrue(CullViewerRules.movesOn(after: id("4"), current: id("4")))
+        // Keep on frame 4, then Next Burst within the fly-off: frame 4 is kept, the new burst's frame
+        // is neither decided nor skipped.
+        XCTAssertFalse(CullViewerRules.movesOn(after: id("4"), current: id("b1")))
+        XCTAssertFalse(CullViewerRules.movesOn(after: id("4"), current: nil))
+    }
+
+    func testFrameAfterDecisionIsTheNextUndecided() {
+        let frames = [id("1"), id("2"), id("3"), id("4")]
+        let undecided: Set<CullContentID> = [id("1"), id("2"), id("4")]
+        XCTAssertEqual(CullViewerRules.frameAfterDecision(on: id("2"), frames: frames, isUndecided: undecided.contains), id("4"))
+        XCTAssertEqual(CullViewerRules.frameAfterDecision(on: id("4"), frames: frames, isUndecided: undecided.contains), id("1"),
+                       "wraps to the first undecided frame")
+        XCTAssertNil(CullViewerRules.frameAfterDecision(on: id("1"), frames: [id("1")], isUndecided: { _ in true }),
+                     "the last undecided frame: nothing to move to")
+    }
 }

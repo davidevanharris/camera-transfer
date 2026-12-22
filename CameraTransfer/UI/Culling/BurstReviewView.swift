@@ -286,7 +286,7 @@ struct BurstReviewView: View {
                               revision: zoom.revision,
                               anchor: anchor,
                               sync: paneIDs.count > 1 ? sync : nil,
-                              onSwipe: { handleSwipe($0, burst: burst) },
+                              onSwipe: { handleSwipe($0, id: id, burst: burst) },
                               onDoubleTap: { point in doubleTap(at: point, on: id) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) },
                               previousImage: previousID.flatMap { model.images.slideImage($0) },
@@ -1207,15 +1207,21 @@ struct BurstReviewView: View {
         }
     }
 
-    private func handleSwipe(_ swipe: ZoomSwipe, burst: CullBurstState) {
+    /// `id` is the frame of the pane that was swiped (or whose button fly-off played), as it was when the
+    /// gesture ended. The decision is for that frame; the review moves on only if it is still the current
+    /// frame (a quick tap on another frame or burst during the fly-off is not overridden).
+    private func handleSwipe(_ swipe: ZoomSwipe, id: CullContentID, burst: CullBurstState) {
         // A button's fly-off request is used once. Left set, a pane created later (another burst, the
         // layout changing) would play it again and decide a frame nobody chose.
         swipeRequest = nil
+        let onScreen = CullViewerRules.movesOn(after: id, current: current)
+        // Compare panes page the current frame from any pane, as before.
+        let pages = onScreen || paneIDs.count > 1
         switch swipe {
-        case .left: step(1, burst: burst)
-        case .right: step(-1, burst: burst)
-        case .up: if let current { decide(.keep, id: current, burst: burst, advance: true) }
-        case .down: if let current { decide(.reject, id: current, burst: burst, advance: true) }
+        case .left: if pages { step(1, burst: burst) }
+        case .right: if pages { step(-1, burst: burst) }
+        case .up: decide(.keep, id: id, burst: burst, advance: onScreen)
+        case .down: decide(.reject, id: id, burst: burst, advance: onScreen)
         }
     }
 

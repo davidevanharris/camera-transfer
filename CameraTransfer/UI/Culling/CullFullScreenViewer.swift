@@ -238,7 +238,7 @@ struct CullFullScreenViewer: View {
                               revision: zoom.revision,
                               anchor: anchor,
                               sync: linked ? sync : nil,
-                              onSwipe: { handleSwipe($0, pane: index) },
+                              onSwipe: { handleSwipe($0, id: id, pane: index) },
                               onDoubleTap: { point in doubleTap(at: point, pane: index) },
                               onSingleTap: { _ in tapped(pane: index) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, pane: index) },
@@ -934,16 +934,20 @@ struct CullFullScreenViewer: View {
         }
     }
 
-    private func handleSwipe(_ swipe: ZoomSwipe, pane index: Int) {
+    /// `id` is the photo that was in the pane when the swipe ended (or the button's fly-off started). The
+    /// decision is for that photo; the viewer moves on only if the pane still shows it.
+    private func handleSwipe(_ swipe: ZoomSwipe, id: CullContentID, pane index: Int) {
         // The request (if a button started this) is used up.
         swipeRequest = nil
-        panes.activate(index)
+        let onScreen = panes.ids.indices.contains(index) && CullViewerRules.movesOn(after: id, current: panes.ids[index])
+        let comparing = panes.isComparing
+        if onScreen { panes.activate(index) }
         switch swipe {
-        case .left: step(1)
-        case .right: step(-1)
+        case .left: if onScreen { step(1) }
+        case .right: if onScreen { step(-1) }
         // Single photo: as in the review, keep / reject and move on. Compare: marks that photo only.
-        case .up: decide(.keep, pane: index, advance: !panes.isComparing, bySwipe: panes.isComparing)
-        case .down: decide(.reject, pane: index, advance: !panes.isComparing, bySwipe: panes.isComparing)
+        case .up: decide(.keep, id: id, pane: index, advance: !comparing && onScreen, bySwipe: comparing)
+        case .down: decide(.reject, id: id, pane: index, advance: !comparing && onScreen, bySwipe: comparing)
         }
     }
 
@@ -962,7 +966,10 @@ struct CullFullScreenViewer: View {
     /// it was a swipe, shows the decision's colour and stays longer, with Undo.
     private func decide(_ decision: CullDecision, pane index: Int, advance: Bool, bySwipe: Bool = false) {
         guard panes.ids.indices.contains(index) else { return }
-        let id = panes.ids[index]
+        decide(decision, id: panes.ids[index], pane: index, advance: advance, bySwipe: bySwipe)
+    }
+
+    private func decide(_ decision: CullDecision, id: CullContentID, pane index: Int, advance: Bool, bySwipe: Bool = false) {
         model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
         let name = model.item(id)?.name ?? ""
