@@ -15,6 +15,14 @@ import simd
 
 /// Pure helpers (unit-tested).
 enum GroupCompositeMath {
+    /// The long edge every frame is decoded at for Save: the camera's size up to about 24 MP.
+    /// Up to six frames are held at once; at 45-61 MP that was 1-1.5 GB and the app was killed.
+    static let saveEdgeCap = 6048
+
+    static func saveDecodeEdge(pixelEdge: Int) -> Int {
+        min(pixelEdge > 0 ? pixelEdge : saveEdgeCap, saveEdgeCap)
+    }
+
     /// Vision's translation (pixels, image coordinates with the origin bottom-left, as Core Image) from
     /// a frame to the base, as a normalised offset with the origin top-left (the convention of face boxes).
     static func normalizedOffset(tx: Double, ty: Double, width: Double, height: Double) -> (dx: Double, dy: Double) {

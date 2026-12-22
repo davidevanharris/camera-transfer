@@ -182,6 +182,7 @@ enum EditorReversed {
                     if outputTime <= lastOutput { outputTime = lastOutput + 1 / (frameRate * 4) }
                     while !input.isReadyForMoreMediaData {
                         try Task.checkCancellation()
+                        try checkWriter(writer)
                         try await Task.sleep(nanoseconds: 2_000_000)
                     }
                     guard adaptor.append(buffer, withPresentationTime: CMTime(seconds: outputTime, preferredTimescale: 60_000)) else {
@@ -205,6 +206,13 @@ enum EditorReversed {
             try? FileManager.default.removeItem(at: temporary)
         }
         return target
+    }
+
+    /// A writer that failed or was cancelled never becomes ready again: stop instead of waiting forever.
+    static func checkWriter(_ writer: AVAssetWriter) throws {
+        if writer.status == .failed || writer.status == .cancelled {
+            throw writer.error ?? EditorDerivedError.failed("The backwards copy could not be written.")
+        }
     }
 
     /// The range in the reversed copy that shows the forward source range `range` backwards.

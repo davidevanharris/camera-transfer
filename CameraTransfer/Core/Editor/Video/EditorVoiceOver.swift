@@ -99,11 +99,12 @@ final class EditorVoiceOverRecorder {
         return item
     }
 
+    /// Stops recording without adding the take to the timeline. The file is kept in the project's
+    /// Media folder: a take the person spoke is never deleted behind their back.
     func cancel() {
         timer?.invalidate()
         timer = nil
         recorder?.stop()
-        recorder?.deleteRecording()
         recorder = nil
         isRecording = false
     }

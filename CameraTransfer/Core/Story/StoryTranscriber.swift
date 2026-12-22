@@ -95,7 +95,7 @@ enum StoryAudio {
     /// Returns false when there is no sound track.
     @discardableResult
     static func read(_ asset: AVAsset, format: AVAudioFormat, range: CMTimeRange? = nil,
-                     handler: (AVAudioPCMBuffer, Double) throws -> Void) async throws -> Bool {
+                     handler: (AVAudioPCMBuffer, Double) async throws -> Void) async throws -> Bool {
         let tracks = try await asset.loadTracks(withMediaType: .audio)
         guard !tracks.isEmpty else { return false }
         let isFloat = format.commonFormat == .pcmFormatFloat32
@@ -142,9 +142,9 @@ enum StoryAudio {
             let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
             if let converter, let converted = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameCapacity) {
                 try converter.convert(to: converted, from: buffer)
-                try handler(converted, time.isFinite ? time : 0)
+                try await handler(converted, time.isFinite ? time : 0)
             } else {
-                try handler(buffer, time.isFinite ? time : 0)
+                try await handler(buffer, time.isFinite ? time : 0)
             }
         }
         if reader.status == .failed { throw StorySpeechError.failed(reader.error?.localizedDescription ?? "the sound track could not be read") }
@@ -285,7 +285,7 @@ struct StoryClassicEngine {
     static let name = "SFSpeechRecognizer (on-device)"
 
     func transcribe(_ asset: AVAsset, duration: Double, locale: Locale, levels: [Double],
-                    progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void = { _ in }) async throws -> [StoryWord] {
+                    progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void = { _ in }) async throws -> (words: [StoryWord], failedChunks: Int) {
         guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition else {
             throw StorySpeechError.languageNotOnDevice(StorySpeechLanguages.name(locale.identifier))
         }
@@ -309,7 +309,13 @@ struct StoryClassicEngine {
         if words.isEmpty, failures.count == chunks.count, let first = failures.first, !Self.isNoSpeech(first) {
             throw StorySpeechError.failed(first.localizedDescription)
         }
-        return words
+        return (words, Self.failedChunkCount(failures))
+    }
+
+    /// Chunks the recogniser failed on (silence is not a failure): a transcript with holes is used
+    /// for this run but not cached, so the video is listened to again next time.
+    static func failedChunkCount(_ failures: [Error]) -> Int {
+        failures.filter { !isNoSpeech($0) && !($0 is CancellationError) }.count
     }
 
     static func isNoSpeech(_ error: Error) -> Bool {
@@ -413,7 +419,12 @@ struct StoryAnalyzerEngine {
         let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) ?? fallback
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         try await analyzer.prepareToAnalyze(in: format)
-        let (stream, input) = AsyncStream.makeStream(of: AnalyzerInput.self, bufferingPolicy: .unbounded)
+        // The track is read far faster than the analyzer listens: the reader waits while more than
+        // `StoryAudioBacklog.limit` seconds are queued, so a long video never sits in memory whole.
+        // (Never a dropping buffer policy: that would lose audio.)
+        let (base, input) = AsyncStream.makeStream(of: AnalyzerInput.self, bufferingPolicy: .unbounded)
+        let backlog = StoryAudioBacklog()
+        let stream = StoryCountingSequence(base: base, backlog: backlog)
         let collector = Task { () throws -> [StoryWord] in
             var words: [StoryWord] = []
             for try await result in transcriber.results where result.isFinal {
@@ -427,6 +438,8 @@ struct StoryAnalyzerEngine {
             try await analyzer.start(inputSequence: stream)
             do {
                 try await StoryAudio.read(asset, format: format) { buffer, time in
+                    try await backlog.waitForRoom()
+                    backlog.queued(seconds: Double(buffer.frameLength) / max(1, buffer.format.sampleRate))
                     input.yield(AnalyzerInput(buffer: buffer))
                     if duration > 0 { progress(min(0.99, time / duration)) }
                 }
@@ -473,6 +486,72 @@ struct StoryAnalyzerEngine {
     }
 }
 
+/// Seconds of audio handed to the analyzer but not yet taken by it.
+final class StoryAudioBacklog: @unchecked Sendable {
+    static let limit: Double = 120
+    private let lock = NSLock()
+    private var waiting: [Double] = []
+    private var total: Double = 0
+    private var takenCount = 0
+
+    var queuedSeconds: Double {
+        lock.lock()
+        defer { lock.unlock() }
+        return total
+    }
+
+    private var taken: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return takenCount
+    }
+
+    func queued(seconds: Double) {
+        lock.lock()
+        waiting.append(seconds)
+        total += seconds
+        lock.unlock()
+    }
+
+    func tookOne() {
+        lock.lock()
+        if !waiting.isEmpty { total = max(0, total - waiting.removeFirst()) }
+        takenCount += 1
+        lock.unlock()
+    }
+
+    /// Waits while more than `limit` seconds are queued. Throws when the consumer has taken nothing
+    /// for `stallAfter` (the analyzer stopped: the caller falls back to the classic recogniser).
+    func waitForRoom(limit: Double = StoryAudioBacklog.limit, poll: UInt64 = 100_000_000, stallAfter: Int = 300) async throws {
+        var stalled = 0
+        while queuedSeconds > limit {
+            let before = taken
+            try await Task.sleep(nanoseconds: poll)
+            stalled = taken == before ? stalled + 1 : 0
+            if stalled >= stallAfter { throw StorySpeechError.failed("the speech analyzer stopped taking audio") }
+        }
+    }
+}
+
+/// Passes an AsyncStream through and tells `backlog` each time the consumer takes an element.
+struct StoryCountingSequence<Element>: AsyncSequence, @unchecked Sendable {
+    let base: AsyncStream<Element>
+    let backlog: StoryAudioBacklog
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        var base: AsyncStream<Element>.Iterator
+        let backlog: StoryAudioBacklog
+
+        mutating func next() async -> Element? {
+            let element = await base.next()
+            if element != nil { backlog.tookOne() }
+            return element
+        }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { AsyncIterator(base: base.makeAsyncIterator(), backlog: backlog) }
+}
+
 // MARK: - Transcriber
 
 /// Transcribes one video: sound scan, then the best on-device engine for the chosen language(s).
@@ -491,8 +570,9 @@ struct StoryTranscriber {
                                          words: [], sound: scan.profile, note: scan.hasAudio ? scan.profile.note : .noAudioTrack,
                                          created: Date())
         progress(0.15)
+        var complete = true
         if scan.hasAudio && scan.profile.worthTranscribing {
-            var best: (words: [StoryWord], locale: String, engine: String)?
+            var best: (words: [StoryWord], locale: String, engine: String, complete: Bool)?
             for (index, id) in locales.prefix(2).enumerated() {
                 if index > 0, let best, Self.quality(best.words) >= 0.35 { break }
                 let locale = Locale(identifier: id)
@@ -500,10 +580,11 @@ struct StoryTranscriber {
                     progress(0.15 + 0.85 * (Double(index) + fraction) / Double(min(2, locales.count)))
                 }, heard: heard)
                 if best == nil || Self.quality(result.words) > Self.quality(best!.words) {
-                    best = (result.words, id, result.engine)
+                    best = (result.words, id, result.engine, result.complete)
                 }
             }
             if let best {
+                complete = best.complete
                 transcript.words = best.words
                 transcript.locale = best.words.isEmpty ? "" : best.locale
                 transcript.engine = best.engine
@@ -513,7 +594,7 @@ struct StoryTranscriber {
         // A pause or stop mid-video leaves a partial transcript: never kept as if it were the whole video.
         try Task.checkCancellation()
         progress(1)
-        store.store(transcript, locale: primary)
+        if complete { store.store(transcript, locale: primary) }
         return transcript
     }
 
@@ -526,11 +607,11 @@ struct StoryTranscriber {
     }
 
     private func recognize(_ asset: AVAsset, duration: Double, locale: Locale, levels: [Double],
-                           progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void) async throws -> (words: [StoryWord], engine: String) {
+                           progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void) async throws -> (words: [StoryWord], engine: String, complete: Bool) {
         if #available(iOS 26.0, *), await StoryAnalyzerEngine.isInstalled(locale) {
             do {
                 let words = try await StoryAnalyzerEngine().transcribe(asset, duration: duration, locale: locale, progress: progress, heard: heard)
-                return (words, StoryAnalyzerEngine.name)
+                return (words, StoryAnalyzerEngine.name, true)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -538,7 +619,7 @@ struct StoryTranscriber {
             }
         }
         guard SFSpeechRecognizer.authorizationStatus() == .authorized else { throw StorySpeechError.notAuthorized }
-        let words = try await StoryClassicEngine().transcribe(asset, duration: duration, locale: locale, levels: levels, progress: progress, heard: heard)
-        return (words, StoryClassicEngine.name)
+        let result = try await StoryClassicEngine().transcribe(asset, duration: duration, locale: locale, levels: levels, progress: progress, heard: heard)
+        return (result.words, StoryClassicEngine.name, result.failedChunks == 0)
     }
 }

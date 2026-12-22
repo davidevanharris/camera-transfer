@@ -108,7 +108,7 @@ final class GroupCompositeModel {
         }
     }
 
-    /// Renders at full resolution and adds the composite to Photos as a new photo.
+    /// Renders at full resolution (up to about 24 MP) and adds the composite to Photos as a new photo.
     func save() async {
         guard let plan, let source = session.source, let baseItem = session.item(plan.base) else { return }
         state = .saving
@@ -117,7 +117,7 @@ final class GroupCompositeModel {
         for id in frames {
             guard let item = session.item(id) else { continue }
             let edge = max(item.shot?.pixelWidth ?? 0, item.shot?.pixelHeight ?? 0)
-            guard let loaded = try? await source.image(for: item, maxPixelSize: edge > 0 ? edge : 12_000, purpose: .display) else {
+            guard let loaded = try? await source.image(for: item, maxPixelSize: GroupCompositeMath.saveDecodeEdge(pixelEdge: edge), purpose: .display) else {
                 state = .failed("\(item.name) could not be read at full size.")
                 return
             }

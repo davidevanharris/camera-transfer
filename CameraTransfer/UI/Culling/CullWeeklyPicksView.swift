@@ -16,6 +16,9 @@ struct CullWeeklyPicksView: View {
     @State private var weekTotal = 0
     @State private var looking: CullLookTarget?
     @State private var viewing: GroupCompositeTarget?
+    /// Set by Look's "view" and opened once the Look sheet has gone: a full-screen cover presented
+    /// while a sheet is still dismissing is often dropped.
+    @State private var pendingView: GroupCompositeTarget?
 
     private var chosen: [CullContentID] { picks.filter { !leftOut.contains($0) } }
 
@@ -80,10 +83,13 @@ struct CullWeeklyPicksView: View {
             .sheet(item: $shareTarget) { target in
                 CullSharedAlbumSheet(model: model, ids: target.ids)
             }
-            .sheet(item: $looking) { target in
+            .sheet(item: $looking, onDismiss: {
+                viewing = pendingView
+                pendingView = nil
+            }) { target in
                 CullLookView(model: model, target: target) { id in
+                    pendingView = GroupCompositeTarget(id: id)
                     looking = nil
-                    viewing = GroupCompositeTarget(id: id)
                 }
             }
             .fullScreenCover(item: $viewing) { target in

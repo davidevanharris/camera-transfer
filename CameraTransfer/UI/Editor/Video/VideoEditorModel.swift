@@ -277,6 +277,14 @@ final class VideoEditorModel {
         edit("Rename", rebuildAfter: false) { $0.title = trimmed }
     }
 
+    /// Projects… ▸ Rename on the open project: renamed here (the open editor would otherwise write the
+    /// old title back on its next save) and saved at once so the list shows the new name.
+    func renameAndSave(_ title: String) {
+        rename(title)
+        autosaver.schedule(project)
+        autosaver.flush()
+    }
+
     // MARK: Playback
 
     func rebuild(immediately: Bool = false) {
@@ -1211,7 +1219,18 @@ final class VideoEditorModel {
                 let line: String
                 if destination == .photos {
                     do { self.exportState = .finishing("Adding to Photos and checking it") }
-                    line = try await EditorPhotosDelivery.add(url).line
+                    do {
+                        line = try await EditorPhotosDelivery.add(url).line
+                    } catch {
+                        // The video was made: keep it reachable (Files and Share) instead of losing it.
+                        guard let kept = Self.stateAfterPhotosRefused(error, url: url) else { throw error }
+                        do {
+                            work.finish(.failure)
+                            self.exportState = kept
+                            EditorHaptics.error()
+                        }
+                        return
+                    }
                 } else {
                     line = "The video is ready. Choose where to save it in Files."
                 }
@@ -1230,6 +1249,14 @@ final class VideoEditorModel {
                 }
             }
         }
+    }
+
+    /// Photos refused a finished export: the file is offered for Files and Share, saying why.
+    /// Nil for any other error.
+    nonisolated static func stateAfterPhotosRefused(_ error: Error, url: URL) -> EditorExportState? {
+        guard let exportError = error as? EditorExportError, case .photos = exportError else { return nil }
+        let reason = exportError.errorDescription ?? "The video was made but not added to Photos."
+        return .done(url: url, line: reason + " You can save it to Files or share it.", destination: .files)
     }
 
     func cancelExport() {
