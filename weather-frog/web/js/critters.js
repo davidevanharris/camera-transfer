@@ -470,24 +470,51 @@ class SnakeBody extends Body {
       const u = 1 - i / m, e = u * u, base = pts[m];   // steepest at the top, where it meets the upright hood
       return { x: base.x + (pts[i].x - base.x) * (1 - 0.55 * u * u), y: ground + pts[i].y * 0.42 * (1 - e) - rise * e - away * (1 - e) };
     };
-    // Tail first, head last, so the nearer coils overlap properly.
-    const tip = P2(n), prev = P2(n - 1), ta = Math.atan2(prev.y - tip.y, prev.x - tip.x);
-    if (P.tailTip) { ctx.save(); ctx.translate(prev.x, prev.y); ctx.rotate(ta); const s = (th * 0.52) / P.tailTip[3]; ctx.scale(s, s); this.part(ctx, "tailTip", P.tailTip[2] * 0.98, P.tailTip[3] / 2); ctx.restore(); }
+    // The body is one smooth curve through the chain, drawn in thin slices of the skin picture, so bends are round
+    // and no gaps open on the outside of a bend. Tail first, head last, so the nearer coils overlap properly.
     const first = this.hood ? 4 : 0;   // the hood picture has its own neck: the body stops where that neck begins
-    for (let i = n - 1; i >= 1 + first; i--) {
-      const a = P2(i), b = P2(i - 1), ang = Math.atan2(b.y - a.y, b.x - a.x), d = Math.hypot(b.x - a.x, b.y - a.y);
-      const t = i / n, w = th * (1 - 0.5 * t * t);
-      const sx = strip[0] + 1 + ((i * slice * 0.8) % usable);
-      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang);
-      ctx.drawImage(pic.img, sx, strip[1], slice, strip[3], -1, -w / 2, d + 2, w); ctx.restore();
+    const ctrl = []; for (let i = first; i <= n; i++) ctrl.push(P2(i));
+    const q = [], SUB = 5, cr = (a0, a1, a2, a3, u) => 0.5 * (2 * a1 + (a2 - a0) * u + (2 * a0 - 5 * a1 + 4 * a2 - a3) * u * u + (3 * a1 - a0 - 3 * a2 + a3) * u * u * u);
+    for (let i = 0; i < ctrl.length - 1; i++) {
+      const p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(ctrl.length - 1, i + 2)];
+      for (let k = 0; k < SUB; k++) q.push({ x: cr(p0.x, p1.x, p2.x, p3.x, k / SUB), y: cr(p0.y, p1.y, p2.y, p3.y, k / SUB) });
     }
-    const h = P2(first), nx = P2(first + 1), ha = Math.atan2(h.y - nx.y, h.x - nx.x), flip = Math.cos(ha) < 0;
+    q.push(ctrl[ctrl.length - 1]);
+    const L = [0]; for (let j = 1; j < q.length; j++) L.push(L[j - 1] + Math.hypot(q[j].x - q[j - 1].x, q[j].y - q[j - 1].y));
+    const total = L[L.length - 1] || 1, tail = P.tailTip, tailFrom = tail ? total * 0.74 : total;
+    const kTex = strip[3] / th, room = Math.max(4, sw - 14), wAt = (l) => th * (1 - 0.42 * Math.pow(l / total, 2)), wTail = wAt(tailFrom);
+    let was = null;
+    for (let j = q.length - 2; j >= 0; j--) {
+      const a = q[j + 1], b = q[j], d = L[j + 1] - L[j]; if (d < 1e-3) continue;
+      const ang = Math.atan2(b.y - a.y, b.x - a.x), inTail = tail && (L[j] + L[j + 1]) / 2 > tailFrom;
+      let sx, sy, sWid, sHt, w;
+      if (inTail) {
+        // The tail picture already narrows to a point: it is laid along the last stretch of the curve.
+        const span = total - tailFrom, tw = tail[2] - 4, u0 = Math.max(0, (L[j] - tailFrom) / span), u1 = Math.min(1, (L[j + 1] - tailFrom) / span);
+        sx = tail[0] + 1 + (1 - u1) * tw; sy = tail[1]; sWid = Math.max(0.5, (u1 - u0) * tw); sHt = tail[3]; w = wTail;
+      } else {
+        w = wAt((L[j] + L[j + 1]) / 2); sWid = Math.min(12, Math.max(1, d * kTex)); sHt = strip[3]; sy = strip[1];
+        sx = strip[0] + 1 + room - ((L[j + 1] * kTex) % room);
+      }
+      // A tight bend is filled with a fan of thin slices, so its outside is a round elbow and not a row of corners.
+      if (was != null) {
+        let da = ang - was; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+        const steps = Math.min(40, Math.floor(Math.abs(da) / 0.06));
+        for (let k = 1; k <= steps; k++) { ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(was + (da * k) / (steps + 1)); ctx.drawImage(pic.img, sx, sy, Math.min(sWid, 1.5), sHt, -1.25, -w / 2, 2.5, w); ctx.restore(); }
+      }
+      was = ang;
+      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang); ctx.drawImage(pic.img, sx, sy, sWid, sHt, -0.75, -w / 2, d + 1.5, w); ctx.restore();
+    }
+    const h = q[0], nx = ctrl[1], ha = Math.atan2(h.y - nx.y, h.x - nx.x), flip = Math.cos(ha) < 0;
     const name = this.eyesShut() && P.headShut ? "headShut" : this.tongue > 0 && P.headTongue ? "headTongue" : "head";
     if (this.hood) { const s = (th * 2.9) / P.head[3]; this.hat = { x: h.x, y: h.y + th * 0.5 - P.head[3] * s * 0.9, rot: 0 }; ctx.save(); const lean = clamp((Math.atan2(h.y - nx.y, h.x - nx.x) + Math.PI / 2) * 0.35, -0.3, 0.3); ctx.translate(h.x, h.y + th * 0.5); ctx.rotate(lean); ctx.scale(s, s); this.part(ctx, name, P[name][2] * 0.5, P[name][3] * 0.92); ctx.restore(); return; }
-    ctx.save(); ctx.translate(nx.x, nx.y); ctx.rotate(ha); if (flip) ctx.scale(1, -1);
-    const hs = (th * 1.25) / Math.min(P.head[3], th * 2.2) * (P.head[3] > th * 2.2 ? th * 2.2 / P.head[3] : 1) || 1;
-    this.hat = { x: nx.x + Math.cos(ha) * P.head[2] * hs * 0.6, y: nx.y + Math.sin(ha) * P.head[2] * hs * 0.6 - P.head[3] * hs * 0.42, rot: flip ? 0 : ha };
-    ctx.scale(hs, hs); this.part(ctx, name, P[name][2] * 0.08, P[name][3] * 0.5); ctx.restore();
+    // The head picture ends in a neck as thick as the body, low on its left edge: that neck sits over the end of the body.
+    // (The neck is drawn a little thicker than the skin strip, so the head is scaled to make the two the same.)
+    const hd = P[name], neckH = strip[3] * 1.09, hs = strip[3] / neckH, neckY = hd[3] - 1 - neckH / 2, px = strip[3] * 0.3, f = flip ? -1 : 1;
+    const lx = (hd[2] * 0.62 - px) * hs, ly = -neckY * hs * f, c = Math.cos(ha), sn = Math.sin(ha);
+    this.hat = { x: h.x + c * lx - sn * ly, y: h.y + sn * lx + c * ly, rot: flip ? 0 : ha };
+    ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(ha); if (flip) ctx.scale(1, -1); ctx.scale(hs, hs);
+    this.part(ctx, name, px, neckY); ctx.restore();
   }
 }
 
