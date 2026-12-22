@@ -77,6 +77,8 @@ enum SettingsUndo {
 
 /// Settings › Advanced: pages most people never need, each with a one-line explanation.
 struct AdvancedSettingsPage: View {
+    @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
+
     var body: some View {
         Form {
             Section {
@@ -94,6 +96,11 @@ struct AdvancedSettingsPage: View {
                 }
             } footer: {
                 Text("You don't need these for everyday use. Nothing here deletes photos or videos.")
+            }
+            Section {
+                Toggle(DiagnosticsSetting.title, isOn: $diagnostics)
+            } footer: {
+                Text(DiagnosticsSetting.footer)
             }
         }
         .navigationTitle("Advanced")

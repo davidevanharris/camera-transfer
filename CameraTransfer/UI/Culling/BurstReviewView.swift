@@ -40,7 +40,10 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
-    @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
+    @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalCompositeSwitch = false
+    /// Settings › Advanced › Diagnostics: experimental features work only with it on.
+    @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
+    private var experimentalComposite: Bool { experimentalCompositeSwitch && diagnostics }
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var clipBurst: GroupCompositeTarget?
     /// The photo editor (non-destructive; opens Photos items and files kept in this app).
@@ -1415,6 +1418,8 @@ struct CullFrameDetailsView: View {
     let model: CullSessionModel
     let id: CullContentID
     let rank: FrameRank?
+    /// Settings › Advanced › Diagnostics: the measured numbers are shown only with it on.
+    @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
 
     var body: some View {
         NavigationStack {
@@ -1442,7 +1447,9 @@ struct CullFrameDetailsView: View {
                 if let rank {
                     Section("Suggestion") {
                         row("Suggestion", rank.suggestion.label)
-                        row("Score in burst", String(format: "%.3f", rank.score))
+                        if diagnostics {
+                            row("Score in burst", String(format: "%.3f", rank.score))
+                        }
                         row("Sharpness vs best", "\(Int((rank.relativeSharpness * 100).rounded()))%")
                         row("Sharpness rank", "#\(rank.sharpnessRank)")
                         if let caption = model.caption(for: id) {
@@ -1458,7 +1465,7 @@ struct CullFrameDetailsView: View {
                     if SubjectWords(model.burst(id)?.kind).allowsAnatomy {
                     Section {
                         row("Eye", rank.eye?.label ?? "No eye evidence")
-                        if let eye = model.analyses[id]?.eye {
+                        if diagnostics, let eye = model.analyses[id]?.eye {
                             row("Eye found by", eye.source.label)
                             if let aspect = eye.aspectRatio {
                                 row("Eye openness (height / width)", String(format: "%.2f", aspect))
@@ -1480,7 +1487,7 @@ struct CullFrameDetailsView: View {
                     }
                     }
                 }
-                if let a = model.analyses[id] {
+                if diagnostics, let a = model.analyses[id] {
                     Section("Focus measures") {
                         row("Subject sharpness (texture-normalised)", String(format: "%.4f", a.subjectSharpness))
                         row("Subject gradient energy", String(format: "%.4f", a.subjectMeanSharpness))
