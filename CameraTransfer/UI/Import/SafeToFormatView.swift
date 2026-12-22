@@ -128,6 +128,8 @@ struct SafeToFormatView: View {
         progressText = "Listing files\u{2026}"
         let root = folderRoot
         let listed = items
+        // A camera's listing cut short: the check never calls the card safe (audit finding 8).
+        let cutShort = source.incompleteListingPercent != nil
         let compare = compareContents && root != nil
         task = Task {
             let result = await Task.detached(priority: .userInitiated) { () -> (SafeToFormatReport, Bool) in
@@ -143,6 +145,7 @@ struct SafeToFormatView: View {
                     whole = true
                 } else {
                     files = listed.map(CardFileEntry.init)
+                    if cutShort { listingProblems = 1 }
                 }
                 var hashes: [String: String] = [:]
                 var failures: [String] = []

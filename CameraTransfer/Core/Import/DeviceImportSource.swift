@@ -110,6 +110,13 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     private var filesByID: [String: ICCameraFile] = [:]
     private let lock = NSLock()
     private var catalogComplete = false
+    private var listingPercent: Int?
+
+    var incompleteListingPercent: Int? {
+        lock.lock()
+        defer { lock.unlock() }
+        return listingPercent
+    }
 
     static func sourceID(of device: ICCameraDevice) -> String {
         "device:" + (device.uuidString ?? device.name ?? "device")
@@ -219,6 +226,15 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         }
         let rest = collect()
         if !rest.isEmpty { found(rest) }
+        // Cut at the deadline: the list is partial, and is said to be (audit finding 8).
+        let percent = Int(device.contentCatalogPercentCompleted)
+        let cut = DeviceListing.cutShortPercent(catalogComplete: isCatalogComplete, percent: percent)
+        lock.lock()
+        listingPercent = cut
+        lock.unlock()
+        if let cut {
+            ImportLog.shared.append("\(displayName): the camera listed only \(cut)% of its files in 5 minutes; the list is incomplete")
+        }
         // Right after a wake the catalogue can report 100% before it holds any file: look again a
         // few times before taking an empty card as empty.
         var retries = 0

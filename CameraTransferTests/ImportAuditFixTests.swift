@@ -92,5 +92,49 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(block.cardKeepLine, "This import is copied. 2 other files on the card were not imported. Check before formatting.")
     }
 
+    // MARK: Finding 8: a camera listing cut at 5 minutes
+
+    func testAListingCutShortIsKnownAsIncomplete() {
+        XCTAssertNil(DeviceListing.cutShortPercent(catalogComplete: true, percent: 40))
+        XCTAssertNil(DeviceListing.cutShortPercent(catalogComplete: false, percent: 100))
+        XCTAssertEqual(DeviceListing.cutShortPercent(catalogComplete: false, percent: 62), 62)
+        XCTAssertEqual(DeviceListing.cutShortPercent(catalogComplete: false, percent: -3), 0)
+    }
+
+    func testNoLineSaysTheCardCanBeRemovedWhileItsListingIsIncomplete() throws {
+        var input = ImportStatusInput(cardName: "Camera")
+        input.stage = .ended
+        input.total = 10
+        input.added = 10
+        input.newlyAdded = 10
+        input.incompleteListing = 62
+        let block = try XCTUnwrap(ImportStatusWording.block(input))
+        XCTAssertNil(block.cardDoneLine)
+        XCTAssertEqual(block.cardKeepLine, "Only 62% of the card could be read. Keep the card and check it before formatting.")
+        let note = try XCTUnwrap(ImportNotificationWording.content(card: "Camera", block: block, input: input))
+        XCTAssertEqual(note.body, "10 photos added to Photos. Only 62% of the card could be read. Keep the card and check it before formatting.")
+        let text = ImportCardStage.message(notCopied: 0, keepForDelete: false, incompleteListing: 62)
+        XCTAssertFalse(text.contains("remove"), text)
+        var running = ImportStatusInput(cardName: "Camera")
+        running.stage = .running
+        running.cardFinished = true
+        running.total = 4
+        running.incompleteListing = 62
+        XCTAssertNil(try XCTUnwrap(ImportStatusWording.block(running)).cardDoneLine)
+    }
+
+    @MainActor
+    func testTheModelReadsAnIncompleteListingFromTheConnectedCard() async {
+        let source = makeSource(["A.JPG"], id: "slow-camera")
+        source.incompleteListingPercent = 40
+        let model = ImporterModel()
+        model.useExtraSource(source)
+        await waitUntilIdle(model)
+        XCTAssertEqual(model.cardListingIncomplete(forSource: "slow-camera"), 40)
+        source.incompleteListingPercent = nil
+        XCTAssertNil(model.cardListingIncomplete(forSource: "slow-camera"))
+        XCTAssertNil(model.cardListingIncomplete(forSource: "not-connected"))
+    }
+
 
 }
