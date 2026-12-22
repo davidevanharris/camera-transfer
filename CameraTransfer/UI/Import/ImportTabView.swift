@@ -26,6 +26,8 @@ struct ImportTabView: View {
     @State private var showMatchLocations = false
     @State private var showRename = false
     @State private var showBarMore = false
+    /// "Review N Photos": a cull session on the photos the import just added.
+    @State private var reviewSession: CullSessionModel?
 
     /// The picked card folder, if the current source is one (the cull-and-import flow starts there).
     private var currentFolder: URL? { (model.currentSource as? FolderImportSource)?.root }
@@ -106,6 +108,11 @@ struct ImportTabView: View {
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) { CloseButton { model.report = nil } }
                         }
+                }
+            }
+            .fullScreenCover(isPresented: Binding(get: { reviewSession != nil }, set: { if !$0 { reviewSession = nil } })) {
+                if let session = reviewSession {
+                    ImportReviewCover(session: session, onClose: { reviewSession = nil })
                 }
             }
             .fullScreenCover(isPresented: $showCullImport) {
@@ -268,9 +275,11 @@ struct ImportTabView: View {
         case .done: model.done()
         case .openSettings:
             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-        case .cull:
+        case .review:
+            // The identifiers go with the finished import: read them before Done clears it.
+            let session = ImportReview.session(assetIDs: model.importedAssetIDs)
             model.done()
-            openCull?()
+            if let session { reviewSession = session } else { openCull?() }
         case .checkRAWs: model.checkRAWsNow()
         case .checkRAWsAgain: model.checkRAWsAgain()
         case .exportOriginals: model.exportUnconfirmedOriginals()
@@ -689,10 +698,12 @@ struct ImportTabView: View {
             if model.needsOptionsFirst { showStartSheet() } else { model.startImport() }
         } label: {
             let verb = model.importWouldQueue ? "Queue" : "Import"
-            let count = model.selection.isEmpty ? model.plannedUnits.count : model.selection.count
+            let units = model.plannedUnits
+            let count = model.selection.isEmpty ? units.count : model.selection.count
+            let videos = units.filter(\.isVideo).count
             // Disabled, it says why (for example "Importing…" while an import runs). Worded like the
-            // Import root's button ("Import 46 Photos").
-            Text(blocked?.label ?? ImportButtonWording.label(verb: verb, count: count, more: model.needsOptionsFirst))
+            // Import root's button ("Import 46 Photos and 3 Videos").
+            Text(blocked?.label ?? ImportButtonWording.label(verb: verb, count: count, videos: videos, more: model.needsOptionsFirst))
                 .lineLimit(shrinks ? 1 : (fixed ? 1 : 2))
                 .minimumScaleFactor(shrinks ? 0.5 : 1)
                 .multilineTextAlignment(.center)

@@ -2395,6 +2395,7 @@ final class ImporterModel {
             input.total = counts.total
             input.added = counts.added
             input.newlyAdded = summary.imported
+            input.newlyAddedVideos = summary.importedVideos
             input.rawCheckPending = max(summary.rawCheckPending, state.rawCheckPendingIDs.count)
             input.rawUnconfirmed = counts.rawUnconfirmed
             input.alreadyInPhotos = summary.skippedAlreadyImported
@@ -2441,7 +2442,7 @@ final class ImporterModel {
     }
 
     /// The block of the open card; after a run that added something, the button is the first that
-    /// applies of: Resume {other card} (another import is paused or needs a card) > Cull {n} Photos.
+    /// applies of: Resume {other card} (another import is paused or needs a card) > Done.
     /// The running import's input, whichever card is open (also for the activity pill).
     func runningInput(_ state: ImportSessionState, base: ImportStatusInput? = nil) -> ImportStatusInput {
         var input = base ?? ImportStatusInput(cardName: state.header.sourceName)

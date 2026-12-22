@@ -24,7 +24,7 @@ enum ImportNotificationWording {
             // "All originals are copied" only when no photo of any session of this card is only on it.
             let needed = max(input.cardNeeded, input.needCard ?? 0)
             return ImportNotificationContent(title: "\(card): Done",
-                                             body: CardRemovalWording.doneNotification(added: input.newlyAdded,
+                                             body: CardRemovalWording.doneNotification(added: input.newlyAdded, videos: input.newlyAddedVideos,
                                                                                        verdict: needed > 0 ? .keep(needed) : .safe,
                                                                                        notImported: input.notImported,
                                                                                        incompleteListing: input.incompleteListing))

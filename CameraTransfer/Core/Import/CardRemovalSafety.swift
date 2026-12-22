@@ -155,9 +155,10 @@ enum CardRemovalWording {
     /// The Done notification body. `notImported`: files on the card no import took; `incompleteListing`:
     /// the percentage of the card listed when its listing was cut short. Either way the card is never
     /// called removable.
-    static func doneNotification(added: Int, verdict: CardRemovalSafety.Verdict, notImported: Int = 0,
+    static func doneNotification(added: Int, videos: Int = 0, verdict: CardRemovalSafety.Verdict, notImported: Int = 0,
                                  incompleteListing: Int? = nil) -> String {
-        let head = "\(ImportCountWording.photos(added).capitalizedFirst) added to Photos."
+        let videos = min(max(0, videos), added)
+        let head = "\(ImportCountWording.photosAndVideos(photos: added - videos, videos: videos).capitalizedFirst) added to Photos."
         switch verdict {
         case .keep(let count): return head + " " + keepLine(count)
         case .safe:

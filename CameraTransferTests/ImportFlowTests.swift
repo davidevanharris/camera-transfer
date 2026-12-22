@@ -150,7 +150,8 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.status, .done)
         XCTAssertEqual(block.title, "732 photos added")
         XCTAssertEqual(block.line, "Took 11 min")
-        XCTAssertEqual(block.button?.label, "Cull 732 Photos")
+        XCTAssertEqual(block.button, .done, "Done is the button after an import")
+        XCTAssertEqual(block.secondaryButton?.label, "Review 732 Photos")
 
         var nothing = input(.ended, added: 10, total: 10)
         nothing.newlyAdded = 0

@@ -426,15 +426,15 @@ struct ImportHomeView: View {
                 && (isConnected(state.header.sourceID) || !state.stagedAwaitingIDs.isEmpty)
         }
         let single = importer.sources.count == 1 ? importer.sources.first : nil
-        let newPhotos = single.flatMap { entry -> Int? in
+        let planned = single.flatMap { entry -> [ImportUnit]? in
             guard entry.id == importer.currentSourceID, !importer.isScanning else { return nil }
-            let count = importer.plannedUnits.count
-            return count > 0 ? count : nil
+            let units = importer.plannedUnits
+            return units.isEmpty ? nil : units
         }
         return ImportRootAction.choose(isImporting: importer.isImporting,
                                        resumable: resumable.map { (card: importer.displayName(for: $0.header.sourceID) ?? $0.header.sourceName,
                                                                                   sessionID: $0.header.sessionID) },
-                                       newPhotos: newPhotos)
+                                       newPhotos: planned?.count, newVideos: planned?.filter(\.isVideo).count ?? 0)
     }
 
     private func perform(_ action: ImportRootAction) {
