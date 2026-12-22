@@ -189,4 +189,17 @@ final class VideoStoryFixesTests: XCTestCase {
         XCTAssertEqual(EditorCompositionBuilder.stillPixelSize(renderSize: CGSize(width: 3840, height: 2160), preview: false), 4096,
                        "export cap unchanged")
     }
+
+    // MARK: Video export: a video Photos refused is kept for Files and Share
+
+    func testAVideoPhotosRefusedIsOfferedForFilesAndShare() {
+        let url = URL(fileURLWithPath: "/tmp/Edit.mov")
+        let state = VideoEditorModel.stateAfterPhotosRefused(EditorExportError.photos("Photos access is off."), url: url)
+        guard case .done(let kept, let line, let destination)? = state else { return XCTFail("kept as done") }
+        XCTAssertEqual(kept, url)
+        XCTAssertEqual(destination, .files, "Choose Where to Save… is offered")
+        XCTAssertTrue(line.contains("not added to Photos"), line)
+        XCTAssertNil(VideoEditorModel.stateAfterPhotosRefused(EditorExportError.failed("x"), url: url), "other failures are unchanged")
+        XCTAssertNil(VideoEditorModel.stateAfterPhotosRefused(CancellationError(), url: url))
+    }
 }
