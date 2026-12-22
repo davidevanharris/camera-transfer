@@ -133,7 +133,14 @@ final class CullImageCache {
         // show it while this load runs.
         failures[item.id] = nil
         do {
-            let result = try await sharedDisplayLoad(item, source: source)
+            let result: CullDisplayImage
+            do {
+                result = try await sharedDisplayLoad(item, source: source)
+            } catch where !Task.isCancelled && CullDisplayLoadPolicy.isCancellation(error, taskCancelled: false) {
+                // The shared load was cancelled by the others waiting for it (they swiped away), not by
+                // this caller: load it once more rather than show a good photo as "could not be loaded".
+                result = try await sharedDisplayLoad(item, source: source)
+            }
             let key = item.id.rawValue as NSString
             if large.object(forKey: key) !== result {
                 large.setObject(result, forKey: key, cost: CullImageCost.bytes(result.image))
@@ -161,7 +168,8 @@ final class CullImageCache {
     private func sharedDisplayLoad(_ item: CullItem, source: CullSource) async throws -> CullDisplayImage {
         let id = item.id
         let load: CullSharedLoad
-        if let running = CullImageCache.loading[id] {
+        // A load everyone else gave up on is not joined: it ends in a cancellation, not an image.
+        if let running = CullImageCache.loading[id], !running.task.isCancelled {
             load = running
         } else {
             load = CullSharedLoad(Task {
@@ -178,7 +186,11 @@ final class CullImageCache {
         return try await withTaskCancellationHandler {
             try await load.task.value
         } onCancel: {
-            Task { @MainActor in load.cancel(token) }
+            Task { @MainActor in
+                load.cancel(token)
+                // Every caller has gone: the next request for this photo starts a new load.
+                if load.task.isCancelled, CullImageCache.loading[id] === load { CullImageCache.loading[id] = nil }
+            }
         }
     }
 
