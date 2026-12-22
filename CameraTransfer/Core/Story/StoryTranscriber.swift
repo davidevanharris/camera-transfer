@@ -285,7 +285,7 @@ struct StoryClassicEngine {
     static let name = "SFSpeechRecognizer (on-device)"
 
     func transcribe(_ asset: AVAsset, duration: Double, locale: Locale, levels: [Double],
-                    progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void = { _ in }) async throws -> [StoryWord] {
+                    progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void = { _ in }) async throws -> (words: [StoryWord], failedChunks: Int) {
         guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition else {
             throw StorySpeechError.languageNotOnDevice(StorySpeechLanguages.name(locale.identifier))
         }
@@ -309,7 +309,13 @@ struct StoryClassicEngine {
         if words.isEmpty, failures.count == chunks.count, let first = failures.first, !Self.isNoSpeech(first) {
             throw StorySpeechError.failed(first.localizedDescription)
         }
-        return words
+        return (words, Self.failedChunkCount(failures))
+    }
+
+    /// Chunks the recogniser failed on (silence is not a failure): a transcript with holes is used
+    /// for this run but not cached, so the video is listened to again next time.
+    static func failedChunkCount(_ failures: [Error]) -> Int {
+        failures.filter { !isNoSpeech($0) && !($0 is CancellationError) }.count
     }
 
     static func isNoSpeech(_ error: Error) -> Bool {
@@ -491,8 +497,9 @@ struct StoryTranscriber {
                                          words: [], sound: scan.profile, note: scan.hasAudio ? scan.profile.note : .noAudioTrack,
                                          created: Date())
         progress(0.15)
+        var complete = true
         if scan.hasAudio && scan.profile.worthTranscribing {
-            var best: (words: [StoryWord], locale: String, engine: String)?
+            var best: (words: [StoryWord], locale: String, engine: String, complete: Bool)?
             for (index, id) in locales.prefix(2).enumerated() {
                 if index > 0, let best, Self.quality(best.words) >= 0.35 { break }
                 let locale = Locale(identifier: id)
@@ -500,10 +507,11 @@ struct StoryTranscriber {
                     progress(0.15 + 0.85 * (Double(index) + fraction) / Double(min(2, locales.count)))
                 }, heard: heard)
                 if best == nil || Self.quality(result.words) > Self.quality(best!.words) {
-                    best = (result.words, id, result.engine)
+                    best = (result.words, id, result.engine, result.complete)
                 }
             }
             if let best {
+                complete = best.complete
                 transcript.words = best.words
                 transcript.locale = best.words.isEmpty ? "" : best.locale
                 transcript.engine = best.engine
@@ -513,7 +521,7 @@ struct StoryTranscriber {
         // A pause or stop mid-video leaves a partial transcript: never kept as if it were the whole video.
         try Task.checkCancellation()
         progress(1)
-        store.store(transcript, locale: primary)
+        if complete { store.store(transcript, locale: primary) }
         return transcript
     }
 
@@ -526,11 +534,11 @@ struct StoryTranscriber {
     }
 
     private func recognize(_ asset: AVAsset, duration: Double, locale: Locale, levels: [Double],
-                           progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void) async throws -> (words: [StoryWord], engine: String) {
+                           progress: @escaping (Double) -> Void, heard: @escaping (String) -> Void) async throws -> (words: [StoryWord], engine: String, complete: Bool) {
         if #available(iOS 26.0, *), await StoryAnalyzerEngine.isInstalled(locale) {
             do {
                 let words = try await StoryAnalyzerEngine().transcribe(asset, duration: duration, locale: locale, progress: progress, heard: heard)
-                return (words, StoryAnalyzerEngine.name)
+                return (words, StoryAnalyzerEngine.name, true)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -538,7 +546,7 @@ struct StoryTranscriber {
             }
         }
         guard SFSpeechRecognizer.authorizationStatus() == .authorized else { throw StorySpeechError.notAuthorized }
-        let words = try await StoryClassicEngine().transcribe(asset, duration: duration, locale: locale, levels: levels, progress: progress, heard: heard)
-        return (words, StoryClassicEngine.name)
+        let result = try await StoryClassicEngine().transcribe(asset, duration: duration, locale: locale, levels: levels, progress: progress, heard: heard)
+        return (result.words, StoryClassicEngine.name, result.failedChunks == 0)
     }
 }

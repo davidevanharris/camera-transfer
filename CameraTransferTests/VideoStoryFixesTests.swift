@@ -102,4 +102,15 @@ final class VideoStoryFixesTests: XCTestCase {
         model.close()
         XCTAssertEqual(try store.load(project.id).title, "New Name", "closing the editor does not write the old title back")
     }
+
+    // MARK: Story: a transcript with holes is not cached
+
+    func testFailedChunksAreCountedButSilenceIsNot() {
+        let noSpeech = NSError(domain: "kAFAssistantErrorDomain", code: 1110)
+        let recogniserBusy = NSError(domain: "kAFAssistantErrorDomain", code: 1101)
+        XCTAssertEqual(StoryClassicEngine.failedChunkCount([]), 0)
+        XCTAssertEqual(StoryClassicEngine.failedChunkCount([noSpeech]), 0, "a quiet chunk is not a hole")
+        XCTAssertEqual(StoryClassicEngine.failedChunkCount([noSpeech, recogniserBusy]), 1)
+        XCTAssertEqual(StoryClassicEngine.failedChunkCount([recogniserBusy, CancellationError()]), 1)
+    }
 }
