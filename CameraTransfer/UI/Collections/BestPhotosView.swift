@@ -494,17 +494,22 @@ struct BestPhotosView: View {
                         .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button { shareIsNew = false; share = model.allItems } label: { Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus") }
-                            .disabled(model.allItems.isEmpty)
-                        Button { shareIsNew = true; share = model.newFavoriteItems } label: {
-                            Label(NewFavorites.addButton(count: model.favoriteSplit.newFavorites.count), systemImage: "heart.rectangle")
+                    // Rebuilt only when what it offers changes: this screen re-renders with progress.
+                    let newCount = model.favoriteSplit.newFavorites.count
+                    StableMenu(key: "\(model.allItems.isEmpty)|\(model.newFavoriteItems.isEmpty)|\(newCount)") {
+                        Button { presentAfterMenu { shareIsNew = false; share = model.allItems } } label: {
+                            Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus")
+                        }
+                        .disabled(model.allItems.isEmpty)
+                        Button { presentAfterMenu { shareIsNew = true; share = model.newFavoriteItems } } label: {
+                            Label(NewFavorites.addButton(count: newCount), systemImage: "heart.rectangle")
                         }
                         .disabled(model.newFavoriteItems.isEmpty)
-                        Button { showAlbumOption = true } label: { Label("Album for New Favorites\u{2026}", systemImage: "gearshape") }
+                        Button { presentAfterMenu { showAlbumOption = true } } label: { Label("Album for New Favorites\u{2026}", systemImage: "gearshape") }
                     } label: {
                         Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
                     }
+                    .equatable()
                     .accessibilityLabel("More")
                 }
             }
