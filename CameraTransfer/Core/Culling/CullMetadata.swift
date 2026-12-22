@@ -183,9 +183,10 @@ final class CullMetadataCache: @unchecked Sendable {
     func store(_ metadata: CullCaptureMetadata, forKey key: String) {
         lock.lock()
         defer { lock.unlock() }
-        var all = loadLocked()
-        all[key] = metadata
-        entries = all
+        // In place: copying `loadLocked()` into a local and back duplicated the whole dictionary on every
+        // store (twice the memory and O(n) work per photo on a large library).
+        _ = loadLocked()
+        entries?[key] = metadata
         dirty = true
     }
 
