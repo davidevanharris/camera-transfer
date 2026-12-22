@@ -134,7 +134,7 @@ struct PhotoEditSaveSheet: View {
                 model.showSaveResult("Exported a new file. The original is unchanged.", failed: false)
                 close()
             case .failure(let error):
-                model.show("No file was exported: \(error.localizedDescription)", error: true)
+                model.showSaveResult(PlainError.line("No file was exported. The original is unchanged; try again.", detail: error.localizedDescription), failed: true)
             }
         }, onCancellation: {
             removeExportedFile()

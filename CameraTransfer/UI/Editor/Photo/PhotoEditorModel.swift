@@ -560,7 +560,7 @@ final class PhotoEditorModel {
             presets = store.allPresets()
             show("Saved preset \u{201C}\(preset.name)\u{201D}.", error: false)
         } catch {
-            show("The preset could not be saved: \(error.localizedDescription)", error: true)
+            show(PlainError.line("The preset couldn't be saved. Your edit is unchanged.", detail: error.localizedDescription), error: true)
         }
     }
 
@@ -646,7 +646,7 @@ final class PhotoEditorModel {
                 schedulePersist()
             }
         } catch {
-            show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
+            showSaveResult(PlainError.line("Not saved. The photo and its original are unchanged; try again.", detail: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription), failed: true)
         }
     }
 
@@ -681,7 +681,7 @@ final class PhotoEditorModel {
         } catch PhotoEditSaveError.otherEditWouldBeReplaced {
             return false
         } catch {
-            show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
+            showSaveResult(PlainError.line("Not saved to Photos. The photo and its original are unchanged; try again.", detail: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription), failed: true)
         }
         return true
     }
@@ -704,7 +704,7 @@ final class PhotoEditorModel {
             }.value
             return url
         } catch {
-            show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
+            showSaveResult(PlainError.line("No file was written. The original is unchanged; try again.", detail: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription), failed: true)
             return nil
         }
     }

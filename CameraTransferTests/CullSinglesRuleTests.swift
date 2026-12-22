@@ -198,3 +198,13 @@ final class RoundThreeErrorWordingTests: XCTestCase {
         XCTAssertEqual(CullOutcomeWording.line("Deleted 3 shots", notDone: nil), "Deleted 3 shots.")
     }
 }
+
+final class PlainErrorLineTests: XCTestCase {
+    func testPlainSentenceFirstSystemTextAsDetail() {
+        XCTAssertEqual(PlainError.line("Couldn't save the project. The last saved version is kept.", detail: "Disk full"),
+                       "Couldn't save the project. The last saved version is kept.\nDetails: Disk full")
+        XCTAssertEqual(PlainError.line("Couldn't add this sound.", detail: nil), "Couldn't add this sound.")
+        XCTAssertEqual(PlainError.line("Couldn't add this sound.", detail: ""), "Couldn't add this sound.")
+        XCTAssertTrue(EditorCaptionError.failed("x").localizedDescription.hasPrefix("Captions couldn't be made. Your project is unchanged"))
+    }
+}
