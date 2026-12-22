@@ -361,9 +361,7 @@ struct ReviewBeforeSharingView: View {
                 working = nil
                 let message = "Added \(added.count == 1 ? "1 item" : "\(added.count) items") to \(title)"
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                UndoCenter.shared.post(message) {
-                    Task { try? await CollectionAlbums.remove(added, from: album) }
-                }
+                UndoCenter.shared.postAlbumAdd(message, added: added, album: album)
                 onFinished(message)
             } catch {
                 working = nil
@@ -386,9 +384,7 @@ struct ReviewBeforeSharingView: View {
                 working = nil
                 let message = existed ? NewAlbumName.existingMessage(title) : NewAlbumName.createdMessage(count: added.count, title: title)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                UndoCenter.shared.post(message) {
-                    Task { try? await CollectionAlbums.remove(added, from: album) }
-                }
+                UndoCenter.shared.postAlbumAdd(message, added: added, album: album)
                 onFinished(message)
             } catch {
                 working = nil

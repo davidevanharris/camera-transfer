@@ -324,7 +324,7 @@ struct PrintPicksView: View {
             let text = added.count == 1 ? "Added 1 photo to To Print" : "Added \(added.count) photos to To Print"
             message = text
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            UndoCenter.shared.post(text) { Task { try? await CollectionAlbums.remove(added, from: album) } }
+            UndoCenter.shared.postAlbumAdd(text, added: added, album: album)
         } catch {
             message = "Not added: \(error.localizedDescription)"
             UINotificationFeedbackGenerator().notificationOccurred(.error)
