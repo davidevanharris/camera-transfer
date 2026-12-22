@@ -13,81 +13,24 @@ jobs:
           XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
           [ -n "$XC" ] && sudo xcode-select -s "$XC"
           xcodebuild -version
-      - name: Compile app (iOS Simulator, no signing)
+      # The app and its tests are compiled once here; the test step only runs them.
+      - name: Compile app and tests (iOS Simulator, no signing)
         run: |
           set -o pipefail
-          xcodebuild build \
+          xcodebuild build-for-testing \
             -project CameraTransfer.xcodeproj \
             -scheme CameraTransfer \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
-      # A normal run needs about 8 minutes here. On some runs the simulator took 13 minutes to accept a
-      # connection ("unable to connect"), so it is started and waited for first.
+            2>&1 | tee build.log | grep -E "error:|warning: unre|(BUILD|TEST BUILD) (SUCCEEDED|FAILED)" || true
+          grep -qE "(TEST BUILD|BUILD) SUCCEEDED" build.log
+      # The script starts the simulator first, prints slow tests and the machine's load as it goes, and
+      # stops everything after 24 minutes (or 6 minutes without a test starting or ending), saving a
+      # sample of the stuck processes and the simulator's log in diag/ so the upload below still runs.
       - name: Run unit tests
-        timeout-minutes: 35
-        run: |
-          set -o pipefail
-          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
-          echo "Simulator: $UDID"
-          xcrun simctl boot "$UDID" 2>/dev/null || true
-          ( xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 & BOOT=$!; ( sleep 240; kill $BOOT 2>/dev/null ) & wait $BOOT ) || true
-          echo "Simulator state: $(xcrun simctl list devices | grep "$UDID" | head -1)"
-          # A heartbeat every 60 s: if the run hangs, the log names the last test that started and the last line.
-          ( while true; do
-              sleep 60
-              echo "heartbeat $(date -u +%H:%M:%S) | last started: $(grep 'Test Case.*started' test.log 2>/dev/null | tail -1 | cut -c1-200) | last line: $(tail -1 test.log 2>/dev/null | cut -c1-200)"
-            done ) &
-          HEARTBEAT=$!
-          # xcodebuild sometimes never exits after the last test (seen several times: all tests done, then
-          # silence until the step's limit). Two minutes after the "All tests" suite ends it is stopped. A
-          # run that passed counts as passed on what the log says; a run with a failed test goes on to
-          # print its failure detail instead of stalling with nothing readable.
-          ( while true; do
-              sleep 20
-              if grep -q "Test Suite 'All tests' passed" test.log 2>/dev/null; then
-                sleep 120
-                if pgrep -x xcodebuild > /dev/null; then
-                  echo "watchdog: all tests passed but xcodebuild did not exit; stopping it"
-                  touch stopped-after-pass
-                  pkill -x xcodebuild
-                fi
-                break
-              fi
-              if grep -q "Test Suite 'All tests' failed" test.log 2>/dev/null; then
-                sleep 120
-                if pgrep -x xcodebuild > /dev/null; then
-                  echo "watchdog: a test failed and xcodebuild did not exit; stopping it"
-                  pkill -x xcodebuild
-                fi
-                break
-              fi
-            done ) &
-          WATCHDOG=$!
-          xcodebuild test \
-            -project CameraTransfer.xcodeproj \
-            -scheme CameraTransfer \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 120 \
-            -maximum-test-execution-time-allowance 300 \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tee test.log | grep -E "error:|Test Case.*(failed)|Test case.*failed|exceeded|Executed|TEST (SUCCEEDED|FAILED)" || true
-          kill $HEARTBEAT $WATCHDOG 2>/dev/null
-          PASSED=no
-          if grep -q "TEST SUCCEEDED" test.log; then PASSED=yes; fi
-          if [ -f stopped-after-pass ] && grep -q "Test Suite 'All tests' passed" test.log && ! grep -qE "Test Case.*failed|with [1-9][0-9]* failures" test.log; then PASSED=yes; fi
-          if [ "$PASSED" != yes ]; then
-            echo "---- failure detail ----"
-            grep -nE "error|failed|Failing|XCTAssert|Restarting|crash|timed out|exceeded" test.log | grep -v "warning:" | head -60
-            echo "---- around crashes, restarts and launch failures ----"
-            grep -nE -B8 "failed to launch|Restarting after|crashed|exceeded|unexpected exit" test.log | grep -v "warning:" | head -120
-            echo "---- tail ----"
-            tail -40 test.log
-            exit 1
-          fi
+        timeout-minutes: 30
+        run: scripts/ci_unit_tests.sh DerivedData
       # The watch app is not part of the iPhone build yet (no signing profile). This only finds out whether it
       # compiles; a failure here does not fail the run.
       - name: Compile the watch app (information only)
@@ -112,3 +55,4 @@ jobs:
           path: |
             build.log
             test.log
+            diag/
