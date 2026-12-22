@@ -190,7 +190,7 @@ struct AlbumChoiceRows: View {
             Button("Continue") { Task { await turnOn(openPicker: true) } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("iOS will ask for access to your photos; choose Full Access. The app then reads album names and each item's file name, dates and size, to put imports in an album and to recognise photos already in your library. Everything stays on this device.")
+            Text("iOS will ask for access to your photos; choose Full Access. The app then reads album names and each item's file name, dates and size, to put imports in an album and to recognize photos already in your library. Everything stays on this device.")
         }
         .onAppear { status = PhotoAccess.readWriteStatus() }
         .onChange(of: scenePhase) { _, phase in

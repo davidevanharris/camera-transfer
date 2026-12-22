@@ -36,13 +36,13 @@ struct AutoTransferModePicker: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack(spacing: Spacing.m) {
                 Label {
-                    Text("Auto-transfer").font(.dsCardTitle)
+                    Text("Auto-Transfer").font(.dsCardTitle)
                 } icon: {
                     Image(systemName: mode == .manual ? "bolt.slash" : "bolt.fill")
                         .foregroundStyle(mode == .manual ? Color.secondary : Color.accentColor)
                 }
                 Spacer(minLength: Spacing.s)
-                Picker("Auto-transfer", selection: $mode) {
+                Picker("Auto-Transfer", selection: $mode) {
                     ForEach(AutoTransferMode.allCases) { option in
                         Text(option.menuTitle).tag(option)
                     }

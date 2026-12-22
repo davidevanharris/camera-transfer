@@ -25,7 +25,7 @@ struct CullWeeklyPicksView: View {
                 if loaded && picks.isEmpty {
                     ContentUnavailableView("No Family Picks This Week", systemImage: "person.2",
                                            description: Text(model.isRunning
-                                                             ? "Photos with people from the last 7 days appear here once they are analysed."
+                                                             ? "Photos with people from the last 7 days appear here once they are analyzed."
                                                              : "Nothing open here has people in it from the last 7 days."))
                 } else {
                     ScrollView {
@@ -42,7 +42,7 @@ struct CullWeeklyPicksView: View {
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             if model.isRunning {
-                                Label("Still analysing: the picks may change.", systemImage: "hourglass")
+                                Label("Still analyzing: the picks may change.", systemImage: "hourglass")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }

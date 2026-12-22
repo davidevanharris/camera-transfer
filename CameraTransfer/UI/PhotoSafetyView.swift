@@ -93,7 +93,7 @@ struct PhotoSafetyView: View {
                 // AutoTransferCoordinator.transfer: exports, then deletes the app's own copy unless "Keep a copy".
                 SafetyRow(symbol: "bolt.horizontal",
                           title: "Add new shots to Photos automatically",
-                          detail: "Auto-transfer adds each new shot to Photos and then removes this app's own copy, unless you keep a copy.")
+                          detail: "Auto-Transfer adds each new shot to Photos and then removes this app's own copy, unless you keep a copy.")
                 // PhotoAccessMode.fullLibrary, and culling photos in Photos (read-write access).
                 SafetyRow(symbol: "photo.on.rectangle.angled",
                           title: "Read your photo library",

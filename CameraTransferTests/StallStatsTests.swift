@@ -71,7 +71,7 @@ final class StallStatsTests: XCTestCase {
     }
 
     func testTheSettingIsOffByDefault() {
-        XCTAssertEqual(ResponsivenessWording.settingTitle, "Show responsiveness while analysing")
+        XCTAssertEqual(ResponsivenessWording.settingTitle, "Show responsiveness while analyzing")
         let name = "StallStatsTests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)

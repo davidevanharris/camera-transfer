@@ -54,6 +54,6 @@ final class BestPhotosUnfinishedTests: XCTestCase {
         XCTAssertFalse(one.contains("\u{2013}"), one)
         let note = BestPhotosUnfinished.note(BestPhotosUnfinished(start: day(4), end: day(11), amount: 40), calendar: utc, locale: locale)
         XCTAssertTrue(note.hasPrefix("Not finished last time: "))
-        XCTAssertTrue(note.contains("continues from the photos already analysed"))
+        XCTAssertTrue(note.contains("continues from the photos already analyzed"))
     }
 }

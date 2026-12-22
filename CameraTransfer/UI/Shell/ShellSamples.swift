@@ -15,7 +15,7 @@ enum ShellSamples {
             let center = ActivityCenter.shared
             center.update(.cardImport, source: .backgroundWork, title: "Importing 120 of 342",
                           detail: "From Sample Card", progress: 0.35, place: .importList)
-            center.update(.cullAnalysis, source: .backgroundWork, title: "Analysing 48 of 200",
+            center.update(.cullAnalysis, source: .backgroundWork, title: "Analyzing 48 of 200",
                           detail: "Sample bursts", progress: 0.24, place: .cull)
             if screen == .undoBanner {
                 UndoCenter.shared.duration = { 3600 }

@@ -100,7 +100,7 @@ struct BestOfDaySetupView: View {
             case .card: cardSection
             }
         }
-        .navigationTitle("Best of the day")
+        .navigationTitle("Best Photos")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result {

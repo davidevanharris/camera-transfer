@@ -82,7 +82,7 @@ final class CullViewerRulesTests: XCTestCase {
         XCTAssertFalse(CullViewerRules.needsStartBurst(selected: nil, selectedExists: false, reachedEnd: true),
                        "every burst reviewed: analysis regrouping does not pull you back to burst 1")
         XCTAssertTrue(CullViewerRules.needsStartBurst(selected: nil, selectedExists: false, reachedEnd: false),
-                      "the first bursts appear while analysing: one is chosen")
+                      "the first bursts appear while analyzing: one is chosen")
         XCTAssertTrue(CullViewerRules.needsStartBurst(selected: id("b"), selectedExists: false, reachedEnd: false),
                       "the burst shown was regrouped away")
         XCTAssertFalse(CullViewerRules.needsStartBurst(selected: id("b"), selectedExists: true, reachedEnd: false))

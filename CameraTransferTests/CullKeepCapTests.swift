@@ -190,9 +190,9 @@ final class CullKeepCapTests: XCTestCase {
         let changes = CullBulkDecisions.acceptSuggestions(frameIDs: (0..<12).map(id),
                                                           suggestions: ranks.mapValues(\.suggestion), decisions: [:])
         XCTAssertTrue(changes.isEmpty)
-        XCTAssertEqual(CullBulkWording.acceptButtonTitle((keep: 0, reject: 0), isReady: false), "Analysing\u{2026}")
+        XCTAssertEqual(CullBulkWording.acceptButtonTitle((keep: 0, reject: 0), isReady: false), "Analyzing\u{2026}")
         // Partly analysed: the button shows no counts until the burst is ready.
-        XCTAssertEqual(CullBulkWording.acceptButtonTitle((keep: 1, reject: 3), isReady: false), "Analysing\u{2026}")
+        XCTAssertEqual(CullBulkWording.acceptButtonTitle((keep: 1, reject: 3), isReady: false), "Analyzing\u{2026}")
         XCTAssertEqual(CullBulkWording.acceptButtonTitle((keep: 1, reject: 11), isReady: true), "Accept: Keep 1, Reject 11")
     }
 

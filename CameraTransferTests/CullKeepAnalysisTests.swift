@@ -43,7 +43,7 @@ final class CullKeepAnalysisTests: XCTestCase {
     func testPhotosKeyChangesWhenTheAssetIsAdjustedAgain() {
         let first = CullAnalysisKey.photos(identifier: "ID-1", modified: Date(timeIntervalSince1970: 1000), hasAdjustments: true)
         let second = CullAnalysisKey.photos(identifier: "ID-1", modified: Date(timeIntervalSince1970: 2000), hasAdjustments: true)
-        XCTAssertNotEqual(first, second, "a new edit changes the pixels, so it is analysed again")
+        XCTAssertNotEqual(first, second, "a new edit changes the pixels, so it is analyzed again")
         XCTAssertNotEqual(first, CullAnalysisKey.photos(identifier: "ID-1", modified: Date(timeIntervalSince1970: 1000), hasAdjustments: false))
     }
 
@@ -370,10 +370,10 @@ final class CullKeepAnalysisTests: XCTestCase {
 
     func testProgressSaysCheckingBeforeItCounts() {
         let us = Locale(identifier: "en_US")
-        XCTAssertEqual(CullProgressWording.headline(checkingSaved: true, done: 0, total: 2400, locale: us), "Checking Saved Analysis\u{2026}")
-        XCTAssertEqual(CullProgressWording.headline(checkingSaved: false, done: 2340, total: 2400, locale: us), "Analyzing 60 left of 2,400")
-        XCTAssertEqual(CullProgressWording.headline(checkingSaved: false, done: 0, total: 0, locale: us), "Analyzing Photos")
-        XCTAssertEqual(CullProgressWording.savedLine(saved: 2340, total: 2400, locale: us), "2,340 of 2,400 already analyzed")
+        XCTAssertEqual(CullProgressWording.headline(checkingSaved: true, done: 0, total: 2400, locale: us), "Checking saved analysis\u{2026}")
+        XCTAssertEqual(CullProgressWording.headline(checkingSaved: false, done: 2340, total: 2400, locale: us), "2,340 of 2,400 analyzed")
+        XCTAssertEqual(CullProgressWording.headline(checkingSaved: false, done: 0, total: 0, locale: us), "Analyzing photos\u{2026}")
+        XCTAssertEqual(CullProgressWording.savedLine(saved: 2340, total: 2400, locale: us), "2,340 of them from last time")
         XCTAssertNil(CullProgressWording.savedLine(saved: 0, total: 2400, locale: us))
         XCTAssertFalse(CullProgressWording.headline(checkingSaved: true, done: 0, total: 2400, locale: us).contains("0 of"))
     }

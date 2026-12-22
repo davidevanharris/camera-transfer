@@ -30,7 +30,7 @@ enum AutoTransferMode: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var summary: String {
         switch self {
-        case .manual: return "Auto-transfer is off. Import from each camera's page."
+        case .manual: return "Auto-Transfer is off. Import from each camera's page."
         case .standard: return "Auto-transfer new JPEGs while phone and camera are both above 75%."
         case .batterySaver: return "Auto-transfer only while phone and camera are both above 90%."
         case .gonnaChargeSoon: return "Auto-transfer while phone and camera are both above 25%."
@@ -65,7 +65,7 @@ enum TransferPolicy {
                          camera: CameraBatteryReading,
                          allowWhenCameraBatteryUnknown: Bool) -> TransferDecision {
         guard let threshold = mode.threshold else {
-            return TransferDecision(allowed: false, reason: "Auto-transfer is off.")
+            return TransferDecision(allowed: false, reason: "Auto-Transfer is off.")
         }
         let requirement = "auto-transfer needs above \(threshold)%"
 
@@ -101,7 +101,7 @@ enum TransferPolicy {
         }
 
         return TransferDecision(allowed: true,
-                                reason: "Auto-transfer on: \(phoneText)\(cameraText) (\(requirement)).")
+                                reason: "Auto-Transfer on: \(phoneText)\(cameraText) (\(requirement)).")
     }
 }
 

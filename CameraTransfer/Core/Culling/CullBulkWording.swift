@@ -14,7 +14,7 @@ enum CullBulkWording {
     /// The Accept button's title: no counts until every frame of the burst is analysed, because the
     /// suggestions are not final yet.
     static func acceptButtonTitle(_ counts: (keep: Int, reject: Int), isReady: Bool) -> String {
-        isReady ? acceptTitle(counts) : "Analysing\u{2026}"
+        isReady ? acceptTitle(counts) : "Analyzing\u{2026}"
     }
 
     /// The button shown once you kept a frame of a burst yourself: "Reject the Other 9".

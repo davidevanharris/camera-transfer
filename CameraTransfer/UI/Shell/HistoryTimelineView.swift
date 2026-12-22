@@ -54,7 +54,7 @@ struct HistoryTimelineView: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
             } else if entries.isEmpty {
-                EmptyStateView(symbol: "clock.arrow.circlepath", title: "Nothing yet",
+                EmptyStateView(symbol: "clock.arrow.circlepath", title: "Nothing Yet",
                                message: "Every import and Wi-Fi download shows up here, with where the photos went.") {
                     if let openImport {
                         Button("Go to Import", action: openImport).buttonStyle(.ds(.primary))
@@ -64,7 +64,7 @@ struct HistoryTimelineView: View {
             } else if days.isEmpty {
                 EmptyStateView(symbol: "magnifyingglass", title: "No Matches",
                                message: "Search by date (\u{201C}12 Dec\u{201D}), camera (\u{201C}GR IV\u{201D}) or album.") {
-                    Button("Show Everything") { query = ""; kind = .all }.buttonStyle(.ds(.secondary))
+                    Button("Show All") { query = ""; kind = .all }.buttonStyle(.ds(.secondary))
                 }
                 .listRowBackground(Color.clear)
             }
@@ -96,7 +96,7 @@ struct HistoryTimelineView: View {
         }
         .listStyle(.insetGrouped)
         .searchable(text: $query, prompt: "Date, camera or album")
-        .navigationTitle("History")
+        .navigationTitle("Import History")
         .navigationBarTitleDisplayMode(.inline)
         .task { await reload() }
         .refreshable { await reload() }

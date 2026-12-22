@@ -21,10 +21,10 @@ struct SpeciesSettingsView: View {
                         .accessibilityIdentifier("species.missing")
                 }
             } footer: {
-                Text("After a burst of an animal or a plant is analysed, its best one or two photos are identified and the result is shared by the whole burst. \(SpeciesSettings.footnote) Nothing leaves this device.")
+                Text("After a burst of an animal or a plant is analyzed, its best one or two photos are identified and the result is shared by the whole burst. \(SpeciesSettings.footnote) Nothing leaves this device.")
             }
             Section("Model") {
-                NavigationLink("Licence and credit") { SpeciesLicenceView() }
+                NavigationLink("License and Credit") { SpeciesLicenceView() }
             }
             Section {
                 Button(running ? "Running\u{2026}" : "Run Benchmark") { runBenchmark() }
@@ -73,7 +73,7 @@ struct SpeciesLicenceView: View {
                 Text(licence).font(.footnote).textSelection(.enabled)
             }
         }
-        .navigationTitle("Licence and Credit")
+        .navigationTitle("License and Credit")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

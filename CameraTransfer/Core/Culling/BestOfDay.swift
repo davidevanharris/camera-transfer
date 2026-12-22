@@ -262,7 +262,7 @@ enum BestExclusion: String, Hashable, Codable, Sendable, CaseIterable {
         case .rejected: return "rejected by you"
         case .utility: return "utility images (Vision: documents, receipts and the like)"
         case .unusable: return "unusable (almost black, almost white or no detail)"
-        case .notAnalysed: return "not analysed"
+        case .notAnalysed: return "not analyzed"
         case .accidentalClip: return "videos under 1.5 seconds"
         case .pocketVideo: return "videos that are almost all black (pocket or lens cap)"
         case .notOnDevice: return "videos only in iCloud (downloading is off in Settings)"

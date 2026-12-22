@@ -147,7 +147,7 @@ final class AutoTransferCoordinator {
 
     var statusText: String {
         switch phase {
-        case .idle: return "Auto-transfer idle."
+        case .idle: return "Auto-Transfer idle."
         case .preparing(let step): return step
         case .polling: return "Watching for new shots... (\(transferredCount) added to Photos)"
         case .transferring(let name): return "Downloading \(name) and adding it to Photos..."
@@ -179,7 +179,7 @@ final class AutoTransferCoordinator {
         }
     }
 
-    func stop(_ message: String = "Auto-transfer stopped.") {
+    func stop(_ message: String = "Auto-Transfer stopped.") {
         restartTrigger = nil
         pausedForBackground = false
         task?.cancel()
@@ -241,7 +241,7 @@ final class AutoTransferCoordinator {
             client = try await host.autoTransferPrepareClient()
         } catch {
             if !Task.isCancelled {
-                phase = .failed("Auto-transfer could not reach the camera: \(CameraError.userMessage(for: error, baseURL: nil))")
+                phase = .failed("Auto-Transfer could not reach the camera: \(CameraError.userMessage(for: error, baseURL: nil))")
             }
             return
         }
@@ -256,7 +256,7 @@ final class AutoTransferCoordinator {
 
         polling: while !Task.isCancelled && !stopAfterCurrent {
             if AutoTransferSettings.mode() == .manual {
-                phase = .stopped("Auto-transfer turned off.")
+                phase = .stopped("Auto-Transfer turned off.")
                 break
             }
             if cycle > 0 && cycle % 10 == 0, let fresh = try? await client.deviceInfo() {

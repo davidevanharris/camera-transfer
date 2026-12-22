@@ -173,7 +173,7 @@ struct CameraQRScannerSheet: View {
                     .ignoresSafeArea()
                 }
             }
-            .navigationTitle("Scan the camera's code")
+            .navigationTitle("Scan the Camera's Code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -267,7 +267,7 @@ struct CameraDiagnosticsView: View {
                 }
                 NavigationLink {
                     CameraBatteryDetails(camera: model.camera)
-                        .navigationTitle("Battery readings")
+                        .navigationTitle("Battery Readings")
                         .navigationBarTitleDisplayMode(.inline)
                 } label: {
                     Text("Battery readings")
@@ -318,14 +318,14 @@ struct DiagnosticsScreen: View {
                 }
                 NavigationLink {
                     ScrollView {
-                        DebugLogView(lines: ImportLog.shared.lines(), title: "Import log",
+                        DebugLogView(lines: ImportLog.shared.lines(), title: "Import Log",
                                      onClear: { ImportLog.shared.clear() }, startsExpanded: true)
                             .padding()
                     }
-                    .navigationTitle("Import log")
+                    .navigationTitle("Import Log")
                     .navigationBarTitleDisplayMode(.inline)
                 } label: {
-                    SettingsLabel(title: "Import log", symbol: "square.and.arrow.down", tint: .gray)
+                    SettingsLabel(title: "Import Log", symbol: "square.and.arrow.down", tint: .gray)
                 }
             } header: {
                 Text("Logs")
@@ -349,7 +349,7 @@ struct DiagnosticsScreen: View {
                             BaseURLSection(camera: camera)
                         }
                     }
-                    .navigationTitle("Camera addresses")
+                    .navigationTitle("Camera Addresses")
                     .navigationBarTitleDisplayMode(.inline)
                 } label: {
                     Text("Camera addresses")

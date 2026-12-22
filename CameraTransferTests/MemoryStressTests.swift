@@ -35,7 +35,7 @@ final class MemoryStressTests: XCTestCase {
         let analysed = Counter()
         await pipeline.run(items: items) { batch in analysed.add(batch.analyses.count) }
         let peak = sampler.stop()
-        print(String(format: "MEMSTRESS pipeline photos=%d edge=%d analysed=%d baseline=%.0fMB peak=%.0fMB seconds=%.1f",
+        print(String(format: "MEMSTRESS pipeline photos=%d edge=%d analyzed=%d baseline=%.0fMB peak=%.0fMB seconds=%.1f",
                      items.count, edge, analysed.value, baseline, peak, Date().timeIntervalSince(started)))
         XCTAssertEqual(analysed.value, items.count)
     }

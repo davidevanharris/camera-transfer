@@ -67,7 +67,7 @@ struct CullTuningView: View {
                 Section {
                     Toggle("Show single photos", isOn: $showSingles)
                 } footer: {
-                    Text("Off: only groups of two or more frames are shown and analysed (single photos that could join a burst are still checked).")
+                    Text("Off: only groups of two or more frames are shown and analyzed (single photos that could join a burst are still checked).")
                 }
                 Section {
                     Picker("Focus stacks", selection: $stackOption) {
@@ -142,7 +142,7 @@ struct CullTuningView: View {
                     NavigationLink {
                         BestOfDaySettingsForm(settings: BestOfDaySettings.load()) { $0.save() }
                     } label: {
-                        Label("Best of the day: list options", systemImage: "sparkles")
+                        Label("Best Photos: List Options", systemImage: "sparkles")
                     }
                 } footer: {
                     Text("How many to list, the share of people photos, how hard look-alikes are held back, how many videos, the few named weights that rank the day's best photos and videos, and the on-device assessment models.")
@@ -191,7 +191,7 @@ struct CullTuningView: View {
                     }
                 }
             }
-            .navigationTitle("Tuning")
+            .navigationTitle("Cull Options")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -240,7 +240,7 @@ struct CullSettingsSection: View {
                 CullAnalysisCache.shared.clear()
                 CullMetadataCache.shared.clear()
                 CullPhotosResourceCache.shared.clear()
-                message = "Analysis cache cleared. Frames are analysed again next time."
+                message = "Analysis cache cleared. Frames are analyzed again next time."
             }
             Button("Forget All Keep and Reject Decisions…", role: .destructive) {
                 decisionCount = CullDecisionStore.shared.count

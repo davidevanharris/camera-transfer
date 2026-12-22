@@ -82,7 +82,7 @@ struct VideoEditorScreen: View {
                     project.clips = [.video(ref, range: EditorTimeRange(start: .zero, duration: info.duration), mediaDuration: info.duration,
                                             name: url.deletingPathExtension().lastPathComponent, hasAudio: info.hasAudio)]
                 }
-                project.origin = EditorProjectOrigin(source: "On \(DeviceWords.word)", detail: url.lastPathComponent)
+                project.origin = EditorProjectOrigin(source: AppTab.onDevice.title, detail: url.lastPathComponent)
                 try EditorProjectStore.shared.save(project)
                 let created = VideoEditorModel(project: project)
                 model = created

@@ -36,12 +36,13 @@ enum LibraryWording {
         var parts: [String] = []
         if inPhotos > 0 { parts.append("\(inPhotos) also in Photos") }
         if onlyHere > 0 { parts.append("\(onlyHere) only in this app") }
-        if unknown > 0 { parts.append("\(unknown) with no record of being in Photos") }
+        if unknown > 0 { parts.append("\(unknown) not confirmed in Photos") }
         return "Kept in this app: " + parts.joined(separator: " \u{00B7} ")
     }
 
     static func addOnlyHereTitle(_ count: Int, canCheck: Bool) -> String {
-        canCheck ? "Add the \(count) Only Here to Photos\u{2026}" : "Add the \(count) Not Recorded in Photos\u{2026}"
+        // The header above says which ones these are; the button says what it does.
+        "Add \(count) to Photos\u{2026}"
     }
 }
 
@@ -302,7 +303,7 @@ struct LibraryView: View {
                         NavigationLink {
                             HistoryTimelineView(openImport: openImport)
                         } label: {
-                            NavigationRowLabel(title: "History",
+                            NavigationRowLabel(title: "Import History",
                                                subtitle: importer.history.first.map { "Last: \($0.headline)" } ?? "Every import, with what went where",
                                                symbol: "clock.arrow.circlepath")
                                 .padding(.horizontal, Spacing.l)
@@ -313,7 +314,9 @@ struct LibraryView: View {
                     }
                     rawCatchUpRow
                 }
-                .padding(.top, Spacing.l)
+                // Set apart from the photos above: these rows are not part of the grid.
+                .padding(.top, Spacing.xl)
+                .overlay(alignment: .top) { Divider() }
             }
             .padding(.horizontal, Spacing.screen)
             .padding(.bottom, Spacing.xxl)
@@ -403,7 +406,8 @@ struct LibraryView: View {
             NavigationStack {
                 BackupToDriveView(source: BackupSourceDescription(name: AppTab.onDevice.title,
                                                                   root: LibraryStore.shared.documentsURL,
-                                                                  folderOnDrive: FileNameCleaner.clean("\(AppIdentity.displayName) \(AppTab.onDevice.title)", fallback: "Backup")))
+                                                                  // The folder keeps its first name, so later backups find the earlier one.
+                                                                  folderOnDrive: FileNameCleaner.clean("\(AppIdentity.displayName) On \(AppIdentity.deviceWord)", fallback: "Backup")))
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { showBackup = false } }
                 }
@@ -468,7 +472,8 @@ struct LibraryView: View {
     private var cameraChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Spacing.s) {
-                ForEach(CameraModel.displayOrder) { camera in
+                // Cameras with no files here are left out (the one shown stays, even when empty).
+                ForEach(CameraModel.displayOrder.filter { (model.snapshot.files[$0]?.count ?? 0) > 0 || $0 == model.camera }) { camera in
                     let isOn = model.camera == camera
                     let count = model.snapshot.files[camera]?.count ?? 0
                     Button {

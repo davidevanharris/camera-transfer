@@ -177,7 +177,7 @@ struct GroupCompositeView: View {
                 content
             }
             .padding()
-            .navigationTitle("Group composite")
+            .navigationTitle("Group Composite")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -304,7 +304,7 @@ final class BestOfDayModel {
         gazeEstimate = TimeEstimate()
         isRefreshingFaces = true
         defer { isRefreshingFaces = false }
-        session.appendLog("Faces: looking again at \(work.count) photos analysed before head pose was recorded")
+        session.appendLog("Faces: looking again at \(work.count) photos analyzed before head pose was recorded")
         let refresher = GazeRefresher(source: source, cache: session.gazeCache)
         let task = Task { [weak self] in
             await refresher.run(work) { done, updates in
@@ -462,7 +462,7 @@ final class BestOfDayModel {
         guard !list.isEmpty else { return }
         let work = BackgroundWork(kind: .cullingAnalysis)
         work.onPause = { [weak self] in self?.stopVideos() }
-        work.begin(title: "Analysing videos", subtitle: "\(list.count) videos")
+        work.begin(title: "Analyzing videos", subtitle: "\(list.count) videos")
         videoBackgroundWork = work
         let analyzer = videoAnalyzer
         let cache = videoCache
@@ -488,11 +488,11 @@ final class BestOfDayModel {
                     store(analysis, for: video)
                 case .failure(let error):
                     if case .notOnDevice? = error as? BestVideoLibrary.LoadError { videoNotOnDevice += 1 }
-                    session.appendLog("Video not analysed: \(video.name): \(error.localizedDescription)")
+                    session.appendLog("Video not analyzed: \(video.name): \(error.localizedDescription)")
                 }
             }
             videoDone = index + 1
-            work.report(done: index + 1, of: list.count, verb: "Analysed", subtitle: "Videos")
+            work.report(done: index + 1, of: list.count, verb: "Analyzed", subtitle: "Videos")
         }
         work.finish(Task.isCancelled ? .cancelled : .success)
         videoBackgroundWork = nil

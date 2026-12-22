@@ -444,7 +444,7 @@ struct FTPActivityView: View {
                 }
             }
         }
-        .navigationTitle("Receiver activity")
+        .navigationTitle("Receiver Activity")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !controller.log.isEmpty {

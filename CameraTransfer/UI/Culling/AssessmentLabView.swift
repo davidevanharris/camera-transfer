@@ -41,7 +41,7 @@ struct AssessmentLabView: View {
             } footer: {
                 Text("Highest first. Compare the order with your own taste: only your photos can show whether a model helps. Models score the same downsized image the app analyses. A dash means the signal was not measured for that photo.")
             }
-            Section("\(ids.count) analysed photos") {
+            Section("\(ids.count) analyzed photos") {
                 ForEach(ids.prefix(limit), id: \.self) { id in
                     AssessmentLabRow(model: model, id: id)
                 }
@@ -120,7 +120,7 @@ struct AssessmentLabRow: View {
     }
 
     private var kindText: String {
-        guard let kind = model.burst(id)?.kind else { return "Looks like: not analysed yet" }
+        guard let kind = model.burst(id)?.kind else { return "Looks like: not analyzed yet" }
         return "Looks like: \(kind.kind.label)" + (kind.source == .you ? " (your choice)" : "")
     }
 
@@ -170,7 +170,7 @@ struct AssessmentModelsSection: View {
                     }))
                     Text(info.summary).font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Licence \(info.licence), \(String(format: "%.1f", info.sizeMB)) MB, from \(info.source).\(AssessmentModels.shared.models.first { $0.info == info }?.isAvailable == false ? " Not in this build." : "")")
+                    Text("License \(info.licence), \(String(format: "%.1f", info.sizeMB)) MB, from \(info.source).\(AssessmentModels.shared.models.first { $0.info == info }?.isAvailable == false ? " Not in this build." : "")")
                         .font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -185,7 +185,7 @@ struct AssessmentModelsSection: View {
         } header: {
             Text("Assessment models")
         } footer: {
-            Text("Open models that run on this device only. They are combined with Apple's aesthetics score and the measured signals, never instead of them; the aesthetic model never counts for photos of people. In burst culling it only breaks ties between frames that are equally sharp. A model that is switched off adds nothing; photos analysed while it was off have no score until the analysis cache is cleared.")
+            Text("Open models that run on this device only. They are combined with Apple's aesthetics score and the measured signals, never instead of them; the aesthetic model never counts for photos of people. In burst culling it only breaks ties between frames that are equally sharp. A model that is switched off adds nothing; photos analyzed while it was off have no score until the analysis cache is cleared.")
         }
     }
 

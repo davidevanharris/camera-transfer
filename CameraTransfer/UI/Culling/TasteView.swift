@@ -54,7 +54,7 @@ struct TasteView: View {
                 Toggle("Use What Was Learned", isOn: $applied)
                     .disabled(!enabled)
             } footer: {
-                Text("When you keep a frame the app did not pick, reject its pick, heart a frame, mark blur as intentional, correct what a photo shows, or swap or dismiss a Best of the day suggestion, the app records the measured numbers of the frames involved. Turn off Use What Was Learned to see the app's own ranking again; nothing recorded is lost.")
+                Text("When you keep a frame the app did not pick, reject its pick, heart a frame, mark blur as intentional, correct what a photo shows, or swap or dismiss a Best Photos suggestion, the app records the measured numbers of the frames involved. Turn off Use What Was Learned to see the app's own ranking again; nothing recorded is lost.")
             }
             if let aside = TasteLearner.shared.store.movedAside {
                 Section {

@@ -45,7 +45,7 @@ struct PhotoAccessSettingsSection: View {
             Text("Library access")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Add only: this app can add photos but can't see your library. Full library: imports can go into an album, and photos you already have are recognised. Nothing leaves this device.")
+                Text("Add only: this app can add photos but can't see your library. Full library: imports can go into an album, and photos you already have are recognized. Nothing leaves this device.")
                 DisclosureGroup("Learn More") {
                     Text("With Full library access the app reads album names and each item's file name, dates, size, Favorite and edit state. It reads image data only for photos you ask it to pair or cull. With iCloud originals on, iCloud Photos (not this app) fetches an original when a feature such as RAW pairing needs it.")
                 }
@@ -62,7 +62,7 @@ struct PhotoAccessSettingsSection: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("iOS will ask for access to your photos; choose Full Access. The app then reads album names and each item's file name, dates, size, Favorite and edit state to put imports in an album and to recognise photos already in your library. It reads image data only for photos you ask it to pair or analyse. The app works offline: nothing is sent anywhere.")
+            Text("iOS will ask for access to your photos; choose Full Access. The app then reads album names and each item's file name, dates, size, Favorite and edit state to put imports in an album and to recognize photos already in your library. It reads image data only for photos you ask it to pair or analyze. The app works offline: nothing is sent anywhere.")
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { status = PhotoAccess.readWriteStatus() }

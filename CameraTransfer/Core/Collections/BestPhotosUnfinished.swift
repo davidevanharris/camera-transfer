@@ -35,6 +35,6 @@ struct BestPhotosUnfinished: Codable, Equatable {
     }
 
     static func note(_ saved: BestPhotosUnfinished, calendar: Calendar = .current, locale: Locale = .current) -> String {
-        "Not finished last time: \(saved.datesText(calendar: calendar, locale: locale)). Find Best Photos continues from the photos already analysed."
+        "Not finished last time: \(saved.datesText(calendar: calendar, locale: locale)). Find Best Photos continues from the photos already analyzed."
     }
 }

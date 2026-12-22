@@ -135,7 +135,7 @@ enum BestPhotosPlan {
         let number = NumberFormatter.localizedString(from: NSNumber(value: photos), number: .decimal)
         let range = AnalysisEstimate.rangeText(photos: photos, measured: measuredSecondsPerPhoto)
         return ("Analyze \(number) photos?",
-                "\(range) on this \(device). Photos analysed before are skipped. You can keep using the app.")
+                "\(range) on this \(device). Photos analyzed before are skipped. You can keep using the app.")
     }
 
     /// The bottom button: share the hearted ones, or add all to an album when none are hearted.
