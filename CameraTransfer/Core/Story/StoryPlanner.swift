@@ -29,6 +29,9 @@ final class StoryNaturalLanguageAnalyzer: StoryTextAnalyzing, @unchecked Sendabl
     private let embedding: NLEmbedding?
     private let fallback = StoryWordOverlapAnalyzer()
     private let lock = NSLock()
+    /// Planning asks for the same pairs many times; each embedding comparison is costly.
+    private var cache: [String: Double] = [:]
+    static let cacheLimit = 20_000
 
     init(language: NLLanguage = .english) {
         embedding = NLEmbedding.sentenceEmbedding(for: language)
@@ -59,12 +62,21 @@ final class StoryNaturalLanguageAnalyzer: StoryTextAnalyzing, @unchecked Sendabl
 
     func similarity(_ a: String, _ b: String) -> Double {
         guard let embedding, !a.isEmpty, !b.isEmpty else { return fallback.similarity(a, b) }
+        let key = a < b ? "\(a)\u{0}\(b)" : "\(b)\u{0}\(a)"
         lock.lock()
+        if let known = cache[key] {
+            lock.unlock()
+            return known
+        }
         let distance = embedding.distance(between: a, and: b, distanceType: .cosine)
         lock.unlock()
         // Cosine distance 0...2 → similarity 1...0.
-        guard distance.isFinite else { return fallback.similarity(a, b) }
-        return max(0, min(1, 1 - distance / 2))
+        let value = distance.isFinite ? max(0, min(1, 1 - distance / 2)) : fallback.similarity(a, b)
+        lock.lock()
+        if cache.count >= Self.cacheLimit { cache.removeAll(keepingCapacity: true) }
+        cache[key] = value
+        lock.unlock()
+        return value
     }
 }
 

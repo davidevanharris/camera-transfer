@@ -18,7 +18,9 @@ struct CullPipeline: Sendable {
     let analyzer: FrameAnalyzing
     let cache: CullAnalysisCache
     var config: CullConfig
-    var concurrency: Int = CullPipeline.defaultConcurrency
+    /// The most photos this run analyses at once. The real limit is lower: `AnalysisLoad.currentConcurrency()`
+    /// read again after each photo, and the app-wide `AnalysisGate` shared with every other analysis.
+    var concurrency: Int = CullPipeline.maxConcurrency
     /// Results are delivered at most this often (seconds) or every `batchSize` results.
     var batchInterval: TimeInterval = 0.4
     var batchSize: Int = 24
@@ -28,6 +30,10 @@ struct CullPipeline: Sendable {
     static var defaultConcurrency: Int {
         AnalysisLoad.currentConcurrency()
     }
+
+    /// A ceiling, not the value of the moment: a run created while the list scrolled or the phone was warm
+    /// used to keep that lower limit for the whole run.
+    static let maxConcurrency = 4
 
     /// What the cache already knows about a list of items.
     struct Partition {
@@ -86,7 +92,14 @@ struct CullPipeline: Sendable {
     /// A failure worth remembering across launches: the file was there and could not be read or analysed.
     /// Not an iCloud original that is simply not on the device, or a file that is gone (those can change).
     static func isPermanentFailure(_ error: Error) -> Bool {
-        if error is CancellationError { return false }
+        isPermanentFailure(error, cancelled: Task.isCancelled, availableMB: AnalysisLoad.availableMemoryMB())
+    }
+
+    /// Not when the run was cancelled, or when memory was low (a decode that failed for lack of memory
+    /// works later); only a real unreadable file or analysis error is remembered.
+    static func isPermanentFailure(_ error: Error, cancelled: Bool, availableMB: Double?) -> Bool {
+        if cancelled || error is CancellationError { return false }
+        if let availableMB, availableMB < AnalysisLoad.lowMemoryMB { return false }
         if let imageError = error as? CullImageError {
             switch imageError {
             case .unreadable: return true
@@ -117,13 +130,16 @@ struct CullPipeline: Sendable {
 
         let work: @Sendable (CullItem) async -> (CullContentID, Result<FrameAnalysis, Error>) = { item in
             if Task.isCancelled { return (item.id, .failure(CancellationError())) }
-            await AnalysisLoad.waitForMemory()
             do {
-                let image = try await source.image(for: item, maxPixelSize: config.workingSize, purpose: .analysis)
-                if Task.isCancelled { return (item.id, .failure(CancellationError())) }
-                // Vision and Core ML run on Dispatch threads, so the cooperative pool stays free for
-                // the photos on screen.
-                let analysis = try await CullBlockingWork.run(.analysis) { try analyzer.analyze(image, config: config) }
+                // One permit of the app-wide limit for the decode and the analysis, given back only when
+                // both have ended (see `AnalysisGate`). The decoded image goes out of scope with it.
+                let analysis = try await AnalysisGate.shared.run {
+                    let image = try await source.image(for: item, maxPixelSize: config.workingSize, purpose: .analysis)
+                    try Task.checkCancellation()
+                    // Vision and Core ML run on Dispatch threads, so the cooperative pool stays free for
+                    // the photos on screen.
+                    return try await CullBlockingWork.run(.analysis) { try analyzer.analyze(image, config: config) }
+                }
                 cache.store(analysis, forKey: item.analysisKey)
                 return (item.id, .success(analysis))
             } catch {

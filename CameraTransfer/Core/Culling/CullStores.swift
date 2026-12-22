@@ -39,6 +39,9 @@ final class CullAnalysisCache: @unchecked Sendable {
     private let lock = NSLock()
     private var entries: [String: FrameAnalysis]?
     private var failureMarks: [String: CullFailureMark] = [:]
+    /// Failure marks were read from the file once; after `releaseMemory` they stay as they are in memory
+    /// (marks forgotten by `forgetFailures` are not written to the file).
+    private var marksLoaded = false
     private var pending: [Data] = []
     private var pendingSince: Date?
     private var timerGeneration = 0
@@ -160,6 +163,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         defer { lock.unlock() }
         entries = [:]
         failureMarks = [:]
+        marksLoaded = true
         pending = []
         pendingSince = nil
         timerGeneration += 1
@@ -182,11 +186,32 @@ final class CullAnalysisCache: @unchecked Sendable {
         return size?.int64Value ?? 0
     }
 
-    /// Writes what is buffered when the system is about to take memory or time away.
+    /// Writes what is buffered, then lets the analyses in memory go (every photo ever analysed, a few KB
+    /// each): they are read from the file again when next needed. Kept when lines could not be written.
+    func releaseMemory() {
+        lock.lock()
+        defer { lock.unlock() }
+        writePendingLocked()
+        guard pending.isEmpty else { return }
+        entries = nil
+    }
+
+    /// Whether the analyses are in memory (tests).
+    var isLoaded: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return entries != nil
+    }
+
+    /// Writes what is buffered when the system is about to take memory or time away; on a memory warning
+    /// also lets the analyses in memory go.
     func observeSystemEvents() {
         #if canImport(UIKit)
-        let names: [Notification.Name] = [UIApplication.didReceiveMemoryWarningNotification,
-                                          UIApplication.willResignActiveNotification,
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [weak self] _ in
+            // Not while photos are analysed: each result would read the whole file back at once.
+            if AnalysisGate.shared.active == 0 { self?.releaseMemory() } else { self?.flush() }
+        }
+        let names: [Notification.Name] = [UIApplication.willResignActiveNotification,
                                           UIApplication.didEnterBackgroundNotification]
         for name in names {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
@@ -269,7 +294,8 @@ final class CullAnalysisCache: @unchecked Sendable {
         var loaded: [String: FrameAnalysis] = [:]
         var marks: [String: CullFailureMark] = [:]
         var lines = 0
-        if let data = try? Data(contentsOf: fileURL) {
+        // Mapped: the file's pages are read as needed and do not count as this app's memory.
+        if let data = try? Data(contentsOf: fileURL, options: .mappedIfSafe) {
             let decoder = JSONDecoder()
             for slice in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
                 lines += 1
@@ -287,7 +313,10 @@ final class CullAnalysisCache: @unchecked Sendable {
             if let last = data.last, last != 0x0A { needsLeadingNewline = true }
         }
         entries = loaded
-        failureMarks = marks
+        if !marksLoaded {
+            failureMarks = marks
+            marksLoaded = true
+        }
         lineCount = lines
         // Rewrite when mostly superseded or stale lines.
         if lines > 1000 && lines > (loaded.count + marks.count) * 2 {

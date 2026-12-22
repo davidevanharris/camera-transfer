@@ -437,7 +437,7 @@ struct BaseURLSection: View {
             if CameraHTTP.parseBaseURL(value) == nil {
                 Text("Not a valid address.")
                     .font(.footnote)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.dsDanger)
             }
         } header: {
             Text(camera.displayName)

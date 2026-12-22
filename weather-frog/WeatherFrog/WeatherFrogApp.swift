@@ -27,7 +27,17 @@ struct WeatherFrogApp: App {
             .environment(model)
             .task {
                 location.onLocation = { latitude, longitude, name, region in
+                    model.isFindingPlace = false
                     model.updateCurrentLocation(latitude: latitude, longitude: longitude, name: name, region: region)
+                }
+                location.onGaveUp = { model.isFindingPlace = false }
+                // With no place yet, say the app is looking for one; only say "No place yet" once it has given up.
+                if model.selectedPlace == nil && !location.isDenied {
+                    model.isFindingPlace = true
+                    Task {
+                        try? await Task.sleep(for: .seconds(30))
+                        model.isFindingPlace = false
+                    }
                 }
                 location.start()
                 WatchLink.shared.start()

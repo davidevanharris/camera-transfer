@@ -249,6 +249,91 @@ final class CardRemovalSafetyTests: XCTestCase {
         XCTAssertTrue(ImportCardStage.message(notCopied: 0, keepForDelete: false).contains("you can remove it"))
     }
 
+    // MARK: Files no import took (audit finding 1)
+
+    private func listed(_ names: [String]) -> [ImportItem] {
+        names.map { name in
+            ImportItem(id: name, filename: name, relativePath: name,
+                       kind: ImportMediaKind.classify(name) ?? .photo, size: 10)
+        }
+    }
+
+    /// JPEG Only: the RAWs never became units, so the verdict over the sessions was "safe" and the
+    /// Done block said "You can remove the card" with every RAW only on the card.
+    func testAJPEGOnlyImportCountsTheRAWsLeftOnTheCard() throws {
+        let card = listed(["A.JPG", "A.ARW", "B.JPG", "B.ARW", "C.MP4"])
+        let imported = session("S", names: ["A.JPG", "B.JPG"], done: ["A.JPG", "B.JPG"])
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [imported], forCard: "card-1"), .safe,
+                       "the old rule alone sees nothing wrong")
+        let notImported = CardRemovalSafety.filesNotInAnyImport(listed: card, sessions: [imported], forCard: "card-1", reasons: [:])
+        XCTAssertEqual(notImported, 3, "2 RAWs and a video were never imported")
+
+        var input = ImportStatusInput(cardName: "Card A")
+        input.stage = .ended
+        input.total = 2
+        input.added = 2
+        input.newlyAdded = 2
+        input.notImported = notImported
+        let block = try XCTUnwrap(ImportStatusWording.block(input))
+        XCTAssertEqual(block.status, .done)
+        XCTAssertNil(block.cardDoneLine, "no green check while files no import took are on the card")
+        XCTAssertEqual(block.cardKeepLine, "This import is copied. 3 other files on the card were not imported. Check before formatting.")
+        let note = try XCTUnwrap(ImportNotificationWording.content(card: "Card A", block: block, input: input))
+        XCTAssertEqual(note.body, "2 photos added to Photos. This import is copied. 3 other files on the card were not imported. Check before formatting.")
+        XCTAssertFalse(note.body.contains("remove"), note.body)
+    }
+
+    func testFilesRecordedByAnEarlierImportOrInAnotherSessionDoNotCount() {
+        let card = listed(["A.JPG", "B.JPG", "C.JPG", "D.JPG", "E.JPG"])
+        let earlier = session("S1", names: ["A.JPG"], done: ["A.JPG"])
+        let unfinished = session("S2", names: ["B.JPG"])
+        let reasons: [String: ImportedReason] = ["C.JPG": .importedByImporter, "D.JPG": .legacyCardImport,
+                                                 "E.JPG": .inPhotosLibrary]
+        XCTAssertEqual(CardRemovalSafety.filesNotInAnyImport(listed: card, sessions: [earlier, unfinished],
+                                                             forCard: "card-1", reasons: reasons), 1,
+                       "only E: a name-and-time match in Photos is not a copy made by this app")
+        let other = session("X", card: "card-2", names: ["A.JPG"], done: ["A.JPG"])
+        XCTAssertEqual(CardRemovalSafety.filesNotInAnyImport(listed: card, sessions: [other], forCard: "card-1", reasons: reasons), 3,
+                       "another card's session covers nothing here: A, B and E")
+    }
+
+    func testRejectedUnselectedAndSkippedRAWsCount() {
+        // Rejected in Cull, not selected, a RAW left out for its field JPEG: none is a unit.
+        let card = listed(["KEEP.JPG", "REJECTED.JPG", "UNSELECTED.JPG", "FIELD.ARW"])
+        let state = session("S", names: ["KEEP.JPG"], done: ["KEEP.JPG"])
+        XCTAssertEqual(CardRemovalSafety.filesNotInAnyImport(listed: card, sessions: [state], forCard: "card-1",
+                                                             reasons: ["FIELD.ARW": .addedByApp]), 3)
+    }
+
+    func testStepTwoAndTheVoiceOverMessageDoNotSayRemoveWhileFilesWereNotImported() throws {
+        var input = ImportStatusInput(cardName: "Card A")
+        input.stage = .running
+        input.cardFinished = true
+        input.total = 20
+        input.added = 5
+        input.notImported = 1
+        let block = try XCTUnwrap(ImportStatusWording.block(input))
+        XCTAssertNil(block.cardDoneLine)
+        XCTAssertEqual(block.cardKeepLine, "This import is copied. 1 other file on the card was not imported. Check before formatting.")
+        let text = ImportCardStage.message(notCopied: 0, keepForDelete: false, notImported: 4)
+        XCTAssertFalse(text.contains("remove"), text)
+        XCTAssertTrue(text.hasPrefix("This import is copied. 4 other files on the card were not imported."), text)
+    }
+
+    func testPhotosOnlyOnTheCardStillWinOverFilesNotImported() throws {
+        var input = ImportStatusInput(cardName: "Card A")
+        input.stage = .ended
+        input.total = 10
+        input.added = 10
+        input.newlyAdded = 10
+        input.cardNeeded = 2
+        input.notImported = 5
+        let block = try XCTUnwrap(ImportStatusWording.block(input))
+        XCTAssertEqual(block.cardKeepLine, "Keep the card. 2 photos are only on it.")
+        XCTAssertEqual(CardRemovalWording.doneNotification(added: 10, verdict: .keep(2), notImported: 5),
+                       "10 photos added to Photos. Keep the card. 2 photos are only on it.")
+    }
+
     // MARK: Words
 
     func testWordsUseSingularFormsAndThousandsSeparators() {

@@ -495,6 +495,13 @@ struct ImportStateBody: View {
         if case .keep(let count) = verdict {
             return CardRemovalWording.keepLine(count) + " " + stay
         }
+        let notImported = id.map { model.cardFilesNotImported(forSource: $0) } ?? 0
+        if let id, let incomplete = model.cardListingIncomplete(forSource: id), model.cardFinished || model.addingStagedOnly {
+            return CardRemovalWording.incompleteListingLine(incomplete) + " " + stay
+        }
+        if notImported > 0, model.cardFinished || model.addingStagedOnly {
+            return CardRemovalWording.notImportedLine(notImported) + " " + stay
+        }
         return model.cardFinished || model.addingStagedOnly
             ? "Everything is off the card. " + stay
             : "Keep the card connected until step 1 is finished. " + stay

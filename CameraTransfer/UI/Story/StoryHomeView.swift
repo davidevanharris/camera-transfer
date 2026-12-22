@@ -3,7 +3,7 @@ import Photos
 import PhotosUI
 
 /// The story being made or edited. Kept while Story Edit is closed, so leaving the screen never stops
-/// transcription and versions stay until the story is deleted.
+/// transcription; versions stay until the story is deleted or the app is closed (memory only).
 @MainActor
 @Observable
 final class StorySession {
@@ -46,6 +46,12 @@ struct StoryHomeView: View {
     @State private var showLanguage = false
     @State private var showSearch = false
     @State private var photosLevel = CullPhotosAccess.level
+    /// Videos chosen in the day or album sheet: opened once the sheet is gone, so "Start a new story?"
+    /// is not asked while the sheet is still closing (it would be dropped).
+    @State private var afterSheet: PendingOpen?
+    /// Photos access was refused or is not enough for what was tapped: the footer offers iOS Settings.
+    @State private var offerSettings = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -64,12 +70,12 @@ struct StoryHomeView: View {
                         Button { presentAfterMenu { showTranscripts = true } } label: { Label("Transcripts\u{2026}", systemImage: "text.quote") }
                         Button { presentAfterMenu { showLanguage = true } } label: { Label("Speech Languages\u{2026}", systemImage: "globe") }
                     } label: {
-                        Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                        Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                     }
                     .accessibilityLabel("More")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button(action: onClose) { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
             }
@@ -78,11 +84,13 @@ struct StoryHomeView: View {
                     StoryTranscribingView(model: model, onReady: openEditor)
                 }
             }
-            .sheet(isPresented: $showDay) { daySheet }
-            .sheet(isPresented: $showAlbums) {
+            .sheet(isPresented: $showDay, onDismiss: openAfterSheet) { daySheet }
+            .sheet(isPresented: $showAlbums, onDismiss: openAfterSheet) {
                 StoryAlbumPicker { identifier, title in
+                    afterSheet = PendingOpen(title: title) {
+                        BestVideoLibrary.photosVideos(.album(localIdentifier: identifier, title: title))
+                    }
                     showAlbums = false
-                    open(title: title, items: BestVideoLibrary.photosVideos(.album(localIdentifier: identifier, title: title)))
                 }
             }
             .sheet(isPresented: $showTranscripts) { StoryTranscriptsSheet() }
@@ -118,7 +126,7 @@ struct StoryHomeView: View {
                     message = "Videos chosen here can be used only with access to Photos."
                     return
                 }
-                open(title: "Chosen Videos", items: BestVideoLibrary.photosVideos(.assets(identifiers, title: "Chosen Videos")))
+                open(title: "Chosen Videos") { BestVideoLibrary.photosVideos(.assets(identifiers, title: "Chosen Videos")) }
             }
         }
     }
@@ -132,12 +140,29 @@ struct StoryHomeView: View {
         loading = false
     }
 
+    /// Reads the videos off the main thread (a Photos fetch or a folder scan), then opens them.
+    private func open(title: String, load: @escaping @Sendable () -> [BestVideoItem]) {
+        message = nil
+        offerSettings = false
+        Task {
+            let items = await Task.detached(priority: .userInitiated) { load() }.value
+            open(title: title, items: items)
+        }
+    }
+
+    private func openAfterSheet() {
+        guard let pending = afterSheet else { return }
+        afterSheet = nil
+        open(title: pending.title, load: pending.load)
+    }
+
     private func open(title: String, items: [BestVideoItem]) {
         guard !items.isEmpty else {
             message = "No videos were found there."
             return
         }
         message = nil
+        offerSettings = false
         if session.model != nil {
             pendingTitle = title
             pendingItems = items
@@ -225,7 +250,13 @@ struct StoryHomeView: View {
         } else {
             Task {
                 photosLevel = await CullPhotosAccess.request()
-                if photosLevel.canRead { showPicker = true }
+                if photosLevel.canRead {
+                    showPicker = true
+                } else {
+                    // iOS does not ask again after a refusal: say so instead of doing nothing.
+                    message = "Story Edit can\u{2019}t see your videos: access to Photos is off. You can turn it on in iOS Settings."
+                    offerSettings = true
+                }
                 await reload()
             }
         }
@@ -236,14 +267,22 @@ struct StoryHomeView: View {
             Button { if photosLevel.canRead { showDay = true } else { chooseVideos() } } label: {
                 Label("A Day\u{2026}", systemImage: "calendar")
             }
-            Button { if photosLevel == .full { showAlbums = true } else { message = "Albums need Full Access to Photos." } } label: {
+            Button {
+                if photosLevel == .full {
+                    showAlbums = true
+                } else {
+                    message = "Albums need Full Access to Photos. You can turn it on in iOS Settings."
+                    offerSettings = true
+                }
+            } label: {
                 Label("An Album\u{2026}", systemImage: "rectangle.stack")
             }
             Button { chooseVideos() } label: {
                 Label("Choose Videos\u{2026}", systemImage: "video")
             }
             Button {
-                open(title: "Stored in This App", items: BestVideoLibrary.folderVideos(root: LibraryStore.shared.documentsURL, day: nil))
+                let root = LibraryStore.shared.documentsURL
+                open(title: "Stored in This App") { BestVideoLibrary.folderVideos(root: root, day: nil) }
             } label: {
                 Label("Stored in This App", systemImage: "folder")
             }
@@ -252,6 +291,12 @@ struct StoryHomeView: View {
         } footer: {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 if let message { Text(message) }
+                if offerSettings {
+                    Button("Open iOS Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .font(.footnote.weight(.semibold))
+                }
                 Text("Grouped on this device by time, camera and what is said. Places are not looked up online.")
             }
         }
@@ -269,16 +314,23 @@ struct StoryHomeView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showDay = false } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Use Day") {
-                        showDay = false
                         let start = Calendar.current.startOfDay(for: day)
-                        open(title: StorySuggester.dayName(start, now: Date(), calendar: .current),
-                             items: BestVideoLibrary.photosVideos(.day(start)))
+                        afterSheet = PendingOpen(title: StorySuggester.dayName(start, now: Date(), calendar: .current)) {
+                            BestVideoLibrary.photosVideos(.day(start))
+                        }
+                        showDay = false
                     }
                 }
             }
         }
         .presentationDetents([.large])
     }
+}
+
+/// Videos to open once a sheet has closed: a title and how to read them.
+struct PendingOpen {
+    let title: String
+    let load: @Sendable () -> [BestVideoItem]
 }
 
 /// Status words for a story (icon + word; never colour alone).
@@ -389,7 +441,7 @@ struct StoryTranscribingView: View {
                         Button("Build the Edit from \(model.finishedTranscripts) Videos") { model.makeFromWhatIsDone() }
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                    Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                 }
                 .equatable()
                 .accessibilityLabel("More")

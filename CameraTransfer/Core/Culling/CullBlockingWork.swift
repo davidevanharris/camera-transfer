@@ -7,34 +7,73 @@ import Foundation
 /// Photos you look at use their own queue, ahead of analysis.
 enum CullBlockingWork {
     enum Lane: Sendable {
-        /// Photos on screen (review, full screen, thumbnails).
+        /// Small images on screen (thumbnails, focus checks).
         case interactive
+        /// Large review images: one decode at a time, so fast swipes do not decode several 5000 px images
+        /// (or demosaic several RAW files) at once.
+        case display
         /// Background analysis and model warm-up.
         case analysis
     }
 
-    private static let interactiveQueue = DispatchQueue(label: "cull.decode.interactive", qos: .userInitiated, attributes: .concurrent)
-    private static let analysisQueue = DispatchQueue(label: "cull.decode.analysis", qos: .utility, attributes: .concurrent)
+    // `.workItem`: each job drains its own autorelease pool (images and Vision objects), instead of the
+    // pool of a busy worker thread growing until the thread goes idle.
+    private static let interactiveQueue = DispatchQueue(label: "cull.decode.interactive", qos: .userInitiated,
+                                                        attributes: .concurrent, autoreleaseFrequency: .workItem)
+    private static let displayQueue = DispatchQueue(label: "cull.decode.display", qos: .userInitiated,
+                                                    autoreleaseFrequency: .workItem)
+    private static let analysisQueue = DispatchQueue(label: "cull.decode.analysis", qos: .utility,
+                                                     attributes: .concurrent, autoreleaseFrequency: .workItem)
 
     static func lane(for purpose: CullImagePurpose) -> Lane {
-        purpose == .analysis ? .analysis : .interactive
+        switch purpose {
+        case .analysis: return .analysis
+        case .display: return .display
+        case .thumbnail: return .interactive
+        }
     }
 
+    private static func queue(_ lane: Lane) -> DispatchQueue {
+        switch lane {
+        case .interactive: return interactiveQueue
+        case .display: return displayQueue
+        case .analysis: return analysisQueue
+        }
+    }
+
+    /// Runs `body` on the lane's queue. A task cancelled before its turn comes (a photo swiped past) throws
+    /// `CancellationError` without running `body`; once started, `body` runs to the end and this returns
+    /// only then, so callers that count running work (`AnalysisGate`) never under-count.
     static func run<T>(_ lane: Lane, _ body: @escaping @Sendable () throws -> T) async throws -> T {
-        let queue = lane == .interactive ? interactiveQueue : analysisQueue
-        return try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                continuation.resume(with: Result { try body() })
+        let flag = CancelFlag()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                queue(lane).async {
+                    if flag.isSet {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
+                    continuation.resume(with: Result { try body() })
+                }
             }
+        } onCancel: {
+            flag.set()
         }
     }
 
     static func perform<T>(_ lane: Lane, _ body: @escaping @Sendable () -> T) async -> T {
-        let queue = lane == .interactive ? interactiveQueue : analysisQueue
-        return await withCheckedContinuation { continuation in
-            queue.async {
+        await withCheckedContinuation { continuation in
+            queue(lane).async {
                 continuation.resume(returning: body())
             }
         }
+    }
+
+    /// Set when the waiting task is cancelled; read on the queue before the work starts.
+    private final class CancelFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = false
+        var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
+        func set() { lock.lock(); value = true; lock.unlock() }
     }
 }

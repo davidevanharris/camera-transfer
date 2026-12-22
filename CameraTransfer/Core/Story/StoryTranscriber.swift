@@ -510,6 +510,8 @@ struct StoryTranscriber {
                 if best.words.isEmpty, transcript.note == .speech { transcript.note = .noSpeech }
             }
         }
+        // A pause or stop mid-video leaves a partial transcript: never kept as if it were the whole video.
+        try Task.checkCancellation()
         progress(1)
         store.store(transcript, locale: primary)
         return transcript

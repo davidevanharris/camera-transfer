@@ -52,6 +52,12 @@ final class PhotoEditorModel {
     private(set) var saves: [PhotoEditSaveEvent] = []
     /// False when a stored edit could not be read (or is from a newer version): nothing is written.
     private(set) var canPersist = true
+    /// The stored edit belongs to an earlier file at the same place: it was not applied, and it is
+    /// left alone unless this photo is edited.
+    private(set) var storedEditIsForAnotherFile = false
+    /// The recipe as last saved or kept (the opening state, then each save): closing with a
+    /// different one asks first.
+    private(set) var savedReference = PhotoEditDocument()
 
     // Tool state
     var section: PhotoEditSection = .light
@@ -103,6 +109,15 @@ final class PhotoEditorModel {
     var layerImages: [String: CIImage] = [:]
     @ObservationIgnored var aiTasksLayer: Set<String> = []
 
+    // Presented from the editor's root (the tool panels re-render with every change)
+    /// The rename question for the selected mask.
+    var renamingMask = false
+    var maskNameDraft = ""
+    /// The photo picker for an image layer.
+    var pickingLayerImage = false
+    /// A text field of the editor has the keyboard (single-key shortcuts are off).
+    var isTypingText = false
+
     // Messages and saving
     var message: String?
     var messageIsError = false
@@ -133,6 +148,9 @@ final class PhotoEditorModel {
     @ObservationIgnored private var pendingInteractive: Bool?
     @ObservationIgnored private var persistTask: Task<Void, Never>?
     @ObservationIgnored private var tileTask: Task<Void, Never>?
+    /// The full-resolution render of the zoomed tile (cancelled with `tileTask`).
+    @ObservationIgnored private var tileRender: Task<CGImage?, Never>?
+    @ObservationIgnored private var originalPreviewTask: Task<Void, Never>?
     /// The original as decoded with default RAW settings (for Compare).
     @ObservationIgnored private var originalBase: CIImage?
     @ObservationIgnored private var originalGeometry: PhotoEditGeometry?
@@ -221,7 +239,6 @@ final class PhotoEditorModel {
         do {
             let original = try await PhotoEditOriginal.open(source)
             self.original = original
-            var initial = PhotoEditDocument()
             var record: PhotoEditRecord?
             do {
                 record = try store.load(original.sourceID)
@@ -229,26 +246,15 @@ final class PhotoEditorModel {
                 canPersist = false
                 show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
             }
-            if let record {
-                initial = record.document
-                versions = record.versions
-                saves = record.saves
-                history = record.history ?? PhotoEditHistory(initial: initial)
-                if !history.current.sameEdit(as: initial) {
-                    history = PhotoEditHistory(initial: initial)
-                }
-                if let size = record.sourceSize, let now = original.fileSize, size != now {
-                    show("The original file has changed since this edit was made (different size). The edit is applied to the file as it is now.", error: false)
-                }
-            } else if let fromPhotos = original.recipeFromPhotos {
-                initial = fromPhotos
-                history = PhotoEditHistory(initial: initial, label: "Opened (edit saved in Photos)")
-            } else {
-                history = PhotoEditHistory(initial: initial)
-            }
-            if original.otherAppEdit {
-                show("This photo was edited in another app. Editing starts from that edited version; saving to the original in Photos replaces that edit (Photos keeps the original either way).", error: false)
-            }
+            let opening = PhotoEditOpening.plan(record: record, fileSize: original.fileSize, otherAppEdit: original.otherAppEdit,
+                                                recipeFromPhotos: original.recipeFromPhotos)
+            let initial = opening.document
+            history = opening.history
+            versions = opening.versions
+            saves = opening.saves
+            storedEditIsForAnotherFile = opening.storedEditIsForAnotherFile
+            savedReference = initial
+            if let note = opening.note, message == nil { show(note, error: false) }
             document = initial
             presets = store.allPresets()
             loadState = .ready
@@ -337,12 +343,43 @@ final class PhotoEditorModel {
             commitDevelop("Reset RAW")
             return
         }
-        if section == .geometry {
+        switch section {
+        case .geometry:
             resetGeometry()
             return
+        case .local:
+            // Every mask (the whole-photo adjustments stay).
+            document.groups = [document.groups[0]]
+            groupIndex = 0
+            selectedComponentID = nil
+            isPainting = false
+            canvasTool = .none
+        case .retouch:
+            document.retouch = []
+            selectedRetouchID = nil
+        case .layers:
+            document.layers = []
+            selectedLayerID = nil
+        default:
+            document.groups[groupIndex].reset(section)
         }
-        document.groups[groupIndex].reset(section)
         commit("Reset \(section.title)")
+    }
+
+    // MARK: Closing
+
+    /// Closing now would lose changes not yet saved to Photos or Files (nor kept from before).
+    var hasUnsavedChanges: Bool { loadState == .ready && original != nil && !document.sameEdit(as: savedReference) }
+
+    /// Goes back to the last saved (or opening) state and stores that, for "Discard" on closing.
+    func discardUnsavedChanges() {
+        guard hasUnsavedChanges else { return }
+        document = savedReference
+        groupIndex = 0
+        selectedComponentID = nil
+        isPainting = false
+        commit("Discard Changes")
+        persistNow()
     }
 
     func resetAll() {
@@ -560,23 +597,49 @@ final class PhotoEditorModel {
         return options
     }
 
+    /// Waits (up to 15 seconds) for the AI masks and layer cut-outs the edit uses. Returns the
+    /// message refusing the save when some are still missing, so a save never leaves them out.
+    func missingSaveParts() async -> String? {
+        prepareAIMasks()
+        for layer in document.layers {
+            if case .image(let content) = layer.content, content.removeBackground { prepareCutout(content.fileName) }
+        }
+        var waited = 0
+        while (!aiTasks.isEmpty || !aiTasksLayer.isEmpty) && waited < 150 {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            waited += 1
+        }
+        let missing = PhotoEditSaveReadiness.missing(document, aiMasks: Set(aiMasks.keys), layerImages: Set(layerImages.keys))
+        return missing.isEmpty ? nil : PhotoEditSaveReadiness.refusal(missing)
+    }
+
+    /// For Remove Background: `.some(mask)`; without it `.some(nil)`; nil (with `refusal` shown)
+    /// when Vision finds no subject.
+    private func cutoutForSave(_ removeBackground: Bool, refusal: String) async -> CIImage?? {
+        guard removeBackground else { return .some(nil) }
+        guard let mask = await subjectMask() else {
+            show(refusal, error: true)
+            return nil
+        }
+        return .some(mask)
+    }
+
     func saveAsNewPhoto(export: PhotoEditExportOptions, removeBackground: Bool = false) async {
         guard let original else { return }
         isSaving = true
         defer { isSaving = false }
-        var cutout: CIImage?
-        if removeBackground {
-            cutout = await subjectMask()
-            guard cutout != nil else {
-                show("Vision found no subject to keep, so nothing was saved. Save without removing the background, or try another photo.", error: true)
-                return
-            }
+        if let refusal = await missingSaveParts() {
+            show(refusal, error: true)
+            return
         }
+        guard let cutout = await cutoutForSave(removeBackground,
+                                               refusal: "Vision found no subject to keep, so nothing was saved. Save without removing the background, or try another photo.") else { return }
         do {
             let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export, cutout: cutout)
             let failed = !result.failures.isEmpty || result.added == 0
             show(failed ? result.line + " " + result.failures.joined(separator: "; ") : "Saved as a new photo in Photos. " + result.line + " The original is unchanged.", error: failed)
             if !failed {
+                savedReference = document
                 saves.append(PhotoEditSaveEvent(kind: .newPhoto, date: Date(), asset: result.assets.values.first, detail: export.summary))
                 schedulePersist()
             }
@@ -585,7 +648,15 @@ final class PhotoEditorModel {
         }
     }
 
-    var canSaveToOriginal: Bool { original?.linkedAsset != nil }
+    var canSaveToOriginal: Bool { saveToOriginalProblem == nil }
+
+    /// Why Save to Original in Photos is not offered, nil when it is.
+    var saveToOriginalProblem: PhotoEditLinkCheck.Problem? {
+        guard let original else { return .noRecord }
+        if let problem = original.linkProblem { return problem }
+        guard original.linkedAsset != nil else { return .noRecord }
+        return PhotoAccess.canReadOwnAssets ? nil : .needsReadAccess
+    }
 
     /// Save to Original in Photos. Returns false, having changed nothing, when the item has an edit
     /// made in Photos or another app: the caller asks the user and calls again with `replacingOtherEdit`.
@@ -594,10 +665,15 @@ final class PhotoEditorModel {
         guard let original else { return true }
         isSaving = true
         defer { isSaving = false }
+        if let refusal = await missingSaveParts() {
+            show(refusal, error: true)
+            return true
+        }
         do {
             try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: renderOptions(quality: .final),
                                                     replacingOtherEdit: replacingOtherEdit)
             show("Saved to the Photos item. Photos keeps the original: Revert in Photos removes this edit. The file in this app is unchanged.", error: false)
+            savedReference = document
             saves.append(PhotoEditSaveEvent(kind: .photosEdit, date: Date(), asset: original.linkedAsset, detail: "Edited version in Photos"))
             schedulePersist()
         } catch PhotoEditSaveError.otherEditWouldBeReplaced {
@@ -613,14 +689,11 @@ final class PhotoEditorModel {
         guard let original else { return nil }
         isSaving = true
         defer { isSaving = false }
-        var cutout: CIImage?
-        if removeBackground {
-            cutout = await subjectMask()
-            guard cutout != nil else {
-                show("Vision found no subject to keep, so no file was written.", error: true)
-                return nil
-            }
+        if let refusal = await missingSaveParts() {
+            show(refusal, error: true)
+            return nil
         }
+        guard let cutout = await cutoutForSave(removeBackground, refusal: "Vision found no subject to keep, so no file was written.") else { return nil }
         let document = self.document
         let options = renderOptions(quality: .final)
         do {
@@ -635,6 +708,7 @@ final class PhotoEditorModel {
     }
 
     func recordFileExport(_ export: PhotoEditExportOptions) {
+        savedReference = document
         saves.append(PhotoEditSaveEvent(kind: .file, date: Date(), asset: nil, detail: export.summary))
         schedulePersist()
     }
@@ -665,15 +739,18 @@ final class PhotoEditorModel {
         }
         let record = PhotoEditRecord(source: original.sourceID, sourceName: original.name, sourceSize: original.fileSize,
                                      document: history.current, history: history, versions: versions, saves: saves)
-        do {
-            if record.document.isIdentity && versions.isEmpty && saves.isEmpty {
-                // Nothing worth keeping: no file for an unedited photo.
-                try store.delete(original.sourceID)
-            } else {
-                try store.save(record)
-            }
-        } catch {
-            show("The edit could not be stored: \(error.localizedDescription)", error: true)
+        // Encoded and written off the main thread (a long brush history is large), in order.
+        let failed: @MainActor @Sendable (String) -> Void = { [weak self] reason in
+            self?.show("The edit could not be stored: \(reason)", error: true)
+        }
+        if record.document.isIdentity && versions.isEmpty && saves.isEmpty {
+            // An earlier file's edit stays where it is until this photo is edited.
+            if storedEditIsForAnotherFile { return }
+            // Nothing worth keeping: no file for an unedited photo.
+            store.storeLater(nil, source: original.sourceID, failed: failed)
+        } else {
+            store.storeLater(record, source: original.sourceID, failed: failed)
+            storedEditIsForAnotherFile = false
         }
     }
 
@@ -702,7 +779,8 @@ final class PhotoEditorModel {
 
     /// Asks for a render; renders run one at a time and only the newest request is kept.
     func requestRender(interactive: Bool) {
-        detailTile = nil
+        // The zoomed tile shows the old edit: drop it and stop rendering it.
+        clearDetail()
         if renderTask != nil {
             pendingInteractive = (pendingInteractive ?? true) && interactive
             return
@@ -711,14 +789,12 @@ final class PhotoEditorModel {
     }
 
     private func startRender(interactive: Bool) {
-        guard let base, let original else { return }
+        guard let base, original != nil else { return }
         let document = self.document
         let target = min(max(displayLongEdge, 600), Self.proxyLongEdge) * (interactive ? 0.66 : 1)
-        var options = PhotoEditRenderOptions(quality: interactive ? .interactive : .final, fullSize: original.fullSize)
+        var options = renderOptions(quality: interactive ? .interactive : .final)
         options.includeCrop = !isCropping
         options.includeFinishing = !isCropping
-        options.aiMasks = aiMasks
-        options.layerImages = layerImages
         let overlayGroup = wantsMaskOverlay ? groupIndex : nil
         let service = self.service
         isRendering = true
@@ -763,12 +839,15 @@ final class PhotoEditorModel {
         var document = PhotoEditDocument()
         document.geometry = geometry
         let options = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
-        Task { [weak self] in
+        originalPreviewTask?.cancel()
+        originalPreviewTask = Task { [weak self] in
             let image = await Task.detached(priority: .utility) { () -> CGImage? in
                 let image = PhotoEditRenderer.render(document, source: PhotoEditRenderService.fit(source, longEdge: target), options: options)
                 return service.bitmap(image, measure: false)?.image
             }.value
-            self?.originalPreview = image
+            // An older turn or crop finishing late never replaces a newer one.
+            guard !Task.isCancelled, let self, self.originalGeometry == geometry, self.originalLongEdge == target else { return }
+            self.originalPreview = image
         }
     }
 
@@ -784,17 +863,16 @@ final class PhotoEditorModel {
     /// preview's own pixels). `rect` is normalised on the output; `pixels` the size to fill.
     func requestDetail(rect: PhotoEditRect, pixels: CGSize) {
         tileTask?.cancel()
+        tileRender?.cancel()
         guard let original, pixels.width >= 1, pixels.height >= 1 else { return }
         let document = self.document
         let service = self.service
-        var options = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
-        options.aiMasks = aiMasks
-        options.layerImages = layerImages
+        let options = renderOptions(quality: .final)
         tileTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
-            guard !Task.isCancelled else { return }
-            let image = await Task.detached(priority: .userInitiated) { () -> CGImage? in
-                guard let full = original.image(develop: document.develop) else { return nil }
+            guard !Task.isCancelled, let self else { return }
+            let render = Task.detached(priority: .userInitiated) { () -> CGImage? in
+                guard !Task.isCancelled, let full = original.image(develop: document.develop), !Task.isCancelled else { return nil }
                 let rendered = PhotoEditRenderer.render(document, source: full, options: options)
                 let e = rendered.extent
                 let region = CGRect(x: e.minX + CGFloat(rect.x) * e.width, y: e.minY + CGFloat(1 - rect.y - rect.height) * e.height,
@@ -804,15 +882,19 @@ final class PhotoEditorModel {
                 let tile = rendered.cropped(to: region)
                     .transformed(by: CGAffineTransform(translationX: -region.minX, y: -region.minY))
                     .transformed(by: CGAffineTransform(scaleX: s, y: s))
+                guard !Task.isCancelled else { return nil }
                 return service.bitmap(tile, measure: false)?.image
-            }.value
-            guard !Task.isCancelled, let self, let image else { return }
+            }
+            self.tileRender = render
+            let image = await render.value
+            guard !Task.isCancelled, let image else { return }
             self.detailTile = (image, rect)
         }
     }
 
     func clearDetail() {
         tileTask?.cancel()
+        tileRender?.cancel()
         detailTile = nil
     }
 }

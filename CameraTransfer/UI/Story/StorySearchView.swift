@@ -35,27 +35,41 @@ final class StorySearchModel {
         for item in library.items.values { byKey[item.cacheKey] = item }
         itemsByKey = byKey
         totalVideos = byKey.count
-        reloadTranscripts()
+        await reloadTranscripts()
         loaded = true
     }
 
-    private func reloadTranscripts() {
-        var best: [String: StoryTranscript] = [:]
-        for transcript in StoryTranscriptStore.shared.all() {
-            if let existing = best[transcript.key], existing.words.count >= transcript.words.count { continue }
-            best[transcript.key] = transcript
-        }
+    /// Reads every transcript from disk off the main thread (one file each).
+    private func reloadTranscripts() async {
+        let best = await Task.detached(priority: .userInitiated) { () -> [String: StoryTranscript] in
+            var best: [String: StoryTranscript] = [:]
+            for transcript in StoryTranscriptStore.shared.all() {
+                if let existing = best[transcript.key], existing.words.count >= transcript.words.count { continue }
+                best[transcript.key] = transcript
+            }
+            return best
+        }.value
         transcripts = Array(best.values)
         unlistened = itemsByKey.filter { best[$0.key] == nil }.map(\.value).sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
         search()
     }
 
+    @ObservationIgnored private var searchTask: Task<Void, Never>?
+
+    /// Searches off the main thread; a newer query replaces one still running (typing stays smooth).
     func search() {
+        searchTask?.cancel()
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { hits = []; return }
-        hits = StorySearch.search(text, transcripts: transcripts)
-            .filter { itemsByKey[$0.key] != nil }
-            .sorted { (itemsByKey[$0.key]?.date ?? .distantPast) > (itemsByKey[$1.key]?.date ?? .distantPast) }
+        let transcripts = self.transcripts
+        searchTask = Task { [weak self] in
+            let found = await Task.detached(priority: .userInitiated) { StorySearch.search(text, transcripts: transcripts) }.value
+            guard !Task.isCancelled, let self else { return }
+            let items = self.itemsByKey
+            self.hits = found
+                .filter { items[$0.key] != nil }
+                .sorted { (items[$0.key]?.date ?? .distantPast) > (items[$1.key]?.date ?? .distantPast) }
+        }
     }
 
     func remember() {
@@ -99,7 +113,7 @@ final class StorySearchModel {
             }
             KeepAwake.end(.storyEdit)
             self.work.finish(outcome)
-            self.reloadTranscripts()
+            await self.reloadTranscripts()
             self.listenTask = nil
         }
     }
@@ -142,7 +156,7 @@ struct StorySearchView: View {
             .onChange(of: model.query) { _, _ in model.search() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button(action: close) { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
             }
@@ -190,7 +204,7 @@ struct StorySearchView: View {
                         Spacer(minLength: 0)
                         Image(systemName: "play.fill").foregroundStyle(.secondary).accessibilityHidden(true)
                     }
-                    .frame(minHeight: 44)
+                    .frame(minHeight: HitTarget.minimum)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -275,6 +289,7 @@ struct StorySearchPlayer: View {
     @State private var story: StoryEditorBox?
     @State private var openEditor = false
     @State private var clips: ClipFinderModel?
+    @State private var confirmReplace = false
 
     var body: some View {
         NavigationStack {
@@ -305,10 +320,12 @@ struct StorySearchPlayer: View {
                 } primary: {
                     Button("Story Edit") {
                         player.pause()
-                        let model = StoryEditorModel(title: playback.item.name, videos: [playback.item])
-                        StorySession.shared.replace(with: model)
-                        model.start()
-                        story = StoryEditorBox(model: model)
+                        // A story is open: starting this one deletes it and its versions, so ask first.
+                        if StorySession.shared.model != nil {
+                            confirmReplace = true
+                        } else {
+                            startStory()
+                        }
                     }
                     .buttonStyle(StoryButtonStyle(primary: true))
                 }
@@ -322,7 +339,7 @@ struct StorySearchPlayer: View {
                         player.pause()
                         clips?.shutDown()
                         onClose()
-                    } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    } label: { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
             }
@@ -337,6 +354,11 @@ struct StorySearchPlayer: View {
                     message = "This video could not be played on this device."
                 }
             }
+            .confirmationDialog("Start a new story?", isPresented: $confirmReplace, titleVisibility: .visible) {
+                Button("Start New Story", role: .destructive) { startStory() }
+            } message: {
+                Text("The current story and its versions are deleted. Videos already saved stay in Photos; finished transcripts are kept.")
+            }
             .sheet(item: $story) { box in
                 NavigationStack {
                     StoryTranscribingView(model: box.model, onReady: { openEditor = true })
@@ -347,6 +369,16 @@ struct StorySearchPlayer: View {
                 }
             }
         }
+    }
+}
+
+extension StorySearchPlayer {
+    /// A new story from this video (replaces the open one, which the caller asked about).
+    private func startStory() {
+        let model = StoryEditorModel(title: playback.item.name, videos: [playback.item])
+        StorySession.shared.replace(with: model)
+        model.start()
+        story = StoryEditorBox(model: model)
     }
 }
 

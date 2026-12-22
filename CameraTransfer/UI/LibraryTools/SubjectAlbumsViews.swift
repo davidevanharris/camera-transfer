@@ -1,4 +1,5 @@
 import SwiftUI
+import Photos
 
 /// F10 Subject Albums: analyses photos on the device, proposes one album per subject (People not selected
 /// by default), and on confirmation adds the photos to those albums in a "Subjects" folder, reusing an
@@ -7,6 +8,8 @@ struct SubjectAlbumsView: View {
     private var model: LibraryToolsModel { .shared }
     @State private var scopeChoice: LTScopeChoice = .thisYear
     @State private var confirm = false
+    /// All Photos: how many photos the whole-library analysis would read, while it asks first.
+    @State private var askWhole: Int?
     @State private var accessCheck = 0
     private static let chips: [LTScopeChoice] = [.last30Days, .thisYear, .whole]
 
@@ -27,7 +30,8 @@ struct SubjectAlbumsView: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: scopeChoice) { _, _ in
-                    if model.subjectPlan != nil && !model.isRunning { start() }
+                    // A new range clears the old proposal; Analyze Photos starts the new one.
+                    if !model.isRunning { model.clearSubjectPlan() }
                 }
             } footer: {
                 Text("Photos are analyzed on this device from small previews, with Apple's Vision as in Cull. Photos already analyzed are not analyzed again.")
@@ -66,6 +70,17 @@ struct SubjectAlbumsView: View {
                 if plan == nil { start() } else { confirm = true }
             }
         }
+        .confirmationDialog(BestPhotosPlan.question(photos: askWhole ?? 0).title,
+                            isPresented: Binding(get: { askWhole != nil }, set: { if !$0 { askWhole = nil } }),
+                            titleVisibility: .visible) {
+            Button("Analyze") {
+                askWhole = nil
+                run()
+            }
+            Button("Cancel", role: .cancel) { askWhole = nil }
+        } message: {
+            Text(BestPhotosPlan.question(photos: askWhole ?? 0).message)
+        }
         .sheet(isPresented: $confirm) {
             LTSubjectConfirmSheet(subjects: selected, plan: plan ?? LTSubjectPlan()) {
                 confirm = false
@@ -85,7 +100,16 @@ struct SubjectAlbumsView: View {
         return text
     }
 
+    /// The whole library asks first, with the number of photos it would read.
     private func start() {
+        if scopeChoice == .whole {
+            askWhole = PHAsset.fetchAssets(with: .image, options: LTPhotoKit.fetchOptions()).count
+        } else {
+            run()
+        }
+    }
+
+    private func run() {
         let chosen = scopeChoice.scope(from: Date(), to: Date())
         model.classifySubjects(scope: chosen.scope, scopeText: chosen.text)
     }

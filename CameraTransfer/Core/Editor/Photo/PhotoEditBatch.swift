@@ -101,12 +101,33 @@ enum PhotoEditBatch {
     }
 
     /// "Applied to 12 photos. 1 could not be changed: ..." (pure, for tests).
-    static func summary(applied: Int, exported: Int?, destination: String?, problems: [PhotoEditBatchItemResult], stopped: Bool) -> String {
+    /// Export to Files: the files are written first, then the person chooses the folder.
+    enum FilesOutcome: Equatable {
+        case waitingForFolder(Int)
+        case moved(Int)
+        case noFolderChosen
+        case failed(String)
+
+        var line: String {
+            func files(_ n: Int) -> String { "\(n) new file\(n == 1 ? "" : "s")" }
+            switch self {
+            case .waitingForFolder(let n): return "\(files(n)) ready: choose a folder."
+            case .moved(let n): return "Exported \(files(n)) to the folder you chose."
+            case .noFolderChosen: return "No files were exported: no folder was chosen."
+            case .failed(let reason): return "No files were exported: \(reason)"
+            }
+        }
+    }
+
+    /// `files`: for Export to Files, what became of the written files (the folder is chosen after).
+    static func summary(applied: Int, exported: Int?, destination: String?, problems: [PhotoEditBatchItemResult], stopped: Bool,
+                        files: FilesOutcome? = nil) -> String {
         var parts: [String] = []
         if applied > 0 { parts.append("Edit settings stored for \(applied) photo\(applied == 1 ? "" : "s") (their original files are unchanged).") }
         if let exported, let destination {
             parts.append("Exported \(exported) new file\(exported == 1 ? "" : "s") to \(destination).")
         }
+        if let files { parts.append(files.line) }
         if !problems.isEmpty {
             let list = problems.prefix(3).map { "\($0.name): \($0.problem ?? "")" }.joined(separator: "; ")
             parts.append("\(problems.count) could not be done: \(list)\(problems.count > 3 ? "; \u{2026}" : "").")

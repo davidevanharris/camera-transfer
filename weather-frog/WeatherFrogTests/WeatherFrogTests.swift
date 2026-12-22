@@ -479,6 +479,29 @@ final class WeatherFrogTests: XCTestCase {
         }
     }
 
+    func testLocationIsAskedForAgainAFewTimes() {
+        XCTAssertEqual(LocationManager.retryDelay(afterFailures: 1, denied: false), 3)
+        XCTAssertEqual(LocationManager.retryDelay(afterFailures: 3, denied: false), 9)
+        XCTAssertNil(LocationManager.retryDelay(afterFailures: 4, denied: false), "it gives up after three more tries")
+        XCTAssertNil(LocationManager.retryDelay(afterFailures: 1, denied: true), "a no is a no: it never asks again")
+    }
+
+    func testAlertHeadlineUsesAChildsWords() {
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Hydrologic Outlook"), "flooding")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Flash Flood Warning"), "flooding")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Fire Weather Watch"), "wildfire danger")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Wind Chill Advisory"), "very cold weather")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("High Wind Warning"), "strong wind")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Winter Storm Watch"), "snow or ice")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Ice Storm Warning"), "snow or ice")
+        XCTAssertEqual(FrogBrain.kidAlertTopic("Severe Thunderstorm Warning"), "thunderstorms")
+        XCTAssertNil(FrogBrain.kidAlertTopic("Special Weather Statement"))
+        XCTAssertEqual(FrogBrain.kidAlertSentence(for: "Hydrologic Outlook"),
+                       "There is a weather alert about flooding. Ask a grown-up to read it with you.")
+        // An alert we cannot name keeps the plain sentence, and no alert is ever described as mild or severe.
+        XCTAssertEqual(FrogBrain.kidAlertSentence(for: "Special Weather Statement"), FrogBrain.kidAlertLine)
+    }
+
     func testAlertsOnlyAskedForUSPlaces() {
         XCTAssertTrue(WeatherService.couldBeInUS(latitude: 39.74, longitude: -104.99))   // Denver
         XCTAssertTrue(WeatherService.couldBeInUS(latitude: 21.31, longitude: -157.86))   // Honolulu
@@ -758,6 +781,7 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertEqual(SceneMessage.parse(["type": "animal", "id": "panda-red"]), .animal("panda-red"))
         XCTAssertEqual(SceneMessage.parse(["type": "spots", "found": [0, 2], "name": "the pond"] as [String: Any]), .spots([0, 2], "the pond"))
         XCTAssertEqual(SceneMessage.parse(["type": "ready"]), .ready)
+        XCTAssertEqual(SceneMessage.parse(["type": "shown"]), .shown)
         XCTAssertNil(SceneMessage.parse("ready"))
         XCTAssertTrue(SceneScript.allowsNavigation(to: URL(fileURLWithPath: "/tmp/scene.html")))
         XCTAssertFalse(SceneScript.allowsNavigation(to: URL(string: "https://example.com")))

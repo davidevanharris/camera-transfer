@@ -21,8 +21,16 @@ struct BurstReviewView: View {
     @State private var compareIDs: [CullContentID] = []
     @State private var compareMode = false
     @State private var showDetails = false
-    @State private var sync = ZoomSyncGroup()
+    /// Panes link by region (the same part of each photo), since Compare with three or four panes shows the
+    /// other frames from reduced copies with fewer pixels than the current frame.
+    @State private var sync: ZoomSyncGroup = {
+        let group = ZoomSyncGroup()
+        group.matchesRegion = true
+        return group
+    }()
     @State private var images: [CullContentID: CullDisplayImage] = [:]
+    /// Compare with three or four panes: reduced copies (about 2048 px) of the frames beside the current one.
+    @State private var paneCopies: [CullContentID: UIImage] = [:]
     @State private var imageFailures: [CullContentID: String] = [:]
     @State private var peaks: [CullContentID: UIImage] = [:]
     /// Long edge of the image area in pixels (sizes the focus-peaking mask at Fit).
@@ -35,7 +43,6 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalComposite = false
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var clipBurst: GroupCompositeTarget?
-    @State private var confirmDeleteBurst = false
     /// The photo editor (non-destructive; opens Photos items and files kept in this app).
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
@@ -45,8 +52,6 @@ struct BurstReviewView: View {
     @State private var fullScreenStart: CullFullScreenPanes?
     /// "100% on the eye" for a moment after Focus Check.
     @State private var focusNote: String?
-    /// After each Keep or Reject (button, key or swipe): what happened, with Undo in thumb reach.
-    @State private var toast: DecisionToast?
     /// A Keep / Reject / Favorite button or key asks the photo to play the same animation as a swipe.
     @State private var swipeRequest: CullSwipeRequest?
     /// Counts up when the neighbouring frames are decoded, so the photo is given them to slide in.
@@ -58,13 +63,36 @@ struct BurstReviewView: View {
     /// Key letters on buttons only on a wide layout with a hardware keyboard (iPad), never on a phone.
     private var showsKeyHints: Bool { HardwareKeyboard.shared.isConnected && sizeClass == .regular }
 
-    struct DecisionToast: Equatable {
-        let text: String
-        let id = UUID()
-    }
     @FocusState private var keyFocus: Bool
 
     private var burst: CullBurstState? { model.burst(burstID) }
+
+    /// Everything the "Burst and view options" menu shows, so it is rebuilt (and closed) only when that
+    /// changes, not on every analysis batch.
+    private struct OptionsMenuKey: Equatable {
+        let burst: CullContentID
+        let frames: [CullContentID]
+        let isReady: Bool
+        let rejectRestTitle: String
+        let canMergePrevious: Bool
+        let canMergeNext: Bool
+        let isFullyRejected: Bool
+        let isStack: Bool
+        let stackChosen: Bool
+        let showsComposite: Bool
+        let current: CullContentID?
+        let blurIntentional: Bool
+        let photosSource: Bool
+        let canUseAlbums: Bool
+        let headLock: Bool
+        let peaking: Bool
+        let showWhy: Bool
+    }
+
+    private struct StackMenuKey: Equatable {
+        let burst: CullContentID
+        let option: FocusStackOption
+    }
 
     private struct FramesMenuKey: Equatable {
         let frames: [CullContentID]
@@ -148,6 +176,9 @@ struct BurstReviewView: View {
                     // The frames beside the one on screen and the overlays go; the photos on screen stay.
                     model.images.releaseNeighbours()
                     peaks = [:]
+                    // Compare panes beside the current frame go too (they are loaded again when shown).
+                    images = images.filter { $0.key == current }
+                    paneCopies = [:]
                     neighboursReady += 1
                 }
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
@@ -191,32 +222,9 @@ struct BurstReviewView: View {
                     .presentationDetents([.medium, .large])
             }
         }
-        .confirmationDialog(burst.map(deleteBurstTitle) ?? "Delete this burst?", isPresented: $confirmDeleteBurst, titleVisibility: .visible) {
-            if let burst {
-                Button("Delete \(burst.count) photos", role: .destructive) {
-                    Task { model.reviewNotice = await model.deleteWholeBurst(burst) }
-                }
-            }
-        } message: {
-            if let burst { Text(deleteBurstMessage(burst)) }
-        }
         .task(id: loadKey) { await loadPanes() }
         .onChange(of: current) { _, _ in model.reviewNotice = nil }
         .cullWorkspace()
-    }
-
-    private func deleteBurstTitle(_ burst: CullBurstState) -> String {
-        "Delete all \(burst.count) photos of this burst?"
-    }
-
-    private func deleteBurstMessage(_ burst: CullBurstState) -> String {
-        let summary = model.deletionSummary(burst)
-        var text = "\(summary.shots) photos (\(summary.files) files) are marked reject and deleted."
-        if summary.pairs > 0 { text += " \(summary.pairs) of them are RAW + JPEG: both versions are deleted." }
-        text += model.sourceKind == .photos
-            ? " iOS asks you to confirm once more; they stay in Recently Deleted for about 30 days."
-            : " This cannot be undone."
-        return text
     }
 
     /// The bar's title is short (HIG): the time of the burst. What kind of group it is and how many
@@ -270,7 +278,15 @@ struct BurstReviewView: View {
     private func pane(id: CullContentID, burst: CullBurstState, label: String?) -> some View {
         let anchor = model.anchor(for: id)
         let zoom = model.zoom
-        let image = images[id] ?? model.images.cachedDisplay(id)
+        let reducedPane = isReducedPane(id)
+        let image = reducedPane
+            ? paneCopies[id].map { CullDisplayImage(image: $0, lowConfidence: false, note: nil) }
+            : (images[id] ?? model.images.cachedDisplay(id))
+        // A reduced copy shows the same part of the photo as the current frame's full-size image.
+        let scale = reducedPane
+            ? CullViewerRules.scale(zoom.scale, referenceLongEdge: referenceLongEdge,
+                                    shownLongEdge: CullViewerRules.longEdge(image.map { Self.pixelSize($0.image) }))
+            : zoom.scale
         // One photo: it is given its neighbours, so a swipe slides the next frame in under the finger
         // and Keep / Reject fly off to the frame the review moves to. Compare panes cross-fade.
         let single = paneIDs.count == 1
@@ -281,12 +297,12 @@ struct BurstReviewView: View {
         return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: image?.image,
                               overlay: showPeaking ? peaks[id] : nil,
-                              scale: zoom.scale,
+                              scale: scale,
                               centre: ZoomMath.paneCentre(shared: zoom.centre, sharedAnchor: zoom.anchor, frameAnchor: anchor, headLock: headLock),
                               revision: zoom.revision,
                               anchor: anchor,
                               sync: paneIDs.count > 1 ? sync : nil,
-                              onSwipe: { handleSwipe($0, burst: burst) },
+                              onSwipe: { handleSwipe($0, id: id, burst: burst) },
                               onDoubleTap: { point in doubleTap(at: point, on: id) },
                               onUserZoom: { scale, centre in userZoomed(scale: scale, centre: centre, on: id) },
                               previousImage: previousID.flatMap { model.images.slideImage($0) },
@@ -316,12 +332,14 @@ struct BurstReviewView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            // Crop and Edit for the photo being decided, in the corner (not over a Compare pane's caption).
+            // Nearby, Crop and Edit for the photo being decided: top right on one photo (as in Quick Review,
+            // Full Screen and the Best Photos viewer, clear of the Undo message at the bottom); at the side on
+            // a Compare pane (its format and heart are at the top, its reason at the bottom).
             if id == current {
                 CullEditButtons(source: model.editSource(for: id), nearby: model.item(id)?.assetIdentifier,
                                 showNearby: { nearby = $0 }) { editing = $0 }
                     .padding(Spacing.s)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .bottomTrailing : .trailing)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topTrailing : .trailing)
             }
             // One photo: nothing else covers it (its facts are on the line below, Favorite is beside Keep).
             // Compare: each pane says which frame it is, and has its own Favorite and reason.
@@ -465,12 +483,13 @@ struct BurstReviewView: View {
                   systemImage: "square.stack.3d.down.right")
                 .foregroundStyle(.purple)
             Spacer()
-            Menu {
+            let chosen = model.stackOption(for: burst)
+            StableMenu(key: StackMenuKey(burst: burst.id, option: chosen)) {
                 ForEach(FocusStackOption.allCases) { option in
                     Button {
                         model.setStackOption(option, for: burst)
                     } label: {
-                        if model.stackOption(for: burst) == option {
+                        if chosen == option {
                             Label(option.label, systemImage: "checkmark")
                         } else {
                             Text(option.label)
@@ -478,8 +497,9 @@ struct BurstReviewView: View {
                     }
                 }
             } label: {
-                Text(model.stackOption(for: burst).label)
+                Text(chosen.label)
             }
+            .equatable()
             Button("Treat as normal burst") { model.setStack(false, for: burst) }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
@@ -765,7 +785,7 @@ struct BurstReviewView: View {
             DecisionRow(width: width - 32 - 12,
                         canUndo: model.canUndo,
                         isFavorite: current.map { model.isFavorite($0) } == true,
-                        onUndo: { model.undo(); toast = nil },
+                        onUndo: { model.undo() },
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: {
@@ -792,17 +812,19 @@ struct BurstReviewView: View {
                           accessibilityLabel: "Unmark this photo") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
                 },
-                RowAction(id: "accept", title: burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions",
+                RowAction(id: "accept", title: model.acceptSuggestionsTitle(burst),
                           symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
                           isEmphasized: true,
                           accessibilityLabel: "Accept suggestions for this burst") {
-                    model.acceptSuggestions(burst)
+                    bulk("Suggestions accepted for this burst", burst: burst) { model.acceptSuggestions(burst) }
+                    CullHaptics.burstDone()
                     goToNextBurst()
                 },
                 RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
                           isDisabled: burst.count < 2 || model.isFullyRejected(burst),
                           accessibilityLabel: "Reject the whole burst") {
-                    model.rejectWholeBurst(burst)
+                    bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
+                    CullHaptics.decided(.reject)
                     goToNextBurst()
                 },
                 RowAction(id: "next", title: "Next Burst", symbol: "forward.end") { goToNextBurst() }
@@ -850,11 +872,14 @@ struct BurstReviewView: View {
                 .disabled(!model.canRedo)
                 .accessibilityLabel("Redo")
             }
-            Menu {
+            StableMenu(key: optionsMenuKey(burst)) {
                 Section("Burst") {
                     Button {
-                        model.rejectAllButPicks(burst)
-                        goToNextBurst()
+                        // The burst as it is now (the menu keeps the one it was built with).
+                        if let burst = self.burst {
+                            bulk("Rejected the rest of this burst", burst: burst) { model.rejectAllButPicks(burst) }
+                            goToNextBurst()
+                        }
                     } label: {
                         Label(model.rejectRestTitle(burst), systemImage: "star.square.on.square")
                     }
@@ -866,30 +891,32 @@ struct BurstReviewView: View {
                     }
                     .disabled(burst.count < 2)
                     Button {
-                        model.mergeWithPrevious(burst)
+                        if let burst = self.burst { model.mergeWithPrevious(burst) }
                     } label: {
                         Label("Merge with previous burst", systemImage: "arrow.up.to.line")
                     }
                     .disabled(!model.canMergeWithPrevious(burst))
                     Button {
-                        model.mergeWithNext(burst)
+                        if let burst = self.burst { model.mergeWithNext(burst) }
                     } label: {
                         Label("Merge with next burst", systemImage: "arrow.down.to.line")
                     }
                     .disabled(!model.canMergeWithNext(burst))
                     Button {
-                        if let current { model.split(burst, before: current) }
+                        if let current, let burst = self.burst { model.split(burst, before: current) }
                     } label: {
                         Label("Start a new burst at this frame", systemImage: "scissors")
                     }
                     .disabled(current == nil || current == burst.frameIDs.first)
                     Button {
-                        model.resetBurstEdits(burst)
+                        if let burst = self.burst { model.resetBurstEdits(burst) }
                     } label: {
                         Label("Automatic grouping for this burst", systemImage: "arrow.counterclockwise")
                     }
                     Button(role: .destructive) {
-                        model.rejectWholeBurst(burst)
+                        if let burst = self.burst {
+                            bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
+                        }
                     } label: {
                         Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
                     }
@@ -899,21 +926,21 @@ struct BurstReviewView: View {
                 Section("Focus stack") {
                     if burst.stack == nil {
                         Button {
-                            model.setStack(true, for: burst)
+                            if let burst = self.burst { model.setStack(true, for: burst) }
                         } label: {
                             Label("Treat as focus stack", systemImage: "square.stack.3d.down.right")
                         }
                         .disabled(burst.count < 2)
                     } else {
                         Button {
-                            model.setStack(false, for: burst)
+                            if let burst = self.burst { model.setStack(false, for: burst) }
                         } label: {
                             Label("Treat as normal burst", systemImage: "photo.stack")
                         }
                     }
                     if model.burstEdits.forceStack.contains(burst.id) || model.burstEdits.forceNormal.contains(burst.id) {
                         Button {
-                            model.setStack(nil, for: burst)
+                            if let burst = self.burst { model.setStack(nil, for: burst) }
                         } label: {
                             Label("Detect automatically", systemImage: "wand.and.stars")
                         }
@@ -941,7 +968,7 @@ struct BurstReviewView: View {
                 }
                 Section("View") {
                     Button {
-                        presentAfterMenu { openFullScreen(burst: burst) }
+                        presentAfterMenu { if let burst = self.burst { openFullScreen(burst: burst) } }
                     } label: {
                         Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right")
                     }
@@ -964,6 +991,7 @@ struct BurstReviewView: View {
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
+            .equatable()
             .accessibilityLabel("Burst and view options")
             Button {
                 if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id }
@@ -978,6 +1006,26 @@ struct BurstReviewView: View {
             }
             .accessibilityLabel("Next burst")
         }
+    }
+
+    private func optionsMenuKey(_ burst: CullBurstState) -> OptionsMenuKey {
+        OptionsMenuKey(burst: burst.id,
+                       frames: burst.frameIDs,
+                       isReady: burst.isReady,
+                       rejectRestTitle: model.rejectRestTitle(burst),
+                       canMergePrevious: model.canMergeWithPrevious(burst),
+                       canMergeNext: model.canMergeWithNext(burst),
+                       isFullyRejected: model.isFullyRejected(burst),
+                       isStack: burst.stack != nil,
+                       stackChosen: model.burstEdits.forceStack.contains(burst.id) || model.burstEdits.forceNormal.contains(burst.id),
+                       showsComposite: experimentalComposite && burst.count >= 2 && !(model.analyses[burst.bestID]?.faces ?? []).isEmpty,
+                       current: current,
+                       blurIntentional: current.map { model.isBlurIntentional($0) } ?? false,
+                       photosSource: model.sourceKind == .photos,
+                       canUseAlbums: CullPhotosAccess.canUseAlbums,
+                       headLock: headLock,
+                       peaking: showPeaking,
+                       showWhy: showWhy)
     }
 
     /// Hardware keyboard (iPad), mapped by `CullKeyMap`. Letter keys, Space, Return and ⌘ combinations
@@ -1041,7 +1089,8 @@ struct BurstReviewView: View {
         case .headLock: headLock.toggle()
         case .undo: model.undo()
         case .redo: model.redo()
-        case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst) }
+        case .rejectBurst:
+            if burst.count > 1 { bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) } }
         case .favorite:
             if let current {
                 let on = !model.isFavorite(current)
@@ -1159,6 +1208,12 @@ struct BurstReviewView: View {
     /// The user pinched or panned: that becomes the shared zoom (not re-applied to the pane it came from).
     private func userZoomed(scale: CGFloat?, centre: CGPoint, on id: CullContentID) {
         keyFocus = true
+        var scale = scale
+        if isReducedPane(id), let shown = paneCopies[id] {
+            // Measured on a reduced copy: stored as the scale for the full-size image.
+            scale = CullViewerRules.scale(scale, referenceLongEdge: CullViewerRules.longEdge(Self.pixelSize(shown)),
+                                          shownLongEdge: referenceLongEdge)
+        }
         model.zoom.scale = scale
         model.zoom.centre = centre
         model.zoom.anchor = model.anchor(for: id)
@@ -1184,6 +1239,23 @@ struct BurstReviewView: View {
         }
     }
 
+    /// Compare with three or four panes: every pane but the current frame's shows a reduced copy.
+    private func isReducedPane(_ id: CullContentID) -> Bool {
+        let ids = paneIDs
+        guard let index = ids.firstIndex(of: id) else { return false }
+        return CullViewerRules.comparePaneUsesReducedImage(paneIndex: index, paneCount: ids.count)
+    }
+
+    /// The long edge, in pixels, of the image the shared zoom is measured on: the current frame's full image.
+    private var referenceLongEdge: CGFloat? {
+        guard let current, let image = displayImage(current) else { return nil }
+        return CullViewerRules.longEdge(Self.pixelSize(image))
+    }
+
+    private static func pixelSize(_ image: UIImage) -> CGSize {
+        CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+    }
+
     private func displayImage(_ id: CullContentID) -> UIImage? {
         (images[id] ?? model.images.cachedDisplay(id))?.image
     }
@@ -1191,9 +1263,7 @@ struct BurstReviewView: View {
     /// The frame a Keep or Reject on `id` moves to: the next undecided one after it, else the first
     /// undecided one; nil when that decision finishes the burst. The same rule as `decide`.
     private func frameAfterDecision(on id: CullContentID, burst: CullBurstState) -> CullContentID? {
-        let undecided = burst.frameIDs.filter { $0 != id && model.decision($0) == .undecided }
-        guard let index = burst.frameIDs.firstIndex(of: id) else { return undecided.first }
-        return burst.frameIDs[(index + 1)...].first { model.decision($0) == .undecided } ?? undecided.first
+        CullViewerRules.frameAfterDecision(on: id, frames: burst.frameIDs) { model.decision($0) == .undecided }
     }
 
     /// Keep / Reject by button or key. One photo: it plays the swipe's fly-off, which then decides (as
@@ -1207,39 +1277,21 @@ struct BurstReviewView: View {
         }
     }
 
-    private func handleSwipe(_ swipe: ZoomSwipe, burst: CullBurstState) {
+    /// `id` is the frame of the pane that was swiped (or whose button fly-off played), as it was when the
+    /// gesture ended. The decision is for that frame; the review moves on only if it is still the current
+    /// frame (a quick tap on another frame or burst during the fly-off is not overridden).
+    private func handleSwipe(_ swipe: ZoomSwipe, id: CullContentID, burst: CullBurstState) {
         // A button's fly-off request is used once. Left set, a pane created later (another burst, the
         // layout changing) would play it again and decide a frame nobody chose.
         swipeRequest = nil
+        let onScreen = CullViewerRules.movesOn(after: id, current: current)
+        // Compare panes page the current frame from any pane, as before.
+        let pages = onScreen || paneIDs.count > 1
         switch swipe {
-        case .left: step(1, burst: burst)
-        case .right: step(-1, burst: burst)
-        case .up: if let current { decide(.keep, id: current, burst: burst, advance: true) }
-        case .down: if let current { decide(.reject, id: current, burst: burst, advance: true) }
-        }
-    }
-
-    /// Records a decision; with `advance`, moves to the next undecided frame, and to the next burst that
-    /// needs review once this burst is fully decided.
-    @ViewBuilder
-    private var toastView: some View {
-        if let toast {
-            HStack {
-                Text(toast.text).font(.subheadline).lineLimit(1)
-                Spacer()
-                Button("Undo") {
-                    model.undo()
-                    self.toast = nil
-                }
-                .font(.subheadline.bold())
-                .frame(minWidth: 44, minHeight: 44)
-            }
-            .padding(.leading, Spacing.l)
-            .padding(.trailing, Spacing.s)
-            .frame(maxWidth: 420)
-            .dsFloatingBar(cornerRadius: 22)
-            .padding(Spacing.m)
-            .motionAwareTransition()
+        case .left: if pages { step(1, burst: burst) }
+        case .right: if pages { step(-1, burst: burst) }
+        case .up: decide(.keep, id: id, burst: burst, advance: onScreen)
+        case .down: decide(.reject, id: id, burst: burst, advance: onScreen)
         }
     }
 
@@ -1248,6 +1300,17 @@ struct BurstReviewView: View {
         model.postUndo(text)
     }
 
+    /// A decision for many frames at once, with its Undo message, as in Quick Review. No message when it
+    /// changed nothing (the Undo would otherwise undo an earlier change under this one's name).
+    private func bulk(_ message: String, burst: CullBurstState, _ change: () -> Void) {
+        let before = burst.frameIDs.map { model.decision($0) }
+        change()
+        guard burst.frameIDs.map({ model.decision($0) }) != before else { return }
+        showToast(message)
+    }
+
+    /// Records a decision; with `advance`, moves to the next undecided frame, and to the next burst that
+    /// needs review once this burst is fully decided.
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
         model.setDecision(decision, for: id)
@@ -1285,16 +1348,35 @@ struct BurstReviewView: View {
         guard let source = model.source else { return }
         async let neighbours: Void = loadNeighbours(source: source)
         var loaded: [CullContentID: CullDisplayImage] = [:]
-        for id in ids {
+        // Three or four panes: the frames beside the current one load as reduced copies (about 2048 px),
+        // never four full-size images at once. The current frame loads first: its size is what their zoom
+        // is matched to.
+        let reduced = Set(ids.indices.filter { CullViewerRules.comparePaneUsesReducedImage(paneIndex: $0, paneCount: ids.count) }.map { ids[$0] })
+        for id in ids where !reduced.contains(id) {
             if let cached = images[id] ?? model.images.cachedDisplay(id) {
                 loaded[id] = cached
             }
         }
         images = loaded
+        paneCopies = paneCopies.filter { reduced.contains($0.key) }
+        for id in ids where reduced.contains(id) {
+            if let copy = paneCopies[id] { loaded[id] = CullDisplayImage(image: copy, lowConfidence: false, note: nil) }
+        }
         for id in ids where loaded[id] == nil {
             guard let item = model.item(id) else { continue }
             // Tried again each time the frame is shown: an earlier failure may have been a busy moment.
             imageFailures[id] = nil
+            if reduced.contains(id) {
+                let copy = await model.images.reducedImage(for: item, source: source)
+                if Task.isCancelled { return }
+                if let copy {
+                    loaded[id] = CullDisplayImage(image: copy, lowConfidence: false, note: nil)
+                    paneCopies[id] = copy
+                } else {
+                    imageFailures[id] = model.images.failure(id) ?? "\(item.name) could not be loaded."
+                }
+                continue
+            }
             let image = await model.images.display(for: item, source: source)
             // Cancelled (the frame changed): a load cut short is not a failure, and the next task owns the panes.
             if Task.isCancelled { return }
@@ -1311,7 +1393,10 @@ struct BurstReviewView: View {
                                                    viewportLongEdgePixels: viewportLongEdgePixels)
             for id in ids {
                 guard let display = loaded[id] else { continue }
-                if let overlay = await model.images.peaking(for: id, display: display, edge: edge) {
+                // A reduced copy gives a mask no larger than itself (so the cached mask is as good as one made
+                // from the full image at that size).
+                let paneEdge = reduced.contains(id) ? min(edge, CullImageSizing.neighbourLongEdge) : edge
+                if let overlay = await model.images.peaking(for: id, display: display, edge: paneEdge) {
                     if Task.isCancelled { return }
                     overlays[id] = overlay
                     peaks = overlays

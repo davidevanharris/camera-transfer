@@ -61,6 +61,9 @@ final class ShellRouter {
     static let shared = ShellRouter()
     /// The action waiting for the root view (set by a quick action or an App Shortcut).
     var pending: ShellQuickAction?
+    /// A quick action arrived in this run: the root view does not put back the tab of the last run
+    /// over the one the action opened (at a cold launch the two can run in either order).
+    @ObservationIgnored private(set) var routedThisRun = false
 
     /// Installs the Home Screen quick actions.
     static func installQuickActions() {
@@ -71,6 +74,7 @@ final class ShellRouter {
     @discardableResult
     func handle(_ item: UIApplicationShortcutItem) -> Bool {
         guard let action = ShellQuickAction(type: item.type) else { return false }
+        routedThisRun = true
         pending = action
         return true
     }

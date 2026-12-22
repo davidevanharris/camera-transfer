@@ -13,8 +13,10 @@ struct CameraTransferApp: App {
         SampleData.prepareDefaults()
         // First launch of a new install? Decided before any default is generated.
         WelcomeGate.prepare()
-        // Files still held for Undo belong to deletions confirmed before the app last ended.
-        HeldDeletion.purgeLeftovers()
+        // Files still held for Undo belong to deletions confirmed before the app last ended. Removed off
+        // the main thread (several GB of video can take a while); holds made from now on are this run's.
+        let launched = Date()
+        Task.detached(priority: .utility) { HeldDeletion.purgeLeftovers(madeBefore: launched) }
         // Unfinished video exports of an earlier run (the app ended during an export); finished ones stay.
         EditorExportFiles.removeLeftoverPartials()
         AppDefaults.registerAndPrepare()

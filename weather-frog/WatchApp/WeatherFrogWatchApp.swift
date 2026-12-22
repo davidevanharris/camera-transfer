@@ -19,6 +19,7 @@ struct WeatherFrogWatchApp: App {
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
+                        model.checkPhone()
                         Task { await model.refresh(force: false) }
                     }
                 }

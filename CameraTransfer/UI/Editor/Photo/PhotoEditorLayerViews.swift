@@ -185,7 +185,6 @@ struct PhotoEditorRetouchOverlay: View {
 struct PhotoEditorLayersPanel: View {
     @Bindable var model: PhotoEditorModel
     let layout: PhotoEditPanelLayout
-    @State private var pickedItem: PhotosPickerItem?
 
     private static let fonts: [(String, String)] = [("System", "system"), ("Georgia", "Georgia"), ("Avenir Next", "AvenirNext-Regular"),
                                                     ("Futura", "Futura-Medium"), ("Baskerville", "Baskerville"), ("Didot", "Didot"),
@@ -195,36 +194,20 @@ struct PhotoEditorLayersPanel: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack(spacing: Spacing.s) {
                 Button { model.addTextLayer() } label: { Label("Text", systemImage: "textformat") }
-                Menu {
+                // Stable: a cut-out finishing while the menu is open re-renders the panel.
+                StableMenu(key: "shape") {
                     ForEach(PhotoEditShapeContent.Kind.allCases) { kind in
                         Button(kind.title) { model.addShapeLayer(kind) }
                     }
                 } label: { Label("Shape", systemImage: "square.on.circle") }
-                PhotosPicker(selection: $pickedItem, matching: .images, photoLibrary: .shared()) {
+                .equatable()
+                // The picker itself is presented from the editor's root.
+                Button { model.pickingLayerImage = true } label: {
                     Label("Image", systemImage: "photo.badge.plus")
                 }
             }
             .buttonStyle(.bordered)
             .font(.footnote)
-            .onChange(of: pickedItem) { _, item in
-                guard let item else { return }
-                Task {
-                    defer { pickedItem = nil }
-                    if let id = item.itemIdentifier, PhotoAccess.canReadOwnAssets {
-                        // Through PhotoKit, so the app's offline setting for iCloud originals applies.
-                        if let picked = await PhotoEditOriginal.imageData(forAsset: id) {
-                            model.addImageLayer(data: picked.0, fileExtension: picked.1)
-                        } else {
-                            model.show("The picked photo is not on this device (only in iCloud), and downloading from iCloud is off in this app's settings.", error: true)
-                        }
-                    } else if let data = try? await item.loadTransferable(type: Data.self) {
-                        let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "heic"
-                        model.addImageLayer(data: data, fileExtension: ext)
-                    } else {
-                        model.show("The picked image could not be loaded.", error: true)
-                    }
-                }
-            }
             if model.document.layers.isEmpty {
                 Text("Add text, a shape or another photo on top. Layers are drawn above the adjusted photo with their own opacity and blend mode.")
                     .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -282,6 +265,7 @@ struct PhotoEditorLayerEditor: View {
     @Bindable var model: PhotoEditorModel
     let layer: PhotoEditLayer
     let fonts: [(String, String)]
+    @FocusState private var typing: Bool
 
     private func spec(_ id: String, _ title: String, _ range: ClosedRange<Double>, _ def: Double, _ style: PhotoEditValueStyle = .amount) -> PhotoEditParamSpec {
         PhotoEditParamSpec(param: PhotoEditParam("layer.\(id)"), title: title, section: .layers, range: range, defaultValue: def, style: style, hint: "")
@@ -313,6 +297,9 @@ struct PhotoEditorLayerEditor: View {
                     model.updateLayer(layer.id, live: true) { if case .text(var t) = $0.content { t.text = value; $0.content = .text(t) } }
                 }), axis: .vertical)
                 .textFieldStyle(.roundedBorder)
+                .focused($typing)
+                .onChange(of: typing) { _, on in model.isTypingText = on }
+                .onDisappear { model.isTypingText = false }
                 .onSubmit { model.commit("Edit Text") }
                 HStack {
                     Picker("Font", selection: Binding(get: { text.fontName }, set: { name in

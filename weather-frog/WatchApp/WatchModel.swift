@@ -66,16 +66,25 @@ final class WatchModel {
                 Task { await self.refresh(force: true) }
             }
             location.start()
-            // Give the phone and the location a little while, then say plainly what to do.
+            // Give the phone and the location a little while, then say plainly what to do. Keep asking the phone
+            // for a minute, so a place chosen there shows up here without the watch app being opened again.
             Task { [weak self] in
-                try? await Task.sleep(for: .seconds(12))
-                guard let self, self.place == nil else { return }
-                self.placeState = .none
+                for second in 1...60 {
+                    try? await Task.sleep(for: .seconds(1))
+                    guard let self, self.place == nil else { return }
+                    if second % 3 == 0 { self.link.check() }
+                    if second == 12 { self.placeState = .none }
+                }
             }
             if location.isDenied { placeState = .none }
         } else {
             Task { await refresh(force: false) }
         }
+    }
+
+    /// Looks again at what the phone last shared. Called whenever the watch app comes to the front.
+    func checkPhone() {
+        link.check()
     }
 
     private func apply(_ context: WatchPlaceContext, save: Bool) {
@@ -123,6 +132,21 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         let session = WCSession.default
         session.delegate = self
         session.activate()
+    }
+
+    /// Reads what the phone last shared again, and asks a phone that is in reach to share its place now.
+    func check() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        let latest = session.receivedApplicationContext
+        if !latest.isEmpty {
+            deliver(latest)
+        } else if session.isReachable {
+            session.sendMessage(["wantPlace": true], replyHandler: { [weak self] reply in
+                if !reply.isEmpty { self?.deliver(reply) }
+            }, errorHandler: nil)
+        }
     }
 
     private func deliver(_ dictionary: [String: Any]) {

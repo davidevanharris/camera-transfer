@@ -242,7 +242,9 @@ protocol LTAlbumWriting {
     func createAlbum(title: String, inFolder folder: String?) async throws -> String
     /// Of `identifiers`, those already in the album.
     func members(ofAlbum albumID: String, among identifiers: [String]) async -> Set<String>
-    func add(_ identifiers: [String], toAlbum albumID: String) async throws
+    /// Adds what can go in an album; returns the identifiers really added (items from shared albums or
+    /// no longer in the library are left out and not counted).
+    func add(_ identifiers: [String], toAlbum albumID: String) async throws -> [String]
     /// Takes photos out of an album (Undo). The photos stay in the library.
     func remove(_ identifiers: [String], fromAlbum albumID: String) async throws
     /// Removes the album only when it holds no item at all (the photos are never touched). Returns whether
@@ -258,6 +260,8 @@ struct LTAlbumAddResult: Equatable, Sendable {
     /// The photos this run put in the album (not those that were there already): what Undo takes out.
     var addedIDs: [String] = []
     var alreadyThere = 0
+    /// Items Photos would not put in an album (from a shared album, or no longer in the library).
+    var notAdded = 0
 
     var added: Int { addedIDs.count }
 
@@ -271,11 +275,14 @@ struct LTAlbumAddResult: Equatable, Sendable {
 
 enum LTAlbumAdder {
     /// Adds the items that are not yet in the album, in chunks. Re-running adds nothing twice. The album
-    /// is created only when there is something to add.
+    /// is created only when there is something to add. `soFar` gets what this run has changed after the
+    /// album is found or made and after every chunk, so a stop part-way (Pause, an error) can still be
+    /// undone.
     static func add(_ identifiers: [String], toAlbumTitled title: String, inFolder folder: String? = nil,
                     writer: LTAlbumWriting, chunkSize: Int = 400,
                     isCancelled: () -> Bool = { false },
-                    progress: (Int, Int) -> Void = { _, _ in }) async throws -> LTAlbumAddResult {
+                    progress: (Int, Int) -> Void = { _, _ in },
+                    soFar: (LTAlbumAddResult) -> Void = { _ in }) async throws -> LTAlbumAddResult {
         var seen: Set<String> = []
         let unique = identifiers.filter { seen.insert($0).inserted }
         var result = LTAlbumAddResult(albumTitle: title)
@@ -288,16 +295,22 @@ enum LTAlbumAdder {
             result.createdAlbum = true
         }
         result.albumID = albumID
+        soFar(result)
         var start = 0
         while start < unique.count {
             if isCancelled() { throw CancellationError() }
             let chunk = Array(unique[start..<min(start + max(1, chunkSize), unique.count)])
             let existing = await writer.members(ofAlbum: albumID, among: chunk)
             let missing = chunk.filter { !existing.contains($0) }
-            if !missing.isEmpty { try await writer.add(missing, toAlbum: albumID) }
-            result.addedIDs.append(contentsOf: missing)
+            if !missing.isEmpty {
+                let added = try await writer.add(missing, toAlbum: albumID)
+                let taken = Set(added)
+                result.addedIDs.append(contentsOf: missing.filter { taken.contains($0) })
+                result.notAdded += missing.count - taken.intersection(missing).count
+            }
             result.alreadyThere += chunk.count - missing.count
             start += chunk.count
+            soFar(result)
             progress(start, unique.count)
         }
         return result
@@ -379,4 +392,39 @@ enum LTUndoWording {
     }
 
     static func albums(_ count: Int) -> String { count == 1 ? "1 album" : "\(LTFormat.count(count)) albums" }
+
+    /// An add that stopped part-way (Pause or an error): "Stopped. 120 of 450 photos added to Review Album."
+    static func stopped(_ results: [LTAlbumAddResult], total: Int) -> String {
+        let added = results.reduce(0) { $0 + $1.added }
+        let albumCount = results.filter { $0.added > 0 }.count
+        let place = albumCount == 1 ? (results.first { $0.added > 0 }?.albumTitle ?? albums(1)) : albums(albumCount)
+        return "Stopped. \(LTFormat.count(added)) of \(LTFormat.photos(total)) added to \(place)."
+    }
+}
+
+/// What an album add has changed so far, across albums, kept while the add runs off the main thread so
+/// a stop part-way still offers Undo for exactly that.
+final class LTAlbumAddLedger: @unchecked Sendable {
+    private let lock = NSLock()
+    private var finished: [LTAlbumAddResult] = []
+    private var current: LTAlbumAddResult?
+
+    /// The album being filled now has changed (its running result).
+    func update(_ result: LTAlbumAddResult) {
+        lock.lock(); defer { lock.unlock() }
+        current = result
+    }
+
+    /// The album being filled is done.
+    func finishCurrent() {
+        lock.lock(); defer { lock.unlock() }
+        if let current { finished.append(current) }
+        current = nil
+    }
+
+    /// Every album touched so far (with the one in progress).
+    var results: [LTAlbumAddResult] {
+        lock.lock(); defer { lock.unlock() }
+        return finished + (current.map { [$0] } ?? [])
+    }
 }

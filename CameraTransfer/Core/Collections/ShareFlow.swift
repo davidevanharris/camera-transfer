@@ -493,3 +493,25 @@ enum CollectionAlbums {
         return result.sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }.map { (id: $0.0, title: $0.1, count: $0.2) }
     }
 }
+
+extension UndoCenter {
+    /// Offers Undo for photos just added to an album. Undo takes exactly those out again and then says
+    /// what happened, including when Photos refused ("Couldn't undo: …").
+    func postAlbumAdd(_ title: String, added: [String], album: PHAssetCollection) {
+        postReportingOutcome(title) { [weak self] in
+            Task { @MainActor in
+                do {
+                    try await CollectionAlbums.remove(added, from: album)
+                    self?.reportUndoOutcome("Undone")
+                } catch {
+                    self?.reportUndoOutcome(Self.undoFailure(error.localizedDescription))
+                }
+            }
+        }
+    }
+
+    /// "Couldn't undo: <reason>"
+    nonisolated static func undoFailure(_ reason: String) -> String {
+        "Couldn\u{2019}t undo: \(reason)"
+    }
+}

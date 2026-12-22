@@ -171,7 +171,7 @@ struct ActivityRingButton: View {
             ZStack {
                 Circle().fill(.regularMaterial)
                 if let progress = ActivityCenter.overallProgress(items) {
-                    ProgressRing(progress: progress, lineWidth: 3).padding(12)
+                    ProgressRing(progress: progress, lineWidth: 3).padding(Spacing.m)
                 } else if let status = ActivityCenter.leadingStatus(items) {
                     Image(systemName: status.symbol).font(.title3).foregroundStyle(StatusStyle.color(status))
                 }
