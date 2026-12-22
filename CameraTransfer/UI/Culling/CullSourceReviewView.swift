@@ -82,7 +82,8 @@ struct CullSourceReviewView: View {
         let previousID = index.flatMap { $0 > 0 ? items[$0 - 1] : nil }
         let nextID = index.flatMap { $0 + 1 < items.count ? items[$0 + 1] : nil }
         return ZStack(alignment: .topLeading) {
-            ZoomableImageView(image: images[id] ?? thumbnails[id],
+            // The 240 px thumbnail is only a stand-in (at Fit): zoom applies to the full photo.
+            ZoomableImageView(image: images[id],
                               scale: zoom.scale,
                               centre: zoom.centre,
                               revision: zoom.revision,
@@ -95,6 +96,7 @@ struct CullSourceReviewView: View {
                               previousImage: previousID.flatMap { images[$0] ?? thumbnails[$0] },
                               nextImage: nextID.flatMap { images[$0] ?? thumbnails[$0] },
                               neighboursAreReduced: true,
+                              placeholder: images[id] == nil ? thumbnails[id] : nil,
                               canGoPrevious: previousID != nil,
                               canGoNext: nextID != nil)
                 .accessibilityLabel(photoLabel(id, group: group))
@@ -322,12 +324,17 @@ struct CullSourceReviewView: View {
     }
 
     private func load() async {
-        guard let id = currentID, images[id] == nil, let asset = asset(id) else { return }
+        guard let id = currentID else { return }
+        // Only the photo shown and the one on each side stay decoded (a 3000 px photo is about 36 MB;
+        // a group of 30 look-alikes held at once was several hundred MB).
+        let keep = CullViewerRules.retained(around: id, in: items)
+        images = images.filter { keep.contains($0.key) }
+        guard images[id] == nil, let asset = asset(id) else { return }
         let result = await PhotosImageRequest.request(asset, targetSize: CGSize(width: 3000, height: 3000),
                                                       deliveryMode: .highQuality, network: false)
-        if let image = result.image { images[id] = UIImage(cgImage: image) }
-        // Only the photos of this group stay in memory.
-        images = images.filter { items.contains($0.key) }
+        // Moved on meanwhile: this photo is no longer shown, so it is not kept.
+        guard !Task.isCancelled, let image = result.image else { return }
+        images[id] = UIImage(cgImage: image)
     }
 
     private func loadThumbnails() async {

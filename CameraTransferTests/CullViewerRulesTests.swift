@@ -87,4 +87,14 @@ final class CullViewerRulesTests: XCTestCase {
                       "the burst shown was regrouped away")
         XCTAssertFalse(CullViewerRules.needsStartBurst(selected: id("b"), selectedExists: true, reachedEnd: false))
     }
+
+    // MARK: Similar Photos review memory
+
+    func testOnlyThePhotoShownAndItsNeighboursStayDecoded() {
+        let items = (1...30).map { "photo\($0)" }
+        XCTAssertEqual(CullViewerRules.retained(around: "photo10", in: items), ["photo9", "photo10", "photo11"])
+        XCTAssertEqual(CullViewerRules.retained(around: "photo1", in: items), ["photo1", "photo2"])
+        XCTAssertEqual(CullViewerRules.retained(around: "photo30", in: items), ["photo29", "photo30"])
+        XCTAssertEqual(CullViewerRules.retained(around: "gone", in: items), ["gone"])
+    }
 }
