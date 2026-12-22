@@ -204,23 +204,31 @@ final class LibraryIndexStore: @unchecked Sendable {
                     var deleted: Set<String> = []
                     var touched: Set<String> = []
                     for change in changes {
-                        let details = try change.changeDetails(for: .asset)
-                        deleted.formUnion(details.deletedLocalIdentifiers)
-                        touched.formUnion(details.insertedLocalIdentifiers)
-                        touched.formUnion(details.updatedLocalIdentifiers)
+                        // Each change's details are autoreleased objects: freed change by change.
+                        try autoreleasepool {
+                            let details = try change.changeDetails(for: .asset)
+                            deleted.formUnion(details.deletedLocalIdentifiers)
+                            touched.formUnion(details.insertedLocalIdentifiers)
+                            touched.formUnion(details.updatedLocalIdentifiers)
+                        }
                     }
-                    var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-                    for id in deleted { byID[id] = nil }
                     let ids = Array(touched.subtracting(deleted))
+                    var fresh: [LibraryAssetRecord] = []
+                    fresh.reserveCapacity(ids.count)
+                    // A page of assets at a time, each page in its own autorelease pool: reading the
+                    // resources of thousands of changed assets with none ever freed ran out of memory
+                    // (audit, LibraryIndex).
                     try await LibraryIndexPaging.walk(total: ids.count, pageSize: 500, shouldPause: shouldPause,
                                                       isCancelled: isCancelled, onPause: onPause) { range in
-                        let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(ids[range]), options: nil)
-                        assets.enumerateObjects { asset, _, _ in
-                            byID[asset.localIdentifier] = LibraryIndexStore.record(for: asset)
+                        autoreleasepool {
+                            let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(ids[range]), options: nil)
+                            assets.enumerateObjects { asset, _, _ in
+                                fresh.append(LibraryIndexStore.record(for: asset))
+                            }
                         }
                         progress(range.upperBound, ids.count)
                     }
-                    let result = Array(byID.values)
+                    let result = LibraryIndexMerge.merge(existing: existing, deleted: deleted, updated: fresh)
                     self.save(result, token: newToken)
                     return result
                 } catch is CancellationError {
@@ -248,6 +256,29 @@ final class LibraryIndexStore: @unchecked Sendable {
             self.save(result, token: newToken)
             return result
         }.value
+    }
+}
+
+/// Applies an incremental update to the index without a second copy of every record keyed by id:
+/// only the ids of the changed records are indexed. Records of `updated` replace those with the same
+/// id (or are added); `deleted` ids go. Pure.
+enum LibraryIndexMerge {
+    static func merge(existing: [LibraryAssetRecord], deleted: Set<String>, updated: [LibraryAssetRecord]) -> [LibraryAssetRecord] {
+        var replacement: [String: LibraryAssetRecord] = [:]
+        replacement.reserveCapacity(updated.count)
+        for record in updated { replacement[record.id] = record }
+        var result: [LibraryAssetRecord] = []
+        result.reserveCapacity(existing.count + updated.count)
+        // Ids only (not records), so each record is listed once.
+        var seen = Set<String>()
+        seen.reserveCapacity(existing.count + updated.count)
+        for record in existing where !deleted.contains(record.id) && seen.insert(record.id).inserted {
+            result.append(replacement[record.id] ?? record)
+        }
+        for record in updated where !deleted.contains(record.id) && seen.insert(record.id).inserted {
+            result.append(record)
+        }
+        return result
     }
 }
 

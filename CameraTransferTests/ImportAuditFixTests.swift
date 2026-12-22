@@ -735,5 +735,30 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertNil(model.cardListingIncomplete(forSource: "not-connected"))
     }
 
+    // MARK: LibraryIndex: an incremental update without a second copy of the index
 
+    func testTheIndexMergeReplacesDeletesAndAddsEachRecordOnce() {
+        func record(_ id: String, _ name: String) -> LibraryAssetRecord {
+            LibraryAssetRecord(id: id, filenames: [name], created: 1, width: 1, height: 1)
+        }
+        let existing = [record("a", "A.JPG"), record("b", "B.JPG"), record("c", "C.JPG"), record("a", "A.JPG")]
+        let merged = LibraryIndexMerge.merge(existing: existing, deleted: ["b"],
+                                             updated: [record("c", "C2.JPG"), record("d", "D.JPG"), record("b", "B2.JPG")])
+        XCTAssertEqual(merged.map(\.id), ["a", "c", "d"])
+        XCTAssertEqual(merged.first { $0.id == "c" }?.filenames, ["C2.JPG"])
+    }
+}
+
+private final class SnapshotLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [ImportProgressSnapshot] = []
+    func add(_ snapshot: ImportProgressSnapshot) { lock.lock(); storage.append(snapshot); lock.unlock() }
+    var all: [ImportProgressSnapshot] { lock.lock(); defer { lock.unlock() }; return storage }
+}
+
+private final class StallFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    func set() { lock.lock(); flag = true; lock.unlock() }
+    var value: Bool { lock.lock(); defer { lock.unlock() }; return flag }
 }
