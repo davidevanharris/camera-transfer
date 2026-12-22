@@ -1252,11 +1252,18 @@ final class ImportEngine {
         }
 
         // Copied in an earlier run: reuse the staged files (no card needed).
-        if let staged = box.sync({ $0.state.stagedRecords[unit.id] }),
-           !context.options.deleteAfterImport || staged.isVerified,
-           let existing = existingStaged(staged, unit: unit, staging: context.staging) {
+        let priorStaged = box.sync { $0.state.stagedRecords[unit.id] }
+        let priorIntact = priorStaged.flatMap { existingStaged($0, unit: unit, staging: context.staging) }
+        if let staged = priorStaged, !context.options.deleteAfterImport || staged.isVerified, let existing = priorIntact {
             finishCard(unit, bytesBefore: bytesBefore, context: context)
             return existing
+        }
+        // A staged record whose files are no longer all there (one missing, a size off) is no copy:
+        // the unit is only on the card again (audit finding 4), so no "off the card" claim rests on it.
+        if priorStaged != nil, priorIntact == nil {
+            log.append("\(unit.name): its copy on this device is incomplete; it counts as only on the card until copied again")
+            recordAll([ImportSessionState.Event(unitID: unit.id, status: .pending, dropsStagedCopy: true)],
+                      fullSync: false, context: context)
         }
         if stagedOnly {
             box.sync { $0.summary.leftOnCard += 1 }
@@ -1281,7 +1288,10 @@ final class ImportEngine {
         context.beforeUnit(unit)
         let folder = context.folderIndex[unit.id] ?? index
         let unitDirectory = context.staging.appendingPathComponent("\(folder)", isDirectory: true)
-        try? fileManager.removeItem(at: unitDirectory)
+        // Copied into a new folder first: a copy kept from an earlier run stays until this one is
+        // complete, and a copy that fails never takes it away (audit finding 4).
+        let newDirectory = context.staging.appendingPathComponent("\(folder).new", isDirectory: true)
+        try? fileManager.removeItem(at: newDirectory)
         var currentFile = unit.primary.relativePath
         var phase = ImportPhase.copying
         do {
@@ -1292,7 +1302,7 @@ final class ImportEngine {
                 currentFile = item.relativePath
                 phase = .copying
                 let name = LibraryStore.sanitize(item.filename, fallback: "file")
-                let target = unitDirectory.appendingPathComponent(name)
+                let target = newDirectory.appendingPathComponent(name)
                 let base = bytesBefore + copiedBefore
                 let readStart = Date()
                 // A RAW's checksum is computed from the bytes as they are written (no second read of
@@ -1325,7 +1335,7 @@ final class ImportEngine {
                     checksum = try await verifyAgainstSecondRead(item, staged: target, context: context)
                 }
                 copiedBefore += item.size
-                files.append(target)
+                files.append(unitDirectory.appendingPathComponent(name))
                 // RAW files of some cameras all have one size, so the ledger keeps their checksum
                 // ("Safe to format?" then compares contents, not only name and size; finding 11).
                 var copyHash = checksum ?? streamedHash
@@ -1337,6 +1347,7 @@ final class ImportEngine {
                 records.append(StagedFileRecord(item: item, stagedPath: "\(folder)/\(name)", sha256: checksum, copySHA256: copyHash))
             }
             if shouldStopCard(context) && context.isCancelled() { throw CancellationError() }
+            try ImportStagingSwap.replace(unitDirectory, with: newDirectory)
             let record = StagedUnitRecord(files: records)
             self.record(unit.id, .staged(record), context: context)
             box.sync { $0.disconnectsInARow = 0 }
@@ -1344,7 +1355,8 @@ final class ImportEngine {
             emitProgress(context)
             return StagedImportUnit(unit: unit, files: files, record: record, directory: unitDirectory)
         } catch {
-            try? fileManager.removeItem(at: unitDirectory)
+            // Only the new copy goes; a complete copy from an earlier run stays with its record.
+            try? fileManager.removeItem(at: newDirectory)
             handleStageFailure(unit, error: error, phase: phase, file: currentFile, bytesBefore: bytesBefore, context: context)
             return nil
         }
@@ -2177,5 +2189,28 @@ final class RAWCheckQueue: @unchecked Sendable {
             if done { return nil }
             await withCheckedContinuation { wait($0) }
         }
+    }
+}
+
+/// Puts a unit's new staging folder in place of its old one only once the new copy is complete.
+enum ImportStagingSwap {
+    /// Replaces `target` with `replacement` (both folders). The old folder is moved aside first and
+    /// put back if the new one cannot be moved in, so the old copy is never lost on the way.
+    static func replace(_ target: URL, with replacement: URL) throws {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: target.path) else {
+            try fileManager.moveItem(at: replacement, to: target)
+            return
+        }
+        let aside = target.deletingLastPathComponent().appendingPathComponent(target.lastPathComponent + ".old", isDirectory: true)
+        try? fileManager.removeItem(at: aside)
+        try fileManager.moveItem(at: target, to: aside)
+        do {
+            try fileManager.moveItem(at: replacement, to: target)
+        } catch {
+            try? fileManager.moveItem(at: aside, to: target)
+            throw error
+        }
+        try? fileManager.removeItem(at: aside)
     }
 }

@@ -92,6 +92,89 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(block.cardKeepLine, "This import is copied. 2 other files on the card were not imported. Check before formatting.")
     }
 
+    // MARK: Finding 4: a re-copy never takes the old staged copy away first
+
+    /// A staged copy that is no longer complete, and a card that cannot be read: the old code
+    /// deleted the folder and kept the record, so the card counted as "off the card" with nothing on
+    /// this device. Now the record goes and the unit is only on the card.
+    func testAnIncompleteStagedCopyAndAFailedReReadLeaveTheUnitOnlyOnTheCard() async throws {
+        let source = makeSource(["A.JPG"])
+        let destination = FakeBatchDestination()
+        let engine = makeEngine(source, destination)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let unitID = units[0].id
+        destination.failingUnitIDs = [unitID]
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        let (_, first) = await run(engine, begun, units)
+        XCTAssertNotNil(first.stagedRecords[unitID], "Photos refused it: the copy is kept")
+        // The copy on this device is cut short.
+        let url = try stagedURL(first, unitID: unitID, engine: engine)
+        try Data([1, 2, 3]).write(to: url)
+        source.errorsByID[units[0].items[0].id] = NSError(domain: NSPOSIXErrorDomain, code: Int(EIO))
+        destination.failingUnitIDs = []
+        let (_, second) = await run(engine, first, units, includeFailed: true)
+        XCTAssertNil(second.stagedRecords[unitID], "an incomplete copy is no copy")
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [second], forCard: "memory"), .keep(1))
+        XCTAssertFalse(ImportCardStage.isOffTheCard(unitID, state: second))
+        // Read back from the journal the same way.
+        let reloaded = try XCTUnwrap(ImportJournal(directory: directory.appendingPathComponent("journal"))
+            .load(sessionID: begun.header.sessionID))
+        XCTAssertNil(reloaded.stagedRecords[unitID])
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [reloaded], forCard: "memory"), .keep(1))
+    }
+
+    /// A complete staged copy that must be copied again (delete-after-import needs a checksum) and a
+    /// card that cannot be read: the old copy stays where its record says.
+    func testACompleteStagedCopySurvivesAFailedReCopy() async throws {
+        let source = makeSource(["A.JPG"])
+        let destination = FakeBatchDestination()
+        let engine = makeEngine(source, destination)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let unitID = units[0].id
+        destination.failingUnitIDs = [unitID]
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        let (_, first) = await run(engine, begun, units)
+        let url = try stagedURL(first, unitID: unitID, engine: engine)
+        let bytes = try Data(contentsOf: url)
+        var state = first
+        state.header.options.deleteAfterImport = true
+        source.errorsByID[units[0].items[0].id] = NSError(domain: NSPOSIXErrorDomain, code: Int(EIO))
+        destination.failingUnitIDs = []
+        let (_, second) = await run(engine, state, units, includeFailed: true)
+        XCTAssertNotNil(second.stagedRecords[unitID])
+        XCTAssertEqual(try Data(contentsOf: url), bytes, "the kept copy is still there, unchanged")
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [second], forCard: "memory"), .safe,
+                       "the copy on this device is real")
+    }
+
+    func testASuccessfulReCopyReplacesTheOldFolderAndLeavesNoScratchFolders() async throws {
+        let source = makeSource(["A.JPG"])
+        let destination = FakeBatchDestination()
+        let engine = makeEngine(source, destination)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let unitID = units[0].id
+        destination.failingUnitIDs = [unitID]
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        let (_, first) = await run(engine, begun, units)
+        let url = try stagedURL(first, unitID: unitID, engine: engine)
+        try Data([9]).write(to: url)
+        destination.failingUnitIDs = [unitID]
+        let (_, second) = await run(engine, first, units, includeFailed: true)
+        let again = try stagedURL(second, unitID: unitID, engine: engine)
+        XCTAssertEqual(try Data(contentsOf: again), source.files[units[0].items[0].id], "copied again in full")
+        let folder = again.deletingLastPathComponent()
+        let siblings = try FileManager.default.contentsOfDirectory(atPath: folder.deletingLastPathComponent().path)
+        XCTAssertFalse(siblings.contains { $0.hasSuffix(".new") || $0.hasSuffix(".old") }, "\(siblings)")
+    }
+
+    func testTheStagingSwapPutsTheOldFolderBackWhenTheNewOneIsMissing() throws {
+        let target = directory.appendingPathComponent("3", isDirectory: true)
+        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+        try Data([1]).write(to: target.appendingPathComponent("A.JPG"))
+        XCTAssertThrowsError(try ImportStagingSwap.replace(target, with: directory.appendingPathComponent("3.new")))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: target.appendingPathComponent("A.JPG").path))
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {

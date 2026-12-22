@@ -146,6 +146,9 @@ final class ImportLedger: @unchecked Sendable {
         var sha256: String? = nil
         /// Photos: read back after adding (false: sent with add-only access; nil: older records).
         var confirmed: Bool? = nil
+        /// The unit's staged copy is no longer complete: its record is dropped, so the unit counts as
+        /// only on the card (audit finding 4). Older records never carry it.
+        var dropsStagedCopy: Bool? = nil
     }
 
     /// Which recorded destinations count as "imported before" for an import to `destination`: a
@@ -398,6 +401,9 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         /// With `.done` for Photos: the item was read back (existence, media type and, for a RAW+JPEG
         /// pair, its RAW resource). Only such units may ever be deleted from the card.
         var confirmed: Bool? = nil
+        /// The unit's staged copy is no longer complete: its record is dropped, so the unit counts as
+        /// only on the card (audit finding 4). Older records never carry it.
+        var dropsStagedCopy: Bool? = nil
     }
 
     var header: Header
@@ -457,6 +463,7 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         case .delivering, .failed, .skippedForSpace: break
         }
         statuses[event.unitID] = event.status
+        if event.dropsStagedCopy == true { stagedRecords[event.unitID] = nil }
     }
 
     /// Staged units not finished yet (they can go to Photos without the card).
