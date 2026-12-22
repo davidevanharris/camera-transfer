@@ -65,6 +65,15 @@ struct ImportItem: Identifiable, Hashable, Sendable {
         self.cameraModelName = cameraModelName
     }
 
+    /// The same file under another id (an older record's id form).
+    func withID(_ id: String) -> ImportItem {
+        var copy = ImportItem(id: id, filename: filename, relativePath: relativePath, kind: kind, size: size,
+                              captureDate: captureDate, modified: modified, cameraModelName: cameraModelName)
+        copy.pixelWidth = pixelWidth
+        copy.pixelHeight = pixelHeight
+        return copy
+    }
+
     var ext: String { (filename as NSString).pathExtension.lowercased() }
     var stem: String { RawPairing.stem(of: filename) }
     var directory: String { (relativePath as NSString).deletingLastPathComponent.uppercased() }

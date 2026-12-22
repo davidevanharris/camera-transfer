@@ -321,6 +321,71 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(items.filter { card.importedReason(for: $0) != nil }.count, 14)
     }
 
+    // MARK: Finding 7: stable ids for a camera's files on two card slots
+
+    func testTheSamePathOnTwoSlotsGetsTwoStableIDsInEitherOrder() {
+        let path = "DCIM/100MSDCF/DSC00001.ARW"
+        var first = DeviceItemIDs()
+        let a1 = first.assign(path: path, storage: "SLOT 1", handle: "11")
+        let b1 = first.assign(path: path, storage: "SLOT 2", handle: "22")
+        var second = DeviceItemIDs()
+        let b2 = second.assign(path: path, storage: "SLOT 2", handle: "98")
+        let a2 = second.assign(path: path, storage: "SLOT 1", handle: "99")
+        XCTAssertEqual(a1, "SLOT 1/" + path)
+        XCTAssertEqual(b1, "SLOT 2/" + path)
+        XCTAssertEqual(a1, a2, "slot 1's file keeps its id whatever the listing order and handles")
+        XCTAssertEqual(b1, b2)
+        XCTAssertNil(first.resolve(path), "an old id that could be either slot's file resolves to neither")
+        XCTAssertEqual(first.resolve(a1), a1)
+    }
+
+    func testAnOlderRecordsIDStillResolvesWhenOnlyOneFileHasThatPath() {
+        var ids = DeviceItemIDs()
+        let id = ids.assign(path: "DCIM/100MSDCF/DSC00001.ARW", storage: "CARD", handle: "1")
+        XCTAssertEqual(ids.resolve("DCIM/100MSDCF/DSC00001.ARW"), id)
+        XCTAssertNil(ids.resolve("DCIM/100MSDCF/DSC00001.ARW#7"), "the second-file form was never stable")
+        var plain = DeviceItemIDs()
+        XCTAssertEqual(plain.assign(path: "DCIM/100/IMG_1.JPG", storage: "", handle: "1"), "DCIM/100/IMG_1.JPG",
+                       "a card with nothing above DCIM keeps the ids it always had")
+    }
+
+    func testSplittingAFilesFolders() {
+        XCTAssertEqual(DeviceItemIDs.split(["SLOT1", "DCIM", "100", "A.JPG"]).storage, "SLOT1")
+        XCTAssertEqual(DeviceItemIDs.split(["SLOT1", "DCIM", "100", "A.JPG"]).path, "DCIM/100/A.JPG")
+        XCTAssertEqual(DeviceItemIDs.split(["DCIM", "100", "A.JPG"]).storage, "")
+        XCTAssertEqual(DeviceItemIDs.split(["PRIVATE", "M4ROOT", "C0001.MP4"]).path, "PRIVATE/M4ROOT/C0001.MP4")
+    }
+
+    func testACameraFileMustStillHaveTheListedSizeAndTime() {
+        let item = ImportItem(id: "x", filename: "DSC00001.ARW", relativePath: "DCIM/100/DSC00001.ARW", kind: .raw,
+                              size: 24_000_000, captureDate: morning)
+        XCTAssertTrue(DeviceFileMatch.matches(item, size: 24_000_000, captureDate: morning))
+        XCTAssertTrue(DeviceFileMatch.matches(item, size: 24_000_000, captureDate: morning.addingTimeInterval(3600)),
+                      "the phone's time zone changed since the listing")
+        XCTAssertFalse(DeviceFileMatch.matches(item, size: 24_000_001, captureDate: morning))
+        XCTAssertFalse(DeviceFileMatch.matches(item, size: 24_000_000, captureDate: morning.addingTimeInterval(300)),
+                       "the other slot's photo, same size, other time")
+        XCTAssertTrue(DeviceFileMatch.matches(item, size: 24_000_000, captureDate: nil))
+    }
+
+    func testAnOlderSessionsUnitsAreFoundUnderTheNewIDs() {
+        let old = "DCIM/100MSDCF/DSC00001.ARW"
+        let header = ImportSessionState.Header(sessionID: "old", sourceID: "device:1", sourceName: "CAMERA", options: ImportOptions(),
+                                               units: [[old]], unitNames: ["DSC00001.ARW"], startedAt: Date(timeIntervalSince1970: 0),
+                                               unitBytes: [10])
+        let state = ImportSessionState(header: header)
+        let listedItem = ImportItem(id: "SLOT 1/" + old, filename: "DSC00001.ARW", relativePath: old, kind: .raw, size: 10)
+        let built = ImportResumeUnits.build(state: state, listed: [listedItem.id: listedItem], cardIsOpen: true)
+        XCTAssertEqual(built.units.first?.id, old, "the unit keeps the id its journal knows")
+        XCTAssertTrue(built.unlisted.isEmpty)
+        XCTAssertEqual(CardRemovalSafety.filesNotInAnyImport(listed: [listedItem], sessions: [state], forCard: "device:1", reasons: [:]), 0)
+        // Two slots with that path: neither is taken for the old record's file.
+        let other = ImportItem(id: "SLOT 2/" + old, filename: "DSC00001.ARW", relativePath: old, kind: .raw, size: 10)
+        let ambiguous = ImportResumeUnits.build(state: state, listed: [listedItem.id: listedItem, other.id: other], cardIsOpen: true)
+        XCTAssertTrue(ambiguous.units.isEmpty)
+        XCTAssertEqual(ambiguous.unlisted, [old])
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {

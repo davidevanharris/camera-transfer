@@ -70,8 +70,10 @@ enum ImportResumeUnits {
         let legacy = legacyIndex(listed)
         for (index, ids) in state.header.units.enumerated() {
             let unitID = ids.joined(separator: "+")
-            let found = ids.compactMap { listed[$0] }
-            if cardIsOpen && found.count == ids.count {
+            // A camera's files are listed under ids that now keep the card slot folder; a record of an
+            // older version names them by their path from DCIM (audit finding 7).
+            let found = ids.compactMap { id in listed[id] ?? legacy[id]?.withID(id) }
+            if cardIsOpen && found.count == ids.count && looksLikeTheSameFiles(found, index: index, unitID: unitID, state: state) {
                 units.append(ImportUnit(items: found))
             } else if let staged = state.stagedRecords[unitID] {
                 units.append(staged.unit)
