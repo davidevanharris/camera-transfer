@@ -491,34 +491,17 @@ struct CullFullScreenViewer: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    /// Labelled when it fits; at large text sizes on a phone, Focus Check shows only its icon.
+    /// Close sits on its own at the right, so it never moves off screen. The other controls fit in the rest:
+    /// labelled when they fit; then Focus Check as an icon; then (a phone with Nearby, Crop and Edit) One |
+    /// Compare 2 as one button and Nearby, Crop and Edit in one Photo Actions menu.
     private var topBar: some View {
-        ViewThatFits(in: .horizontal) {
-            topBarRow(iconOnlyFocus: false)
-            topBarRow(iconOnlyFocus: true)
-        }
-    }
-
-    private func topBarRow(iconOnlyFocus: Bool) -> some View {
         HStack(spacing: 10) {
-            // Viewer mode (design spec 03): One | Compare 2.
-            Picker("View", selection: Binding(get: { panes.isComparing }, set: { setCompare($0) })) {
-                Text("One").tag(false)
-                Text("Compare 2").tag(true)
+            ViewThatFits(in: .horizontal) {
+                topBarRow(iconOnlyFocus: false, compact: false)
+                topBarRow(iconOnlyFocus: true, compact: false)
+                topBarRow(iconOnlyFocus: true, compact: true)
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .disabled(frames.count < 2)
-            .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
-            Spacer(minLength: 8)
-            if panes.isComparing {
-                linkedZoomMenu(iconOnly: iconOnlyFocus)
-            } else {
-                if !focusCheckOn { zoomCapsule }
-                focusCheckButton(iconOnly: iconOnlyFocus)
-                CullEditButtons(source: model.editSource(for: panes.activeID), nearby: model.item(panes.activeID)?.assetIdentifier,
-                                showNearby: { nearby = $0 }) { editing = $0 }
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             // Close is top-right in workspaces too (design rules §10).
             Button {
                 close()
@@ -532,9 +515,104 @@ struct CullFullScreenViewer: View {
             .foregroundStyle(.white)
             .keyboardShortcut(.cancelAction)
             .accessibilityLabel("Close Full Screen")
+            .layoutPriority(1)
         }
         .padding(.horizontal, 12)
         .padding(.top, 4)
+    }
+
+    private func topBarRow(iconOnlyFocus: Bool, compact: Bool) -> some View {
+        HStack(spacing: 10) {
+            if compact {
+                compareToggle
+            } else {
+                // Viewer mode (design spec 03): One | Compare 2.
+                Picker("View", selection: Binding(get: { panes.isComparing }, set: { setCompare($0) })) {
+                    Text("One").tag(false)
+                    Text("Compare 2").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .disabled(frames.count < 2)
+                .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
+            }
+            Spacer(minLength: 8)
+            if panes.isComparing {
+                linkedZoomMenu(iconOnly: iconOnlyFocus)
+            } else {
+                if !focusCheckOn { zoomCapsule }
+                focusCheckButton(iconOnly: iconOnlyFocus)
+                if compact {
+                    photoActionsMenu
+                } else {
+                    CullEditButtons(source: model.editSource(for: panes.activeID), nearby: model.item(panes.activeID)?.assetIdentifier,
+                                    showNearby: { nearby = $0 }) { editing = $0 }
+                }
+            }
+        }
+    }
+
+    /// One | Compare 2 as one button, where the segmented control does not fit.
+    private var compareToggle: some View {
+        Button {
+            setCompare(!panes.isComparing)
+        } label: {
+            Image(systemName: panes.isComparing ? "rectangle" : "rectangle.split.2x1")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .overPhotoBackground(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .disabled(frames.count < 2)
+        .opacity(frames.count < 2 ? 0.4 : 1)
+        .accessibilityLabel(panes.isComparing ? "One Photo" : "Compare 2")
+        .accessibilityHint("Compare 2 shows two photos of this burst together, zoomed to the same place.")
+    }
+
+    private struct PhotoActionsKey: Equatable {
+        let id: CullContentID
+        let canEdit: Bool
+        let nearby: String?
+    }
+
+    /// Nearby, Crop and Edit in one menu, where the three buttons do not fit.
+    @ViewBuilder
+    private var photoActionsMenu: some View {
+        let id = panes.activeID
+        let source = model.editSource(for: id)
+        let asset = model.item(id)?.assetIdentifier
+        if source != nil || asset != nil {
+            StableMenu(key: PhotoActionsKey(id: id, canEdit: source != nil, nearby: asset)) {
+                if let asset {
+                    Button {
+                        presentAfterMenu { nearby = NearbyPhotosTarget(assetIdentifier: asset) }
+                    } label: {
+                        Label("Photos Near This One", systemImage: "photo.on.rectangle.angled")
+                    }
+                }
+                if let source {
+                    Button {
+                        presentAfterMenu { editing = CullEditRequest(source: source, section: .geometry) }
+                    } label: {
+                        Label("Crop", systemImage: "crop")
+                    }
+                    Button {
+                        presentAfterMenu { editing = CullEditRequest(source: source) }
+                    } label: {
+                        Label("Edit", systemImage: "slider.horizontal.3")
+                    }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .overPhotoBackground(Circle())
+                    .foregroundStyle(.white)
+            }
+            .equatable()
+            .accessibilityLabel("Photo Actions")
+        }
     }
 
     /// "Fit", "100%" or the pinch value (design spec v2, 16); a tap toggles Fit and 100% on the subject.
