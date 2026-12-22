@@ -28,6 +28,7 @@ struct RadarView: View {
                          latitude: model.selectedPlace?.latitude ?? 39.5,
                          longitude: model.selectedPlace?.longitude ?? -98.35,
                          placeID: model.selectedPlace?.id ?? "",
+                         placeName: model.selectedPlace?.name ?? "",
                          bottomInset: panelHeight + 16,
                          onMove: { rect in
                              // After the current screen update, never during it.
@@ -341,6 +342,7 @@ private struct RadarMap: UIViewRepresentable {
     var latitude: Double
     var longitude: Double
     var placeID: String
+    var placeName: String = ""
     var bottomInset: CGFloat = 0
     var onMove: (MKMapRect) -> Void
 
@@ -369,6 +371,14 @@ private struct RadarMap: UIViewRepresentable {
             let center = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
             let region = MKCoordinateRegion(center: center, latitudinalMeters: 500_000, longitudinalMeters: 500_000)
             map.setRegion(region, animated: false)
+            // A pin shows which place the forecast is for.
+            map.removeAnnotations(map.annotations.filter { $0 is MKPointAnnotation })
+            if !placeID.isEmpty {
+                let pin = MKPointAnnotation()
+                pin.coordinate = center
+                pin.title = placeName
+                map.addAnnotation(pin)
+            }
         }
 
         if coordinator.frames != frames {

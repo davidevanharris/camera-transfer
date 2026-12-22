@@ -445,6 +445,8 @@ struct HourlyCard: View {
 
     var body: some View {
         let hours = Array(weather.upcomingHours.prefix(24))
+        // The chance row only takes up room when some hour has a chance worth showing.
+        let showsChance = hours.contains { $0.precipProbability >= 20 }
         Card(title: "Hourly", symbol: "clock") {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -461,9 +463,11 @@ struct HourlyCard: View {
                                 .symbolRenderingMode(.multicolor)
                                 .font(.title3)
                                 .frame(height: 26)
-                            Text(hour.precipProbability >= 20 ? "\(Int(hour.precipProbability))%" : " ")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color(red: 0.55, green: 0.85, blue: 1.0))
+                            if showsChance {
+                                Text(hour.precipProbability >= 20 ? "\(Int(hour.precipProbability))%" : " ")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Color(red: 0.72, green: 0.91, blue: 1.0))
+                            }
                             Text(Fmt.temp(hour.temperature)).font(.body.weight(.medium))
                         }
                         .padding(.horizontal, 6)

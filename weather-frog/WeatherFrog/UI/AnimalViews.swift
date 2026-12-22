@@ -682,7 +682,7 @@ struct MeetAnimalsCard: View {
     var body: some View {
         Card(title: "Meet today's animals", symbol: "pawprint.fill") {
             if let landscape = landscape, !landscape.place.isEmpty {
-                Label(landscape.place, systemImage: "mappin.and.ellipse")
+                Label(landscape.place.prefix(1).uppercased() + landscape.place.dropFirst(), systemImage: "mappin.and.ellipse")
                     .font(.subheadline)
                     .opacity(0.85)
                     .fixedSize(horizontal: false, vertical: true)
