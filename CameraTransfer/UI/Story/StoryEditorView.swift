@@ -112,7 +112,9 @@ struct StoryEditorWorkspace: View {
         }
         .onAppear {
             if typeSize.isAccessibilitySize { model.listMode = true }
+            model.editorAppeared()
         }
+        .onDisappear { model.editorDisappeared() }
     }
 
     @ToolbarContentBuilder

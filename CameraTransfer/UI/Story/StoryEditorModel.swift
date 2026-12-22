@@ -80,6 +80,9 @@ final class StoryEditorModel {
     var makingVersion: Int?
     var saveState: SaveState = .idle
     var savedFile: URL?
+    /// The editor is on screen: the edit plays only then (it starts when the editor opens).
+    @ObservationIgnored private(set) var editorOnScreen = false
+    @ObservationIgnored private var playWhenShown = false
     /// The moment selected in the editor (tools act on it).
     var selectedID: Int?
     /// List mode (75): default at accessibility sizes and with VoiceOver.
@@ -379,7 +382,7 @@ final class StoryEditorModel {
         phase = composition == nil ? .failed(planNote ?? "The edit could not be built.") : .ready
         if phase == .ready {
             selectedID = plan.items.first?.candidateID
-            player.play()
+            if editorOnScreen { player.play() } else { playWhenShown = true }
             tagSubjects()
         }
     }
@@ -649,6 +652,14 @@ final class StoryEditorModel {
                 let result = try await StoryExporter.addToPhotos(url)
                 savedFile = url
                 let bytes = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value ?? 0
+                guard result.kept else {
+                    // Photos did not keep it: say so (the rendered file stays for Share until the editor closes).
+                    saveState = .failed(reason: "Photos didn\u{2019}t keep the video", detail: result.line,
+                                        outOfSpace: false, option: option)
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
+                    work.finish(.failure)
+                    return
+                }
                 saveState = .done(SavedInfo(version: version.id, duration: edit.duration, resolution: option.label, bytes: bytes, line: result.line))
                 taste.recordSave(duration: plan.duration, transition: transition, includeBRoll: version.settings.includeBRoll)
                 taste.save()
@@ -757,6 +768,21 @@ final class StoryEditorModel {
     }
 
     func showInPhotos() {
+    /// The editor opened: a new edit made while it was closed starts playing now.
+    func editorAppeared() {
+        editorOnScreen = true
+        if playWhenShown {
+            playWhenShown = false
+            player.play()
+        }
+    }
+
+    /// The editor closed (or something covers it): nothing plays behind it.
+    func editorDisappeared() {
+        editorOnScreen = false
+        player.pause()
+    }
+
         if let url = URL(string: "photos-redirect://") { UIApplication.shared.open(url) }
     }
 
