@@ -375,7 +375,8 @@ enum CullRanker {
                 }.count
             }
             if suggestion == .best {
-                why.similarSofter = duplicateOf.filter { $0.value == entry.id && capped[$0.key] == nil }.count            }
+                why.similarSofter = duplicateOf.filter { $0.value == entry.id && capped[$0.key] == nil }.count
+            }
             why.sameShot = capped[entry.id] != nil
             why.people = people[entry.id]?.why
             why.blur = entry.blur.kind == .none ? nil : entry.blur
