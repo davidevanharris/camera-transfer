@@ -35,27 +35,41 @@ final class StorySearchModel {
         for item in library.items.values { byKey[item.cacheKey] = item }
         itemsByKey = byKey
         totalVideos = byKey.count
-        reloadTranscripts()
+        await reloadTranscripts()
         loaded = true
     }
 
-    private func reloadTranscripts() {
-        var best: [String: StoryTranscript] = [:]
-        for transcript in StoryTranscriptStore.shared.all() {
-            if let existing = best[transcript.key], existing.words.count >= transcript.words.count { continue }
-            best[transcript.key] = transcript
-        }
+    /// Reads every transcript from disk off the main thread (one file each).
+    private func reloadTranscripts() async {
+        let best = await Task.detached(priority: .userInitiated) { () -> [String: StoryTranscript] in
+            var best: [String: StoryTranscript] = [:]
+            for transcript in StoryTranscriptStore.shared.all() {
+                if let existing = best[transcript.key], existing.words.count >= transcript.words.count { continue }
+                best[transcript.key] = transcript
+            }
+            return best
+        }.value
         transcripts = Array(best.values)
         unlistened = itemsByKey.filter { best[$0.key] == nil }.map(\.value).sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
         search()
     }
 
+    @ObservationIgnored private var searchTask: Task<Void, Never>?
+
+    /// Searches off the main thread; a newer query replaces one still running (typing stays smooth).
     func search() {
+        searchTask?.cancel()
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { hits = []; return }
-        hits = StorySearch.search(text, transcripts: transcripts)
-            .filter { itemsByKey[$0.key] != nil }
-            .sorted { (itemsByKey[$0.key]?.date ?? .distantPast) > (itemsByKey[$1.key]?.date ?? .distantPast) }
+        let transcripts = self.transcripts
+        searchTask = Task { [weak self] in
+            let found = await Task.detached(priority: .userInitiated) { StorySearch.search(text, transcripts: transcripts) }.value
+            guard !Task.isCancelled, let self else { return }
+            let items = self.itemsByKey
+            self.hits = found
+                .filter { items[$0.key] != nil }
+                .sorted { (items[$0.key]?.date ?? .distantPast) > (items[$1.key]?.date ?? .distantPast) }
+        }
     }
 
     func remember() {
@@ -99,7 +113,7 @@ final class StorySearchModel {
             }
             KeepAwake.end(.storyEdit)
             self.work.finish(outcome)
-            self.reloadTranscripts()
+            await self.reloadTranscripts()
             self.listenTask = nil
         }
     }

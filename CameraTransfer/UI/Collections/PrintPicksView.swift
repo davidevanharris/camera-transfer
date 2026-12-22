@@ -70,15 +70,55 @@ final class PrintPicksModel {
     var sizes: [PrintSize] { PrintSize.sizes(metric: metric) }
     var isAnalyzing: Bool { session.isRunning }
 
-    /// Kept photos in Photos (decisions in this app); Favorites when nothing is kept.
-    func load() {
+    /// The newest kept photos looked at (each is analysed, so the list stays a size a phone handles).
+    nonisolated static let keptLimit = 300
+    @ObservationIgnored private var loading = false
+
+    /// Kept photos in Photos (decisions in this app), newest first and at most `keptLimit`; Favorites
+    /// when nothing is kept. Photos is read off the main thread.
+    func load() async {
+        guard !loading, !loaded else { return }
+        loading = true
+        defer { loading = false }
         let kept = CullDecisionStore.shared.snapshot().filter { $0.value == .keep && $0.key.hasPrefix("P|") }.map { String($0.key.dropFirst(2)) }
-        var ids: [String] = []
-        let fetched = PHAsset.fetchAssets(withLocalIdentifiers: kept, options: nil)
-        fetched.enumerateObjects { asset, _, _ in
-            if asset.mediaType == .image { ids.append(asset.localIdentifier) }
+        let found = await Task.detached(priority: .userInitiated) { Self.read(kept: kept) }.value
+        if found.fromFavorites {
+            sourceLine = found.ids.isEmpty ? "" : "From your \(found.ids.count) Favorites (no kept photos yet)."
+        } else {
+            sourceLine = found.keptTotal > found.ids.count
+                ? "From your newest \(found.ids.count) of \(found.keptTotal) kept photos."
+                : "From your \(found.ids.count) kept photos."
         }
-        if ids.isEmpty {
+        identifiers = found.ids
+        var map: [String: PHAsset] = [:]
+        PHAsset.fetchAssets(withLocalIdentifiers: found.ids, options: nil).enumerateObjects { asset, _, _ in map[asset.localIdentifier] = asset }
+        assets = map
+        sources = found.sources
+        loaded = true
+        if !found.ids.isEmpty {
+            session.start(PhotosCullSource(scope: .assets(found.ids, title: "Print Picks"), excludeFavorites: false, allowNetwork: false))
+        }
+    }
+
+    private struct Found: Sendable {
+        var ids: [String] = []
+        var keptTotal = 0
+        var fromFavorites = false
+        var sources: [String: PrintSource] = [:]
+    }
+
+    /// The photos to look at and what each print would be made from (PhotoKit; any thread).
+    nonisolated private static func read(kept: [String]) -> Found {
+        var found = Found()
+        var images: [PHAsset] = []
+        if !kept.isEmpty {
+            PHAsset.fetchAssets(withLocalIdentifiers: kept, options: nil).enumerateObjects { asset, _, _ in
+                if asset.mediaType == .image { images.append(asset) }
+            }
+        }
+        found.keptTotal = images.count
+        images = Self.newest(images.map { ($0, $0.creationDate) }, limit: keptLimit).map(\.0)
+        if images.isEmpty {
             let options = PHFetchOptions()
             options.predicate = NSPredicate(format: "favorite == YES AND mediaType == %d", PHAssetMediaType.image.rawValue)
             options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
@@ -86,6 +126,14 @@ final class PrintPicksModel {
             PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in ids.append(asset.localIdentifier) }
             sourceLine = ids.isEmpty ? "" : "From your \(ids.count) Favorites (no kept photos yet)."
         } else {
+        found.ids = images.map(\.localIdentifier)
+        for asset in images { found.sources[asset.localIdentifier] = source(asset) }
+        return found
+    }
+
+    /// The newest `limit` items, newest first (undated last).
+    nonisolated static func newest<T>(_ items: [(T, Date?)], limit: Int) -> [(T, Date?)] {
+        Array(items.sorted { ($0.1 ?? .distantPast) > ($1.1 ?? .distantPast) }.prefix(limit))
             sourceLine = "From your \(ids.count) kept photos."
         }
         identifiers = ids
@@ -99,7 +147,7 @@ final class PrintPicksModel {
         }
     }
 
-    static func source(_ asset: PHAsset?) -> PrintSource {
+    nonisolated static func source(_ asset: PHAsset?) -> PrintSource {
         guard let asset else { return .jpeg }
         let resources = PHAssetResource.assetResources(for: asset)
         if resources.contains(where: { $0.type == .alternatePhoto }) { return .jpeg }
@@ -167,7 +215,7 @@ struct PrintPicksView: View {
                 if !level.canRead {
                     Section {
                         Text("Print Picks reads your kept photos in Photos on this device.")
-                        Button("Allow Access to Photos\u{2026}") { Task { level = await CullPhotosAccess.request(); if level.canRead { model.load() } } }
+                        Button("Allow Access to Photos\u{2026}") { Task { level = await CullPhotosAccess.request(); if level.canRead { await model.load() } } }
                     }
                 } else if model.loaded && model.identifiers.isEmpty {
                     Section { Text("No kept photos or Favorites yet. Keep photos in Review, then come back.").foregroundStyle(.secondary) }
@@ -221,7 +269,7 @@ struct PrintPicksView: View {
             }
             .task {
                 level = CullPhotosAccess.level
-                if level.canRead, !model.loaded { model.load() }
+                if level.canRead, !model.loaded { await model.load() }
             }
             .onChange(of: model.isAnalyzing) { _, running in if !running { model.selectSuitableOnce() } }
         }

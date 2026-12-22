@@ -318,6 +318,14 @@ final class LibraryToolsModel {
         })
     }
 
+    /// A different range was chosen: the proposal no longer matches it (stored results stay on disk).
+    func clearSubjectPlan() {
+        subjectsLoaded = nil
+        subjectsScopeText = ""
+        subjectDestinations = [:]
+        rebuildPlan()
+    }
+
     func setCertainty(_ value: LTSubjectCertainty) {
         certainty = value
         rebuildPlan()

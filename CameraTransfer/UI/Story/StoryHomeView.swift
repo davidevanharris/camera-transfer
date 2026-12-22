@@ -78,8 +78,8 @@ struct StoryHomeView: View {
                     StoryTranscribingView(model: model, onReady: openEditor)
                 }
             }
-            .sheet(isPresented: $showDay) { daySheet }
-            .sheet(isPresented: $showAlbums) {
+            .sheet(isPresented: $showDay, onDismiss: openAfterSheet) { daySheet }
+            .sheet(isPresented: $showAlbums, onDismiss: openAfterSheet) {
                 StoryAlbumPicker { identifier, title in
                     showAlbums = false
                     open(title: title, items: BestVideoLibrary.photosVideos(.album(localIdentifier: identifier, title: title)))
@@ -87,6 +87,9 @@ struct StoryHomeView: View {
             }
             .sheet(isPresented: $showTranscripts) { StoryTranscriptsSheet() }
             .sheet(isPresented: $showLanguage) { StoryLanguageSheet() }
+                    afterSheet = PendingOpen(title: title) {
+                        BestVideoLibrary.photosVideos(.album(localIdentifier: identifier, title: title))
+                    }
             .fullScreenCover(isPresented: $showSearch) {
                 StorySearchView(onClose: { showSearch = false })
             }
@@ -243,7 +246,8 @@ struct StoryHomeView: View {
                 Label("Choose Videos\u{2026}", systemImage: "video")
             }
             Button {
-                open(title: "Stored in This App", items: BestVideoLibrary.folderVideos(root: LibraryStore.shared.documentsURL, day: nil))
+                let root = LibraryStore.shared.documentsURL
+                open(title: "Stored in This App") { BestVideoLibrary.folderVideos(root: root, day: nil) }
             } label: {
                 Label("Stored in This App", systemImage: "folder")
             }
@@ -271,8 +275,10 @@ struct StoryHomeView: View {
                     Button("Use Day") {
                         showDay = false
                         let start = Calendar.current.startOfDay(for: day)
-                        open(title: StorySuggester.dayName(start, now: Date(), calendar: .current),
-                             items: BestVideoLibrary.photosVideos(.day(start)))
+                        afterSheet = PendingOpen(title: StorySuggester.dayName(start, now: Date(), calendar: .current)) {
+                            BestVideoLibrary.photosVideos(.day(start))
+                        }
+                        showDay = false
                     }
                 }
             }
@@ -320,6 +326,12 @@ enum StoryStatusText {
 struct StorySuggestionRow: View {
     let suggestion: StorySuggestion
     let items: [BestVideoItem]
+
+/// Videos to open once a sheet has closed: a title and how to read them.
+struct PendingOpen {
+    let title: String
+    let load: @Sendable () -> [BestVideoItem]
+}
 
     var body: some View {
         HStack(alignment: .center, spacing: Spacing.m) {

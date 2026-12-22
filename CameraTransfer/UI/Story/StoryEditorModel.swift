@@ -362,7 +362,9 @@ final class StoryEditorModel {
     private func makeEdit() async {
         phase = .making
         report("Building the edit")
-        candidates = StoryCandidates.build(pendingInputs)
+        // Grouping and planning compare many sentences (NaturalLanguage): off the main thread.
+        let inputs = pendingInputs
+        candidates = await Task.detached(priority: .userInitiated) { StoryCandidates.build(inputs) }.value
         guard !candidates.isEmpty else {
             phase = .failed("No usable moments were found in these videos.")
             return
@@ -397,7 +399,11 @@ final class StoryEditorModel {
         } else if case .unavailable(let reason) = modelStatus, !reason.isEmpty {
             planNote = "\(reason) The built-in story rules chose the moments."
         }
-        return StoryPlanner.plan(candidates, settings: settings, analyzer: analyzer)
+        let candidates = self.candidates
+        let analyzer = self.analyzer
+        return await Task.detached(priority: .userInitiated) {
+            StoryPlanner.plan(candidates, settings: settings, analyzer: analyzer)
+        }.value
     }
 
     private func compose(keepTime: Bool = false) async {
@@ -563,7 +569,12 @@ final class StoryEditorModel {
             changes += fromText
         }
         let state = StoryEditState(plan: current.plan, settings: current.settings)
-        let result = StoryEditor.applyAll(changes, to: state, candidates: candidates, analyzer: analyzer)
+        let candidates = self.candidates
+        let analyzer = self.analyzer
+        let toApply = changes
+        let result = await Task.detached(priority: .userInitiated) {
+            StoryEditor.applyAll(toApply, to: state, candidates: candidates, analyzer: analyzer)
+        }.value
         if !result.refused.isEmpty {
             UINotificationFeedbackGenerator().notificationOccurred(.error)
             return result.refused.map { $0.1 }

@@ -325,11 +325,18 @@ struct ReviewBeforeSharingView: View {
         checking = true
         located = ShareInspector.withLocation(items)
         online = destination.isShared ? await ShareInspector.isOnline() : true
+        // People who appear only once matter before sharing with others; adding to an album in your own
+        // library skips the face check.
+        guard destination.isShared else {
+            checking = false
+            return
+        }
         var prints: [String: [[Float]]] = [:]
         for item in items where item.isMedia && !item.isVideo {
             guard let image = await ShareInspector.image(item) else { continue }
             if items.count <= 60 { images[item.id] = UIImage(cgImage: image) }
-            let faces = SharePeople.prints(image)
+            // Vision off the main thread, so the screen stays responsive while it checks.
+            let faces = await Task.detached(priority: .userInitiated) { SharePeople.prints(image) }.value
             if !faces.isEmpty { prints[item.id] = faces }
         }
         let flagged = SharePeople.unusual(prints)
