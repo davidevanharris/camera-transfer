@@ -279,4 +279,36 @@ final class PhotoEditorFixesTests: XCTestCase {
         let missing = await model.missingSaveParts()
         XCTAssertNil(missing)
     }
+
+    // MARK: 3. Reset in Masks, Retouch and Layers
+
+    func testResetClearsMasksRetouchingAndLayers() async throws {
+        let model = try await opened(try samplePhoto(), store: store())
+        model.set(.exposure, 0.3)
+        model.addMaskedGroup(.radial)
+        model.set(.shadows, 20)
+        model.document.retouch = [PhotoEditRetouchOperation(kind: .heal, target: PhotoEditPoint(0.3, 0.3), source: PhotoEditPoint(0.4, 0.3))]
+        model.commit("Heal")
+        model.addTextLayer()
+        model.select(.local)
+        XCTAssertTrue(model.isEdited(.local))
+        XCTAssertTrue(model.isEdited(.retouch))
+        XCTAssertTrue(model.isEdited(.layers))
+
+        model.resetSection(.local)
+        XCTAssertFalse(model.isEdited(.local))
+        XCTAssertEqual(model.groupIndex, 0)
+        XCTAssertEqual(model.document.global[.exposure], 0.3, "the whole-photo adjustments stay")
+        XCTAssertEqual(model.history.undoLabel, "Reset Masks")
+
+        model.resetSection(.retouch)
+        XCTAssertFalse(model.isEdited(.retouch))
+        model.resetSection(.layers)
+        XCTAssertFalse(model.isEdited(.layers))
+        XCTAssertNil(model.selectedLayerID)
+        XCTAssertEqual(model.document.layers.count, 0)
+
+        model.undo()
+        XCTAssertEqual(model.document.layers.count, 1, "each reset can be undone")
+    }
 }

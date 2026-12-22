@@ -331,11 +331,26 @@ final class PhotoEditorModel {
             commitDevelop("Reset RAW")
             return
         }
-        if section == .geometry {
+        switch section {
+        case .geometry:
             resetGeometry()
             return
+        case .local:
+            // Every mask (the whole-photo adjustments stay).
+            document.groups = [document.groups[0]]
+            groupIndex = 0
+            selectedComponentID = nil
+            isPainting = false
+            canvasTool = .none
+        case .retouch:
+            document.retouch = []
+            selectedRetouchID = nil
+        case .layers:
+            document.layers = []
+            selectedLayerID = nil
+        default:
+            document.groups[groupIndex].reset(section)
         }
-        document.groups[groupIndex].reset(section)
         commit("Reset \(section.title)")
     }
 
