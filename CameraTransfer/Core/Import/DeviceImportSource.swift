@@ -480,6 +480,9 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             if size > 0 && actual != size {
                 throw ImportSourceError.sizeMismatch(expected: size, actual: actual)
             }
+            if size <= 0 && actual <= 0 {
+                throw ImportSourceError.sizeMismatch(expected: size, actual: max(0, actual))
+            }
             if fileManager.fileExists(atPath: destination.path) {
                 try fileManager.removeItem(at: destination)
             }

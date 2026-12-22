@@ -644,6 +644,22 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertTrue(after.isComplete)
     }
 
+    // MARK: Finding 16: a file listed with no size
+
+    func testAnEmptyCopyOfAFileListedWithNoSizeIsNotImported() async throws {
+        let empty = ImportItem(id: "DCIM/100/E.JPG", filename: "E.JPG", relativePath: "DCIM/100/E.JPG", kind: .photo, size: 0)
+        let unsized = ImportItem(id: "DCIM/100/U.JPG", filename: "U.JPG", relativePath: "DCIM/100/U.JPG", kind: .photo, size: 0)
+        let source = InMemoryImportSource(items: [empty, unsized], files: [empty.id: Data(), unsized.id: Data(repeating: 1, count: 50)])
+        let destination = FakeBatchDestination()
+        let engine = makeEngine(source, destination)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        let (_, after) = await run(engine, begun, units)
+        XCTAssertEqual(destination.delivered, [unsized.id], "only a copy with bytes in it goes to Photos")
+        if case .failed = after.status(of: empty.id) {} else { XCTFail("an empty copy is a failed copy: \(after.status(of: empty.id))") }
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [after], forCard: "memory"), .keep(1))
+    }
+
     // MARK: Finding 13: a photo a later session imported is no longer "only on the card"
 
     private func cardSession(_ id: String, unit: String, bytes: Int64?, date: Date?, status: ImportUnitStatus?) -> ImportSessionState {

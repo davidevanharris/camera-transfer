@@ -1333,6 +1333,12 @@ final class ImportEngine {
                 if item.size > 0 && actual != item.size {
                     throw ImportSourceError.sizeMismatch(expected: item.size, actual: actual)
                 }
+                // A file listed with no size has nothing to check the copy against: an empty copy is
+                // never taken as the photo (audit finding 16).
+                if item.size <= 0 {
+                    guard actual > 0 else { throw ImportSourceError.sizeMismatch(expected: item.size, actual: max(0, actual)) }
+                    log.append("\(item.relativePath) was listed with no size; its copy (\(actual) bytes) could not be checked against the card")
+                }
                 box.sync { $0.summary.timings.addCardRead(bytes: max(actual, 0), seconds: Date().timeIntervalSince(readStart)) }
                 context.gauge.used(max(actual, 0))
                 var checksum: String?
