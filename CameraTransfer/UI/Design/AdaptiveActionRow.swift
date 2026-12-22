@@ -198,11 +198,11 @@ struct DecisionRow: View {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
                     .font((labelled ? Font.headline : Font.title2).weight(.bold))
-                    .foregroundStyle(prominent ? Color.white : Color.red)
+                    .foregroundStyle(prominent ? Color.black : Color.red)
                 if labelled {
                     Text(title)
                         .font(.headline)
-                        .foregroundStyle(prominent ? Color.white : Color.primary)
+                        .foregroundStyle(prominent ? Color.black : Color.primary)
                         .lineLimit(1)
                 }
             }
