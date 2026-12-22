@@ -704,7 +704,8 @@ struct BestAlternativeCell: View {
 // MARK: - Full screen
 
 /// Full screen photos with the persistent zoom of the review: moving to the next suggestion keeps the
-/// zoom and the part of the image. Videos open their own sheet instead.
+/// zoom and the part of the image. Videos open their own sheet instead. Swipe left / right pages, swipe
+/// down closes; nothing here keeps or rejects, so no Keep / Reject animation plays.
 struct BestOfDayViewer: View {
     let model: BestOfDayModel
     let start: CullContentID
@@ -712,35 +713,50 @@ struct BestOfDayViewer: View {
 
     @State private var current: CullContentID?
     @State private var image: CullDisplayImage?
+    @State private var failure: String?
+    /// The list position of the last photo shown, so the viewer stays near it when re-ranking moves the
+    /// photo out of the list.
+    @State private var lastPosition: Int?
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
 
     private var list: [BestSuggestion] { model.visible.filter { $0.kind == .photo } }
     private var session: CullSessionModel { model.session }
 
+    /// The photo on screen: the one chosen, or (when it left the list) the one that took its place.
+    private var shownID: CullContentID {
+        let chosen = current ?? start
+        let entries = list.map { BestViewerPaging.Entry(id: $0.id, position: $0.position) }
+        return BestViewerPaging.resolve(chosen, in: entries, lastPosition: lastPosition) ?? chosen
+    }
+
     var body: some View {
-        let id = current ?? start
+        let id = shownID
         let suggestion = list.first { $0.id == id }
         // The photos before and after this one, so a swipe slides the next photo in under the finger.
         let index = list.firstIndex { $0.id == id }
         let previousID = index.flatMap { $0 > 0 ? list[$0 - 1].id : nil }
         let nextID = index.flatMap { $0 + 1 < list.count ? list[$0 + 1].id : nil }
+        let preview = model.cachedImage(id)
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
-            ZoomableImageView(image: image?.image ?? model.cachedImage(id),
+            // The 1000 px list copy is only a stand-in (shown at Fit): the shared zoom is applied to, and
+            // read from, the full-size photo only.
+            ZoomableImageView(image: image?.image,
                               scale: session.zoom.scale,
                               centre: session.zoom.centre,
                               revision: session.zoom.revision,
                               anchor: session.anchor(for: id),
                               onSwipe: { swipe in
                                   switch swipe {
-                                  case .left: step(1)
-                                  case .right: step(-1)
+                                  case .left: step(1, from: id)
+                                  case .right: step(-1, from: id)
                                   case .down: onClose()
                                   case .up: break
                                   }
                               },
                               onDoubleTap: { point in
+                                  guard image != nil else { return }
                                   var zoom = session.zoom
                                   zoom.revision += 1
                                   if zoom.isZoomed { zoom.scale = nil } else { zoom.scale = 1; zoom.centre = point }
@@ -753,14 +769,32 @@ struct BestOfDayViewer: View {
                               previousImage: previousID.flatMap { model.cachedImage($0) },
                               nextImage: nextID.flatMap { model.cachedImage($0) },
                               neighboursAreReduced: true,
+                              placeholder: image == nil ? preview : nil,
                               canGoPrevious: previousID != nil,
-                              canGoNext: nextID != nil)
+                              canGoNext: nextID != nil,
+                              allowsDecisionSwipes: false)
                 .ignoresSafeArea()
+            if image == nil {
+                if let failure {
+                    CullImageUnavailable(reason: failure)
+                } else if preview == nil {
+                    ProgressView().tint(.white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
             HStack {
                 Button("Done", action: onClose)
                     .buttonStyle(.borderedProminent)
                 Spacer()
-                if let suggestion { Text("\(suggestion.position) of \(model.shown.count)").foregroundStyle(.white).font(.footnote) }
+                if let counter = BestViewerPaging.counter(index: index, count: list.count) {
+                    Text(counter)
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .overPhotoBackground(Capsule())
+                        .foregroundStyle(.white)
+                }
                 Spacer()
                 CullEditButtons(source: session.editSource(for: id), nearby: session.item(id)?.assetIdentifier,
                                 showNearby: { nearby = $0 }) { editing = $0 }
@@ -775,7 +809,7 @@ struct BestOfDayViewer: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack {
-                        Button { step(-1) } label: { Label("Previous", systemImage: "chevron.left") }
+                        Button { step(-1, from: id) } label: { Label("Previous", systemImage: "chevron.left") }
                             .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
                         Spacer()
                         Button {
@@ -787,7 +821,7 @@ struct BestOfDayViewer: View {
                         } label: { Label("Not This One", systemImage: "hand.thumbsdown") }
                             .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
                         Spacer()
-                        Button { step(1) } label: { Label("Next", systemImage: "chevron.right") }
+                        Button { step(1, from: id) } label: { Label("Next", systemImage: "chevron.right") }
                             .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
                     }
                     .labelStyle(.iconOnly)
@@ -802,13 +836,19 @@ struct BestOfDayViewer: View {
         .cullNearbyPhotos($nearby)
         .task(id: id) {
             image = nil
+            failure = nil
+            if let position = list.first(where: { $0.id == id })?.position { lastPosition = position }
             guard let item = session.item(id), let source = session.source else { return }
-            image = await session.images.display(for: item, source: source)
+            let loaded = await session.images.display(for: item, source: source)
+            // Cancelled (the photo changed, the viewer closed): the next photo's task owns the screen, so this
+            // photo's image is never shown under another photo's heart, Not This One or Edit.
+            guard !Task.isCancelled else { return }
+            image = loaded
+            if loaded == nil { failure = session.images.failure(id) ?? "\(item.name) could not be loaded." }
         }
     }
 
-    private func step(_ offset: Int) {
-        let id = current ?? start
+    private func step(_ offset: Int, from id: CullContentID) {
         guard let index = list.firstIndex(where: { $0.id == id }) else { return }
         let target = index + offset
         if list.indices.contains(target) {
