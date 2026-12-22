@@ -747,7 +747,7 @@ struct StoryVersionsSheet: View {
                         row(version)
                     }
                 } footer: {
-                    Text("Versions are kept in this app with this story until you delete the story. Saved videos stay in Photos.")
+                    Text("Versions are kept with this story until you delete it or the app is closed. Saved videos stay in Photos.")
                 }
             }
             .navigationTitle("Versions")

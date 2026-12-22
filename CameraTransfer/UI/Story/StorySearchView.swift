@@ -289,6 +289,7 @@ struct StorySearchPlayer: View {
                         .padding(Spacing.m)
                         .allowsHitTesting(false)
                 }
+    @State private var confirmReplace = false
                 .aspectRatio(16 / 9, contentMode: .fit)
                 if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
                 if let clips {
@@ -305,10 +306,12 @@ struct StorySearchPlayer: View {
                 } primary: {
                     Button("Story Edit") {
                         player.pause()
-                        let model = StoryEditorModel(title: playback.item.name, videos: [playback.item])
-                        StorySession.shared.replace(with: model)
-                        model.start()
-                        story = StoryEditorBox(model: model)
+                        // A story is open: starting this one deletes it and its versions, so ask first.
+                        if StorySession.shared.model != nil {
+                            confirmReplace = true
+                        } else {
+                            startStory()
+                        }
                     }
                     .buttonStyle(StoryButtonStyle(primary: true))
                 }
@@ -351,7 +354,22 @@ struct StorySearchPlayer: View {
 }
 
 /// Box so a model can drive `sheet(item:)`.
+            .confirmationDialog("Start a new story?", isPresented: $confirmReplace, titleVisibility: .visible) {
+                Button("Start New Story", role: .destructive) { startStory() }
+            } message: {
+                Text("The current story and its versions are deleted. Videos already saved stay in Photos; finished transcripts are kept.")
+            }
 struct StoryEditorBox: Identifiable {
     let id = UUID()
     let model: StoryEditorModel
 }
+extension StorySearchPlayer {
+    /// A new story from this video (replaces the open one, which the caller asked about).
+    private func startStory() {
+        let model = StoryEditorModel(title: playback.item.name, videos: [playback.item])
+        StorySession.shared.replace(with: model)
+        model.start()
+        story = StoryEditorBox(model: model)
+    }
+}
+

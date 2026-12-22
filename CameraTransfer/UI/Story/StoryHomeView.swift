@@ -3,7 +3,7 @@ import Photos
 import PhotosUI
 
 /// The story being made or edited. Kept while Story Edit is closed, so leaving the screen never stops
-/// transcription and versions stay until the story is deleted.
+/// transcription; versions stay until the story is deleted or the app is closed (memory only).
 @MainActor
 @Observable
 final class StorySession {
