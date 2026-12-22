@@ -1225,8 +1225,12 @@ final class ImporterModel {
 
     /// What Resume could do now for `state`: items on the card as read, or already copied here.
     func resumePlan(for state: ImportSessionState) -> ImportResumePlan {
-        ImportResumePlan.make(state: state, built: ImportResumeUnits.build(state: state, listed: itemByID,
-                                                                           cardIsOpen: state.header.sourceID == currentSourceID))
+        let cardIsOpen = state.header.sourceID == currentSourceID
+        let built = ImportResumeUnits.build(state: state, listed: itemByID, cardIsOpen: cardIsOpen)
+        // A file that changed on the card is something Resume can do: the run says why it failed.
+        let changed = ImportResumeUnits.changedOnCard(state: state, listed: itemByID, cardIsOpen: cardIsOpen)
+        return ImportResumePlan.make(remaining: state.remaining(includingFailed: false),
+                                     available: Set(built.units.map(\.id)).union(changed))
     }
 
     /// The open card is read completely and shows none of what `state` still has to import (Resume
@@ -1279,6 +1283,10 @@ final class ImporterModel {
 
     private func run(engine: ImportEngine, state: ImportSessionState, units: [ImportUnit], includeFailed: Bool,
                      stagedOnly: Bool = false, retryUncertain: Bool = false, recheckRAWUnconfirmed: Bool = false) {
+        // Files the card lists with other sizes than this import recorded fail with a reason (they are
+        // not read, and the run is not stopped as if the card were gone).
+        let changedOnCard = stagedOnly ? [] : ImportResumeUnits.changedOnCard(
+            state: state, listed: itemByID, cardIsOpen: state.header.sourceID == currentSourceID, includeFailed: includeFailed)
         importRunning = true
         PhotosImportActivity.shared.begin()
         KeepAwake.begin(.cardImport)
@@ -1366,7 +1374,7 @@ final class ImporterModel {
             let (summary, finalState) = await engine.run(
                 state: state, units: units, includeFailed: includeFailed,
                 mode: plan.mode, reserve: plan.reserve, stagedOnly: stagedOnly, retryUncertain: retryUncertain,
-                unlistedStayOnCard: true, recheckRAWUnconfirmed: recheckRAWUnconfirmed,
+                unlistedStayOnCard: true, recheckRAWUnconfirmed: recheckRAWUnconfirmed, changedOnCard: changedOnCard,
                 isCancelled: { flag.isSet },
                 stopRequest: { flag.stopRequest },
                 onProgress: { snapshot, journal in

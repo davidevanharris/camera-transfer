@@ -418,6 +418,39 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(ambiguous.unlisted, [old])
     }
 
+    /// A file rewritten on the card since the import began (another size): that unit fails with a clear
+    /// reason and the rest of the resume goes on; the run is not stopped as "card disconnected".
+    func testAFileThatChangedOnTheCardFailsAloneInsteadOfStoppingAsDisconnected() async throws {
+        let source = makeSource(["A.JPG", "B.JPG"])
+        let engine = makeEngine(source, FakeBatchDestination())
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        // The camera rewrote A (rated in camera): it is listed again with another size.
+        var listed = Dictionary(uniqueKeysWithValues: source.items.map { ($0.id, $0) })
+        let a = try XCTUnwrap(source.items.first { $0.filename == "A.JPG" })
+        listed[a.id] = ImportItem(id: a.id, filename: a.filename, relativePath: a.relativePath, kind: a.kind,
+                                  size: a.size + 512, captureDate: a.captureDate, modified: a.modified)
+        let built = ImportResumeUnits.build(state: begun, listed: listed, cardIsOpen: true)
+        let changed = ImportResumeUnits.changedOnCard(state: begun, listed: listed, cardIsOpen: true)
+        let unitA = try XCTUnwrap(units.first { $0.name.hasPrefix("A") }).id
+        XCTAssertEqual(changed, [unitA])
+        XCTAssertEqual(built.units.count, 1, "A is not read as this import's file")
+        XCTAssertFalse(ImportResumeUnits.changedOnCard(state: begun, listed: listed, cardIsOpen: false).contains(unitA),
+                       "nothing is said about a card that is not open")
+
+        let (summary, after) = await engine.run(state: begun, units: built.units, mode: .pipelined, unlistedStayOnCard: true,
+                                                changedOnCard: changed, isCancelled: { false }, onProgress: { _, _ in })
+        XCTAssertNil(summary.stopCause, "not \"card disconnected\": the card is there")
+        XCTAssertEqual(summary.failed.map(\.reason), [ImportResumeUnits.changedOnCardReason])
+        XCTAssertEqual(summary.leftOnCard, 0)
+        if case .failed(let reason) = after.status(of: unitA) {
+            XCTAssertEqual(reason, ImportResumeUnits.changedOnCardReason)
+        } else {
+            XCTFail("A should have failed, not \(after.status(of: unitA))")
+        }
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [after], forCard: "memory"), .keep(1), "A is still only on the card")
+    }
+
     // MARK: Finding 5: an import paused in the background
 
     /// A session whose units are all copied here and wait for Photos (no card needed).

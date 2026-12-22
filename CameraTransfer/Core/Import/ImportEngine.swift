@@ -813,6 +813,9 @@ final class ImportEngine {
     ///     nothing or only part of its files, and no staged copy exists) are counted as left on the
     ///     card, keep the card stage from claiming the card is done, and (with the card) stop the run
     ///     as "card disconnected", instead of being dropped silently (the import screen passes true).
+    ///   - changedOnCard: units still to do whose files the card lists with other sizes than this
+    ///     import recorded (`ImportResumeUnits.changedOnCard`): they fail with a reason instead of
+    ///     stopping the run as "card disconnected".
     ///   - stopRequest: who asked to stop, when `isCancelled` turns true (for the stop reason).
     ///   - onCardFinished: every unit of the run is off the card (called once, from any thread).
     func run(state initial: ImportSessionState,
@@ -824,6 +827,7 @@ final class ImportEngine {
              retryUncertain: Bool = false,
              unlistedStayOnCard: Bool = false,
              recheckRAWUnconfirmed: Bool = false,
+             changedOnCard: Set<String> = [],
              isCancelled: @escaping () -> Bool,
              stopRequest: @escaping () -> ImportStopRequest? = { nil },
              onProgress: @escaping (ImportProgressSnapshot, ImportSessionState) -> Void,
@@ -842,7 +846,8 @@ final class ImportEngine {
         let todo = wanted.compactMap { unitByID[$0] }
         // Units to do that neither the card's listing nor a staged copy provided stay on the card and
         // are said to (they were dropped silently: "0 imported." looked like a finished import).
-        let unlisted = unlistedStayOnCard ? wanted.filter { unitByID[$0] == nil } : []
+        let changed = unlistedStayOnCard ? wanted.filter { unitByID[$0] == nil && changedOnCard.contains($0) } : []
+        let unlisted = unlistedStayOnCard ? wanted.filter { unitByID[$0] == nil && !changedOnCard.contains($0) } : []
         let cardUnitIDs = todo.map(\.id) + unlisted
         box.summary.leftOnCard = unlisted.count
         box.summary.mode = mode
@@ -903,6 +908,17 @@ final class ImportEngine {
                                  deferResources: mode == .pipelined && destination.defersResourceCheck,
                                  rawChecks: rawChecks, priorAssets: priorAssets, priorFound: priorFound,
                                  isCancelled: isCancelled, onProgress: onProgress, beforeUnit: beforeUnit, afterUnit: afterUnit)
+        // Files that changed on the card since the import began are not this import's files any more:
+        // those units fail with the reason (they stay only on the card), and the rest goes on.
+        for unitID in changed {
+            let reason = ImportResumeUnits.changedOnCardReason
+            let index = initial.header.units.firstIndex { $0.joined(separator: "+") == unitID }
+            let name = index.flatMap { initial.header.unitNames.indices.contains($0) ? initial.header.unitNames[$0] : nil } ?? unitID
+            record(unitID, .failed(reason), context: context)
+            box.sync { $0.summary.failed.append(ImportFailure(unitID: unitID, name: name, reason: reason,
+                                                              cause: .readError(file: name), phase: .checking)) }
+            log.append("\(name): \(reason)")
+        }
         try? FileManager.default.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
         var backupValues = URLResourceValues()
         backupValues.isExcludedFromBackup = true

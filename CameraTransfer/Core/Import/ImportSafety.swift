@@ -84,6 +84,29 @@ enum ImportResumeUnits {
         return (units, unlisted)
     }
 
+    static let changedOnCardReason = "This file changed on the card after the import began. Import it again from the card."
+
+    /// Units still to do whose files the open card lists, all of them, but not as this import recorded
+    /// them (another size): a file rewritten by the camera, or another card's file at the same path.
+    /// They are not imported from the card (`build` leaves them out) and fail with
+    /// `changedOnCardReason`, instead of stopping the run as if the card were gone.
+    static func changedOnCard(state: ImportSessionState, listed: [String: ImportItem], cardIsOpen: Bool,
+                              includeFailed: Bool = false) -> Set<String> {
+        guard cardIsOpen else { return [] }
+        let remaining = Set(state.remaining(includingFailed: includeFailed))
+        let legacy = legacyIndex(listed)
+        var changed = Set<String>()
+        for (index, ids) in state.header.units.enumerated() {
+            let unitID = ids.joined(separator: "+")
+            guard remaining.contains(unitID), state.stagedRecords[unitID] == nil else { continue }
+            let found = ids.compactMap { id in listed[id] ?? legacy[id]?.withID(id) }
+            if found.count == ids.count && !looksLikeTheSameFiles(found, index: index, unitID: unitID, state: state) {
+                changed.insert(unitID)
+            }
+        }
+        return changed
+    }
+
     /// Listed files by their path from DCIM, for the ids of older records: only where exactly one
     /// listed file has that path and its id is not the path itself.
     static func legacyIndex(_ listed: [String: ImportItem]) -> [String: ImportItem] {
