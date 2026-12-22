@@ -12,6 +12,7 @@ LIMIT_MINUTES="${LIMIT_MINUTES:-22}"      # stop everything after this long
 STALL_MINUTES="${STALL_MINUTES:-6}"       # or when no test has started or ended for this long
 mkdir -p diag
 : > test.log
+rm -f test-*.log
 START=$(date +%s)
 elapsed() { echo $(( ($(date +%s) - START) / 60 ))m$(( ($(date +%s) - START) % 60 ))s; }
 
@@ -24,7 +25,7 @@ bounded() {
     while kill -0 $pid 2>/dev/null; do
         if [ $waited -ge $secs ]; then
             kill -9 $pid 2>/dev/null
-            echo "  ($1 did not answer within ${secs}s)"
+            echo "  ($1 did not answer within ${secs}s)" >&2
             return 1
         fi
         sleep 1
@@ -43,6 +44,38 @@ machine_state() {
     head -6 diag/heartbeat-ps.txt | awk '{ c=$4; for (i=5;i<=NF;i++) c=c" "$i; n=split(c,p,"/"); printf "    %5s %5s %6d %s\n", $1, $2, $3/1024, p[n] }'
 }
 
+# Memory guard. GitHub's virtual Mac has little memory; when it starts swapping hard the runner itself stops
+# answering and the whole log is lost ("The hosted runner lost communication with the server"). So when the
+# test host grows past HOST_MB, or swap grows past SWAP_MB, the test host is stopped: xcodebuild then reports
+# the running test as crashed, by name, and goes on with the next one. Every jump of 300 MB is printed with
+# the test that was running, so a test that leaks or balloons can be found from the log.
+HOST_MB="${HOST_MB:-2500}"
+SWAP_MB="${SWAP_MB:-2000}"
+swap_mb() { sysctl -n vm.swapusage | sed -E 's/.*used = ([0-9]+)[.0-9]*M.*/\1/'; }
+SWAP_START=$(swap_mb)
+LAST_RSS=0
+running_test() { grep "Test Case '.*' started" "$1" | tail -1 | sed -E "s/.*-\[CameraTransferTests\.([^]]*)\].*/\1/"; }
+memory_guard() {
+    local host rss swap
+    host=$(pgrep -f "$UDID.*/CameraTransfer.app/CameraTransfer" | head -1)
+    if [ -z "$host" ]; then LAST_RSS=0; return; fi
+    rss=$(bounded 5 ps -o rss= -p "$host" | tr -dc '0-9')
+    rss=$(( ${rss:-0} / 1024 ))
+    swap=$(( $(swap_mb) - SWAP_START ))
+    if [ "$rss" -ge $((LAST_RSS + 300)) ]; then
+        echo "[$(elapsed)] memory: test host ${LAST_RSS} -> ${rss} MB, swap +${swap} MB, during $(running_test "$LOG")"
+    fi
+    LAST_RSS=$rss
+    if [ "$rss" -ge "$HOST_MB" ] || [ "$swap" -ge "$SWAP_MB" ]; then
+        echo "[$(elapsed)] MEMORY GUARD: test host ${rss} MB, swap +${swap} MB, during $(running_test "$LOG"); stopping the test host"
+        kill -9 "$host" 2>/dev/null
+        GUARD_HITS=$((GUARD_HITS + 1))
+        LAST_RSS=0
+    fi
+}
+GUARD_HITS=0
+echo "machine: $(sysctl -n hw.ncpu) cpus, $(( $(sysctl -n hw.memsize) / 1048576 )) MB memory, swap at start ${SWAP_START} MB"
+
 # The simulator, started and waited for (some runs needed many minutes before it took a connection).
 UDID="${UDID:-$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")}"
 echo "Simulator: $UDID"
@@ -51,18 +84,6 @@ bounded 300 xcrun simctl bootstatus "$UDID" -b > diag/bootstatus.txt 2>&1
 bounded 30 xcrun simctl list devices > diag/simulators.txt 2>&1
 echo "[$(elapsed)] simulator state: $(grep "$UDID" diag/simulators.txt | head -1 | sed 's/^ *//')"
 machine_state
-
-xcodebuild test-without-building \
-    -project CameraTransfer.xcodeproj \
-    -scheme CameraTransfer \
-    -destination "platform=iOS Simulator,id=$UDID" \
-    -derivedDataPath "$DERIVED" \
-    -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES \
-    -default-test-execution-time-allowance 120 \
-    -maximum-test-execution-time-allowance 300 \
-    > test.log 2>&1 &
-XCB=$!
 
 save_diagnostics() {
     echo "[$(elapsed)] watchdog: $1; saving diagnostics to diag/"
@@ -82,82 +103,132 @@ save_diagnostics() {
     bounded 60 xcrun simctl spawn "$UDID" log show --last 15m --style compact > diag/simulator-log.txt 2>&1
     echo "  busiest processes at the stop:"
     head -15 diag/ps.txt | cut -c1-220
-    echo "  last 20 lines of test.log:"
-    tail -20 test.log | cut -c1-250 | sed 's/^/    /'
+    echo "  last 20 lines of "$LOG":"
+    tail -20 "$LOG" | cut -c1-250 | sed 's/^/    /'
 }
 
-# Only this run's xcodebuild, simulator and test host.
-stop_everything() {
+# The suite runs in CHUNKS parts (test classes in name order), each in a fresh test host, so memory
+# the tests leave behind in the process does not pile up over the whole suite on a small machine.
+CHUNKS="${CHUNKS:-3}"
+CLASSES=($(grep -rhoE "class [A-Za-z0-9_]+ *: *XCTestCase" CameraTransferTests | awk '{print $2}' | tr -d ':' | sort -u))
+PER=$(( (${#CLASSES[@]} + CHUNKS - 1) / CHUNKS ))
+echo "[$(elapsed)] ${#CLASSES[@]} test classes in $CHUNKS parts"
+
+# Only this run's xcodebuild and test host (and, at the end, its simulator).
+stop_xcodebuild() {
     kill $XCB 2>/dev/null
     sleep 5
     kill -9 $XCB 2>/dev/null
     pkill -9 -f "$UDID.*/CameraTransfer.app/CameraTransfer" 2>/dev/null
-    bounded 60 xcrun simctl shutdown "$UDID" 2>/dev/null
 }
 
-SEEN=0                 # lines of test.log already looked at
-LAST_ACTIVITY=$(date +%s)
-LAST_HEARTBEAT=0
-SUITE_END=0
-STOPPED=""
-while kill -0 $XCB 2>/dev/null; do
-    sleep 15
-    NOW=$(date +%s)
-    LINES=$(wc -l < test.log | tr -d ' ')
-    if [ "$LINES" -gt "$SEEN" ]; then
-        NEW=$(sed -n "$((SEEN + 1)),${LINES}p" test.log)
-        SEEN=$LINES
-        if echo "$NEW" | grep -q "Test Case '"; then LAST_ACTIVITY=$NOW; fi
-        # Every test that took 5 s or more, every failure and every time-limit message, as they happen.
-        echo "$NEW" | grep -E "Test Case '.*' (passed|failed) \(" | while read -r line; do
-            secs=$(echo "$line" | sed -E 's/.*\(([0-9.]+) seconds\).*/\1/')
-            name=$(echo "$line" | sed -E "s/.*-\[CameraTransferTests\.([^]]*)\].*/\1/")
-            if echo "$line" | grep -q "' failed ("; then echo "[$(elapsed)] FAILED ${secs}s $name";
-            elif [ "${secs%.*}" -ge 5 ]; then echo "[$(elapsed)] slow ${secs}s $name"; fi
+# run_chunk <log> <xcodebuild test selection arguments...>; sets STOPPED.
+run_chunk() {
+    LOG=$1; shift
+    : > "$LOG"
+    xcodebuild test-without-building \
+        -project CameraTransfer.xcodeproj \
+        -scheme CameraTransfer \
+        -destination "platform=iOS Simulator,id=$UDID" \
+        -derivedDataPath "$DERIVED" \
+        -parallel-testing-enabled NO \
+        -test-timeouts-enabled YES \
+        -default-test-execution-time-allowance 120 \
+        -maximum-test-execution-time-allowance 300 \
+        "$@" > "$LOG" 2>&1 &
+    XCB=$!
+    local seen=0 last_activity last_heartbeat=0 suite_end=0 now lines new finished stall
+    last_activity=$(date +%s)
+    STOPPED=""
+    while kill -0 $XCB 2>/dev/null; do
+        sleep 5
+        memory_guard
+        now=$(date +%s)
+        lines=$(wc -l < "$LOG" | tr -d ' ')
+        if [ "$lines" -gt "$seen" ]; then
+            new=$(sed -n "$((seen + 1)),${lines}p" "$LOG")
+            seen=$lines
+            if echo "$new" | grep -q "Test Case '"; then last_activity=$now; fi
+            # Every test that took 5 s or more, every failure and every time-limit message, as they happen.
+            echo "$new" | grep -E "Test Case '.*' (passed|failed) \(" | while read -r line; do
+                secs=$(echo "$line" | sed -E 's/.*\(([0-9.]+) seconds\).*/\1/')
+                name=$(echo "$line" | sed -E "s/.*-\[CameraTransferTests\.([^]]*)\].*/\1/")
+                if echo "$line" | grep -q "' failed ("; then echo "[$(elapsed)] FAILED ${secs}s $name";
+                elif [ "${secs%.*}" -ge 5 ]; then echo "[$(elapsed)] slow ${secs}s $name"; fi
+            done
+            echo "$new" | grep -E "exceeded execution time|error: -\[|Restarting after|crashed|unable to connect" | cut -c1-300 | sed "s/^/[$(elapsed)] /"
+            if [ "$suite_end" = 0 ] && grep -qE "Test Suite '(All|Selected) tests' (passed|failed)" "$LOG"; then suite_end=$now; fi
+        fi
+        if [ $((now - last_heartbeat)) -ge 60 ]; then
+            last_heartbeat=$now
+            finished=$(grep -cE "Test Case '.*' (passed|failed) \(" "$LOG")
+            echo "[$(elapsed)] heartbeat $LOG: $finished tests done | running: $(grep "Test Case '.*' started" "$LOG" | tail -1 | sed -E "s/.*-\[CameraTransferTests\.([^]]*)\].*/\1/")"
+            machine_state
+        fi
+        # xcodebuild sometimes never exits after the last test: two minutes after the suite ends it is stopped.
+        if [ "$suite_end" != 0 ] && [ $((now - suite_end)) -ge 120 ]; then
+            echo "[$(elapsed)] watchdog: the suite ended but xcodebuild did not exit; stopping it"
+            STOPPED="after-suite"; stop_xcodebuild; break
+        fi
+        # Before the first test the simulator connection can take long; allow twice the time.
+        stall=$STALL_MINUTES
+        grep -q "Test Case '" "$LOG" || stall=$((STALL_MINUTES * 2))
+        if [ $((now - last_activity)) -ge $((stall * 60)) ]; then
+            save_diagnostics "no test started or ended for $stall minutes"
+            STOPPED="stall"; stop_xcodebuild; break
+        fi
+        if [ $((now - START)) -ge $((LIMIT_MINUTES * 60)) ]; then
+            save_diagnostics "the tests ran past $LIMIT_MINUTES minutes"
+            STOPPED="limit"; stop_xcodebuild; break
+        fi
+    done
+    [ -z "$STOPPED" ] && wait $XCB 2>/dev/null
+}
+
+chunk_passed() {
+    grep -q "TEST EXECUTE SUCCEEDED\|TEST SUCCEEDED" "$1" && return 0
+    [ "$STOPPED" = after-suite ] && grep -qE "Test Suite '(All|Selected) tests' passed" "$1" \
+        && ! grep -qE "Test Case '.*' failed|with [1-9][0-9]* failures" "$1"
+}
+
+ALL_PASSED=yes
+EARLIER=()
+for ((part = 1; part <= CHUNKS; part++)); do
+    ARGS=()
+    if [ $part -lt $CHUNKS ]; then
+        for name in "${CLASSES[@]:$(( (part - 1) * PER )):$PER}"; do
+            ARGS+=("-only-testing:CameraTransferTests/$name")
+            EARLIER+=("-skip-testing:CameraTransferTests/$name")
         done
-        echo "$NEW" | grep -E "exceeded execution time|error: -\[|Restarting after|crashed|unable to connect" | cut -c1-300 | sed "s/^/[$(elapsed)] /"
-        if [ "$SUITE_END" = 0 ] && grep -qE "Test Suite 'All tests' (passed|failed)" test.log; then SUITE_END=$NOW; fi
+    else
+        # The last part is everything not run yet, so a class the list above missed still runs.
+        ARGS=("-only-testing:CameraTransferTests" "${EARLIER[@]}")
     fi
-    if [ $((NOW - LAST_HEARTBEAT)) -ge 60 ]; then
-        LAST_HEARTBEAT=$NOW
-        DONE=$(grep -cE "Test Case '.*' (passed|failed) \(" test.log)
-        echo "[$(elapsed)] heartbeat: $DONE tests done | running: $(grep "Test Case '.*' started" test.log | tail -1 | sed -E "s/.*-\[CameraTransferTests\.([^]]*)\].*/\1/")"
-        machine_state
+    echo "[$(elapsed)] part $part of $CHUNKS"
+    run_chunk "test-$part.log" "${ARGS[@]}"
+    echo "[$(elapsed)] part $part: $(grep -E "Executed [0-9]+ tests?, with" "test-$part.log" | tail -1 | sed 's/^[[:space:]]*//')"
+    if ! chunk_passed "test-$part.log"; then
+        ALL_PASSED=no
+        echo "---- part $part failure detail ----"
+        grep -nE "error|failed|Failing|XCTAssert|Restarting|crash|timed out|exceeded" "test-$part.log" | grep -v "warning:" | cut -c1-400 | head -60
+        echo "---- part $part tail ----"
+        tail -30 "test-$part.log" | cut -c1-300
     fi
-    # xcodebuild sometimes never exits after the last test: two minutes after the suite ends it is stopped.
-    if [ "$SUITE_END" != 0 ] && [ $((NOW - SUITE_END)) -ge 120 ]; then
-        echo "[$(elapsed)] watchdog: the suite ended but xcodebuild did not exit; stopping it"
-        STOPPED="after-suite"; stop_everything; break
-    fi
-    # Before the first test the simulator connection can take long; allow twice the time.
-    STALL=$STALL_MINUTES
-    grep -q "Test Case '" test.log || STALL=$((STALL_MINUTES * 2))
-    if [ $((NOW - LAST_ACTIVITY)) -ge $((STALL * 60)) ]; then
-        save_diagnostics "no test started or ended for $STALL minutes"
-        STOPPED="stall"; stop_everything; break
-    fi
-    if [ $((NOW - START)) -ge $((LIMIT_MINUTES * 60)) ]; then
-        save_diagnostics "the tests ran past $LIMIT_MINUTES minutes"
-        STOPPED="limit"; stop_everything; break
-    fi
+    if [ "$STOPPED" = stall ] || [ "$STOPPED" = limit ]; then break; fi
 done
-wait $XCB 2>/dev/null
+pkill -9 -f "$UDID.*/CameraTransfer.app/CameraTransfer" 2>/dev/null
+bounded 60 xcrun simctl shutdown "$UDID" 2>/dev/null
+cat test-*.log > test.log
 
 echo "---- the 25 slowest tests ----"
 grep -oE "Test Case '.*' (passed|failed) \([0-9.]+ seconds\)" test.log \
     | sed -E "s/.*-\[CameraTransferTests\.([^]]*)\]' (passed|failed) \(([0-9.]+) seconds\)/\3 s  \2  \1/" | sort -rn | head -25
-grep -E "Executed [0-9]+ tests?, with" test.log | tail -1
+echo "memory guard stopped the test host $GUARD_HITS times"
+echo "tests run: $(grep -cE "Test Case '.*' (passed|failed) \(" test.log), failed: $(grep -cE "Test Case '.*' failed \(" test.log)"
 
-PASSED=no
-if grep -q "TEST SUCCEEDED" test.log; then PASSED=yes; fi
-if [ "$STOPPED" = after-suite ] && grep -q "Test Suite 'All tests' passed" test.log \
-    && ! grep -qE "Test Case '.*' failed|with [1-9][0-9]* failures" test.log; then PASSED=yes; fi
-if [ "$PASSED" = yes ]; then
+if [ "$ALL_PASSED" = yes ]; then
     echo "[$(elapsed)] unit tests passed"
     exit 0
 fi
-echo "---- failure detail ----"
-grep -nE "error|failed|Failing|XCTAssert|Restarting|crash|timed out|exceeded" test.log | grep -v "warning:" | cut -c1-400 | head -60
-echo "---- tail ----"
-tail -40 test.log | cut -c1-300
+echo "[$(elapsed)] unit tests did not pass"
 exit 1
