@@ -556,7 +556,7 @@ struct BurstReviewView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(2)
                 frameFlags(id: id, burst: burst, rank: rank, image: image)
                 if showWhy, let caption = model.caption(for: id) {
                     Text(caption)
@@ -600,26 +600,38 @@ struct BurstReviewView: View {
         let note = image?.note ?? ((image?.lowConfidence == true || model.analyses[id]?.lowConfidence == true)
                                    ? "Judged from a small preview: lower confidence" : nil)
         if stackResult || blurLabel != nil || rank?.eye != nil || note != nil {
-            HStack(spacing: Spacing.m) {
-                if stackResult, let stack = burst.stack {
-                    Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
-                        .foregroundStyle(.purple)
+            // Side by side when they fit, else one under another: never cut to a few letters each.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.m) {
+                    flagLabels(stackResult: stackResult, stack: burst.stack, rank: rank, blurLabel: blurLabel, note: note)
                 }
-                if let blur = rank?.why.blur, let blurLabel {
-                    Label(blurLabel, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
-                        .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
+                .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    flagLabels(stackResult: stackResult, stack: burst.stack, rank: rank, blurLabel: blurLabel, note: note)
                 }
-                if let eye = rank?.eye {
-                    Label(eye.label, systemImage: CullStyle.symbol(eye))
-                        .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
-                }
-                if let note {
-                    Label(note, systemImage: "exclamationmark.circle")
-                        .foregroundStyle(.orange)
-                }
+                .lineLimit(2)
             }
             .font(.footnote)
-            .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder
+    private func flagLabels(stackResult: Bool, stack: FocusStackSet?, rank: FrameRank?, blurLabel: String?, note: String?) -> some View {
+        if stackResult, let stack {
+            Label(stack.resultCertain ? "Stacked result" : "Probably the stacked result", systemImage: "square.stack.3d.down.right.fill")
+                .foregroundStyle(.purple)
+        }
+        if let blur = rank?.why.blur, let blurLabel {
+            Label(blurLabel, systemImage: blur.kind == .headSoft ? "drop.halffull" : "wind")
+                .foregroundStyle(blur.kind == .headSoft ? Color.orange : Color.cyan)
+        }
+        if let eye = rank?.eye {
+            Label(eye.label, systemImage: CullStyle.symbol(eye))
+                .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
+        }
+        if let note {
+            Label(note, systemImage: "exclamationmark.circle")
+                .foregroundStyle(.orange)
         }
     }
 
