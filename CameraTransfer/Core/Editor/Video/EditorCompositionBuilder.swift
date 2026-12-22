@@ -46,6 +46,13 @@ enum EditorCompositionBuilder {
         return evenSize(CGSize(width: size.width * scale, height: size.height * scale))
     }
 
+    /// The long edge photos are decoded at. Every photo is held decoded for the whole composition, so
+    /// the preview decodes at the preview's own size (a 40-photo slideshow held ~0.7 GB at 1.25×);
+    /// export keeps 1.6× headroom for zoom and crop, up to 4096.
+    static func stillPixelSize(renderSize size: CGSize, preview: Bool) -> CGFloat {
+        min(4096, max(size.width, size.height) * (preview ? 1.0 : 1.6))
+    }
+
     static func evenSize(_ size: CGSize) -> CGSize {
         CGSize(width: max(16, (size.width / 2).rounded() * 2), height: max(16, (size.height / 2).rounded() * 2))
     }
@@ -133,7 +140,7 @@ enum EditorCompositionBuilder {
 
         // Stills.
         let renderer = EditorFrameRenderer(dynamicRange: plan.dynamicRange)
-        let stillSize = min(4096, max(size.width, size.height) * (preview ? 1.25 : 1.6))
+        let stillSize = stillPixelSize(renderSize: size, preview: preview)
         for ref in plan.stills {
             do {
                 renderer.setStill(try await provider.still(for: ref, maxPixelSize: stillSize), for: ref)

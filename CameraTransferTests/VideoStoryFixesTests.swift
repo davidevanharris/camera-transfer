@@ -178,4 +178,15 @@ final class VideoStoryFixesTests: XCTestCase {
         XCTAssertEqual(GroupCompositeMath.saveDecodeEdge(pixelEdge: 9504), 6048, "61 MP frames are capped")
         XCTAssertEqual(GroupCompositeMath.saveDecodeEdge(pixelEdge: 0), 6048, "unknown size: the cap, not 12 000")
     }
+
+    // MARK: Video editor: preview photos decode at the preview's size
+
+    func testPreviewPhotosDecodeAtThePreviewSizeAndExportIsUnchanged() {
+        let preview = EditorCompositionBuilder.previewSize(for: CGSize(width: 3840, height: 2160))
+        XCTAssertEqual(EditorCompositionBuilder.stillPixelSize(renderSize: preview, preview: true), max(preview.width, preview.height))
+        XCTAssertEqual(EditorCompositionBuilder.stillPixelSize(renderSize: CGSize(width: 1920, height: 1080), preview: false), 3072,
+                       "export keeps its 1.6× headroom")
+        XCTAssertEqual(EditorCompositionBuilder.stillPixelSize(renderSize: CGSize(width: 3840, height: 2160), preview: false), 4096,
+                       "export cap unchanged")
+    }
 }
