@@ -270,8 +270,12 @@ struct CullSourceReviewView: View {
         CullHaptics.play(.decision)
         revision += 1
         let source = self.source
+        // The source may not be observable: Undo also bumps `revision` so the Kept / Rejected badge and the
+        // filmstrip dimming show the restored decision at once.
+        let refresh = $revision
         UndoCenter.shared.post(decision == .keep ? "Kept photo \((items.firstIndex(of: id) ?? 0) + 1)" : "Rejected photo \((items.firstIndex(of: id) ?? 0) + 1)") {
             source.setReviewDecision(previous, for: id)
+            refresh.wrappedValue += 1
         }
         // Next undecided photo of the group, then the next group.
         if let next = items.first(where: { source.reviewDecision(for: $0) == .undecided }) {
