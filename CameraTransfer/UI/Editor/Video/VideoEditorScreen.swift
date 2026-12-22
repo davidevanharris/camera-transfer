@@ -317,6 +317,8 @@ struct VideoEditorWorkspace: View {
         }
         .accessibilityLabel("Close")
         .accessibilityHint("The project is saved as you go.")
+        // Closing mid-take would end the recording without adding it: stop the voice-over first.
+        .disabled(model.recorder.isRecording)
     }
 
     private func titleButton(lines: Int) -> some View {
@@ -371,6 +373,7 @@ struct VideoEditorWorkspace: View {
     private var moreMenu: some View {
         Menu {
             Button { presentAfterMenu { showProjects = true } } label: { Label("Projects…", systemImage: "square.stack") }
+                .disabled(model.recorder.isRecording)
             Button { model.selection = .none; presentAfterMenu { sheet = .project } } label: { Label("Project Settings and Versions…", systemImage: "gearshape") }
             Button { model.selection = .none; presentAfterMenu { sheet = .captions } } label: { Label("Captions…", systemImage: "captions.bubble") }
             Button { model.selection = .none; presentAfterMenu { sheet = .markers } } label: { Label("Markers…", systemImage: "bookmark") }
