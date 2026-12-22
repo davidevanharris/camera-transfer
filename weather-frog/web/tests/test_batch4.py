@@ -198,6 +198,11 @@ def placeholder_art(browser, base):
     rigs = load_rigs()
     assert rigs and set(rigs) <= set(BY_ID), sorted(set(rigs) - set(BY_ID))
     want = {f"{a['id']}.webp" for a in ANIMALS} | {f"land-{l['id']}.webp" for l in LANDS} | {f"{r}-parts.webp" for r in rigs}
+    # The "Real photos" art set: one cut-out photograph for each animal (and landscape) that its list names.
+    text = (ROOT / "js" / "data" / "photos.js").read_text()
+    photos = json.loads(text[text.index("export const PHOTOS = ") + len("export const PHOTOS = "):].strip().rstrip(";"))
+    assert len(photos["animals"]) >= 20 and set(photos["animals"]) <= set(BY_ID), photos
+    want |= {f"photo-{a}.webp" for a in photos["animals"]} | {f"photo-land-{l}.webp" for l in photos["lands"]}
     have = {f.name for f in sprites.glob("*.webp")}
     assert have == want, (sorted(have - want), sorted(want - have))
     for a in ANIMALS:
