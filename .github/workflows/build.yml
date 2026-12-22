@@ -5,7 +5,7 @@ on:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode
@@ -30,10 +30,10 @@ jobs:
           grep -qE "(TEST BUILD|BUILD) SUCCEEDED" build.log
       # The script starts the simulator, stops its unneeded extensions, prints slow tests, memory jumps
       # and the machine's load as it goes, stops the test host before it can starve the machine of memory,
-      # and stops everything after 22 minutes (or 6 minutes without a test starting or ending), saving a
+      # and stops everything after 24 minutes (or 6 minutes without a test starting or ending), saving a
       # sample of the stuck processes and the simulator's log in diag/ so the upload below still runs.
       - name: Run unit tests
-        timeout-minutes: 30
+        timeout-minutes: 35
         run: scripts/ci_unit_tests.sh DerivedData
       # The watch app is not part of the iPhone build yet (no signing profile). This only finds out whether it
       # compiles; a failure here does not fail the run.

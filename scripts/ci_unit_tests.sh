@@ -8,7 +8,7 @@
 # Writes test.log and the folder diag/. Exit status 0 only when every test passed.
 
 DERIVED="${1:-DerivedData}"
-LIMIT_MINUTES="${LIMIT_MINUTES:-22}"      # stop everything after this long
+LIMIT_MINUTES="${LIMIT_MINUTES:-24}"      # stop everything after this long
 STALL_MINUTES="${STALL_MINUTES:-6}"       # or when no test has started or ended for this long
 mkdir -p diag
 : > test.log
@@ -35,7 +35,8 @@ bounded() {
 }
 
 machine_state() {
-    echo "  load: $(sysctl -n vm.loadavg) | swap: $(sysctl -n vm.swapusage | sed 's/  */ /g') | free pages: $(vm_stat | awk '/Pages free/ {print $3}')"
+    echo "  load: $(sysctl -n vm.loadavg) | swap: $(sysctl -n vm.swapusage | sed 's/  */ /g')"
+    echo "  memory (16 KB pages): $(vm_stat | awk -F: '/Pages free|Pages wired|occupied by compressor|stored in compressor|^Pageins/ {gsub(/[ .]/,"",$2); printf "%s=%s ", $1, $2}')"
     local host
     host=$(pgrep -f "$UDID.*/CameraTransfer.app/CameraTransfer" | head -1)
     [ -n "$host" ] && echo "  test host: $(bounded 10 ps -o rss=,pcpu= -p "$host" | awk '{printf "%d MB resident, %s%% cpu", $1/1024, $2}')"
@@ -86,20 +87,37 @@ bounded 30 xcrun simctl list devices > diag/simulators.txt 2>&1
 echo "[$(elapsed)] simulator state: $(grep "$UDID" diag/simulators.txt | head -1 | sed 's/^ *//')"
 machine_state
 
-# The simulator's own extensions. On first boot iOS starts dozens of widget and intents extensions
-# (Wallet, Health, Reminders, Maps widgets...), 47 processes and about 4.8 GB resident in run 50981752158,
-# on a virtual Mac with 7 GB: the machine then thrashes its compressor and disk until even ps takes 20 s,
-# and xcodebuild needed 9 minutes to start the test host. None of them is needed by the unit tests, so they
-# are stopped after boot and again at each heartbeat. Only the runtime's own extensions match (paths under
-# CoreSimulator/Volumes or Profiles); the app and its extensions live under the device folder.
+# The simulator's own extensions. On first boot iOS starts dozens of widget, poster and intents extensions
+# (Wallet, Health, Reminders, Maps...): 51 processes and about 5 GB resident in run 50981752158, on a virtual
+# Mac with 7 GB, which then thrashed (load 300-500, 20 GB paged in, ps taking over 20 s) until xcodebuild
+# needed 9 minutes to start a test host. The unit tests need none of them. They are paused (SIGSTOP), not
+# killed: a paused process stays registered, so nothing launches it again, and its memory can be compressed.
+# Only the runtime's own extensions match (paths under CoreSimulator/Volumes or Profiles); the app and its
+# extensions live under the device folder.
+PAUSED=" "
 slim_simulator() {
-    local pids
-    pids=$(pgrep -f "CoreSimulator/(Volumes|Profiles)/.*(Extension|Widget)[^/]*$|CoreSimulator/(Volumes|Profiles)/.*/(PlugIns|Extensions)/[^ ]*\.appex/" | tr '\n' ' ')
-    if [ -n "${pids// /}" ]; then
-        kill -9 $pids 2>/dev/null
-        echo "[$(elapsed)] stopped $(echo $pids | wc -w | tr -d ' ') simulator extension processes"
-    fi
+    local pid new=0
+    for pid in $(pgrep -f "CoreSimulator/(Volumes|Profiles)/.*/(PlugIns|Extensions)/[^ ]*\.appex/"); do
+        case "$PAUSED" in *" $pid "*) continue ;; esac
+        kill -STOP "$pid" 2>/dev/null && { PAUSED="$PAUSED$pid "; new=$((new + 1)); }
+    done
+    [ $new -gt 0 ] && echo "[$(elapsed)] paused $new simulator extension processes ($(echo $PAUSED | wc -w | tr -d ' ') in all)"
 }
+
+# Everything this run started in the simulator, stopped hard, so the steps after this one (log upload,
+# clean-up) get the machine back. Run 50987341259 lost its log because clean-up was still starved 40 min later.
+stop_simulator() {
+    pkill -9 -f "$UDID.*/CameraTransfer.app/CameraTransfer" 2>/dev/null
+    pkill -9 -f "CoreSimulator/(Volumes|Profiles|Devices)/" 2>/dev/null
+    pkill -9 launchd_sim 2>/dev/null
+    bounded 60 xcrun simctl shutdown all 2>/dev/null
+}
+
+# Backstop that does not depend on the watchdog loop below: two minutes after the limit, xcodebuild and the
+# simulator are stopped whatever the loop is doing.
+( sleep $(( LIMIT_MINUTES * 60 + 120 )); echo "[backstop] stopping xcodebuild and the simulator"
+  pkill -9 xcodebuild; pkill -9 -f "CoreSimulator/(Volumes|Profiles|Devices)/"; pkill -9 launchd_sim ) &
+BACKSTOP=$!
 
 save_diagnostics() {
     echo "[$(elapsed)] watchdog: $1; saving diagnostics to diag/"
@@ -234,8 +252,8 @@ for ((part = 1; part <= CHUNKS; part++)); do
     fi
     if [ "$STOPPED" = stall ] || [ "$STOPPED" = limit ]; then break; fi
 done
-pkill -9 -f "$UDID.*/CameraTransfer.app/CameraTransfer" 2>/dev/null
-bounded 60 xcrun simctl shutdown "$UDID" 2>/dev/null
+kill $BACKSTOP 2>/dev/null
+stop_simulator
 cat test-*.log > test.log
 
 echo "---- the 25 slowest tests ----"
