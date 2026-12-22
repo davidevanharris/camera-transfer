@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Library Tools: duplicates, health check and subject albums for the whole Photos library. Opened from
+/// Library Tools: duplicates, health check, subject albums and favorites not yet in an album, for the whole Photos library. Opened from
 /// Settings › Photos. Everything runs on the device; nothing is deleted.
 struct LibraryToolsView: View {
     private var model: LibraryToolsModel { .shared }
@@ -40,6 +40,12 @@ struct LibraryToolsView: View {
                 } label: {
                     LTToolRow(title: "Subject Albums", subtitle: "Organize by subject: Birds, Plants & Fungi, Landscapes and more.",
                               symbol: "square.grid.2x2", tint: .indigo)
+                }
+                NavigationLink {
+                    FavoritesNotInAlbumView()
+                } label: {
+                    LTToolRow(title: FavAlbumWording.toolTitle, subtitle: FavAlbumWording.toolSubtitle,
+                              symbol: "heart.rectangle", tint: .pink)
                 }
             } footer: {
                 Text("These work on your Photos library. Analysis happens on this device. They can change album membership (with Undo); they do not delete photos or change your original image files. Items only in iCloud are skipped, not downloaded.")
