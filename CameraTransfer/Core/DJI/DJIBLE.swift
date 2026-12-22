@@ -49,6 +49,15 @@ enum DJIBLEDecoding {
     }
 }
 
+/// One waiter per characteristic: a second request for the same one (the watchdog re-subscribing
+/// while the shutter is pressed) fails the earlier waiter instead of leaving it waiting forever.
+enum DJIWaiterSlot {
+    static func store<Key: Hashable, Waiter>(_ waiter: Waiter, for key: Key, in waiters: inout [Key: Waiter],
+                                             failDisplaced: (Waiter) -> Void) {
+        if let displaced = waiters.updateValue(waiter, forKey: key) { failDisplaced(displaced) }
+    }
+}
+
 enum DJIBLEError: LocalizedError {
     case bluetoothOff
     case unauthorized
@@ -570,7 +579,9 @@ final class DJIBLE {
             waiter.continuation.resume(throwing: DJIBLEError.timeout("subscribing to \(uuid.uuidString)"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            notifyStateWaiters[uuid] = (token, continuation)
+            DJIWaiterSlot.store((token, continuation), for: uuid, in: &notifyStateWaiters) {
+                $0.continuation.resume(throwing: DJIBLEError.timeout("subscribing to \(uuid.uuidString)"))
+            }
             target.setNotifyValue(true, for: characteristic)
         }
     }
@@ -586,7 +597,9 @@ final class DJIBLE {
             waiter.continuation.resume(throwing: DJIBLEError.timeout("writing \(uuid.uuidString)"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            writeWaiters[uuid] = (token, continuation)
+            DJIWaiterSlot.store((token, continuation), for: uuid, in: &writeWaiters) {
+                $0.continuation.resume(throwing: DJIBLEError.timeout("writing \(uuid.uuidString)"))
+            }
             peripheral.writeValue(data, for: characteristic, type: .withResponse)
         }
     }

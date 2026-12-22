@@ -157,4 +157,17 @@ final class VideoStoryFixesTests: XCTestCase {
             XCTAssertTrue(error is StorySpeechError)
         }
     }
+
+    // MARK: DJI Bluetooth: an overwritten waiter is resumed
+
+    func testASecondWaiterForTheSameCharacteristicFailsTheFirst() {
+        var waiters: [String: Int] = [:]
+        var failed: [Int] = []
+        DJIWaiterSlot.store(1, for: "FFF5", in: &waiters) { failed.append($0) }
+        XCTAssertEqual(failed, [], "nothing to fail the first time")
+        DJIWaiterSlot.store(2, for: "FFF4", in: &waiters) { failed.append($0) }
+        DJIWaiterSlot.store(3, for: "FFF5", in: &waiters) { failed.append($0) }
+        XCTAssertEqual(failed, [1], "the earlier FFF5 waiter is resumed with an error")
+        XCTAssertEqual(waiters, ["FFF5": 3, "FFF4": 2])
+    }
 }
