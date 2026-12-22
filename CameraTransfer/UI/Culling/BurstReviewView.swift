@@ -726,7 +726,16 @@ struct BurstReviewView: View {
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, Spacing.xs)
             }
+            // A new strip for each set of frames. One scroll view kept across bursts kept its scroll position:
+            // after a long burst scrolled far right, a short burst's few frames sat left of the visible area
+            // and the strip looked empty (and frames dropped by a regroup while analysis runs did the same).
+            .id(CullFilmstripRule.identity(frameIDs: burst.frameIDs))
             .frame(height: thumbSize + 16)
+            .onAppear {
+                // After the first layout, so the lazy row has its frames to scroll to.
+                guard let target = CullFilmstripRule.scrollTarget(current: current, frameIDs: burst.frameIDs) else { return }
+                Task { @MainActor in proxy.scrollTo(target, anchor: .center) }
+            }
             .onChange(of: current) { _, id in
                 if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
             }
