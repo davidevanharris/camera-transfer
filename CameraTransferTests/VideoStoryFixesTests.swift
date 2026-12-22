@@ -52,4 +52,20 @@ final class VideoStoryFixesTests: XCTestCase {
         XCTAssertFalse(finished)
         XCTAssertLessThan(polls, 40, "the wait sleeps between polls even when cancelled")
     }
+
+    // MARK: Play Backwards stops when the writer fails
+
+    func testBackwardsCopyStopsWaitingForAWriterThatEnded() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("reverse-check-\(UUID().uuidString).mov")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 48
+        ])
+        writer.add(input)
+        XCTAssertTrue(writer.startWriting())
+        XCTAssertNoThrow(try EditorReversed.checkWriter(writer), "a writing writer is waited for")
+        writer.cancelWriting()
+        XCTAssertThrowsError(try EditorReversed.checkWriter(writer))
+    }
 }
