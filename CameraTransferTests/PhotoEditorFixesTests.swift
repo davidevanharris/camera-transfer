@@ -183,4 +183,48 @@ final class PhotoEditorFixesTests: XCTestCase {
         XCTAssertTrue(replace.message.contains("replaces that edit"), "a file of this app does not contain the other edit")
         XCTAssertEqual(replace.button, PhotoEditSaveWording.replaceOtherEditButton)
     }
+
+    // MARK: 10. Closing with changes asks first
+
+    func testClosingAsksOnlyWhenChangesAreNotSavedOrKept() async throws {
+        let store = store()
+        let url = try samplePhoto()
+        let model = try await opened(url, store: store)
+        XCTAssertFalse(model.hasUnsavedChanges, "nothing changed")
+        model.setAspect(.square)
+        XCTAssertTrue(model.hasUnsavedChanges, "a crop alone is a change to ask about")
+        model.recordFileExport(PhotoEditExportOptions.standard)
+        XCTAssertFalse(model.hasUnsavedChanges, "saved")
+        model.set(.exposure, 0.5)
+        XCTAssertTrue(model.hasUnsavedChanges)
+        model.discardUnsavedChanges()
+        XCTAssertFalse(model.hasUnsavedChanges)
+        XCTAssertEqual(model.document.global[.exposure], 0, "back to the last saved state")
+        XCTAssertEqual(model.document.geometry.aspect, .square, "the saved crop stays")
+        XCTAssertTrue(model.history.canUndo, "Discard is a step of the history")
+
+        // Kept in the app, then opened again: nothing new to ask about.
+        model.set(.contrast, 30)
+        model.persistNow()
+        let again = try await opened(url, store: store)
+        XCTAssertEqual(again.document.global[.contrast], 30)
+        XCTAssertFalse(again.hasUnsavedChanges)
+    }
+
+    func testDiscardOnAnUneditedPhotoLeavesNoStoredEdit() async throws {
+        let store = store()
+        let url = try samplePhoto()
+        let model = try await opened(url, store: store)
+        model.set(.exposure, 1)
+        model.discardUnsavedChanges()
+        XCTAssertFalse(store.hasEdit(PhotoEditSourceID.forFile(url)))
+    }
+
+    func testTheCloseQuestionIsShortAndPlain() {
+        XCTAssertEqual(PhotoEditCloseWording.save, "Save\u{2026}")
+        XCTAssertEqual(PhotoEditCloseWording.keep, "Keep Edit in This App")
+        XCTAssertEqual(PhotoEditCloseWording.discard, "Discard")
+        XCTAssertTrue(PhotoEditCloseWording.message(canKeep: true).contains("Keep Edit in This App keeps them here only"))
+        XCTAssertFalse(PhotoEditCloseWording.message(canKeep: false).contains("Keep Edit"), "not offered when nothing can be stored")
+    }
 }

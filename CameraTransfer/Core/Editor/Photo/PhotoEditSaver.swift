@@ -70,6 +70,21 @@ enum PhotoEditSaveWording {
     }
 }
 
+/// The question when the editor is closed with changes not saved to Photos or Files.
+enum PhotoEditCloseWording {
+    static let title = "Save This Edit?"
+    static let save = "Save\u{2026}"
+    static let keep = "Keep Edit in This App"
+    static let discard = "Discard"
+
+    /// `canKeep` false when the stored edit could not be read (nothing is written then).
+    static func message(canKeep: Bool) -> String {
+        canKeep
+            ? "Your changes are not in Photos or Files. Keep Edit in This App keeps them here only, to open again later. Discard undoes the changes since you opened or last saved it."
+            : "Your changes are not in Photos or Files, and this app cannot store them. Discard undoes the changes since you opened or last saved it."
+    }
+}
+
 /// What a Photos item already carries before Save to Original.
 enum PhotoEditExistingEdit: Equatable, Sendable {
     /// Unedited.

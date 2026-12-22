@@ -339,6 +339,22 @@ final class PhotoEditorModel {
         commit("Reset \(section.title)")
     }
 
+    // MARK: Closing
+
+    /// Closing now would lose changes not yet saved to Photos or Files (nor kept from before).
+    var hasUnsavedChanges: Bool { loadState == .ready && original != nil && !document.sameEdit(as: savedReference) }
+
+    /// Goes back to the last saved (or opening) state and stores that, for "Discard" on closing.
+    func discardUnsavedChanges() {
+        guard hasUnsavedChanges else { return }
+        document = savedReference
+        groupIndex = 0
+        selectedComponentID = nil
+        isPainting = false
+        commit("Discard Changes")
+        persistNow()
+    }
+
     func resetAll() {
         let developChanged = !document.develop.isDefault
         document = PhotoEditDocument()
@@ -571,6 +587,7 @@ final class PhotoEditorModel {
             let failed = !result.failures.isEmpty || result.added == 0
             show(failed ? result.line + " " + result.failures.joined(separator: "; ") : "Saved as a new photo in Photos. " + result.line + " The original is unchanged.", error: failed)
             if !failed {
+                savedReference = document
                 saves.append(PhotoEditSaveEvent(kind: .newPhoto, date: Date(), asset: result.assets.values.first, detail: export.summary))
                 schedulePersist()
             }
@@ -600,6 +617,7 @@ final class PhotoEditorModel {
             try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: renderOptions(quality: .final),
                                                     replacingOtherEdit: replacingOtherEdit)
             show("Saved to the Photos item. Photos keeps the original: Revert in Photos removes this edit. The file in this app is unchanged.", error: false)
+            savedReference = document
             saves.append(PhotoEditSaveEvent(kind: .photosEdit, date: Date(), asset: original.linkedAsset, detail: "Edited version in Photos"))
             schedulePersist()
         } catch PhotoEditSaveError.otherEditWouldBeReplaced {
@@ -637,6 +655,7 @@ final class PhotoEditorModel {
     }
 
     func recordFileExport(_ export: PhotoEditExportOptions) {
+        savedReference = document
         saves.append(PhotoEditSaveEvent(kind: .file, date: Date(), asset: nil, detail: export.summary))
         schedulePersist()
     }

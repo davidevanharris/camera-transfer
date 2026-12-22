@@ -30,6 +30,11 @@ struct PhotoEditorSampleHost: View {
         }
     }
 
+    /// `-SampleEditorAction close|save` (screenshot mode only): asks to close, or opens the save sheet.
+    static var action: String? {
+        SampleMode.isActive ? UserDefaults.standard.string(forKey: "SampleEditorAction") : nil
+    }
+
     private func setUp(_ model: PhotoEditorModel) {
         model.resetAll()
         model.set(.exposure, 0.3)

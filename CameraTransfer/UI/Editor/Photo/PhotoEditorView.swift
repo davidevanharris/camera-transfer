@@ -15,6 +15,10 @@ struct PhotoEditorView: View {
     @State private var model: PhotoEditorModel
     @State private var sheet: PhotoEditorSheet?
     @State private var compareHeld = false
+    /// Close was asked for with changes not saved to Photos or Files.
+    @State private var confirmClose = false
+    /// "Save…" was chosen on closing: the editor closes once the save is done.
+    @State private var closeAfterSave = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,10 +53,40 @@ struct PhotoEditorView: View {
             await model.open()
             if let startSection, model.toolSections.contains(startSection) { model.select(startSection) }
             sampleSetup?(model)
+            switch PhotoEditorSampleHost.action {
+            case "close": close()
+            case "save": sheet = .save
+            default: break
+            }
         }
-        .sheet(item: $sheet) { which in
+        .sheet(item: $sheet, onDismiss: {
+            if closeAfterSave {
+                closeAfterSave = false
+                if !model.hasUnsavedChanges { onClose() }
+            }
+        }) { which in
             PhotoEditorSheetContent(model: model, sheet: which, close: { sheet = nil })
                 .environment(\.colorScheme, .dark)
+        }
+        // On the editor's root, not a tool panel that re-renders with every change.
+        .confirmationDialog(PhotoEditCloseWording.title, isPresented: $confirmClose, titleVisibility: .visible) {
+            Button(PhotoEditCloseWording.save) {
+                closeAfterSave = true
+                sheet = .save
+            }
+            if model.canPersist {
+                Button(PhotoEditCloseWording.keep) {
+                    model.persistNow()
+                    onClose()
+                }
+            }
+            Button(PhotoEditCloseWording.discard, role: .destructive) {
+                model.discardUnsavedChanges()
+                onClose()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(PhotoEditCloseWording.message(canKeep: model.canPersist))
         }
         .background(shortcuts)
     }
@@ -121,7 +155,7 @@ struct PhotoEditorView: View {
                 Text("Close").font(.body)
             }
             .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
-            .accessibilityHint("Keeps the edit in this app and closes the editor. Nothing is saved to Photos.")
+            .accessibilityHint("Closes the editor. With changes not saved to Photos or Files, asks first.")
             Spacer(minLength: Spacing.s)
             Button { model.undo() } label: {
                 Image(systemName: "arrow.uturn.backward")
@@ -210,8 +244,12 @@ struct PhotoEditorView: View {
     }
 
     private func close() {
-        model.persistNow()
-        onClose()
+        guard model.hasUnsavedChanges else {
+            model.persistNow()
+            onClose()
+            return
+        }
+        confirmClose = true
     }
 
     @ViewBuilder
