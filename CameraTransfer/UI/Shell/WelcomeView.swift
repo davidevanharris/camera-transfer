@@ -125,6 +125,7 @@ struct WelcomeView: View {
                 StatusLabel(kind: photosStatusText == "Allowed" ? .done : .needsYou, text: photosStatusText)
             }
             Text("Asked later, only when you need it").font(.headline).accessibilityAddTraits(.isHeader)
+            permissionRow(symbol: "sdcard", title: "Camera", reason: "To read a card or camera you plug in. Nothing is recorded.")
             permissionRow(symbol: "network", title: "Local Network", reason: "To reach a camera on its Wi-Fi.")
             permissionRow(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth", reason: "To wake a camera.")
             permissionRow(symbol: "photo.on.rectangle", title: "Full Photos access", reason: "To cull or check photos already in Photos.")

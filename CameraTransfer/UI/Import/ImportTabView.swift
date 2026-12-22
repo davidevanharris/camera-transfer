@@ -26,6 +26,7 @@ struct ImportTabView: View {
     @State private var showMatchLocations = false
     @State private var showRename = false
     @State private var showBarMore = false
+    @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
     /// "Review N Photos": a cull session on the photos the import just added.
     @State private var reviewSession: CullSessionModel?
 
@@ -365,7 +366,7 @@ struct ImportTabView: View {
             scrollHeader(showsCounts: false)
             EmptyStateView(symbol: "sdcard",
                            title: "Not connected",
-                           message: "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. It shows up here by itself.") {
+                           message: ImportFirstRunWording.emptyMessage(browsing: browsingDevices)) {
                 Button {
                     showFolderPicker = true
                 } label: {
@@ -384,9 +385,15 @@ struct ImportTabView: View {
                 .buttonStyle(.dsSecondary)
             }
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Footnote("Nothing shows up? Choose the card, or its DCIM folder, with Choose a folder: anything that appears in the Files app works. If the camera asks, set its USB mode to storage, MTP or PTP.")
-                if !model.deviceAuthorization.isEmpty {
-                    Footnote("Access to connected cameras: \(model.deviceAuthorization)")
+                Footnote(ImportFirstRunWording.nothingShowsUp)
+                if model.cardReadingIsOff {
+                    Footnote(ImportFirstRunWording.cardReadingOff)
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .buttonStyle(.dsSecondary)
+                } else if !model.deviceAuthorization.isEmpty {
+                    Footnote("Reading cards and cameras on a cable: \(model.deviceAuthorization)")
                 }
             }
             .padding(.horizontal, Spacing.xl)

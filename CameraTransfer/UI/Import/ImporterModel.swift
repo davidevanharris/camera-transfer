@@ -68,6 +68,8 @@ final class ImporterModel {
     }
     var currentSourceID: String?
     var deviceAuthorization = ""
+    /// Camera access (which iOS uses for reading cards and cameras on a cable) was refused.
+    var cardReadingIsOff: Bool { DeviceBrowserService.isOff(deviceAuthorization) }
     var rememberedFolderName: String?
 
     // Items

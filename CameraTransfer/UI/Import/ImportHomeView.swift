@@ -29,15 +29,18 @@ struct ImportHomeView: View {
         NavigationSplitView {
             List(selection: $app.importRoute) {
                 if !browsingDevices && !SampleMode.isActive {
+                    // First run: the one clear first step. Cards appear by themselves only after it.
                     Section {
                         Button {
                             importer.startDeviceBrowsing()
                         } label: {
                             Label("Find Cards and Cameras on a Cable", systemImage: "cable.connector")
-                                .frame(minHeight: HitTarget.minimum)
                         }
+                        .buttonStyle(.dsPrimary)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     } footer: {
-                        Text("iOS asks once whether this app may read a connected card or camera. After that they appear here by themselves.")
+                        Text(ImportFirstRunWording.findFooter)
                     }
                 }
                 // Spec 2.1: In Progress, Connected, Recent Imports, always in this order.
@@ -374,7 +377,18 @@ struct ImportHomeView: View {
         } header: {
             Text("Connected")
         } footer: {
-            Text("A card reader or a camera on a cable appears here by itself. Anything in the Files app works too.")
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text(ImportFirstRunWording.connectedFooter(browsing: browsingDevices || SampleMode.isActive))
+                if importer.cardReadingIsOff {
+                    // Camera access was refused: card reading cannot work until it is allowed.
+                    Text(ImportFirstRunWording.cardReadingOff)
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .frame(minHeight: HitTarget.minimum)
+                }
+            }
         }
     }
 
@@ -587,6 +601,30 @@ struct NoCardSourceSheet: View {
         Button("Browse Files\u{2026}", action: browse)
             .buttonStyle(.dsSecondary)
     }
+}
+
+/// First run: what the Import list says before and after cable browsing is turned on.
+enum ImportFirstRunWording {
+    /// Under "Find Cards and Cameras on a Cable": why iOS asks for Camera access.
+    static let findFooter = "iOS then asks to allow Camera access: that is what lets this app read a card or camera you plug in. Nothing is recorded. After that, cards appear here by themselves."
+
+    /// Under Connected. "By itself" only once browsing is on.
+    static func connectedFooter(browsing: Bool) -> String {
+        browsing ? "A card reader or a camera on a cable appears here by itself. Anything in the Files app works too."
+                 : "Tap Find Cards and Cameras on a Cable first; after that a card reader or camera appears here by itself. Anything in the Files app works too."
+    }
+
+    /// Camera access (which covers card reading) was refused.
+    static let cardReadingOff = "Card reading is off. Allow it in Settings: Camera. Browse Files works without it."
+
+    /// The card screen with nothing connected.
+    static func emptyMessage(browsing: Bool) -> String {
+        browsing ? "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. It shows up here by itself."
+                 : "Plug in a USB-C card reader, or connect the camera with a cable and switch it on. Then tap Find Cards and Cameras on a Cable in Import."
+    }
+
+    /// Names the real button (Browse Files), not one that does not exist.
+    static let nothingShowsUp = "Nothing shows up? Tap Browse Files and pick the card, or its DCIM folder. If the camera asks, set its USB mode to storage, MTP or PTP."
 }
 
 /// Which of the card screen's status words an In Progress row repeats: the states of an unfinished
