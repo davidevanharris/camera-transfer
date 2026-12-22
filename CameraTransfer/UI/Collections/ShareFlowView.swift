@@ -346,6 +346,8 @@ struct ReviewBeforeSharingView: View {
 
     private func finish() async {
         problem = nil
+        // A second quick tap does nothing while the first is adding or preparing.
+        guard working == nil else { return }
         switch destination {
         case .photosAlbum(let id, let title):
             guard let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [id], options: nil).firstObject else {

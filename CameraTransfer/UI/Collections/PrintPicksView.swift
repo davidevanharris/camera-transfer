@@ -299,6 +299,8 @@ struct PrintPicksView: View {
                 Spacer(minLength: 0)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
+        // A second quick tap does nothing while the first is adding.
+        guard !working else { return }
                     .foregroundStyle(on ? Color.accentColor : Color.secondary)
                     .accessibilityHidden(true)
             }

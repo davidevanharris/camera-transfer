@@ -820,7 +820,8 @@ struct StoryClipsSheet: View {
                             if messages.isEmpty { dismiss() }
                         }
                     }
-                    .disabled(excluded == (model.current?.settings.excludedVideos ?? []) || excluded.count == model.storyVideos.count)
+                    .disabled(model.makingVersion != nil || excluded == (model.current?.settings.excludedVideos ?? [])
+                              || excluded.count == model.storyVideos.count)
                 }
             }
         }

@@ -546,7 +546,8 @@ final class StoryEditorModel {
     /// Makes one new version from everything chosen. Returns the reasons for choices that could not be
     /// met (then nothing is made, so the person can adjust and try again).
     func makeVersion(_ draft: StoryFeedbackDraft) async -> [String] {
-        guard let current else { return [] }
+        // One version at a time: a second quick tap does not make a duplicate.
+        guard makingVersion == nil, let current else { return [] }
         var changes: [StoryChange] = []
         if let excluded = draft.excludedVideos { changes.append(.setVideos(excluded: excluded)) }
         changes += draft.leaveOut.map { StoryChange.remove(candidateID: $0) }
