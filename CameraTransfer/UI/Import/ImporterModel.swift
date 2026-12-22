@@ -2181,10 +2181,22 @@ final class ImporterModel {
     }
 
     /// Applies the choices last used with this card (or camera model), unless changed by hand.
-    func applyRememberedChoices(store: ImportChoicesStore = .shared) {
+    /// A card never seen starts with Settings › Import Defaults when they were set.
+    func applyRememberedChoices(store: ImportChoicesStore = .shared, defaults: ImportDefaultsStore = .shared) {
         guard !optionsTouched else { return }
         guard let remembered = store.choices(cardKey: currentCardKey, cameraModel: currentCameraModel) else {
             rememberedChoices = nil
+            if let chosen = defaults.load()?.forStorage() {
+                // Only what the page sets: what to copy and where it goes (other options stay).
+                var applied = options
+                applied.what = chosen.options.what
+                applied.rawJPEG = chosen.options.rawJPEG
+                applied.destination = chosen.options.destination
+                applied.deleteAfterImport = false
+                applied.rememberDelete = false
+                options = applied
+                filter.notYetImported = chosen.newOnly
+            }
             return
         }
         rememberedChoices = remembered

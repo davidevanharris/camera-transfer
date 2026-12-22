@@ -159,6 +159,9 @@ struct SettingsView: View {
         }
 
         Section {
+            NavigationLink { ImportDefaultsPage() } label: {
+                SettingsLabel(title: "Import Defaults", symbol: "square.and.arrow.down", tint: .blue)
+            }
             NavigationLink(value: SettingsRoute.autoTransfer) {
                 LabeledContent {
                     Text(autoMode == .manual ? "Off" : "On")

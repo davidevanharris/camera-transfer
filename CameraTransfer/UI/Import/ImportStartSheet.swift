@@ -230,6 +230,15 @@ struct ImportStartSheet: View {
         .disabled(ImportRawChoice(model.options) == .jpegOnly || ImportRawChoice(model.options) == .rawOnly)
         .padding(.horizontal, Spacing.screen)
         .frame(minHeight: HitTarget.minimum)
+        if let note = ImportOptionsWording.videosFootnote(model.options) {
+            // Dimmed, it says why (E1-06).
+            Text(note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Spacing.screen)
+                .padding(.bottom, Spacing.s)
+        }
         if model.options.allowsDelete && model.options.destination == .photos && !PhotoAccess.canReadOwnAssets {
             // Add Photos Only: nothing can be read back, so nothing is ever verified for deletion.
             Divider().padding(.leading, Spacing.screen)
