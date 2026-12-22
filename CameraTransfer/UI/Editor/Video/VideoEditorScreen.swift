@@ -527,7 +527,7 @@ struct VideoEditorWorkspace: View {
                 Button {
                     model.toast = nil
                 } label: {
-                    Image(systemName: "xmark").frame(width: 32, height: 44)
+                    Image(systemName: "xmark").frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Dismiss")
             }

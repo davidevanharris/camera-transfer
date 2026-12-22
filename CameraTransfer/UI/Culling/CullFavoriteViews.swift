@@ -19,7 +19,9 @@ struct CullHeartButton: View {
                 .foregroundStyle(on ? Color.pink : Color.white)
                 .frame(width: size, height: size)
                 .overPhotoBackground(Circle())
-                .contentShape(Circle())
+                // A smaller circle (3- and 4-pane compare) still takes a 44 pt touch.
+                .frame(width: max(size, 44), height: max(size, 44))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(on ? "Remove Favorite" : "Favorite")
