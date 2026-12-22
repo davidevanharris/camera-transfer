@@ -98,6 +98,7 @@ final class StoryEditorModel {
     @ObservationIgnored private var pendingInputs: [StoryCandidates.Input] = []
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var tagTask: Task<Void, Never>?
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var undoStack: [StoryVersionHistory] = []
     @ObservationIgnored private var toastTask: Task<Void, Never>?
@@ -459,10 +460,14 @@ final class StoryEditorModel {
     private func tagSubjects() {
         let videos = storyVideos
         let assets = self.assets
-        Task { [weak self] in
+        // Kept so a new set or Close stops it (it analyses frames of every video).
+        tagTask?.cancel()
+        tagTask = Task { [weak self] in
             for video in videos {
+                guard !Task.isCancelled else { return }
                 guard let asset = assets[video.id] else { continue }
                 let found = await StorySubjectTagger.tag(asset, duration: video.duration)
+                guard !Task.isCancelled else { return }
                 self?.subjectsByVideo[video.id] = found.subjects
             }
         }
@@ -792,6 +797,7 @@ final class StoryEditorModel {
     func close() {
         task?.cancel()
         saveTask?.cancel()
+        tagTask?.cancel()
         player.pause()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
