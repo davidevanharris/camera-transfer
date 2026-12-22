@@ -137,9 +137,13 @@ enum ImportResumeUnits {
 
     /// The card connected now is known to be another card than the session's: both identities are
     /// known and differ. Unknown on either side is not a mismatch (cameras over USB report none).
-    static func isDifferentCard(recorded: String?, current: String?) -> Bool {
+    /// A card with no volume UUID is identified by name, capacity and DCIM folders, which change when
+    /// the camera adds a folder: when the card registry recognised the current card from the recorded
+    /// id (`CardRegistry.match`'s looser rule), it is the same card. Each file is still checked
+    /// against its recorded size before it is read (`looksLikeTheSameFiles`).
+    static func isDifferentCard(recorded: String?, current: String?, knownCards: [CardRecord] = []) -> Bool {
         guard let recorded, !recorded.isEmpty, let current, !current.isEmpty else { return false }
-        return recorded != current
+        return !CardRegistry.sameKnownCard(recorded: recorded, current: current, in: knownCards)
     }
 
     static func differentCardNote(_ sourceName: String) -> String {

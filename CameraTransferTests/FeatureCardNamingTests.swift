@@ -130,6 +130,25 @@ final class FeatureCardNamingTests: XCTestCase {
         XCTAssertNil(CardRegistry.match(card(folders: ["100OMSYS", "101OMSYS"]), in: [record, twin]), "ambiguous: no guess")
     }
 
+    /// A card with no volume UUID gets a new fingerprint when the camera adds a DCIM folder. An import
+    /// begun under the old one still resumes on it; a different card is still refused.
+    func testResumeKnowsACardWhoseFingerprintChangedWithANewFolder() {
+        let store = CardNicknameStore(fileURL: directory.appendingPathComponent("cards.json"))
+        let before = store.see(card(), now: may1)
+        let recorded = before.id
+        let after = store.see(card(folders: ["100OMSYS", "101OMSYS"]), now: may1.addingTimeInterval(60))
+        XCTAssertNotEqual(after.id, recorded, "the fingerprint changed")
+        XCTAssertEqual(after.formerIDs, [recorded])
+        XCTAssertFalse(ImportResumeUnits.isDifferentCard(recorded: recorded, current: after.id, knownCards: store.records()),
+                       "the same card: Resume is not refused")
+        XCTAssertTrue(ImportResumeUnits.isDifferentCard(recorded: recorded, current: after.id, knownCards: []),
+                      "without the registry's evidence it stays refused")
+        let other = store.see(card(capacity: 63_864_569_856, folders: ["100OMSYS", "101OMSYS"]), now: may1)
+        XCTAssertTrue(ImportResumeUnits.isDifferentCard(recorded: recorded, current: other.id, knownCards: store.records()),
+                      "another card (other capacity) is still another card")
+        XCTAssertFalse(ImportResumeUnits.isDifferentCard(recorded: recorded, current: nil, knownCards: store.records()))
+    }
+
     func testStoreKeepsNicknameAcrossSightings() {
         let store = CardNicknameStore(fileURL: directory.appendingPathComponent("cards.json"))
         let first = store.see(card(), now: may1)

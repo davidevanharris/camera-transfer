@@ -720,7 +720,7 @@ final class ImporterModel {
         if !isImporting, resumeAfterListing == nil,
            let state = unfinishedSessions.first(where: { $0.header.sourceID == sourceID }),
            marks.mark(for: state.header.sessionID) == nil, !SampleMode.isActive,
-           !ImportResumeUnits.isDifferentCard(recorded: state.header.sourceVolume, current: entry.source.volumeIdentity) {
+           !isDifferentCard(state, entry.source) {
             pendingResume = state
             resumeAfterListing = state.header.sessionID
             ImportLog.shared.append("Auto-resume: \(entry.name) is connected; checking it before continuing")
@@ -735,6 +735,19 @@ final class ImporterModel {
             startSheetShownFor.insert(sourceID)
             startSheetSourceID = sourceID
         }
+    }
+
+    /// Whether `source` is known to be another card than `state`'s. A card with no volume UUID whose
+    /// DCIM folders changed is looked at once more, so the card registry can recognise it by its
+    /// looser rule (same name and capacity, overlapping folders) before Resume is refused.
+    private func isDifferentCard(_ state: ImportSessionState, _ source: ImportSource) -> Bool {
+        let recorded = state.header.sourceVolume
+        guard ImportResumeUnits.isDifferentCard(recorded: recorded, current: source.volumeIdentity,
+                                                knownCards: CardNicknameStore.shared.records()) else { return false }
+        guard let folder = source as? FolderImportSource else { return true }
+        CardNicknameStore.shared.see(CardVolumeReader.read(folder.root))
+        return ImportResumeUnits.isDifferentCard(recorded: recorded, current: source.volumeIdentity,
+                                                 knownCards: CardNicknameStore.shared.records())
     }
 
     func folderPicked(_ result: Result<URL, Error>) {
@@ -1189,7 +1202,7 @@ final class ImporterModel {
         }
         // Another card under the same id (a card with no volume UUID, a reused reader): never read
         // its files as this import's (audit finding 3).
-        if ImportResumeUnits.isDifferentCard(recorded: state.header.sourceVolume, current: source.volumeIdentity) {
+        if isDifferentCard(state, source) {
             pendingResume = state
             resumeNote = ImportResumeUnits.differentCardNote(state.header.sourceName)
             ImportLog.shared.append("Resume refused: the connected card is not the one \(state.header.sourceName)'s import came from")
