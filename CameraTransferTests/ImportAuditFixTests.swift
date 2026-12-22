@@ -557,6 +557,50 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertNil(ImportJournal(directory: directory.appendingPathComponent("journal")).load(sessionID: queued.state!.header.sessionID))
     }
 
+    // MARK: Finding 11: progress never above 100 %, and it goes on after a resume
+
+    /// A pair whose RAW check was deferred (counted then) and that Photos turns out not to hold was
+    /// counted a second time as it failed: more units done than the run had.
+    func testAPairThatFailsAfterItsDeferredRAWCheckIsCountedOnce() async throws {
+        var items: [ImportItem] = []
+        var files: [String: Data] = [:]
+        for index in 0..<3 {
+            for ext in ["JPG", "DNG"] {
+                let name = String(format: "R_%04d.\(ext)", index)
+                let item = ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name,
+                                      kind: ImportMediaKind.classify(name) ?? .photo, size: 64,
+                                      captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 10)))
+                items.append(item)
+                files[item.id] = Data(repeating: UInt8(index + 1), count: 64)
+            }
+        }
+        let source = InMemoryImportSource(items: items, files: files)
+        let photos = DeferringPhotos()
+        let engine = makeEngine(source, photos)
+        engine.rawRecheckDelay = 0
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        photos.rawMissing = [units[1].id]
+        photos.goneUnitIDs = [units[1].id]
+        let state = try engine.begin(units: units, options: ImportOptions())
+        let seen = SnapshotLog()
+        let (summary, _) = await engine.run(state: state, units: units, mode: .pipelined, isCancelled: { false },
+                                            onProgress: { snapshot, _ in seen.add(snapshot) })
+        XCTAssertEqual(summary.failed.count, 1)
+        for snapshot in seen.all {
+            XCTAssertLessThanOrEqual(snapshot.unitsDone, snapshot.unitsTotal, "never more done than there is")
+            XCTAssertLessThanOrEqual(snapshot.bytesDone, snapshot.bytesTotal)
+        }
+        XCTAssertEqual(seen.all.last?.unitsDone, 3)
+    }
+
+    func testTheSystemBarGoesOnFromWhatWasDoneBefore() {
+        // 600 of 1,000 bytes were done before this run; 100 of the remaining 400 are done now.
+        XCTAssertEqual(ImportBackgroundActivity.fraction(done: 100, before: 600, total: 1_000), 0.7, accuracy: 0.0001)
+        XCTAssertEqual(ImportBackgroundActivity.fraction(done: 0, before: 600, total: 1_000), 0.6, accuracy: 0.0001,
+                       "a resume starts where the last run ended, not at 0")
+        XCTAssertEqual(ImportBackgroundActivity.fraction(done: 5_000, before: 600, total: 1_000), 1)
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {

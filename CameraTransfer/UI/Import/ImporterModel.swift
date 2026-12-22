@@ -1350,6 +1350,8 @@ final class ImporterModel {
             self?.runTask?.cancel()
         }
         let sourceName = engine.source.displayName
+        // The system's bar goes on from what the session had done before this run (audit finding 11).
+        let sessionBytes = ImportJournalCounts(state).totalBytes ?? 0
         background.start(title: stagedOnly ? "Adding to Photos" : "Importing from \(sourceName)",
                          subtitle: "\(total) items", totalBytes: bytes,
                          bytesBefore: sessionBytes > bytes ? sessionBytes - bytes : 0)

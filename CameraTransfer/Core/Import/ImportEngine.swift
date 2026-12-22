@@ -1942,7 +1942,9 @@ final class ImportEngine {
             box.sync { box in
                 box.snapshot.rawChecksWaiting = max(0, box.snapshot.rawChecksWaiting - 1)
             }
-            failDelivery(job.staged, error: ImportDeliveryError.notKept(PhotosVerifier.notKeptReason), phase: .delivering, context: context)
+            // Its progress was counted when its RAW check was deferred: not counted twice (audit finding 11).
+            failDelivery(job.staged, error: ImportDeliveryError.notKept(PhotosVerifier.notKeptReason), phase: .delivering,
+                         context: context, progressCounted: true)
         }
         emitProgress(context, force: true)
     }
@@ -1985,7 +1987,8 @@ final class ImportEngine {
 
     /// A failed delivery: the staged files stay (Try Again does not need the card), and it is
     /// reported. Causes that stop the import (Photos access lost, storage full) stop both stages.
-    private func failDelivery(_ staged: StagedImportUnit, error: Error, phase: ImportPhase, context: RunContext) {
+    private func failDelivery(_ staged: StagedImportUnit, error: Error, phase: ImportPhase, context: RunContext,
+                              progressCounted: Bool = false) {
         let box = context.box
         let unit = staged.unit
         if context.isCancelled(), !(error is ImportDeliveryError) {
@@ -2021,7 +2024,16 @@ final class ImportEngine {
         record(unit.id, .failed(reason), context: context)
         box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
                                                           cause: cause, detail: detail, phase: phase)) }
-        finishProgress(unit, delivered: false, context: context)
+        if progressCounted {
+            // Counted as added when its RAW check was deferred; it was not.
+            box.sync { box in
+                box.snapshot.deliveredUnits = max(0, box.snapshot.deliveredUnits - 1)
+                box.snapshot.deliveredBytes = max(0, box.snapshot.deliveredBytes - unit.totalSize)
+            }
+            emitProgress(context, force: true)
+        } else {
+            finishProgress(unit, delivered: false, context: context)
+        }
     }
 
     /// Moves the kept copies of units Photos did not take (failed, still staged) into the app's own

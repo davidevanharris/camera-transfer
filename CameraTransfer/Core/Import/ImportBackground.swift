@@ -19,6 +19,7 @@ final class ImportBackgroundActivity {
     private var itemTask: UIBackgroundTaskIdentifier = .invalid
     private let work: BackgroundWork
     private var totalBytes: Int64 = 1
+    private var bytesBefore: Int64 = 0
     /// Called when the continued task expired while the app was in the background: stop cleanly so
     /// the import can resume later.
     var onExpire: (() -> Void)? {
@@ -41,14 +42,23 @@ final class ImportBackgroundActivity {
         self.work = work ?? BackgroundWork(kind: .importing)
     }
 
-    func start(title: String, subtitle: String, totalBytes: Int64) {
-        self.totalBytes = max(1, totalBytes)
+    /// `bytesBefore`: the session's bytes done before this run, so the system's bar goes on from
+    /// there after a resume instead of starting at 0 again (audit finding 11).
+    func start(title: String, subtitle: String, totalBytes: Int64, bytesBefore: Int64 = 0) {
+        self.bytesBefore = max(0, bytesBefore)
+        self.totalBytes = max(1, totalBytes + self.bytesBefore)
         work.onPause = onExpire
         work.begin(title: title, subtitle: subtitle)
     }
 
     func update(bytesDone: Int64, title: String? = nil, subtitle: String) {
-        work.report(fraction: Double(max(0, bytesDone)) / Double(totalBytes), title: title, subtitle: subtitle)
+        work.report(fraction: Self.fraction(done: bytesDone, before: bytesBefore, total: totalBytes), title: title, subtitle: subtitle)
+    }
+
+    /// The share of the whole session done: this run's bytes on top of what was done before, 0...1.
+    nonisolated static func fraction(done: Int64, before: Int64, total: Int64) -> Double {
+        let value = Double(max(0, before) + max(0, done)) / Double(max(1, total))
+        return min(1, max(0, value))
     }
 
     /// Time left for the Live Activity's countdown (nil = unknown).
