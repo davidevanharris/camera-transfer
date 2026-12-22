@@ -729,18 +729,18 @@ final class PhotoEditorModel {
         }
         let record = PhotoEditRecord(source: original.sourceID, sourceName: original.name, sourceSize: original.fileSize,
                                      document: history.current, history: history, versions: versions, saves: saves)
-        do {
-            if record.document.isIdentity && versions.isEmpty && saves.isEmpty {
-                // An earlier file's edit stays where it is until this photo is edited.
-                if storedEditIsForAnotherFile { return }
-                // Nothing worth keeping: no file for an unedited photo.
-                try store.delete(original.sourceID)
-            } else {
-                try store.save(record)
-                storedEditIsForAnotherFile = false
-            }
-        } catch {
-            show("The edit could not be stored: \(error.localizedDescription)", error: true)
+        // Encoded and written off the main thread (a long brush history is large), in order.
+        let failed: @MainActor @Sendable (String) -> Void = { [weak self] reason in
+            self?.show("The edit could not be stored: \(reason)", error: true)
+        }
+        if record.document.isIdentity && versions.isEmpty && saves.isEmpty {
+            // An earlier file's edit stays where it is until this photo is edited.
+            if storedEditIsForAnotherFile { return }
+            // Nothing worth keeping: no file for an unedited photo.
+            store.storeLater(nil, source: original.sourceID, failed: failed)
+        } else {
+            store.storeLater(record, source: original.sourceID, failed: failed)
+            storedEditIsForAnotherFile = false
         }
     }
 

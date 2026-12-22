@@ -379,4 +379,67 @@ final class PhotoEditorFixesTests: XCTestCase {
         XCTAssertTrue(PhotoEditBatch.summary(applied: 0, exported: nil, destination: nil, problems: [], stopped: true, files: .failed("The disk is full."))
             .hasPrefix("No files were exported: The disk is full."))
     }
+
+    // MARK: 7. The stored history stays small, and is written off the main thread
+
+    private func brushed(points: Int, exposure: Double) -> PhotoEditDocument {
+        var doc = PhotoEditDocument()
+        doc.global[.exposure] = exposure
+        var group = PhotoEditAdjustmentGroup(name: "Brush")
+        group[.exposure] = 0.5
+        let stroke = PhotoEditBrushStroke(points: (0..<points).map { PhotoEditBrushPoint(x: Double($0) / Double(points), y: 0.5, pressure: 0.5) })
+        group.mask = PhotoEditMask(components: [PhotoEditMaskComponent(shape: .brush(strokes: [stroke]))])
+        doc.groups.append(group)
+        return doc
+    }
+
+    func testStorageWeightCountsBrushPoints() {
+        XCTAssertEqual(PhotoEditDocument().storageWeight, 1)
+        XCTAssertEqual(brushed(points: 150, exposure: 0).storageWeight, 151)
+    }
+
+    func testAHeavyBrushHistoryIsTrimmedByWeight() {
+        var h = PhotoEditHistory(initial: PhotoEditDocument())
+        for i in 1...100 { h.commit(brushed(points: 6000, exposure: Double(i) / 100), label: "Paint \(i)") }
+        let trimmed = h.trimmedForStorage()
+        let weight = trimmed.entries.reduce(0) { $0 + $1.document.storageWeight }
+        XCTAssertLessThanOrEqual(weight, PhotoEditHistory.persistedWeight)
+        XCTAssertGreaterThan(trimmed.entries.count, 1, "recent steps are still kept")
+        XCTAssertEqual(trimmed.current, h.current, "the current step is always kept")
+        XCTAssertEqual(trimmed.entries.last?.label, "Paint 100", "the newest steps are the ones kept")
+
+        // Undone far back: the redo steps furthest away go first, the current one stays.
+        for _ in 0..<60 { h.undo() }
+        let back = h.trimmedForStorage()
+        XCTAssertEqual(back.current, h.current)
+        XCTAssertLessThanOrEqual(back.entries.reduce(0) { $0 + $1.document.storageWeight }, PhotoEditHistory.persistedWeight)
+
+        // One step heavier than the whole budget is still stored.
+        var single = PhotoEditHistory(initial: brushed(points: PhotoEditHistory.persistedWeight * 2, exposure: 0))
+        single.commit(PhotoEditDocument(), label: "Clear")
+        single.undo()
+        XCTAssertEqual(single.trimmedForStorage().current, single.current)
+    }
+
+    func testWritesHappenInOrderAndReadsWaitForThem() throws {
+        let store = store()
+        let id = PhotoEditSourceID.file(path: "Cam/IMG_0002.JPG")
+        for i in 1...20 {
+            var doc = PhotoEditDocument()
+            doc.global[.exposure] = Double(i) / 10
+            store.storeLater(PhotoEditRecord(source: id, sourceName: "IMG_0002.JPG", document: doc), source: id, failed: { _ in })
+        }
+        XCTAssertEqual(try XCTUnwrap(try store.load(id)).document.global[.exposure], 2, "the last write wins")
+        store.storeLater(nil, source: id, failed: { _ in })
+        XCTAssertFalse(store.hasEdit(id))
+    }
+
+    func testPersistingDoesNotEncodeOnTheMainThread() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("CameraTransfer/UI/Editor/Photo/PhotoEditorModel.swift"), encoding: .utf8)
+        let persist = try XCTUnwrap(source.range(of: "func persistNow()"))
+        let rest = String(source[persist.upperBound...].prefix(2000))
+        XCTAssertTrue(rest.contains("store.storeLater("))
+        XCTAssertFalse(rest.contains("try store.save("), "the history is encoded off the main thread")
+    }
 }

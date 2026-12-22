@@ -495,6 +495,19 @@ struct PhotoEditDocument: Codable, Hashable, Sendable {
     }
 
     /// The same edit with timestamps ignored (for "has anything changed").
+    /// Roughly how much there is to store: brush points dominate (one each), everything else is 1.
+    var storageWeight: Int {
+        var points = 0
+        for group in groups {
+            for component in group.mask?.components ?? [] {
+                if case .brush(let strokes) = component.shape {
+                    points += strokes.reduce(0) { $0 + $1.points.count }
+                }
+            }
+        }
+        return 1 + points
+    }
+
     func sameEdit(as other: PhotoEditDocument) -> Bool {
         var a = self
         var b = other
