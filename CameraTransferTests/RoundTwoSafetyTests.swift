@@ -103,9 +103,9 @@ final class RoundTwoSafetyTests: XCTestCase {
         XCTAssertEqual(folder, "Files \u{203A} On My iPhone \u{203A} Sample App \u{203A} Ricoh GR IV")
         // Per kind: never "Saved to Photos" for videos that stay out.
         XCTAssertEqual(WirelessDestination.line(.photos, camera: .ricoh, videosToPhotos: true, albumTitle: "Trip", addOnly: false),
-                       "Photos and videos \u{2192} Photos library, album \u{201C}Trip\u{201D}; a copy stays in this app")
-        XCTAssertTrue(WirelessDestination.line(.appOnly, camera: .ricoh, videosToPhotos: true, albumTitle: nil, addOnly: false)
-            .hasSuffix("not in Photos"))
+                       "Goes to Photos, album \u{201C}Trip\u{201D}. A copy stays in this app.")
+        XCTAssertEqual(WirelessDestination.line(.appOnly, camera: .ricoh, videosToPhotos: true, albumTitle: nil, addOnly: false),
+                       "Kept in this app only, not in Photos.")
     }
 
     // MARK: Apply preview

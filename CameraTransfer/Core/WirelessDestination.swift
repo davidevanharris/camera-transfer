@@ -91,20 +91,20 @@ enum WirelessDestination: String, Sendable {
 
     // MARK: Wording
 
-    /// Pure, for tests: the line on the camera page, per kind ("Photos → Photos library, album “X”
-    /// · Videos → kept in this app only").
+    /// Pure, for tests: the short line on the camera page ("Goes to Photos. A copy stays in this
+    /// app."). The menu behind it has the details; add-only access does not change where files go
+    /// (a copy stays in this app either way), so it is not repeated here.
     static func line(_ destination: WirelessDestination, camera: CameraModel, videosToPhotos: Bool,
                      albumTitle: String?, addOnly: Bool) -> String {
         switch destination {
         case .appOnly:
-            return "Photos and videos \u{2192} kept in this app only, not in Photos"
+            return "Kept in this app only, not in Photos."
         case .photos:
-            var place = PhotosWording.place(album: albumTitle)
-            if addOnly { place += " (add-only access: the app cannot confirm)" }
+            let album = albumTitle.map { ", album \u{201C}\($0)\u{201D}" } ?? ""
             if videosToPhotos || camera != .djiAction6 {
-                return "Photos and videos \u{2192} \(place); a copy stays in this app"
+                return "Goes to Photos\(album). A copy stays in this app."
             }
-            return "Photos \u{2192} \(place) \u{00B7} Videos \u{2192} kept in this app only"
+            return "Photos go to Photos\(album). Videos stay in this app."
         }
     }
 

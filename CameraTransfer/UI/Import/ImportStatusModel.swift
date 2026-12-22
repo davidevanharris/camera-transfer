@@ -337,11 +337,13 @@ enum ImportStatusWording {
         case .running:
             let stepTwo = input.cardFinished || input.stagedOnly
             let count = stepTwo ? input.added : input.copied
-            let bytesFraction: Double? = input.bytesTotal > 0 ? Double(input.bytesDone) / Double(input.bytesTotal) : fraction
+            // One count drives both the number and the bar, so they always agree.
+            let shown = min(count, input.total)
+            let countFraction: Double? = input.total > 0 ? Double(shown) / Double(input.total) : nil
             return ImportStatusBlock(status: .running, word: "Importing", step: stepTwo ? "Step 2 of 2" : "Step 1 of 2",
                                      title: stepTwo ? "Finishing in Photos" : "Reading \(card)",
-                                     count: "\(min(count, input.total).formatted()) of \(input.total.formatted())",
-                                     fraction: bytesFraction.map { min(1, max(0, $0)) },
+                                     count: "\(shown.formatted()) of \(input.total.formatted())",
+                                     fraction: countFraction.map { min(1, max(0, $0)) },
                                      line: input.timeLine ?? "Estimating\u{2026}",
                                      cardDoneLine: stepTwo ? "All originals copied. You can remove the card." : nil,
                                      sentences: input.rawCheckPending > 0 ? [rawCheckingLine(input.rawCheckPending)] : [],

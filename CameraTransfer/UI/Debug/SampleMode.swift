@@ -283,7 +283,9 @@ enum SampleData {
     static func makeApp(for screen: SampleScreen) -> AppModel {
         let app = AppModel()
         seedBatteries()
-        if let ricoh = app.browsers[.ricoh] {
+        // import-empty is the true first run: no camera connected, no receiver, nothing imported.
+        let firstRun = screen == .importEmpty
+        if !firstRun, let ricoh = app.browsers[.ricoh] {
             ricoh.connection = .connected("GR IV")
             let photos = samplePhotos(count: 30)
             ricoh.photos = photos
@@ -297,20 +299,22 @@ enum SampleData {
                                               reason: "iOS could not join the camera's network automatically.")
         }
         let ftp = app.ftpController
-        ftp.wantsRunning = true
-        ftp.isRunning = true
-        ftp.connectedClients = 1
-        ftp.receivedCount = 12
-        ftp.receivedBytes = 12 * 9_800_000
-        let now = Date()
-        var entries: [FTPLogEntry] = []
-        for index in 0..<5 {
-            let date = now.addingTimeInterval(TimeInterval(-40 * index))
-            let number = 4210 - index
-            let text = index == 4 ? "Camera connected." : "Received DSC0\(number).JPG (9.8 MB)"
-            entries.append(FTPLogEntry(date: date, text: text, isFile: index != 4))
+        if !firstRun {
+            ftp.wantsRunning = true
+            ftp.isRunning = true
+            ftp.connectedClients = 1
+            ftp.receivedCount = 12
+            ftp.receivedBytes = 12 * 9_800_000
+            let now = Date()
+            var entries: [FTPLogEntry] = []
+            for index in 0..<5 {
+                let date = now.addingTimeInterval(TimeInterval(-40 * index))
+                let number = 4210 - index
+                let text = index == 4 ? "Camera connected." : "Received DSC0\(number).JPG (9.8 MB)"
+                entries.append(FTPLogEntry(date: date, text: text, isFile: index != 4))
+            }
+            ftp.log = entries
         }
-        ftp.log = entries
         switch screen {
         case .cameras:
             app.selectedTab = .importer

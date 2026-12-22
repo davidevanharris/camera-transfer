@@ -88,7 +88,8 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
                   let section = model.sections.first(where: { $0.id == sectionID }) else { return }
             header.configure(title: ImportSections.title(for: section),
                              count: section.itemIDs.count,
-                             allSelected: Set(section.itemIDs).isSubset(of: model.selection)) { [weak self] in
+                             allSelected: Set(section.itemIDs).isSubset(of: model.selection),
+                             selecting: model.isSelecting) { [weak self] in
                 MainActor.assumeIsolated {
                     self?.model?.selectSection(sectionID)
                 }
@@ -263,6 +264,7 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
                   let sectionID = dataSource.sectionIdentifier(for: indexPath.section),
                   let section = model?.sections.first(where: { $0.id == sectionID }) else { continue }
             header.setAllSelected(Set(section.itemIDs).isSubset(of: model?.selection ?? []))
+            header.setSelecting(model?.isSelecting ?? false)
         }
     }
 
@@ -535,10 +537,16 @@ final class ImportGridHeader: UICollectionReusableView {
         button.contentHorizontalAlignment = .trailing
     }
 
-    func configure(title: String, count: Int, allSelected: Bool, action: @escaping () -> Void) {
+    func configure(title: String, count: Int, allSelected: Bool, selecting: Bool, action: @escaping () -> Void) {
         label.text = "\(title)  (\(count.formatted()))"
         self.action = action
         setAllSelected(allSelected)
+        setSelecting(selecting)
+    }
+
+    /// A day's Select shows only while selecting: at rest the screen has one Select (in the toolbar).
+    func setSelecting(_ selecting: Bool) {
+        button.isHidden = !selecting
     }
 
     func setAllSelected(_ allSelected: Bool) {

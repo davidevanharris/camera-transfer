@@ -28,7 +28,7 @@ struct MissingPhotosView: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .navigationTitle("Missing Photos")
+            .navigationTitle("Only on the Card")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { CloseButton(action: onClose) }
