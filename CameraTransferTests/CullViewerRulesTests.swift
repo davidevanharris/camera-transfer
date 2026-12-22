@@ -43,4 +43,16 @@ final class CullViewerRulesTests: XCTestCase {
         XCTAssertNil(BestViewerPaging.counter(index: nil, count: 20))
         XCTAssertNil(BestViewerPaging.counter(index: 0, count: 0))
     }
+
+    // MARK: Quick Review: the photo shown is the photo decided
+
+    func testQuickReviewActsOnTheFrameItShows() {
+        let frames = [id("1"), id("2"), id("3")]
+        XCTAssertEqual(CullViewerRules.shownFrame(current: id("3"), frames: frames, best: id("2")), id("3"))
+        // No frame chosen (after the end screen): the best frame is shown, so Keep keeps the best frame,
+        // not frame 1.
+        XCTAssertEqual(CullViewerRules.shownFrame(current: nil, frames: frames, best: id("2")), id("2"))
+        // A frame of another burst is never acted on.
+        XCTAssertEqual(CullViewerRules.shownFrame(current: id("9"), frames: frames, best: id("2")), id("2"))
+    }
 }
