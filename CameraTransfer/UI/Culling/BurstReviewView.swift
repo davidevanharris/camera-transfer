@@ -802,7 +802,7 @@ struct BurstReviewView: View {
             DecisionRow(width: width - 32 - 12,
                         canUndo: model.canUndo,
                         isFavorite: current.map { model.isFavorite($0) } == true,
-                        onUndo: { model.undo() },
+                        onUndo: { model.undo(); CullHaptics.undo() },
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: {
@@ -1087,7 +1087,8 @@ struct BurstReviewView: View {
         case .compare: toggleCompare(burst: burst)
         case .peaking: showPeaking.toggle()
         case .headLock: headLock.toggle()
-        case .undo: model.undo()
+        case .undo:
+            if model.canUndo { model.undo(); CullHaptics.undo() }
         case .redo: model.redo()
         case .rejectBurst:
             if burst.count > 1 { bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) } }
@@ -1315,15 +1316,19 @@ struct BurstReviewView: View {
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
         model.setDecision(decision, for: id)
-        CullHaptics.decided(decision)
         if decision != .undecided {
             showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
         }
-        guard advance else { return }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
+        // One haptic per tap: the burst-done one when this decision finished the burst, else the decision's own.
+        if advance && undecided.isEmpty && hadUndecided {
+            CullHaptics.burstDone()
+        } else {
+            CullHaptics.decided(decision)
+        }
+        guard advance else { return }
         if undecided.isEmpty {
             if hadUndecided {
-                CullHaptics.burstDone()
                 goToNextBurst()
             }
             return

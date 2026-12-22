@@ -644,8 +644,8 @@ struct CullQuickReviewView: View {
         guard let index = burst.frameIDs.firstIndex(of: shown) else { return }
         let target = index + offset
         if burst.frameIDs.indices.contains(target) {
+            // No haptic for changing frame (as in Full Screen): stepping an 80-frame burst would buzz 80 times.
             self.current = burst.frameIDs[target]
-            UISelectionFeedbackGenerator().selectionChanged()
         }
     }
 

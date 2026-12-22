@@ -171,3 +171,12 @@ final class CullFrameLabelTests: XCTestCase {
                        "Not decided, P1.JPG")
     }
 }
+
+final class CullDecisionHapticTests: XCTestCase {
+    func testKeepAndRejectFeelDifferent() {
+        XCTAssertNotEqual(CullHapticPattern.pulse(for: CullDecision.keep), CullHapticPattern.pulse(for: CullDecision.reject))
+        XCTAssertEqual(CullHapticPattern.pulse(for: CullDecision.keep).style, .medium)
+        XCTAssertEqual(CullHapticPattern.pulse(for: CullDecision.reject).style, .rigid)
+        XCTAssertEqual(CullHapticPattern.pulse(for: CullDecision.undecided), CullHapticPattern.pulse(for: CullHapticEvent.decision))
+    }
+}

@@ -159,7 +159,7 @@ extension CullCameraMenu {
 /// play nothing when System Haptics is off in Settings.
 enum CullHaptics {
     static func decided(_ decision: CullDecision) {
-        play(.decision)
+        play(CullHapticPattern.pulse(for: decision))
     }
 
     static func favorite(on: Bool) {
@@ -175,9 +175,14 @@ enum CullHaptics {
     }
 
     static func play(_ event: CullHapticEvent) {
-        switch CullHapticPattern.pulse(for: event).style {
+        play(CullHapticPattern.pulse(for: event))
+    }
+
+    private static func play(_ pulse: CullHapticPulse) {
+        switch pulse.style {
         case .light: UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case .medium: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case .rigid: UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         case .selection: UISelectionFeedbackGenerator().selectionChanged()
         case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
         case .error: UINotificationFeedbackGenerator().notificationOccurred(.error)
