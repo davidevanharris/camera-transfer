@@ -106,14 +106,17 @@ final class LibraryToolsModel {
     }
 
     /// Runs `work` off the main thread with progress, Cancel, a kept-awake screen and (iOS 26+) the
-    /// system's background continuation; `done` gets the result on the main actor.
+    /// system's background continuation; `done` gets the result on the main actor, `stopped` runs after
+    /// a Pause or a failure. Returns whether the job started (one job at a time).
+    @discardableResult
     private func run<T: Sendable>(_ job: Job, keepAwake: Bool = true,
                                   work: @escaping @Sendable (LTRunControl) async throws -> T,
-                                  done: @escaping @MainActor (T) -> Void) {
-        guard self.job == nil else { return }
+                                  done: @escaping @MainActor (T) -> Void,
+                                  stopped: @escaping @MainActor (BackgroundWorkOutcome) -> Void = { _ in }) -> Bool {
+        guard self.job == nil else { return false }
         guard PhotoAccess.hasFullLibrary() else {
             message = LTError.noAccess.errorDescription
-            return
+            return false
         }
         self.job = job
         message = nil
@@ -146,12 +149,13 @@ final class LibraryToolsModel {
             }
             let result = value
             let text = problem
-            await self.finish(outcome, keepAwake: keepAwake, value: result, error: text, done: done)
+            await self.finish(outcome, keepAwake: keepAwake, value: result, error: text, done: done, stopped: stopped)
         }
+        return true
     }
 
     private func finish<T>(_ outcome: BackgroundWorkOutcome, keepAwake: Bool, value: T?, error: String?,
-                           done: @MainActor (T) -> Void) {
+                           done: @MainActor (T) -> Void, stopped: @MainActor (BackgroundWorkOutcome) -> Void) {
         if keepAwake { KeepAwake.end(.libraryTools) }
         background.finish(outcome)
         job = nil
@@ -167,6 +171,7 @@ final class LibraryToolsModel {
         case .failure:
             message = "Could not finish: \(error ?? "unknown problem")"
         }
+        if outcome != .success { stopped(outcome) }
     }
 
     func resume() {
@@ -408,19 +413,26 @@ final class LibraryToolsModel {
             return
         }
         undo = nil
-        run(.album, work: { control -> [LTAlbumAddResult] in
-            let total = work.reduce(0) { $0 + $1.1.count }
+        // Resume after a Pause would re-run an earlier scan: an add is started again from its button
+        // (it adds nothing twice).
+        lastRun = nil
+        let started = run(.album, work: { control -> [LTAlbumAddResult] in
+        // Another job is running: leave the current Undo alone (nothing starts).
+        guard job == nil else { return }
             var before = 0
-            var results: [LTAlbumAddResult] = []
             control.begin("Adding", purpose: "to the album", total: total)
             for (title, ids) in work {
                 let result = try await LTAlbumAdder.add(ids, toAlbumTitled: title, inFolder: folder, writer: LTLiveAlbumWriter(),
+        let total = work.reduce(0) { $0 + $1.1.count }
+        let ledger = LTAlbumAddLedger()
+        let previous = undo
                                                         isCancelled: { control.isCancelled },
-                                                        progress: { done, _ in control.progress("Adding", done: before + done, total: total) })
+                                                        progress: { done, _ in control.progress("Adding", done: before + done, total: total) },
+                                                        soFar: { ledger.update($0) })
+                ledger.finishCurrent()
                 before += ids.count
-                results.append(result)
             }
-            return results
+            return ledger.results
         }, done: { [weak self] results in
             guard let self else { return }
             let text = LTUndoWording.message(results, subjects: kind == .subjects)
@@ -435,10 +447,21 @@ final class LibraryToolsModel {
     }
 
     /// Takes the photos the last action added out of the album again (the photos stay in Photos).
+        }, stopped: { [weak self] outcome in
+            // Stopped part-way: what was added stays in the albums and can still be taken out again.
+            guard let self else { return }
+            let results = ledger.results
+            if kind == .subjects { Task { await self.refreshSubjectDestinations() } }
+            guard results.contains(where: { $0.added > 0 || $0.createdAlbum }) else { return }
+            // After a Pause the Undo line says it all ("Stopped. 120 of 450 …"); an error keeps its message.
+            if outcome == .cancelled { self.message = nil }
+            self.undo = UndoAction(message: LTUndoWording.stopped(results, total: total), results: results, kind: kind)
     func performUndo() {
-        guard let action = undo else { return }
+        if !started { undo = previous }
+        guard job == nil, let action = undo else { return }
         undo = nil
-        run(.album, work: { control -> Int in
+        lastRun = nil
+        let started = run(.album, work: { control -> Int in
             control.begin("Undoing", purpose: nil, total: 1)
             return try await LTAlbumAdder.undo(action.results, writer: LTLiveAlbumWriter())
         }, done: { [weak self] _ in
@@ -454,7 +477,11 @@ final class LibraryToolsModel {
 
 extension LibraryToolsModel: LTReviewSource {
     var reviewTitle: String { "Similar Photos" }
+        }, stopped: { [weak self] _ in
+            // The undo did not finish: offer it again (taking out a photo that is already out is harmless).
+            self?.undo = action
     var reviewGroupIDs: [String] { similarGroups.map(\.id) }
+        if !started { undo = action }
     func reviewItems(inGroup groupID: String) -> [String] { similarGroup(groupID)?.members ?? [] }
     func reviewSuggestion(inGroup groupID: String) -> String? { similarGroup(groupID)?.keeper }
     func reviewReason(inGroup groupID: String) -> String { similarGroup(groupID).map(LTSimilarWording.suggestion) ?? "" }
