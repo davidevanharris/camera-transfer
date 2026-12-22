@@ -2,11 +2,11 @@ import Foundation
 
 extension CameraHTTP {
     /// HEAD request: HTTP status and Content-Length (nil if absent).
-    func head(_ url: URL, timeout: TimeInterval = 3) async throws -> (status: Int, length: Int64?) {
+    func head(_ url: URL, timeout: TimeInterval = 3, using other: URLSession? = nil) async throws -> (status: Int, length: Int64?) {
         var request = try checkedRequest(url)
         request.httpMethod = "HEAD"
         request.timeoutInterval = timeout
-        let (_, response) = try await session.data(for: request)
+        let (_, response) = try await (other ?? session).data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw CameraError.badResponse("not an HTTP response")
         }
@@ -42,20 +42,45 @@ extension CameraHTTP {
             return (attributes?[.size] as? NSNumber)?.int64Value ?? 0
         }
 
-        if let expectedSize, expectedSize > 0, partSize() > expectedSize {
-            try? fileManager.removeItem(at: partURL)
-        }
-
+        // A ".part" longer than the file is not resumed (the camera answers 416, and the size check
+        // below starts it again).
+        var expected = expectedSize.flatMap { $0 > 0 ? $0 : nil }
+        var probed = false
+        /// The size the camera's own answer gave (Content-Length or Content-Range): it decides over
+        /// the listing's size.
+        var answered: Int64?
         var attemptsWithoutProgress = 0
         var resumes = 0
         while true {
             try Task.checkCancellation()
             let offset = partSize()
             let operation = StreamingFileDownload(request: request, partURL: partURL, offset: offset,
-                                                  expectedSize: expectedSize, log: log, progress: progress)
+                                                  expectedSize: expected, log: log, progress: progress)
             do {
                 try await operation.run(configuration: configuration)
+                if let total = operation.reportedTotal { answered = total }
+                // Neither the listing nor the camera's answer gave the size: a connection the camera
+                // closed early would look complete (audit finding 10). Ask for the size once; without
+                // it the copy is not taken as complete.
+                if operation.endedWithoutKnownSize && expected == nil {
+                    guard !probed else { throw DownloadSizeCheck.unknownSize(destination.lastPathComponent) }
+                    probed = true
+                    let probe = LocalSession.make(configuration: configuration)
+                    defer { probe.invalidateAndCancel() }
+                    let answer = try? await head(url, timeout: 10, using: probe)
+                    guard let answer, (200..<300).contains(answer.status), let length = answer.length, length > 0 else {
+                        log?("\(destination.lastPathComponent): the camera did not give its size; the copy is not used")
+                        throw DownloadSizeCheck.unknownSize(destination.lastPathComponent)
+                    }
+                    expected = length
+                    if partSize() < length {
+                        log?("\(destination.lastPathComponent) ended at \(partSize()) of \(length) bytes: reading the rest")
+                        continue
+                    }
+                }
                 break
+            } catch let error as DownloadSizeCheck.Failure {
+                throw error
             } catch {
                 if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
                     throw CancellationError()
@@ -74,12 +99,57 @@ extension CameraHTTP {
             }
         }
 
+        let finalSize = partSize()
+        if let expected = answered ?? expected, !DownloadSizeCheck.agrees(expected: expected, actual: finalSize) {
+            // Never renamed into place: the next attempt starts the file again.
+            try? fileManager.removeItem(at: partURL)
+            log?("\(destination.lastPathComponent): \(finalSize) bytes instead of \(expected); discarded")
+            throw DownloadSizeCheck.mismatch(destination.lastPathComponent, expected: expected, actual: finalSize)
+        }
         if rename(partURL.path, destination.path) != 0 {
             let message = String(cString: strerror(errno))
             throw CameraError.badResponse("could not save file (\(message))")
         }
         if identity != nil { try? fileManager.removeItem(at: PartFileIdentity.url(for: partURL)) }
         progress(1.0)
+    }
+}
+
+/// Whether a finished download has the size it should (audit finding 10).
+enum DownloadSizeCheck {
+    struct Failure: LocalizedError, Equatable {
+        var message: String
+        var errorDescription: String? { message }
+    }
+
+    static func unknownSize(_ name: String) -> Failure {
+        Failure(message: "The camera did not say how big \(name) is, so the copy could not be checked. It was not saved; try again.")
+    }
+
+    static func mismatch(_ name: String, expected: Int64, actual: Int64) -> Failure {
+        Failure(message: "The copy of \(name) has \(actual) bytes instead of \(expected). It was not saved; try again.")
+    }
+
+    /// The bytes received are the expected size, or (a size kept in 32 bits by the camera) larger by
+    /// whole multiples of 4 GiB.
+    static func agrees(expected: Int64, actual: Int64) -> Bool {
+        if actual == expected { return true }
+        let wrap: Int64 = 1 << 32
+        return expected < wrap && actual > expected && actual % wrap == expected
+    }
+
+    /// The range a 206 answer says it holds: "bytes 100-199/1000" -> (100, 1000); total nil for "*".
+    static func contentRange(_ header: String?) -> (start: Int64, total: Int64?)? {
+        guard let header else { return nil }
+        let trimmed = header.trimmingCharacters(in: .whitespaces)
+        guard trimmed.lowercased().hasPrefix("bytes ") else { return nil }
+        let spec = trimmed.dropFirst(6)
+        let parts = spec.split(separator: "/", maxSplits: 1)
+        guard let range = parts.first, let dash = range.firstIndex(of: "-"),
+              let start = Int64(range[..<dash].trimmingCharacters(in: .whitespaces)) else { return nil }
+        var total: Int64?
+        if parts.count == 2, parts[1] != "*" { total = Int64(parts[1].trimmingCharacters(in: .whitespaces)) }
+        return (start, total)
     }
 }
 
@@ -122,6 +192,23 @@ final class StreamingFileDownload: LocalSessionDelegate, URLSessionDataDelegate,
     private var failure: Error?
     private var isCancelled = false
     private var complete = false
+    private var finishedWithoutSize = false
+    private var answeredTotal: Int64?
+
+    /// The file's size as the camera's answer gave it (Content-Length, or the total of Content-Range).
+    var reportedTotal: Int64? {
+        lock.lock()
+        defer { lock.unlock() }
+        return answeredTotal
+    }
+
+    /// The answer ended without error and nothing said how long the file is (no Content-Length,
+    /// no Content-Range total, no expected size).
+    var endedWithoutKnownSize: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return finishedWithoutSize
+    }
 
     init(request: URLRequest, partURL: URL, offset: Int64, expectedSize: Int64?,
          log: (@Sendable (String) -> Void)?, progress: @escaping @Sendable (Double) -> Void) {
@@ -191,6 +278,16 @@ final class StreamingFileDownload: LocalSessionDelegate, URLSessionDataDelegate,
         do {
             switch http.statusCode {
             case 206 where offset > 0:
+                // The part must start where the file on this device ends (audit finding 10); a camera
+                // that answers with another range gets the file started again.
+                let range = DownloadSizeCheck.contentRange(http.value(forHTTPHeaderField: "Content-Range"))
+                if let range, range.start != offset {
+                    log?("The camera sent bytes from \(range.start) instead of \(offset): starting the file again")
+                    try? fileManager.removeItem(at: partURL)
+                    setFailure(CameraError.badResponse("the camera sent the wrong part of the file"))
+                    completionHandler(.cancel)
+                    return
+                }
                 if !fileManager.fileExists(atPath: partURL.path) {
                     fileManager.createFile(atPath: partURL.path, contents: nil)
                 }
@@ -199,7 +296,8 @@ final class StreamingFileDownload: LocalSessionDelegate, URLSessionDataDelegate,
                 lock.lock()
                 self.handle = handle
                 written = offset
-                total = length.map { offset + $0 } ?? expectedSize
+                answeredTotal = range?.total ?? length.map { offset + $0 }
+                total = answeredTotal ?? expectedSize
                 lock.unlock()
             case 200...299:
                 if offset > 0 {
@@ -210,6 +308,7 @@ final class StreamingFileDownload: LocalSessionDelegate, URLSessionDataDelegate,
                 lock.lock()
                 self.handle = handle
                 written = 0
+                answeredTotal = length
                 total = length ?? expectedSize
                 lock.unlock()
             case 416 where alreadyComplete:
@@ -284,6 +383,11 @@ final class StreamingFileDownload: LocalSessionDelegate, URLSessionDataDelegate,
         } else if let total, total > 0, written < total {
             continuation.resume(throwing: URLError(.networkConnectionLost))
         } else {
+            if total == nil {
+                lock.lock()
+                finishedWithoutSize = true
+                lock.unlock()
+            }
             continuation.resume()
         }
     }

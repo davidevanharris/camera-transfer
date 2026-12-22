@@ -76,12 +76,15 @@ enum MissingPhotos {
             }
             .map(\.element)
         var photos: [MissingPhoto] = []
+        // Imported by another session of this card (same file, size and capture time): not missing.
+        let elsewhere = CardRemovalSafety.finishedInAnySession(own, forCard: sourceID, volume: volume)
         for state in own {
             guard seenSessions.insert(state.header.sessionID).inserted else { continue }
             let header = state.header
             for (index, files) in header.units.enumerated() {
                 let unitID = files.joined(separator: "+")
                 guard CardRemovalSafety.onlyOnCard(unitID, state: state) else { continue }
+                if let key = CardRemovalSafety.unitKey(state, index: index), elsewhere.contains(key) { continue }
                 guard seenUnits.insert(unitID).inserted else { continue }
                 let names = fileNames(header: header, index: index, files: files)
                 let bytes: Int64? = {

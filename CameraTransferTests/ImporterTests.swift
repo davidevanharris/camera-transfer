@@ -73,8 +73,10 @@ final class ImporterTests: XCTestCase {
         XCTAssertFalse(a.matches(item("X/P1010001.ORF", size: 1001).identity))
         XCTAssertFalse(a.matches(item("X/P1010002.ORF").identity))
         XCTAssertFalse(a.matches(item("X/P1010001.ORF", capture: 30).identity), "file numbers wrap: other shot")
-        XCTAssertTrue(a.matches(item("X/P1010001.ORF", capture: 3600 * 9).identity), "same clock read in another time zone")
-        XCTAssertFalse(a.matches(item("X/P1010001.ORF", capture: 3600 * 9 + 40).identity))
+        XCTAssertTrue(a.matches(item("DCIM/100OMSYS/P1010001.ORF", capture: 3600 * 9).identity), "same clock read in another time zone")
+        XCTAssertFalse(a.matches(item("X/P1010001.ORF", capture: 3600 * 9).identity),
+                       "a whole-hour shift in another folder: a wrapped file counter, not the same file (audit finding 2)")
+        XCTAssertFalse(a.matches(item("DCIM/100OMSYS/P1010001.ORF", capture: 3600 * 9 + 40).identity))
     }
 
     func testIdentityFallsBackToPathSizeAndModificationDate() {

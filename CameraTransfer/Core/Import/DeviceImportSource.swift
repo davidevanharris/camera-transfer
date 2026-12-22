@@ -108,8 +108,17 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     let displayName: String
     let kindLabel: String
     private var filesByID: [String: ICCameraFile] = [:]
+    /// Item ids of the current listing (with the storage folder; older id forms still resolve).
+    private var ids = DeviceItemIDs()
     private let lock = NSLock()
     private var catalogComplete = false
+    private var listingPercent: Int?
+
+    var incompleteListingPercent: Int? {
+        lock.lock()
+        defer { lock.unlock() }
+        return listingPercent
+    }
 
     static func sourceID(of device: ICCameraDevice) -> String {
         "device:" + (device.uuidString ?? device.name ?? "device")
@@ -130,25 +139,40 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     }
 
     var supportsDelete: Bool { !device.isLocked }
+    var needsListingAfterSuspension: Bool { true }
 
+    /// The listed file of `item` (also under the id form of older versions, when that is unambiguous),
+    /// and only while it still has the listed size and capture time: on a camera with two card slots
+    /// the same path can be on both, and the other slot's file is never taken for this one (audit
+    /// finding 7).
     private func file(for item: ImportItem) throws -> ICCameraFile {
         lock.lock()
         defer { lock.unlock() }
-        guard let file = filesByID[item.id] else { throw ImportSourceError.unknownItem(item.filename) }
+        guard let id = ids.resolve(item.id), let file = filesByID[id] else { throw ImportSourceError.unknownItem(item.filename) }
+        let capture = file.exifCreationDate.map { CaptureTimeReader.cameraClock(fromLocal: $0) }
+        guard DeviceFileMatch.matches(item, size: Int64(file.fileSize), captureDate: capture) else {
+            throw ImportSourceError.unknownItem(item.filename)
+        }
         return file
     }
 
     static func relativePath(of file: ICCameraFile) -> String {
+        DeviceItemIDs.split(components(of: file)).path
+    }
+
+    /// The folders above DCIM (the card slot or storage of a camera), "" when there are none.
+    static func storage(of file: ICCameraFile) -> String {
+        DeviceItemIDs.split(components(of: file)).storage
+    }
+
+    private static func components(of file: ICCameraFile) -> [String] {
         var components: [String] = [file.name ?? file.originalFilename ?? "file"]
         var folder = file.parentFolder
         while let current = folder {
             if let name = current.name, !name.isEmpty { components.insert(name, at: 0) }
             folder = current.parentFolder
         }
-        if let dcim = components.firstIndex(where: { $0.uppercased() == "DCIM" }) {
-            components.removeFirst(dcim)
-        }
-        return components.joined(separator: "/")
+        return components
     }
 
     func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] {
@@ -176,6 +200,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             }
         }
         var map: [String: ICCameraFile] = [:]
+        var assigner = DeviceItemIDs()
         var items: [ImportItem] = []
         var seen = Set<ObjectIdentifier>()
         // Turns the files the catalogue holds so far into items, once each, and publishes them.
@@ -187,8 +212,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                 let name = file.name ?? file.originalFilename ?? ""
                 guard let kind = ImportMediaKind.classify(name) else { continue }
                 let path = DeviceImportSource.relativePath(of: file)
-                var id = path
-                if map[id] != nil { id = path + "#\(file.ptpObjectHandle)" }
+                let id = assigner.assign(path: path, storage: DeviceImportSource.storage(of: file), handle: "\(file.ptpObjectHandle)")
                 map[id] = file
                 // ImageCaptureCore returns the EXIF date as a Date; it is assumed to have been read in the
                 // device's local time zone and is turned back into the camera's naive clock reading.
@@ -203,6 +227,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             if !fresh.isEmpty {
                 lock.lock()
                 filesByID = map
+                ids = assigner
                 lock.unlock()
             }
             return fresh
@@ -219,6 +244,15 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         }
         let rest = collect()
         if !rest.isEmpty { found(rest) }
+        // Cut at the deadline: the list is partial, and is said to be (audit finding 8).
+        let percent = Int(device.contentCatalogPercentCompleted)
+        let cut = DeviceListing.cutShortPercent(catalogComplete: isCatalogComplete, percent: percent)
+        lock.lock()
+        listingPercent = cut
+        lock.unlock()
+        if let cut {
+            ImportLog.shared.append("\(displayName): the camera listed only \(cut)% of its files in 5 minutes; the list is incomplete")
+        }
         // Right after a wake the catalogue can report 100% before it holds any file: look again a
         // few times before taking an empty card as empty.
         var retries = 0
@@ -261,9 +295,10 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
 
     func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? {
         guard let file = try? self.file(for: item) else { return nil }
-        let data: Data? = await withCheckedContinuation { continuation in
+        // A camera that never answers is given up on after 30 s (audit finding 9).
+        let data: Data? = try? await StallGuard.run(limit: StallGuard.requestLimit, onStall: {}) { _, finish in
             file.requestThumbnailData(options: [.imageSourceThumbnailMaxPixelSize: maxPixelSize]) { data, _ in
-                continuation.resume(returning: data)
+                finish(.success(data))
             }
         }
         guard let data else { return nil }
@@ -272,11 +307,11 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
 
     func metadata(for item: ImportItem) async -> ImportMetadata? {
         guard let file = try? self.file(for: item) else { return nil }
-        let dictionary: [AnyHashable: Any]? = await withCheckedContinuation { continuation in
+        let dictionary: [AnyHashable: Any]? = try? await StallGuard.run(limit: StallGuard.requestLimit, onStall: {}) { _, finish in
             file.requestMetadataDictionary(options: nil) { metadata, _ in
-                continuation.resume(returning: metadata)
+                finish(.success(MetadataBox(value: metadata)))
             }
-        }
+        }.value
         var properties: [String: Any] = [:]
         for (key, value) in dictionary ?? [:] {
             if let key = key as? String { properties[key] = value }
@@ -340,20 +375,58 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         return try self.file(for: item)
     }
 
+    /// The camera's session is open, or opened again by listing the card (iOS closes it while the
+    /// app is suspended). A card that cannot be opened is "not connected": the import pauses and can
+    /// resume, instead of failing every file in turn (audit findings 5 and 6).
+    private func ensureOpenSession() async throws {
+        guard !device.hasOpenSession else { return }
+        ImportLog.shared.append("\(displayName): its session was closed; reading the card again")
+        do {
+            try await relist()
+        } catch let error where error is CancellationError {
+            throw error
+        } catch {
+            throw ImportSourceError.notAvailable(displayName)
+        }
+        guard device.hasOpenSession else { throw ImportSourceError.notAvailable(displayName) }
+    }
+
     func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        try await ensureOpenSession()
         let file = try await resolveFile(for: item)
         do {
             try await download(file, item: item, to: destination, progress: progress)
         } catch let error where error is CancellationError {
             throw error
         } catch {
-            // After a wake the old object's downloads fail: if the card is still there as a new
-            // object, list it again and try once more; if it is gone, the item stays to do.
+            // After a wake the old object's downloads fail, a closed session fails every download,
+            // and a camera can stop answering mid-file: if the card is still there, list it again
+            // and try once more; if it is gone or still does not answer, the item stays to do.
             let (connected, changed) = await adoptReturnedDevice()
-            guard connected else { throw ImportSourceError.notAvailable(displayName) }
-            guard changed else { throw error }
-            try await relist()
-            try await download(try self.file(for: item), item: item, to: destination, progress: progress)
+            let stalled = error is DeviceDownloadStall
+            switch DeviceCopyRecovery.afterFailure(connected: connected, changed: changed,
+                                                   sessionOpen: device.hasOpenSession, stalled: stalled) {
+            case .notAvailable: throw ImportSourceError.notAvailable(displayName)
+            case .fail: throw error
+            case .listAgainAndRetry: break
+            }
+            if stalled { ImportLog.shared.append("\(displayName): \(item.filename) stopped moving for a minute; reading the card again and trying once more") }
+            do {
+                try await relist()
+            } catch let relistError where relistError is CancellationError {
+                throw relistError
+            } catch {
+                throw ImportSourceError.notAvailable(displayName)
+            }
+            guard device.hasOpenSession else { throw ImportSourceError.notAvailable(displayName) }
+            do {
+                try await download(try self.file(for: item), item: item, to: destination, progress: progress)
+            } catch let retry where !(retry is CancellationError) {
+                if DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: device.hasOpenSession, stalled: retry is DeviceDownloadStall) {
+                    throw ImportSourceError.notAvailable(displayName)
+                }
+                throw retry
+            }
         }
     }
 
@@ -369,7 +442,9 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         let size = item.size
         do {
             try await withTaskCancellationHandler {
-                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                // No progress for a minute: the camera stopped answering. The download is cancelled
+                // and reported as a stall (audit finding 9), never waited for without end.
+                try await StallGuard.run(limit: StallGuard.downloadLimit, onStall: { box.cancel() }) { progressed, finish in
                     let options: [ICDownloadOption: Any] = [
                         .downloadsDirectoryURL: directory,
                         .saveAsFilename: partName,
@@ -378,19 +453,20 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                     let downloadProgress = file.requestDownload(options: options) { savedName, error in
                         box.finish()
                         if let error {
-                            continuation.resume(throwing: error)
+                            finish(.failure(error))
                         } else if box.isCancelled {
-                            continuation.resume(throwing: CancellationError())
+                            finish(.failure(CancellationError()))
                         } else {
                             if let savedName, savedName != partName {
                                 let saved = directory.appendingPathComponent(savedName)
                                 try? fileManager.removeItem(at: partURL)
                                 try? fileManager.moveItem(at: saved, to: partURL)
                             }
-                            continuation.resume()
+                            finish(.success(()))
                         }
                     }
                     box.attach(downloadProgress) { fraction in
+                        progressed()
                         // A download's fraction can be NaN or out of range; Int64(_:) of that would crash.
                         let safe = fraction.isFinite ? min(1, max(0, fraction)) : 0
                         progress(Int64(Double(size) * safe))
@@ -403,6 +479,9 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             let actual = (try fileManager.attributesOfItem(atPath: partURL.path)[.size] as? NSNumber)?.int64Value ?? -1
             if size > 0 && actual != size {
                 throw ImportSourceError.sizeMismatch(expected: size, actual: actual)
+            }
+            if size <= 0 && actual <= 0 {
+                throw ImportSourceError.sizeMismatch(expected: size, actual: max(0, actual))
             }
             if fileManager.fileExists(atPath: destination.path) {
                 try fileManager.removeItem(at: destination)
@@ -504,6 +583,177 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     func cameraDeviceDidRemoveAccessRestriction(_ device: ICDevice) {}
     func cameraDeviceDidEnableAccessRestriction(_ device: ICDevice) {}
 }
+
+#endif
+
+/// Item ids of a camera's files (audit finding 7). The id keeps the folders above DCIM (the card slot
+/// of a camera with two), so the same path on both slots gives two stable ids whatever order the
+/// camera lists them in. Older versions used the path from DCIM alone ("#<handle>" for the second
+/// file seen): such an id still resolves when exactly one file has that path. Pure.
+struct DeviceItemIDs: Equatable, Sendable {
+    private var used: Set<String> = []
+    private var byPath: [String: [String]] = [:]
+
+    /// Splits a file's folders into the part above DCIM and the path from DCIM on. With no DCIM the
+    /// whole path is the path (as before).
+    static func split(_ components: [String]) -> (storage: String, path: String) {
+        guard let dcim = components.firstIndex(where: { $0.uppercased() == "DCIM" }) else {
+            return ("", components.joined(separator: "/"))
+        }
+        return (components[..<dcim].joined(separator: "/"), components[dcim...].joined(separator: "/"))
+    }
+
+    mutating func assign(path: String, storage: String, handle: String) -> String {
+        var id = storage.isEmpty ? path : storage + "/" + path
+        // The same full path twice (never expected): the camera's handle tells them apart.
+        if used.contains(id) { id += "#\(handle)" }
+        used.insert(id)
+        byPath[path, default: []].append(id)
+        return id
+    }
+
+    /// The id now used for `id`: itself when listed, else the one file an older id form names.
+    func resolve(_ id: String) -> String? {
+        if used.contains(id) { return id }
+        let legacyPath = id.split(separator: "#", maxSplits: 1).first.map(String.init) ?? id
+        guard legacyPath == id, let matches = byPath[legacyPath], matches.count == 1 else { return nil }
+        return matches[0]
+    }
+}
+
+/// What a failed download from a camera or card reader leads to (audit findings 6 and 9). Pure.
+enum DeviceCopyRecovery: Equatable {
+    /// The device is gone or does not answer: the item stays to do and the run pauses (Resume).
+    case notAvailable
+    /// A real read error of this file.
+    case fail
+    /// The device is there but its session closed, it came back as a new object, or the download
+    /// stalled: list it again and try once more.
+    case listAgainAndRetry
+
+    static func afterFailure(connected: Bool, changed: Bool, sessionOpen: Bool, stalled: Bool) -> DeviceCopyRecovery {
+        guard connected else { return .notAvailable }
+        return changed || stalled || !sessionOpen ? .listAgainAndRetry : .fail
+    }
+
+    /// The one retry failed too: with the session closed again or another stall, the device is
+    /// treated as not available (pause and resume), never as a failed file.
+    static func retryFailedMeansGone(sessionOpen: Bool, stalled: Bool) -> Bool {
+        stalled || !sessionOpen
+    }
+}
+
+/// Whether a camera's listing finished. Pure.
+enum DeviceListing {
+    /// nil when the catalogue is complete; else how far it got (0...99).
+    static func cutShortPercent(catalogComplete: Bool, percent: Int) -> Int? {
+        if catalogComplete || percent >= 100 { return nil }
+        return max(0, min(99, percent))
+    }
+}
+
+/// A camera that stopped answering during a download (no progress for `StallGuard.downloadLimit`).
+struct DeviceDownloadStall: LocalizedError {
+    var errorDescription: String? { "The camera stopped answering during the copy." }
+}
+
+/// ImageCaptureCore's metadata dictionary, carried across the guard.
+struct MetadataBox: @unchecked Sendable {
+    let value: [AnyHashable: Any]?
+}
+
+/// Runs a request that answers through a callback, and gives up when it shows no progress for
+/// `limit` seconds: the waiter gets `DeviceDownloadStall` and `onStall` runs (to cancel the request).
+/// The callback is taken once: a late answer after a stall, or a second answer, is ignored.
+enum StallGuard {
+    static let downloadLimit: TimeInterval = 60
+    static let requestLimit: TimeInterval = 30
+
+    static func run<T>(limit: TimeInterval, poll: TimeInterval = 1, onStall: @escaping () -> Void,
+                       _ start: (_ progressed: @escaping () -> Void, _ finish: @escaping (Result<T, Error>) -> Void) -> Void) async throws -> T {
+        let gate = StallGate<T>()
+        let watchdog = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64(max(0.01, min(poll, limit)) * 1_000_000_000))
+                if Task.isCancelled { return }
+                if gate.secondsSinceProgress >= limit, gate.finish(.failure(DeviceDownloadStall())) {
+                    onStall()
+                    return
+                }
+            }
+        }
+        defer { watchdog.cancel() }
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
+            gate.attach(continuation)
+            start({ gate.progressed() }, { result in _ = gate.finish(result) })
+        }
+    }
+}
+
+private final class StallGate<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Error>?
+    private var pending: Result<T, Error>?
+    private var done = false
+    private var lastProgress = Date()
+
+    var secondsSinceProgress: TimeInterval {
+        lock.lock()
+        defer { lock.unlock() }
+        return Date().timeIntervalSince(lastProgress)
+    }
+
+    func attach(_ continuation: CheckedContinuation<T, Error>) {
+        lock.lock()
+        if let pending {
+            lock.unlock()
+            continuation.resume(with: pending)
+            return
+        }
+        self.continuation = continuation
+        lastProgress = Date()
+        lock.unlock()
+    }
+
+    func progressed() {
+        lock.lock()
+        lastProgress = Date()
+        lock.unlock()
+    }
+
+    /// True when this call ended the wait (the first answer wins).
+    @discardableResult
+    func finish(_ result: Result<T, Error>) -> Bool {
+        lock.lock()
+        guard !done else {
+            lock.unlock()
+            return false
+        }
+        done = true
+        let continuation = self.continuation
+        self.continuation = nil
+        if continuation == nil { pending = result }
+        lock.unlock()
+        continuation?.resume(with: result)
+        return true
+    }
+}
+
+/// A camera's file still is the listed item: same size, and the same capture time when both are known
+/// (whole hours apart allowed: the phone's time zone may have changed since the listing).
+enum DeviceFileMatch {
+    static func matches(_ item: ImportItem, size: Int64, captureDate: Date?) -> Bool {
+        if item.size > 0, size != item.size { return false }
+        if let listed = item.captureDate, let now = captureDate {
+            let lhs = Int64(listed.timeIntervalSince1970.rounded(.down))
+            let rhs = Int64(now.timeIntervalSince1970.rounded(.down))
+            return ContentIdentity.timesAgree(lhs, rhs, tolerance: 2)
+        }
+        return true
+    }
+}
+
+#if canImport(ImageCaptureCore)
 
 /// Tracks a download's Progress (KVO) and cancellation across threads.
 private final class DownloadBox: @unchecked Sendable {

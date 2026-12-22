@@ -65,6 +65,15 @@ struct ImportItem: Identifiable, Hashable, Sendable {
         self.cameraModelName = cameraModelName
     }
 
+    /// The same file under another id (an older record's id form).
+    func withID(_ id: String) -> ImportItem {
+        var copy = ImportItem(id: id, filename: filename, relativePath: relativePath, kind: kind, size: size,
+                              captureDate: captureDate, modified: modified, cameraModelName: cameraModelName)
+        copy.pixelWidth = pixelWidth
+        copy.pixelHeight = pixelHeight
+        return copy
+    }
+
     var ext: String { (filename as NSString).pathExtension.lowercased() }
     var stem: String { RawPairing.stem(of: filename) }
     var directory: String { (relativePath as NSString).deletingLastPathComponent.uppercased() }
@@ -212,7 +221,13 @@ struct ContentIdentity: Codable, Hashable, Sendable {
     func matches(_ other: ContentIdentity) -> Bool {
         guard filename == other.filename, size == other.size else { return false }
         if let lhs = captureSecond, let rhs = other.captureSecond {
-            return ContentIdentity.timesAgree(lhs, rhs)
+            // A whole-hour shift (the same file read in another time zone) only for the same path: a
+            // camera's file counter that wrapped puts a different photo with the same name and size in
+            // another folder, and its time can differ by whole hours by chance (audit finding 2).
+            if let lhsPath = path, !lhsPath.isEmpty, lhsPath == other.path {
+                return ContentIdentity.timesAgree(lhs, rhs)
+            }
+            return abs(lhs - rhs) <= 1
         }
         if let lhsPath = path, lhsPath == other.path, let lhs = modifiedSecond, let rhs = other.modifiedSecond {
             // FAT stores modification times with 2-second resolution.

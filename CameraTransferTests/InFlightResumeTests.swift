@@ -444,9 +444,13 @@ final class DeferringPhotos: ImportDestination {
         return (checks, 0)
     }
 
+    /// Units whose asset Photos no longer holds when asked (the pair was not kept at all).
+    var goneUnitIDs: Set<String> = []
+
     func assetExists(_ identifier: String) -> Bool? {
         guard canRead else { return nil }
         lock.lock(); defer { lock.unlock() }
+        if goneUnitIDs.contains(where: { assets[$0] == identifier }) { return false }
         return assets.values.contains(identifier)
     }
 }

@@ -250,8 +250,11 @@ final class ImporterModel {
     @ObservationIgnored private var indexTask: Task<Void, Never>?
     @ObservationIgnored private let cancelFlag = ImportCancelFlag()
     @ObservationIgnored private let indexCancel = ImportCancelFlag()
-    @ObservationIgnored private let background = ImportBackgroundActivity()
+    /// The system's background time for a running import (replaceable in tests).
+    @ObservationIgnored var background = ImportBackgroundActivity()
     @ObservationIgnored private var interruptedByBackground = false
+    /// The session iOS paused in the background that goes on by itself: its next run says so.
+    @ObservationIgnored private var announceBackgroundContinue: String?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var folderSource: FolderImportSource?
     @ObservationIgnored private var currentUnits: [ImportUnit] = []
@@ -264,6 +267,8 @@ final class ImporterModel {
     @ObservationIgnored private var reconnectWatcher: Task<Void, Never>?
     /// The current card's identity, read once its listing ended (for offering delete-from-card).
     @ObservationIgnored private var currentVolumeSnapshot: String?
+    /// Files on each card no import took, as last counted while that card was open and read.
+    @ObservationIgnored private var notImportedByCard: [String: Int] = [:]
     #if canImport(ImageCaptureCore)
     @ObservationIgnored private var deviceSources: [ICCameraDevice: DeviceImportSource] = [:]
     @ObservationIgnored private var observer: UUID?
@@ -492,17 +497,35 @@ final class ImporterModel {
             return
         }
         interruptedByBackground = false
-        if state.header.sourceID == currentSourceID, currentSource != nil {
-            message = "Continuing the import where iOS paused it."
+        continueAfterBackgroundPause(state)
+    }
+
+    /// Carries on with `state` after iOS paused it in the background (the app is in front again).
+    func continueAfterBackgroundPause(_ state: ImportSessionState) {
+        // Said once the run is going again (the run clears older messages as it starts).
+        announceBackgroundContinue = state.header.sessionID
+        if state.header.sourceID == currentSourceID, let source = currentSource {
             ImportLog.shared.append("Auto-resume: the app is back and the card is connected")
-            resume(state)
+            if source.needsListingAfterSuspension, marks.mark(for: state.header.sessionID) == nil {
+                // iOS closed the camera's session while the app was suspended: its old file list is
+                // stale. Read the card again; the import continues once it is read (audit finding 5).
+                pendingResume = state
+                resumeAfterListing = state.header.sessionID
+                list(source)
+            } else {
+                resume(state)
+            }
         } else if !state.stagedAwaitingIDs.isEmpty {
             ImportLog.shared.append("Auto-resume: the app is back; adding the files already copied")
             continueStaged(state)
         } else {
+            announceBackgroundContinue = nil
             pendingResume = state
         }
     }
+
+    /// The line shown when an import iOS paused in the background goes on by itself.
+    static let continuingAfterBackground = "Import paused when the app was in the background. Continuing."
 
     /// Looks every few seconds for the card of an import that stopped because it was disconnected (or
     /// paused by iOS): card readers on a cable send no event when they come back.
@@ -695,7 +718,8 @@ final class ImporterModel {
         // the card ("Checking Card A…") and then continue by itself.
         if !isImporting, resumeAfterListing == nil,
            let state = unfinishedSessions.first(where: { $0.header.sourceID == sourceID }),
-           marks.mark(for: state.header.sessionID) == nil, !SampleMode.isActive {
+           marks.mark(for: state.header.sessionID) == nil, !SampleMode.isActive,
+           !ImportResumeUnits.isDifferentCard(recorded: state.header.sourceVolume, current: entry.source.volumeIdentity) {
             pendingResume = state
             resumeAfterListing = state.header.sessionID
             ImportLog.shared.append("Auto-resume: \(entry.name) is connected; checking it before continuing")
@@ -902,7 +926,8 @@ final class ImporterModel {
     func recomputeImported() {
         let started = Date()
         defer { scanCheckSeconds += Date().timeIntervalSince(started) }
-        let checker = checker()
+        // "Already in Photos" by name and time only at this card's own time offsets (audit finding 2).
+        let checker = checker().restrictingLibraryOffsets(to: items)
         let links = fieldJPEGProvider ?? PhotoLinkProvider(links: PhotoLinkStore.shared.allLinks())
         fieldJPEGProvider = links
         var reasons: [String: ImportedReason] = [:]
@@ -1046,9 +1071,13 @@ final class ImporterModel {
         }
     }
 
+    /// Tests: builds the engines (with fakes) instead of the real Photos destination.
+    @ObservationIgnored var engineFactory: ((ImportSource, ImportOptions) -> ImportEngine)?
+
     private func makeEngine(source: ImportSource, options: ImportOptions) -> ImportEngine {
-        ImportEngine(source: source, destination: makeDestination(for: options),
-                     keepCopyRoot: options.alsoKeepCopy ? LibraryStore.shared.documentsURL : nil)
+        if let engineFactory { return engineFactory(source, options) }
+        return ImportEngine(source: source, destination: makeDestination(for: options),
+                            keepCopyRoot: options.alsoKeepCopy ? LibraryStore.shared.documentsURL : nil)
     }
 
     // MARK: Running
@@ -1101,8 +1130,7 @@ final class ImporterModel {
             return
         case .queue:
             let name = displayName(for: source.id) ?? source.displayName
-            queuedImports.append(QueuedImport(source: source, sourceName: name, units: units, options: options))
-            ImportLog.shared.append("Queued the import of \(units.count) items from \(name)")
+            queueImport(source: source, sourceName: name, units: units, options: options)
             message = isImporting
                 ? "\(name) is queued: its import starts by itself when the running one has finished adding to Photos."
                 : "\(name) is queued behind the imports already waiting."
@@ -1138,6 +1166,8 @@ final class ImporterModel {
         }
         // Resume (or Import the rest after End Import…) is the person's choice: it clears the mark.
         setMark(nil, for: state.header.sessionID)
+        // A queued import resumed by hand is no longer waiting in the queue (never run twice).
+        queuedImports.removeAll { $0.state?.header.sessionID == state.header.sessionID }
         // Every photo still to do is already copied to this iPhone: nothing needs the card, so it is
         // neither read nor listed, whether or not it is connected.
         if !state.stagedAwaitingIDs.isEmpty, state.remainingNeedingCardIDs.isEmpty {
@@ -1152,6 +1182,14 @@ final class ImporterModel {
             } else {
                 message = "Connect \(state.header.sourceName), then tap Resume."
             }
+            return
+        }
+        // Another card under the same id (a card with no volume UUID, a reused reader): never read
+        // its files as this import's (audit finding 3).
+        if ImportResumeUnits.isDifferentCard(recorded: state.header.sourceVolume, current: source.volumeIdentity) {
+            pendingResume = state
+            resumeNote = ImportResumeUnits.differentCardNote(state.header.sourceName)
+            ImportLog.shared.append("Resume refused: the connected card is not the one \(state.header.sourceName)'s import came from")
             return
         }
         let units = units(for: state)
@@ -1250,7 +1288,8 @@ final class ImporterModel {
         showsRunDetails = false
         summary = nil
         deleteReport = nil
-        message = nil
+        message = announceBackgroundContinue == state.header.sessionID ? ImporterModel.continuingAfterBackground : nil
+        announceBackgroundContinue = nil
         report = nil
         eta = nil
         estimator.reset()
@@ -1311,8 +1350,15 @@ final class ImporterModel {
             self?.runTask?.cancel()
         }
         let sourceName = engine.source.displayName
+        // The system's bar goes on from what the session had done before this run (audit finding 11).
+        let sessionBytes = ImportJournalCounts(state).totalBytes ?? 0
         background.start(title: stagedOnly ? "Adding to Photos" : "Importing from \(sourceName)",
-                         subtitle: "\(total) items", totalBytes: bytes)
+                         subtitle: "\(total) items", totalBytes: bytes,
+                         bytesBefore: sessionBytes > bytes ? sessionBytes - bytes : 0)
+        // Held for the whole run, also one that only adds copies already here: when iOS ends the
+        // app's background time the run pauses cleanly and goes on when the app is back (audit
+        // finding 5). Renewed before and after every item.
+        background.beginItem(stagedOnly ? "Adding to Photos" : "Importing from \(sourceName)")
         runTask = Task { [weak self] in
             let (summary, finalState) = await engine.run(
                 state: state, units: units, includeFailed: includeFailed,
@@ -1324,6 +1370,7 @@ final class ImporterModel {
                     Task { @MainActor in self?.apply(snapshot, journal: journal, sourceName: sourceName) }
                 },
                 beforeUnit: { unit in Task { @MainActor in background.beginItem(unit.name) } },
+                afterUnit: { unit in Task { @MainActor in background.beginItem(unit.name) } },
                 onCardFinished: {
                     Task { @MainActor in self?.cardStageFinished() }
                 })
@@ -1397,6 +1444,21 @@ final class ImporterModel {
         let sourceName: String
         let units: [ImportUnit]
         let options: ImportOptions
+        /// Its session, begun in the journal when it was queued: if the app ends before it starts,
+        /// the import is still known (unfinished, nothing done) after a relaunch (audit finding 12).
+        var state: ImportSessionState? = nil
+    }
+
+    /// Queues an import behind the running one. Its session is begun in the journal at once.
+    func queueImport(source: ImportSource, sourceName: String, units: [ImportUnit], options: ImportOptions) {
+        var queued = QueuedImport(source: source, sourceName: sourceName, units: units, options: options)
+        do {
+            queued.state = try makeEngine(source: source, options: options).begin(units: units, options: options)
+        } catch {
+            ImportLog.shared.append("Could not record the queued import from \(sourceName): \(error.localizedDescription)")
+        }
+        queuedImports.append(queued)
+        ImportLog.shared.append("Queued the import of \(units.count) items from \(sourceName)")
     }
 
     /// Whether another card or folder can be opened now (the running import is off its card).
@@ -1422,7 +1484,13 @@ final class ImporterModel {
         let next = queuedImports.removeFirst()
         let engine = makeEngine(source: next.source, options: next.options)
         do {
-            let state = try engine.begin(units: next.units, options: next.options)
+            // The session begun when it was queued, as the journal has it now.
+            let recorded = next.state.flatMap { engine.journal.load(sessionID: $0.header.sessionID) ?? $0 }
+            if let recorded, recorded.isComplete {
+                startNextQueued()
+                return
+            }
+            let state = try recorded ?? engine.begin(units: next.units, options: next.options)
             ImportLog.shared.append("Starting the queued import from \(next.sourceName)")
             run(engine: engine, state: state, units: next.units, includeFailed: false)
         } catch {
@@ -1432,6 +1500,14 @@ final class ImporterModel {
     }
 
     func removeQueued(_ id: UUID) {
+        // A queued import that never started has nothing in its record: the record goes with it.
+        for queued in queuedImports where queued.id == id {
+            guard let begun = queued.state else { continue }
+            let journal = makeEngine(source: queued.source, options: queued.options).journal
+            if let current = journal.load(sessionID: begun.header.sessionID), current.statuses.isEmpty, current.stagedRecords.isEmpty {
+                journal.clear(sessionID: begun.header.sessionID)
+            }
+        }
         queuedImports.removeAll { $0.id == id }
     }
 
@@ -1481,7 +1557,8 @@ final class ImporterModel {
         let count = "\(counts.added.formatted()) of \(counts.total.formatted()) in Photos"
         let left = eta?.overallLine.map { " \u{00B7} \($0)" } ?? ""
         let title = cardFinished ? "Adding to Photos" : "Importing from \(sourceName)"
-        background.update(bytesDone: snapshot.bytesDone, title: title, subtitle: count + left)
+        // Copying counts as progress too (a long video being read is not a stall; audit finding 5).
+        background.update(bytesDone: ImportBackgroundProgress.bytes(snapshot), title: title, subtitle: count + left)
         background.setTimeRemaining(eta?.photosSecondsLeft ?? eta?.cardSecondsLeft)
     }
 
@@ -1508,7 +1585,10 @@ final class ImporterModel {
     var cardFinishedText: String {
         let keepForDelete = session?.header.options.deleteAfterImport == true && session?.header.options.allowsDelete == true
         let needed = session.map { cardRemovalVerdict(forSource: $0.header.sourceID).count } ?? 0
-        return ImportCardStage.message(notCopied: progress.cardNotCopied, keepForDelete: keepForDelete, cardNeeded: needed)
+        let notImported = session.map { cardFilesNotImported(forSource: $0.header.sourceID) } ?? 0
+        let incomplete = session.flatMap { cardListingIncomplete(forSource: $0.header.sourceID) }
+        return ImportCardStage.message(notCopied: progress.cardNotCopied, keepForDelete: keepForDelete, cardNeeded: needed,
+                                       notImported: notImported, incompleteListing: incomplete)
     }
 
     // MARK: Can the card be removed? (one rule: `CardRemovalSafety`)
@@ -1518,6 +1598,26 @@ final class ImporterModel {
     func cardRemovalVerdict(forSource sourceID: String) -> CardRemovalSafety.Verdict {
         let volume = sourceID == currentSourceID ? currentVolumeSnapshot : nil
         return CardRemovalSafety.verdict(sessions: newestSessions(), forCard: sourceID, volume: volume)
+    }
+
+    /// Files on card `sourceID` that no import of it took and no import record covers (audit finding 1).
+    /// Counted from the listing while that card is open and read; the last count is kept otherwise.
+    func cardFilesNotImported(forSource sourceID: String) -> Int {
+        if sourceID == currentSourceID, !isScanning, !items.isEmpty {
+            let count = CardRemovalSafety.filesNotInAnyImport(listed: items, sessions: newestSessions(), forCard: sourceID,
+                                                              volume: currentVolumeSnapshot, reasons: importedReasons)
+            notImportedByCard[sourceID] = count
+            return count
+        }
+        return notImportedByCard[sourceID] ?? 0
+    }
+
+    /// The card `sourceID` is connected and its last listing was cut short (audit finding 8): how much
+    /// of it was read, in percent; nil when it is complete or the card is not connected.
+    func cardListingIncomplete(forSource sourceID: String) -> Int? {
+        guard let source = sources.first(where: { $0.id == sourceID })?.source,
+              let percent = source.incompleteListingPercent else { return nil }
+        return percent
     }
 
     /// Every session known now, each in its newest copy (journal, resumable, finished, running).
@@ -2184,6 +2284,8 @@ final class ImporterModel {
             input.needCard = counts.needCard
             input.rawUnconfirmed = counts.rawUnconfirmed
             input.cardNeeded = cardRemovalVerdict(forSource: pending.header.sourceID).count
+            input.notImported = cardFilesNotImported(forSource: pending.header.sourceID)
+            input.incompleteListing = cardListingIncomplete(forSource: pending.header.sourceID)
             switch marks.mark(for: pending.header.sessionID) {
             case .ended?: input.ended = true
             case .paused?: input.pauseCause = .you
@@ -2277,6 +2379,8 @@ final class ImporterModel {
             input.failedKept = counts.failedKept
             input.needCard = counts.needCard
             input.cardNeeded = cardRemovalVerdict(forSource: state.header.sourceID).count
+            input.notImported = cardFilesNotImported(forSource: state.header.sourceID)
+            input.incompleteListing = cardListingIncomplete(forSource: state.header.sourceID)
             input.cardShowsNone = (input.needCard ?? 0) > 0 && cardShowsNoneOf(state)
             input.tookSeconds = lastRunSeconds
             input.ended = marks.mark(for: state.header.sessionID) == .ended
@@ -2331,6 +2435,8 @@ final class ImporterModel {
         input.cardFinished = cardFinished
         input.stagedOnly = addingStagedOnly
         input.cardNeeded = cardRemovalVerdict(forSource: state.header.sourceID).count
+        input.notImported = cardFilesNotImported(forSource: state.header.sourceID)
+        input.incompleteListing = cardListingIncomplete(forSource: state.header.sourceID)
         // The bar covers both steps by size and continues from the photos done before this run.
         let runUnits = max(0, runSessionTotal - runBaseline)
         let runFraction = progress.bytesTotal > 0 ? Double(progress.bytesDone) / Double(progress.bytesTotal) : 0
