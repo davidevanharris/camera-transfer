@@ -234,6 +234,11 @@ struct OnDeviceSignalsAssessor: PhotoAssessor {
             result.facts.subjectCutOff = found && analysis.subjectTouchesEdge
             result.signals[.subject] = !found ? 0 : (analysis.subjectTouchesEdge ? 0.5 : 1)
         }
+        // Focus missed the subject (the background is the sharp part): never favoured for its sharpness.
+        if !protected, MissedFocus.isMissed(analysis, kind: kind) {
+            result.signals[.sharpness] = 0
+            result.signals[.subject] = 0
+        }
         // Exposure: share not clipped.
         let clipped = min(1, max(0, analysis.clippedHighlights + analysis.clippedShadows))
         result.facts.clippedShare = clipped

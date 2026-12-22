@@ -26,8 +26,17 @@ enum CullExplainer {
     /// One or two sentences for a best pick or keep candidate.
     static func pickExplanation(_ why: CullWhy, suggestion: CullSuggestion) -> String {
         if let stack = why.stack { return stackExplanation(stack) }
+        // Every frame missed focus on the subject: say so instead of praising the least soft one.
+        if why.allMissedFocus { return MissedFocus.allMissedSentence(noun: why.subjectNoun, burstSize: why.burstSize) }
         let words = why.words
-        let place = why.noSubject ? "in the centre of the frame (no subject was found)" : words.place
+        let place: String
+        if why.noSubject {
+            place = "in the centre of the frame (no subject was found)"
+        } else if !why.subjectConfident {
+            place = "overall"  // not sure the plant (or object) is the subject: do not name it
+        } else {
+            place = words.place
+        }
         var first: String
         if why.burstSize <= 1 {
             first = "The only frame of this moment"
@@ -53,7 +62,7 @@ enum CullExplainer {
         case .closed?:
             first += ", although the eye looks closed"
         case .uncertain?, nil:
-            if why.kind?.cleanestSeparation == true {
+            if why.kind?.cleanestSeparation == true, !why.focusMissed, why.subjectConfident {
                 first += ", with the cleanest background blur"
             } else if why.burstSize <= 1 {
                 first += ", and nothing in it measured as unusable"
@@ -74,7 +83,7 @@ enum CullExplainer {
             second = why.similarSofter == 1 ? "One similar frame was slightly softer."
                 : "\(why.similarSofter) similar frames were slightly softer."
         } else if why.penalties.contains(.cutOff) {
-            second = why.kind?.kind == .plant ? "The \(words.noun ?? "plant") touches the frame edge." : "The subject touches the frame edge."
+            second = why.kind?.kind == .plant && why.subjectConfident ? "The \(words.noun ?? "plant") touches the frame edge." : "The subject touches the frame edge."
         } else if why.penalties.contains(.motionBlur) {
             second = "It may show some motion blur."
         } else if suggestion == .keep {
@@ -157,6 +166,9 @@ enum CullExplainer {
             return "Other source frame of a focus stack (\(kept))."
         case .nearDuplicate, .soft:
             break
+        }
+        if why.focusMissed {
+            return MissedFocus.rejectReason(noun: why.subjectNoun)
         }
         if why.penalties.contains(.eyeClosed), why.words.allowsAnatomy {
             return "Eye closed."
