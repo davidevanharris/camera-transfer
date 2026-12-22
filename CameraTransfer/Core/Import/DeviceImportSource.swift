@@ -142,15 +142,12 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     var needsListingAfterSuspension: Bool { true }
 
     /// The listed file of `item` (also under the id form of older versions, when that is unambiguous),
-    /// and only while it still has the listed size and capture time: on a camera with two card slots
-    /// the same path can be on both, and the other slot's file is never taken for this one (audit
-    /// finding 7).
+    /// and only while it still has the listed size (audit finding 7).
     private func file(for item: ImportItem) throws -> ICCameraFile {
         lock.lock()
         defer { lock.unlock() }
         guard let id = ids.resolve(item.id), let file = filesByID[id] else { throw ImportSourceError.unknownItem(item.filename) }
-        let capture = file.exifCreationDate.map { CaptureTimeReader.cameraClock(fromLocal: $0) }
-        guard DeviceFileMatch.matches(item, size: Int64(file.fileSize), captureDate: capture) else {
+        guard DeviceFileMatch.matches(item, size: Int64(file.fileSize)) else {
             throw ImportSourceError.unknownItem(item.filename)
         }
         return file
@@ -739,17 +736,13 @@ private final class StallGate<T>: @unchecked Sendable {
     }
 }
 
-/// A camera's file still is the listed item: same size, and the same capture time when both are known
-/// (whole hours apart allowed: the phone's time zone may have changed since the listing).
+/// A camera's file still is the listed item: the same size. The capture time is not compared: the
+/// camera framework can fill in or change a file's date after the listing (once it has read the file's
+/// metadata or thumbnail), and a file refused for that could never be copied. The card slot is already
+/// part of the id, so the other slot's file is never taken for this one.
 enum DeviceFileMatch {
-    static func matches(_ item: ImportItem, size: Int64, captureDate: Date?) -> Bool {
-        if item.size > 0, size != item.size { return false }
-        if let listed = item.captureDate, let now = captureDate {
-            let lhs = Int64(listed.timeIntervalSince1970.rounded(.down))
-            let rhs = Int64(now.timeIntervalSince1970.rounded(.down))
-            return ContentIdentity.timesAgree(lhs, rhs, tolerance: 2)
-        }
-        return true
+    static func matches(_ item: ImportItem, size: Int64) -> Bool {
+        !(item.size > 0 && size != item.size)
     }
 }
 

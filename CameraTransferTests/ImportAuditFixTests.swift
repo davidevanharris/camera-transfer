@@ -356,16 +356,15 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(DeviceItemIDs.split(["PRIVATE", "M4ROOT", "C0001.MP4"]).path, "PRIVATE/M4ROOT/C0001.MP4")
     }
 
-    func testACameraFileMustStillHaveTheListedSizeAndTime() {
+    /// Only the size is compared: the camera framework may fill in or change a file's date after the
+    /// listing, and a file refused for that would fail as "unknown" on every copy.
+    func testACameraFileMustStillHaveTheListedSizeButItsDateMayChange() {
         let item = ImportItem(id: "x", filename: "DSC00001.ARW", relativePath: "DCIM/100/DSC00001.ARW", kind: .raw,
                               size: 24_000_000, captureDate: morning)
-        XCTAssertTrue(DeviceFileMatch.matches(item, size: 24_000_000, captureDate: morning))
-        XCTAssertTrue(DeviceFileMatch.matches(item, size: 24_000_000, captureDate: morning.addingTimeInterval(3600)),
-                      "the phone's time zone changed since the listing")
-        XCTAssertFalse(DeviceFileMatch.matches(item, size: 24_000_001, captureDate: morning))
-        XCTAssertFalse(DeviceFileMatch.matches(item, size: 24_000_000, captureDate: morning.addingTimeInterval(300)),
-                       "the other slot's photo, same size, other time")
-        XCTAssertTrue(DeviceFileMatch.matches(item, size: 24_000_000, captureDate: nil))
+        XCTAssertTrue(DeviceFileMatch.matches(item, size: 24_000_000))
+        XCTAssertFalse(DeviceFileMatch.matches(item, size: 24_000_001))
+        let unknownSize = ImportItem(id: "y", filename: "DSC00002.ARW", relativePath: "DCIM/100/DSC00002.ARW", kind: .raw, size: 0)
+        XCTAssertTrue(DeviceFileMatch.matches(unknownSize, size: 24_000_000), "no listed size: nothing to compare")
     }
 
     func testAnOlderSessionsUnitsAreFoundUnderTheNewIDs() {
