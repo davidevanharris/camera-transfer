@@ -310,11 +310,40 @@ final class LTThumbnailLoader {
     static let shared = LTThumbnailLoader()
     private let manager = PHCachingImageManager()
     private let cache = NSCache<NSString, UIImage>()
+    /// Decoded bytes the cache may hold: Photos can return images larger than asked, so a count alone
+    /// could reach hundreds of MB next to the Vision work of a scan.
+    static let costLimit = 40_000_000
+    private var memoryWarning: NSObjectProtocol?
 
     init() {
         cache.countLimit = 600
-        cache.totalCostLimit = ThumbnailCacheLimits.bytes
-        ThumbnailCacheLimits.clearOnMemoryWarning(cache)
+        cache.totalCostLimit = Self.costLimit
+        memoryWarning = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                                               object: nil, queue: .main) { [cache] _ in
+            cache.removeAllObjects()
+        }
+    }
+
+    /// Decoded size of an image in bytes (what it costs in memory, not on disk).
+    nonisolated static func cost(of image: UIImage) -> Int {
+        if let cg = image.cgImage { return cg.bytesPerRow * cg.height }
+        let pixels = image.size.width * image.scale * image.size.height * image.scale
+        return Int(pixels.isFinite ? pixels * 4 : 0)
+    }
+
+    /// Empties the cache (a memory warning does this too).
+    func removeAll() {
+        cache.removeAllObjects()
+    }
+
+    /// Whether an image for `key` is cached (for tests).
+    func cachedImage(_ id: String, side: CGFloat) -> UIImage? {
+        cache.object(forKey: "\(id)|\(Int(side))" as NSString)
+    }
+
+    /// Stores an image with its decoded size as the cost.
+    func store(_ image: UIImage, for id: String, side: CGFloat) {
+        cache.setObject(image, forKey: "\(id)|\(Int(side))" as NSString, cost: Self.cost(of: image))
     }
 
     func image(for id: String, side: CGFloat) async -> UIImage? {
@@ -339,7 +368,7 @@ final class LTThumbnailLoader {
                 continuation.resume(returning: image)
             }
         }
-        if let image { cache.setObject(image, forKey: key, cost: ThumbnailCacheLimits.cost(image)) }
+        if let image { store(image, for: id, side: side) }
         return image
     }
 }

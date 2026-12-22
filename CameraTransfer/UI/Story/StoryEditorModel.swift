@@ -80,6 +80,9 @@ final class StoryEditorModel {
     var makingVersion: Int?
     var saveState: SaveState = .idle
     var savedFile: URL?
+    /// The editor is on screen: the edit plays only then (it starts when the editor opens).
+    @ObservationIgnored private(set) var editorOnScreen = false
+    @ObservationIgnored private var playWhenShown = false
     /// The moment selected in the editor (tools act on it).
     var selectedID: Int?
     /// List mode (75): default at accessibility sizes and with VoiceOver.
@@ -362,7 +365,9 @@ final class StoryEditorModel {
     private func makeEdit() async {
         phase = .making
         report("Building the edit")
-        candidates = StoryCandidates.build(pendingInputs)
+        // Grouping and planning compare many sentences (NaturalLanguage): off the main thread.
+        let inputs = pendingInputs
+        candidates = await Task.detached(priority: .userInitiated) { StoryCandidates.build(inputs) }.value
         guard !candidates.isEmpty else {
             phase = .failed("No usable moments were found in these videos.")
             return
@@ -377,7 +382,7 @@ final class StoryEditorModel {
         phase = composition == nil ? .failed(planNote ?? "The edit could not be built.") : .ready
         if phase == .ready {
             selectedID = plan.items.first?.candidateID
-            player.play()
+            if editorOnScreen { player.play() } else { playWhenShown = true }
             tagSubjects()
         }
     }
@@ -397,7 +402,11 @@ final class StoryEditorModel {
         } else if case .unavailable(let reason) = modelStatus, !reason.isEmpty {
             planNote = "\(reason) The built-in story rules chose the moments."
         }
-        return StoryPlanner.plan(candidates, settings: settings, analyzer: analyzer)
+        let candidates = self.candidates
+        let analyzer = self.analyzer
+        return await Task.detached(priority: .userInitiated) {
+            StoryPlanner.plan(candidates, settings: settings, analyzer: analyzer)
+        }.value
     }
 
     private func compose(keepTime: Bool = false) async {
@@ -537,7 +546,8 @@ final class StoryEditorModel {
     /// Makes one new version from everything chosen. Returns the reasons for choices that could not be
     /// met (then nothing is made, so the person can adjust and try again).
     func makeVersion(_ draft: StoryFeedbackDraft) async -> [String] {
-        guard let current else { return [] }
+        // One version at a time: a second quick tap does not make a duplicate.
+        guard makingVersion == nil, let current else { return [] }
         var changes: [StoryChange] = []
         if let excluded = draft.excludedVideos { changes.append(.setVideos(excluded: excluded)) }
         changes += draft.leaveOut.map { StoryChange.remove(candidateID: $0) }
@@ -563,7 +573,12 @@ final class StoryEditorModel {
             changes += fromText
         }
         let state = StoryEditState(plan: current.plan, settings: current.settings)
-        let result = StoryEditor.applyAll(changes, to: state, candidates: candidates, analyzer: analyzer)
+        let candidates = self.candidates
+        let analyzer = self.analyzer
+        let toApply = changes
+        let result = await Task.detached(priority: .userInitiated) {
+            StoryEditor.applyAll(toApply, to: state, candidates: candidates, analyzer: analyzer)
+        }.value
         if !result.refused.isEmpty {
             UINotificationFeedbackGenerator().notificationOccurred(.error)
             return result.refused.map { $0.1 }
@@ -637,6 +652,14 @@ final class StoryEditorModel {
                 work.setPhase("Adding to Photos")
                 let result = try await StoryExporter.addToPhotos(url)
                 savedFile = url
+                guard result.kept else {
+                    // Photos did not keep it: say so (the rendered file stays for Share until the editor closes).
+                    saveState = .failed(reason: "Photos didn\u{2019}t keep the video", detail: result.line,
+                                        outOfSpace: false, option: option)
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
+                    work.finish(.failure)
+                    return
+                }
                 let bytes = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value ?? 0
                 saveState = .done(SavedInfo(version: version.id, duration: edit.duration, resolution: option.label, bytes: bytes, line: result.line))
                 taste.recordSave(duration: plan.duration, transition: transition, includeBRoll: version.settings.includeBRoll)
@@ -743,6 +766,21 @@ final class StoryEditorModel {
         if includeCutList { items.append(cutList()) }
         guard !items.isEmpty else { return false }
         return CullActivityPresenter.present(items: items, excluded: []) { _, _ in }
+    }
+
+    /// The editor opened: a new edit made while it was closed starts playing now.
+    func editorAppeared() {
+        editorOnScreen = true
+        if playWhenShown {
+            playWhenShown = false
+            player.play()
+        }
+    }
+
+    /// The editor closed (or something covers it): nothing plays behind it.
+    func editorDisappeared() {
+        editorOnScreen = false
+        player.pause()
     }
 
     func showInPhotos() {

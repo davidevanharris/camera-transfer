@@ -127,6 +127,10 @@ struct WildlifeLogView: View {
 
     var body: some View {
         let _ = SampleTicker.watch()
+        // Worked out once per render (each is a pass over every burst), not once per use.
+        let entries = model.entries
+        let shown = entries.filter { model.filter == nil || $0.kind == model.filter }
+        let byDay = Dictionary(grouping: shown) { Calendar.current.startOfDay(for: $0.date) }
         NavigationStack {
             List {
                 Section {
@@ -138,24 +142,24 @@ struct WildlifeLogView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, Spacing.m)
                                 .frame(minHeight: 36)
-                                .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                                .background(Color.dsInset, in: Capsule())
                                 .accessibilityIdentifier("wildlife.dateChip")
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Choose the dates")
                         Spacer()
                     }
-                    if model.started, !model.entries.isEmpty {
+                    if model.started, !entries.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: Spacing.s) {
-                                ForEach(WildlifeLog.counts(model.entries), id: \.kind) { chip in
+                                ForEach(WildlifeLog.counts(entries), id: \.kind) { chip in
                                     let on = model.filter == chip.kind
                                     Button("\(chip.kind?.plural ?? "All") \(chip.count)") { model.filter = chip.kind }
                                         .font(.subheadline.weight(.semibold))
                                         .padding(.horizontal, Spacing.m)
                                         .frame(minHeight: 36)
                                         .foregroundStyle(on ? Color(uiColor: .systemBackground) : Color.primary)
-                                        .background(on ? Color.primary : Color(uiColor: .tertiarySystemFill), in: Capsule())
+                                        .background(on ? Color.primary : Color.dsInset, in: Capsule())
                                         .buttonStyle(.plain)
                                         .accessibilityAddTraits(on ? .isSelected : [])
                                 }
@@ -195,15 +199,15 @@ struct WildlifeLogView: View {
                     if let message = model.session.message, !model.session.isRunning {
                         Section { Text(message).foregroundStyle(.secondary) }
                     }
-                    if model.entries.isEmpty && !model.session.isRunning {
+                    if entries.isEmpty && !model.session.isRunning {
                         Section {
                             Text(CullProgressWording.nothingFound(photosRead: model.session.items.count, noun: "wildlife"))
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    ForEach(days, id: \.self) { day in
+                    ForEach(byDay.keys.sorted(by: >), id: \.self) { day in
                         Section(StorySuggester.dayName(day, now: Date(), calendar: .current)) {
-                            ForEach(model.shown.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }) { entry in
+                            ForEach(byDay[day] ?? []) { entry in
                                 Button { open = entry } label: { row(entry) }.buttonStyle(.plain)
                             }
                         }
@@ -223,14 +227,18 @@ struct WildlifeLogView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button { share = [.text(model.logText)] } label: { Label("Share Log as Text\u{2026}", systemImage: "text.quote") }
-                            .disabled(model.shown.isEmpty)
-                    } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 44) }
+                    // Rebuilt only when what it offers changes: this screen re-renders with progress.
+                    StableMenu(key: shown.isEmpty) {
+                        Button { presentAfterMenu { share = [.text(model.logText)] } } label: {
+                            Label("Share Log as Text\u{2026}", systemImage: "text.quote")
+                        }
+                        .disabled(shown.isEmpty)
+                    } label: { Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
+                        .equatable()
                         .accessibilityLabel("More")
                 }
             }
@@ -286,9 +294,6 @@ struct WildlifeLogView: View {
         .presentationDetents([.large])
     }
 
-    private var days: [Date] {
-        Array(Set(model.shown.map { Calendar.current.startOfDay(for: $0.date) })).sorted(by: >)
-    }
 
     private func row(_ entry: WildlifeEntry) -> some View {
         HStack(spacing: Spacing.m) {

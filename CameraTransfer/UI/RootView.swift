@@ -24,7 +24,7 @@ struct RootView: View {
             .onAppear {
                 guard !restoredTab else { return }
                 restoredTab = true
-                if !SampleMode.isActive {
+                if !SampleMode.isActive, !ShellRouter.shared.routedThisRun {
                     app.selectedTab = AppTab.restored(from: storedTab)
                 }
             }

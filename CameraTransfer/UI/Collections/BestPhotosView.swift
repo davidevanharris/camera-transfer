@@ -490,21 +490,26 @@ struct BestPhotosView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button { shareIsNew = false; share = model.allItems } label: { Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus") }
-                            .disabled(model.allItems.isEmpty)
-                        Button { shareIsNew = true; share = model.newFavoriteItems } label: {
-                            Label(NewFavorites.addButton(count: model.favoriteSplit.newFavorites.count), systemImage: "heart.rectangle")
+                    // Rebuilt only when what it offers changes: this screen re-renders with progress.
+                    let newCount = model.favoriteSplit.newFavorites.count
+                    StableMenu(key: "\(model.allItems.isEmpty)|\(model.newFavoriteItems.isEmpty)|\(newCount)") {
+                        Button { presentAfterMenu { shareIsNew = false; share = model.allItems } } label: {
+                            Label("Add All to an Album\u{2026}", systemImage: "rectangle.stack.badge.plus")
+                        }
+                        .disabled(model.allItems.isEmpty)
+                        Button { presentAfterMenu { shareIsNew = true; share = model.newFavoriteItems } } label: {
+                            Label(NewFavorites.addButton(count: newCount), systemImage: "heart.rectangle")
                         }
                         .disabled(model.newFavoriteItems.isEmpty)
-                        Button { showAlbumOption = true } label: { Label("Album for New Favorites\u{2026}", systemImage: "gearshape") }
+                        Button { presentAfterMenu { showAlbumOption = true } } label: { Label("Album for New Favorites\u{2026}", systemImage: "gearshape") }
                     } label: {
-                        Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                        Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                     }
+                    .equatable()
                     .accessibilityLabel("More")
                 }
             }
@@ -792,7 +797,7 @@ struct BestPhotosTile: View, Equatable {
                         if let image { Image(uiImage: image).resizable().scaledToFill() } else { Color.secondary.opacity(0.15) }
                     }
                     .frame(width: side, height: side)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                     if earlierFavorite {
                         Text(NewFavorites.earlierCaption)
                             .font(.caption2.weight(.semibold))
@@ -802,7 +807,7 @@ struct BestPhotosTile: View, Equatable {
                             .padding(.vertical, 1)
                             .overPhotoBackground(Capsule())
                             .foregroundStyle(.white)
-                            .padding(4)
+                            .padding(Spacing.xs)
                             .frame(width: side, height: side, alignment: .topLeading)
                             .accessibilityLabel("Was a favorite before")
                             .allowsHitTesting(false)
@@ -810,10 +815,10 @@ struct BestPhotosTile: View, Equatable {
                     if let video = model.video(id) {
                         Label(StoryText.clock(video.duration), systemImage: "video.fill")
                             .font(.caption2.weight(.semibold).monospacedDigit())
-                            .padding(4)
+                            .padding(Spacing.xs)
                             .background(.black.opacity(0.55), in: Capsule())
                             .foregroundStyle(.white)
-                            .padding(4)
+                            .padding(Spacing.xs)
                     }
                 }
             }
@@ -986,7 +991,7 @@ private extension View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, Spacing.m)
             .frame(minHeight: 36)
-            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+            .background(Color.dsInset, in: Capsule())
             .contentShape(Capsule().inset(by: -4))
             .accessibilityIdentifier("bestphotos.chip")
     }

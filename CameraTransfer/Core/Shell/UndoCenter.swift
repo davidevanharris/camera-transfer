@@ -74,6 +74,7 @@ final class UndoCenter {
         guard let action = current else { return }
         timer?.cancel()
         current = nil
+        holds = 0
         action.undo()
         guard !action.reportsOutcomeLater else { return }
         lastUndoneTitle = action.title
@@ -87,6 +88,7 @@ final class UndoCenter {
         timer?.cancel()
         timer = nil
         current = nil
+        holds = 0
     }
 
     /// The outcome of an undo posted with `postReportingOutcome`, in words that are true
@@ -106,6 +108,9 @@ final class UndoCenter {
         commitCurrent()
     }
 
+    /// Whether the countdown is held now (for tests).
+    var isHeld: Bool { holds > 0 }
+
     /// Pauses the countdown while the banner is being used (VoiceOver focus, a finger on it).
     func hold(_ holding: Bool) {
         holds = max(0, holds + (holding ? 1 : -1))
@@ -115,6 +120,9 @@ final class UndoCenter {
     private func commitCurrent() {
         timer?.cancel()
         timer = nil
+        // The banner that held the countdown is gone with its action; a finger or VoiceOver focus that
+        // was on it may never report letting go, so a stale hold must not stop the next banner's timer.
+        holds = 0
         guard let action = current else { return }
         current = nil
         action.commit?()

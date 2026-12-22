@@ -30,7 +30,8 @@ enum LTDuplicateScan {
         }
         for (index, month) in months.enumerated() {
             if isCancelled() { throw CancellationError() }
-            let records = store.assets(month).filter { scope.contains($0.created) }
+            // Hidden items indexed by an older version are left out (the index no longer adds them).
+            let records = store.assets(month).filter { !$0.hidden && scope.contains($0.created) }
             let prints = store.prints(month)
             let exact = LTDuplicateFinder.exactGroups(records, prints: prints, settings: settings)
             let byID = Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -89,7 +90,7 @@ enum LTSubjectScan {
             }
             let results = store.subjects(month)
             guard !results.isEmpty else { continue }
-            for asset in store.assets(month) where asset.kind == .photo && (month == LTShardKey.undated || scope.contains(asset.created)) {
+            for asset in store.assets(month) where asset.kind == .photo && !asset.hidden && (month == LTShardKey.undated || scope.contains(asset.created)) {
                 if let result = results[asset.id] {
                     loaded.results[asset.id] = result
                     loaded.created[asset.id] = asset.created

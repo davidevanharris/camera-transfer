@@ -182,12 +182,25 @@ enum SampleScreen: String, CaseIterable {
 enum SampleMode {
     static let argument = "-SampleScreen"
 
-    /// The requested screen, or nil in normal use.
-    static let screen: SampleScreen? = {
-        let arguments = ProcessInfo.processInfo.arguments
+    /// The requested screen, or nil in normal use. Always nil on a real device: sample mode overwrites
+    /// settings and can write generated photos into Photos, so it runs only in the simulator.
+    static let screen: SampleScreen? = requestedScreen(in: ProcessInfo.processInfo.arguments)
+
+    /// Whether this build may run sample mode at all (the simulator only).
+    static var isAllowed: Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    /// The screen `arguments` ask for, or nil when they ask for none or sample mode is not allowed here.
+    static func requestedScreen(in arguments: [String], allowed: Bool = isAllowed) -> SampleScreen? {
+        guard allowed else { return nil }
         guard let index = arguments.firstIndex(of: argument), index + 1 < arguments.count else { return nil }
         return SampleScreen(rawValue: arguments[index + 1])
-    }()
+    }
 
     static var isActive: Bool { screen != nil }
 

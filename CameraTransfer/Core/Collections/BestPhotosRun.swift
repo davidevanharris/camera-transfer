@@ -72,6 +72,29 @@ struct BestPhotosRun: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+extension BestPhotosRun {
+    /// Fields added in later versions may be missing from saved runs: each has a default, so a new field
+    /// never makes the saved runs unreadable. Only the run's identity, dates and amount are required.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(UUID.self, forKey: .id),
+                  created: try c.decodeIfPresent(Date.self, forKey: .created) ?? Date(timeIntervalSince1970: 0),
+                  start: try c.decode(Date.self, forKey: .start),
+                  end: try c.decode(Date.self, forKey: .end),
+                  amount: try c.decode(Int.self, forKey: .amount),
+                  state: try c.decodeIfPresent(State.self, forKey: .state) ?? .analysing,
+                  done: try c.decodeIfPresent(Int.self, forKey: .done) ?? 0,
+                  total: try c.decodeIfPresent(Int.self, forKey: .total) ?? 0,
+                  picks: try c.decodeIfPresent([CullContentID].self, forKey: .picks) ?? [],
+                  baseline: try c.decodeIfPresent(FavoriteBaseline.self, forKey: .baseline) ?? FavoriteBaseline(),
+                  log: try c.decodeIfPresent(FavoriteSessionLog.self, forKey: .log) ?? FavoriteSessionLog(),
+                  albumName: try c.decodeIfPresent(String.self, forKey: .albumName),
+                  albumHandled: try c.decodeIfPresent([CullContentID].self, forKey: .albumHandled) ?? [],
+                  newFavoriteCount: try c.decodeIfPresent(Int.self, forKey: .newFavoriteCount) ?? 0,
+                  title: try c.decodeIfPresent(String.self, forKey: .title))
+    }
+}
+
 // MARK: - Words
 
 enum BestPhotosRunWording {

@@ -103,8 +103,8 @@ extension RootMoreMenu where Extra == EmptyView {
     }
 }
 
-/// "What's New" after an update (and from More and Settings): what changed, and what nobody has
-/// checked on the real hardware yet. One button at the bottom, no top bar (U17).
+/// "What's New" after an update (and from More and Settings): what changed. One button at the bottom,
+/// no top bar (U17).
 struct WhatsNewSheet: View {
     let entry: WhatsNewEntry
     /// Opens Settings › Cameras (the compatibility list).
@@ -139,17 +139,6 @@ struct WhatsNewSheet: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                }
-                if !entry.unverified.isEmpty {
-                    Text("Not Yet Verified").font(.headline).padding(.top, Spacing.s).accessibilityAddTraits(.isHeader)
-                    ForEach(entry.unverified, id: \.self) { line in
-                        Label {
-                            Text(line).fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: "questionmark.circle").foregroundStyle(.secondary)
-                        }
-                    }
-                    Footnote("These may work, but nobody has checked them on the real thing yet.")
                 }
             }
             .padding(.horizontal, Spacing.xl)
