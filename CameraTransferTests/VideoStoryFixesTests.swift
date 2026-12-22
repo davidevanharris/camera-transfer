@@ -170,4 +170,12 @@ final class VideoStoryFixesTests: XCTestCase {
         XCTAssertEqual(failed, [1], "the earlier FFF5 waiter is resumed with an error")
         XCTAssertEqual(waiters, ["FFF5": 3, "FFF4": 2])
     }
+
+    // MARK: Group composite: Save decodes at most about 24 MP per frame
+
+    func testGroupCompositeSaveDecodeIsCapped() {
+        XCTAssertEqual(GroupCompositeMath.saveDecodeEdge(pixelEdge: 4032), 4032, "12 MP frames keep their size")
+        XCTAssertEqual(GroupCompositeMath.saveDecodeEdge(pixelEdge: 9504), 6048, "61 MP frames are capped")
+        XCTAssertEqual(GroupCompositeMath.saveDecodeEdge(pixelEdge: 0), 6048, "unknown size: the cap, not 12 000")
+    }
 }
