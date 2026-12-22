@@ -792,7 +792,7 @@ struct BurstReviewView: View {
                           accessibilityLabel: "Unmark this photo") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
                 },
-                RowAction(id: "accept", title: burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions",
+                RowAction(id: "accept", title: model.acceptSuggestionsTitle(burst),
                           symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
                           isEmphasized: true,
                           accessibilityLabel: "Accept suggestions for this burst") {

@@ -363,7 +363,7 @@ struct CullQuickReviewView: View {
                 goToNextBurst()
             }
             AdaptiveActionRow(actions: [
-                RowAction(id: "accept", title: burst.isReady ? model.acceptSuggestionsTitle(burst) : "Accept Suggestions",
+                RowAction(id: "accept", title: model.acceptSuggestionsTitle(burst),
                           symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
                           accessibilityLabel: "Accept suggestions for this burst") {
                     model.acceptSuggestions(burst)
