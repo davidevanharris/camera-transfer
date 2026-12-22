@@ -89,9 +89,12 @@ struct HumanRefresher: Sendable {
         let job: @Sendable (Entry) async -> (CullContentID, FrameAnalysis?) = { entry in
             if Task.isCancelled { return (entry.item.id, nil) }
             do {
-                let loaded = try await source.image(for: entry.item, maxPixelSize: size, purpose: .analysis)
-                if Task.isCancelled { return (entry.item.id, nil) }
-                let found = try await CullBlockingWork.run(.analysis) { HumanProbe.observe(loaded.image) }
+                // The same app-wide limit as the main analysis (`AnalysisGate`).
+                let found = try await AnalysisGate.shared.run {
+                    let loaded = try await source.image(for: entry.item, maxPixelSize: size, purpose: .analysis)
+                    try Task.checkCancellation()
+                    return try await CullBlockingWork.run(.analysis) { autoreleasepool { HumanProbe.observe(loaded.image) } }
+                }
                 let updated = HumanRefresh.merge(entry.analysis, human: found)
                 cache.store(updated, forKey: entry.item.analysisKey)
                 return (entry.item.id, updated)

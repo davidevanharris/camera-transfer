@@ -114,9 +114,12 @@ struct GazeRefresher: Sendable {
         let job: @Sendable (Entry) async -> (CullContentID, FrameAnalysis?) = { entry in
             if Task.isCancelled { return (entry.item.id, nil) }
             do {
-                let loaded = try await source.image(for: entry.item, maxPixelSize: size, purpose: .analysis)
-                if Task.isCancelled { return (entry.item.id, nil) }
-                let found = try await CullBlockingWork.run(.analysis) { try GazeFaces.observe(loaded.image) }
+                // The same app-wide limit as the main analysis (`AnalysisGate`).
+                let found = try await AnalysisGate.shared.run {
+                    let loaded = try await source.image(for: entry.item, maxPixelSize: size, purpose: .analysis)
+                    try Task.checkCancellation()
+                    return try await CullBlockingWork.run(.analysis) { try autoreleasepool { try GazeFaces.observe(loaded.image) } }
+                }
                 let updated = GazeRefresh.merge(entry.analysis, gaze: found)
                 cache.store(updated, forKey: entry.item.analysisKey)
                 return (entry.item.id, updated)
