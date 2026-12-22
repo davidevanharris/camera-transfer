@@ -81,9 +81,25 @@ UDID="${UDID:-$(xcrun simctl list devices available | grep -E "iPhone" | head -1
 echo "Simulator: $UDID"
 bounded 120 xcrun simctl boot "$UDID" 2>/dev/null
 bounded 300 xcrun simctl bootstatus "$UDID" -b > diag/bootstatus.txt 2>&1
+sleep 20
 bounded 30 xcrun simctl list devices > diag/simulators.txt 2>&1
 echo "[$(elapsed)] simulator state: $(grep "$UDID" diag/simulators.txt | head -1 | sed 's/^ *//')"
 machine_state
+
+# The simulator's own extensions. On first boot iOS starts dozens of widget and intents extensions
+# (Wallet, Health, Reminders, Maps widgets...), 47 processes and about 4.8 GB resident in run 50981752158,
+# on a virtual Mac with 7 GB: the machine then thrashes its compressor and disk until even ps takes 20 s,
+# and xcodebuild needed 9 minutes to start the test host. None of them is needed by the unit tests, so they
+# are stopped after boot and again at each heartbeat. Only the runtime's own extensions match (paths under
+# CoreSimulator/Volumes or Profiles); the app and its extensions live under the device folder.
+slim_simulator() {
+    local pids
+    pids=$(pgrep -f "CoreSimulator/(Volumes|Profiles)/.*(Extension|Widget)[^/]*$|CoreSimulator/(Volumes|Profiles)/.*/(PlugIns|Extensions)/[^ ]*\.appex/" | tr '\n' ' ')
+    if [ -n "${pids// /}" ]; then
+        kill -9 $pids 2>/dev/null
+        echo "[$(elapsed)] stopped $(echo $pids | wc -w | tr -d ' ') simulator extension processes"
+    fi
+}
 
 save_diagnostics() {
     echo "[$(elapsed)] watchdog: $1; saving diagnostics to diag/"
@@ -109,10 +125,11 @@ save_diagnostics() {
 
 # The suite runs in CHUNKS parts (test classes in name order), each in a fresh test host, so memory
 # the tests leave behind in the process does not pile up over the whole suite on a small machine.
-CHUNKS="${CHUNKS:-3}"
+CHUNKS="${CHUNKS:-1}"
 CLASSES=($(grep -rhoE "class [A-Za-z0-9_]+ *: *XCTestCase" CameraTransferTests | awk '{print $2}' | tr -d ':' | sort -u))
 PER=$(( (${#CLASSES[@]} + CHUNKS - 1) / CHUNKS ))
-echo "[$(elapsed)] ${#CLASSES[@]} test classes in $CHUNKS parts"
+echo "[$(elapsed)] ${#CLASSES[@]} test classes in $CHUNKS part(s)"
+slim_simulator
 
 # Only this run's xcodebuild and test host (and, at the end, its simulator).
 stop_xcodebuild() {
@@ -133,7 +150,7 @@ run_chunk() {
         -derivedDataPath "$DERIVED" \
         -parallel-testing-enabled NO \
         -test-timeouts-enabled YES \
-        -default-test-execution-time-allowance 120 \
+        -default-test-execution-time-allowance 180 \
         -maximum-test-execution-time-allowance 300 \
         "$@" > "$LOG" 2>&1 &
     XCB=$!
@@ -164,6 +181,7 @@ run_chunk() {
             finished=$(grep -cE "Test Case '.*' (passed|failed) \(" "$LOG")
             echo "[$(elapsed)] heartbeat $LOG: $finished tests done | running: $(grep "Test Case '.*' started" "$LOG" | tail -1 | sed -E "s/.*-\[CameraTransferTests\.([^]]*)\].*/\1/")"
             machine_state
+            slim_simulator
         fi
         # xcodebuild sometimes never exits after the last test: two minutes after the suite ends it is stopped.
         if [ "$suite_end" != 0 ] && [ $((now - suite_end)) -ge 120 ]; then

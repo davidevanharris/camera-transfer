@@ -14,6 +14,8 @@ jobs:
           XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
           [ -n "$XC" ] && sudo xcode-select -s "$XC"
           xcodebuild -version
+          # Spotlight indexing the build folder only adds disk and memory pressure on this small machine.
+          sudo mdutil -a -i off > /dev/null 2>&1 || true
       # The app and its tests are compiled once here; the test step only runs them.
       - name: Compile app and tests (iOS Simulator, no signing)
         run: |
@@ -26,7 +28,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee build.log | grep -E "error:|warning: unre|(BUILD|TEST BUILD) (SUCCEEDED|FAILED)" || true
           grep -qE "(TEST BUILD|BUILD) SUCCEEDED" build.log
-      # The script starts the simulator first, runs the suite in three parts, prints slow tests, memory jumps
+      # The script starts the simulator, stops its unneeded extensions, prints slow tests, memory jumps
       # and the machine's load as it goes, stops the test host before it can starve the machine of memory,
       # and stops everything after 22 minutes (or 6 minutes without a test starting or ending), saving a
       # sample of the stuck processes and the simulator's log in diag/ so the upload below still runs.
