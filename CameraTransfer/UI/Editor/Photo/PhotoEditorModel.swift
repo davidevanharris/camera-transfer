@@ -52,6 +52,12 @@ final class PhotoEditorModel {
     private(set) var saves: [PhotoEditSaveEvent] = []
     /// False when a stored edit could not be read (or is from a newer version): nothing is written.
     private(set) var canPersist = true
+    /// The stored edit belongs to an earlier file at the same place: it was not applied, and it is
+    /// left alone unless this photo is edited.
+    private(set) var storedEditIsForAnotherFile = false
+    /// The recipe as last saved or kept (the opening state, then each save): closing with a
+    /// different one asks first.
+    private(set) var savedReference = PhotoEditDocument()
 
     // Tool state
     var section: PhotoEditSection = .light
@@ -221,7 +227,6 @@ final class PhotoEditorModel {
         do {
             let original = try await PhotoEditOriginal.open(source)
             self.original = original
-            var initial = PhotoEditDocument()
             var record: PhotoEditRecord?
             do {
                 record = try store.load(original.sourceID)
@@ -229,26 +234,15 @@ final class PhotoEditorModel {
                 canPersist = false
                 show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
             }
-            if let record {
-                initial = record.document
-                versions = record.versions
-                saves = record.saves
-                history = record.history ?? PhotoEditHistory(initial: initial)
-                if !history.current.sameEdit(as: initial) {
-                    history = PhotoEditHistory(initial: initial)
-                }
-                if let size = record.sourceSize, let now = original.fileSize, size != now {
-                    show("The original file has changed since this edit was made (different size). The edit is applied to the file as it is now.", error: false)
-                }
-            } else if let fromPhotos = original.recipeFromPhotos {
-                initial = fromPhotos
-                history = PhotoEditHistory(initial: initial, label: "Opened (edit saved in Photos)")
-            } else {
-                history = PhotoEditHistory(initial: initial)
-            }
-            if original.otherAppEdit {
-                show("This photo was edited in another app. Editing starts from that edited version; saving to the original in Photos replaces that edit (Photos keeps the original either way).", error: false)
-            }
+            let opening = PhotoEditOpening.plan(record: record, fileSize: original.fileSize, otherAppEdit: original.otherAppEdit,
+                                                recipeFromPhotos: original.recipeFromPhotos)
+            let initial = opening.document
+            history = opening.history
+            versions = opening.versions
+            saves = opening.saves
+            storedEditIsForAnotherFile = opening.storedEditIsForAnotherFile
+            savedReference = initial
+            if let note = opening.note, message == nil { show(note, error: false) }
             document = initial
             presets = store.allPresets()
             loadState = .ready
@@ -585,7 +579,15 @@ final class PhotoEditorModel {
         }
     }
 
-    var canSaveToOriginal: Bool { original?.linkedAsset != nil }
+    var canSaveToOriginal: Bool { saveToOriginalProblem == nil }
+
+    /// Why Save to Original in Photos is not offered, nil when it is.
+    var saveToOriginalProblem: PhotoEditLinkCheck.Problem? {
+        guard let original else { return .noRecord }
+        if let problem = original.linkProblem { return problem }
+        guard original.linkedAsset != nil else { return .noRecord }
+        return PhotoAccess.canReadOwnAssets ? nil : .needsReadAccess
+    }
 
     /// Save to Original in Photos. Returns false, having changed nothing, when the item has an edit
     /// made in Photos or another app: the caller asks the user and calls again with `replacingOtherEdit`.
@@ -667,10 +669,13 @@ final class PhotoEditorModel {
                                      document: history.current, history: history, versions: versions, saves: saves)
         do {
             if record.document.isIdentity && versions.isEmpty && saves.isEmpty {
+                // An earlier file's edit stays where it is until this photo is edited.
+                if storedEditIsForAnotherFile { return }
                 // Nothing worth keeping: no file for an unedited photo.
                 try store.delete(original.sourceID)
             } else {
                 try store.save(record)
+                storedEditIsForAnotherFile = false
             }
         } catch {
             show("The edit could not be stored: \(error.localizedDescription)", error: true)

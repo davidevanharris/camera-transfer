@@ -1,0 +1,186 @@
+import XCTest
+import ImageIO
+import UniformTypeIdentifiers
+@testable import CameraTransfer
+
+/// The editor never changes the wrong photo, never applies an edit twice, and every control does
+/// what it says. Pure checks, and the model opened on a generated photo.
+@MainActor
+final class PhotoEditorFixesTests: XCTestCase {
+    private var folders: [URL] = []
+
+    override func tearDown() {
+        for folder in folders { try? FileManager.default.removeItem(at: folder) }
+        folders = []
+        super.tearDown()
+    }
+
+    private func temporaryFolder() -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("editor-fixes-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        folders.append(url)
+        return url
+    }
+
+    /// A small generated JPEG (a gradient; no real photo).
+    private func samplePhoto(name: String = "IMG_0001.JPG", width: Int = 300, height: Int = 200) throws -> URL {
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        for x in 0..<width {
+            ctx.setFillColor(CGColor(red: CGFloat(x) / CGFloat(width), green: 0.5, blue: 0.3, alpha: 1))
+            ctx.fill(CGRect(x: x, y: 0, width: 1, height: height))
+        }
+        let image = try XCTUnwrap(ctx.makeImage())
+        let url = temporaryFolder().appendingPathComponent(name)
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(dest, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+        return url
+    }
+
+    private func store() -> PhotoEditStore {
+        PhotoEditStore(directory: temporaryFolder())
+    }
+
+    private func opened(_ url: URL, store: PhotoEditStore) async throws -> PhotoEditorModel {
+        let model = PhotoEditorModel(source: .file(url), store: store)
+        await model.open()
+        XCTAssertEqual(model.loadState, .ready)
+        return model
+    }
+
+    private func brightened() -> PhotoEditDocument {
+        var doc = PhotoEditDocument()
+        doc.global[.exposure] = 0.8
+        doc.geometry.crop = PhotoEditRect(x: 0.1, y: 0.1, width: 0.5, height: 0.5)
+        return doc
+    }
+
+    // MARK: 1. The right Photos item, the right stored edit
+
+    func testAFileMadeAfterItsRecordCannotBeTheRecordedOne() {
+        let recorded = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertTrue(PhotoEditLinkCheck.fileCanBeTheRecordedOne(fileCreated: recorded.addingTimeInterval(-3600), recordedAt: recorded))
+        XCTAssertTrue(PhotoEditLinkCheck.fileCanBeTheRecordedOne(fileCreated: recorded.addingTimeInterval(60), recordedAt: recorded),
+                      "a minute of clock slack")
+        XCTAssertFalse(PhotoEditLinkCheck.fileCanBeTheRecordedOne(fileCreated: recorded.addingTimeInterval(86_400 * 90), recordedAt: recorded),
+                       "a later import that reused the name")
+        XCTAssertFalse(PhotoEditLinkCheck.fileCanBeTheRecordedOne(fileCreated: nil, recordedAt: recorded), "unknown is not trusted")
+    }
+
+    func testThePhotosItemMustHaveTheFilesNameAndSize() {
+        let size = CGSize(width: 6000, height: 4000)
+        XCTAssertTrue(PhotoEditLinkCheck.itemMatchesFile(fileName: "IMG_0001.JPG", fileSize: size, primaryNames: ["img_0001.jpg"],
+                                                         itemOriginalSize: CGSize(width: 6000, height: 4000)))
+        XCTAssertTrue(PhotoEditLinkCheck.itemMatchesFile(fileName: "IMG_0001.JPG", fileSize: size, primaryNames: ["IMG_0001.JPG"],
+                                                         itemOriginalSize: CGSize(width: 4000, height: 6000)), "either orientation")
+        XCTAssertTrue(PhotoEditLinkCheck.itemMatchesFile(fileName: "IMG_0001.JPG", fileSize: size, primaryNames: ["IMG_0001.JPG"],
+                                                         itemOriginalSize: nil), "an edited item's size is not its original's")
+        XCTAssertFalse(PhotoEditLinkCheck.itemMatchesFile(fileName: "IMG_0001.JPG", fileSize: size, primaryNames: ["IMG_0001.JPG"],
+                                                          itemOriginalSize: CGSize(width: 4608, height: 3456)), "another camera's photo")
+        XCTAssertFalse(PhotoEditLinkCheck.itemMatchesFile(fileName: "IMG_0001.JPG", fileSize: size, primaryNames: ["IMG_0002.JPG"],
+                                                          itemOriginalSize: nil))
+        XCTAssertFalse(PhotoEditLinkCheck.itemMatchesFile(fileName: "R0001234.DNG", fileSize: size, primaryNames: ["R0001234.JPG"],
+                                                          itemOriginalSize: nil), "the RAW of a pair is not the item's main photo")
+        XCTAssertFalse(PhotoEditLinkCheck.itemMatchesFile(fileName: "IMG_0001.JPG", fileSize: size, primaryNames: [], itemOriginalSize: nil))
+    }
+
+    func testEveryReasonSaveToOriginalIsMissingIsExplained() {
+        let problems: [PhotoEditLinkCheck.Problem] = [.noRecord, .newerFile, .otherPhoto, .notInPhotos, .needsReadAccess]
+        for problem in problems {
+            XCTAssertTrue(problem.explanation.hasPrefix("Not available: "))
+        }
+        XCTAssertEqual(Set(problems.map(\.explanation)).count, problems.count)
+        XCTAssertTrue(PhotoEditLinkCheck.Problem.needsReadAccess.explanation.contains("Limited or Full Access"))
+        XCTAssertTrue(PhotoEditSaveError.notTheSamePhoto.errorDescription?.contains("Nothing was saved") == true)
+    }
+
+    func testSaverChecksTheItemBeforeChangingIt() throws {
+        let saver = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("CameraTransfer/Core/Editor/Photo/PhotoEditSaver.swift"), encoding: .utf8)
+        let check = try XCTUnwrap(saver.range(of: "throw PhotoEditSaveError.notTheSamePhoto"))
+        let render = try XCTUnwrap(saver.range(of: "PHContentEditingOutput(contentEditingInput"))
+        XCTAssertLessThan(check.lowerBound, render.lowerBound)
+    }
+
+    func testAStoredEditOfAnotherFileIsNotApplied() {
+        let record = PhotoEditRecord(source: .file(path: "Cam/IMG_0001.JPG"), sourceName: "IMG_0001.JPG", sourceSize: 5_000_000,
+                                     document: brightened(), versions: [PhotoEditNamedVersion(name: "Warm", document: brightened())])
+        let other = PhotoEditOpening.plan(record: record, fileSize: 4_200_000, otherAppEdit: false, recipeFromPhotos: nil)
+        XCTAssertTrue(other.document.isIdentity)
+        XCTAssertTrue(other.versions.isEmpty)
+        XCTAssertTrue(other.storedEditIsForAnotherFile)
+        XCTAssertEqual(other.note, PhotoEditOpening.anotherFileNote)
+
+        let same = PhotoEditOpening.plan(record: record, fileSize: 5_000_000, otherAppEdit: false, recipeFromPhotos: nil)
+        XCTAssertTrue(same.document.sameEdit(as: brightened()))
+        XCTAssertEqual(same.versions.count, 1)
+        XCTAssertFalse(same.storedEditIsForAnotherFile)
+        XCTAssertNil(same.note)
+
+        let unknown = PhotoEditOpening.plan(record: record, fileSize: nil, otherAppEdit: false, recipeFromPhotos: nil)
+        XCTAssertTrue(unknown.document.sameEdit(as: brightened()), "no size to compare: the edit is applied as before")
+    }
+
+    func testOpeningADifferentFileAtTheSamePlaceStartsFreshAndKeepsTheOldEdit() async throws {
+        let store = store()
+        let url = try samplePhoto()
+        let size = try XCTUnwrap((try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value)
+        let id = PhotoEditSourceID.forFile(url)
+        try store.save(PhotoEditRecord(source: id, sourceName: url.lastPathComponent, sourceSize: size + 1234, document: brightened()))
+
+        let model = try await opened(url, store: store)
+        XCTAssertFalse(model.hasChanges, "the earlier file's crop and exposure are not put on this photo")
+        XCTAssertEqual(model.message, PhotoEditOpening.anotherFileNote)
+        model.persistNow()
+        XCTAssertTrue(try XCTUnwrap(try store.load(id)).document.sameEdit(as: brightened()), "left alone until this photo is edited")
+
+        model.set(.contrast, 20)
+        model.persistNow()
+        let stored = try XCTUnwrap(try store.load(id))
+        XCTAssertEqual(stored.sourceSize, size)
+        XCTAssertEqual(stored.document.global[.contrast], 20)
+        XCTAssertEqual(stored.document.global[.exposure], 0, "the earlier file's edit is gone once this one is stored")
+    }
+
+    func testAFileWithoutARecordIsNotOfferedSaveToOriginal() async throws {
+        let model = try await opened(try samplePhoto(), store: store())
+        XCTAssertFalse(model.canSaveToOriginal)
+        XCTAssertEqual(model.saveToOriginalProblem, .noRecord)
+    }
+
+    // MARK: 2. An edit made elsewhere is not applied twice
+
+    func testThisAppsEarlierEditIsNotAppliedOnTopOfAVersionEditedElsewhere() {
+        let record = PhotoEditRecord(source: .photos(localIdentifier: "A/L0/001"), sourceName: "IMG_0001.HEIC", sourceSize: 3_000_000,
+                                     document: brightened(),
+                                     saves: [PhotoEditSaveEvent(kind: .photosEdit, date: Date(timeIntervalSince1970: 1), asset: "A/L0/001", detail: "")])
+        let plan = PhotoEditOpening.plan(record: record, fileSize: 3_000_000, otherAppEdit: true, recipeFromPhotos: nil)
+        XCTAssertTrue(plan.document.isIdentity, "Photos handed over the rendered version: the crop and exposure are already in it")
+        XCTAssertEqual(plan.saves.count, 1, "where it was saved is still listed")
+        XCTAssertEqual(plan.note, PhotoEditOpening.editedElsewhereSinceNote)
+        XCTAssertFalse(plan.storedEditIsForAnotherFile)
+
+        let fresh = PhotoEditOpening.plan(record: nil, fileSize: 3_000_000, otherAppEdit: true, recipeFromPhotos: nil)
+        XCTAssertTrue(fresh.document.isIdentity)
+        XCTAssertEqual(fresh.note, PhotoEditOpening.editedElsewhereNote)
+
+        let ours = PhotoEditOpening.plan(record: nil, fileSize: 3_000_000, otherAppEdit: false, recipeFromPhotos: brightened())
+        XCTAssertTrue(ours.document.sameEdit(as: brightened()), "this app's own edit in Photos opens with every setting")
+        XCTAssertNil(ours.note)
+    }
+
+    func testTheQuestionBeforeSavingOverAnotherEditSaysWhatHappens() {
+        let onTop = PhotoEditSaveWording.otherEditQuestion(editedOnTop: true)
+        XCTAssertFalse(onTop.message.contains("replaces"), "the other edit is in the pixels: it is not replaced")
+        XCTAssertTrue(onTop.message.contains("on top of it"))
+        XCTAssertTrue(onTop.message.contains("Revert in Photos returns to the original"))
+        XCTAssertNotEqual(onTop.button, PhotoEditSaveWording.replaceOtherEditButton)
+
+        let replace = PhotoEditSaveWording.otherEditQuestion(editedOnTop: false)
+        XCTAssertEqual(replace.title, PhotoEditSaveWording.replaceOtherEditTitle)
+        XCTAssertTrue(replace.message.contains("replaces that edit"), "a file of this app does not contain the other edit")
+        XCTAssertEqual(replace.button, PhotoEditSaveWording.replaceOtherEditButton)
+    }
+}

@@ -70,8 +70,7 @@ struct PhotoEditSaveSheet: View {
                 destinationRow(.newPhoto, title: PhotoEditSaveWording.newPhotoTitle,
                                detail: PhotoEditSaveWording.newPhotoDetail(format: options.format.title), symbol: "photo.badge.plus", enabled: true)
                 destinationRow(.original, title: PhotoEditSaveWording.originalTitle,
-                               detail: model.canSaveToOriginal ? PhotoEditSaveWording.originalDetail
-                                   : "Not available: the app has no record of this file being in Photos.",
+                               detail: model.saveToOriginalProblem?.explanation ?? PhotoEditSaveWording.originalDetail,
                                symbol: "photo.on.rectangle", enabled: model.canSaveToOriginal)
                 destinationRow(.files, title: PhotoEditSaveWording.fileTitle, detail: PhotoEditSaveWording.fileDetail, symbol: "folder", enabled: true)
             } header: {
@@ -115,8 +114,8 @@ struct PhotoEditSaveSheet: View {
         }
         .onChange(of: options) { _, new in storedOptions = PhotoEditExportDefaults.encode(new) }
         .onChange(of: sizeChoice) { _, new in options.longEdge = PhotoEditExportFormatSection.sizes[min(new, PhotoEditExportFormatSection.sizes.count - 1)].1 }
-        .confirmationDialog(PhotoEditSaveWording.replaceOtherEditTitle, isPresented: $confirmReplaceOtherEdit, titleVisibility: .visible) {
-            Button(PhotoEditSaveWording.replaceOtherEditButton) {
+        .confirmationDialog(otherEdit.title, isPresented: $confirmReplaceOtherEdit, titleVisibility: .visible) {
+            Button(otherEdit.button) {
                 Task {
                     await model.saveToOriginal(replacingOtherEdit: true)
                     close()
@@ -127,7 +126,7 @@ struct PhotoEditSaveSheet: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(PhotoEditSaveWording.replaceOtherEditMessage)
+            Text(otherEdit.message)
         }
         .fileMover(isPresented: $showMover, file: exportedFile) { result in
             if case .success = result {
@@ -136,6 +135,11 @@ struct PhotoEditSaveSheet: View {
                 close()
             }
         }
+    }
+
+    /// Editing started from the version edited elsewhere, so saving keeps that edit in the result.
+    private var otherEdit: (title: String, message: String, button: String) {
+        PhotoEditSaveWording.otherEditQuestion(editedOnTop: model.original?.otherAppEdit ?? false)
     }
 
     private var actionTitle: String {
