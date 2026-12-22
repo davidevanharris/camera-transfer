@@ -392,7 +392,10 @@ struct LibraryView: View {
                 pendingDelete = []
             }
         } message: {
-            Text("They are deleted from this app; you can undo for a few seconds. Copies on the camera and in Photos stay.")
+            let statuses = pendingDelete.map { model.status(of: $0) }
+            Text(LibraryDeleteWording.message(total: pendingDelete.count,
+                                              notInPhotos: statuses.filter { $0 == .onlyHere }.count,
+                                              unknown: statuses.filter { $0 == .unknown }.count))
         }
     }
 
@@ -635,5 +638,25 @@ struct LocalThumbnailCell: View {
         case .onlyHere: return "only in this app"
         case .unknown: return "no record of being in Photos"
         }
+    }
+}
+
+/// The delete confirmation's message: true for the files chosen. Files that exist only in this app are
+/// named as such, since once Undo ends nothing else has a copy.
+enum LibraryDeleteWording {
+    static func message(total: Int, notInPhotos: Int, unknown: Int) -> String {
+        let one = total == 1
+        var text = one ? "It is deleted from this app; you can undo for a few seconds. Nothing on the camera is deleted."
+                       : "They are deleted from this app; you can undo for a few seconds. Nothing on the camera is deleted."
+        if notInPhotos > 0 {
+            text += one ? " It is not in Photos, so once Undo ends it is gone for good."
+                        : " \(notInPhotos) of them \(notInPhotos == 1 ? "is" : "are") not in Photos and \(notInPhotos == 1 ? "is" : "are") gone for good once Undo ends."
+        } else if unknown > 0 {
+            text += one ? " This app can\u{2019}t check whether it is in Photos."
+                        : " This app can\u{2019}t check whether \(unknown == total ? "they are" : "\(unknown) of them \(unknown == 1 ? "is" : "are")") in Photos."
+        } else {
+            text += one ? " Its copy in Photos stays." : " Their copies in Photos stay."
+        }
+        return text
     }
 }
