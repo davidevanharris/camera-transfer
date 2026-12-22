@@ -202,4 +202,14 @@ final class VideoStoryFixesTests: XCTestCase {
         XCTAssertNil(VideoEditorModel.stateAfterPhotosRefused(EditorExportError.failed("x"), url: url), "other failures are unchanged")
         XCTAssertNil(VideoEditorModel.stateAfterPhotosRefused(CancellationError(), url: url))
     }
+
+    // MARK: Search Videos: Transcribe the Other N says when speech access is off
+
+    func testTranscribeOthersStopsAndSaysWhenSpeechAccessIsOff() {
+        let message = StorySearchModel.stopMessage(for: StorySpeechError.notAuthorized)
+        XCTAssertEqual(message, StorySpeechError.notAuthorized.localizedDescription)
+        XCTAssertTrue(message?.contains("Settings") == true, "says where to turn it on")
+        XCTAssertNil(StorySearchModel.stopMessage(for: StorySpeechError.failed("one video")), "one video's trouble does not stop the rest")
+        XCTAssertNil(StorySearchModel.stopMessage(for: CancellationError()))
+    }
 }
