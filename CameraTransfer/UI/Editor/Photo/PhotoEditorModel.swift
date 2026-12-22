@@ -109,6 +109,15 @@ final class PhotoEditorModel {
     var layerImages: [String: CIImage] = [:]
     @ObservationIgnored var aiTasksLayer: Set<String> = []
 
+    // Presented from the editor's root (the tool panels re-render with every change)
+    /// The rename question for the selected mask.
+    var renamingMask = false
+    var maskNameDraft = ""
+    /// The photo picker for an image layer.
+    var pickingLayerImage = false
+    /// A text field of the editor has the keyboard (single-key shortcuts are off).
+    var isTypingText = false
+
     // Messages and saving
     var message: String?
     var messageIsError = false
@@ -604,6 +613,17 @@ final class PhotoEditorModel {
         return missing.isEmpty ? nil : PhotoEditSaveReadiness.refusal(missing)
     }
 
+    /// For Remove Background: `.some(mask)`; without it `.some(nil)`; nil (with `refusal` shown)
+    /// when Vision finds no subject.
+    private func cutoutForSave(_ removeBackground: Bool, refusal: String) async -> CIImage?? {
+        guard removeBackground else { return .some(nil) }
+        guard let mask = await subjectMask() else {
+            show(refusal, error: true)
+            return nil
+        }
+        return .some(mask)
+    }
+
     func saveAsNewPhoto(export: PhotoEditExportOptions, removeBackground: Bool = false) async {
         guard let original else { return }
         isSaving = true
@@ -612,14 +632,8 @@ final class PhotoEditorModel {
             show(refusal, error: true)
             return
         }
-        var cutout: CIImage?
-        if removeBackground {
-            cutout = await subjectMask()
-            guard cutout != nil else {
-                show("Vision found no subject to keep, so nothing was saved. Save without removing the background, or try another photo.", error: true)
-                return
-            }
-        }
+        guard let cutout = await cutoutForSave(removeBackground,
+                                               refusal: "Vision found no subject to keep, so nothing was saved. Save without removing the background, or try another photo.") else { return }
         do {
             let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export, cutout: cutout)
             let failed = !result.failures.isEmpty || result.added == 0
@@ -679,14 +693,7 @@ final class PhotoEditorModel {
             show(refusal, error: true)
             return nil
         }
-        var cutout: CIImage?
-        if removeBackground {
-            cutout = await subjectMask()
-            guard cutout != nil else {
-                show("Vision found no subject to keep, so no file was written.", error: true)
-                return nil
-            }
-        }
+        guard let cutout = await cutoutForSave(removeBackground, refusal: "Vision found no subject to keep, so no file was written.") else { return nil }
         let document = self.document
         let options = renderOptions(quality: .final)
         do {

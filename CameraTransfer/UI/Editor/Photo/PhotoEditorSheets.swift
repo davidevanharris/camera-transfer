@@ -128,18 +128,31 @@ struct PhotoEditSaveSheet: View {
         } message: {
             Text(otherEdit.message)
         }
-        .fileMover(isPresented: $showMover, file: exportedFile) { result in
-            if case .success = result {
+        .fileMover(isPresented: $showMover, file: exportedFile, onCompletion: { result in
+            removeExportedFile()
+            switch result {
+            case .success:
                 model.recordFileExport(options)
                 model.show("Exported a new file. The original is unchanged.", error: false)
                 close()
+            case .failure(let error):
+                model.show("No file was exported: \(error.localizedDescription)", error: true)
             }
-        }
+        }, onCancellation: {
+            removeExportedFile()
+            model.show("No file was exported: no folder was chosen.", error: false)
+        })
     }
 
     /// Editing started from the version edited elsewhere, so saving keeps that edit in the result.
     private var otherEdit: (title: String, message: String, button: String) {
         PhotoEditSaveWording.otherEditQuestion(editedOnTop: model.original?.otherAppEdit ?? false)
+    }
+
+    /// Removes the temporary folder this sheet's export wrote (empty once the file was moved).
+    private func removeExportedFile() {
+        if let exportedFile { try? FileManager.default.removeItem(at: exportedFile.deletingLastPathComponent()) }
+        exportedFile = nil
     }
 
     private var actionTitle: String {

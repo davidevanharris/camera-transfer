@@ -7,8 +7,6 @@ import UIKit
 struct PhotoEditorMasksPanel: View {
     @Bindable var model: PhotoEditorModel
     let layout: PhotoEditPanelLayout
-    @State private var renaming = false
-    @State private var newName = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -27,11 +25,6 @@ struct PhotoEditorMasksPanel: View {
             }
         }
         .padding(.horizontal, layout == .compact ? Spacing.l : 0)
-        .alert("Rename Mask", isPresented: $renaming) {
-            TextField("Name", text: $newName)
-            Button("Rename") { model.renameGroup(newName) }
-            Button("Cancel", role: .cancel) {}
-        }
     }
 
     private var groupPicker: some View {
@@ -107,13 +100,18 @@ struct PhotoEditorMasksPanel: View {
                 .toggleStyle(.button)
                 .onChange(of: model.showMaskOverlay) { _, _ in model.requestRender(interactive: false) }
                 Spacer(minLength: 0)
-                Menu {
-                    Button("Rename\u{2026}") { newName = group.name; renaming = true }
+                // Stable: an AI mask found while the menu is open re-renders the panel.
+                StableMenu(key: "\(group.id)|\(group.name)") {
+                    Button("Rename\u{2026}") {
+                        model.maskNameDraft = group.name
+                        presentAfterMenu { model.renamingMask = true }
+                    }
                     Button("Duplicate") { model.duplicateGroup() }
                     Button(role: .destructive) { model.deleteGroup() } label: { Text("Delete Mask") }
                 } label: {
                     Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                 }
+                .equatable()
                 .accessibilityLabel("Mask Options")
             }
             PhotoEditSlider(spec: opacity, value: group.opacity * 100,
@@ -152,7 +150,7 @@ struct PhotoEditorMasksPanel: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isOn ? .isSelected : [])
-                    Menu {
+                    StableMenu(key: "\(component.id)|\(component.operation.rawValue)|\(component.inverted)") {
                         Picker("Combine", selection: Binding(get: { component.operation }, set: { op in
                             model.updateComponent(component.id, live: false, label: "Mask \(op.title)") { $0.operation = op }
                         })) {
@@ -165,6 +163,7 @@ struct PhotoEditorMasksPanel: View {
                     } label: {
                         Image(systemName: "slider.horizontal.3").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                     }
+                    .equatable()
                     .accessibilityLabel("\(component.shape.title) options")
                 }
                 .padding(.horizontal, Spacing.s)

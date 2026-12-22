@@ -475,4 +475,42 @@ final class PhotoEditorFixesTests: XCTestCase {
         XCTAssertEqual(spoken.last, "Edges")
         XCTAssertEqual(spoken.firstIndex(of: "Edges"), 4, "the panel shows the crop sliders for choice 4")
     }
+
+    // MARK: Also: presentations on the root, single keys, Export to Files
+
+    private func appSource(_ path: String) throws -> String {
+        try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("CameraTransfer/" + path), encoding: .utf8)
+    }
+
+    func testToolPanelsHangNoMenuAlertOrPickerThatARenderCanClose() throws {
+        for file in ["UI/Editor/Photo/PhotoEditorMaskViews.swift", "UI/Editor/Photo/PhotoEditorLayerViews.swift"] {
+            let text = try appSource(file)
+            let plainMenus = text.components(separatedBy: "\n").filter { $0.contains(" Menu {") && !$0.contains("StableMenu") }
+            XCTAssertEqual(plainMenus, [], file)
+            XCTAssertFalse(text.contains(".alert("), file)
+            XCTAssertFalse(text.contains("PhotosPicker(selection"), file)
+        }
+        let root = try appSource("UI/Editor/Photo/PhotoEditorView.swift")
+        XCTAssertTrue(root.contains(".alert(\"Rename Mask\""))
+        XCTAssertTrue(root.contains(".photosPicker(isPresented: $model.pickingLayerImage"))
+        XCTAssertTrue(root.contains(".confirmationDialog(PhotoEditCloseWording.title"))
+    }
+
+    func testSingleKeyShortcutsAreOffWhileTyping() throws {
+        let root = try appSource("UI/Editor/Photo/PhotoEditorView.swift")
+        let keys = try XCTUnwrap(root.range(of: "keyboardShortcut(\"y\", modifiers: [])"))
+        let off = try XCTUnwrap(root.range(of: ".disabled(singleKeysOff)"))
+        XCTAssertLessThan(keys.lowerBound, off.lowerBound)
+        XCTAssertTrue(root.contains("model.isTypingText"))
+        XCTAssertTrue(try appSource("UI/Editor/Photo/PhotoEditorLayerViews.swift").contains("model.isTypingText = on"))
+    }
+
+    func testExportToFilesSaysWhenNothingWasExported() throws {
+        let sheet = try appSource("UI/Editor/Photo/PhotoEditorSheets.swift")
+        XCTAssertTrue(sheet.contains("onCancellation:"))
+        XCTAssertTrue(sheet.contains("No file was exported: no folder was chosen."))
+        XCTAssertTrue(sheet.contains("removeItem(at: exportedFile.deletingLastPathComponent())"), "only the folder this export made")
+        XCTAssertTrue(try appSource("UI/Editor/Photo/PhotoEditBatchView.swift").contains("onCancellation:"))
+    }
 }
