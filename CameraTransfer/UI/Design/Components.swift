@@ -675,7 +675,8 @@ extension View {
     func photoGridPinch(level: Binding<Int>) -> some View {
         simultaneousGesture(
             MagnifyGesture().onEnded { value in
-                withAnimation(.snappy(duration: 0.25)) {
+                // The whole grid reflows: no animation with Reduce Motion.
+                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .snappy(duration: 0.25)) {
                     level.wrappedValue = PhotoGridDensity.level(after: level.wrappedValue, magnification: value.magnification)
                 }
             }

@@ -198,6 +198,7 @@ final class LibraryViewModel {
 
 struct LibraryView: View {
     @Bindable var model: LibraryViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Changes whenever the FTP server receives a file, so the list refreshes.
     var refreshToken: Date?
     /// RAW catch-up screen state and the cameras it can read RAWs from.
@@ -374,7 +375,7 @@ struct LibraryView: View {
         // While selecting, the selection toolbar takes the place of the tab bar, as in Photos:
         // the floating tab bar otherwise sits on top of Select all, Share and Delete.
         .toolbar(model.isSelecting ? .hidden : .visible, for: .tabBar)
-        .animation(.default, value: model.isSelecting)
+        .animation(reduceMotion ? nil : .default, value: model.isSelecting)
         .refreshable { await model.reload() }
         .task { await model.reload() }
         .onReceive(NotificationCenter.default.publisher(for: .importHistoryChanged)) { _ in
