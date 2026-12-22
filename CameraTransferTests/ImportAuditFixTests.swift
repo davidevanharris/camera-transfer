@@ -386,6 +386,85 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(ambiguous.unlisted, [old])
     }
 
+    // MARK: Finding 5: an import paused in the background
+
+    /// A session whose units are all copied here and wait for Photos (no card needed).
+    private func stagedSession(_ source: InMemoryImportSource, engine: ImportEngine) async throws -> (ImportSessionState, [ImportUnit]) {
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let failing = FakeBatchDestination()
+        failing.failingUnitIDs = Set(units.map(\.id))
+        let refusing = ImportEngine(source: source, destination: failing, journal: engine.journal, ledger: engine.ledger,
+                                    log: engine.log, stagingRoot: engine.stagingRoot, freeSpace: { nil })
+        let begun = try refusing.begin(units: units, options: ImportOptions())
+        let (_, failed) = await run(refusing, begun, units)
+        var state = failed
+        for unit in units {
+            let record = try XCTUnwrap(state.stagedRecords[unit.id])
+            let event = ImportSessionState.Event(unitID: unit.id, status: .staged(record))
+            state.apply(event)
+            try engine.journal.record(event, sessionID: state.header.sessionID)
+        }
+        return (state, units)
+    }
+
+    /// A run that only adds copies already here took no background time at all, so iOS suspended
+    /// the app with no clean pause. Now every run holds one from its start.
+    @MainActor
+    func testARunThatOnlyAddsCopiesHoldsBackgroundTimeFromItsStart() async throws {
+        let source = makeSource(["A.JPG", "B.JPG"])
+        let engine = makeEngine(source, FakeBatchDestination())
+        let (state, _) = try await stagedSession(source, engine: engine)
+        let model = ImporterModel()
+        model.engineFactory = { [unowned self] source, _ in self.makeEngine(source, FakeBatchDestination()) }
+        var names: [String] = []
+        let activity = ImportBackgroundActivity()
+        activity.beginTask = { name, _ in
+            names.append(name)
+            return UIBackgroundTaskIdentifier(rawValue: names.count)
+        }
+        activity.endTask = { _ in }
+        model.background = activity
+        model.continueStaged(state)
+        XCTAssertEqual(names.first, "Import Adding to Photos", "taken as the run starts, before any item")
+        await waitUntilIdle(model)
+        XCTAssertNotNil(model.summary)
+    }
+
+    /// After a pause in the background a camera's old file list is stale (iOS closed its session):
+    /// it is read again before the import goes on, and the person is told it continues.
+    @MainActor
+    func testAfterABackgroundPauseACameraIsReadAgainAndTheImportSaysItContinues() async throws {
+        let source = makeSource(["A.JPG", "B.JPG"], id: "camera")
+        source.needsListingAfterSuspension = true
+        let engine = makeEngine(source, FakeBatchDestination())
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        let model = ImporterModel()
+        model.engineFactory = { [unowned self] source, _ in self.makeEngine(source, FakeBatchDestination()) }
+        model.useExtraSource(source)
+        await waitUntilIdle(model)
+        XCTAssertEqual(source.listCount, 1)
+        model.unfinishedSessions = [begun]
+        model.continueAfterBackgroundPause(begun)
+        await waitUntilIdle(model)
+        XCTAssertEqual(source.listCount, 2, "the camera is read again first")
+        XCTAssertNotNil(model.summary, "then the import went on by itself")
+        XCTAssertEqual(model.message, "Import paused when the app was in the background. Continuing.")
+    }
+
+    func testTheSystemProgressCountsCopyingAsWellAsAdding() {
+        var snapshot = ImportProgressSnapshot()
+        snapshot.bytesTotal = 1_000
+        snapshot.cardBytesDone = 600
+        snapshot.bytesDone = 0
+        XCTAssertEqual(ImportBackgroundProgress.bytes(snapshot), 300, "a long video being read moves the bar")
+        snapshot.cardBytesDone = 1_000
+        snapshot.bytesDone = 1_000
+        XCTAssertEqual(ImportBackgroundProgress.bytes(snapshot), 1_000)
+        snapshot.cardBytesDone = 5_000
+        XCTAssertEqual(ImportBackgroundProgress.bytes(snapshot), 1_000, "never above the run's bytes")
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {

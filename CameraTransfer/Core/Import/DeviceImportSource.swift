@@ -139,6 +139,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     }
 
     var supportsDelete: Bool { !device.isLocked }
+    var needsListingAfterSuspension: Bool { true }
 
     /// The listed file of `item` (also under the id form of older versions, when that is unambiguous),
     /// and only while it still has the listed size and capture time: on a camera with two card slots
@@ -373,7 +374,24 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         return try self.file(for: item)
     }
 
+    /// The camera's session is open, or opened again by listing the card (iOS closes it while the
+    /// app is suspended). A card that cannot be opened is "not connected": the import pauses and can
+    /// resume, instead of failing every file in turn (audit findings 5 and 6).
+    private func ensureOpenSession() async throws {
+        guard !device.hasOpenSession else { return }
+        ImportLog.shared.append("\(displayName): its session was closed; reading the card again")
+        do {
+            try await relist()
+        } catch let error where error is CancellationError {
+            throw error
+        } catch {
+            throw ImportSourceError.notAvailable(displayName)
+        }
+        guard device.hasOpenSession else { throw ImportSourceError.notAvailable(displayName) }
+    }
+
     func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        try await ensureOpenSession()
         let file = try await resolveFile(for: item)
         do {
             try await download(file, item: item, to: destination, progress: progress)

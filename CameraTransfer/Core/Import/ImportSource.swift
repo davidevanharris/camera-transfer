@@ -69,12 +69,21 @@ protocol ImportSource: AnyObject {
     var supportsReadRetry: Bool { get }
     /// Whether the root is there right now (only meaningful with `supportsReadRetry`).
     var isReachable: Bool { get }
+    /// Whether the source must be listed again after the app was suspended before it can be read
+    /// (iOS closes a camera's or card reader's session then; audit finding 5).
+    var needsListingAfterSuspension: Bool { get }
+    /// How much of the card the last listing covered, in percent, when it was cut short (a slow
+    /// camera's catalogue did not finish in time); nil when the listing is complete. While it is
+    /// set, nothing may call the card removable (audit finding 8).
+    var incompleteListingPercent: Int? { get }
 }
 
 extension ImportSource {
     var volumeIdentity: String? { nil }
     var supportsReadRetry: Bool { false }
     var isReachable: Bool { true }
+    var needsListingAfterSuspension: Bool { false }
+    var incompleteListingPercent: Int? { nil }
 
     func copyOriginalHashing(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws -> String? {
         try await copyOriginal(item, to: destination, progress: progress)
@@ -423,6 +432,12 @@ final class InMemoryImportSource: ImportSource {
     /// Tests: whether failed reads are retried, and whether the card is there right now.
     var supportsReadRetry = false
     var isReachable = true
+    /// Tests: behaves like a camera whose session iOS closes while the app is suspended.
+    var needsListingAfterSuspension = false
+    /// Tests: a listing cut short at this percentage.
+    var incompleteListingPercent: Int?
+    /// Tests: how many times the source was listed.
+    private(set) var listCount = 0
     private(set) var copyCount: [String: Int] = [:]
 
     init(id: String = "memory", displayName: String = "Memory card", items: [ImportItem], files: [String: Data]) {
@@ -433,6 +448,7 @@ final class InMemoryImportSource: ImportSource {
     }
 
     func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] {
+        listCount += 1
         progress(items.count)
         return items
     }

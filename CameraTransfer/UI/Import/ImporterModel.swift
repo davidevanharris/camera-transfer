@@ -250,8 +250,11 @@ final class ImporterModel {
     @ObservationIgnored private var indexTask: Task<Void, Never>?
     @ObservationIgnored private let cancelFlag = ImportCancelFlag()
     @ObservationIgnored private let indexCancel = ImportCancelFlag()
-    @ObservationIgnored private let background = ImportBackgroundActivity()
+    /// The system's background time for a running import (replaceable in tests).
+    @ObservationIgnored var background = ImportBackgroundActivity()
     @ObservationIgnored private var interruptedByBackground = false
+    /// The session iOS paused in the background that goes on by itself: its next run says so.
+    @ObservationIgnored private var announceBackgroundContinue: String?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var folderSource: FolderImportSource?
     @ObservationIgnored private var currentUnits: [ImportUnit] = []
@@ -494,17 +497,35 @@ final class ImporterModel {
             return
         }
         interruptedByBackground = false
-        if state.header.sourceID == currentSourceID, currentSource != nil {
-            message = "Continuing the import where iOS paused it."
+        continueAfterBackgroundPause(state)
+    }
+
+    /// Carries on with `state` after iOS paused it in the background (the app is in front again).
+    func continueAfterBackgroundPause(_ state: ImportSessionState) {
+        // Said once the run is going again (the run clears older messages as it starts).
+        announceBackgroundContinue = state.header.sessionID
+        if state.header.sourceID == currentSourceID, let source = currentSource {
             ImportLog.shared.append("Auto-resume: the app is back and the card is connected")
-            resume(state)
+            if source.needsListingAfterSuspension, marks.mark(for: state.header.sessionID) == nil {
+                // iOS closed the camera's session while the app was suspended: its old file list is
+                // stale. Read the card again; the import continues once it is read (audit finding 5).
+                pendingResume = state
+                resumeAfterListing = state.header.sessionID
+                list(source)
+            } else {
+                resume(state)
+            }
         } else if !state.stagedAwaitingIDs.isEmpty {
             ImportLog.shared.append("Auto-resume: the app is back; adding the files already copied")
             continueStaged(state)
         } else {
+            announceBackgroundContinue = nil
             pendingResume = state
         }
     }
+
+    /// The line shown when an import iOS paused in the background goes on by itself.
+    static let continuingAfterBackground = "Import paused when the app was in the background. Continuing."
 
     /// Looks every few seconds for the card of an import that stopped because it was disconnected (or
     /// paused by iOS): card readers on a cable send no event when they come back.
@@ -1050,9 +1071,13 @@ final class ImporterModel {
         }
     }
 
+    /// Tests: builds the engines (with fakes) instead of the real Photos destination.
+    @ObservationIgnored var engineFactory: ((ImportSource, ImportOptions) -> ImportEngine)?
+
     private func makeEngine(source: ImportSource, options: ImportOptions) -> ImportEngine {
-        ImportEngine(source: source, destination: makeDestination(for: options),
-                     keepCopyRoot: options.alsoKeepCopy ? LibraryStore.shared.documentsURL : nil)
+        if let engineFactory { return engineFactory(source, options) }
+        return ImportEngine(source: source, destination: makeDestination(for: options),
+                            keepCopyRoot: options.alsoKeepCopy ? LibraryStore.shared.documentsURL : nil)
     }
 
     // MARK: Running
@@ -1262,7 +1287,8 @@ final class ImporterModel {
         showsRunDetails = false
         summary = nil
         deleteReport = nil
-        message = nil
+        message = announceBackgroundContinue == state.header.sessionID ? ImporterModel.continuingAfterBackground : nil
+        announceBackgroundContinue = nil
         report = nil
         eta = nil
         estimator.reset()
@@ -1324,7 +1350,12 @@ final class ImporterModel {
         }
         let sourceName = engine.source.displayName
         background.start(title: stagedOnly ? "Adding to Photos" : "Importing from \(sourceName)",
-                         subtitle: "\(total) items", totalBytes: bytes)
+                         subtitle: "\(total) items", totalBytes: bytes,
+                         bytesBefore: sessionBytes > bytes ? sessionBytes - bytes : 0)
+        // Held for the whole run, also one that only adds copies already here: when iOS ends the
+        // app's background time the run pauses cleanly and goes on when the app is back (audit
+        // finding 5). Renewed before and after every item.
+        background.beginItem(stagedOnly ? "Adding to Photos" : "Importing from \(sourceName)")
         runTask = Task { [weak self] in
             let (summary, finalState) = await engine.run(
                 state: state, units: units, includeFailed: includeFailed,
@@ -1336,6 +1367,7 @@ final class ImporterModel {
                     Task { @MainActor in self?.apply(snapshot, journal: journal, sourceName: sourceName) }
                 },
                 beforeUnit: { unit in Task { @MainActor in background.beginItem(unit.name) } },
+                afterUnit: { unit in Task { @MainActor in background.beginItem(unit.name) } },
                 onCardFinished: {
                     Task { @MainActor in self?.cardStageFinished() }
                 })
@@ -1493,7 +1525,8 @@ final class ImporterModel {
         let count = "\(counts.added.formatted()) of \(counts.total.formatted()) in Photos"
         let left = eta?.overallLine.map { " \u{00B7} \($0)" } ?? ""
         let title = cardFinished ? "Adding to Photos" : "Importing from \(sourceName)"
-        background.update(bytesDone: snapshot.bytesDone, title: title, subtitle: count + left)
+        // Copying counts as progress too (a long video being read is not a stall; audit finding 5).
+        background.update(bytesDone: ImportBackgroundProgress.bytes(snapshot), title: title, subtitle: count + left)
         background.setTimeRemaining(eta?.photosSecondsLeft ?? eta?.cardSecondsLeft)
     }
 

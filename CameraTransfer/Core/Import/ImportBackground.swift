@@ -92,3 +92,15 @@ final class ImportBackgroundActivity {
         return state.isComplete ? .success : .cancelled
     }
 }
+
+/// What the system's progress for a running import counts: half for reading the card, half for
+/// adding to Photos, so the bar moves while a long file is copied (audit finding 5). Never more than
+/// the run's bytes.
+enum ImportBackgroundProgress {
+    static func bytes(_ snapshot: ImportProgressSnapshot) -> Int64 {
+        let total = max(0, snapshot.bytesTotal)
+        let card = min(total, max(0, snapshot.cardBytesDone))
+        let photos = min(total, max(0, snapshot.bytesDone))
+        return card / 2 + photos / 2
+    }
+}
