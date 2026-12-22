@@ -26,7 +26,7 @@ jobs:
             2>&1 | tee build.log | grep -E "error:|warning: unre|(BUILD|TEST BUILD) (SUCCEEDED|FAILED)" || true
           grep -qE "(TEST BUILD|BUILD) SUCCEEDED" build.log
       # The script starts the simulator first, prints slow tests and the machine's load as it goes, and
-      # stops everything after 24 minutes (or 6 minutes without a test starting or ending), saving a
+      # stops everything after 22 minutes (or 6 minutes without a test starting or ending), saving a
       # sample of the stuck processes and the simulator's log in diag/ so the upload below still runs.
       - name: Run unit tests
         timeout-minutes: 30
