@@ -112,7 +112,24 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         XCTAssertNil(WhatsNew.entryToShow(entries: entries, build: "1.0 (1)", version: "1.0", isNewInstall: true, defaults: defaults))
         XCTAssertNil(WhatsNew.entryToShow(entries: entries, build: "1.0 (1)", version: "1.0", isNewInstall: false, defaults: defaults),
                      "same build")
-        XCTAssertEqual(WhatsNew.entryToShow(entries: entries, build: "1.0 (2)", version: "1.0", isNewInstall: false, defaults: defaults)?.title, "T")
+        // A new build of the same version (each TestFlight build) shows nothing; a new version does.
+        XCTAssertNil(WhatsNew.entryToShow(entries: entries, build: "1.0 (2)", version: "1.0", isNewInstall: false, defaults: defaults))
+        let twoVersions = entries + [WhatsNewEntry(version: "1.1", title: "U", changes: ["c"], unverified: [])]
+        XCTAssertEqual(WhatsNew.entryToShow(entries: twoVersions, build: "1.1 (3)", version: "1.1", isNewInstall: false, defaults: defaults)?.title, "U")
+        XCTAssertNil(WhatsNew.entryToShow(entries: twoVersions, build: "1.1 (4)", version: "1.1", isNewInstall: false, defaults: defaults))
+        // No entry for a new version: no stale card from an older one.
+        XCTAssertNil(WhatsNew.entryToShow(entries: entries, build: "1.2 (5)", version: "1.2", isNewInstall: false, defaults: defaults))
+    }
+
+    /// Someone updating from a build that recorded "1.0 (12)" has seen 1.0 already.
+    func testWhatsNewReadsTheOldBuildKey() throws {
+        let suite = "whatsnew-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("1.0 (12)", forKey: WhatsNew.lastSeenKey)
+        let entries = [WhatsNewEntry(version: "1.0", title: "T", changes: ["a"], unverified: [])]
+        XCTAssertNil(WhatsNew.entryToShow(entries: entries, build: "1.0 (13)", version: "1.0", isNewInstall: false, defaults: defaults))
+        XCTAssertEqual(defaults.string(forKey: WhatsNew.lastSeenVersionKey), "1.0")
     }
 
     /// docs/WHATS-NEW.json is the source; the bundled copy must match it and decode.
@@ -124,6 +141,7 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         let entries = WhatsNew.decode(docs)
         XCTAssertFalse(entries.isEmpty)
         XCTAssertTrue(entries.allSatisfy { !$0.changes.isEmpty })
+        XCTAssertTrue(entries.allSatisfy { $0.unverified.isEmpty }, "unverified notes are not for a release build")
     }
 
     func testHistoryFilterAndMeta() {
