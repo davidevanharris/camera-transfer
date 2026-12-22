@@ -419,7 +419,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             do {
                 try await download(try self.file(for: item), item: item, to: destination, progress: progress)
             } catch let retry where !(retry is CancellationError) {
-                if DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: device.hasOpenSession, stalled: retry is DeviceDownloadStall) {
+                if DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: device.hasOpenSession) {
                     throw ImportSourceError.notAvailable(displayName)
                 }
                 throw retry
@@ -441,7 +441,13 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             try await withTaskCancellationHandler {
                 // No progress for a minute: the camera stopped answering. The download is cancelled
                 // and reported as a stall (audit finding 9), never waited for without end.
-                let _: Void = try await StallGuard.run(limit: StallGuard.downloadLimit, onStall: { box.cancel() }) { progressed, finish in
+                // The copy growing on this device counts as progress too: some cameras report progress
+                // rarely or not at all, and a long video must not be cut off as a stall.
+                let growth: () -> Int64? = {
+                    (try? fileManager.attributesOfItem(atPath: partURL.path)[.size] as? NSNumber)?.int64Value
+                }
+                let _: Void = try await StallGuard.run(limit: StallGuard.downloadLimit, growth: growth,
+                                                       onStall: { box.cancel() }) { progressed, finish in
                     let options: [ICDownloadOption: Any] = [
                         .downloadsDirectoryURL: directory,
                         .saveAsFilename: partName,
@@ -461,6 +467,9 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                             }
                             finish(.success(()))
                         }
+                    }
+                    if downloadProgress == nil {
+                        ImportLog.shared.append("\(item.filename): the camera reports no progress; the copy's size is watched instead")
                     }
                     box.attach(downloadProgress) { fraction in
                         progressed()
@@ -633,10 +642,12 @@ enum DeviceCopyRecovery: Equatable {
         return changed || stalled || !sessionOpen ? .listAgainAndRetry : .fail
     }
 
-    /// The one retry failed too: with the session closed again or another stall, the device is
-    /// treated as not available (pause and resume), never as a failed file.
-    static func retryFailedMeansGone(sessionOpen: Bool, stalled: Bool) -> Bool {
-        stalled || !sessionOpen
+    /// The one retry failed too. With the session closed again the device is treated as not available
+    /// (pause and resume). With the session still open (another stall, a read error) only this file
+    /// fails and the rest of the card goes on: a pause would start with the same file on every Resume,
+    /// and nothing after it could ever be imported.
+    static func retryFailedMeansGone(sessionOpen: Bool) -> Bool {
+        !sessionOpen
     }
 }
 
@@ -666,13 +677,20 @@ enum StallGuard {
     static let downloadLimit: TimeInterval = 60
     static let requestLimit: TimeInterval = 30
 
-    static func run<T>(limit: TimeInterval, poll: TimeInterval = 1, onStall: @escaping () -> Void,
+    /// `growth`: a size that, when it grows between two polls, counts as progress (the copy on disk).
+    static func run<T>(limit: TimeInterval, poll: TimeInterval = 1, growth: (() -> Int64?)? = nil,
+                       onStall: @escaping () -> Void,
                        _ start: (_ progressed: @escaping () -> Void, _ finish: @escaping (Result<T, Error>) -> Void) -> Void) async throws -> T {
         let gate = StallGate<T>()
         let watchdog = Task {
+            var lastSize = growth?() ?? 0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64(max(0.01, min(poll, limit)) * 1_000_000_000))
                 if Task.isCancelled { return }
+                if let size = growth?(), size > lastSize {
+                    lastSize = size
+                    gate.progressed()
+                }
                 if gate.secondsSinceProgress >= limit, gate.finish(.failure(DeviceDownloadStall())) {
                     onStall()
                     return

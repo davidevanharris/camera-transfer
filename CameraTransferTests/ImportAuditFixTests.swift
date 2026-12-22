@@ -474,9 +474,9 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(DeviceCopyRecovery.afterFailure(connected: true, changed: false, sessionOpen: true, stalled: true), .listAgainAndRetry)
         XCTAssertEqual(DeviceCopyRecovery.afterFailure(connected: true, changed: false, sessionOpen: true, stalled: false), .fail,
                        "a real read error of one file stays a failure of that file")
-        XCTAssertTrue(DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: false, stalled: false))
-        XCTAssertTrue(DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: true, stalled: true))
-        XCTAssertFalse(DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: true, stalled: false))
+        XCTAssertTrue(DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: false))
+        XCTAssertFalse(DeviceCopyRecovery.retryFailedMeansGone(sessionOpen: true),
+                       "a second stall with the camera still open fails that file; the rest of the card goes on")
         XCTAssertEqual(ImportFailureClassifier.classify(ImportSourceError.notAvailable("Camera"), phase: .copying, file: "A", needed: nil, free: nil),
                        .sourceDisconnected, "so the run pauses and resumes instead of failing every file")
     }
@@ -510,6 +510,28 @@ final class ImportAuditFixTests: XCTestCase {
             }
         }
         XCTAssertEqual(value, 7, "the first answer wins; a second is ignored")
+    }
+
+    /// A camera that reports progress rarely (or never): the copy growing on this device keeps the
+    /// download alive, so a long video is not cut off as a stall.
+    func testACopyGrowingOnDiskCountsAsProgress() async throws {
+        let size = GrowingSize()
+        let value: Int = try await StallGuard.run(limit: 0.3, poll: 0.05, growth: { size.next() }, onStall: {}) { _, finish in
+            Task {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                finish(.success(1))
+            }
+        }
+        XCTAssertEqual(value, 1, "no reported progress for 1 s, but the file kept growing")
+
+        let still = StallFlag()
+        do {
+            let _: Void = try await StallGuard.run(limit: 0.3, poll: 0.05, growth: { 100 }, onStall: { still.set() }) { _, _ in }
+            XCTFail("a copy that stopped growing is still a stall")
+        } catch {
+            XCTAssertTrue(error is DeviceDownloadStall, "\(error)")
+        }
+        XCTAssertTrue(still.value)
     }
 
     func testAnAnswerBeforeTheWaitStartsAndALateAnswerAfterAStallAreSafe() async throws {
@@ -753,6 +775,12 @@ private final class SnapshotLog: @unchecked Sendable {
     private var storage: [ImportProgressSnapshot] = []
     func add(_ snapshot: ImportProgressSnapshot) { lock.lock(); storage.append(snapshot); lock.unlock() }
     var all: [ImportProgressSnapshot] { lock.lock(); defer { lock.unlock() }; return storage }
+}
+
+private final class GrowingSize: @unchecked Sendable {
+    private let lock = NSLock()
+    private var size: Int64 = 0
+    func next() -> Int64 { lock.lock(); defer { lock.unlock() }; size += 1_000; return size }
 }
 
 private final class StallFlag: @unchecked Sendable {
