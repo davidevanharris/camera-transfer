@@ -536,7 +536,11 @@ class Character {
   // ---- what to do next
   setState(s) { if (this.state !== s) { this.state = s; this.stateT = 0; } }
   // Each animal keeps to its own stretch of ground: the group's range, shifted along by its place in the group.
-  goTo(x, then, delay = 0) { const off = this.spacing * this.slot; this.plan = { x: clamp(x, this.low + off, this.high + off), then: then || "rest", delay, started: false }; this.pose = null; }
+  goTo(x, then, delay = 0, trick = null) {
+    // Each trip also takes the animal a little nearer or farther, so it moves through the scene and not along a line.
+    if (!this.flyer && !this.roost) this.dzTo = Math.sin(x * 0.37 + this.seedPhase * 7);
+    const off = this.spacing * this.slot; this.plan = { x: clamp(x, this.low + off, this.high + off), then: then || "rest", delay, started: false, trick }; this.pose = null;
+  }
   think(dt) {
     const w = this.world, fx = WEATHER[w.mood] || {};
     if (this.plan) {
@@ -660,10 +664,10 @@ class Character {
       // A bat with a roost only visits: it flies out to the place, turns and comes home to hang up again.
       if (arrived && this.roost && !p.back) {
         p.back = true; p.x = this.roost.x; this.trip = Math.max(Math.abs(p.x - this.x), 1); arrived = false;
-        const home = Math.sign(p.x - this.x); if (home && home !== this.facing) { this.facing = home; this.turn = 0.2; }   // it turns for home at once, however near home is
+        const home = Math.sign(p.x - this.x); if (home) this.face(home);   // it turns for home at once, however near home is
       }
       else {
-        if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) { /* a flyer that overshoots a little drifts back; it does not spin round */ this.facing = dir; this.turn = this.rig.plan === "snake" ? 1 : 0.2; }
+        if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) { /* a flyer that overshoots a little drifts back; it does not spin round */ this.face(dir); }
         want = dir * Math.min(top, Math.abs(dist) * 2.6 + top * 0.12);
       }
     }
@@ -723,14 +727,36 @@ class Character {
       }
     }
   }
-  arrive() { const p = this.plan; this.plan = null; this.vx = 0; if (p) this.act(p.then); this.wait = Math.max(this.wait, 2 + this.rand() * 3); }
+  // ---- what happens at a secret spot: each kind of place has its own little show
+  // splash (water), shake (a tree), peek (a bush or flowers), twirl (a rock, a log, open ground)
+  startTrick(kind) { this.trick = { kind, t: 0, beat: -1 }; this.hold = Math.max(this.hold || 0, 2.6); this.pose = null; }
+  runTrick(dt) {
+    const k = this.trick, w = this.world, jumps = !this.flyer && this.rig.plan !== "snake";
+    k.t += dt;
+    const beat = (times) => { let n = -1; for (const at of times) if (k.t >= at) n++; if (n > k.beat) { k.beat = n; return true; } return false; };
+    if (k.kind === "splash") {            // three bouncy stomps, water flying each time
+      if (beat([0.05, 0.6, 1.15])) { this.squash.v = -4; if (jumps) this.jump(0.4); else this.nod = 0.6; w.burst(this, "water", 12); }
+    } else if (k.kind === "shake") {      // stretch up tall and look into the branches; leaves come fluttering down
+      if (beat([0.05, 0.7, 1.4])) { this.squash.v = 3; this.nod = -0.55; w.burst(this, "leaf", 6); }
+    } else if (k.kind === "peek") {       // duck right down out of sight, then pop up in a puff of petals
+      this.duck = approach(this.duck || 0, k.t < 0.9 ? 1 : 0, k.t < 0.9 ? 9 : 22, dt);
+      if (beat([0.9])) { if (jumps) this.jump(0.85); else this.nod = -0.6; this.squash.v = 4; w.burst(this, "petal", 12); }
+    } else if (k.kind === "twirl") {      // spin right round, twice, with a shower of stars
+      if (beat([0.05, 0.5, 0.95, 1.4])) { if (this.rig.plan === "snake") this.ripple = 1.5; else this.face(-this.facing); if (k.beat % 2 === 0) w.burst(this, "star", 7); }
+    }
+    if (k.t > 2.2) { this.trick = null; this.duck = 0; }
+  }
+  // Ask to face the other way. A snake folds its body round instead, so it flips at once.
+  face(dir) { if (dir === this.facing) { this.flipTo = 0; return; } if (this.rig.plan === "snake") { this.facing = dir; this.flipTo = 0; } else this.flipTo = dir; }
+  arrive() { const p = this.plan; this.plan = null; this.vx = 0; if (p) { this.act(p.then); if (p.trick && p.then !== "sleep") this.startTrick(p.trick); } this.wait = Math.max(this.wait, 2 + this.rand() * 3); }
   // ---- one step of the simulation
   update(dt) {
     const w = this.world, fx = WEATHER[w.mood] || {};
     this.t += dt; this.stateT += dt;
     this.think(dt);
     this.steer(dt);
-    const resting = this.state === "rest" && !this.plan && !this.airborne;
+    if (this.trick) { if (this.plan) { this.trick = null; this.duck = 0; } else this.runTrick(dt); }
+    const resting = this.state === "rest" && !this.plan && !this.airborne && !this.trick;
     if (resting) this.fidget(dt);
     const acting = !this.body.sprite && (this.state === "eat" || this.state === "special") && !this.airborne;
     if (acting) this.perform();
@@ -745,7 +771,10 @@ class Character {
     this.poseMix = approach(this.poseMix, this.pose ? 1 : 0, 9, dt);
     if (this.pose) this.lastPose = this.pose;
     spring(this.squash, 1, 160, 13, dt); this.squash.x = clamp(this.squash.x, 0.7, 1.3);
-    this.turn = approach(this.turn, 1, 12, dt);
+    if (Math.abs(this.vx) > this.pace * 0.06 && !this.airborne) this.dz = approach(this.dz || 0, this.dzTo || 0, 1.1, dt);
+    // Turning round: the body narrows, flips at its thinnest, and widens again, so it reads as a turn and not a snap.
+    if (this.flipTo && this.flipTo !== this.facing) { this.turn = approach(this.turn, 0, 16, dt); if (this.turn < 0.16) { this.facing = this.flipTo; this.flipTo = 0; } }
+    else { this.flipTo = 0; this.turn = approach(this.turn, 1, 12, dt); }
     this.nod = approach(this.nod, 0, 4, dt);
     // Weather: wind leans and gusts, rain makes them shake dry, cold makes them shiver, heat slows the breath.
     this.wind = (fx.wind || 0) * (0.55 + 0.45 * Math.sin(w.time * 0.9 + this.seedPhase) * Math.sin(w.time * 2.3));
@@ -756,11 +785,11 @@ class Character {
     this.body.blink -= dt; if (this.body.blink < -2.2 - this.rand() * 3.5) this.body.blink = 0.13;
     const target = w.interest(this);
     this.look = approach(this.look, target == null ? this.lookBias * 0.9 : clamp((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6, 4, dt);
-    if (resting && target != null && Math.sign(target - this.x) !== this.facing && Math.abs(target - this.x) > this.size * 0.6 && this.restT > 0.8) { this.facing = -this.facing; this.turn = 0.15; }
+    if (resting && target != null && Math.sign(target - this.x) !== this.facing && Math.abs(target - this.x) > this.size * 0.6 && this.restT > 0.8) { this.face(-this.facing); }
     this.body.update(dt);
   }
   box() {
-    const gy = this.world.ground(this.d), h = Math.max(this.size * 0.5, this.body.top * this.k);
+    const dz = this.dz || 0, gy = this.world.ground(this.d) + dz * this.size * 0.07, h = Math.max(this.size * 0.5, this.body.top * this.k) * (1 + 0.07 * dz);
     if (this.hung) { const mid = gy - lerp(this.y, this.perchY, this.body.hang || 0); return { x: this.x, top: mid - this.size * 0.5, bottom: mid + this.size * 0.5, w: this.size }; }
     const bottom = gy - this.y, top = bottom - h;
     return { x: this.x, top, bottom, w: this.size };
@@ -772,7 +801,10 @@ class Character {
     ctx.save(); ctx.globalAlpha *= alpha; ctx.drawImage(im, (cell % 5) * cw, Math.floor(cell / 5) * chh, cw, chh, -128, -256, 256, 256); ctx.restore();
   }
   draw(ctx) {
-    const w = this.world, gy = w.ground(this.d), sq = this.squash.x;
+    const dz = this.dz || 0, near = 1 + 0.07 * dz;   // nearer: a little lower on the ground and a little bigger
+    const w = this.world, gy = w.ground(this.d) + dz * this.size * 0.07, sq = this.squash.x;
+    // Looking round shows the body a little more from the front: it narrows slightly, like a three-quarter view.
+    const yaw = 1 - 0.12 * Math.min(1, Math.abs(this.look) / 0.6);
     const lean = this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0);
     const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 0.006 : 0;
     // Shadow on the ground: smaller and fainter the higher the animal is.
@@ -782,7 +814,7 @@ class Character {
     ctx.save();
     ctx.translate(this.x + jitter, gy - (this.hung ? 0 : this.y));
     ctx.rotate(lean);
-    ctx.scale(this.facing * this.turn * (2 - sq), sq);
+    ctx.scale(this.facing * this.turn * yaw * (2 - sq) * near, sq * near * (1 - 0.55 * (this.duck || 0)));
     const mix = this.poseMix;
     if (mix < 0.98 && !(this.body.sprite && mix > 0.5)) {
       ctx.save(); ctx.globalAlpha *= 1 - mix; ctx.scale(this.k, this.k); this.body.draw(ctx);
@@ -804,24 +836,46 @@ class Character {
   }
 }
 
+// The little bits a secret spot throws into the air. g: gravity, up and spread: launch speed, all as shares of the animal's size.
+const BITS = {
+  water: { g: 6.5, up: 2.6, spread: 2.4, life: 0.9, cols: ["#d8f0ff", "#a9dcf7", "#ffffff"] },
+  leaf: { g: 0.9, up: 0, spread: 0, life: 2.0, sway: 0.9, drag: 0.6, cols: ["#8fc86a", "#5fa855", "#b9dc86", "#e2b55a"] },
+  petal: { g: 1.4, up: 1.9, spread: 2.2, life: 1.6, sway: 0.6, drag: 1.6, cols: ["#f7a8c0", "#ffd3de", "#f6c15c", "#ffffff"] },
+  star: { g: -0.5, up: 1.5, spread: 2.0, life: 1.3, drag: 2.2, cols: ["#ffe27a", "#fff3b8", "#ffd04d"] },
+};
 // The four small accessories, drawn by the engine so they can sit on a moving head and fall off with physics.
+// Painted like the animals: soft shapes, a light side and a shaded side, and no dark outlines.
 function drawProp(ctx, kind, x, y, rot, s, alpha) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s / 40, s / 40); ctx.globalAlpha *= alpha; ctx.lineWidth = 1.5; ctx.lineJoin = "round";
-  const shape = (fill, stroke, make) => { ctx.beginPath(); make(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.stroke(); };
-  if (kind === "hat") {
-    shape("#f2c94c", "#6b4e00", () => ctx.ellipse(0, 0, 19, 4.5, 0, 0, TAU));
-    shape("#f7d76b", "#6b4e00", () => { ctx.moveTo(-10, 0); ctx.quadraticCurveTo(-9, -15, 0, -15); ctx.quadraticCurveTo(9, -15, 10, 0); ctx.closePath(); });
-  } else if (kind === "leaf") {
-    ctx.strokeStyle = "#1e4d25"; ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(-2, -8); ctx.stroke();
-    shape("#3f9a4b", "#1e4d25", () => { ctx.moveTo(-22, -8); ctx.quadraticCurveTo(-4, -30, 22, -12); ctx.quadraticCurveTo(2, -4, -22, -8); });
-  } else if (kind === "scarf") {
-    shape("#d64545", "#6b1414", () => { ctx.moveTo(-11, 0); ctx.quadraticCurveTo(-10, -16, 0, -16); ctx.quadraticCurveTo(10, -16, 11, 0); ctx.closePath(); });
-    shape("#fff", "#6b1414", () => ctx.rect(-12, -3, 24, 5));
-    shape("#fff", "#6b1414", () => ctx.arc(0, -18, 4, 0, TAU));
-  } else if (kind === "nightcap") {
-    shape("#5a63c8", "#232a6b", () => { ctx.moveTo(-11, 0); ctx.quadraticCurveTo(-6, -20, 14, -14); ctx.quadraticCurveTo(6, -8, 11, 0); ctx.closePath(); });
-    shape("#fff", "#232a6b", () => ctx.arc(15, -14, 3.6, 0, TAU));
-    shape("#fff", "#232a6b", () => ctx.rect(-12, -3, 24, 5));
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s / 40, s / 40); ctx.globalAlpha *= alpha; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  // A shape filled from a light colour (top left) to a deeper one (bottom right), with a soft darker edge of its own hue.
+  const paint = (light, deep, make, box = [-20, -22, 20, 6]) => {
+    const g = ctx.createLinearGradient(box[0], box[1], box[2], box[3]); g.addColorStop(0, light); g.addColorStop(1, deep);
+    ctx.beginPath(); make(); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 1; ctx.strokeStyle = deep; ctx.stroke(); ctx.restore();
+  };
+  const shine = (cx, cy, rx, ry, a = 0.35) => { ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, -0.4, 0, TAU); ctx.fill(); ctx.restore(); };
+  const shade = (make, a = 0.16) => { ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = "#2a1c10"; ctx.beginPath(); make(); ctx.fill(); ctx.restore(); };
+  if (kind === "hat") {            // a woven straw sun hat with a ribbon
+    paint("#f6dc9a", "#d9a94e", () => ctx.ellipse(0, 0, 20, 5.2, 0, 0, TAU), [-20, -5, 20, 6]);
+    shade(() => ctx.ellipse(0, 0.6, 11.5, 3, 0, 0, TAU));
+    paint("#f8e3ad", "#dcae58", () => { ctx.moveTo(-10.5, 0); ctx.bezierCurveTo(-10.5, -9, -8, -15.5, 0, -15.5); ctx.bezierCurveTo(8, -15.5, 10.5, -9, 10.5, 0); ctx.quadraticCurveTo(0, 3, -10.5, 0); });
+    paint("#e8806a", "#c65a48", () => { ctx.moveTo(-10.6, -1); ctx.quadraticCurveTo(0, 2.2, 10.6, -1); ctx.lineTo(10.4, -4.4); ctx.quadraticCurveTo(0, -1.2, -10.4, -4.4); ctx.closePath(); }, [-10, -5, 10, 2]);
+    shine(-4, -10.5, 3.2, 1.8);
+  } else if (kind === "leaf") {    // a big leaf held over the head as an umbrella
+    ctx.save(); ctx.strokeStyle = "#5f8f4e"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-6, 6); ctx.quadraticCurveTo(-5, -2, -2, -9); ctx.stroke(); ctx.restore();
+    paint("#a6d67c", "#4f9a55", () => { ctx.moveTo(-23, -8); ctx.bezierCurveTo(-12, -26, 8, -27, 23, -12); ctx.bezierCurveTo(8, -6, -8, -4, -23, -8); }, [-22, -28, 22, -4]);
+    ctx.save(); ctx.globalAlpha *= 0.4; ctx.strokeStyle = "#e3f4c8"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-21, -9); ctx.quadraticCurveTo(0, -17, 21, -12.5); ctx.stroke(); ctx.restore();
+    shine(-6, -18, 5, 1.8, 0.25);
+  } else if (kind === "scarf") {   // a knitted winter hat with a bobble
+    paint("#ef8f7c", "#c9564c", () => { ctx.moveTo(-11.5, -1); ctx.bezierCurveTo(-11.5, -10, -8, -16.5, 0, -16.5); ctx.bezierCurveTo(8, -16.5, 11.5, -10, 11.5, -1); ctx.closePath(); });
+    paint("#fff8ee", "#e9d8c4", () => ctx.roundRect(-13, -4, 26, 6.4, 3.2), [-13, -4, 13, 3]);
+    paint("#fffaf2", "#e6d5c0", () => ctx.arc(0, -19, 4.4, 0, TAU), [-4, -23, 4, -15]);
+    shine(-4.5, -11.5, 3, 1.7, 0.3);
+  } else if (kind === "nightcap") { // a soft sleeping cap that flops to one side
+    paint("#a9b4ee", "#6f7bcf", () => { ctx.moveTo(-11.5, -1); ctx.bezierCurveTo(-9, -17, 2, -21, 15, -14.5); ctx.bezierCurveTo(8, -11, 10.5, -6, 11.5, -1); ctx.closePath(); });
+    paint("#fffaf2", "#e3d6ec", () => ctx.arc(15.5, -14, 3.9, 0, TAU), [12, -18, 19, -10]);
+    paint("#fff8ee", "#e4d9ea", () => ctx.roundRect(-13, -4, 26, 6.4, 3.2), [-13, -4, 13, 3]);
+    shine(-4, -11, 3, 1.6, 0.3);
   }
   ctx.restore();
 }
@@ -864,7 +918,7 @@ export class World {
     }
   }
   // Everyone goes to a place, then does something there. Used by the hidden spots and by taps on the ground.
-  sendAll(x, then, instant) {
+  sendAll(x, then, instant, trick = null) {
     this.poi = { x, t: this.time };
     for (const c of this.chars) {
       const tx = clamp(x, c.low, c.high) + c.spacing * c.slot;
@@ -877,7 +931,7 @@ export class World {
         // Going right, the friend at the far end of a group leads off; going left, the leader does (see direct).
         const lead = c.leader || c, last = this.chars.reduce((n, k) => (k === lead || k.leader === lead ? Math.max(n, k.slot) : n), 0);
         const right = clamp(x, lead.low, lead.high) > lead.x, order = right ? last - c.slot : c.slot;
-        c.goTo(tx, then, order ? 0.3 * order + c.rand() * 0.25 : c.rand() * 0.15);
+        c.goTo(tx, then, order ? 0.3 * order + c.rand() * 0.25 : c.rand() * 0.15, trick);
       }
     }
   }
@@ -888,6 +942,16 @@ export class World {
     let best = null, bd = Infinity;
     for (const c of this.chars) if (c !== me && (Math.abs(c.vx) > 2 || c.airborne)) { const d = Math.abs(c.x - me.x); if (d < bd) { bd = d; best = c.x; } }
     return best;
+  }
+  // A puff of little painted bits around an animal: water, leaves, petals or stars (sizes are shares of the animal's size).
+  burst(c, kind, n) {
+    const b = BITS[kind], box = c.box(), s = c.size;
+    for (let i = 0; i < n; i++) {
+      const r = this.rand(), r2 = this.rand(), r3 = this.rand(), fromAbove = kind === "leaf";
+      this.drops.push({ kind, s, t: 0, ph: r * 9, rot: r2 * TAU, vr: (r3 - 0.5) * (kind === "water" ? 0 : 7), col: b.cols[i % b.cols.length],
+        x: c.x + (r - 0.5) * s * (fromAbove ? 1.3 : 0.6), y: fromAbove ? box.top - s * (0.5 + r2 * 0.5) : kind === "water" ? box.bottom - s * 0.05 : box.top + s * 0.25,
+        vx: fromAbove ? (r3 - 0.5) * s * 0.3 : (r - 0.5) * s * b.spread, vy: fromAbove ? s * 0.2 : -(0.4 + r2 * 0.6) * s * b.up });
+    }
   }
   splash(c) { const b = c.box(); for (let i = 0; i < 8; i++) this.drops.push({ x: c.x + (this.rand() - 0.5) * c.size * 0.5, y: b.top + c.size * 0.3, vx: (this.rand() - 0.5) * c.size * 3, vy: -this.rand() * c.size * 2.2, t: 0 }); }
   // Puts every animal straight into its finished pose without letting time pass. Needed when a scene first
@@ -903,21 +967,39 @@ export class World {
     for (const c of this.chars) c.update(dt);
     for (const p of this.props) { p.t += dt; p.vy += 900 * (p.s / 40) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.y > p.ground - p.s * 0.2) { p.y = p.ground - p.s * 0.2; p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } }
     this.props = this.props.filter((p) => p.t < 1.6);
-    for (const d of this.drops) { d.t += dt; d.vy += 1400 * dt; d.x += d.vx * dt; d.y += d.vy * dt; }
-    this.drops = this.drops.filter((d) => d.t < 0.6);
+    for (const d of this.drops) {
+      const b = BITS[d.kind];
+      d.t += dt; d.vy += (b ? b.g * d.s : 1400) * dt; d.x += (d.vx + (b && b.sway ? Math.sin(d.t * 7 + d.ph) * b.sway * d.s : 0)) * dt; d.y += d.vy * dt;
+      if (b) { d.rot += d.vr * dt; if (b.drag) { d.vx *= Math.exp(-b.drag * dt); d.vy *= Math.exp(-b.drag * dt); } }
+    }
+    this.drops = this.drops.filter((d) => d.t < (BITS[d.kind] ? BITS[d.kind].life : 0.6));
   }
   draw(ctx) {
     // A hat that has landed lies behind the animals; one still in the air flies in front.
     const lying = (p) => p.t > 0.45;
     for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
-    for (const c of [...this.chars].sort((a, b) => a.d - b.d)) c.draw(ctx);
+    for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) c.draw(ctx);
     for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
-    if (this.drops.length) { ctx.save(); ctx.fillStyle = "#cfe9ff"; for (const d of this.drops) { ctx.globalAlpha = 1 - d.t / 0.6; ctx.beginPath(); ctx.arc(d.x, d.y, 2, 0, TAU); ctx.fill(); } ctx.restore(); }
+    if (this.drops.length) {
+      ctx.save();
+      for (const d of this.drops) {
+        const b = BITS[d.kind];
+        if (!b) { ctx.fillStyle = "#cfe9ff"; ctx.globalAlpha = 1 - d.t / 0.6; ctx.beginPath(); ctx.arc(d.x, d.y, 2, 0, TAU); ctx.fill(); continue; }
+        ctx.save(); ctx.globalAlpha = clamp((b.life - d.t) / (b.life * 0.4), 0, 1); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.scale(d.s, d.s); ctx.fillStyle = d.col;
+        ctx.beginPath();
+        if (d.kind === "water") ctx.arc(0, 0, 0.035, 0, TAU);
+        else if (d.kind === "leaf") ctx.ellipse(0, 0, 0.075, 0.032, 0, 0, TAU);
+        else if (d.kind === "petal") ctx.ellipse(0, 0, 0.045, 0.028, 0, 0, TAU);
+        else for (let i = 0; i < 8; i++) { const r = i % 2 ? 0.022 : 0.06, a = (i / 8) * TAU; ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
+        ctx.fill(); ctx.restore();
+      }
+      ctx.restore();
+    }
   }
   // What the page needs to place buttons and name tags, and what tests read.
   info() {
     return this.chars.map((c) => { const b = c.box(); return { id: c.id, x: c.x, top: b.top, bottom: b.bottom, size: c.size, d: c.d, state: c.plan && c.plan.started ? "move" : c.state, facing: c.facing, y: c.y,
-      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null, gear: c.body.gear != null ? c.body.gear : null }; });
+      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null, gear: c.body.gear != null ? c.body.gear : null, trick: c.trick ? c.trick.kind : null }; });
   }
 }
 export function whenPicturesChange(fn) { onPicture = fn; }

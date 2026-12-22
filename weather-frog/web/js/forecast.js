@@ -57,7 +57,7 @@ export function renderAnimals(date, m, isNight = m === "clearNight") {
   setScene({ day, land, list, mood: m, night: isNight, W, H, wide: window.innerWidth >= 900 });
   renderMeet(list, m);
   const rest = RESTING_WORDS[restCell(m)];
-  $("sceneSummary").textContent = `Today: ${land.title}. ${list.length === 1 ? "One animal is here" : `${list.length} animals are here`}: ${list.map((s) => s.common).join(", ")}, ${rest}. There are 4 secret spots to find in the picture.`;
+  $("sceneSummary").textContent = `Today's animals live here: ${land.title}. ${list.length === 1 ? "One animal is here" : `${list.length} animals are here`}: ${list.map((s) => s.common).join(", ")}, ${rest}. There are 4 secret spots to find in the picture.`;
   if (!S.demo) markMet(list.map((s) => s.id));
   return list;
 }

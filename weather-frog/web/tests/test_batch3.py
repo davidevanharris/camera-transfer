@@ -218,7 +218,11 @@ def layer_failure_and_retry(browser, base):
     assert not p.locator("#map canvas.wf-field").count()
     p.click("#map .leaflet-control-zoom-in")  # and can still be used
     s.api.fail.clear()
-    btn.click()
+    # Zooming asks for the layer again, so on a quick machine it may already be back before the button is tapped.
+    try:
+        btn.click(timeout=3000)
+    except Exception:
+        assert not btn.count(), "the button is there but cannot be tapped"
     p.wait_for_function("/^Showing/.test(document.getElementById('radarMsg').textContent)", timeout=8000)
     assert painted(p) > 0.9
     s.assert_no_console_errors(allow=("Failed to load resource",))

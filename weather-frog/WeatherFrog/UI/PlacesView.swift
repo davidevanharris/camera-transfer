@@ -70,9 +70,9 @@ struct PlacesView: View {
                     Button {
                         showingSettings = true
                     } label: {
-                        Image(systemName: "gearshape")
+                        // The word, not a gear: a toolbar shows only the icon of a label, and people did not find it.
+                        Text("Settings")
                     }
-                    .accessibilityLabel("Settings")
                 }
                 if !model.places.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { EditButton() }

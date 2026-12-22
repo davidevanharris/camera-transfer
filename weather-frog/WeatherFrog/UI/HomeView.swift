@@ -209,7 +209,7 @@ struct HomeView: View {
                     Text(preview.map { FrogBrain.line(for: $0, in: weather.timeZone) } ?? FrogBrain.line(for: weather, units: model.units))
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.center)
-                        .lineLimit(4)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 6)
                         .frame(maxWidth: 380)
                     Text(preview.map { "Feels like \(Fmt.temp($0.feelsLike)) · Wind \(Int($0.windSpeed.rounded())) \(model.units.windLabel)" } ?? metaLine(weather))
@@ -217,6 +217,16 @@ struct HomeView: View {
                         .foregroundStyle(palette.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 4)
+                    if preview == nil, let wear = ActivityPlanner.wearLine(weather: weather, units: model.units) {
+                        // The thing a family opens the app for, without scrolling: what to put on, and what to take.
+                        Label(wear, systemImage: "tshirt")
+                            .font(.subheadline.weight(.semibold))
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 8)
+                            .frame(maxWidth: 380)
+                            .accessibilityLabel("What to wear now: \(wear)")
+                    }
                     if !wide && preview == nil {
                         // On a phone the alert sits here, in view the moment the app opens.
                         ForEach(weather.alerts.prefix(2)) { alert in

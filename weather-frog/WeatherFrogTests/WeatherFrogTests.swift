@@ -133,6 +133,10 @@ final class WeatherFrogTests: XCTestCase {
             XCTAssertNotNil(MoveStyle(rawValue: animal.move), animal.id)
             XCTAssertEqual(animal.behaviours.count, 6, animal.id)
             XCTAssertFalse(animal.homeSentence.isEmpty, animal.id)
+            // The card's short sentence: our own words, short enough for a young reader, never a quote.
+            XCTAssertFalse(animal.kidSentence.isEmpty, animal.id)
+            XCTAssertLessThanOrEqual(animal.kidSentence.split(separator: " ").count, 15, animal.id)
+            XCTAssertFalse(animal.kidSentence.contains("\u{201C}") || animal.kidSentence.contains("\""), animal.id)
             XCTAssertTrue(animal.homeSentence.contains(animal.quote), "the quote is inside the sentence: \(animal.id)")
             XCTAssertFalse(animal.quoteSource.isEmpty, animal.id)
             // Learn more is at most 75 words.
@@ -201,7 +205,7 @@ final class WeatherFrogTests: XCTestCase {
         let koala = Animal(id: "b", kind: "Koala", common: "Koala", latin: "Phascolarctos cinereus")
         let land = Landscape(id: "l", title: "Gum tree forest, Australia")
         XCTAssertEqual(LandscapeView.summary(landscape: land, animals: [frog, koala]),
-                       "Today: Gum tree forest, Australia. 2 animals: Emerald glass frog, Koala.")
+                       "Today's animals live here: Gum tree forest, Australia. 2 animals: Emerald glass frog, Koala.")
         XCTAssertEqual(LandscapeView.summary(landscape: nil, animals: []), "No animals right now.")
         XCTAssertEqual(Fmt.compassWord(45), "northeast")
         XCTAssertEqual(Fmt.compassWord(350), "north")
@@ -453,9 +457,9 @@ final class WeatherFrogTests: XCTestCase {
         for _ in 0..<200 {
             let random = GrownUpGate.randomProblem()
             // Two digits times one digit, never a round ten: not a times-table fact.
-            XCTAssertTrue((12...29).contains(random.a))
+            XCTAssertTrue((13...29).contains(random.a))
             XCTAssertNotEqual(random.a % 10, 0)
-            XCTAssertTrue((3...9).contains(random.b))
+            XCTAssertTrue((6...9).contains(random.b))
         }
         XCTAssertEqual(GrownUpGate.wrongAnswer, "Not quite. Ask a grown-up to help.")
     }
@@ -811,7 +815,11 @@ final class WeatherFrogTests: XCTestCase {
 
     func testSceneScript() {
         XCTAssertEqual(SceneScript.call(day: 20_000, mood: FrogMood.clearNight.rawValue, night: true, speed: 1.5, calm: false),
-                       "window.WFScene && window.WFScene.set({\"day\":20000,\"mood\":\"clearNight\",\"night\":true,\"speed\":1.500,\"calm\":false});")
+                       "window.WFScene && window.WFScene.set({\"day\":20000,\"mood\":\"clearNight\",\"night\":true,\"speed\":1.500,\"calm\":false,\"style\":\"storybook\"});")
+        // Only a known art style reaches the page; anything else is the default.
+        XCTAssertTrue(SceneScript.call(day: 1, mood: "sunny", night: false, speed: 1, calm: false, style: "clay").hasSuffix("\"style\":\"clay\"});"))
+        XCTAssertTrue(SceneScript.call(day: 1, mood: "sunny", night: false, speed: 1, calm: false, style: "x\");alert(1)//").hasSuffix("\"style\":\"storybook\"});"))
+        XCTAssertEqual(ArtStyle.allCases.count, 8)
         let odd = SceneScript.call(day: 1, mood: "sun\"ny');x", night: false, speed: .nan, calm: true)
         XCTAssertTrue(odd.contains("\"mood\":\"sunnyx\""))
         XCTAssertTrue(odd.contains("\"speed\":1.000"))

@@ -73,7 +73,7 @@ enum FrogBrain {
     /// The headline when an official alert is in effect: its subject in plain words, then who to ask.
     static func kidAlertSentence(for event: String, onWatch: Bool = false) -> String {
         // The watch has nowhere to show the alert itself.
-        let ask = onWatch ? "Ask a grown-up to check Weather Frog on the iPhone." : "Ask a grown-up to read it with you."
+        let ask = onWatch ? "Read it in Weather Frog on the iPhone." : "Ask a grown-up to read it with you."
         guard let topic = kidAlertTopic(event) else { return "There is an official weather alert. \(ask)" }
         return "There is a weather alert about \(topic). \(ask)"
     }

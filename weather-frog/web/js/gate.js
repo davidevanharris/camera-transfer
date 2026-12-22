@@ -23,9 +23,9 @@ export function words(n) {
 export const question = (x, y) => `What is ${words(x)} times ${words(y)}?`;
 // 12 to 29 (never a round ten) times 3 to 9.
 export function randomProblem() {
-  let x = 12 + Math.floor(Math.random() * 18);
+  let x = 13 + Math.floor(Math.random() * 17);
   if (x % 10 === 0) x += 3;
-  return [x, 3 + Math.floor(Math.random() * 7)];
+  return [x, 6 + Math.floor(Math.random() * 4)];
 }
 
 export const isExternal = (href) => {

@@ -156,7 +156,7 @@ def who_appears_rule(browser, base):
     p = s.open()
     assert p.evaluate("(async () => (await import('./js/animals.js')).todayNumber())()") == 20802
     assert p.evaluate(SNAP)["land"] == "roundisland"
-    assert p.inner_text("#landTitle") == "Today: Round Island, Mauritius"
+    assert p.inner_text("#landTitle") == "Today's animals live here: Round Island, Mauritius"
     # The old hourly roster, kinds rotation and guest are gone from the code.
     code = "".join((ROOT / "js" / f).read_text() for f in ("animals.js", "animalcard.js", "forecast.js", "app.js", "learn.js", "scene.js"))
     for gone in ("roster(", "rosterAt", "KINDS", "todaysGuest", "isFlipped", "Daily guests", "Today's guest"):
@@ -253,7 +253,7 @@ def scene_landscape_picture(browser, base):
         assert r["src"] == "sprites/land-eucalypt.webp" and r["nw"] == 1200
         assert abs(r["pw"] - r["lw"]) < 1 and abs(r["ph"] - r["lw"] / 1.5) < 1 and abs(r["pb"] - r["lb"]) < 1, r
         assert not r["night"], "Portland is in daylight in the fixture"
-        assert p.inner_text("#landTitle") == "Today: Gum tree forest, Australia"
+        assert p.inner_text("#landTitle") == "Today's animals live here: Gum tree forest, Australia"
         # Animals stand on the ground of the picture (its lower part), not in the sky.
         for f in r["feet"]:
             assert r["pt"] + r["ph"] * 0.45 <= f <= r["lb"], (f, r)
@@ -262,7 +262,7 @@ def scene_landscape_picture(browser, base):
         for (left, width, height, name), spot in zip(r["spots"], LANDS[3]["spots"]):
             assert abs(width - r["lw"] / 4) < 1 and height >= 44
             assert abs(left + width / 2 - spot["x"] * r["lw"]) < 1
-        assert r["spots"][1][3] == "Send the animals to the small creek"
+        assert r["spots"][1][3] == "Secret spot: the small creek"
         # The animals are drawn on the canvas (it has ink), with one real button over each.
         assert p.evaluate(CANVAS)[1] > 500
         # Each button is named for its animal, big enough to tap, and stays over its animal as it moves; the name tags stay inside.
@@ -611,8 +611,8 @@ def hidden_spots(browser, base):
     problems = []
     assert p.inner_text("#spotsLine") == "Secret spots found: 0 of 4"
     names = p.eval_on_selector_all("#spots .spot", "els => els.map(e => e.textContent)")
-    assert names == ["Send the animals to the tall flowering eucalyptus (gum) tree", "Send the animals to the small creek",
-                     "Send the animals to the banksia shrub with cone-shaped flowers", "Send the animals to the paperbark tree with a wide fork"], names
+    assert names == ["Secret spot: the tall flowering eucalyptus (gum) tree", "Secret spot: the small creek",
+                     "Secret spot: the banksia shrub with cone-shaped flowers", "Secret spot: the paperbark tree with a wide fork"], names
     then = {0: "special", 1: "eat", 2: "hop", 3: "rest"}
     # Visit them so that every trip is a real journey (the spots are spread across the scene).
     for n in (3, 0, 2, 1):
@@ -636,7 +636,7 @@ def hidden_spots(browser, base):
             assert fr[last + 1]["state"] == then[n], (n, a["id"], fr[last + 1]["state"])
         if n == 2:
             # A hop: up off the ground and back down, then rest.
-            more = tr + p.evaluate(TRACE, [20, 0.1])
+            more = tr + p.evaluate(TRACE, [90, 0.1])   # the spot's show plays first, so the hop lasts a little longer
             for a in tr[-1]["animals"]:
                 fr = frames(more, a["id"])
                 hop = [i for i, f in enumerate(fr) if f["state"] == "hop"]
@@ -925,5 +925,61 @@ def bring_for_later(browser, base):
     assert card.locator("#h-wear").inner_text() == "What to wear now"
     assert p.locator("#bringBox").is_visible() and p.locator("#h-bring").inner_text() in ("Bring for later today", "Bring for tonight")
     assert p.locator("#bring li").count() >= 1
+    s.assert_no_console_errors()
+    s.close()
+
+
+@test
+def secret_spots_put_on_a_show(browser, base):
+    """Each secret spot makes the animals do something that fits the place, not just walk there."""
+    from scene_tricks import expected_trick
+    seen = set()
+    for day in (20806, 20801, 20803, 20814):
+        s, p = demo(browser, base, day)
+        land = p.evaluate("window.__wfScene().land")
+        spots = next(l for l in LANDS if l["id"] == land)["spots"]
+        for n in range(4):
+            want = expected_trick(spots[n]["name"])
+            p.evaluate(f"import('./js/scene.js').then(m => m.sendTo({n}))")
+            tr = p.evaluate(TRACE, [700, 0.05])   # slow climbers (koalas, sloths) need time to get there
+            tricks = {a["trick"] for x in tr for a in x["animals"] if a["trick"]}
+            bits = {b for x in tr for b in x["bits"]}
+            assert tricks == {want}, (day, n, spots[n]["name"], tricks)
+            assert {"splash": "water", "shake": "leaf", "peek": "petal", "twirl": "star"}[want] in bits, (day, n, want, bits)
+            assert p.inner_text("#spotToast") == p.evaluate(f"import('./js/scene.js').then(m => m.TRICK_LINES['{want}'])")
+            seen.add(want)
+            # The show ends and everyone is back on the ground.
+            assert all(a["trick"] is None and a["lift"] == 0 for a in tr[-1]["animals"] if a["rig"] not in ("bat",)), (day, n)
+        s.assert_no_console_errors()
+        s.close()
+    assert seen == {"splash", "shake", "peek", "twirl"}, seen
+
+
+@test
+def art_styles_can_be_chosen(browser, base):
+    """Settings offers eight art styles; choosing one restyles the scene, changes its pace and is remembered."""
+    s, p = demo(browser, base, 20806)
+    assert p.evaluate("document.getElementById('land').dataset.art") == "storybook"
+    assert p.evaluate("document.getElementById('critterCanvas').style.filter") == ""
+    p.click("[data-tab=places]") if p.query_selector("[data-tab=places]") else None
+    names = p.evaluate("import('./js/artstyles.js').then(m => m.ART_STYLES.map(s => [s.id, s.name, s.fps]))")
+    assert [n[1] for n in names] == ["Storybook", "Watercolor", "Paper cut-outs", "Claymation", "Crayon", "Nature film", "Ink wash", "Shadow puppets"], names
+    for sid, name, fps in names[1:]:
+        p.evaluate(f"import('./js/scene.js').then(m => m.setArtStyle('{sid}'))")
+        got = p.evaluate("({ art: document.getElementById('land').dataset.art, f: document.getElementById('critterCanvas').style.filter, defs: !!document.getElementById('wfArtDefs') })")
+        assert got["art"] == sid and got["f"] and got["defs"], (sid, got)
+        # Every filter the style names exists in the page.
+        for ref in p.evaluate("[document.getElementById('critterCanvas').style.filter, document.getElementById('landPic').style.filter].join(' ').match(/#wf-[a-z0-9]+/g) || []"):
+            assert p.evaluate(f"!!document.querySelector('{ref}')"), (sid, ref)
+        assert fps in (8, 12, 60), (sid, fps)
+    # An unknown style falls back to Storybook.
+    p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('nope'))")
+    assert p.evaluate("document.getElementById('land').dataset.art") == "storybook"
+    assert p.evaluate("document.getElementById('critterCanvas').style.filter") == ""
+    # The setting in Settings works and is kept.
+    p.evaluate("(() => { const el = document.getElementById('artStyle'); el.value = 'paper'; el.dispatchEvent(new Event('change', { bubbles: true })); })()")
+    assert p.evaluate("document.getElementById('land').dataset.art") == "paper"
+    assert p.inner_text("#artAbout") == "Cut paper shapes, moved by hand."
+    assert "paper" in p.evaluate("localStorage.getItem('wf-art')")
     s.assert_no_console_errors()
     s.close()

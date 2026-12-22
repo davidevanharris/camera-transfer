@@ -55,6 +55,8 @@ final class AppModel {
     var calmScene = false
     /// How fast the animals move: 1 is the gentle default, 0.25 very slow, 3 lively.
     var animationSpeed: Double = 1
+    /// The scene's art style (an ArtStyle raw value).
+    var artStyle = "storybook"
     /// A notification each morning with the day's forecast for the first place in the list.
     var morningBriefing = false
 
@@ -79,6 +81,7 @@ final class AppModel {
         }
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
         calmScene = defaults.bool(forKey: "calmScene")
+        artStyle = defaults.string(forKey: "artStyle") ?? "storybook"
         if defaults.object(forKey: "animationSpeed") != nil {
             animationSpeed = min(max(defaults.double(forKey: "animationSpeed"), 0.25), 3)
         }
@@ -209,6 +212,11 @@ final class AppModel {
     func setAnimationSpeed(_ newValue: Double) {
         animationSpeed = min(max(newValue, 0.25), 3)
         defaults.set(animationSpeed, forKey: "animationSpeed")
+    }
+
+    func setArtStyle(_ newValue: String) {
+        artStyle = newValue
+        defaults.set(newValue, forKey: "artStyle")
     }
 
     func setCalmScene(_ newValue: Bool) {

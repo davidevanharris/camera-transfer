@@ -509,3 +509,6 @@ dialog.gate::backdrop{background:rgba(0,0,0,.55)}
 .gate .btn:disabled{opacity:.45;cursor:not-allowed}
 .gate .btn.alt{background:transparent;color:var(--plain-ink);box-shadow:inset 0 0 0 2px #767680}
 @media (prefers-color-scheme:dark){.gatemsg{color:#ffb38a}}
+
+.mkid{font-weight:600;margin:.35rem 0 .2rem}
+#artStyle{min-height:44px;font:inherit;padding:0 .5rem;border-radius:10px}

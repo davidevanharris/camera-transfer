@@ -1,6 +1,7 @@
 // Weather Frog for the web: boot, tabs, places, settings and events.
 import { speedName } from "./motion.js";
-import { startScene, sendTo } from "./scene.js";
+import { startScene, sendTo, setArtStyle } from "./scene.js";
+import { ART_STYLES, artStyle } from "./artstyles.js";
 import { initGate } from "./gate.js";
 import { S, persist, currentPlace, currentWeather, CARD_KEYS } from "./state.js";
 import { $, esc, ago, deg, fmtTime, fmtWeekday, localDay, store } from "./util.js";
@@ -285,6 +286,8 @@ async function doCompare() {
 // ---------------- Settings ----------------
 function applyCalm() { document.documentElement.classList.toggle("calm", S.calm); }
 function renderSettings() {
+  if (!$("artStyle").options.length) $("artStyle").innerHTML = ART_STYLES.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+  $("artStyle").value = artStyle(S.art).id; $("artAbout").textContent = artStyle(S.art).about;
   $("calm").checked = S.calm;
   $("speed").value = S.speed; $("speed").disabled = S.calm;
   $("speed").setAttribute("aria-valuetext", speedName(S.speed)); $("speedName").textContent = speedName(S.speed);
@@ -431,6 +434,8 @@ function wire() {
     S.speed = Math.min(3, Math.max(0.25, +e.target.value || 1)); persist();
     e.target.setAttribute("aria-valuetext", speedName(S.speed)); $("speedName").textContent = speedName(S.speed);
   });
+  $("artStyle").innerHTML = ART_STYLES.map((s) => `<option value="${s.id}">${s.name}</option>`).join(""); $("artStyle").value = artStyle(S.art).id;
+  $("artStyle").addEventListener("change", (e) => { setArtStyle(e.target.value); $("artAbout").textContent = artStyle(S.art).about; persist(); announce(`Art style: ${artStyle(S.art).name}.`); });
   $("calm").addEventListener("change", (e) => { S.calm = e.target.checked; $("speed").disabled = S.calm; persist(); applyCalm(); radarStillChanged(); renderScene(currentWeather()); announce(S.calm ? "The scene is still." : "The scene moves again."); });
   document.addEventListener("change", (e) => { if (e.target.id === "leavingAt") { setLeaving(+e.target.value); renderPlan(currentWeather()); $("leavingAt").focus(); } });
   document.addEventListener("keydown", (e) => {

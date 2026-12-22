@@ -1,17 +1,25 @@
 import SwiftUI
 import UIKit
 
-/// Four pages, swiped with the Digital Crown: Now, What to wear, Next hours, About.
+/// Five pages, swiped with the Digital Crown: the Frog face (an in-app clock face, see FrogFaceView.swift),
+/// Now, What to wear, Next hours and About. Each page sits on a sky that matches the weather.
 struct WatchRootView: View {
     @Environment(WatchModel.self) private var model
+    @State private var page = WatchRootView.firstPage
 
     var body: some View {
         NavigationStack {
-            TabView {
-                NowPage()
+            TabView(selection: $page) {
+                FrogFacePage(isShowing: page == 0)
+                    .tag(0)
+                NowPage(isShowing: page == 1)
+                    .tag(1)
                 WearPage()
+                    .tag(2)
                 HoursPage()
+                    .tag(3)
                 AboutPage()
+                    .tag(4)
             }
             .tabViewStyle(.verticalPage)
             .navigationDestination(for: String.self) { id in
@@ -20,6 +28,35 @@ struct WatchRootView: View {
                 }
             }
         }
+        .fontDesign(.rounded)
+    }
+
+    /// Always the Frog face. Debug builds can open another page for screenshots: launch with `-startPage 2`.
+    private static var firstPage: Int {
+        #if DEBUG
+        return min(max(UserDefaults.standard.integer(forKey: "startPage"), 0), 4)
+        #else
+        return 0
+        #endif
+    }
+}
+
+/// The sky behind a page, as a tab-page background (it fills the whole screen, under the time and title).
+private struct PageSky: ViewModifier {
+    @Environment(WatchModel.self) private var model
+    var animated = false
+    var detail: Double = 0.6
+
+    func body(content: Content) -> some View {
+        content.containerBackground(for: .tabView) {
+            SkyBackdrop(sky: WatchSky.sky(for: model.weather), animated: animated, detail: detail)
+        }
+    }
+}
+
+extension View {
+    fileprivate func pageSky(animated: Bool = false, detail: Double = 0.6) -> some View {
+        modifier(PageSky(animated: animated, detail: detail))
     }
 }
 
@@ -27,44 +64,68 @@ struct WatchRootView: View {
 
 struct NowPage: View {
     @Environment(WatchModel.self) private var model
+    var isShowing: Bool = true
+    @ScaledMetric(relativeTo: .largeTitle) private var tempSize: CGFloat = 46
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 if let place = model.place, let weather = model.weather {
+                    let sky = WatchSky.sky(for: weather)
                     Text(place.name)
                         .font(.headline)
+                        .foregroundStyle(.white)
                         .lineLimit(2)
-                    HStack(alignment: .center, spacing: 6) {
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(Fmt.temp(weather.current.temperature))
+                            .font(.system(size: tempSize, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Image(systemName: weather.current.condition.symbol)
                             .symbolRenderingMode(.multicolor)
                             .font(.title2)
-                            .accessibilityHidden(true)
-                        Text(Fmt.temp(weather.current.temperature))
-                            .font(.system(size: 40, weight: .semibold, design: .rounded))
                     }
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(Fmt.temp(weather.current.temperature)), \(weather.current.condition.title)")
-                    Text(FrogBrain.line(for: weather, units: model.units, onWatch: true))
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let today = weather.today {
-                        Text("High \(Fmt.temp(today.high))  Low \(Fmt.temp(today.low))")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(weather.current.condition.title)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(sky.accent)
+                        Text(FrogBrain.line(for: weather, units: model.units, onWatch: true))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let today = weather.today {
+                            HStack(spacing: 10) {
+                                Label(Fmt.temp(today.high), systemImage: "arrow.up")
+                                    .accessibilityLabel("High \(Fmt.temp(today.high))")
+                                Label(Fmt.temp(today.low), systemImage: "arrow.down")
+                                    .accessibilityLabel("Low \(Fmt.temp(today.low))")
+                            }
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(.softWhite)
+                            .labelStyle(TightLabel())
+                        }
                     }
+                    .watchCard()
                     TimelineView(.everyMinute) { timeline in
                         if let animal = model.todayAnimals(at: timeline.date).first {
                             NavigationLink(value: animal.id) {
-                                AnimalRow(animal: animal)
+                                AnimalRow(animal: animal, glow: sky.glow, animated: isShowing)
                             }
+                            .buttonStyle(.plain)
+                            .watchCard()
                             .accessibilityHint("Shows how this animal is doing")
                         }
                     }
                     if weather.isOffline {
-                        Text("Saved forecast. The weather could not be updated.")
+                        Label("Saved forecast. The weather could not be updated.", systemImage: "clock.arrow.circlepath")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .watchCard()
                     }
                     AttributionText()
                 } else {
@@ -75,31 +136,53 @@ struct NowPage: View {
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("Now")
+        .pageSky(animated: isShowing, detail: 0.7)
     }
 }
 
-/// The animal of the day: a still picture and its names.
+/// An icon and its words with less space between them, for short numbers.
+struct TightLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 2) {
+            configuration.icon.imageScale(.small)
+            configuration.title
+        }
+    }
+}
+
+/// The animal of the day: a small living picture and its names.
 struct AnimalRow: View {
     var animal: Animal
+    var glow: Color = .white
+    var animated: Bool = true
+    @ScaledMetric(relativeTo: .footnote) private var pictureSize: CGFloat = 54
 
     var body: some View {
         HStack(spacing: 8) {
-            AnimalStill(id: animal.id, size: 52)
+            LivingAnimal(id: animal.id, size: pictureSize, animated: animated, glow: glow)
             VStack(alignment: .leading, spacing: 1) {
+                Text("Today's animal")
+                    .font(.caption2)
+                    .foregroundStyle(.softWhite)
                 // Both names in full, however long: they wrap, they are never cut off.
                 Text(animal.shortCommon)
                     .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(animal.latin)
                     .font(.caption2)
                     .italic()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.softWhite)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.softWhite)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -146,11 +229,13 @@ struct WatchStatusView: View {
             switch model.placeState {
             case .looking:
                 ProgressView()
+                    .tint(.white)
                 Text("Finding your place…")
                     .font(.footnote)
             case .none:
                 Image(systemName: "iphone")
                     .font(.title2)
+                    .symbolRenderingMode(.hierarchical)
                     .accessibilityHidden(true)
                 Text("Open Weather Frog on your iPhone to choose a place.")
                     .font(.footnote)
@@ -173,12 +258,14 @@ struct WatchStatusView: View {
                     }
                 } else {
                     ProgressView()
+                        .tint(.white)
                     Text("Getting the weather…")
                         .font(.footnote)
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(.white)
+        .watchCard()
     }
 }
 
@@ -186,8 +273,10 @@ struct AttributionText: View {
     var body: some View {
         Text("Weather data: Open-Meteo.com and the US National Weather Service")
             .font(.caption2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.softWhite)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 4)
+            .padding(.horizontal, 4)
     }
 }
 
@@ -198,40 +287,39 @@ struct WearPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 if let weather = model.weather, let shown = weather.upcomingHours.first,
                    let walk = Activity.all.first(where: { $0.id == "walk" }) {
-                    Text("What to wear now")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(Array(ActivityPlanner.outfit(for: walk, hour: shown, units: model.units).enumerated()), id: \.offset) { _, item in
-                        Label(item, systemImage: "checkmark")
-                            .font(.footnote)
-                            .fixedSize(horizontal: false, vertical: true)   // long advice wraps; it is never cut off
-                    }
-                    let later = ActivityPlanner.hoursLater(in: weather)
-                    let bring = ActivityPlanner.bringLater(now: shown, later: later.hours, units: model.units, zone: weather.timeZone)
-                    Text(later.tonight ? "Bring for tonight" : "Bring for later today")
-                        .font(.headline)
-                        .padding(.top, 6)
-                        .accessibilityAddTraits(.isHeader)
-                    if bring.isEmpty {
-                        Label(later.tonight ? "Nothing extra. The next few hours look much like now." : "Nothing extra. The rest of today looks much like now.",
-                              systemImage: "checkmark")
-                            .font(.footnote)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        ForEach(Array(bring.enumerated()), id: \.offset) { _, item in
-                            Label(item, systemImage: "plus")
-                                .font(.footnote)
-                                .fixedSize(horizontal: false, vertical: true)
+                    let sky = WatchSky.sky(for: weather)
+                    VStack(alignment: .leading, spacing: 6) {
+                        CardHeading(title: "What to wear now", symbol: "tshirt.fill", tint: sky.accent)
+                        ForEach(Array(ActivityPlanner.outfit(for: walk, hour: shown, units: model.units).enumerated()), id: \.offset) { _, item in
+                            AdviceRow(text: item, symbol: "checkmark.circle.fill", tint: Color(hex: 0x7CE3A1))
                         }
                     }
+                    .watchCard()
+
+                    let later = ActivityPlanner.hoursLater(in: weather)
+                    let bring = ActivityPlanner.bringLater(now: shown, later: later.hours, units: model.units, zone: weather.timeZone)
+                    VStack(alignment: .leading, spacing: 6) {
+                        CardHeading(title: later.tonight ? "Bring for tonight" : "Bring for later today",
+                                    symbol: later.tonight ? "moon.stars.fill" : "backpack.fill", tint: sky.accent)
+                        if bring.isEmpty {
+                            AdviceRow(text: later.tonight ? "Nothing extra. The next few hours look much like now." : "Nothing extra. The rest of today looks much like now.",
+                                      symbol: "checkmark.circle.fill", tint: Color(hex: 0x7CE3A1))
+                        } else {
+                            ForEach(Array(bring.enumerated()), id: \.offset) { _, item in
+                                AdviceRow(text: item, symbol: "plus.circle.fill", tint: Color(hex: 0xFFC56B))
+                            }
+                        }
+                    }
+                    .watchCard()
+
                     Text("For a walk outside. Suggestions from the forecast only.")
                         .font(.caption2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 4)
+                        .foregroundStyle(.softWhite)
+                        .padding(.horizontal, 4)
                 } else {
                     WatchStatusView()
                 }
@@ -240,6 +328,28 @@ struct WearPage: View {
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("Wear")
+        .pageSky()
+    }
+}
+
+/// One piece of advice: a coloured mark and words that wrap, never cut off.
+private struct AdviceRow: View {
+    var text: String
+    var symbol: String
+    var tint: Color
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: symbol)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(Color.black.opacity(0.85), tint)   // a dark mark on a bright coloured dot
+                .font(.footnote)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -247,51 +357,46 @@ struct WearPage: View {
 
 struct HoursPage: View {
     @Environment(WatchModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    // Column widths grow with the text size; sized to fit the smallest watch (about 146 points between the margins).
+    @ScaledMetric(relativeTo: .footnote) private var timeWidth: CGFloat = 40
+    @ScaledMetric(relativeTo: .footnote) private var iconWidth: CGFloat = 22
+    @ScaledMetric(relativeTo: .footnote) private var tempWidth: CGFloat = 32
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 8) {
                 if let weather = model.weather {
                     let hours = weather.hours(ahead: 8)
-                    ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
-                        let chance = Int(hour.precipProbability.rounded())
-                        // Sized to fit the smallest watch (about 146 points between the margins) without cutting anything off.
-                        HStack(spacing: 4) {
-                            Text(index == 0 ? "Now" : Fmt.hour(hour.time, in: weather.timeZone))
-                                .font(.footnote)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .frame(width: 42, alignment: .leading)
-                            Image(systemName: hour.condition.symbol)
-                                .symbolRenderingMode(.multicolor)
-                                .frame(width: 22)
-                                .accessibilityLabel(hour.condition.title)
-                            Text(Fmt.temp(hour.temperature))
-                                .font(.footnote.weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .frame(width: 32, alignment: .trailing)
-                            Spacer(minLength: 0)
-                            // Only when rain is a real chance: a column of "0%" says nothing.
-                            if chance >= 20 { HStack(spacing: 1) {
-                                Image(systemName: "drop.fill")
-                                    .font(.caption2)
-                                    .foregroundStyle(.cyan)
-                                    .accessibilityHidden(true)
-                                Text("\(chance)%")
-                                    .font(.caption2)
-                                    .lineLimit(1)
-                                    .fixedSize()
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityLabel("\(chance) percent chance of rain") }
-                        }
-                        .padding(.vertical, 3)
-                        Divider()
-                    }
+                    let sky = WatchSky.sky(for: weather)
                     if hours.isEmpty {
                         Text("No hourly forecast yet.")
                             .font(.footnote)
+                            .foregroundStyle(.white)
+                            .watchCard()
+                    } else {
+                        VStack(spacing: 2) {
+                            ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
+                                HourRow(label: index == 0 ? "Now" : Fmt.hour(hour.time, in: weather.timeZone),
+                                        hour: hour, isNow: index == 0, accent: sky.accent,
+                                        stacked: typeSize.isAccessibilitySize,
+                                        timeWidth: timeWidth, iconWidth: iconWidth, tempWidth: tempWidth)
+                                if index < hours.count - 1 {
+                                    Divider().overlay(Color.white.opacity(0.12))
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                        .padding(.horizontal, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(Color.black.opacity(0.28))
+                                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
+                        )
+                        // The card reaches a little into the side margins, so the rows keep the full width
+                        // they need on the smallest watch; the words themselves stay inside the margins.
+                        .padding(.horizontal, -6)
                     }
                     AttributionText()
                 } else {
@@ -302,6 +407,88 @@ struct HoursPage: View {
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("Next hours")
+        .pageSky()
+    }
+}
+
+private struct HourRow: View {
+    var label: String
+    var hour: HourPoint
+    var isNow: Bool
+    var accent: Color
+    var stacked: Bool
+    var timeWidth: CGFloat
+    var iconWidth: CGFloat
+    var tempWidth: CGFloat
+
+    var body: some View {
+        let chance = Int(hour.precipProbability.rounded())
+        Group {
+            if stacked {
+                // Very large text: two lines, so nothing is squeezed or cut off.
+                VStack(alignment: .leading, spacing: 2) {
+                    timeText
+                    HStack(spacing: 6) { icon; temp; Spacer(minLength: 0); rain(chance) }
+                }
+            } else {
+                HStack(spacing: 4) {
+                    timeText.frame(width: timeWidth, alignment: .leading)
+                    icon.frame(width: iconWidth)
+                    temp.frame(width: tempWidth, alignment: .trailing)
+                    Spacer(minLength: 0)
+                    rain(chance)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .padding(.horizontal, 2)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(isNow ? Color.white.opacity(0.14) : .clear)
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private var timeText: some View {
+        Text(label)
+            .font(.footnote.weight(isNow ? .bold : .regular))
+            .foregroundStyle(isNow ? accent : .white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    private var icon: some View {
+        Image(systemName: hour.condition.symbol)
+            .symbolRenderingMode(.multicolor)
+            .accessibilityLabel(hour.condition.title)
+    }
+
+    private var temp: some View {
+        Text(Fmt.temp(hour.temperature))
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    @ViewBuilder
+    private func rain(_ chance: Int) -> some View {
+        // Only when rain is a real chance: a column of "0%" says nothing.
+        if chance >= 20 {
+            HStack(spacing: 1) {
+                Image(systemName: "drop.fill")
+                    .font(.caption2)
+                    .foregroundStyle(Color(hex: 0x7FD3FF))
+                    .accessibilityHidden(true)
+                Text("\(chance)%")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Color(hex: 0xBFE9FF))
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(chance) percent chance of rain")
+        }
     }
 }
 
@@ -312,60 +499,97 @@ struct AboutPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Weather Frog")
-                    .font(.headline)
-                Text("Weather data: Open-Meteo.com and the US National Weather Service")
-                    .font(.footnote)
-                Text(model.unitsFromPhone ? "Place and units come from Weather Frog on your iPhone." : "Units follow this watch's region. Open Weather Frog on your iPhone to share its place and units.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Each day shows real animals that are in danger in the wild. Tap the animal on the first page to learn about it.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
+                    CardHeading(title: "Weather Frog", symbol: "cloud.sun.fill", tint: Color(hex: 0xFFD66B))
+                    Text("Weather data: Open-Meteo.com and the US National Weather Service")
+                        .font(.footnote)
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(model.unitsFromPhone ? "Place and units come from Weather Frog on your iPhone." : "Units follow this watch's region. Open Weather Frog on your iPhone to share its place and units.")
+                        .font(.caption2)
+                        .foregroundStyle(.softWhite)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .watchCard()
+                VStack(alignment: .leading, spacing: 6) {
+                    CardHeading(title: "Animals", symbol: "pawprint.fill", tint: Color(hex: 0xFFC56B))
+                    Text("Each day shows real animals that are in danger in the wild. Tap the animal on the first page to learn about it.")
+                        .font(.caption2)
+                        .foregroundStyle(.softWhite)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .watchCard()
+                VStack(alignment: .leading, spacing: 6) {
+                    CardHeading(title: "Frog face", symbol: "clock.fill", tint: Color(hex: 0xB8C8FF))
+                    Text("The first page is a clock you can leave open. It is part of this app, so it shows while Weather Frog is open.")
+                        .font(.caption2)
+                        .foregroundStyle(.softWhite)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .watchCard()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("About")
+        .pageSky(detail: 0.4)
     }
 }
 
 // MARK: - Animal card
 
 struct AnimalCardView: View {
+    @Environment(WatchModel.self) private var model
     var animal: Animal
+    @ScaledMetric(relativeTo: .title) private var pictureSize: CGFloat = 96
 
     var body: some View {
+        let sky = WatchSky.sky(for: model.weather)
         ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                AnimalStill(id: animal.id, size: 90)
+            VStack(alignment: .leading, spacing: 8) {
+                LivingAnimal(id: animal.id, size: min(pictureSize, 130), glow: sky.glow)
                     .frame(maxWidth: .infinity)
-                Text(animal.shortCommon)
-                    .font(.headline)
-                Text(animal.latin)
-                    .font(.footnote)
-                    .italic()
-                    .foregroundStyle(.secondary)
-                StatusDots(code: animal.status, text: animal.statusText)
-                if !animal.homeSentence.isEmpty {
-                    Text(animal.homeSentence)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(animal.shortCommon)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(animal.latin)
                         .font(.footnote)
+                        .italic()
+                        .foregroundStyle(.softWhite)
                         .fixedSize(horizontal: false, vertical: true)
+                    StatusDots(code: animal.status, text: animal.statusText)
+                        .padding(.top, 2)
                 }
-                if !animal.quoteSource.isEmpty {
-                    Text("Source: \(animal.quoteSource)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                .watchCard()
+                if !animal.homeSentence.isEmpty || !animal.quoteSource.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !animal.homeSentence.isEmpty {
+                            Text(animal.homeSentence)
+                                .font(.footnote)
+                                .foregroundStyle(.white)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if !animal.quoteSource.isEmpty {
+                            Text("Source: \(animal.quoteSource)")
+                                .font(.caption2)
+                                .foregroundStyle(.softWhite)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .watchCard()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("Animal")
+        .containerBackground(for: .navigation) {
+            SkyBackdrop(sky: sky, detail: 0.5)
+        }
     }
 }
 
@@ -378,11 +602,12 @@ struct StatusDots: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(text)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.orange)
+                .foregroundStyle(Color(hex: 0xFFB866))
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 3) {
                 ForEach(0..<5, id: \.self) { index in
                     Circle()
-                        .fill(index < AnimalStatus.dots(code) ? Color.orange : Color.gray.opacity(0.35))
+                        .fill(index < AnimalStatus.dots(code) ? Color(hex: 0xFFB866) : Color.white.opacity(0.25))
                         .frame(width: 7, height: 7)
                 }
             }

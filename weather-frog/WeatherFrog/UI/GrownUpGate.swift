@@ -13,9 +13,9 @@ enum GrownUpGate {
     /// A two-digit number times a one-digit number: quick for a grown-up, not something a young child does
     /// by accident or knows from a times table.
     static func randomProblem() -> Problem {
-        var a = Int.random(in: 12...29)
+        var a = Int.random(in: 13...29)
         if a % 10 == 0 { a += 3 }
-        return Problem(a: a, b: Int.random(in: 3...9))
+        return Problem(a: a, b: Int.random(in: 6...9))
     }
 
     static func words(_ number: Int) -> String {

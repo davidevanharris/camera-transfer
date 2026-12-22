@@ -29,6 +29,7 @@ export function renderMeet(list, mood) {
     const r = recordFor(s.id);
     return `<li class="meetrow"><span class="mthumb" aria-hidden="true" style="${spriteStyle(s, mood)}"></span><div class="mbody">` +
       `<h3 class="mname">${esc(s.common)}<i lang="la">${esc(s.latin)}</i></h3>${statusBadge(r)}` +
+      (r.kidSentence ? `<p class="mkid">${esc(r.kidSentence)}</p>` : "") +
       `<p class="mq">${esc(r.homeSentence)}</p>` +
       `<p class="msrc">Source: ${link(r.quoteUrl, r.quoteSource)}</p>` +
       `<button type="button" class="learnbtn" data-learn="${esc(s.id)}" aria-haspopup="dialog" aria-label="Learn more about the ${esc(s.common)}">Learn more</button></div></li>`;

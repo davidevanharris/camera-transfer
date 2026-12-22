@@ -80,6 +80,8 @@ struct Animal: Codable, Identifiable, Equatable {
     var quote: String
     /// Our own sentence, with the quote already inside it.
     var homeSentence: String
+    /// A short version of the home sentence for the card, in a young reader's words (15 words at most, no quote).
+    var kidSentence: String = ""
     var quoteSource: String
     var quoteUrl: String?
     var learnMore: String
@@ -123,7 +125,7 @@ struct Animal: Codable, Identifiable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, kind, common, latin, landscape, move, behaviours, status, statusAuthority, statusLabel, statusUrl
-        case climate, quote, homeSentence, quoteSource, quoteUrl, learnMore, indigenous, indigenousUrl
+        case climate, quote, homeSentence, kidSentence, quoteSource, quoteUrl, learnMore, indigenous, indigenousUrl
         case range, habitat, photos, sources
     }
 
@@ -153,6 +155,7 @@ struct Animal: Codable, Identifiable, Equatable {
         climate = text(.climate)
         quote = text(.quote)
         homeSentence = text(.homeSentence)
+        kidSentence = text(.kidSentence)
         quoteSource = text(.quoteSource)
         quoteUrl = optionalText(.quoteUrl)
         learnMore = text(.learnMore)

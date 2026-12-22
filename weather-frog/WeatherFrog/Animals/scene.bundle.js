@@ -44,6 +44,8 @@
     units: store.get("wf-units", null) || guessUnits(),
     favs: store.get("wf-favs", []),
     calm: store.get("wf-calm", false) === true,
+    art: store.get("wf-art", "storybook"),
+    // the scene's art style (see artstyles.js)
     speed: store.get("wf-speed", 1),
     // how fast the animals move: 1 is the gentle default
     custom: store.get("wf-custom", []),
@@ -95,6 +97,7 @@
       "climate": "unclear",
       "quote": "it is seriously endangered by mining activities",
       "homeSentence": 'Manduriacu glass frogs are Critically Endangered; scientists writing in PeerJ say "it is seriously endangered by mining activities," the biggest danger they found.',
+      "kidSentence": "This tiny see-through frog lives by forest streams. Digging mines nearby is its biggest danger.",
       "quoteSource": "PeerJ (Guayasamin et al. 2019, peer-reviewed)",
       "quoteUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6404656",
       "learnMore": "The Manduriacu glass frog is a tiny frog with see-through skin. It lives beside streams in misty mountain forest on the Pacific side of the Andes in Ecuador, and has only been found in the R\xEDo Manduriacu Reserve. Scientists say mining for gold and copper is its biggest danger. They have not named climate change as a main threat. Good news: local landowners have protected this forest for decades, and Fundaci\xF3n EcoMinga helps manage it.",
@@ -148,6 +151,7 @@
       "climate": "unclear",
       "quote": "due to pressure from a mining company that is currently prospecting",
       "homeSentence": 'Mindo glass frogs are Endangered; Amphibian & Reptile Conservation says their last known home is at risk "due to pressure from a mining company that is currently prospecting."',
+      "kidSentence": "Mindo glass frogs have one known home left. Miners are searching for metal there.",
       "quoteSource": "Amphibian & Reptile Conservation (Maynard et al., peer-reviewed)",
       "quoteUrl": "https://archive.org/download/biostor-286465/biostor-286465.pdf",
       "learnMore": "The Mindo glass frog is a small frog that climbs on plants beside streams in evergreen mountain forests on the Andes' western slopes. It was found in Ecuador and Colombia, but scientists say the R\xEDo Manduriacu Reserve in Ecuador now holds the only population they know is still alive. Mining nearby is the main worry; climate change has not been named as its main threat. Good news: it lives inside a private nature reserve.",
@@ -196,6 +200,7 @@
       "climate": "unclear",
       "quote": "were observed in areas with active mining operations",
       "homeSentence": `Scientists say Nouns' glass frogs should count as Endangered; UC Berkeley reports they "were observed in areas with active mining operations," their biggest danger.`,
+      "kidSentence": "Nouns' glass frogs live by misty mountain streams, where people dig mines and cut trees.",
       "quoteSource": "UC Berkeley Rausser College of Natural Resources (news about the PeerJ study)",
       "quoteUrl": "https://nature.berkeley.edu/node/15199",
       "learnMore": "Nouns' glass frog is a see-through green frog with yellow spots. It lives along streams in misty mountain forests of the Tois\xE1n Mountains in northern Ecuador, in the R\xEDo Manduriacu Reserve and Los Cedros Protected Forest. Mining and cutting down forest are its main dangers; scientists have not named climate change as its main threat. Good news: dads guard their eggs on leaves, and both places where it lives are protected forests.",
@@ -249,6 +254,7 @@
       "climate": "unclear",
       "quote": "Threatened by mining and other exploitative industries",
       "homeSentence": 'Scientists say Mashpi glass frogs should count as Endangered; their PeerJ study says these frogs are "Threatened by mining and other exploitative industries."',
+      "kidSentence": "Mashpi glass frogs live in cloud forests. Mines and tree cutting are their big worry.",
       "quoteSource": "PeerJ (Guayasamin, Brunner et al. 2022, peer-reviewed)",
       "quoteUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935995",
       "learnMore": "The Mashpi glass frog is a tiny see-through frog from cloud forests near the Mashpi River in northwestern Ecuador. Scientists first mixed it up with the reticulated glass frog, until its special call and DNA showed it was new. Mining and forest cutting nearby are its main dangers; climate change has not been named as its main threat. Good news: it lives inside nature reserves such as the Mashpi Reserve.",
@@ -307,6 +313,7 @@
       "climate": "one of several",
       "quote": "The primary threats to the pygmy sloth are increased development and tourism.",
       "homeSentence": 'Pygmy sloths are Critically Endangered; the U.S. Fish and Wildlife Service says "The primary threats to the pygmy sloth are increased development and tourism."',
+      "kidSentence": "Pygmy sloths live on one tiny island. Building and visitors are their biggest worry.",
       "quoteSource": "U.S. Fish and Wildlife Service",
       "quoteUrl": "https://www.fws.gov/story/2024-03/small-wonder-island-sloth-proposed-endangered-species-act-protection",
       "learnMore": "Pygmy three-toed sloths are the smallest sloths. They live only on Isla Escudo de Veraguas, a tiny island off Panama, munching mangrove leaves and resting in forest trees. Building and tourism are the biggest worries. Climate change matters too: rising seas and erosion can shrink their island home, and storms are a risk. Good news: the U.S. Fish and Wildlife Service has proposed protecting them under the Endangered Species Act.",
@@ -381,6 +388,7 @@
       "climate": "one of several",
       "quote": "threatened by the continued loss and fragmentation of suitable habitat",
       "homeSentence": 'Northern maned sloths are Endangered; the IUCN says they are "threatened by the continued loss and fragmentation of suitable habitat," with climate change adding pressure.',
+      "kidSentence": "Maned sloths need forest in one big piece. Warmer weather adds extra trouble.",
       "quoteSource": "IUCN Red List (species fact sheet)",
       "quoteUrl": "https://nc.iucnredlist.org/redlist/amazing-species/bradypus-torquatus/pdfs/original/bradypus-torquatus.pdf",
       "learnMore": "The northern maned sloth has a shaggy black mane around its neck. It lives in the Atlantic Forest of Bahia and Sergipe in Brazil, even in shady cocoa farms under native trees. Forest clearing is its biggest problem. Scientists warn climate change may make some forest less suitable, but letting forests grow back could help. Good news: it lives in protected places such as Una Biological Reserve in Bahia.",
@@ -460,6 +468,7 @@
       "climate": "one of several",
       "quote": "Climate change and habitat loss have been identified as the main causes",
       "homeSentence": 'Southern maned sloths are Endangered; scientists in the Journal of Mammalogy say "Climate change and habitat loss have been identified as the main causes" of extinctions.',
+      "kidSentence": "Southern maned sloths need forest. Losing trees and a changing climate make life harder.",
       "quoteSource": "Journal of Mammalogy (Santos et al. 2022, peer-reviewed)",
       "quoteUrl": "https://repositorio.ufmg.br/bitstream/1843/72124/2/Natural%20forest%20regeneration.pdfA.pdf",
       "learnMore": "The southern maned sloth was only recognized as its own species in 2022. It lives in Atlantic Forest in Esp\xEDrito Santo and Rio de Janeiro, Brazil, and is often a bit grayer than its northern cousin. Losing forest is a big danger, and the IUCN also lists climate change, including droughts and shifting habitat. Good news: scientists found that letting forests grow back could help protect maned sloths.",
@@ -513,6 +522,7 @@
       "climate": "one of several",
       "quote": "Increased frequency and intensity of drought and high temperatures",
       "homeSentence": `New South Wales koalas are Endangered; Australia's environment department lists "Increased frequency and intensity of drought and high temperatures" among threats, with land clearing and disease.`,
+      "kidSentence": "In long hot, dry spells, koalas can run low on water and leaves.",
       "quoteSource": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
       "quoteUrl": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas",
       "learnMore": "Koalas are tree-climbing marsupials that eat eucalyptus leaves. In New South Wales they live in eucalypt forests and woodlands. Climate change brings more droughts, heatwaves and bushfire weather, which can leave koalas short of water and food. Losing trees to clearing, and disease, are big problems too. Good news: the Gumbaynggirr people of the Mid North Coast are leading a plan, using cultural fire, to care for koala habitat.",
@@ -602,6 +612,7 @@
       "climate": "one of several",
       "quote": "Climate change, especially hotter and drier summers",
       "homeSentence": 'Queensland koalas are Endangered; the Queensland Government lists "Climate change, especially hotter and drier summers" as one threat, alongside losing trees and disease.',
+      "kidSentence": "Queensland koalas eat gum leaves. Hotter, drier summers and fewer trees make that harder.",
       "quoteSource": "Queensland Government",
       "quoteUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
       "learnMore": "Queensland koalas often have shorter, silver-gray fur than koalas further south. They live in eucalypt forests and woodlands, feeding on leaves high in gum trees. Hotter, drier summers from climate change are a threat, and so are land clearing and disease like chlamydia. Good news: in 2024, Queensland worked with First Nations people to create a First Nations Koala Action Plan.",
@@ -686,6 +697,7 @@
       "climate": "one of several",
       "quote": "climate change and extreme weather events, including bushfires and floods",
       "homeSentence": 'Koalas are Vulnerable worldwide, says the IUCN; WWF-Australia says "climate change and extreme weather events, including bushfires and floods" are among their threats.',
+      "kidSentence": "Koalas live in gum tree forests. Fires, floods and a changing climate can harm them.",
       "quoteSource": "WWF-Australia",
       "quoteUrl": "https://wwf.org.au/what-we-do/species/koala-species-lessons",
       "learnMore": "Koalas in Victoria often have longer, thicker, brown-gray fur than northern koalas. They live in eucalypt forests. The IUCN lists koalas as Vulnerable worldwide, but Victoria's koalas are not on Australia's national threatened list. Extreme weather like bushfires and floods, climate change, habitat loss and disease still affect koalas. Good news: WWF-Australia aims to double koala numbers by 2050 by restoring habitat.",
@@ -775,6 +787,7 @@
       "climate": "one of several",
       "quote": "face growing threats from deforestation, disease, and climate change",
       "homeSentence": 'Koalas are Vulnerable worldwide, says the IUCN; WWF-Australia says koalas "face growing threats from deforestation, disease, and climate change."',
+      "kidSentence": "Koala families need healthy gum forests. Tree cutting, sickness and climate change make that harder.",
       "quoteSource": "WWF-Australia",
       "quoteUrl": "https://wwf.org.au/what-we-do/species/koala",
       "learnMore": "A koala mom carries her baby, called a joey, on her back. At about 12 months old, the joey heads off to find its own patch of forest. Koalas need healthy eucalypt forests. Climate change, cutting down forests and disease all make life harder for koala families. Good news: the Australian Government is working with First Nations people, communities and governments to help koalas recover.",
@@ -869,6 +882,7 @@
       "climate": "one of several",
       "quote": "less able to adapt to a changing climate",
       "homeSentence": 'Giant pandas are Vulnerable; WWF says traits like eating almost only bamboo make them "less able to adapt to a changing climate."',
+      "kidSentence": "Giant pandas eat almost only bamboo. That makes a changing climate extra hard for them.",
       "quoteSource": "WWF",
       "quoteUrl": "https://www.worldwildlife.org/publications/giant-panda-wwf-wildlife-and-climate-change-series/",
       "learnMore": "Giant pandas are black-and-white bears that eat mostly bamboo. They live in cool, misty mountain forests in southwest China. Bamboo can die off when it flowers, and a warming climate may harm bamboo too, so pandas need connected forests to move. Farming and other land uses that break up forests are also problems. Good news: thanks to protection, panda numbers have begun to increase in parts of their range.",
@@ -958,6 +972,7 @@
       "climate": "one of several",
       "quote": "Climate change might pose an additional threat to the already vulnerable giant panda",
       "homeSentence": 'Qinling pandas belong to the Vulnerable giant panda species; Qinling scientists say "Climate change might pose an additional threat to the already vulnerable giant panda."',
+      "kidSentence": "Qinling pandas live in one mountain range. Warmer weather could shrink their bamboo.",
       "quoteSource": "Scientists studying pandas in the Qinling Mountains (peer-reviewed)",
       "quoteUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5468157",
       "learnMore": "Qinling pandas are a special group of giant pandas living only in the Qinling Mountains of Shaanxi, China. They are a bit smaller, with dark brown chest patches, and a very few are brown and white! Scientists predict climate change could shrink their bamboo habitat and push it uphill, adding to other pressures like habitat loss. Good news: nature reserves already protect about 62% of their suitable habitat.",
@@ -1032,6 +1047,7 @@
       "climate": "one of several",
       "quote": "As temperatures rise, the red panda will need to move to higher elevations",
       "homeSentence": 'Himalayan red pandas are Endangered; WWF says "As temperatures rise, the red panda will need to move to higher elevations," while forest loss remains a big threat.',
+      "kidSentence": "Warmer days may push red pandas higher up mountains. Losing forest hurts too.",
       "quoteSource": "WWF",
       "quoteUrl": "https://www.worldwildlife.org/our-work/wildlife/wildlife-adaptation-innovation-fund/red-pandas-climate-change-and-the-fight-to-save-forests/",
       "learnMore": "Himalayan red pandas are cat-sized, with russet fur and a long ringed tail. They live in mountain forests with bamboo in Nepal, India, Bhutan and southern Tibet. Warming temperatures may push them higher up mountains, and losing nesting trees and bamboo, traps set for other animals and dog diseases harm them too. Good news: WWF is helping communities in Sikkim, India, protect forests with better cookstoves.",
@@ -1126,6 +1142,7 @@
       "climate": "one of several",
       "quote": "compounded by climate change and natural disasters",
       "homeSentence": `Chinese red pandas are Endangered; Smithsonian's National Zoo says threats like forest loss are "compounded by climate change and natural disasters."`,
+      "kidSentence": "For Chinese red pandas, losing forest is the big problem. Climate change makes it worse.",
       "quoteSource": "Smithsonian's National Zoo and Conservation Biology Institute",
       "quoteUrl": "https://www.nationalzoo.si.edu/animals/red-panda",
       "learnMore": "Chinese red pandas have redder faces and bolder tail rings than Himalayan red pandas. DNA studies in 2020 suggested they may be a separate species. They live in mountain forests of Sichuan and Yunnan in China, northern Myanmar and southeastern Tibet, sharing bamboo forests with giant pandas. Habitat loss, poaching and climate change all threaten them. Good news: red pandas are legally protected in every country where they live.",
@@ -1200,6 +1217,7 @@
       "climate": "unclear",
       "quote": "mainly because of habitat loss, hunting, and overgrazing",
       "homeSentence": 'Patagonian maras are Near Threatened; a study in the journal Animals says their numbers are falling "mainly because of habitat loss, hunting, and overgrazing."',
+      "kidSentence": "Maras run on dry grasslands. Losing land, hunting and hungry sheep mean fewer maras.",
       "quoteSource": "Animals (MDPI journal, peer-reviewed)",
       "quoteUrl": "https://www.mdpi.com/2076-2615/11/8/2278",
       "learnMore": "Maras are big cousins of capybaras and guinea pigs, with long legs and long ears, a bit like a hare. They live only in Argentina, on dry grasslands and scrub. Pairs stay together for life. Their numbers are falling because of habitat loss, hunting, and sheep and introduced European hares eating their food. Climate change isn't named as a main threat. Good news: maras live in protected areas like Ischigualasto Provincial Park.",
@@ -1294,6 +1312,7 @@
       "climate": "not a main threat",
       "quote": "one of the rarest species on the planet",
       "homeSentence": `Santa Catarina's guinea pigs are Critically Endangered; the Journal of Mammalogy calls them "one of the rarest species on the planet," because they live on one tiny island.`,
+      "kidSentence": "These wild guinea pigs live on just one tiny island. That makes them very rare.",
       "quoteSource": "Journal of Mammalogy (Salvador & Fernandez 2008, peer-reviewed)",
       "quoteUrl": "https://bioone.org/journals/Journal-of-Mammalogy/volume-89/issue-3/07-MAMM-A-0088R1.1/Population-dynamics-and-conservation-status-of-the-insular-cavy-Cavia/10.1644/07-MAMM-A-0088R1.1.full",
       "learnMore": "Santa Catarina's guinea pig is a wild cousin of pet guinea pigs and capybaras. It lives only on one small grassy island, Moleques do Sul, off southern Brazil, the smallest home of any known mammal. Only a few dozen live there. The main dangers are people hunting them or disturbing the island, not climate change. Good news: the island is inside Serra do Tabuleiro State Park, and numbers may have stayed steady for centuries.",
@@ -1363,6 +1382,7 @@
       "climate": "not a main threat",
       "quote": "due to habitat conversion for urban areas",
       "homeSentence": `This Near Threatened bat's main problem is lost forest, not climate change: it is declining "due to habitat conversion for urban areas" (Handbook of the Mammals of the World).`,
+      "kidSentence": "These fluffy white bats need rainforest. Towns and cities are taking its place.",
       "quoteSource": "Handbook of the Mammals of the World (via Plazi)",
       "quoteUrl": "https://publication.plazi.org/GgServer/html/03A687BCFFE4FFE41641FE1CF84EF882",
       "learnMore": "The Honduran white bat is a tiny, fluffy white bat with a bright yellow-orange nose and ears. It lives in lowland rainforests from Honduras to western Panama. It nibbles heliconia leaves so they fold into a cozy tent, and eats mostly figs. Its biggest danger is rainforest being cleared; scientists have not named climate change as a main threat. Good news: it was recently found living in Warunta, a forest that Miskitu communities protect.",
@@ -1452,6 +1472,7 @@
       "climate": "one of several",
       "quote": "Extreme heat events can cause heat stress in flying-fox camps",
       "homeSentence": 'Grey-headed flying-foxes are Vulnerable; losing forests is a big problem, and climate change adds danger because "Extreme heat events can cause heat stress in flying-fox camps" (NSW Government).',
+      "kidSentence": "On very hot days, flying-foxes can get too hot. Losing forests hurts them too.",
       "quoteSource": "NSW Government (Environment and Heritage)",
       "quoteUrl": "https://www.environment.nsw.gov.au/topics/animals-and-plants/native-animals/native-animal-facts/land-mammals/flying-foxes/flying-fox-research",
       "learnMore": "The grey-headed flying-fox is Australia's biggest bat, with wings over one meter wide. It lives in forests of eastern Australia, from Queensland to Victoria. At night it eats nectar and fruit, spreading pollen and seeds that help forests grow. Very hot days, which climate change makes more common, can make whole camps overheat. People clearing forests also takes away its food. Good news: scientists built a Heat Stress Forecaster to warn helpers before hot days.",
@@ -1561,6 +1582,7 @@
       "climate": "not a main threat",
       "quote": "expected to worsen with the rise and ease of global e-commerce",
       "homeSentence": 'The painted bat is Near Threatened mostly because people catch and sell it, not because of climate change; the University of California says its status is "expected to worsen with the rise and ease of global e-commerce."',
+      "kidSentence": "Painted bats are so pretty that people catch and sell them online.",
       "quoteSource": "University of California",
       "quoteUrl": "https://www.universityofcalifornia.edu/news/e-sales-wild-bat-sold-decor-threaten-species",
       "learnMore": "The painted bat is a finger-sized bat with bright orange fur and black-and-orange wings. It lives in forests and fields across South and Southeast Asia and often sleeps alone or in pairs under leaves. Climate change is not listed as a main threat. Its beauty is its problem: people catch it and sell it online as a decoration, and forests are being cut. Good news: several websites have banned selling bats.",
@@ -1645,6 +1667,7 @@
       "climate": "one of several",
       "quote": "frequency and intensity have notably increased in past decades",
       "homeSentence": `Spectacled flying-foxes are Endangered by forest loss and climate-driven heatwaves; James Cook University says heatwaves' "frequency and intensity have notably increased in past decades."`,
+      "kidSentence": "Heatwaves are getting stronger, and that is hard on spectacled flying-foxes. Losing forest hurts too.",
       "quoteSource": "James Cook University",
       "quoteUrl": "https://jcu.edu.au/news/releases/2024/may/plan-to-help-flying-foxes-survive-heatwaves",
       "learnMore": "The spectacled flying-fox is a big fruit bat with pale yellow rings around its eyes, like glasses. It lives in rainforests of far north Queensland, Australia, and in New Guinea. Heatwaves are getting stronger as the climate warms; in 2018 one heatwave caused about one in three of Australia's spectacled flying-foxes to die. Forest clearing hurts too. Good news: Indigenous rangers use drones to count and protect them.",
@@ -1744,6 +1767,7 @@
       "climate": "not a main threat",
       "quote": "Mainly habitat degradation. Also threatened by human persecution and collection.",
       "homeSentence": `King cobras are Vulnerable mostly because of people, not climate change; Singapore's National Parks Board says "Mainly habitat degradation. Also threatened by human persecution and collection."`,
+      "kidSentence": "King cobras are shy. Lost forests and people catching or hurting them are their troubles.",
       "quoteSource": "National Parks Board, Singapore",
       "quoteUrl": "https://nparks.gov.sg/florafaunaweb/fauna/2/4/246",
       "learnMore": "The king cobra is the world's longest venomous snake, but it is shy. It lives in forests, bamboo thickets and mangroves from India to Southeast Asia. It eats mostly other snakes, and it is the only snake that builds a nest of leaves for its eggs. Climate change is not listed as a main threat; forests being cut and people catching or harming it are. Good news: Vietnam protects the Northern king cobra by law.",
@@ -1833,6 +1857,7 @@
       "climate": "main",
       "quote": "the key reason for this dramatic decline is climate change",
       "homeSentence": `The Antiguan racer is Critically Endangered, and Antigua's Environmental Awareness Group believes "the key reason for this dramatic decline is climate change" (CEPF).`,
+      "kidSentence": "Antiguan racers are gentle snakes. Hotter weather and less fresh water are making them fewer.",
       "quoteSource": "Critical Ecosystem Partnership Fund (reporting Antigua's Environmental Awareness Group)",
       "quoteUrl": "https://www.cepf.net/stories/managing-threats-facing-the-antiguan-racer",
       "learnMore": "The Antiguan racer is a gentle, harmless snake that eats lizards. Long ago, rats and mongooses brought by people wiped it out on the main island of Antigua, so it now lives only on a few tiny islands nearby. Lately, local conservationists say hotter weather and too little fresh water, linked to climate change, are making numbers drop. Good news: removing rats helped racers grow from about 50 to many hundreds.",
@@ -1917,6 +1942,7 @@
       "climate": "one of several",
       "quote": "Grazing species such as goats and rabbits degraded and destroyed boa habitat",
       "homeSentence": 'The Round Island boa is Vulnerable mostly because "Grazing species such as goats and rabbits degraded and destroyed boa habitat" (EDGE of Existence); droughts and storms add risk.',
+      "kidSentence": "Long ago, goats and rabbits ate the boas' island plants. Droughts and storms add risk.",
       "quoteSource": "EDGE of Existence (Zoological Society of London)",
       "quoteUrl": "https://www.edgeofexistence.org/species/round-island-keel-scaled-boa",
       "learnMore": "The Round Island boa is a harmless snake found only on tiny islands off Mauritius. It is the last of its snake family and changes color between day and night. Long ago, goats and rabbits ate the island's plants and the boas nearly vanished. Droughts and storms are also listed threats. Good news: goats and rabbits were removed, native plants were replanted, and boas were moved to a second island.",
@@ -1986,6 +2012,7 @@
       "climate": "one of several",
       "quote": "Pollution and draining of wetlands has led to a decline",
       "homeSentence": 'The San Francisco garter snake is Endangered because "Pollution and draining of wetlands has led to a decline" (National Park Service), and rising seas could add trouble.',
+      "kidSentence": "These snakes need clean, fresh ponds. Drained marshes, dirty water and rising seas cause trouble.",
       "quoteSource": "National Park Service (Golden Gate National Recreation Area)",
       "quoteUrl": "https://home.nps.gov/places/000/sea-level-rise.htm",
       "learnMore": "This is often called one of North America's most beautiful snakes. It lives only near ponds and marshes south of San Francisco, California, and eats mostly frogs. Draining and polluting wetlands made it rare. The National Park Service warns that rising seas from global warming could push salty water into its freshwater ponds. Good news: the world's biggest group of these snakes is thriving on protected land near San Francisco's airport.",
@@ -2070,6 +2097,7 @@
       "climate": "not a main threat",
       "quote": "chytrid fungus, which has wiped out golden frog populations",
       "homeSentence": 'The Panamanian golden frog is Critically Endangered, mostly from disease rather than climate change: a "chytrid fungus, which has wiped out golden frog populations" (San Diego Zoo).',
+      "kidSentence": "A frog sickness spread through the golden frog's streams. Many now live safely in zoos.",
       "quoteSource": "San Diego Zoo Wildlife Alliance",
       "quoteUrl": "https://animals.sandiegozoo.org/node/134",
       "learnMore": "The Panamanian golden frog is a small, bright yellow toad from mountain streams in central Panama. It is Panama's national animal, celebrated every August 14. A frog disease called chytrid swept through its home, and it has not been seen in the wild since 2009. Climate change is not named as its main threat. Good news: about 2,000 golden frogs live safely in zoos, and Smithsonian scientists have started trial releases back into Panama.",
@@ -2169,6 +2197,7 @@
       "climate": "one of several",
       "quote": "linked to global climate change have been the leading cause of decline",
       "homeSentence": 'Harlequin frogs are Critically Endangered; Arizona State University writes that changes in weather and the spread of a frog fungus "linked to global climate change have been the leading cause of decline."',
+      "kidSentence": "Harlequin frogs caught a frog sickness. Changing weather may have helped it spread.",
       "quoteSource": "Arizona State University",
       "quoteUrl": "https://ke.news.prod.rtd.asu.edu/2016/10/12/help-save-clown-frog",
       "learnMore": "The variable harlequin frog is a slow-moving little toad painted in neon green, yellow, orange or pink with black. It lives by rocky mountain streams in Costa Rica and Panama. Weather changes and a frog disease called chytrid made it vanish from most places. Scientists are still studying whether changing weather helped the disease spread. Good news: hidden groups were rediscovered in Costa Rica, and Smithsonian scientists in Panama have released frogs raised in care.",
@@ -2258,6 +2287,7 @@
       "climate": "one of several",
       "quote": "believed to be a result of rapid habitat loss, as well as chytridiomycosis",
       "homeSentence": `The lemur leaf frog is Critically Endangered; Smithsonian's National Zoo says its decline is "believed to be a result of rapid habitat loss, as well as chytridiomycosis," a frog disease.`,
+      "kidSentence": "Lemur leaf frogs have lost forest homes, and a frog sickness has hurt them too.",
       "quoteSource": "Smithsonian's National Zoo and Conservation Biology Institute",
       "quoteUrl": "https://nationalzoo.si.edu/animals/lemur-leaf-frog",
       "learnMore": "The lemur leaf frog is a small, thin tree frog with big silver-white eyes. It lives in rainforests on mountain slopes of Costa Rica, Panama and Colombia. By day it is bright green and rests on leaves; at night it turns brown and hunts insects. Forest loss and a frog disease are its main dangers, and climate change is listed as another threat. Good news: new wild groups were recently found in Costa Rica.",
@@ -2342,6 +2372,7 @@
       "climate": "unclear",
       "quote": "suffered dramatic population declines with the emergence of the amphibian chytrid fungus",
       "homeSentence": 'Vulnerable mostly from disease, the blue-sided leaf frog "suffered dramatic population declines with the emergence of the amphibian chytrid fungus" (Reptiles & Amphibians journal).',
+      "kidSentence": "Blue-sided leaf frogs have orange eyes. A frog sickness made their numbers drop a lot.",
       "quoteSource": "Reptiles & Amphibians journal",
       "quoteUrl": "https://journals.ku.edu/reptilesandamphibians/article/download/15604/14032/36261",
       "learnMore": "The blue-sided leaf frog is a slender tree frog with blue sides and bright orange eyes. It lives only in Costa Rica, along forest rivers, on coffee farms and even in city green spaces. A frog disease made it disappear from many wild places, and towns breaking up its forests also hurt it. Scientists have not shown that climate change is a main cause. Good news: people have been seeing it more often lately.",
@@ -2416,6 +2447,7 @@
       "climate": "not a main threat",
       "quote": "the threats of habitat loss and illegal trade",
       "homeSentence": 'The Golfodulcean poison frog is Vulnerable mainly from people, not climate change, facing "the threats of habitat loss and illegal trade" (Amphibian Conservation Needs Assessment).',
+      "kidSentence": "These tiny poison frogs need rainforest. Losing forest and being caught as pets are risks.",
       "quoteSource": "Amphibian Conservation Needs Assessment (conservationneeds.org)",
       "quoteUrl": "https://conservationneeds.org/assessment/5285",
       "learnMore": "The Golfodulcean poison frog is a tiny black frog with bright stripes and blue-green speckled legs. It lives only in rainforest near Golfo Dulce in southern Costa Rica, hopping through leaf litter by streams. Its colors warn animals not to eat it, and dads carry tadpoles to water. Forest loss and pet collecting, not climate change, are its main dangers. Good news: scientists used satellite maps and citizen science to find places for it.",
@@ -2490,6 +2522,7 @@
       "climate": "not a main threat",
       "quote": "the accidental introduction of the predatory brown treesnake",
       "homeSentence": 'The sihek is Extinct in the Wild, not because of climate change but because of "the accidental introduction of the predatory brown treesnake" (U.S. Fish and Wildlife Service).',
+      "kidSentence": "Snakes reached Guam by accident, so people moved sihek to a snake-free island.",
       "quoteSource": "U.S. Fish and Wildlife Service",
       "quoteUrl": "https://fws.gov/story/2023-05/species-spotlight-guam-kingfisher-sihek",
       "learnMore": "The sihek is a bright kingfisher with a cinnamon-orange head and shiny blue-green wings. It once lived only in the forests of Guam. Brown treesnakes arrived by accident and ate the birds, and the last wild sihek was seen in 1988; climate change was not the cause. Good news: in 2024, sihek were released on snake-free Palmyra Atoll, and they have laid their first wild eggs in nearly 40 years.",
@@ -2574,6 +2607,7 @@
       "climate": "not a main threat",
       "quote": "Former \u02BBAlal\u0101 habitat has been destroyed and severely degraded by human settlement",
       "homeSentence": 'The \u02BBalal\u0101 is Extinct in the Wild mostly because of people and predators, not climate change; American Bird Conservancy says "Former \u02BBAlal\u0101 habitat has been destroyed and severely degraded by human settlement."',
+      "kidSentence": "\u02BBAlal\u0101 are clever Hawaiian crows. People cleared much of their forest to build homes.",
       "quoteSource": "American Bird Conservancy",
       "quoteUrl": "https://abcbirds.org/birds/alala/",
       "learnMore": "The \u02BBalal\u0101 is a clever, noisy Hawaiian crow; its name means 'to cry out loud'. It once lived in \u02BB\u014Dhi\u02BBa and koa forests on Hawai\u02BBi Island and helped plant forests by spreading seeds. Forests were cleared, and cats, rats, mongooses and hawks preyed on it; climate change was not the main cause. The last wild \u02BBalal\u0101 disappeared in 2002. Good news: in late 2024, five young \u02BBalal\u0101 were released on Maui.",
@@ -3232,6 +3266,162 @@
   }
   var RESTING_WORDS = { 0: "resting", 6: "resting in a tiny sun hat", 7: "resting under a leaf umbrella", 8: "resting in a small scarf and bobble hat", 9: "resting in a nightcap" };
   var landImage = (land) => `${typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/"}land-${land.id}.webp`;
+
+  // js/artstyles.js
+  var ART_STYLES = [
+    { id: "storybook", name: "Storybook", about: "Soft, smooth picture-book shapes.", fps: 33, pic: "", canvas: "", boil: 0, paper: 0 },
+    {
+      id: "watercolor",
+      name: "Watercolor",
+      about: "Washes of paint on rough paper.",
+      fps: 12,
+      pic: "url(#wf-wash) saturate(.86) brightness(1.07) contrast(.94)",
+      canvas: (n) => `url(#wf-wet${n}) saturate(.88) brightness(1.04)`,
+      boil: 3,
+      boilEvery: 5,
+      paper: 0.55
+    },
+    {
+      id: "paper",
+      name: "Paper cut-outs",
+      about: "Cut paper shapes, moved by hand.",
+      fps: 12,
+      pic: "url(#wf-flat) contrast(1.04)",
+      canvas: () => "drop-shadow(1.5px 3px 1.2px rgba(30,20,10,.42))",
+      boil: 0,
+      paper: 0.7
+    },
+    {
+      id: "clay",
+      name: "Claymation",
+      about: "Soft clay models, one pose at a time.",
+      fps: 12,
+      pic: "saturate(1.16) contrast(1.03) blur(.5px)",
+      canvas: (n) => `url(#wf-clay${n}) saturate(1.12) drop-shadow(0 3px 2.5px rgba(20,12,6,.38))`,
+      boil: 3,
+      boilEvery: 1,
+      paper: 0
+    },
+    {
+      id: "crayon",
+      name: "Crayon",
+      about: "Drawn with wax crayons.",
+      fps: 8,
+      pic: "url(#wf-wax) saturate(1.08)",
+      canvas: (n) => `url(#wf-crayon${n}) saturate(1.08)`,
+      boil: 3,
+      boilEvery: 1,
+      paper: 0.6
+    },
+    {
+      id: "nature",
+      name: "Nature film",
+      about: "Sharp and smooth, like a wildlife film.",
+      fps: 60,
+      pic: "blur(1.3px) saturate(1.1) contrast(1.06)",
+      canvas: () => "contrast(1.08) saturate(1.08) drop-shadow(0 2px 3px rgba(0,0,0,.34))",
+      boil: 0,
+      paper: 0
+    },
+    {
+      id: "ink",
+      name: "Ink wash",
+      about: "Brush and ink on paper.",
+      fps: 12,
+      pic: "url(#wf-wash) grayscale(1) sepia(.22) contrast(1.18) brightness(1.1)",
+      canvas: (n) => `url(#wf-wet${n}) grayscale(1) sepia(.18) contrast(1.2)`,
+      boil: 3,
+      boilEvery: 6,
+      paper: 0.6
+    },
+    {
+      id: "shadow",
+      name: "Shadow puppets",
+      about: "Dark shapes against a glowing screen.",
+      fps: 12,
+      pic: "sepia(.85) saturate(1.7) brightness(1.18) contrast(.9) blur(1.4px)",
+      canvas: () => "brightness(0) opacity(.9) blur(.3px)",
+      boil: 0,
+      paper: 0.35
+    }
+  ];
+  var artStyle = (id) => ART_STYLES.find((s) => s.id === id) || ART_STYLES[0];
+  var SVG = `<svg id="wfArtDefs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<filter id="wf-wash" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="3" seed="4" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="15" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feGaussianBlur in="d" stdDeviation=".7"/></filter>
+<filter id="wf-flat" color-interpolation-filters="sRGB"><feComponentTransfer>
+  <feFuncR type="discrete" tableValues=".05 .22 .4 .58 .76 .94"/><feFuncG type="discrete" tableValues=".05 .22 .4 .58 .76 .94"/><feFuncB type="discrete" tableValues=".05 .22 .4 .58 .76 .94"/></feComponentTransfer></filter>
+<filter id="wf-wax" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="1" seed="9" result="t"/>
+  <feColorMatrix in="t" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.5 .98" result="m"/>
+  <feComposite in="m" in2="d" operator="in" result="specks"/>
+  <feMerge><feMergeNode in="d"/><feMergeNode in="specks"/></feMerge></filter>
+${[0, 1, 2].map((i) => `
+<filter id="wf-wet${i}" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".028" numOctaves="2" seed="${11 + i * 7}" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="6.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feGaussianBlur in="d" stdDeviation="2.2" result="soft"/>
+  <feComponentTransfer in="soft" result="bleed"><feFuncA type="linear" slope=".55"/></feComponentTransfer>
+  <feMerge><feMergeNode in="bleed"/><feMergeNode in="d"/></feMerge></filter>
+<filter id="wf-clay${i}" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="b"/>
+  <feSpecularLighting in="b" surfaceScale="9" specularConstant=".42" specularExponent="46" lighting-color="#fff6ea" result="s"><feDistantLight azimuth="225" elevation="52"/></feSpecularLighting>
+  <feComposite in="s" in2="SourceAlpha" operator="in" result="shine"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="${3 + i * 5}" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.7" xChannelSelector="R" yChannelSelector="G" result="g"/>
+  <feComposite in="g" in2="shine" operator="arithmetic" k1="0" k2="1" k3=".8" k4="0"/></filter>
+<filter id="wf-crayon${i}" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="${5 + i * 9}" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="3.6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="1" seed="${2 + i * 3}" result="t"/>
+  <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.75" result="m"/>
+  <feComposite in="d" in2="m" operator="in" result="tooth"/>
+  <feComponentTransfer in="d" result="under"><feFuncA type="linear" slope=".6"/></feComponentTransfer>
+  <feMerge><feMergeNode in="under"/><feMergeNode in="tooth"/></feMerge></filter>`).join("")}
+</defs></svg>`;
+  var GRAIN = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="8"/><feColorMatrix type="matrix" values="0 0 0 0 .5  0 0 0 0 .44  0 0 0 0 .36  0 0 0 .55 0"/></filter><rect width="220" height="220" fill="#fbf6ea"/><rect width="220" height="220" filter="url(#g)"/></svg>`) + '")';
+  var boilAt = 0;
+  var boilN = 0;
+  function applyArtStyle(id, { night = false } = {}) {
+    const st = artStyle(id), land = document.getElementById("land"), pic = document.getElementById("landPic"), canvas = document.getElementById("critterCanvas");
+    if (!land) return st;
+    if (st.id !== "storybook" && !document.getElementById("wfArtDefs")) document.body.insertAdjacentHTML("beforeend", SVG);
+    land.dataset.art = st.id;
+    if (pic) pic.style.filter = [st.pic, night ? "brightness(.62) saturate(.8) hue-rotate(-8deg)" : ""].filter(Boolean).join(" ");
+    if (canvas) canvas.style.filter = [typeof st.canvas === "function" ? st.canvas(boilN % 3) : st.canvas, night ? "brightness(.82) saturate(.9)" : ""].filter(Boolean).join(" ");
+    let sheet = document.getElementById("wfPaper");
+    if (!sheet && st.paper) {
+      sheet = document.createElement("div");
+      sheet.id = "wfPaper";
+      sheet.setAttribute("aria-hidden", "true");
+      land.appendChild(sheet);
+    }
+    if (sheet) {
+      sheet.style.cssText = `position:absolute;left:0;width:100%;top:${pic ? pic.style.top || "0px" : "0px"};height:${pic ? pic.style.height || "100%" : "100%"};pointer-events:none;z-index:6;background:${GRAIN};mix-blend-mode:multiply;opacity:${night ? st.paper * 0.45 : st.paper};display:${st.paper ? "block" : "none"}`;
+      const src = pic && pic.getAttribute("src");
+      if (src) {
+        const m = `url("${src}")`;
+        sheet.style.webkitMaskImage = m;
+        sheet.style.maskImage = m;
+        sheet.style.webkitMaskSize = "100% 100%";
+        sheet.style.maskSize = "100% 100%";
+      }
+    }
+    return st;
+  }
+  function boilArtStyle(id, night) {
+    const st = artStyle(id);
+    if (!st.boil || typeof st.canvas !== "function") return;
+    if (++boilAt < (st.boilEvery || 1)) return;
+    boilAt = 0;
+    boilN = (boilN + 1) % st.boil;
+    const canvas = document.getElementById("critterCanvas");
+    if (canvas) canvas.style.filter = [st.canvas(boilN), night ? "brightness(.82) saturate(.9)" : ""].filter(Boolean).join(" ");
+  }
 
   // js/critters.js
   var STEP = 1 / 60;
@@ -4122,9 +4312,10 @@
       }
     }
     // Each animal keeps to its own stretch of ground: the group's range, shifted along by its place in the group.
-    goTo(x, then, delay = 0) {
+    goTo(x, then, delay = 0, trick = null) {
+      if (!this.flyer && !this.roost) this.dzTo = Math.sin(x * 0.37 + this.seedPhase * 7);
       const off = this.spacing * this.slot;
-      this.plan = { x: clamp(x, this.low + off, this.high + off), then: then || "rest", delay, started: false };
+      this.plan = { x: clamp(x, this.low + off, this.high + off), then: then || "rest", delay, started: false, trick };
       this.pose = null;
     }
     think(dt) {
@@ -4336,14 +4527,10 @@
           this.trip = Math.max(Math.abs(p.x - this.x), 1);
           arrived = false;
           const home = Math.sign(p.x - this.x);
-          if (home && home !== this.facing) {
-            this.facing = home;
-            this.turn = 0.2;
-          }
+          if (home) this.face(home);
         } else {
           if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) {
-            this.facing = dir;
-            this.turn = this.rig.plan === "snake" ? 1 : 0.2;
+            this.face(dir);
           }
           want = dir * Math.min(top, Math.abs(dist) * 2.6 + top * 0.12);
         }
@@ -4452,11 +4639,77 @@
         }
       }
     }
+    // ---- what happens at a secret spot: each kind of place has its own little show
+    // splash (water), shake (a tree), peek (a bush or flowers), twirl (a rock, a log, open ground)
+    startTrick(kind) {
+      this.trick = { kind, t: 0, beat: -1 };
+      this.hold = Math.max(this.hold || 0, 2.6);
+      this.pose = null;
+    }
+    runTrick(dt) {
+      const k = this.trick, w = this.world, jumps = !this.flyer && this.rig.plan !== "snake";
+      k.t += dt;
+      const beat = (times) => {
+        let n = -1;
+        for (const at of times) if (k.t >= at) n++;
+        if (n > k.beat) {
+          k.beat = n;
+          return true;
+        }
+        return false;
+      };
+      if (k.kind === "splash") {
+        if (beat([0.05, 0.6, 1.15])) {
+          this.squash.v = -4;
+          if (jumps) this.jump(0.4);
+          else this.nod = 0.6;
+          w.burst(this, "water", 12);
+        }
+      } else if (k.kind === "shake") {
+        if (beat([0.05, 0.7, 1.4])) {
+          this.squash.v = 3;
+          this.nod = -0.55;
+          w.burst(this, "leaf", 6);
+        }
+      } else if (k.kind === "peek") {
+        this.duck = approach(this.duck || 0, k.t < 0.9 ? 1 : 0, k.t < 0.9 ? 9 : 22, dt);
+        if (beat([0.9])) {
+          if (jumps) this.jump(0.85);
+          else this.nod = -0.6;
+          this.squash.v = 4;
+          w.burst(this, "petal", 12);
+        }
+      } else if (k.kind === "twirl") {
+        if (beat([0.05, 0.5, 0.95, 1.4])) {
+          if (this.rig.plan === "snake") this.ripple = 1.5;
+          else this.face(-this.facing);
+          if (k.beat % 2 === 0) w.burst(this, "star", 7);
+        }
+      }
+      if (k.t > 2.2) {
+        this.trick = null;
+        this.duck = 0;
+      }
+    }
+    // Ask to face the other way. A snake folds its body round instead, so it flips at once.
+    face(dir) {
+      if (dir === this.facing) {
+        this.flipTo = 0;
+        return;
+      }
+      if (this.rig.plan === "snake") {
+        this.facing = dir;
+        this.flipTo = 0;
+      } else this.flipTo = dir;
+    }
     arrive() {
       const p = this.plan;
       this.plan = null;
       this.vx = 0;
-      if (p) this.act(p.then);
+      if (p) {
+        this.act(p.then);
+        if (p.trick && p.then !== "sleep") this.startTrick(p.trick);
+      }
       this.wait = Math.max(this.wait, 2 + this.rand() * 3);
     }
     // ---- one step of the simulation
@@ -4466,7 +4719,13 @@
       this.stateT += dt;
       this.think(dt);
       this.steer(dt);
-      const resting = this.state === "rest" && !this.plan && !this.airborne;
+      if (this.trick) {
+        if (this.plan) {
+          this.trick = null;
+          this.duck = 0;
+        } else this.runTrick(dt);
+      }
+      const resting = this.state === "rest" && !this.plan && !this.airborne && !this.trick;
       if (resting) this.fidget(dt);
       const acting = !this.body.sprite && (this.state === "eat" || this.state === "special") && !this.airborne;
       if (acting) this.perform();
@@ -4480,7 +4739,17 @@
       if (this.pose) this.lastPose = this.pose;
       spring(this.squash, 1, 160, 13, dt);
       this.squash.x = clamp(this.squash.x, 0.7, 1.3);
-      this.turn = approach(this.turn, 1, 12, dt);
+      if (Math.abs(this.vx) > this.pace * 0.06 && !this.airborne) this.dz = approach(this.dz || 0, this.dzTo || 0, 1.1, dt);
+      if (this.flipTo && this.flipTo !== this.facing) {
+        this.turn = approach(this.turn, 0, 16, dt);
+        if (this.turn < 0.16) {
+          this.facing = this.flipTo;
+          this.flipTo = 0;
+        }
+      } else {
+        this.flipTo = 0;
+        this.turn = approach(this.turn, 1, 12, dt);
+      }
       this.nod = approach(this.nod, 0, 4, dt);
       this.wind = (fx.wind || 0) * (0.55 + 0.45 * Math.sin(w.time * 0.9 + this.seedPhase) * Math.sin(w.time * 2.3));
       this.pant = fx.pant || 0;
@@ -4498,13 +4767,12 @@
       const target = w.interest(this);
       this.look = approach(this.look, target == null ? this.lookBias * 0.9 : clamp((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6, 4, dt);
       if (resting && target != null && Math.sign(target - this.x) !== this.facing && Math.abs(target - this.x) > this.size * 0.6 && this.restT > 0.8) {
-        this.facing = -this.facing;
-        this.turn = 0.15;
+        this.face(-this.facing);
       }
       this.body.update(dt);
     }
     box() {
-      const gy = this.world.ground(this.d), h = Math.max(this.size * 0.5, this.body.top * this.k);
+      const dz = this.dz || 0, gy = this.world.ground(this.d) + dz * this.size * 0.07, h = Math.max(this.size * 0.5, this.body.top * this.k) * (1 + 0.07 * dz);
       if (this.hung) {
         const mid = gy - lerp(this.y, this.perchY, this.body.hang || 0);
         return { x: this.x, top: mid - this.size * 0.5, bottom: mid + this.size * 0.5, w: this.size };
@@ -4521,7 +4789,9 @@
       ctx.restore();
     }
     draw(ctx) {
-      const w = this.world, gy = w.ground(this.d), sq = this.squash.x;
+      const dz = this.dz || 0, near = 1 + 0.07 * dz;
+      const w = this.world, gy = w.ground(this.d) + dz * this.size * 0.07, sq = this.squash.x;
+      const yaw = 1 - 0.12 * Math.min(1, Math.abs(this.look) / 0.6);
       const lean = this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0);
       const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 6e-3 : 0;
       const air = clamp(Math.abs(this.y) / (this.size * 1.2), 0, 1);
@@ -4535,7 +4805,7 @@
       ctx.save();
       ctx.translate(this.x + jitter, gy - (this.hung ? 0 : this.y));
       ctx.rotate(lean);
-      ctx.scale(this.facing * this.turn * (2 - sq), sq);
+      ctx.scale(this.facing * this.turn * yaw * (2 - sq) * near, sq * near * (1 - 0.55 * (this.duck || 0)));
       const mix = this.poseMix;
       if (mix < 0.98 && !(this.body.sprite && mix > 0.5)) {
         ctx.save();
@@ -4564,59 +4834,114 @@
       }
     }
   };
+  var BITS = {
+    water: { g: 6.5, up: 2.6, spread: 2.4, life: 0.9, cols: ["#d8f0ff", "#a9dcf7", "#ffffff"] },
+    leaf: { g: 0.9, up: 0, spread: 0, life: 2, sway: 0.9, drag: 0.6, cols: ["#8fc86a", "#5fa855", "#b9dc86", "#e2b55a"] },
+    petal: { g: 1.4, up: 1.9, spread: 2.2, life: 1.6, sway: 0.6, drag: 1.6, cols: ["#f7a8c0", "#ffd3de", "#f6c15c", "#ffffff"] },
+    star: { g: -0.5, up: 1.5, spread: 2, life: 1.3, drag: 2.2, cols: ["#ffe27a", "#fff3b8", "#ffd04d"] }
+  };
   function drawProp(ctx, kind, x, y, rot, s, alpha) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
     ctx.scale(s / 40, s / 40);
     ctx.globalAlpha *= alpha;
-    ctx.lineWidth = 1.5;
     ctx.lineJoin = "round";
-    const shape = (fill, stroke, make) => {
+    ctx.lineCap = "round";
+    const paint = (light, deep, make, box = [-20, -22, 20, 6]) => {
+      const g = ctx.createLinearGradient(box[0], box[1], box[2], box[3]);
+      g.addColorStop(0, light);
+      g.addColorStop(1, deep);
       ctx.beginPath();
       make();
-      ctx.fillStyle = fill;
+      ctx.fillStyle = g;
       ctx.fill();
-      ctx.strokeStyle = stroke;
+      ctx.save();
+      ctx.globalAlpha *= 0.35;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = deep;
       ctx.stroke();
+      ctx.restore();
+    };
+    const shine = (cx, cy, rx, ry, a = 0.35) => {
+      ctx.save();
+      ctx.globalAlpha *= a;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, -0.4, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    };
+    const shade = (make, a = 0.16) => {
+      ctx.save();
+      ctx.globalAlpha *= a;
+      ctx.fillStyle = "#2a1c10";
+      ctx.beginPath();
+      make();
+      ctx.fill();
+      ctx.restore();
     };
     if (kind === "hat") {
-      shape("#f2c94c", "#6b4e00", () => ctx.ellipse(0, 0, 19, 4.5, 0, 0, TAU));
-      shape("#f7d76b", "#6b4e00", () => {
-        ctx.moveTo(-10, 0);
-        ctx.quadraticCurveTo(-9, -15, 0, -15);
-        ctx.quadraticCurveTo(9, -15, 10, 0);
-        ctx.closePath();
+      paint("#f6dc9a", "#d9a94e", () => ctx.ellipse(0, 0, 20, 5.2, 0, 0, TAU), [-20, -5, 20, 6]);
+      shade(() => ctx.ellipse(0, 0.6, 11.5, 3, 0, 0, TAU));
+      paint("#f8e3ad", "#dcae58", () => {
+        ctx.moveTo(-10.5, 0);
+        ctx.bezierCurveTo(-10.5, -9, -8, -15.5, 0, -15.5);
+        ctx.bezierCurveTo(8, -15.5, 10.5, -9, 10.5, 0);
+        ctx.quadraticCurveTo(0, 3, -10.5, 0);
       });
+      paint("#e8806a", "#c65a48", () => {
+        ctx.moveTo(-10.6, -1);
+        ctx.quadraticCurveTo(0, 2.2, 10.6, -1);
+        ctx.lineTo(10.4, -4.4);
+        ctx.quadraticCurveTo(0, -1.2, -10.4, -4.4);
+        ctx.closePath();
+      }, [-10, -5, 10, 2]);
+      shine(-4, -10.5, 3.2, 1.8);
     } else if (kind === "leaf") {
-      ctx.strokeStyle = "#1e4d25";
+      ctx.save();
+      ctx.strokeStyle = "#5f8f4e";
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(-6, 6);
-      ctx.lineTo(-2, -8);
+      ctx.quadraticCurveTo(-5, -2, -2, -9);
       ctx.stroke();
-      shape("#3f9a4b", "#1e4d25", () => {
-        ctx.moveTo(-22, -8);
-        ctx.quadraticCurveTo(-4, -30, 22, -12);
-        ctx.quadraticCurveTo(2, -4, -22, -8);
-      });
+      ctx.restore();
+      paint("#a6d67c", "#4f9a55", () => {
+        ctx.moveTo(-23, -8);
+        ctx.bezierCurveTo(-12, -26, 8, -27, 23, -12);
+        ctx.bezierCurveTo(8, -6, -8, -4, -23, -8);
+      }, [-22, -28, 22, -4]);
+      ctx.save();
+      ctx.globalAlpha *= 0.4;
+      ctx.strokeStyle = "#e3f4c8";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-21, -9);
+      ctx.quadraticCurveTo(0, -17, 21, -12.5);
+      ctx.stroke();
+      ctx.restore();
+      shine(-6, -18, 5, 1.8, 0.25);
     } else if (kind === "scarf") {
-      shape("#d64545", "#6b1414", () => {
-        ctx.moveTo(-11, 0);
-        ctx.quadraticCurveTo(-10, -16, 0, -16);
-        ctx.quadraticCurveTo(10, -16, 11, 0);
+      paint("#ef8f7c", "#c9564c", () => {
+        ctx.moveTo(-11.5, -1);
+        ctx.bezierCurveTo(-11.5, -10, -8, -16.5, 0, -16.5);
+        ctx.bezierCurveTo(8, -16.5, 11.5, -10, 11.5, -1);
         ctx.closePath();
       });
-      shape("#fff", "#6b1414", () => ctx.rect(-12, -3, 24, 5));
-      shape("#fff", "#6b1414", () => ctx.arc(0, -18, 4, 0, TAU));
+      paint("#fff8ee", "#e9d8c4", () => ctx.roundRect(-13, -4, 26, 6.4, 3.2), [-13, -4, 13, 3]);
+      paint("#fffaf2", "#e6d5c0", () => ctx.arc(0, -19, 4.4, 0, TAU), [-4, -23, 4, -15]);
+      shine(-4.5, -11.5, 3, 1.7, 0.3);
     } else if (kind === "nightcap") {
-      shape("#5a63c8", "#232a6b", () => {
-        ctx.moveTo(-11, 0);
-        ctx.quadraticCurveTo(-6, -20, 14, -14);
-        ctx.quadraticCurveTo(6, -8, 11, 0);
+      paint("#a9b4ee", "#6f7bcf", () => {
+        ctx.moveTo(-11.5, -1);
+        ctx.bezierCurveTo(-9, -17, 2, -21, 15, -14.5);
+        ctx.bezierCurveTo(8, -11, 10.5, -6, 11.5, -1);
         ctx.closePath();
       });
-      shape("#fff", "#232a6b", () => ctx.arc(15, -14, 3.6, 0, TAU));
-      shape("#fff", "#232a6b", () => ctx.rect(-12, -3, 24, 5));
+      paint("#fffaf2", "#e3d6ec", () => ctx.arc(15.5, -14, 3.9, 0, TAU), [12, -18, 19, -10]);
+      paint("#fff8ee", "#e4d9ea", () => ctx.roundRect(-13, -4, 26, 6.4, 3.2), [-13, -4, 13, 3]);
+      shine(-4, -11, 3, 1.6, 0.3);
     }
     ctx.restore();
   }
@@ -4697,7 +5022,7 @@
       }
     }
     // Everyone goes to a place, then does something there. Used by the hidden spots and by taps on the ground.
-    sendAll(x, then, instant) {
+    sendAll(x, then, instant, trick = null) {
       this.poi = { x, t: this.time };
       for (const c of this.chars) {
         const tx = clamp(x, c.low, c.high) + c.spacing * c.slot;
@@ -4715,7 +5040,7 @@
           c.pose = null;
           const lead = c.leader || c, last3 = this.chars.reduce((n, k) => k === lead || k.leader === lead ? Math.max(n, k.slot) : n, 0);
           const right = clamp(x, lead.low, lead.high) > lead.x, order = right ? last3 - c.slot : c.slot;
-          c.goTo(tx, then, order ? 0.3 * order + c.rand() * 0.25 : c.rand() * 0.15);
+          c.goTo(tx, then, order ? 0.3 * order + c.rand() * 0.25 : c.rand() * 0.15, trick);
         }
       }
     }
@@ -4738,6 +5063,26 @@
         }
       }
       return best;
+    }
+    // A puff of little painted bits around an animal: water, leaves, petals or stars (sizes are shares of the animal's size).
+    burst(c, kind, n) {
+      const b = BITS[kind], box = c.box(), s = c.size;
+      for (let i = 0; i < n; i++) {
+        const r = this.rand(), r2 = this.rand(), r3 = this.rand(), fromAbove = kind === "leaf";
+        this.drops.push({
+          kind,
+          s,
+          t: 0,
+          ph: r * 9,
+          rot: r2 * TAU,
+          vr: (r3 - 0.5) * (kind === "water" ? 0 : 7),
+          col: b.cols[i % b.cols.length],
+          x: c.x + (r - 0.5) * s * (fromAbove ? 1.3 : 0.6),
+          y: fromAbove ? box.top - s * (0.5 + r2 * 0.5) : kind === "water" ? box.bottom - s * 0.05 : box.top + s * 0.25,
+          vx: fromAbove ? (r3 - 0.5) * s * 0.3 : (r - 0.5) * s * b.spread,
+          vy: fromAbove ? s * 0.2 : -(0.4 + r2 * 0.6) * s * b.up
+        });
+      }
     }
     splash(c) {
       const b = c.box();
@@ -4781,26 +5126,54 @@
       }
       this.props = this.props.filter((p) => p.t < 1.6);
       for (const d of this.drops) {
+        const b = BITS[d.kind];
         d.t += dt;
-        d.vy += 1400 * dt;
-        d.x += d.vx * dt;
+        d.vy += (b ? b.g * d.s : 1400) * dt;
+        d.x += (d.vx + (b && b.sway ? Math.sin(d.t * 7 + d.ph) * b.sway * d.s : 0)) * dt;
         d.y += d.vy * dt;
+        if (b) {
+          d.rot += d.vr * dt;
+          if (b.drag) {
+            d.vx *= Math.exp(-b.drag * dt);
+            d.vy *= Math.exp(-b.drag * dt);
+          }
+        }
       }
-      this.drops = this.drops.filter((d) => d.t < 0.6);
+      this.drops = this.drops.filter((d) => d.t < (BITS[d.kind] ? BITS[d.kind].life : 0.6));
     }
     draw(ctx) {
       const lying = (p) => p.t > 0.45;
       for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
-      for (const c of [...this.chars].sort((a, b) => a.d - b.d)) c.draw(ctx);
+      for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) c.draw(ctx);
       for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
       if (this.drops.length) {
         ctx.save();
-        ctx.fillStyle = "#cfe9ff";
         for (const d of this.drops) {
-          ctx.globalAlpha = 1 - d.t / 0.6;
+          const b = BITS[d.kind];
+          if (!b) {
+            ctx.fillStyle = "#cfe9ff";
+            ctx.globalAlpha = 1 - d.t / 0.6;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, 2, 0, TAU);
+            ctx.fill();
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = clamp((b.life - d.t) / (b.life * 0.4), 0, 1);
+          ctx.translate(d.x, d.y);
+          ctx.rotate(d.rot);
+          ctx.scale(d.s, d.s);
+          ctx.fillStyle = d.col;
           ctx.beginPath();
-          ctx.arc(d.x, d.y, 2, 0, TAU);
+          if (d.kind === "water") ctx.arc(0, 0, 0.035, 0, TAU);
+          else if (d.kind === "leaf") ctx.ellipse(0, 0, 0.075, 0.032, 0, 0, TAU);
+          else if (d.kind === "petal") ctx.ellipse(0, 0, 0.045, 0.028, 0, 0, TAU);
+          else for (let i = 0; i < 8; i++) {
+            const r = i % 2 ? 0.022 : 0.06, a = i / 8 * TAU;
+            ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+          }
           ctx.fill();
+          ctx.restore();
         }
         ctx.restore();
       }
@@ -4826,7 +5199,8 @@
           leader: c.leader ? c.leader.id : null,
           asleep: c.asleep,
           roost: c.roost ? c.roost.x : null,
-          gear: c.body.gear != null ? c.body.gear : null
+          gear: c.body.gear != null ? c.body.gear : null,
+          trick: c.trick ? c.trick.kind : null
         };
       });
     }
@@ -4840,7 +5214,22 @@
 
   // js/scene.js
   var SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
+  function spotTrick(name) {
+    const n = String(name).toLowerCase();
+    if (/stream|creek|river|lagoon|pond|water|shore|beach/.test(n)) return "splash";
+    if (/tree|palm|bamboo|branch|conifer|reeds|pine|banana|trunk|coffee|cecropia/.test(n)) return "shake";
+    if (/bush|shrub|fern|flower|grass|leaves|heliconia|tussock/.test(n)) return "peek";
+    return "twirl";
+  }
+  var TRICK_LINES = {
+    splash: "Splash! The animals play in the water.",
+    shake: "Rustle! Leaves flutter down from above.",
+    peek: "Peekaboo! The animals hide, then pop up.",
+    twirl: "Ta-da! The animals spin right round."
+  };
+  var reduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var still = () => S.calm || S.speed <= 0;
+  var gentle = () => reduced();
   var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
   var SPRITES = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
   var sc = null;
@@ -4912,12 +5301,33 @@
     const box = clientX != null && sc.canvas ? sc.canvas.getBoundingClientRect() : null;
     const px = box ? clamp2(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
     sc.cmd.x = px / sc.layout.W;
-    sc.world.sendAll(px, then, still());
+    const quiet = still() || gentle(), trick = quiet ? null : spotTrick(spot.name);
+    sc.world.sendAll(px, then, still(), trick);
     if (still()) sc.world.settle();
-    renderSpotsLine(firstTime ? spot.name : null);
+    const line = then === "sleep" ? "Shh. The animals settle down for a nap." : trick ? TRICK_LINES[trick] : `The animals are by ${String(spot.name).replace(/^(a|an) /i, "the ")}.`;
+    toast(line);
+    renderSpotsLine(firstTime ? spot.name : null, line);
     draw(true);
   }
-  function renderSpotsLine(found) {
+  function toast(text) {
+    const land = document.getElementById("land");
+    if (!land) return;
+    let el = document.getElementById("spotToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "spotToast";
+      el.setAttribute("aria-hidden", "true");
+      el.style.cssText = "position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;padding:6px 12px;border-radius:999px;background:rgba(10,20,14,.7);color:#fff;font:600 .8125rem/1.25 system-ui,sans-serif;text-align:center;pointer-events:none;z-index:9;transition:opacity .35s;opacity:0";
+      land.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.opacity = "1";
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => {
+      el.style.opacity = "0";
+    }, 3e3);
+  }
+  function renderSpotsLine(found, show2) {
     const el = document.getElementById("spotsLine");
     if (!el || !sc) return;
     el.textContent = `Secret spots found: ${sc.found.size} of 4`;
@@ -4925,7 +5335,12 @@
     if (live && found) {
       live.textContent = "";
       setTimeout(() => {
-        live.textContent = `You found a secret spot: ${found}. Secret spots found: ${sc.found.size} of 4.`;
+        live.textContent = `You found a secret spot: ${found}. ${show2 || ""} Secret spots found: ${sc.found.size} of 4.`;
+      }, 30);
+    } else if (live && show2) {
+      live.textContent = "";
+      setTimeout(() => {
+        live.textContent = show2;
       }, 30);
     }
   }
@@ -4939,7 +5354,7 @@
     b.appendChild(sp);
     setTimeout(() => sp.remove(), 1800);
   }
-  var spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|an) /i, "the ");
+  var spotLabel = (name) => "Secret spot: " + String(name).replace(/^(a|an) /i, "the ");
   var sizeOf = (m) => m.size * Math.min(sc.layout.W, 760) / 430;
   var ROOSTS = { thai: [0.73, 0.57], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.228, 0.6] };
   function roostNow() {
@@ -5019,9 +5434,10 @@
         pic.setAttribute("src", src);
       }
       pic.style.cssText = `top:${L.picTop.toFixed(1)}px;height:${L.picH.toFixed(1)}px`;
+      applyArtStyle(S.art, { night: sc.night });
       pic.classList.toggle("night", sc.night);
     }
-    document.getElementById("landTitle").textContent = `Today: ${land.title}`;
+    document.getElementById("landTitle").textContent = `Today's animals live here: ${land.title}`;
     const top = L.picTop + L.picH * 0.3, bottom = Math.min(L.H - (L.wide ? 0 : 24), L.picTop + L.picH);
     document.getElementById("spots").innerHTML = land.spots.map((s, n) => {
       const w = L.W / 4, left = clamp2(s.x * L.W - w / 2, 0, L.W - w);
@@ -5032,7 +5448,7 @@
     document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` + sc.members.map((a) => `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(words)}. Learn more"></button>`).join("");
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
-    sc.canvas.style.filter = sc.night ? "brightness(.82) saturate(.9)" : "";
+    applyArtStyle(S.art, { night: sc.night });
     document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i></div>`).join("");
     sc.els = sc.members.map((a) => {
       const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
@@ -5135,8 +5551,9 @@
       sc.t = clock.t - sc.start;
       sc.world.step(dt * S.speed);
     }
-    if (now - lastDraw < 30) return;
+    if (now - lastDraw < 1e3 / artStyle(S.art).fps - 3) return;
     lastDraw = now;
+    if (sc) boilArtStyle(S.art, sc.night);
     draw(false);
   }
   function startScene() {
@@ -5179,6 +5596,7 @@
     found: [...sc.found].sort(),
     cmd: sc.cmd,
     props: sc.world.props.length,
+    bits: sc.world.drops.map((d) => d.kind || "drop"),
     animals: sc.world.info().map((f, i) => {
       const m = sc.members[i];
       return {
@@ -5202,6 +5620,7 @@
         rig: f.rig,
         accessory: f.accessory,
         gear: f.gear,
+        trick: f.trick,
         asleep: f.asleep,
         roost: f.roost == null ? null : f.roost / sc.layout.W,
         top: f.top,
@@ -5231,6 +5650,8 @@
       S.tab = "forecast";
       S.calm = !!o.calm;
       S.speed = typeof o.speed === "number" && o.speed > 0 ? o.speed : 1;
+      S.embedded = true;
+      S.art = typeof o.style === "string" ? o.style : "storybook";
       last2 = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28 };
       show();
       startScene();
@@ -5251,7 +5672,7 @@
       sendTo(+spot.dataset.spot, e.detail > 0 ? e.clientX : null);
       const sc2 = sceneNow();
       post({ type: "spots", found: [...sc2.found].sort(), name: sc2.land.spots[+spot.dataset.spot].name });
-    } else if (animal) post({ type: "animal", id: animal.dataset.id || animal.dataset.card });
+    } else if (animal && (animal.classList.contains("tag") || S.calm || S.speed <= 0)) post({ type: "animal", id: animal.dataset.id || animal.dataset.card });
   });
   post({ type: "ready" });
 })();

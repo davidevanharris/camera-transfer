@@ -318,6 +318,14 @@ enum ActivityPlanner {
     }
 
     /// What to wear and bring for this activity in this hour's weather.
+    /// One short line for the top of the forecast: the main thing to wear now, and the first thing to bring for later.
+    static func wearLine(weather: Weather, units: Units) -> String? {
+        guard let now = weather.upcomingHours.first, let walk = Activity.all.first(where: { $0.id == "walk" }),
+              let wear = outfit(for: walk, hour: now, units: units).first else { return nil }
+        let bring = bringLater(now: now, later: hoursLater(in: weather).hours, units: units, zone: weather.timeZone).first
+        return bring.map { "Wear: \(wear). Later: \($0)" } ?? "Wear: \(wear)."
+    }
+
     static func outfit(for activity: Activity, hour: HourPoint, units: Units) -> [String] {
         let feels = fahrenheit(hour.feelsLike, units) + activity.exertion
         let wind = max(mph(hour.windSpeed, units), mph(hour.windGusts, units) * 0.7)

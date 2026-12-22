@@ -11,6 +11,7 @@ export const S = {
   units: store.get("wf-units", null) || guessUnits(),
   favs: store.get("wf-favs", []),
   calm: store.get("wf-calm", false) === true,
+  art: store.get("wf-art", "storybook"), // the scene's art style (see artstyles.js)
   speed: store.get("wf-speed", 1), // how fast the animals move: 1 is the gentle default
   custom: store.get("wf-custom", []),
   order: store.get("wf-order", null),
@@ -42,6 +43,7 @@ export function persist() {
   store.set("wf-favs", S.favs);
   store.set("wf-calm", S.calm);
   store.set("wf-speed", S.speed);
+  store.set("wf-art", S.art);
   store.set("wf-custom", S.custom);
   store.set("wf-order", S.order);
 }

@@ -4,6 +4,7 @@
 // keyboards and screen readers), the name tags and the hidden spots.
 // The engine's clock runs at the "Animal movement speed" setting. "Keep the scene still" and Reduce Motion stop it.
 // Tests drive time with window.__wfClock: set __wfClock.auto = false (or start with window.__wfManualClock), then step(seconds).
+import { applyArtStyle, boilArtStyle, artStyle } from "./artstyles.js";
 import { S } from "./state.js";
 import { World, whenPicturesChange } from "./critters.js";
 import { RIGS } from "./data/rigs.js";
@@ -12,10 +13,23 @@ import { esc, store } from "./util.js";
 
 // What the animals do when they reach each hidden spot (index 0 to 3). At night the last one is a nap.
 export const SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
+// Each secret spot also puts on a little show that fits the place, worked out from what the place is.
+export function spotTrick(name) {
+  const n = String(name).toLowerCase();
+  if (/stream|creek|river|lagoon|pond|water|shore|beach/.test(n)) return "splash";
+  if (/tree|palm|bamboo|branch|conifer|reeds|pine|banana|trunk|coffee|cecropia/.test(n)) return "shake";
+  if (/bush|shrub|fern|flower|grass|leaves|heliconia|tussock/.test(n)) return "peek";
+  return "twirl";
+}
+export const TRICK_LINES = { splash: "Splash! The animals play in the water.", shake: "Rustle! Leaves flutter down from above.",
+  peek: "Peekaboo! The animals hide, then pop up.", twirl: "Ta-da! The animals spin right round." };
 
 // The animals are the point of the scene, so only the "Keep the scene still" switch stops them. The device's Reduce
 // Motion setting still calms the decorative effects (falling rain, drifting clouds, sparkles) through the style sheet.
+// A device set to reduce motion makes the animals gentle: they still walk over, with no spins, jumps or showers.
+const reduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const still = () => S.calm || S.speed <= 0;
+const gentle = () => reduced();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Where the drawings are: "sprites/" on the web; the iPhone app keeps them beside the page.
@@ -84,17 +98,35 @@ export function sendTo(n, clientX) {
   const box = clientX != null && sc.canvas ? sc.canvas.getBoundingClientRect() : null;
   const px = box ? clamp(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
   sc.cmd.x = px / sc.layout.W;
-  sc.world.sendAll(px, then, still());
+  const quiet = still() || gentle(), trick = quiet ? null : spotTrick(spot.name);
+  sc.world.sendAll(px, then, still(), trick);
   if (still()) sc.world.settle();
-  renderSpotsLine(firstTime ? spot.name : null);
+  // The words always say what really happens: a show, a nap, or (when the scene is still or gentle) just where they went.
+  const line = then === "sleep" ? "Shh. The animals settle down for a nap." : trick ? TRICK_LINES[trick] : `The animals are by ${String(spot.name).replace(/^(a|an) /i, "the ")}.`;
+  toast(line);
+  renderSpotsLine(firstTime ? spot.name : null, line);
   draw(true);
 }
-function renderSpotsLine(found) {
+// A short caption over the picture that says what the spot does. Screen readers get it from the live line instead.
+function toast(text) {
+  const land = document.getElementById("land"); if (!land) return;
+  let el = document.getElementById("spotToast");
+  if (!el) {
+    el = document.createElement("div"); el.id = "spotToast"; el.setAttribute("aria-hidden", "true");
+    el.style.cssText = "position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;padding:6px 12px;border-radius:999px;background:rgba(10,20,14,.7);color:#fff;font:600 .8125rem/1.25 system-ui,sans-serif;text-align:center;pointer-events:none;z-index:9;transition:opacity .35s;opacity:0";
+    land.appendChild(el);
+  }
+  el.textContent = text; el.style.opacity = "1";
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => { el.style.opacity = "0"; }, 3000);
+}
+function renderSpotsLine(found, show) {
   const el = document.getElementById("spotsLine");
   if (!el || !sc) return;
   el.textContent = `Secret spots found: ${sc.found.size} of 4`;
+  // The count stays put; what the spot does is said in the pill over the picture (and read out below).
   const live = document.getElementById("spotsLive");
-  if (live && found) { live.textContent = ""; setTimeout(() => { live.textContent = `You found a secret spot: ${found}. Secret spots found: ${sc.found.size} of 4.`; }, 30); }
+  if (live && found) { live.textContent = ""; setTimeout(() => { live.textContent = `You found a secret spot: ${found}. ${show || ""} Secret spots found: ${sc.found.size} of 4.`; }, 30); }
+  else if (live && show) { live.textContent = ""; setTimeout(() => { live.textContent = show; }, 30); }
 }
 function sparkle(n) {
   const box = document.getElementById("spots"), b = box && box.querySelector(`[data-spot="${n}"]`);
@@ -105,7 +137,7 @@ function sparkle(n) {
   b.appendChild(sp);
   setTimeout(() => sp.remove(), 1800);
 }
-const spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|an) /i, "the ");
+const spotLabel = (name) => "Secret spot: " + String(name).replace(/^(a|an) /i, "the ");
 
 // ---------------- Layout and drawing ----------------
 // The picture is as wide as the scene and sits on its bottom. Animals stand on its ground, nearer ones lower and bigger.
@@ -167,9 +199,10 @@ function build() {
     }
     if ((pic.getAttribute("src") || "").replace(/[?&]again=1$/, "") !== src) { document.getElementById("land").classList.remove("haspic"); pic.hidden = false; pic.setAttribute("src", src); }
     pic.style.cssText = `top:${L.picTop.toFixed(1)}px;height:${L.picH.toFixed(1)}px`;
+    applyArtStyle(S.art, { night: sc.night }); // after the picture is placed: the paper lies exactly over it
     pic.classList.toggle("night", sc.night);
   }
-  document.getElementById("landTitle").textContent = `Today: ${land.title}`;
+  document.getElementById("landTitle").textContent = `Today's animals live here: ${land.title}`;
   // Hidden spots: real buttons a quarter of the scene wide, from the top of the plants to the ground.
   const top = L.picTop + L.picH * 0.3, bottom = Math.min(L.H - (L.wide ? 0 : 24), L.picTop + L.picH);
   document.getElementById("spots").innerHTML = land.spots.map((s, n) => {
@@ -183,7 +216,7 @@ function build() {
     `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(words)}. Learn more"></button>`).join("");
   sc.canvas = document.getElementById("critterCanvas"); sc.dpr = dpr;
   // At night the animals dim a little with the landscape, so they do not look pasted on.
-  sc.canvas.style.filter = sc.night ? "brightness(.82) saturate(.9)" : "";
+  applyArtStyle(S.art, { night: sc.night });
   document.getElementById("tags").innerHTML = sc.members.map((a) =>
     `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i></div>`).join("");
   sc.els = sc.members.map((a) => {
@@ -265,10 +298,14 @@ function frame(now, fromTimer) {
   if (!clock.auto || hiddenPage() || S.tab !== "forecast" || still()) { lastDraw = now; return; }
   clock.t += dt * S.speed;
   if (sc) { sc.t = clock.t - sc.start; sc.world.step(dt * S.speed); }
-  if (now - lastDraw < 30) return; // about 30 pictures a second is plenty
+  // About 30 pictures a second is plenty for the smooth styles; hand-made styles hold each pose longer (12 or 8 a second).
+  if (now - lastDraw < 1000 / artStyle(S.art).fps - 3) return;
   lastDraw = now;
+  if (sc) boilArtStyle(S.art, sc.night);
   draw(false);
 }
+// Changes the art style of the scene that is showing.
+export function setArtStyle(id) { S.art = artStyle(id).id; if (sc) applyArtStyle(S.art, { night: sc.night }); }
 export function startScene() {
   if (running) return;
   running = true; last = performance.now(); lastTick = last;
@@ -285,10 +322,10 @@ window.__wfClock = {
 };
 // Test hook: what each animal is doing now (x is 0 to 1 across the scene; lift is height above the ground in body sizes).
 window.__wfScene = () => sc && {
-  key: sc.key, land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length,
+  key: sc.key, land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length, bits: sc.world.drops.map((d) => d.kind || "drop"),
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
-      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, gear: f.gear, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
+      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, gear: f.gear, trick: f.trick, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
 };
 export const sceneNow = () => sc;
 export { todayNumber };

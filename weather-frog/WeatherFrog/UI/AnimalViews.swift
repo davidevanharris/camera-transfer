@@ -301,7 +301,7 @@ struct LandscapeView: View {
 
     /// One sentence describing the whole scene, for VoiceOver.
     static func summary(landscape: Landscape?, animals: [Animal]) -> String {
-        var text = landscape.map { "Today: \($0.title). " } ?? ""
+        var text = landscape.map { "Today's animals live here: \($0.title). " } ?? ""
         guard !animals.isEmpty else { return text + "No animals right now." }
         let count = animals.count == 1 ? "One animal" : "\(animals.count) animals"
         text += "\(count): " + animals.map(\.common).joined(separator: ", ") + "."
@@ -319,7 +319,7 @@ struct LandscapeView: View {
     var body: some View {
         VStack(spacing: 6) {
             if let landscape = landscape {
-                Text("Today: \(landscape.title)")
+                Text("Today's animals live here: \(landscape.title)")
                     .font(.headline)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
@@ -420,7 +420,8 @@ struct LandscapeView: View {
             SceneWebView(script: SceneScript.call(day: day, mood: mood.rawValue, night: !isDay,
                                                   speed: model.animationSpeed,
                                                   // Only the app's own "Keep the scene still" switch stops the animals here.
-                                                  calm: model.calmScene),
+                                                  calm: model.calmScene,
+                                                  style: model.artStyle),
                          onReady: { webScene = .ready },
                          onAnimal: { id in openAnimal(id: id) },
                          onSpots: { list, _ in updateFound(list) },
@@ -437,7 +438,8 @@ struct LandscapeView: View {
         }
     }
 
-    /// A tap on an animal or its name tag in the web scene opens the same Learn more screen.
+    /// A tap on an animal's name tag in the web scene opens the same Learn more screen.
+    /// (A tap on the animal itself makes it react; only when the scene is kept still does it open the screen too.)
     private func openAnimal(id: String) {
         if let animal = animals.first(where: { $0.id == id }) ?? AnimalLibrary.animal(id: id) {
             onSelect(animal)
@@ -702,11 +704,14 @@ struct MeetAnimalsCard: View {
                         .accessibilityElement(children: .combine)
                     }
                     StatusBadge(animal: animal)
-                    Text(animal.homeSentence)
+                    // The card has the short sentence a young reader can manage; the cited one is in Learn more.
+                    Text(animal.kidSentence.isEmpty ? animal.homeSentence : animal.kidSentence)
                         .fixedSize(horizontal: false, vertical: true)
-                    GrownUpLink("Source: \(animal.quoteSource)", address: animal.quoteUrl, systemImage: "link")
-                        .font(.footnote)
-                        .tint(Color(red: 0.80, green: 0.93, blue: 1.0))
+                    if animal.kidSentence.isEmpty {
+                        GrownUpLink("Source: \(animal.quoteSource)", address: animal.quoteUrl, systemImage: "link")
+                            .font(.footnote)
+                            .tint(Color(red: 0.80, green: 0.93, blue: 1.0))
+                    }
                     Button {
                         onLearnMore(animal)
                     } label: {
@@ -752,6 +757,15 @@ struct LearnMoreView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         if !animal.statusAuthority.isEmpty {
                             GrownUpLink("Status from: \(animal.statusAuthority)", address: animal.statusUrl, systemImage: "link")
+                                .font(.footnote)
+                        }
+                    }
+
+                    if !animal.kidSentence.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(animal.homeSentence)
+                                .fixedSize(horizontal: false, vertical: true)
+                            GrownUpLink("Source: \(animal.quoteSource)", address: animal.quoteUrl, systemImage: "link")
                                 .font(.footnote)
                         }
                     }

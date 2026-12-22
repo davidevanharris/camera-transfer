@@ -14,15 +14,16 @@ enum SceneScript {
     }
 
     /// `window.WFScene.set({...})` with every value checked, so the result is always valid JavaScript.
-    static func call(day: Int, mood: String, night: Bool, speed: Double, calm: Bool) -> String {
+    static func call(day: Int, mood: String, night: Bool, speed: Double, calm: Bool, style: String = ArtStyle.storybook.rawValue) -> String {
         let safeSpeed: Double = speed.isFinite ? min(max(speed, 0.25), 3) : 1
         let speedText = String(format: "%.3f", safeSpeed)
         let nightText = night ? "true" : "false"
         let calmText = calm ? "true" : "false"
-        return "window.WFScene && window.WFScene.set({\"day\":\(day),\"mood\":\"\(cleanMood(mood))\",\"night\":\(nightText),\"speed\":\(speedText),\"calm\":\(calmText)});"
+        return "window.WFScene && window.WFScene.set({\"day\":\(day),\"mood\":\"\(cleanMood(mood))\",\"night\":\(nightText),\"speed\":\(speedText),\"calm\":\(calmText),\"style\":\"\(ArtStyle(rawValue: style)?.rawValue ?? ArtStyle.storybook.rawValue)\"});"
     }
 
     /// Only plain letters and digits can reach the page; anything else becomes "sunny".
+    /// (An art style reaches the page only as one of the fixed names in ArtStyle.)
     static func cleanMood(_ mood: String) -> String {
         let kept = String(mood.filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
         return kept.isEmpty ? "sunny" : kept
@@ -236,5 +237,40 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         target?.userContentController(userContentController, didReceive: message)
+    }
+}
+
+
+/// How the landscape scene is finished. Every style shows the same animals and the same picture.
+/// The names match the ids in the scene page (web/js/artstyles.js).
+enum ArtStyle: String, CaseIterable, Identifiable {
+    case storybook, watercolor, paper, clay, crayon, nature, ink, shadow
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .storybook: return "Storybook"
+        case .watercolor: return "Watercolor"
+        case .paper: return "Paper cut-outs"
+        case .clay: return "Claymation"
+        case .crayon: return "Crayon"
+        case .nature: return "Nature film"
+        case .ink: return "Ink wash"
+        case .shadow: return "Shadow puppets"
+        }
+    }
+
+    var about: String {
+        switch self {
+        case .storybook: return "Soft, smooth picture-book shapes."
+        case .watercolor: return "Washes of paint on rough paper."
+        case .paper: return "Cut paper shapes, moved by hand."
+        case .clay: return "Soft clay models, one pose at a time."
+        case .crayon: return "Drawn with wax crayons."
+        case .nature: return "Sharp and smooth, like a wildlife film."
+        case .ink: return "Brush and ink on paper."
+        case .shadow: return "Dark shapes against a glowing screen."
+        }
     }
 }

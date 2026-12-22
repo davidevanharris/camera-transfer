@@ -35,6 +35,9 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 def start_server():
     handler = functools.partial(Quiet, directory=str(ROOT))
     socketserver.TCPServer.allow_reuse_address = True
+    # The default waiting line is five connections; a page asks for dozens of files at once, and on a busy machine
+    # the extra ones were refused ("connection reset"), which left the page half loaded.
+    socketserver.ThreadingTCPServer.request_queue_size = 256
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler)
     srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -178,9 +181,10 @@ class Session:
         self.url = base + ("?demo=1" if demo else "")
 
     def open(self, wait_forecast=True):
-        self.page.goto(self.url)
+        # Generous waits: a busy machine can take a while to serve and start the page, and that is not a failure.
+        self.page.goto(self.url, timeout=90000)
         if wait_forecast:
-            self.page.wait_for_function("() => { const v = document.getElementById('verdict'); return v && !/Loading/.test(v.textContent) && !document.querySelector('#status .banner:not(.warn)')?.textContent.includes('Updating'); }", timeout=10000)
+            self.page.wait_for_function("() => { const v = document.getElementById('verdict'); return v && !/Loading/.test(v.textContent) && !document.querySelector('#status .banner:not(.warn)')?.textContent.includes('Updating'); }", timeout=60000)
         return self.page
 
     def shot(self, name, full=False):

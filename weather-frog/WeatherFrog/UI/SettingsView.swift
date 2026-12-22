@@ -44,6 +44,20 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker("Art style", selection: Binding(get: { ArtStyle(rawValue: model.artStyle) ?? .storybook },
+                                                           set: { model.setArtStyle($0.rawValue) })) {
+                        ForEach(ArtStyle.allCases) { style in
+                            Text(style.title).tag(style)
+                        }
+                    }
+                    .pickerStyle(.navigationLink)
+                } header: {
+                    Text("Art style")
+                } footer: {
+                    Text("\((ArtStyle(rawValue: model.artStyle) ?? .storybook).about) The animals and places stay the same; only the look changes.")
+                }
+
+                Section {
                     ForEach(model.cardOrder, id: \.self) { id in
                         HStack {
                             Text(ForecastCards.title(id))
