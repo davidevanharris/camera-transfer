@@ -812,16 +812,17 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
         return found
     }
 
-    func add(_ identifiers: [String], toAlbum albumID: String) async throws {
+    func add(_ identifiers: [String], toAlbum albumID: String) async throws -> [String] {
         guard let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
             throw LTError.albumUnavailable
         }
         // Only the user's own items can go into an album (not items of shared albums).
         let assets = LTPhotoKit.assets(identifiers).filter { $0.sourceType.contains(.typeUserLibrary) }
-        guard !assets.isEmpty else { return }
+        guard !assets.isEmpty else { return [] }
         try await PHPhotoLibrary.shared().performChanges {
             PHAssetCollectionChangeRequest(for: album)?.addAssets(assets as NSArray)
         }
+        return assets.map(\.localIdentifier)
     }
 
     /// Undo of an add: the photos leave the album and stay in the library.

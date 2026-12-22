@@ -378,9 +378,10 @@ private final class FakeAlbumLibrary: LTAlbumWriting, @unchecked Sendable {
         Set(albums[albumID]?.members ?? []).intersection(identifiers)
     }
 
-    func add(_ identifiers: [String], toAlbum albumID: String) async throws {
+    func add(_ identifiers: [String], toAlbum albumID: String) async throws -> [String] {
         addCalls += 1
         albums[albumID]?.members.append(contentsOf: identifiers)
+        return identifiers
     }
 }
 
