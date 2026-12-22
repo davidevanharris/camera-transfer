@@ -337,4 +337,32 @@ final class PhotoEditorFixesTests: XCTestCase {
         XCTAssertGreaterThan(p.x, 0.5)
         XCTAssertGreaterThan(p.y, 0.5)
     }
+
+    // MARK: 11. A fixed crop ratio turns with the photo
+
+    func testAFixedRatioTurnsWithThePhoto() {
+        var g = PhotoEditGeometry()
+        g.aspect = .r4x3
+        g.crop = PhotoEditRect(x: 0, y: 0.1, width: 1, height: 0.8)
+        let right = PhotoEditCropMath.turned(g, clockwise: true)
+        XCTAssertEqual(right.aspect, .r3x4)
+        XCTAssertEqual(PhotoEditCropMath.turned(right, clockwise: false).aspect, .r4x3)
+        for (a, b) in [(PhotoEditAspect.r3x2, PhotoEditAspect.r2x3), (.r16x9, .r9x16), (.r4x3, .r3x4)] {
+            XCTAssertEqual(a.turned, b)
+            XCTAssertEqual(b.turned, a)
+        }
+        for same in [PhotoEditAspect.free, .original, .square] { XCTAssertEqual(same.turned, same) }
+        for unpaired in [PhotoEditAspect.r4x5, .r5x7, .r65x24] { XCTAssertEqual(unpaired.turned, .free, "no 5:4 in the list: unlocked, not snapped back") }
+    }
+
+    func testTheTurnedRatioMatchesTheTurnedCrop() {
+        var g = PhotoEditGeometry()
+        let frame = CGSize(width: 6000, height: 4000)
+        g.aspect = .r16x9
+        g.crop = PhotoEditGeometryMath.centredCrop(ratio: 16.0 / 9, frame: frame)
+        let turned = PhotoEditCropMath.turned(g, clockwise: true)
+        let turnedFrame = PhotoEditGeometryMath.turnedSize(frame, quarterTurns: turned.quarterTurns)
+        let pixels = turned.crop.width * Double(turnedFrame.width) / (turned.crop.height * Double(turnedFrame.height))
+        XCTAssertEqual(pixels, try XCTUnwrap(turned.aspect.ratio(frame: turnedFrame)), accuracy: 0.01)
+    }
 }

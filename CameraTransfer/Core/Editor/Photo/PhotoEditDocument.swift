@@ -328,6 +328,21 @@ enum PhotoEditAspect: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// The ratio after a quarter turn (4:3 becomes 3:4). Ratios with no turned partner in the
+    /// list become freeform, so the crop is not snapped back on the next drag.
+    var turned: PhotoEditAspect {
+        switch self {
+        case .free, .original, .square: return self
+        case .r3x2: return .r2x3
+        case .r2x3: return .r3x2
+        case .r4x3: return .r3x4
+        case .r3x4: return .r4x3
+        case .r16x9: return .r9x16
+        case .r9x16: return .r16x9
+        case .r4x5, .r5x7, .r65x24: return .free
+        }
+    }
+
     /// Width / height, or nil for freeform. `original` uses the frame's own ratio.
     func ratio(frame: CGSize) -> Double? {
         switch self {
