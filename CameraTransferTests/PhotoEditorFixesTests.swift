@@ -227,4 +227,56 @@ final class PhotoEditorFixesTests: XCTestCase {
         XCTAssertTrue(PhotoEditCloseWording.message(canKeep: true).contains("Keep Edit in This App keeps them here only"))
         XCTAssertFalse(PhotoEditCloseWording.message(canKeep: false).contains("Keep Edit"), "not offered when nothing can be stored")
     }
+
+    // MARK: 5. Saves never leave out a mask or cut-out that is not ready
+
+    private func maskedDocument(_ shapes: [PhotoEditMaskShape], adjusted: Bool = true, enabled: Bool = true) -> PhotoEditDocument {
+        var doc = PhotoEditDocument()
+        var group = PhotoEditAdjustmentGroup(name: "Mask")
+        if adjusted { group[.exposure] = 0.5 }
+        group.isEnabled = enabled
+        group.mask = PhotoEditMask(components: shapes.map { PhotoEditMaskComponent(shape: $0) })
+        doc.groups.append(group)
+        return doc
+    }
+
+    func testTheAIMasksASaveNeeds() {
+        XCTAssertEqual(PhotoEditSaveReadiness.neededAIMasks(maskedDocument([.ai(.background)])), [.subject], "background is the subject inverted")
+        XCTAssertEqual(PhotoEditSaveReadiness.neededAIMasks(maskedDocument([.ai(.sky), .ai(.people)])), [.sky, .people])
+        XCTAssertEqual(PhotoEditSaveReadiness.neededAIMasks(maskedDocument([.ai(.people)], adjusted: false)), [], "a mask that changes nothing")
+        XCTAssertEqual(PhotoEditSaveReadiness.neededAIMasks(maskedDocument([.ai(.people)], enabled: false)), [], "a hidden mask")
+        XCTAssertEqual(PhotoEditSaveReadiness.neededAIMasks(maskedDocument([.radial(centre: .centre, radiusX: 0.2, radiusY: 0.2, rotation: 0, feather: 0.5)])), [])
+    }
+
+    func testMissingPartsAreNamed() {
+        let doc = maskedDocument([.ai(.subject), .ai(.people)])
+        XCTAssertEqual(PhotoEditSaveReadiness.missing(doc, aiMasks: [.subject, .people], layerImages: []), [])
+        XCTAssertEqual(PhotoEditSaveReadiness.missing(doc, aiMasks: [.subject], layerImages: []), ["the People mask"])
+
+        var layered = PhotoEditDocument()
+        layered.layers = [PhotoEditLayer(name: "Cut", content: .image(PhotoEditImageContent(fileName: "a.heic", removeBackground: true))),
+                          PhotoEditLayer(name: "Plain", content: .image(PhotoEditImageContent(fileName: "b.heic")))]
+        XCTAssertEqual(PhotoEditSaveReadiness.missing(layered, aiMasks: [], layerImages: ["a.heic"]),
+                       ["a layer image\u{2019}s cut-out", "a layer image"])
+        XCTAssertEqual(PhotoEditSaveReadiness.missing(layered, aiMasks: [], layerImages: ["a.heic", PhotoEditLayerImages.cutoutKey("a.heic"), "b.heic"]), [])
+        layered.layers[0].isVisible = false
+        layered.layers[1].isVisible = false
+        XCTAssertEqual(PhotoEditSaveReadiness.missing(layered, aiMasks: [], layerImages: []), [], "hidden layers are not drawn")
+    }
+
+    func testTheRefusalSaysNothingWasSaved() {
+        let one = PhotoEditSaveReadiness.refusal(["the Subject mask"])
+        XCTAssertTrue(one.hasPrefix("Nothing was saved: the Subject mask is not ready"))
+        XCTAssertTrue(one.contains("leave it out"))
+        let two = PhotoEditSaveReadiness.refusal(["the Sky (Estimated) mask", "a layer image"])
+        XCTAssertTrue(two.contains("the Sky (Estimated) mask and a layer image are not ready"))
+        XCTAssertTrue(two.contains("leave them out"))
+    }
+
+    func testAnEditWithoutFoundPartsIsReadyAtOnce() async throws {
+        let model = try await opened(try samplePhoto(), store: store())
+        model.set(.exposure, 0.4)
+        let missing = await model.missingSaveParts()
+        XCTAssertNil(missing)
+    }
 }

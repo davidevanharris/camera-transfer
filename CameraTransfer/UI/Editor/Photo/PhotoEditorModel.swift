@@ -570,10 +570,30 @@ final class PhotoEditorModel {
         return options
     }
 
+    /// Waits (up to 15 seconds) for the AI masks and layer cut-outs the edit uses. Returns the
+    /// message refusing the save when some are still missing, so a save never leaves them out.
+    func missingSaveParts() async -> String? {
+        prepareAIMasks()
+        for layer in document.layers {
+            if case .image(let content) = layer.content, content.removeBackground { prepareCutout(content.fileName) }
+        }
+        var waited = 0
+        while (!aiTasks.isEmpty || !aiTasksLayer.isEmpty) && waited < 150 {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            waited += 1
+        }
+        let missing = PhotoEditSaveReadiness.missing(document, aiMasks: Set(aiMasks.keys), layerImages: Set(layerImages.keys))
+        return missing.isEmpty ? nil : PhotoEditSaveReadiness.refusal(missing)
+    }
+
     func saveAsNewPhoto(export: PhotoEditExportOptions, removeBackground: Bool = false) async {
         guard let original else { return }
         isSaving = true
         defer { isSaving = false }
+        if let refusal = await missingSaveParts() {
+            show(refusal, error: true)
+            return
+        }
         var cutout: CIImage?
         if removeBackground {
             cutout = await subjectMask()
@@ -613,6 +633,10 @@ final class PhotoEditorModel {
         guard let original else { return true }
         isSaving = true
         defer { isSaving = false }
+        if let refusal = await missingSaveParts() {
+            show(refusal, error: true)
+            return true
+        }
         do {
             try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: renderOptions(quality: .final),
                                                     replacingOtherEdit: replacingOtherEdit)
@@ -633,6 +657,10 @@ final class PhotoEditorModel {
         guard let original else { return nil }
         isSaving = true
         defer { isSaving = false }
+        if let refusal = await missingSaveParts() {
+            show(refusal, error: true)
+            return nil
+        }
         var cutout: CIImage?
         if removeBackground {
             cutout = await subjectMask()
