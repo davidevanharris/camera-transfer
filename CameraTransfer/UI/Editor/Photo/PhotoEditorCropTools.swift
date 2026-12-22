@@ -5,6 +5,13 @@ struct PhotoEditorGeometryPanel: View {
     @Bindable var model: PhotoEditorModel
     let layout: PhotoEditPanelLayout
     @State private var control = 0
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    /// The phone layout's choices. The crop frame is dragged with a finger; with VoiceOver the
+    /// crop edges are offered as sliders instead.
+    static func compactControls(voiceOver: Bool) -> [String] {
+        ["Straighten", "Vertical", "Horizontal", "Aspect"] + (voiceOver ? ["Edges"] : [])
+    }
 
     private static let straightenSpec = PhotoEditParamSpec(param: "geometry.straighten", title: "Straighten", section: .geometry,
                                                            range: -45...45, defaultValue: 0, style: .decimal,
@@ -123,10 +130,9 @@ struct PhotoEditorGeometryPanel: View {
                 cropSliders
             } else {
                 Picker("Control", selection: $control) {
-                    Text("Straighten").tag(0)
-                    Text("Vertical").tag(1)
-                    Text("Horizontal").tag(2)
-                    Text("Aspect").tag(3)
+                    ForEach(Array(Self.compactControls(voiceOver: voiceOver).enumerated()), id: \.offset) { index, title in
+                        Text(title).tag(index)
+                    }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, Spacing.l)
@@ -135,6 +141,7 @@ struct PhotoEditorGeometryPanel: View {
                     case 0: straighten()
                     case 1: vertical()
                     case 2: horizontal()
+                    case 4 where voiceOver: cropSliders
                     default: aspects.padding(.horizontal, -Spacing.l)
                     }
                 }
@@ -205,7 +212,7 @@ struct PhotoEditorCropOverlay: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Crop frame")
         .accessibilityValue("\(Int((crop.width * 100).rounded())) percent wide, \(Int((crop.height * 100).rounded())) percent high")
-        .accessibilityHint("Use the crop sliders in the crop tool to change it.")
+        .accessibilityHint("To change it, use the Crop Left, Right, Top and Bottom sliders in the crop tool (under Edges on iPhone).")
     }
 
     private func point(for handle: PhotoEditCropHandle, in r: CGRect) -> CGPoint {

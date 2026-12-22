@@ -466,4 +466,13 @@ final class PhotoEditorFixesTests: XCTestCase {
         try await Task.sleep(nanoseconds: 1_500_000_000)
         XCTAssertNil(model.detailTile, "the tile asked for before the change was cancelled")
     }
+
+    // MARK: 12. VoiceOver can crop on iPhone
+
+    func testVoiceOverGetsTheCropEdgesOnIPhone() {
+        XCTAssertEqual(PhotoEditorGeometryPanel.compactControls(voiceOver: false), ["Straighten", "Vertical", "Horizontal", "Aspect"])
+        let spoken = PhotoEditorGeometryPanel.compactControls(voiceOver: true)
+        XCTAssertEqual(spoken.last, "Edges")
+        XCTAssertEqual(spoken.firstIndex(of: "Edges"), 4, "the panel shows the crop sliders for choice 4")
+    }
 }
