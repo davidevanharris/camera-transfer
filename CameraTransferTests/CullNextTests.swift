@@ -15,7 +15,8 @@ final class CullNextTests: XCTestCase {
         XCTAssertEqual(interactive, "cull.decode.interactive")
         let analysis = await CullBlockingWork.perform(.analysis) { String(cString: __dispatch_queue_get_label(nil)) }
         XCTAssertEqual(analysis, "cull.decode.analysis")
-        XCTAssertEqual(CullBlockingWork.lane(for: .display), .interactive)
+        // Large review images decode one at a time on their own queue (see MemoryLimitsTests).
+        XCTAssertEqual(CullBlockingWork.lane(for: .display), .display)
         XCTAssertEqual(CullBlockingWork.lane(for: .thumbnail), .interactive)
         XCTAssertEqual(CullBlockingWork.lane(for: .analysis), .analysis)
     }
