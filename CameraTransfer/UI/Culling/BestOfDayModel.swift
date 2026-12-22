@@ -598,7 +598,8 @@ final class BestOfDayModel {
                 try await CullPhotosUserState.setFavorite(value, identifiers: assets)
             } catch {
                 self?.videoFavorites = before
-                self?.videoMessage = error.localizedDescription
+                self?.videoMessage = PlainError.line("The Favorite wasn't changed in Photos. The video is unchanged; try again.",
+                                                     detail: error.localizedDescription)
             }
         }
     }
@@ -655,7 +656,8 @@ final class BestOfDayModel {
             trimStates[id] = .done(results)
             session.appendLog("Best of the day: \(results.count) trimmed copies of \(video.name)")
         } catch {
-            trimStates[id] = .failed(error.localizedDescription)
+            trimStates[id] = .failed(PlainError.line("No trimmed copy was made. The original video is unchanged; try again.",
+                                                     detail: error.localizedDescription))
         }
     }
 

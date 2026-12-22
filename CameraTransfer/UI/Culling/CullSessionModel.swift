@@ -1255,7 +1255,7 @@ final class CullSessionModel {
             appendLog("Put \(item.name) in \"\(CullPhotosActions.lookAtThisAlbumTitle)\"")
             return "\(item.name) is in the album \"\(CullPhotosActions.lookAtThisAlbumTitle)\" (Photos > Albums)."
         } catch {
-            return "Could not add it to the album: \(error.localizedDescription)"
+            return PlainError.line("Not added to the album. The photo is unchanged; try again.", detail: error.localizedDescription)
         }
     }
 
