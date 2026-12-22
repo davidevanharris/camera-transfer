@@ -265,8 +265,8 @@ struct LTHealthAccumulator {
 
     mutating func add(month assets: [LTAsset]) {
         scanned += assets.count
-        // Items from shared albums are someone else's: not listed.
-        let sorted = assets.filter { !$0.shared }.sorted { ($0.created ?? Int64.min, $0.id) < ($1.created ?? Int64.min, $1.id) }
+        // Items from shared albums are someone else's, and hidden items stay hidden: not listed.
+        let sorted = assets.filter { !$0.shared && !$0.hidden }.sorted { ($0.created ?? Int64.min, $0.id) < ($1.created ?? Int64.min, $1.id) }
         for asset in sorted {
             if let problem = LTHealthRules.dateProblem(asset.created, now: now) {
                 badDates.append(LTHealthItem(id: asset.id, assetIDs: [asset.id], detail: problem.label, created: asset.created))
