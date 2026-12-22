@@ -131,7 +131,7 @@ struct PhotoEditSaveSheet: View {
             switch result {
             case .success:
                 model.recordFileExport(options)
-                model.show("Exported a new file. The original is unchanged.", error: false)
+                model.showSaveResult("Exported a new file. The original is unchanged.", failed: false)
                 close()
             case .failure(let error):
                 model.show("No file was exported: \(error.localizedDescription)", error: true)

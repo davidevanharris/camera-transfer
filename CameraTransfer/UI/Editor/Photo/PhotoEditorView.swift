@@ -275,7 +275,7 @@ struct PhotoEditorView: View {
     @ViewBuilder
     private var messageBanner: some View {
         if let message = model.message {
-            Banner(kind: model.messageIsError ? .error : .info, message: message, onDismiss: { model.message = nil })
+            Banner(kind: model.messageIsError ? .error : (model.messageIsSaved ? .success : .info), message: message, onDismiss: { model.message = nil })
                 .padding(.horizontal, Spacing.s)
                 .padding(.vertical, Spacing.xs)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

@@ -121,6 +121,8 @@ final class PhotoEditorModel {
     // Messages and saving
     var message: String?
     var messageIsError = false
+    /// The message reports a finished save (shown as success).
+    var messageIsSaved = false
     private(set) var isSaving = false
     var presets: [PhotoEditPreset] = []
 
@@ -637,7 +639,7 @@ final class PhotoEditorModel {
         do {
             let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export, cutout: cutout)
             let failed = !result.failures.isEmpty || result.added == 0
-            show(failed ? result.line + " " + result.failures.joined(separator: "; ") : "Saved as a new photo in Photos. " + result.line + " The original is unchanged.", error: failed)
+            showSaveResult(failed ? result.line + " " + result.failures.joined(separator: "; ") : "Saved as a new photo in Photos. " + result.line + " The original is unchanged.", failed: failed)
             if !failed {
                 savedReference = document
                 saves.append(PhotoEditSaveEvent(kind: .newPhoto, date: Date(), asset: result.assets.values.first, detail: export.summary))
@@ -672,7 +674,7 @@ final class PhotoEditorModel {
         do {
             try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: renderOptions(quality: .final),
                                                     replacingOtherEdit: replacingOtherEdit)
-            show("Saved to the Photos item. Photos keeps the original: Revert in Photos removes this edit. The file in this app is unchanged.", error: false)
+            showSaveResult("Saved to the Photos item. Photos keeps the original: Revert in Photos removes this edit. The file in this app is unchanged.", failed: false)
             savedReference = document
             saves.append(PhotoEditSaveEvent(kind: .photosEdit, date: Date(), asset: original.linkedAsset, detail: "Edited version in Photos"))
             schedulePersist()
@@ -716,6 +718,15 @@ final class PhotoEditorModel {
     func show(_ text: String, error: Bool) {
         message = text
         messageIsError = error
+        messageIsSaved = false
+    }
+
+    /// The result of a save (to Photos or Files): shown, and felt (success or error haptic), because it is the
+    /// editor's main confirmation. The banner reads it aloud.
+    func showSaveResult(_ text: String, failed: Bool) {
+        show(text, error: failed)
+        messageIsSaved = !failed
+        UINotificationFeedbackGenerator().notificationOccurred(failed ? .error : .success)
     }
 
     // MARK: Persistence

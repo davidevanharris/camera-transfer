@@ -484,6 +484,15 @@ struct Banner: View {
                 .strokeBorder(kind.tone.color.opacity(0.25), lineWidth: 1)
         )
         .accessibilityElement(children: .contain)
+        // Read aloud when it appears or its message changes: VoiceOver users would otherwise only find it by
+        // exploring. Not for the standing permission explanations, which are part of the screen.
+        .onAppear { announce(message) }
+        .onChange(of: message) { _, new in announce(new) }
+    }
+
+    private func announce(_ text: String) {
+        guard kind != .permission else { return }
+        AccessibilityNotification.Announcement(title.map { "\($0). \(text)" } ?? text).post()
     }
 }
 
