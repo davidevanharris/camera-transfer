@@ -524,6 +524,39 @@ final class ImportAuditFixTests: XCTestCase {
         late?(.success(1))
     }
 
+    // MARK: Finding 12: a queued import is in the journal from the moment it is queued
+
+    @MainActor
+    func testAQueuedImportIsRecordedAndStartsAsThatSameSession() async throws {
+        let source = makeSource(["Q1.JPG", "Q2.JPG"], id: "card-b")
+        let model = ImporterModel()
+        model.engineFactory = { [unowned self] source, _ in self.makeEngine(source, FakeBatchDestination()) }
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        model.queueImport(source: source, sourceName: "CARD_B", units: units, options: ImportOptions())
+        let queued = try XCTUnwrap(model.queuedImports.first?.state)
+        let journal = ImportJournal(directory: directory.appendingPathComponent("journal"))
+        let recorded = try XCTUnwrap(journal.load(sessionID: queued.header.sessionID),
+                                     "if the app ends now, the import of card B is still known")
+        XCTAssertEqual(recorded.remaining(includingFailed: false).count, 2)
+        model.startNextQueued()
+        XCTAssertEqual(model.session?.header.sessionID, queued.header.sessionID, "no second session for the same import")
+        await waitUntilIdle(model)
+        XCTAssertTrue(try XCTUnwrap(journal.load(sessionID: queued.header.sessionID)).isComplete)
+    }
+
+    @MainActor
+    func testRemovingAQueuedImportThatNeverStartedRemovesItsEmptyRecord() throws {
+        let source = makeSource(["Q1.JPG"], id: "card-c")
+        let model = ImporterModel()
+        model.engineFactory = { [unowned self] source, _ in self.makeEngine(source, FakeBatchDestination()) }
+        model.queueImport(source: source, sourceName: "CARD_C", units: ImportPlanner.units(for: source.items, options: ImportOptions()),
+                          options: ImportOptions())
+        let queued = try XCTUnwrap(model.queuedImports.first)
+        model.removeQueued(queued.id)
+        XCTAssertTrue(model.queuedImports.isEmpty)
+        XCTAssertNil(ImportJournal(directory: directory.appendingPathComponent("journal")).load(sessionID: queued.state!.header.sessionID))
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {

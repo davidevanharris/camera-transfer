@@ -1130,8 +1130,7 @@ final class ImporterModel {
             return
         case .queue:
             let name = displayName(for: source.id) ?? source.displayName
-            queuedImports.append(QueuedImport(source: source, sourceName: name, units: units, options: options))
-            ImportLog.shared.append("Queued the import of \(units.count) items from \(name)")
+            queueImport(source: source, sourceName: name, units: units, options: options)
             message = isImporting
                 ? "\(name) is queued: its import starts by itself when the running one has finished adding to Photos."
                 : "\(name) is queued behind the imports already waiting."
@@ -1167,6 +1166,8 @@ final class ImporterModel {
         }
         // Resume (or Import the rest after End Import…) is the person's choice: it clears the mark.
         setMark(nil, for: state.header.sessionID)
+        // A queued import resumed by hand is no longer waiting in the queue (never run twice).
+        queuedImports.removeAll { $0.state?.header.sessionID == state.header.sessionID }
         // Every photo still to do is already copied to this iPhone: nothing needs the card, so it is
         // neither read nor listed, whether or not it is connected.
         if !state.stagedAwaitingIDs.isEmpty, state.remainingNeedingCardIDs.isEmpty {
@@ -1441,6 +1442,21 @@ final class ImporterModel {
         let sourceName: String
         let units: [ImportUnit]
         let options: ImportOptions
+        /// Its session, begun in the journal when it was queued: if the app ends before it starts,
+        /// the import is still known (unfinished, nothing done) after a relaunch (audit finding 12).
+        var state: ImportSessionState? = nil
+    }
+
+    /// Queues an import behind the running one. Its session is begun in the journal at once.
+    func queueImport(source: ImportSource, sourceName: String, units: [ImportUnit], options: ImportOptions) {
+        var queued = QueuedImport(source: source, sourceName: sourceName, units: units, options: options)
+        do {
+            queued.state = try makeEngine(source: source, options: options).begin(units: units, options: options)
+        } catch {
+            ImportLog.shared.append("Could not record the queued import from \(sourceName): \(error.localizedDescription)")
+        }
+        queuedImports.append(queued)
+        ImportLog.shared.append("Queued the import of \(units.count) items from \(sourceName)")
     }
 
     /// Whether another card or folder can be opened now (the running import is off its card).
@@ -1466,7 +1482,13 @@ final class ImporterModel {
         let next = queuedImports.removeFirst()
         let engine = makeEngine(source: next.source, options: next.options)
         do {
-            let state = try engine.begin(units: next.units, options: next.options)
+            // The session begun when it was queued, as the journal has it now.
+            let recorded = next.state.flatMap { engine.journal.load(sessionID: $0.header.sessionID) ?? $0 }
+            if let recorded, recorded.isComplete {
+                startNextQueued()
+                return
+            }
+            let state = try recorded ?? engine.begin(units: next.units, options: next.options)
             ImportLog.shared.append("Starting the queued import from \(next.sourceName)")
             run(engine: engine, state: state, units: next.units, includeFailed: false)
         } catch {
@@ -1476,6 +1498,14 @@ final class ImporterModel {
     }
 
     func removeQueued(_ id: UUID) {
+        // A queued import that never started has nothing in its record: the record goes with it.
+        for queued in queuedImports where queued.id == id {
+            guard let begun = queued.state else { continue }
+            let journal = makeEngine(source: queued.source, options: queued.options).journal
+            if let current = journal.load(sessionID: begun.header.sessionID), current.statuses.isEmpty, current.stagedRecords.isEmpty {
+                journal.clear(sessionID: begun.header.sessionID)
+            }
+        }
         queuedImports.removeAll { $0.id == id }
     }
 
