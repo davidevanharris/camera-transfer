@@ -549,8 +549,8 @@ def iphone_rules_in_code(browser, base):
       return out;
     }""")
     assert r["q"] == ["What is seven times six?", "What is twenty-three times seven?", "What is twelve times nine?", "What is twenty-nine times three?"], r["q"]
-    assert all(12 <= a <= 29 and a % 10 != 0 and 3 <= b <= 9 for a, b in r["probs"]), "two digits (never a round ten) times 3 to 9"
-    assert len({a for a, _ in r["probs"]}) >= 12 and len({b for _, b in r["probs"]}) == 7
+    assert all(13 <= a <= 29 and a % 10 != 0 and 6 <= b <= 9 for a, b in r["probs"]), "two digits (never a round ten) times 6 to 9"
+    assert len({a for a, _ in r["probs"]}) >= 12 and len({b for _, b in r["probs"]}) == 4
     assert r["rest"] == [3, 30, "Too many tries. Wait a little, then ask a grown-up.", "Not quite. Ask a grown-up to help."], r["rest"]
     assert r["mood"] == ["cold", "hot", "windy", "cold"], r["mood"]
     h = r["headline"]
