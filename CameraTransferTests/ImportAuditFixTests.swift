@@ -601,6 +601,37 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(ImportBackgroundActivity.fraction(done: 5_000, before: 600, total: 1_000), 1)
     }
 
+    // MARK: Finding 13: a photo a later session imported is no longer "only on the card"
+
+    private func cardSession(_ id: String, unit: String, bytes: Int64?, date: Date?, status: ImportUnitStatus?) -> ImportSessionState {
+        let header = ImportSessionState.Header(sessionID: id, sourceID: "card-1", sourceName: "CARD_A", options: ImportOptions(),
+                                               units: [[unit]], unitNames: [unit], startedAt: Date(timeIntervalSince1970: 9),
+                                               unitBytes: bytes.map { [$0] }, unitCaptureDates: [date])
+        var state = ImportSessionState(header: header)
+        if let status { state.apply(.init(unitID: unit, status: status)) }
+        return state
+    }
+
+    func testAFailureOfAnEarlierSessionIsClearedByTheSameFileImportedLater() {
+        let first = cardSession("A", unit: "DCIM/100/X.JPG", bytes: 500, date: morning, status: .failed("Input/output error"))
+        let later = cardSession("B", unit: "DCIM/100/X.JPG", bytes: 500, date: morning, status: .done(assetIdentifier: "x"))
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [first], forCard: "card-1"), .keep(1))
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [first, later], forCard: "card-1"), .safe)
+        XCTAssertTrue(MissingPhotos.list(sessions: [first, later], forCard: "card-1").isEmpty)
+    }
+
+    func testAnotherFileAtTheSamePathDoesNotClearIt() {
+        let first = cardSession("A", unit: "DCIM/100/X.JPG", bytes: 500, date: morning, status: .failed("Input/output error"))
+        let reused = cardSession("B", unit: "DCIM/100/X.JPG", bytes: 500, date: morning.addingTimeInterval(86_400),
+                                 status: .done(assetIdentifier: "x"))
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [first, reused], forCard: "card-1"), .keep(1),
+                       "a card formatted and used again: another photo with the same name")
+        XCTAssertEqual(MissingPhotos.list(sessions: [first, reused], forCard: "card-1").count, 1)
+        let unknown = cardSession("C", unit: "DCIM/100/X.JPG", bytes: nil, date: nil, status: .done(assetIdentifier: "y"))
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [first, unknown], forCard: "card-1"), .keep(1),
+                       "without size and time recorded, nothing is cleared")
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {

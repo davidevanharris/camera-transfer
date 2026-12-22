@@ -47,10 +47,14 @@ enum CardRemovalSafety {
     static func verdict(sessions: [ImportSessionState], forCard sourceID: String, volume: String? = nil) -> Verdict {
         var seen = Set<String>()
         var total = 0
+        let elsewhere = finishedInAnySession(sessions, forCard: sourceID, volume: volume)
         for state in sessions where isSameCard(state, sourceID: sourceID, volume: volume) {
             // The same session can be passed twice (journal copy and live copy): count it once.
             guard seen.insert(state.header.sessionID).inserted else { continue }
-            total += photosOnlyOnCard(state)
+            for (index, unitID) in state.unitIDs.enumerated() where onlyOnCard(unitID, state: state) {
+                if let key = unitKey(state, index: index), elsewhere.contains(key) { continue }
+                total += 1
+            }
         }
         return total == 0 ? .safe : .keep(total)
     }
