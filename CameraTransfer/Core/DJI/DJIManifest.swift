@@ -20,6 +20,13 @@ struct DJIMediaRecord: Equatable, Sendable {
     var baseName: String { (path as NSString).lastPathComponent }
     var filename: String { "\(baseName).\(fileExtension)" }
     var mediaPath: String { "\(path).\(fileExtension)" }
+
+    /// The record's u32 size, or nil when it cannot be the file's size: 0 (files over 4 GiB) or a
+    /// value at the very top of the range (a marker, or a size that ran over; audit finding 10).
+    static func size(fromU32 value: UInt32?) -> UInt32? {
+        guard let value, value > 0, value < 0xFFFF_0000 else { return nil }
+        return value
+    }
 }
 
 /// Decoder of the media list ("manifest") the camera sends as 0x00/0x27 chunks.
@@ -186,7 +193,7 @@ enum DJIManifest {
             seen.insert(field.value)
             records.append(DJIMediaRecord(path: field.value, fileExtension: fileExtension, thumbPath: thumb,
                                           handle: handle == 0 ? nil : handle,
-                                          size: size == 0 ? nil : size,
+                                          size: DJIMediaRecord.size(fromU32: size),
                                           fatTime: fat == 0 ? nil : fat, typeCode: type,
                                           durationSeconds: duration))
         }
