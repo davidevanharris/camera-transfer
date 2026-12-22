@@ -53,7 +53,7 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.step, "Step 2 of 2")
         XCTAssertEqual(block.title, "Finishing in Photos")
         XCTAssertEqual(block.count, "590 of 732")
-        XCTAssertEqual(block.cardDoneLine, "All originals copied. You can remove the card.")
+        XCTAssertEqual(block.cardDoneLine, CardRemovalWording.unplugLine)
         XCTAssertEqual(block.line, "Estimating\u{2026}")
     }
 
@@ -339,7 +339,7 @@ final class ImportFlowTests: XCTestCase {
         var done = input(.ended, added: 732)
         done.newlyAdded = 732
         XCTAssertEqual(content(done), ImportNotificationContent(
-            title: "Card A: Done", body: "732 photos added to Photos. All originals copied: you can remove the card."))
+            title: "Card A: Done", body: "732 photos added to Photos. All originals are copied. Check the card before you format it."))
 
         var gone = input(.ended, added: 120, total: 404)
         gone.cardName = "Card B"

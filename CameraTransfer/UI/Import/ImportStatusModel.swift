@@ -127,7 +127,7 @@ struct ImportStatusBlock: Equatable {
     /// 0...1; nil: no bar.
     var fraction: Double?
     var line: String?
-    /// Green check line under the block ("All originals copied. You can remove the card.").
+    /// Check line under the block ("All originals are copied. Check the card before you format it.").
     var cardDoneLine: String?
     /// What happened, what is safe, what to do (each optional, in that order).
     var sentences: [String]
@@ -137,7 +137,7 @@ struct ImportStatusBlock: Equatable {
     /// Figures under the sentences (spec 2.7, 2.9: storage, why nothing was imported, the cards).
     var lists: [ImportFigureList] = []
     /// Replaces `cardDoneLine` whenever some photo of this card still exists only on it: "Keep the
-    /// card. 188 photos are only on it." Never a green check.
+    /// card: 188 photos are only on it." Never a green check.
     var cardKeepLine: String? = nil
 
     /// One VoiceOver element: "Importing, step 1 of 2, Reading Card A, 412 of 732, About 6 min left".
@@ -345,7 +345,7 @@ enum ImportStatusWording {
                                      count: "\(shown.formatted()) of \(input.total.formatted())",
                                      fraction: countFraction.map { min(1, max(0, $0)) },
                                      line: input.timeLine ?? "Estimating\u{2026}",
-                                     cardDoneLine: stepTwo ? "All originals copied. You can remove the card." : nil,
+                                     cardDoneLine: stepTwo ? CardRemovalWording.unplugLine : nil,
                                      sentences: input.rawCheckPending > 0 ? [rawCheckingLine(input.rawCheckPending)] : [],
                                      button: .pause)
 
@@ -473,7 +473,7 @@ enum ImportStatusWording {
     private static func rawUnconfirmedBlock(_ input: ImportStatusInput) -> ImportStatusBlock {
         ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
                           title: "\(input.added.formatted()) of \(input.total.formatted()) photos in Photos", count: nil,
-                          fraction: 1, line: nil, cardDoneLine: "All originals copied. You can remove the card.",
+                          fraction: 1, line: nil, cardDoneLine: CardRemovalWording.copiedLine,
                           sentences: rawUnconfirmedSentences(input.rawUnconfirmed),
                           button: .checkRAWsAgain(pairs: input.rawUnconfirmed),
                           secondaryButton: .exportOriginals(pairs: input.rawUnconfirmed))
@@ -498,7 +498,7 @@ enum ImportStatusWording {
             return ImportStatusBlock(status: .done, word: "Done", step: nil,
                                      title: "\(ImportCountWording.photos(added)) added", count: nil, fraction: 1,
                                      line: input.tookSeconds.map(ImportTimeLeft.took(seconds:)),
-                                     cardDoneLine: "All originals copied. You can remove the card.",
+                                     cardDoneLine: CardRemovalWording.copiedLine,
                                      sentences: input.rawCheckPending > 0 ? rawPendingSentences(input.rawCheckPending) : [],
                                      button: .cull(photos: added),
                                      secondaryButton: input.rawCheckPending > 0 ? .checkRAWs(pairs: input.rawCheckPending) : nil)
@@ -629,7 +629,7 @@ struct ImportInProgressRow: Identifiable, Equatable {
     var detail: String
     /// The card is connected (its screen can be opened).
     var canOpen: Bool
-    /// "Don't format this card yet. 188 photos are only on it." while any session of the card needs it.
+    /// "Keep the card: 188 photos are only on it." while any session of the card needs it.
     var cardWarning: String? = nil
 }
 

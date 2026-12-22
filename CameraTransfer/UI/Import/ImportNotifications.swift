@@ -21,7 +21,7 @@ enum ImportNotificationWording {
         let safe = "\(ImportCountWording.photos(input.added).capitalizedFirst) \(input.added == 1 ? "is" : "are") in Photos."
         switch block.status {
         case .done:
-            // "All originals copied" only when no photo of any session of this card is only on it.
+            // "All originals are copied" only when no photo of any session of this card is only on it.
             let needed = max(input.cardNeeded, input.needCard ?? 0)
             return ImportNotificationContent(title: "\(card): Done",
                                              body: CardRemovalWording.doneNotification(added: input.newlyAdded,

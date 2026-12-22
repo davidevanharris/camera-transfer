@@ -143,8 +143,17 @@ enum SafeToFormatSources {
 }
 
 /// Words for the "Safe to format?" verdict. Never says safe unless every checked file was verified,
-/// and says plainly what was not checked.
+/// and says plainly what was not checked. The card's state has two words everywhere (Done screen, Done
+/// notification, this check): "Keep the card: …" until every file is verified.
 enum SafeToFormatWording {
+    /// One file added to Photos by an import that cannot be re-checked now (add-only access).
+    static let verifiedCantRecheck = "Verified when imported. Can\u{2019}t re-check now: this app can only add to Photos."
+    static let addedCantRecheck = "Added to Photos when imported. Can\u{2019}t check now: this app can only add to Photos."
+    /// The button that fixes it (opens iOS Settings).
+    static let allowFullAccess = "Allow Full Access\u{2026}"
+
+    private static func files(_ n: Int) -> String { n == 1 ? "1 file" : "\(n.formatted()) files" }
+
     /// - Parameter coversWholeCard: every file on the card was listed (a card read through Files);
     ///   false when only photos and videos could be listed (a card or camera read directly).
     static func headline(_ report: SafeToFormatReport, coversWholeCard: Bool) -> String {
@@ -154,9 +163,14 @@ enum SafeToFormatWording {
         case .notSafe:
             let n = report.unverified.count
             if n == 0 && report.listingProblems > 0 {
-                return "Keep this card for now: \(report.listingProblems) could not be read"
+                return "Keep the card: \(report.listingProblems) could not be read"
             }
-            return "Keep this card for now: \(n) without a verified copy"
+            if report.onlyNeedsPhotosAccess {
+                // Neither "safe" nor "would lose them": the copies are in Photos, unseen.
+                return report.cantRecheck.allSatisfy(\.verifiedAtImport) ? "Copied and verified when imported"
+                                                                          : "Added to Photos when imported"
+            }
+            return "Keep the card: \(files(n)) without a verified copy"
         case .safe:
             guard coversWholeCard else { return "Every listed photo and video has a verified copy" }
             let inTwo = !report.files.isEmpty && report.files.allSatisfy { $0.verifiedLocations.count >= 2 }
@@ -175,7 +189,19 @@ enum SafeToFormatWording {
                 let m = report.listingProblems
                 return "\(m) \(m == 1 ? "item" : "items") on the card could not be read, so the card is not called safe to format."
             }
-            return "\(n) \(n == 1 ? "file has" : "files have") no verified copy (\(ImportFormat.bytes(report.unverifiedBytes))). Formatting the card would lose \(n == 1 ? "it" : "them")."
+            let k = report.cantRecheck.count
+            if report.onlyNeedsPhotosAccess {
+                if report.cantRecheck.allSatisfy(\.verifiedAtImport) {
+                    return "This app can only add to Photos, so it can\u{2019}t look for the \(files(k)) now. To re-check now, allow full access to Photos."
+                }
+                return "This app can only add to Photos, so it couldn\u{2019}t confirm the \(files(k)) and can\u{2019}t look for them now. Keep the card until you check: allow full access to Photos."
+            }
+            let strict = report.withoutRecord
+            let m = strict.count
+            let bytes = strict.reduce(Int64(0)) { $0 + $1.file.size }
+            let lose = "\(m) \(m == 1 ? "file has" : "files have") no verified copy (\(ImportFormat.bytes(bytes))). Formatting the card would lose \(m == 1 ? "it" : "them")."
+            guard k > 0 else { return lose }
+            return lose + " \(k.formatted()) more \(k == 1 ? "was" : "were") added to Photos when imported; this app can only add to Photos, so it can\u{2019}t check \(k == 1 ? "it" : "them") now."
         case .safe:
             if coversWholeCard {
                 let places = CopyLocation.allCases.filter { report.count(in: $0) > 0 }.map(\.label)
@@ -186,8 +212,14 @@ enum SafeToFormatWording {
         }
     }
 
-    /// Why one file is not verified, in a few words.
+    /// Whether the result offers "Allow Full Access…": some file could be checked with read access.
+    static func offersFullAccess(_ report: SafeToFormatReport) -> Bool { !report.cantRecheck.isEmpty }
+
+    /// Why one file is not verified, in a few words (never a Photos identifier).
     static func reason(_ status: SafeToFormatFileStatus) -> String {
+        if status.cantRecheckInPhotos {
+            return status.verifiedAtImport ? verifiedCantRecheck : addedCantRecheck
+        }
         guard let best = status.best else { return "No copy found" }
         return "\(best.location.label): \(best.strength.label)"
     }
