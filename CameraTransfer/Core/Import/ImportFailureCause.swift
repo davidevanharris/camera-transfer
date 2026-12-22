@@ -133,7 +133,7 @@ enum ImportFailureCause: Codable, Equatable, Sendable {
         case .folderAccessLost: return "Folder access lost"
         case .duplicateCheckFailed: return "Couldn't check duplicates"
         case .cancelled: return "Stopped"
-        case .unknown: return "Unexpected error"
+        case .unknown: return "Something went wrong"
         }
     }
 }

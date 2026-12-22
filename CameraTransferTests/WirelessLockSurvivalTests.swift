@@ -724,7 +724,7 @@ final class WirelessLockSurvivalTests: XCTestCase {
         world.camera.addFault(.dropMidFile, for: "/DCIM/100OLYMP/P1.JPG")
         let first = await run(world)
         XCTAssertEqual(first.session.results.first?.outcome,
-                       .downloadFailed("Download failed: " + CameraError.userMessage(for: URLError(.networkConnectionLost), baseURL: nil)))
+                       .downloadFailed(WirelessTransfer.downloadFailedPrefix + CameraError.userMessage(for: URLError(.networkConnectionLost), baseURL: nil)))
         XCTAssertFalse(world.store.downloadedIDs(for: world.model).contains("/DCIM/100OLYMP/P1.JPG"))
         XCTAssertFalse(world.visibleFiles.contains { $0.name == "P1.JPG" }, "no partial file in this app")
         XCTAssertEqual(first.session.historyEntry().outcome, .finishedWithProblems)
@@ -777,7 +777,7 @@ final class WirelessLockSurvivalTests: XCTestCase {
                               for: "/DCIM/100OLYMP/R1.JPG")
         let first = await run(world)
         XCTAssertEqual(first.session.results.first?.outcome,
-                       .downloadFailed("Download failed: " + DownloadValidator.jpegCutOffMessage))
+                       .downloadFailed(WirelessTransfer.downloadFailedPrefix + DownloadValidator.jpegCutOffMessage))
         XCTAssertEqual(world.photos.total, 0)
         XCTAssertTrue(world.visibleFiles.isEmpty)
         let second = await run(world)
