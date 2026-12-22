@@ -683,8 +683,9 @@ struct CullQuickReviewView: View {
 
     private func showFocusNote(_ text: String) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { focusNote = text }
+        AccessibilityNotification.Announcement(text).post()
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            try? await Task.sleep(nanoseconds: CullFocusNoteTiming.nanoseconds(voiceOver: UIAccessibility.isVoiceOverRunning))
             if focusNote == text { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { focusNote = nil } }
         }
     }

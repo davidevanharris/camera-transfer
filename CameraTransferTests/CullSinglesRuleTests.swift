@@ -145,3 +145,12 @@ final class RoundThreeLabelTests: XCTestCase {
         }
     }
 }
+
+/// Accessibility fixes of round three that have a rule behind them.
+final class RoundThreeAccessibilityTests: XCTestCase {
+    func testFocusNoteStaysLongEnoughToRead() {
+        XCTAssertEqual(CullFocusNoteTiming.seconds(voiceOver: false), 3)
+        XCTAssertEqual(CullFocusNoteTiming.seconds(voiceOver: true), 5)
+        XCTAssertEqual(CullFocusNoteTiming.nanoseconds(voiceOver: false), 3_000_000_000)
+    }
+}

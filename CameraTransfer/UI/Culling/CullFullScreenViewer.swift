@@ -1429,8 +1429,9 @@ struct CullFullScreenViewer: View {
 
     private func showFocusNote(_ text: String) {
         withAnimation(.easeInOut(duration: 0.2)) { focusNote = text }
+        AccessibilityNotification.Announcement(text).post()
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            try? await Task.sleep(nanoseconds: CullFocusNoteTiming.nanoseconds(voiceOver: UIAccessibility.isVoiceOverRunning))
             if focusNote == text { withAnimation(.easeInOut(duration: 0.3)) { focusNote = nil } }
         }
     }
