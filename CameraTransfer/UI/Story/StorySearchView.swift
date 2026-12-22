@@ -105,7 +105,17 @@ final class StorySearchModel {
                     if let asset = try? await BestVideoLibrary.asset(for: item, allowNetwork: false) {
                         let duration = (try? await asset.load(.duration).seconds) ?? item.duration
                         let video = StoryVideo(id: "v1", item: item, duration: duration, date: item.date)
-                        _ = try? await transcriber.transcript(for: video, asset: asset, progress: { _ in })
+                        do {
+                            _ = try await transcriber.transcript(for: video, asset: asset, progress: { _ in })
+                        } catch {
+                            // Speech access off (and no iOS 26 language on the device): every video would
+                            // fail the same way, silently. Say so, with the way to Settings, and stop.
+                            if let message = Self.stopMessage(for: error) {
+                                self.listenMessage = message
+                                outcome = .failure
+                                break
+                            }
+                        }
                     }
                     self.listenDone += 1
                     self.work.report(done: self.listenDone, of: items.count, verb: "Transcribing")
@@ -120,6 +130,12 @@ final class StorySearchModel {
 
     func stopListening() {
         listenTask?.cancel()
+    }
+
+    /// The errors that would stop every other video too; nil for one video's own trouble.
+    nonisolated static func stopMessage(for error: Error) -> String? {
+        guard let speech = error as? StorySpeechError, speech == .notAuthorized else { return nil }
+        return speech.localizedDescription
     }
 }
 

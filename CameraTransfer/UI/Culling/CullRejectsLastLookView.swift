@@ -24,6 +24,8 @@ struct CullRejectsLastLookView: View {
 
     @State private var entries: [CullRejectsReview.Entry] = []
     @State private var viewing: GroupCompositeTarget?
+    /// Opened once the Look sheet has gone (a cover presented while a sheet dismisses is often dropped).
+    @State private var pendingView: GroupCompositeTarget?
     @State private var looking: CullLookTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -55,10 +57,13 @@ struct CullRejectsLastLookView: View {
             .task {
                 entries = model.rejectsForLastLook()
             }
-            .sheet(item: $looking) { target in
+            .sheet(item: $looking, onDismiss: {
+                viewing = pendingView
+                pendingView = nil
+            }) { target in
                 CullLookView(model: model, target: target) { id in
+                    pendingView = GroupCompositeTarget(id: id)
                     looking = nil
-                    viewing = GroupCompositeTarget(id: id)
                 }
             }
             .fullScreenCover(item: $viewing) { target in

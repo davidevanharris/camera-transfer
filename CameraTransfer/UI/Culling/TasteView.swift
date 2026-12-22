@@ -30,6 +30,8 @@ struct TasteView: View {
     @State private var learned = TasteLearner.shared.current
     @State private var resetTarget: ResetTarget?
     @State private var exporting = false
+    /// Built when Export is tapped, not on every render (reading and encoding the file is not free).
+    @State private var exportDocument: TasteFileDocument?
     @State private var importing = false
     @State private var note: String?
 
@@ -66,7 +68,10 @@ struct TasteView: View {
                 kindSection(kind)
             }
             Section {
-                Button("Export Taste File…") { exporting = true }
+                Button("Export Taste File…") {
+                    exportDocument = TasteFileDocument(data: TasteLearner.shared.store.exportData())
+                    exporting = true
+                }
                 Button("Import Taste File…") { importing = true }
                 Button("Reset Everything That Was Learned…", role: .destructive) { resetTarget = .all }
                 if let note {
@@ -98,8 +103,9 @@ struct TasteView: View {
         } message: {
             Text("The recorded choices are deleted from this device. This cannot be undone; an exported taste file is not affected.")
         }
-        .fileExporter(isPresented: $exporting, document: TasteFileDocument(data: TasteLearner.shared.store.exportData()),
+        .fileExporter(isPresented: $exporting, document: exportDocument,
                       contentType: .plainText, defaultFilename: "taste.jsonl") { result in
+            exportDocument = nil
             if case .failure(let error) = result { note = "Not exported: \(error.localizedDescription)" }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.plainText, .json, .data]) { result in
