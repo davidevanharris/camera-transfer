@@ -101,6 +101,9 @@ struct ZoomableImageView: UIViewRepresentable {
     var usesImageAfterDecision = false
     /// Set by a button: plays the same animation as the swipe (keep / reject then calls `onSwipe`).
     var request: CullSwipeRequest? = nil
+    /// Off where a vertical swipe does not keep or reject (the Best Photos viewer): no Keep / Reject badge
+    /// or fly-off; a swipe down is reported as `.down` after the photo springs back, a swipe up does nothing.
+    var allowsDecisionSwipes = true
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -181,7 +184,10 @@ struct ZoomableImageView: UIViewRepresentable {
                 coordinator.staleImage = nil
             }
         }
+        // The same picture can change role: a reduced copy shown as a stand-in (Fit, no zoom) becomes the
+        // pane's real image (zoom applies), as in Compare with three or four panes.
         let imageChanged = coordinator.imageView?.image !== incoming
+            || (incoming != nil && coordinator.showingReduced != incomingIsReduced)
         if imageChanged {
             coordinator.setImage(incoming, reduced: incomingIsReduced)
         }
@@ -195,6 +201,8 @@ struct ZoomableImageView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ container: ZoomContainerView, coordinator: Coordinator) {
+        // A fly-off still running ends here; its decision is passed on after this update, not during it.
+        coordinator.isDismantled = true
         coordinator.finishAnimation()
         coordinator.sync?.remove(container.scrollView)
     }
@@ -275,6 +283,8 @@ struct ZoomableImageView: UIViewRepresentable {
         /// The photo shows a reduced copy (stand-in): its pixel size is not the frame's, so zoom is not
         /// applied or reported until the full image arrives.
         var showingReduced = false
+        /// The view is being taken down: a swipe that finishes now is passed on later (see `deliver`).
+        var isDismantled = false
         private var memoryWarning: NSObjectProtocol?
         private var axis = CullSwipeAxis.undecided
         private var pastThreshold = false
@@ -411,6 +421,12 @@ struct ZoomableImageView: UIViewRepresentable {
                 impact.prepare()
                 container.badge.alpha = 0
             case .changed:
+                // A second finger came down to pinch: the pinch zooms, the drag stops (springs back).
+                if isPinching {
+                    recognizer.isEnabled = false
+                    recognizer.isEnabled = true
+                    return
+                }
                 if axis == .undecided { axis = CullSwipeGesture.lockAxis(translation) }
                 guard interactive else { return }
                 let offset = CullSwipeGesture.displayOffset(translation, axis: axis, size: size,
@@ -418,7 +434,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 // The photo follows the finger with Reduce Motion on as well: it is moved by the person,
                 // like scrolling. Reduce Motion only replaces the movement the app adds by itself.
                 container.setOffset(offset)
-                updateBadge(translation: translation, size: size)
+                if parent.allowsDecisionSwipes { updateBadge(translation: translation, size: size) }
             case .ended, .cancelled, .failed:
                 let velocity = recognizer.state == .ended ? recognizer.velocity(in: container) : .zero
                 let outcome = recognizer.state == .ended
@@ -468,9 +484,24 @@ struct ZoomableImageView: UIViewRepresentable {
         }
 
         /// Plays the outcome of a released drag (or of a button) and tells the review.
-        private func complete(_ outcome: CullSwipeOutcome, velocity: CGPoint) {
+        private func complete(_ proposed: CullSwipeOutcome, velocity: CGPoint) {
             guard let container, let parent else { return }
             let size = container.bounds.size
+            let outcome: CullSwipeOutcome
+            switch CullSwipeDecisions.result(proposed, allowsDecisions: parent.allowsDecisionSwipes) {
+            case .play(let played):
+                outcome = played
+            case .report(let swipe):
+                // No decision here: the photo springs back and the view is told (a swipe down closes it).
+                let callback = parent.onSwipe
+                animate({
+                    container.setOffset(.zero)
+                    container.badge.alpha = 0
+                    container.badge.transform = .identity
+                })
+                callback?(swipe)
+                return
+            }
             let swipe: ZoomSwipe?
             switch outcome {
             case .none: swipe = nil
@@ -506,7 +537,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 }, completion: { [weak self] in
                     self?.showIncoming(neighbour ?? (outcome == .keep || outcome == .reject ? afterDecision : nil),
                                        reduced: parent.neighboursAreReduced)
-                    callback?(swipe)
+                    self?.deliver(callback, swipe)
                     self?.animate(duration: 0.14, { container.scrollView.alpha = 1 })
                 })
                 return
@@ -520,7 +551,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 animate(duration: 0.3, initialVelocity: CGVector(dx: relative, dy: 0), { container.setOffset(target) }, completion: { [weak self] in
                     self?.showIncoming(neighbour, reduced: parent.neighboursAreReduced)
                     container.setOffset(.zero)
-                    callback?(swipe)
+                    self?.deliver(callback, swipe)
                 })
             case .keep, .reject:
                 let direction: CGFloat = outcome == .keep ? -1 : 1
@@ -533,7 +564,7 @@ struct ZoomableImageView: UIViewRepresentable {
                     container.badge.transform = .identity
                     container.scrollView.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
                     self?.showIncoming(afterDecision, reduced: parent.neighboursAreReduced)
-                    callback?(swipe)
+                    self?.deliver(callback, swipe)
                     self?.animate(duration: 0.22, {
                         container.scrollView.alpha = 1
                         container.scrollView.transform = .identity
@@ -541,6 +572,19 @@ struct ZoomableImageView: UIViewRepresentable {
                 })
             case .none:
                 break
+            }
+        }
+
+        /// Tells the view a swipe (or a button's fly-off) finished. The callback was taken from the view as
+        /// it was when the gesture ended, so it names the frame that was on screen then. From a view being
+        /// taken down (another burst, the screen closing) it runs on the next turn of the main loop: never
+        /// inside SwiftUI's update.
+        private func deliver(_ callback: ((ZoomSwipe) -> Void)?, _ swipe: ZoomSwipe) {
+            guard let callback else { return }
+            if isDismantled {
+                DispatchQueue.main.async { callback(swipe) }
+            } else {
+                callback(swipe)
             }
         }
 
@@ -604,9 +648,49 @@ struct ZoomableImageView: UIViewRepresentable {
             onSingleTap(CGPoint(x: point.x / size.width, y: point.y / size.height))
         }
 
+        /// The scroll view's pinch is under way.
+        private var isPinching: Bool {
+            guard let state = scrollView?.pinchGestureRecognizer?.state else { return false }
+            return state == .began || state == .changed
+        }
+
+        /// The navigation controller this photo is shown in, if any.
+        private var navigationController: UINavigationController? {
+            var responder: UIResponder? = container
+            while let next = responder?.next {
+                if let navigation = next as? UINavigationController { return navigation }
+                responder = next
+            }
+            return nil
+        }
+
+        /// The back swipe from the left edge.
+        private func isEdgeBackSwipe(_ recognizer: UIGestureRecognizer) -> Bool {
+            recognizer is UIScreenEdgePanGestureRecognizer || recognizer === navigationController?.interactivePopGestureRecognizer
+        }
+
+        /// A drag that starts at the left edge is the back swipe, not a page to the previous frame: the paging
+        /// drag waits for it to fail (it fails at once for a touch away from the edge).
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            gestureRecognizer === pan && isEdgeBackSwipe(otherGestureRecognizer)
+        }
+
+        /// iOS 26 and later: going back by dragging anywhere on the screen. On the photo it waits for the
+        /// paging drag to fail, so a drag pages the photo (as in Photos); the left-edge back swipe still works.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard gestureRecognizer === pan else { return false }
+            if #available(iOS 26.0, *), let navigation = navigationController {
+                return otherGestureRecognizer === navigation.interactiveContentPopGestureRecognizer
+            }
+            return false
+        }
+
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer, pan === self.pan, let scrollView else { return true }
             guard parent?.onSwipe != nil else { return false }
+            guard !isPinching else { return false }
             guard isZoomed else { return true }
             // Zoomed in: the drag pans the image; it pages only at the image's edge, and never decides.
             let velocity = pan.velocity(in: scrollView)
@@ -622,6 +706,12 @@ struct ZoomableImageView: UIViewRepresentable {
                                shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
             // The paging drag and the scroll view's own pan do not run together (no double movement).
             if gestureRecognizer === pan, otherGestureRecognizer === scrollView?.panGestureRecognizer { return !isZoomed }
+            // Nor with a pinch (the photo would page while it zooms), nor with the back swipe (a drag from
+            // the left edge would page to the previous frame and leave the screen at once).
+            if gestureRecognizer === pan,
+               otherGestureRecognizer === scrollView?.pinchGestureRecognizer || isEdgeBackSwipe(otherGestureRecognizer) {
+                return false
+            }
             return true
         }
     }

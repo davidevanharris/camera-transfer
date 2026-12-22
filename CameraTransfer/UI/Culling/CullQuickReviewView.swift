@@ -16,13 +16,14 @@ struct CullQuickReviewView: View {
     @State private var current: CullContentID?
     @State private var image: CullDisplayImage?
     @State private var imageFailure: String?
-    @State private var toast: Toast?
     /// A Keep / Reject / Favorite button asks the photo to play the same animation as a swipe.
     @State private var swipeRequest: CullSwipeRequest?
     /// Bumped when the neighbours' images are decoded (the image cache is not observable).
     @State private var neighboursReady = 0
     @State private var showList = false
     @State private var loadedBurst: CullContentID?
+    /// Went past the last burst: the end screen stays until you choose a burst (regrouping does not move you).
+    @State private var reachedEnd = false
     @FocusState private var keyFocus: Bool
     @State private var captionExpanded = false
     @State private var fullScreenStart: CullFullScreenPanes?
@@ -34,13 +35,12 @@ struct CullQuickReviewView: View {
     @State private var nearby: NearbyPhotosTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    struct Toast: Equatable {
-        let text: String
-        let id = UUID()
-    }
-
     private var burstID: CullContentID? { model.selectedBurstID }
     private var burst: CullBurstState? { burstID.flatMap { model.burst($0) } }
+    /// The frame on screen. Keep, Reject, Favorite and the heart all use this one, never another frame.
+    private var shownID: CullContentID? {
+        burst.map { CullViewerRules.shownFrame(current: current, frames: $0.frameIDs, best: $0.bestID) }
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -76,14 +76,20 @@ struct CullQuickReviewView: View {
             pickStartBurst()
             keyFocus = true
         }
-        .onChange(of: model.selectedBurstID) { _, _ in
+        .onChange(of: model.selectedBurstID) { _, id in
+            if id != nil { reachedEnd = false }
             swipeRequest = nil
             resetForBurst()
         }
         .onChange(of: model.bursts.count) { _, _ in
-            if model.selectedBurstID == nil || burst == nil { pickStartBurst() }
+            // Analysis regrouped: choose again only if the burst shown has gone (or none was chosen yet),
+            // never out of the "Every burst is reviewed" screen.
+            if CullViewerRules.needsStartBurst(selected: model.selectedBurstID, selectedExists: burst != nil,
+                                               reachedEnd: reachedEnd) {
+                pickStartBurst()
+            }
         }
-        .task(id: current) { await loadImage() }
+        .task(id: shownID) { await loadImage() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             // The frames beside the one on screen go; the photo on screen stays.
             model.images.releaseNeighbours()
@@ -127,7 +133,7 @@ struct CullQuickReviewView: View {
         let list = model.visibleBursts
         let index = burstID.flatMap { id in list.firstIndex { $0.id == id } }
         let totals = model.visibleTotals
-        let frameIndex = current.flatMap { id in burst?.frameIDs.firstIndex(of: id) }
+        let frameIndex = shownID.flatMap { id in burst?.frameIDs.firstIndex(of: id) }
         let position = index.map { "\($0 + 1) / \(list.count)" } ?? "\(list.count)"
         let frame = frameIndex.map { "\($0 + 1) / \(burst?.count ?? 0)" }
         // The full line when it fits; a short, timecode-like line ("12 / 80 · 34 kept") when it doesn't.
@@ -174,7 +180,7 @@ struct CullQuickReviewView: View {
     // MARK: Image
 
     private func imageArea(burst: CullBurstState) -> some View {
-        let id = current ?? burst.bestID
+        let id = CullViewerRules.shownFrame(current: current, frames: burst.frameIDs, best: burst.bestID)
         let anchor = model.anchor(for: id)
         let zoom = model.zoom
         let rank = burst.ranks[id]
@@ -187,7 +193,7 @@ struct CullQuickReviewView: View {
                               centre: zoom.centre,
                               revision: zoom.revision,
                               anchor: anchor,
-                              onSwipe: { handleSwipe($0, burst: burst) },
+                              onSwipe: { handleSwipe($0, id: id, burst: burst) },
                               onDoubleTap: { point in zoomTo(point) },
                               onSingleTap: { _ in toggleSubjectZoom(id) },
                               onUserZoom: { scale, centre in
@@ -233,22 +239,22 @@ struct CullQuickReviewView: View {
                         .overPhotoBackground(Capsule())
                         .foregroundStyle(.white)
                 }
-                Spacer()
                 if let format = model.item(id)?.format {
                     CullFormatBadge(format: format)
                 }
+                Spacer()
             }
             .padding(8)
             .allowsHitTesting(false)
+            // Nearby, Crop and Edit at the top right, as in Burst Review, Full Screen and the Best Photos
+            // viewer: clear of the Undo message at the bottom.
             CullEditButtons(source: model.editSource(for: id), nearby: model.item(id)?.assetIdentifier,
                             showNearby: { nearby = $0 }) { editing = $0 }
                 .padding(8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             if let note = image?.note {
-                // Clear of the Crop, Edit and Nearby buttons in the other corner.
                 CullImageNoteLabel(note: note)
                     .padding(8)
-                    .padding(.trailing, 150)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
             // Cull is immersive (and a full-screen cover hides the tab's slot): the Undo message shows here.
@@ -292,27 +298,27 @@ struct CullQuickReviewView: View {
                                         .padding(1)
                                 }
                             }
-                            .overlay(Rectangle().strokeBorder(id == current ? Color.accentColor : CullStyle.color(decision),
-                                                              lineWidth: id == current ? 3 : 2))
+                            .overlay(Rectangle().strokeBorder(id == shownID ? Color.accentColor : CullStyle.color(decision),
+                                                              lineWidth: id == shownID ? 3 : 2))
                             .opacity(decision == .reject ? 0.5 : 1)
                             .id(id)
                             .onTapGesture { current = id }
                             .cullQuickLook(model: model, id: id) {
                                 CullFavoriteMenuButton(model: model, id: id)
-                                Button("Keep") { model.setDecision(.keep, for: id) }
-                                Button("Reject") { model.setDecision(.reject, for: id) }
-                                Button("Unmark") { model.setDecision(.undecided, for: id) }
+                                Button("Keep") { mark(.keep, id: id) }
+                                Button("Reject") { mark(.reject, id: id) }
+                                Button("Unmark") { mark(.undecided, id: id) }
                             }
                             // One element per frame: the badges and thumbnail inside are decorative.
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("\(model.item(id)?.name ?? ""), \(decision.rawValue)\(model.isFavorite(id) ? ", Favorite" : "")")
-                            .accessibilityAddTraits(id == current ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityAddTraits(id == shownID ? [.isButton, .isSelected] : .isButton)
                     }
                 }
                 .padding(.horizontal, 8)
             }
             .frame(height: size + 8)
-            .onChange(of: current) { _, id in
+            .onChange(of: shownID) { _, id in
                 if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
             }
         }
@@ -323,7 +329,7 @@ struct CullQuickReviewView: View {
     /// The reason for this frame, under the photo (never over it): one line, tap to read all of it.
     @ViewBuilder
     private var whyCaption: some View {
-        if showWhy, let id = current ?? burst?.bestID, let caption = model.caption(for: id) {
+        if showWhy, let id = shownID, let caption = model.caption(for: id) {
             Button {
                 captionExpanded.toggle()
             } label: {
@@ -350,11 +356,11 @@ struct CullQuickReviewView: View {
         VStack(spacing: 8) {
             DecisionRow(width: width - 24,
                         canUndo: model.canUndo,
-                        isFavorite: (current ?? burst.frameIDs.first).map { model.isFavorite($0) } ?? false,
+                        isFavorite: shownID.map { model.isFavorite($0) } ?? false,
                         onUndo: { undo() },
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },
-                        onFavorite: { if let id = current ?? burst.frameIDs.first { toggleFavorite(id) } })
+                        onFavorite: { if let id = shownID { toggleFavorite(id) } })
             KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
                 let counts = model.keepOnlyKeptCounts(burst)
                 model.keepOnlyKept(burst)
@@ -392,39 +398,6 @@ struct CullQuickReviewView: View {
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .padding(.bottom, 6)
-    }
-
-    @ViewBuilder
-    private func favoriteButton(burst: CullBurstState, size: CGFloat) -> some View {
-        if let id = current ?? burst.frameIDs.first {
-            let on = model.isFavorite(id)
-            Button {
-                toggleFavorite(id)
-            } label: {
-                Image(systemName: on ? "heart.fill" : "heart")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.pink)
-                    .frame(width: size, height: size)
-                    .background(Color(uiColor: .tertiarySystemFill), in: Circle())
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(on ? "Remove Favorite" : "Favorite")
-            .accessibilityHint("Favoriting also keeps the photo.")
-        }
-    }
-
-    private func decisionButton(_ title: String, symbol: String, color: Color, height: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: height)
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(color)
-        .accessibilityHint(title == "Keep" ? "Or swipe up on the photo." : "Or swipe down on the photo.")
     }
 
     private var finishedView: some View {
@@ -483,7 +456,7 @@ struct CullQuickReviewView: View {
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Button {
-                if let id = current ?? burst?.bestID {
+                if let id = shownID {
                     CullFullScreenPresentation.perform(reduceMotion: reduceMotion) { fullScreenStart = CullFullScreenPanes(single: id) }
                 }
             } label: {
@@ -524,18 +497,23 @@ struct CullQuickReviewView: View {
         switch action {
         case .keep: decideCurrent(.keep, burst: burst)
         case .reject: decideCurrent(.reject, burst: burst)
-        case .clear: if let current { model.setDecision(.undecided, for: current) }
+        case .clear: if let shownID { model.setDecision(.undecided, for: shownID) }
         case .previousFrame: step(-1, burst: burst)
         case .nextFrame: step(1, burst: burst)
         case .previousBurst: if let id = model.adjacentBurst(to: burst.id, offset: -1) { model.selectedBurstID = id }
         case .nextBurst: if let id = model.adjacentBurst(to: burst.id, offset: 1) { model.selectedBurstID = id }
         case .nextUndecidedBurst: goToNextBurst()
-        case .toggleZoom: if let current { toggleSubjectZoom(current) }
+        case .toggleZoom: if let shownID { toggleSubjectZoom(shownID) }
         case .undo: undo()
         case .redo: model.redo()
-        case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst); goToNextBurst() }
+        case .rejectBurst:
+            guard burst.count > 1, !model.isFullyRejected(burst) else { break }
+            model.rejectWholeBurst(burst)
+            CullHaptics.decided(.reject)
+            showToast("Rejected this burst")
+            goToNextBurst()
         case .favorite:
-            if let id = current ?? burst.frameIDs.first {
+            if let id = shownID {
                 let on = !model.isFavorite(id)
                 model.toggleFavorite(id)
                 CullHeartFeedback.tapped(on: on)
@@ -560,7 +538,9 @@ struct CullQuickReviewView: View {
             current = nil
             return
         }
-        guard loadedBurst != burst.id else { return }
+        // Already set up for this burst, with a frame of it chosen. (A burst shown again after the end
+        // screen, or a chosen frame that left it, is set up again.)
+        guard loadedBurst != burst.id || !(current.map { burst.frameIDs.contains($0) } ?? false) else { return }
         let sameBurstRegrouped = loadedBurst.map { burst.frameIDs.contains($0) } ?? false
         loadedBurst = burst.id
         if sameBurstRegrouped, let current, burst.frameIDs.contains(current) { return }
@@ -578,11 +558,18 @@ struct CullQuickReviewView: View {
     }
 
     private func decideCurrent(_ decision: CullDecision, burst: CullBurstState) {
-        guard let id = current ?? burst.frameIDs.first else { return }
+        guard let id = shownID else { return }
+        decide(decision, id: id, burst: burst, movesOn: true)
+    }
+
+    /// Records the decision for `id`; with `movesOn` (it is still the frame on screen), moves to the next
+    /// undecided frame, and to the next burst once this one is fully decided.
+    private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, movesOn: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
         model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
         showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
+        guard movesOn else { return }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
         if undecided.isEmpty {
             if hadUndecided {
@@ -596,6 +583,15 @@ struct CullQuickReviewView: View {
         if let index = burst.frameIDs.firstIndex(of: id) {
             current = burst.frameIDs[(index + 1)...].first { model.decision($0) == .undecided } ?? undecided.first
         }
+    }
+
+    /// The filmstrip's menu: marks that frame only (it stays where it is), with a haptic and Undo.
+    private func mark(_ decision: CullDecision, id: CullContentID) {
+        guard model.decision(id) != decision else { return }
+        model.setDecision(decision, for: id)
+        CullHaptics.decided(decision)
+        let verb = decision == .keep ? "Kept" : (decision == .reject ? "Rejected" : "Unmarked")
+        showToast("\(verb) \(model.item(id)?.name ?? "")")
     }
 
     private func frameAccessibilityLabel(_ id: CullContentID) -> String {
@@ -622,7 +618,6 @@ struct CullQuickReviewView: View {
         guard model.canUndo else { return }
         model.undo()
         CullHaptics.undo()
-        withAnimation(reduceMotion ? nil : .default) { toast = nil }
     }
 
     private func showToast(_ text: String) {
@@ -635,14 +630,17 @@ struct CullQuickReviewView: View {
         model.finishBurstIfStarted(burstID)
         let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1)
         model.selectedBurstID = next
-        if next == nil { current = nil }
+        if next == nil {
+            reachedEnd = true
+            current = nil
+            // The burst shown next (say "Review Again from the Start" with one burst) is set up afresh.
+            loadedBurst = nil
+        }
     }
 
     private func step(_ offset: Int, burst: CullBurstState) {
-        guard let current, let index = burst.frameIDs.firstIndex(of: current) else {
-            self.current = burst.frameIDs.first
-            return
-        }
+        let shown = CullViewerRules.shownFrame(current: current, frames: burst.frameIDs, best: burst.bestID)
+        guard let index = burst.frameIDs.firstIndex(of: shown) else { return }
         let target = index + offset
         if burst.frameIDs.indices.contains(target) {
             self.current = burst.frameIDs[target]
@@ -650,15 +648,19 @@ struct CullQuickReviewView: View {
         }
     }
 
-    private func handleSwipe(_ swipe: ZoomSwipe, burst: CullBurstState) {
+    /// `id` is the frame that was on screen when the swipe ended (or the button's fly-off started). The
+    /// decision is for that frame, in its own burst; the review moves on only if it is still on screen,
+    /// so a quick Next Burst or filmstrip tap during the fly-off is not overridden.
+    private func handleSwipe(_ swipe: ZoomSwipe, id: CullContentID, burst: CullBurstState) {
         // A button's fly-off request is used once. Left set, a pane created later (another burst)
         // would play it again and decide a frame nobody chose.
         swipeRequest = nil
+        let onScreen = burst.id == burstID && CullViewerRules.movesOn(after: id, current: shownID)
         switch swipe {
-        case .up: decideCurrent(.keep, burst: burst)
-        case .down: decideCurrent(.reject, burst: burst)
-        case .left: step(1, burst: burst)
-        case .right: step(-1, burst: burst)
+        case .up: decide(.keep, id: id, burst: burst, movesOn: onScreen)
+        case .down: decide(.reject, id: id, burst: burst, movesOn: onScreen)
+        case .left: if onScreen { step(1, burst: burst) }
+        case .right: if onScreen { step(-1, burst: burst) }
         }
     }
 
@@ -700,7 +702,7 @@ struct CullQuickReviewView: View {
     }
 
     private func loadImage() async {
-        guard let id = current, let item = model.item(id), let source = model.source else {
+        guard let id = shownID, let item = model.item(id), let source = model.source else {
             image = nil
             return
         }
