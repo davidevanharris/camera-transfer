@@ -362,12 +362,14 @@ struct BurstReviewView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            // Crop and Edit for the photo being decided, in the corner (not over a Compare pane's caption).
+            // Nearby, Crop and Edit for the photo being decided: top right on one photo (as in Quick Review,
+            // Full Screen and the Best Photos viewer, clear of the Undo message at the bottom); at the side on
+            // a Compare pane (its format and heart are at the top, its reason at the bottom).
             if id == current {
                 CullEditButtons(source: model.editSource(for: id), nearby: model.item(id)?.assetIdentifier,
                                 showNearby: { nearby = $0 }) { editing = $0 }
                     .padding(Spacing.s)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .bottomTrailing : .trailing)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topTrailing : .trailing)
             }
             // One photo: nothing else covers it (its facts are on the line below, Favorite is beside Keep).
             // Compare: each pane says which frame it is, and has its own Favorite and reason.

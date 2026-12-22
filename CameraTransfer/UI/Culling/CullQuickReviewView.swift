@@ -245,22 +245,22 @@ struct CullQuickReviewView: View {
                         .overPhotoBackground(Capsule())
                         .foregroundStyle(.white)
                 }
-                Spacer()
                 if let format = model.item(id)?.format {
                     CullFormatBadge(format: format)
                 }
+                Spacer()
             }
             .padding(8)
             .allowsHitTesting(false)
+            // Nearby, Crop and Edit at the top right, as in Burst Review, Full Screen and the Best Photos
+            // viewer: clear of the Undo message at the bottom.
             CullEditButtons(source: model.editSource(for: id), nearby: model.item(id)?.assetIdentifier,
                             showNearby: { nearby = $0 }) { editing = $0 }
                 .padding(8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             if let note = image?.note {
-                // Clear of the Crop, Edit and Nearby buttons in the other corner.
                 CullImageNoteLabel(note: note)
                     .padding(8)
-                    .padding(.trailing, 150)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
             // Cull is immersive (and a full-screen cover hides the tab's slot): the Undo message shows here.
