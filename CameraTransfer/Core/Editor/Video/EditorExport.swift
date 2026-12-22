@@ -269,7 +269,7 @@ final class EditorExporter: @unchecked Sendable {
 
         let total = max(0.001, range.duration.seconds)
         let startSeconds = range.start.seconds
-        let pumps = DispatchGroup()
+        let pumps = PumpCount()
         let videoQueue = DispatchQueue(label: "VideoEditor.export.video")
         let audioQueue = DispatchQueue(label: "VideoEditor.export.audio")
         let failure = FailureBox()
@@ -320,16 +320,25 @@ final class EditorExporter: @unchecked Sendable {
                 }
             }
         }
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            pumps.notify(queue: .global()) { continuation.resume() }
-        }
+        // The pumps leave only from inside their ready blocks, and a writer that fails on its own
+        // (media services reset, the video hardware taken away in the background, disk full) never calls
+        // them again. So the wait also watches Stop, the task, and the reader's and writer's status,
+        // and the person can always get out.
+        let finished = await Self.waitForPumps(done: { pumps.isDone }, shouldStop: {
+            if Task.isCancelled { cancel() }
+            return isCancelled || writer.status == .failed || reader.status == .failed
+        })
         if isCancelled {
             reader.cancelReading()
             writer.cancelWriting()
             try? FileManager.default.removeItem(at: partialURL)
             throw EditorExportError.cancelled
         }
-        if let message = failure.value ?? (reader.status == .failed ? reader.error?.localizedDescription : nil) {
+        if writer.status == .failed, failure.value == nil {
+            failure.set(writer.error?.localizedDescription ?? "the file could not be written.")
+        }
+        if let message = failure.value ?? (reader.status == .failed ? reader.error?.localizedDescription : nil)
+            ?? (finished ? nil : "the export stopped responding.") {
             reader.cancelReading()
             writer.cancelWriting()
             try? FileManager.default.removeItem(at: partialURL)
@@ -356,6 +365,45 @@ final class EditorExporter: @unchecked Sendable {
             return "the system interrupted the export (another app may have used the video hardware). Try Again."
         }
         return message
+    }
+
+    /// Waits until `done()`, polling every `poll`. When `shouldStop()` turns true the pumps get up to
+    /// `grace` to leave on their own (a running pump sees Stop within a frame); after that the wait
+    /// gives up. Returns whether the pumps finished.
+    static func waitForPumps(poll: Duration = .milliseconds(200), grace: Duration = .seconds(2),
+                             done: () -> Bool, shouldStop: () -> Bool) async -> Bool {
+        var stopSeen: ContinuousClock.Instant?
+        while !done() {
+            if stopSeen == nil, shouldStop() { stopSeen = .now }
+            if let stopSeen, ContinuousClock.now - stopSeen >= grace { return done() }
+            // Not Task.sleep: a cancelled task would return at once and spin through the grace time.
+            let seconds = Double(poll.components.seconds) + Double(poll.components.attoseconds) / 1e18
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { continuation.resume() }
+            }
+        }
+        return true
+    }
+
+    /// The pumps still writing; each leaves exactly once.
+    final class PumpCount: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        func enter() {
+            lock.lock()
+            count += 1
+            lock.unlock()
+        }
+        func leave() {
+            lock.lock()
+            count -= 1
+            lock.unlock()
+        }
+        var isDone: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return count <= 0
+        }
     }
 
     private final class FailureBox: @unchecked Sendable {

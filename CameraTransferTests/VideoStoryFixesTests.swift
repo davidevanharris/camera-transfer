@@ -1,0 +1,55 @@
+import XCTest
+import AVFoundation
+@testable import CameraTransfer
+
+/// Video editor, Story and small-screen fixes from the December stability round.
+final class VideoStoryFixesTests: XCTestCase {
+
+    // MARK: Export never waits forever
+
+    func testExportWaitEndsWhenThePumpsFinish() async {
+        let pumps = EditorExporter.PumpCount()
+        pumps.enter()
+        pumps.enter()
+        XCTAssertFalse(pumps.isDone)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { pumps.leave(); pumps.leave() }
+        let finished = await EditorExporter.waitForPumps(poll: .milliseconds(10), grace: .seconds(5),
+                                                         done: { pumps.isDone }, shouldStop: { false })
+        XCTAssertTrue(finished)
+    }
+
+    func testExportWaitGivesUpWhenTheWriterFailsAndThePumpsNeverReturn() async {
+        // A failed writer stops calling the ready block, so the pump never leaves.
+        let pumps = EditorExporter.PumpCount()
+        pumps.enter()
+        let started = ContinuousClock.now
+        let finished = await EditorExporter.waitForPumps(poll: .milliseconds(10), grace: .milliseconds(100),
+                                                         done: { pumps.isDone }, shouldStop: { true })
+        XCTAssertFalse(finished)
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(3))
+    }
+
+    func testExportWaitLetsARunningPumpLeaveAfterStop() async {
+        let pumps = EditorExporter.PumpCount()
+        pumps.enter()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { pumps.leave() }
+        let finished = await EditorExporter.waitForPumps(poll: .milliseconds(10), grace: .seconds(5),
+                                                         done: { pumps.isDone }, shouldStop: { true })
+        XCTAssertTrue(finished)
+    }
+
+    func testExportWaitDoesNotSpinWhenTheTaskIsCancelled() async {
+        let pumps = EditorExporter.PumpCount()
+        pumps.enter()
+        let task = Task {
+            var polls = 0
+            let finished = await EditorExporter.waitForPumps(poll: .milliseconds(20), grace: .milliseconds(200),
+                                                             done: { pumps.isDone }, shouldStop: { polls += 1; return Task.isCancelled })
+            return (finished, polls)
+        }
+        task.cancel()
+        let (finished, polls) = await task.value
+        XCTAssertFalse(finished)
+        XCTAssertLessThan(polls, 40, "the wait sleeps between polls even when cancelled")
+    }
+}
