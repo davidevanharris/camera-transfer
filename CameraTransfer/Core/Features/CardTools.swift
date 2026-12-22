@@ -212,6 +212,34 @@ enum SafeToFormatWording {
         }
     }
 
+    /// "Share Report…": a plain-text summary of what is on screen (the card's name, counts, and the
+    /// files without a verified copy with their reasons). No Photos identifiers, no folders outside
+    /// the card.
+    static func shareText(_ report: SafeToFormatReport, cardName: String, coversWholeCard: Bool) -> String {
+        var lines = ["Check Before Formatting: \(cardName)",
+                     report.checkedAt.formatted(date: .abbreviated, time: .shortened),
+                     "",
+                     headline(report, coversWholeCard: coversWholeCard),
+                     explanation(report, coversWholeCard: coversWholeCard),
+                     ""]
+        lines.append("Files checked: \(report.totalFiles)")
+        lines.append("With a verified copy: \(report.verifiedCount)")
+        for location in CopyLocation.allCases where report.count(in: location) > 0 {
+            lines.append("In \(location.label): \(report.count(in: location))")
+        }
+        if !report.ignored.isEmpty { lines.append("Not checked (system files): \(report.ignored.count)") }
+        if !report.hashFailures.isEmpty { lines.append("Couldn\u{2019}t be read: \(report.hashFailures.count)") }
+        if report.listingProblems > 0 { lines.append("Items on the card that could not be read: \(report.listingProblems)") }
+        if !report.unverified.isEmpty {
+            lines.append("")
+            lines.append("Without a verified copy (\(report.unverified.count)):")
+            for status in report.unverified {
+                lines.append("\(status.file.relativePath) (\(ImportFormat.bytes(status.file.size))): \(reason(status))")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
     /// Whether the result offers "Allow Full Access…": some file could be checked with read access.
     static func offersFullAccess(_ report: SafeToFormatReport) -> Bool { !report.cantRecheck.isEmpty }
 

@@ -180,4 +180,20 @@ final class CardVerdictAgreementTests: XCTestCase {
         XCTAssertEqual(CardRemovalWording.warning(2), CardRemovalWording.keepLine(2))
         XCTAssertEqual(CardRemovalWording.stepTwoLine(2), CardRemovalWording.keepLine(2))
     }
+
+    // MARK: Item J: Share Report
+
+    func testShareReportListsEveryUnverifiedFileWithoutIdentifiers() {
+        let files = (0..<600).map { file(String(format: "IMG_%04d.JPG", $0), offset: Double($0)) }
+        let entries = files.prefix(2).map { entry($0, asset: "id-\($0.filename)", confirmed: true) }
+        let r = report(files, Array(entries), existing: nil)
+        let text = SafeToFormatWording.shareText(r, cardName: "Card A", coversWholeCard: true)
+        XCTAssertTrue(text.hasPrefix("Check Before Formatting: Card A"))
+        XCTAssertTrue(text.contains("Files checked: 600"))
+        XCTAssertTrue(text.contains("Without a verified copy (600):"))
+        XCTAssertTrue(text.contains("DCIM/100TEST/IMG_0599.JPG"), "every file, not only the first 500")
+        XCTAssertTrue(text.contains(SafeToFormatWording.verifiedCantRecheck))
+        XCTAssertFalse(text.contains("id-"), "no Photos identifiers")
+        XCTAssertFalse(text.contains("://"), "no addresses")
+    }
 }
