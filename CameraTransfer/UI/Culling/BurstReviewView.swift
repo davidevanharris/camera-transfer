@@ -790,7 +790,9 @@ struct BurstReviewView: View {
             // frames would otherwise be thousands of accessibility elements.
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(id == current ? [.isSelected, .isButton] : .isButton)
-            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(model.item(id)?.format.accessibilityLabel ?? ""), \(rank?.suggestion.label ?? ""), \(rank?.eye?.label ?? ""), \(decision.rawValue)")
+            .accessibilityLabel(CullDecision.frameLabel(decision: decision, favorite: model.isFavorite(id), suggestion: rank?.suggestion.label,
+                                                        eye: rank?.eye?.label, name: model.item(id)?.name,
+                                                        format: model.item(id)?.format.accessibilityLabel))
     }
 
     /// Primary decisions stay large in the thumb zone at every size; the secondary burst actions adapt
@@ -1450,7 +1452,7 @@ struct CullFrameDetailsView: View {
                         }
                         row("Format", item.format.detail)
                         row("Camera", item.cameraName ?? item.cameraKey)
-                        row("Decision", model.decision(id).rawValue)
+                        row("Decision", model.decision(id).spoken)
                     }
                     if let file = item.files.first {
                         ProvenanceFileSection(url: file.url)

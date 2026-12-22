@@ -311,7 +311,8 @@ struct CullQuickReviewView: View {
                             }
                             // One element per frame: the badges and thumbnail inside are decorative.
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(model.item(id)?.name ?? ""), \(decision.rawValue)\(model.isFavorite(id) ? ", Favorite" : "")")
+                            .accessibilityLabel(CullDecision.frameLabel(decision: decision, favorite: model.isFavorite(id), suggestion: nil,
+                                                                                eye: nil, name: model.item(id)?.name, format: nil))
                             .accessibilityAddTraits(id == shownID ? [.isButton, .isSelected] : .isButton)
                     }
                 }

@@ -154,3 +154,20 @@ final class RoundThreeAccessibilityTests: XCTestCase {
         XCTAssertEqual(CullFocusNoteTiming.nanoseconds(voiceOver: false), 3_000_000_000)
     }
 }
+
+final class CullFrameLabelTests: XCTestCase {
+    func testStateFirstAsAStateNotAVerb() {
+        XCTAssertEqual(CullDecision.keep.spoken, "Kept")
+        XCTAssertEqual(CullDecision.reject.spoken, "Rejected")
+        XCTAssertEqual(CullDecision.undecided.spoken, "Not decided")
+        XCTAssertEqual(CullDecision.frameLabel(decision: .keep, favorite: true, suggestion: "Best", eye: "Eye sharp",
+                                               name: "P1000123.JPG", format: "JPEG"),
+                       "Kept, Favorite, Best, Eye sharp, P1000123.JPG, JPEG")
+    }
+
+    func testEmptyPartsAreLeftOut() {
+        XCTAssertEqual(CullDecision.frameLabel(decision: .undecided, favorite: false, suggestion: "", eye: nil,
+                                               name: "P1.JPG", format: nil),
+                       "Not decided, P1.JPG")
+    }
+}

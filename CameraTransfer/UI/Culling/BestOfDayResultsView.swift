@@ -680,7 +680,8 @@ struct BestOfDayGridCell: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Number \(suggestion.position), \(suggestion.kind == .video ? "video" : (suggestion.isPeople ? "people" : "photo"))")
+            .accessibilityLabel("Number \(suggestion.position), \(suggestion.kind == .video ? "video" : (suggestion.isPeople ? "people" : "photo"))"
+                                + (model.isFavorite(suggestion.id) ? ", Favorite" : ""))
             .accessibilityHint(suggestion.reason)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: "Not This One") { model.dismiss(suggestion.id) }

@@ -653,8 +653,8 @@ struct LocalThumbnailCell: View {
             }
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(file.name), \(file.kind.label), \(statusLabel)\(isSelected ? ", selected" : "")")
-            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("\(file.name), \(file.kind.label), \(statusLabel)")
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .task(id: file.id) {
                 if image == nil {
                     image = LocalThumbnailCache.shared.cachedImage(for: file.url)
