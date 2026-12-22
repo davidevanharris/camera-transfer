@@ -68,4 +68,21 @@ final class VideoStoryFixesTests: XCTestCase {
         writer.cancelWriting()
         XCTAssertThrowsError(try EditorReversed.checkWriter(writer))
     }
+
+    // MARK: Story: a failed save keeps the earlier saved file
+
+    func testAFailedStorySaveRemovesOnlyItsOwnFolder() throws {
+        let first = try StoryExporter.makeFolder()
+        let saved = first.appendingPathComponent("Story Edit.mov")
+        try Data([1, 2, 3]).write(to: saved)
+        let second = try StoryExporter.makeFolder()
+        try Data([4]).write(to: second.appendingPathComponent("Story Edit 2.mov"))
+        defer { StoryExporter.removeFolder(first) }
+
+        StoryExporter.removeFolder(second)
+        StoryExporter.removeFolder(nil)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: second.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: saved.path), "the file Share uses is still there")
+    }
 }

@@ -637,9 +637,11 @@ final class StoryEditorModel {
             work.begin(title: "Saving Video", subtitle: option.label)
             defer { KeepAwake.end(.storyEdit) }
             let started = Date()
+            var saveFolder: URL?
             do {
                 let edit = try await StoryComposer.build(items, assets: assets, names: sourceNames, transition: transition, resolution: option.shortEdge)
                 let folder = try StoryExporter.makeFolder()
+                saveFolder = folder
                 let url = folder.appendingPathComponent("Story Edit \(Self.fileStamp()).mov")
                 try await StoryExporter.export(edit, date: lastDate, to: url) { [weak self] fraction in
                     Task { @MainActor in
@@ -668,10 +670,10 @@ final class StoryEditorModel {
                 work.finish(.success)
             } catch is CancellationError {
                 saveState = .idle
-                StoryExporter.removeTemporaryFiles()
+                StoryExporter.removeFolder(saveFolder)
                 work.finish(.cancelled)
             } catch {
-                StoryExporter.removeTemporaryFiles()
+                StoryExporter.removeFolder(saveFolder)
                 let outOfSpace = StorySaveEstimate.isOutOfSpace(error)
                 let free = StorySaveEstimate.freeSpace().map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "less"
                 saveState = .failed(reason: outOfSpace ? "Not enough space" : "The video was not saved",

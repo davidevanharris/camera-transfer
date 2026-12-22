@@ -73,6 +73,12 @@ enum StoryExporter {
         return folder
     }
 
+    /// Removes one save's folder only: an earlier save in the same session (which Share uses) stays.
+    static func removeFolder(_ folder: URL?) {
+        guard let folder else { return }
+        try? FileManager.default.removeItem(at: folder)
+    }
+
     static func removeTemporaryFiles() {
         try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("StoryEdits", isDirectory: true))
     }
