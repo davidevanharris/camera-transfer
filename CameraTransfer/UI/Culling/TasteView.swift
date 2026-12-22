@@ -100,7 +100,7 @@ struct TasteView: View {
         }
         .fileExporter(isPresented: $exporting, document: TasteFileDocument(data: TasteLearner.shared.store.exportData()),
                       contentType: .plainText, defaultFilename: "taste.jsonl") { result in
-            if case .failure(let error) = result { note = "Not exported: \(error.localizedDescription)" }
+            if case .failure(let error) = result { note = PlainError.line("Not exported. Your taste on this device is unchanged; try again.", detail: error.localizedDescription) }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.plainText, .json, .data]) { result in
             switch result {
@@ -115,7 +115,7 @@ struct TasteView: View {
                     note = "\(url.lastPathComponent) is not a taste file this app can read. Nothing was changed."
                 }
             case .failure(let error):
-                note = "Not imported: \(error.localizedDescription)"
+                note = PlainError.line("Not imported. Nothing was changed; try again.", detail: error.localizedDescription)
             }
         }
     }
