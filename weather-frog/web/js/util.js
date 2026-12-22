@@ -38,6 +38,9 @@ export function fmtDay(ms, off, now, long) {
   return (long ? F.wdl : F.wd).format(shifted(ms, off));
 }
 export const fmtDate = (ms, off) => F.date.format(shifted(ms, off));
+export const fmtWeekday = (ms, off) => F.wdl.format(shifted(ms, off));
+// "Today", "Tonight", "Tomorrow" and "Yesterday" in the middle of a sentence: "Until today at 6:00 PM".
+export const midSentence = (day) => (/^(Today|Tonight|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : day);
 
 export function ago(ms, now) {
   const m = Math.max(0, Math.round((now - ms) / 60000));
@@ -73,10 +76,11 @@ export function pressureText(hPa, units) {
   if (num(hPa) == null) return "–";
   return units === "metric" ? Math.round(hPa) + " hPa" : (hPa * 0.02953).toFixed(2) + " inHg";
 }
-export function visText(m, units) {
-  if (num(m) == null) return "–";
-  if (units === "metric") { const km = m / 1000; return (km >= 10 ? Math.round(km) : km.toFixed(1)) + " km"; }
-  const mi = m / 1609.34; return (mi >= 10 ? Math.round(mi) : mi.toFixed(1)) + " mi";
+// The forecast feed gives visibility in meters for metric units and in feet for imperial ones.
+export function visText(d, units) {
+  if (num(d) == null) return "–";
+  if (units === "metric") { const km = d / 1000; return (km >= 10 ? Math.round(km) : km.toFixed(1)) + " km"; }
+  const mi = d / 5280; return (mi >= 10 ? Math.round(mi) : mi.toFixed(1)) + " mi";
 }
 export const toF = (v, units) => (units === "metric" ? v * 9 / 5 + 32 : v);
 export const toMph = (v, units) => (units === "metric" ? v / 1.609 : v);

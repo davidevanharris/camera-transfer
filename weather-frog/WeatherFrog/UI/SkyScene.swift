@@ -79,24 +79,27 @@ struct SkyScene: View {
             LinearGradient(colors: MoodPalette.make(mood, isDay: isDay).sky, startPoint: .top, endPoint: .bottom)
 
             GeometryReader { geo in
-                let w = geo.size.width
+                // On a wide screen the sun, moon and clouds belong to the scene column on the left, not behind the cards.
+                let full = geo.size.width
+                let w = full >= 820 ? min(full * 0.46, 560) : full
                 ZStack {
                     if mood == .sunny || mood == .hot {
                         Circle().fill(Color(red: 1.0, green: 0.86, blue: 0.30))
                             .frame(width: 84, height: 84)
                             .shadow(color: .yellow.opacity(0.7), radius: 30)
-                            .position(x: w * 0.82, y: 100)
+                            .position(x: w * 0.86, y: 86)
                     }
                     if mood == .clearNight {
                         Stars().fill(.white.opacity(0.9))
                         Image(systemName: "moon.fill")
                             .font(.system(size: 54))
                             .foregroundStyle(Color(red: 0.98, green: 0.96, blue: 0.84))
-                            .position(x: w * 0.82, y: 100)
+                            .position(x: w * 0.86, y: 86)
                     }
                     if showsClouds {
-                        CloudShape().fill(cloudColor).frame(width: 120, height: 50).position(x: w * 0.16, y: 150)
-                        CloudShape().fill(cloudColor.opacity(0.85)).frame(width: 130, height: 54).position(x: w * 0.88, y: 190)
+                        // In the top corners, clear of the place name and the big temperature in the middle.
+                        CloudShape().fill(cloudColor).frame(width: 104, height: 44).position(x: w * 0.06, y: 92)
+                        CloudShape().fill(cloudColor.opacity(0.85)).frame(width: 112, height: 46).position(x: w * 0.95, y: 128)
                     }
                     if mood == .foggy {
                         ForEach(0..<4, id: \.self) { i in

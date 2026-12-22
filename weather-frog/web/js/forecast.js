@@ -1,9 +1,9 @@
 // Forecast screen: verdict-first header, the landscape with the hour's animals, and the detail cards.
 import { S, currentPlace } from "./state.js";
-import { $, esc, num, deg, fmtHour, fmtTime, fmtDay, fmtDate, localDay, localHour, U, precipText, snowText, compassWord, pressureText, visText, toF } from "./util.js";
+import { $, esc, num, deg, fmtHour, fmtTime, fmtDay, fmtDate, localDay, localHour, U, precipText, snowText, compassWord, pressureText, visText, toF, midSentence } from "./util.js";
 import { dayPlan, todayNumber, restCell, RESTING_WORDS } from "./animals.js";
 import { setScene } from "./scene.js";
-import { condKind, condTitle, condIcon, moodFor, MOOD_COLORS, upcoming, nowOf, todayIndex, verdict, rainSentence, vsYesterday, aqiCategory, pollenLevel, uvWord, moonPhase, moonName, moonLit, lightTimes, spanText } from "./brain.js";
+import { condKind, condTitle, condIcon, moodFor, MOOD_COLORS, upcoming, nowOf, todayIndex, verdict, rainSentence, vsYesterday, aqiCategory, pollenLevel, uvWord, moonPhase, moonName, moonLit, lightTimes, spanText, hasSunTimes, KID_ALERT_LINE } from "./brain.js";
 import { act, allActs, plan, rating, winText, outfit, bringLater, scores, windows } from "./planner.js";
 import { markMet } from "./animalcard.js";
 import { renderMeet } from "./learn.js";
@@ -154,7 +154,7 @@ function renderAlerts(w, now) {
   $("alerts").innerHTML = (w.alerts || []).map((a, i) => {
     const day = a.expires ? fmtDay(a.expires, off, now) : "";
     const until = a.expires ? `Until ${day === "Today" ? "" : day + " "}${fmtTime(a.expires, off)}` : "";
-    return `<button type="button" class="alertcard" data-alert="${i}"><span class="kidline">A weather warning is in effect. Ask a grown-up to read this with you.</span><span aria-hidden="true">⚠︎ </span>${esc(a.event)}<small>${esc([until, a.sender].filter(Boolean).join(" · "))}<span class="sr">. Show the full alert</span></small></button>`;
+    return `<button type="button" class="alertcard" data-alert="${i}"><span class="kidline">${esc(KID_ALERT_LINE)}</span><span aria-hidden="true">⚠︎ </span>${esc(a.event)}<small>${esc([until, a.sender].filter(Boolean).join(" · "))}<span class="sr">. Show the full alert</span></small></button>`;
   }).join("");
 }
 
@@ -174,7 +174,7 @@ export function renderBody(w) {
   renderTiles(w, now);
   const us = w.place.cc === "US" || (w.alerts && w.alerts.length);
   $("credit").innerHTML = w.source === "sample" ? "Sample data, not a real forecast." :
-    `Updated ${esc(fmtTime(w.fetchedAt, off))}. Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), <a href="https://www.weather.gov/" target="_blank" rel="noopener">US National Weather Service</a>, <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>.${us ? "" : " Official alerts are shown for US locations only."}`;
+    `Updated ${esc(fmtTime(w.fetchedAt, off))}. Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), <a href="https://www.weather.gov/" target="_blank" rel="noopener">US National Weather Service</a>, <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>.${us ? "" : " Official warnings are only for places in the United States."}`;
 }
 
 export function renderSkeleton() {
@@ -275,9 +275,11 @@ export function applyOrder() {
   for (const k of S.order) if (CARD_KEYS.includes(k)) for (const id of CARD_ELS[k]) { const el = $(id); if (el) body.insertBefore(el, end); }
 }
 
+// Less snow than this (in the feed's units) is only a trace: no snow card, row or column for it.
+const TRACE = 0.05;
 function renderSnow(w, now) {
   const ti = todayIndex(w, now), days = w.daily.slice(ti, ti + 3), card = $("snowCard");
-  if (!days.some((d) => (num(d.snowSum) || 0) > 0) && condKind(w.current.code) !== "snow") { card.hidden = true; return; }
+  if (!days.some((d) => (num(d.snowSum) || 0) >= TRACE) && condKind(w.current.code) !== "snow") { card.hidden = true; return; }
   card.hidden = false;
   const total = days.reduce((s, d) => s + (num(d.snowSum) || 0), 0);
   const ups = upcoming(w, 72, now), first = ups.find((h) => (num(h.snow) || 0) > 0);
@@ -296,7 +298,7 @@ function renderDays(w, now) {
   const los = all.map((d) => num(d.lo)).filter((v) => v != null), his = all.map((d) => num(d.hi)).filter((v) => v != null);
   const mn = Math.min(...los), mx = Math.max(...his), span = Math.max(1, mx - mn);
   $("days").innerHTML = days.map((d, i) => {
-    const mid = d.date + 43200e3, name = fmtDay(mid, w.offset, now), pop = num(d.pop) || 0, snow = num(d.snowSum) || 0;
+    const mid = d.date + 43200e3, name = fmtDay(mid, w.offset, now), pop = num(d.pop) || 0, snow = (num(d.snowSum) || 0) >= TRACE ? d.snowSum : 0;
     const extra = snow > 0 ? snowText(snow, w.units) : pop >= 20 ? pop + "%" : "";
     const left = num(d.lo) == null ? 0 : ((d.lo - mn) / span) * 100, right = num(d.hi) == null ? 0 : ((mx - d.hi) / span) * 100;
     const grad = num(d.lo) != null && num(d.hi) != null ? `linear-gradient(90deg,${tempColor(toF(d.lo, w.units))},${tempColor(toF(d.hi, w.units))})` : "rgba(255,255,255,.5)";
@@ -344,19 +346,25 @@ function renderTiles(w, now) {
   tiles.push(["Wind", num(c.wind) == null ? "–" : `${Math.round(c.wind)} ${u.wind}`, `${num(c.windDir) != null ? `From the ${compassWord(c.windDir)}. ` : ""}${gust}`]);
   const dewF = num(hourNow.dew) == null ? null : toF(hourNow.dew, w.units);
   tiles.push(["Humidity", num(c.humidity) == null ? "–" : Math.round(c.humidity) + "%", dewF == null ? "" : `The air feels ${dewF >= 65 ? "sticky" : dewF >= 50 ? "comfortable" : "dry"}. Dew point ${deg(hourNow.dew)}.`]);
-  // Sunrise or sunset, whichever is next.
-  if (today.sunrise && now < today.sunrise) tiles.push(["Sunrise", fmtTime(today.sunrise, off), today.sunset ? `Sunset ${fmtTime(today.sunset, off)}` : ""]);
+  // Sunrise or sunset, whichever is next. Near the poles, on a day the sun does not rise or does not set, none of
+  // the sun tiles show (the feed has no real times then).
+  const sunDay = hasSunTimes(today);
+  if (!sunDay) { /* no sunrise or sunset today */ }
+  else if (today.sunrise && now < today.sunrise) tiles.push(["Sunrise", fmtTime(today.sunrise, off), today.sunset ? `Sunset ${fmtTime(today.sunset, off)}` : ""]);
   else if (today.sunset && now < today.sunset) {
     const sky = skyAt(w, today.sunset);
     tiles.push(["Sunset", fmtTime(today.sunset, off), [sky ? sky + " at sunset." : "", today.sunrise ? `Sunrise was ${fmtTime(today.sunrise, off)}.` : ""].filter(Boolean).join(" ")]);
   }
-  else tiles.push(["Sunrise", tomorrow.sunrise ? fmtTime(tomorrow.sunrise, off) : "–", "Tomorrow"]);
+  else if (hasSunTimes(tomorrow)) tiles.push(["Sunrise", fmtTime(tomorrow.sunrise, off), "Tomorrow"]);
   tiles.push(["Rain today", precipText(today.precipSum, w.units), `Rain or snow expected today.${num(today.pop) != null ? ` Chance ${Math.round(today.pop)}%.` : ""}`]);
-  const visM = num(hourNow.vis);
-  tiles.push(["Visibility", visText(visM, w.units), visM == null ? "How far you can see." : `How far you can see. ${visM >= 10000 ? "Clear" : visM >= 2000 ? "Hazy" : "Fog"}.`]);
+  // The feed gives visibility in feet for imperial units. The sample data (js/data.js) is written in meters.
+  const visRaw = num(hourNow.vis), sampleImperial = !u.metric && w.source === "sample";
+  const visFeed = visRaw == null ? null : sampleImperial ? visRaw / 0.3048 : visRaw;
+  const visM = visFeed == null ? null : u.metric ? visFeed : visFeed * 0.3048;
+  tiles.push(["Visibility", visText(visFeed, w.units), visM == null ? "How far you can see." : `How far you can see. ${visM >= 10000 ? "Clear" : visM >= 2000 ? "Hazy" : "Fog"}.`]);
   const dayStart = localDay(now, off) * 864e5 - off * 1000, lt = lightTimes(dayStart, w.place.lat, w.place.lon);
-  tiles.push(["Golden hour", lt.eveningGolden ? fmtTime(lt.eveningGolden[0], off) : "–", lt.eveningGolden ? `Evening, until ${fmtTime(lt.eveningGolden[1], off)}.${lt.morningGolden ? " Morning " + spanText(lt.morningGolden, off) + "." : ""}` : "No golden hour today."]);
-  tiles.push(["Blue hour", lt.eveningBlue ? fmtTime(lt.eveningBlue[0], off) : "–", lt.eveningBlue ? `Evening, until ${fmtTime(lt.eveningBlue[1], off)}.${lt.morningBlue ? " Morning " + spanText(lt.morningBlue, off) + "." : ""}` : "No blue hour today."]);
+  if (sunDay) tiles.push(["Golden hour", lt.eveningGolden ? fmtTime(lt.eveningGolden[0], off) : "–", lt.eveningGolden ? `Evening, until ${fmtTime(lt.eveningGolden[1], off)}.${lt.morningGolden ? " Morning " + spanText(lt.morningGolden, off) + "." : ""}` : "No golden hour today."]);
+  if (sunDay) tiles.push(["Blue hour", lt.eveningBlue ? fmtTime(lt.eveningBlue[0], off) : "–", lt.eveningBlue ? `Evening, until ${fmtTime(lt.eveningBlue[1], off)}.${lt.morningBlue ? " Morning " + spanText(lt.morningBlue, off) + "." : ""}` : "No blue hour today."]);
   const ph = moonPhase(now);
   tiles.push(["Moon", moonName(ph), `${Math.round(moonLit(ph) * 100)}% lit`, true]);
   const sg = stargazing(w, now);
@@ -383,7 +391,7 @@ export function stargazing(w, now) {
   const off = w.offset, ti = todayIndex(w, now);
   let night = null;
   for (const d of [w.daily[ti - 1], w.daily[ti], w.daily[ti + 1]]) {
-    if (!d || !d.sunset) continue;
+    if (!hasSunTimes(d)) continue;
     const start = d.sunset + 3600e3, end = (localDay(d.sunset, off) + 1) * 864e5 - off * 1000 + 3 * 3600e3;
     if (end > now) { night = [Math.max(start, now - 3600e3), end]; break; }
   }
@@ -416,16 +424,16 @@ export function bestForDay(w, hs, now) {
 export function daySheet(w, i) {
   const d = w.daily[i], now = nowOf(w), mid = d.date + 43200e3, day = localDay(mid, w.offset), u = U(w.units);
   const hs = w.hourly.filter((h) => localDay(h.time, w.offset) === day);
-  const snowCol = hs.some((h) => (num(h.snow) || 0) > 0);
+  const snowCol = hs.reduce((t, h) => t + (num(h.snow) || 0), 0) >= TRACE;
   const rows = hs.map((h) => `<tr><th scope="row">${esc(fmtHour(h.time, w.offset))}</th><td><span aria-hidden="true">${condIcon(h.code, h.isDay)} </span>${esc(condTitle(h.code, h.isDay))}</td><td>${deg(h.temp)}<br><small>feels ${deg(h.feels)}</small></td><td>${num(h.pop) ?? "–"}%${snowCol ? `<br><small>${esc(snowText(num(h.snow) || 0, w.units))}</small>` : ""}</td><td>${num(h.wind) == null ? "–" : Math.round(h.wind)}<br><small>${u.wind}</small></td></tr>`).join("");
   const title = `${fmtDay(mid, w.offset, now, true)}, ${fmtDate(mid, w.offset).replace(/^\w+, /, "")}`;
   const best = bestForDay(w, hs, now);
   const bestPart = hs.length ? `<h3 id="h-daybest">Best activities</h3>` + (best.length ? `<ul class="daybest" aria-labelledby="h-daybest">${best.map(({ a, wn }) => { const rt = rating(wn.s); return `<li><button type="button" class="dayact" data-plan-act="${esc(a[0])}"><span class="em" aria-hidden="true">${a[2]}</span><span class="grow">${esc(a[1])}<small>${esc(fmtHour(wn.start, w.offset))} to ${esc(fmtHour(wn.end, w.offset))}</small></span><span class="badge ${rt[1]}"><span class="dots3" aria-hidden="true">${rt[2]}</span>${rt[0]}</span><span class="chev" aria-hidden="true">›</span></button></li>`; }).join("")}</ul>` : `<p>No good times for outdoor activities${localDay(now, w.offset) === day ? " for the rest of the day" : " this day"}.</p>`) : "";
-  const body = `<p>${esc(condTitle(d.code, true))}. High ${deg(d.hi)}, low ${deg(d.lo)}.${num(d.pop) != null ? ` Chance of rain ${Math.round(d.pop)}%.` : ""}${(num(d.snowSum) || 0) > 0 ? ` About ${esc(snowText(d.snowSum, w.units))} of snow.` : ""}</p>` + bestPart +
+  const body = `<p>${esc(condTitle(d.code, true))}. High ${deg(d.hi)}, low ${deg(d.lo)}.${num(d.pop) != null ? ` Chance of rain ${Math.round(d.pop)}%.` : ""}${(num(d.snowSum) || 0) >= TRACE ? ` About ${esc(snowText(d.snowSum, w.units))} of snow.` : ""}</p>` + bestPart +
     (hs.length ? `<h3 id="h-dayhours">Hour by hour</h3><table class="hrs" aria-labelledby="h-dayhours"><thead><tr><th scope="col">Time</th><th scope="col">Weather</th><th scope="col">Temp</th><th scope="col">${snowCol ? "Rain, snow" : "Rain"}</th><th scope="col">Wind</th></tr></thead><tbody>${rows}</tbody></table>` : "<p>No hourly forecast for this day.</p>");
   return { title, body };
 }
 export function alertSheet(w, i) {
   const a = w.alerts[i], now = nowOf(w), sender = a.sender || "US National Weather Service";
-  return { title: a.event, body: `<p class="kidalert">A weather warning is in effect. Ask a grown-up to read this with you.</p>${a.headline ? `<p><b>${esc(a.headline)}</b></p>` : ""}${a.description ? `<h3>Details</h3><p>${esc(a.description)}</p>` : ""}${a.instruction ? `<h3>What to do (from ${esc(sender)})</h3><p>${esc(a.instruction)}</p>` : ""}<p><small>Issued by ${esc(sender)}.${a.expires ? ` Until ${esc(fmtDay(a.expires, w.offset, now, true))} ${esc(fmtTime(a.expires, w.offset))}.` : ""}</small></p>` };
+  return { title: a.event, body: `<p class="kidalert">${esc(KID_ALERT_LINE)}</p>${a.headline ? `<p><b>${esc(a.headline)}</b></p>` : ""}${a.description ? `<h3>Details</h3><p>${esc(a.description)}</p>` : ""}${a.instruction ? `<h3>What to do (from ${esc(sender)})</h3><p>${esc(a.instruction)}</p>` : ""}<p><small>Issued by ${esc(sender)}.${a.expires ? ` Until ${esc(midSentence(fmtDay(a.expires, w.offset, now, true)))} at ${esc(fmtTime(a.expires, w.offset))}.` : ""}</small></p>` };
 }

@@ -7,16 +7,16 @@ enum FrogMood: String, CaseIterable {
 
 enum FrogBrain {
     /// Shown above every official weather warning, whose own wording is kept as it is.
-    static let kidAlertLine = "A weather warning is in effect. Ask a grown-up to read this with you."
+    static let kidAlertLine = "There is an official weather alert. Ask a grown-up to read it with you."
 
     static func mood(for weather: Weather, units: Units) -> FrogMood {
         let now = weather.current
-        return mood(condition: now.condition, temperature: now.temperature, wind: now.windSpeed, units: units)
+        return mood(condition: now.condition, temperature: now.feelsLike, wind: now.windSpeed, units: units)
     }
 
     /// The mood for a forecast hour, used when looking ahead.
     static func mood(for hour: HourPoint, units: Units) -> FrogMood {
-        mood(condition: hour.condition, temperature: hour.temperature, wind: hour.windSpeed, units: units)
+        mood(condition: hour.condition, temperature: hour.feelsLike, wind: hour.windSpeed, units: units)
     }
 
     static func mood(condition: Condition, temperature: Double, wind: Double, units: Units) -> FrogMood {
@@ -30,9 +30,10 @@ enum FrogBrain {
         case .fog: return .foggy
         default: break
         }
-        if windMph >= 22 { return .windy }
+        // How it feels comes first: on a freezing, windy day the cold is what matters, and wind is why it feels so.
         if tempF >= 88 { return .hot }
         if tempF <= 36 { return .cold }
+        if windMph >= 22 { return .windy }
         if condition.kind == .cloudy { return .cloudy }
         return condition.isDay ? .sunny : .clearNight
     }
@@ -70,28 +71,34 @@ enum FrogBrain {
     }
 
     /// The headline when an official alert is in effect: its subject in plain words, then who to ask.
-    static func kidAlertSentence(for event: String) -> String {
-        guard let topic = kidAlertTopic(event) else { return kidAlertLine }
-        return "There is a weather alert about \(topic). Ask a grown-up to read it with you."
+    static func kidAlertSentence(for event: String, onWatch: Bool = false) -> String {
+        // The watch has nowhere to show the alert itself.
+        let ask = onWatch ? "Ask a grown-up to check Weather Frog on the iPhone." : "Ask a grown-up to read it with you."
+        guard let topic = kidAlertTopic(event) else { return "There is an official weather alert. \(ask)" }
+        return "There is a weather alert about \(topic). \(ask)"
     }
 
     /// One or two plain sentences: what matters most right now.
-    static func line(for weather: Weather, units: Units) -> String {
+    static func line(for weather: Weather, units: Units, onWatch: Bool = false) -> String {
         if let alert = weather.alerts.first {
-            return kidAlertSentence(for: alert.event)
+            return kidAlertSentence(for: alert.event, onWatch: onWatch)
         }
-        if let rain = rainSentence(for: weather) {
+        let now = weather.current
+        if now.condition.isFreezing {
+            return "Freezing rain. Paths and steps may be icy, so walk carefully."
+        }
+        // In a thunderstorm the thunder matters more than how long the rain lasts.
+        if now.condition.kind != .storm, let rain = rainSentence(for: weather) {
             return rain
         }
 
-        let now = weather.current
         var parts: [String] = []
         switch mood(for: weather, units: units) {
         case .sunny:
             parts.append(now.condition.kind == .partlyCloudy ? "Sun and some cloud. A good day to be outside." : "Blue skies. A good day to be outside.")
         case .clearNight:
             parts.append(now.condition.kind == .partlyCloudy ? "Partly cloudy tonight." : "Clear night. A good night to look at the stars.")
-        case .cloudy: parts.append("Grey clouds, but no rain.")
+        case .cloudy: parts.append("Gray clouds. No rain right now.")
         case .foggy: parts.append("Foggy. It is hard to see far.")
         case .rainy: parts.append("Rainy. Frogs love this weather!")
         case .stormy: parts.append("Thunderstorms nearby. Stay inside if you hear thunder.")
@@ -132,6 +139,8 @@ enum FrogBrain {
 
         if wet[0] {
             if let stop = wet.firstIndex(of: false) {
+                // The 15-minute feed can lag: when it is already dry outside, there is nothing left to stop.
+                guard weather.current.precipitation > 0 || [.rain, .drizzle, .storm, .snow].contains(weather.current.condition.kind) else { return nil }
                 return "\(word) stopping in about \(minutes(until: points[stop].time, from: weather.current.time)) minutes."
             }
             return "\(word) for at least the next two hours."

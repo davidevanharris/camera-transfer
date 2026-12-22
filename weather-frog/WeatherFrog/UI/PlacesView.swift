@@ -5,6 +5,8 @@ struct PlacesView: View {
     @State private var query = ""
     @State private var results: [Place] = []
     @State private var searching = false
+    @State private var searchFailed = false
+    @State private var searchActive = false
     @State private var showingSettings = false
     var onSelect: () -> Void
 
@@ -35,14 +37,16 @@ struct PlacesView: View {
                     .onMove { model.move(from: $0, to: $1) }
                 } else {
                     if searching && results.isEmpty {
-                        ProgressView()
+                        ProgressView().accessibilityLabel("Searching")
                     } else if results.isEmpty {
-                        Text("No matches for “\(query)”.").foregroundStyle(.secondary)
+                        Text(searchFailed ? "Can't search right now. Check your internet connection." : "No matches for \"\(query)\".")
+                            .foregroundStyle(.secondary)
                     }
                     ForEach(results) { place in
                         Button {
                             model.add(place)
                             query = ""
+                            searchActive = false   // puts the keyboard away and brings the tab bar back
                             onSelect()
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
@@ -51,6 +55,8 @@ struct PlacesView: View {
                                     Text(place.region).font(.subheadline).foregroundStyle(.secondary)
                                 }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())   // the whole row answers a tap, not only the words
                         }
                         .buttonStyle(.plain)
                     }
@@ -58,7 +64,7 @@ struct PlacesView: View {
             }
             .navigationTitle("Places")
             // Always in view: a search field hidden until the list is pulled down is one nobody finds.
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a city")
+            .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a city")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -79,14 +85,17 @@ struct PlacesView: View {
                 let text = query.trimmingCharacters(in: .whitespaces)
                 guard text.count >= 2 else {
                     results = []
+                    searching = false
+                    searchFailed = false
                     return
                 }
                 searching = true
                 try? await Task.sleep(nanoseconds: 350_000_000)
                 if Task.isCancelled { return }
-                let found = (try? await WeatherService.searchPlaces(text)) ?? []
+                let found = try? await WeatherService.searchPlaces(text)
                 if Task.isCancelled { return }
-                results = found
+                results = found ?? []
+                searchFailed = found == nil
                 searching = false
             }
             .task { await model.loadMissing() }

@@ -63,6 +63,7 @@ final class WatchModel {
                                    latitude: WatchPlaceContext.rounded(latitude),
                                    longitude: WatchPlaceContext.rounded(longitude), isCurrentLocation: true)
                 self.placeState = .ready
+                if let here = self.place { self.weather = WeatherService.cachedWeather(for: here, units: self.units) }
                 Task { await self.refresh(force: true) }
             }
             location.start()
@@ -88,6 +89,11 @@ final class WatchModel {
     }
 
     private func apply(_ context: WatchPlaceContext, save: Bool) {
+        // A new place or new units: never leave the old numbers under the new name.
+        if context.place.id != place?.id || context.place.latitude != place?.latitude
+            || context.place.longitude != place?.longitude || context.units != units {
+            weather = WeatherService.cachedWeather(for: context.place, units: context.units)
+        }
         place = context.place
         units = context.units
         unitsFromPhone = true
@@ -105,19 +111,20 @@ final class WatchModel {
         }
         isLoading = true
         defer { isLoading = false }
-        let requestedPlace = place.id
+        let requestedPlace = place
         let requestedUnits = units
         do {
             let result = try await WeatherService.weather(for: place, units: requestedUnits)
             // The place or units changed while this loaded: a newer refresh will follow.
-            guard requestedPlace == self.place?.id, requestedUnits == units else { return }
+            guard requestedPlace.id == self.place?.id, requestedPlace.latitude == self.place?.latitude,
+                  requestedPlace.longitude == self.place?.longitude, requestedUnits == units else { return }
             weather = result
             errorMessage = nil
         } catch {
             if weather == nil {
                 errorMessage = "Could not get the weather. Check the connection and try again."
             } else {
-                weather?.isCached = true
+                weather?.isOffline = true
             }
         }
     }

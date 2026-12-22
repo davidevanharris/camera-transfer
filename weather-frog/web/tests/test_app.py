@@ -177,7 +177,7 @@ def non_us_place_has_no_alert_request(browser, base):
     assert "Pollen" in tiles and "Grass low" in tiles, tiles
     assert p.locator(".alertcard").count() == 0
     assert "Clear skies tonight." in visible_text(p, "#verdict"), visible_text(p, "#verdict")
-    assert "Official alerts are shown for US locations only" in visible_text(p, "#credit")
+    assert "Official warnings are only for places in the United States." in visible_text(p, "#credit")
     assert "km/h" in tiles
     s.shot("08-lisbon-night")
     s.assert_no_console_errors()
@@ -367,12 +367,13 @@ def alerts_failure_is_reported(browser, base):
 def offline_uses_cache_with_age(browser, base):
     s = Session(browser, base, places=["pdx"])
     p = s.open()
-    assert p.evaluate("!!localStorage.getItem('wf-cache:p5391959')")
+    # Saved under where the place is and the units, not under its id.
+    assert p.evaluate("!!localStorage.getItem('wf-cache:45.52_-122.68-imperial')")
     s.api.fail.add("all")
     p.clock.set_fixed_time(NOW_MS / 1000 + 3 * 3600)
     p.reload()
-    p.wait_for_function("/3 hours ago/.test(document.getElementById('status').textContent)")
-    assert "No internet right now. Showing the forecast from 2:20 PM" in visible_text(p, "#status"), visible_text(p, "#status")
+    p.wait_for_function("/No internet/.test(document.getElementById('status').textContent)")
+    assert "No internet. This is the forecast from today at 2:20 PM." in visible_text(p, "#status"), visible_text(p, "#status")
     assert visible_text(p, "#placeName") == "Portland"
     # Hourly strip starts at the present, not when the forecast was saved.
     first = p.get_attribute("#strip .hour[data-i='1']", "aria-label")

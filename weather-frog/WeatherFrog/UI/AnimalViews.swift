@@ -212,7 +212,7 @@ struct NameTag: View {
 
     var body: some View {
         VStack(spacing: 1) {
-            Text(animal.common)
+            Text(animal.shortCommon)
                 .font((near ? Font.subheadline : Font.footnote).weight(.semibold))
                 .lineLimit(nil)
             Text(animal.latin)
@@ -413,6 +413,8 @@ struct LandscapeView: View {
             if webScene == .loading {
                 // The still landscape while the page starts, so the scene is never an empty sky.
                 background(width: width, height: height, picture: picture)
+                    .brightness(isDay ? 0 : -0.22)   // night looks like night here too, as in the live scene
+                    .saturation(isDay ? 1 : 0.75)
                     .allowsHitTesting(false)
             }
             SceneWebView(script: SceneScript.call(day: day, mood: mood.rawValue, night: !isDay,
@@ -704,7 +706,7 @@ struct MeetAnimalsCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     GrownUpLink("Source: \(animal.quoteSource)", address: animal.quoteUrl, systemImage: "link")
                         .font(.footnote)
-                        .tint(Color(red: 0.62, green: 0.86, blue: 1.0))
+                        .tint(Color(red: 0.80, green: 0.93, blue: 1.0))
                     Button {
                         onLearnMore(animal)
                     } label: {
@@ -713,7 +715,7 @@ struct MeetAnimalsCard: View {
                             .frame(minHeight: 36)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(Color(red: 0.20, green: 0.55, blue: 0.35))
+                    .tint(Color(red: 0.10, green: 0.42, blue: 0.24))
                     .accessibilityLabel("Learn more about \(animal.common)")
                 }
                 .padding(.vertical, 4)
@@ -736,7 +738,7 @@ struct LearnMoreView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     AnimalPicture(animal: animal, cell: 0, size: 220)
                         .frame(maxWidth: .infinity)
-                        .accessibilityLabel("A drawing of a \(animal.common)")
+                        .accessibilityLabel("A drawing of \("aeiouAEIOUʻ".contains(animal.common.first ?? "x") ? "an" : "a") \(animal.common)")
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(animal.common).font(.title2.weight(.bold))

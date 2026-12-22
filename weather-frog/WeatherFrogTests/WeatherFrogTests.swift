@@ -405,9 +405,45 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertTrue(AnimalChoreography.members(for: []).isEmpty)
     }
 
+    func testVisibilityUsesTheFeedsOwnUnit() {
+        // Imperial forecasts give visibility in feet, metric ones in meters.
+        XCTAssertEqual(Fmt.visibility(5280 * 2.5, units: .imperial), "2.5 mi")
+        XCTAssertEqual(Fmt.visibility(57_086, units: .imperial), "10+ mi")
+        XCTAssertEqual(Fmt.visibility(5_000, units: .metric), "5.0 km")
+        XCTAssertEqual(Fmt.visibility(24_000, units: .metric), "16+ km")
+    }
+
+    func testHowItFeelsComesBeforeWind() {
+        let clear = Condition(code: 0, isDay: true)
+        // Bitterly cold and windy: the cold is the news.
+        XCTAssertEqual(FrogBrain.mood(condition: clear, temperature: -4, wind: 30, units: .imperial), .cold)
+        XCTAssertEqual(FrogBrain.mood(condition: clear, temperature: 95, wind: 30, units: .imperial), .hot)
+        XCTAssertEqual(FrogBrain.mood(condition: clear, temperature: 60, wind: 30, units: .imperial), .windy)
+    }
+
+    func testFreezingRainIsNotOrdinaryRain() {
+        for code in [56, 57, 66, 67] { XCTAssertTrue(Condition(code: code, isDay: true).isFreezing) }
+        for code in [51, 61, 63, 80, 71, 95] { XCTAssertFalse(Condition(code: code, isDay: true).isFreezing) }
+        let walk = activity("walk")
+        let icy = ActivityPlanner.outfit(for: walk, hour: hour(0, feels: 30, pop: 90, code: 66), units: .imperial)
+        XCTAssertTrue(icy.contains("Waterproof jacket and boots with a good grip"))
+        let hot = ActivityPlanner.outfit(for: walk, hour: hour(0, feels: 98, code: 0), units: .imperial)
+        XCTAssertTrue(hot.contains("Water to drink"))
+    }
+
+    func testPolarDaysHaveNoSunTimes() {
+        let midnight = Date(timeIntervalSince1970: 1_800_000_000)
+        var day = DayPoint(date: midnight, condition: Condition(code: 0, isDay: true), high: 0, low: 0,
+                           sunrise: midnight, sunset: midnight, uvMax: 0, precipSum: 0, precipProbability: 0, windMax: 0)
+        XCTAssertFalse(day.hasSunTimes)
+        day.sunset = midnight.addingTimeInterval(8 * 3600)
+        XCTAssertTrue(day.hasSunTimes)
+    }
+
     func testGrownUpGate() {
         let problem = GrownUpGate.Problem(a: 7, b: 6)
-        XCTAssertEqual(problem.question, "What is 7 × 6?")
+        XCTAssertEqual(problem.question, "What is seven times six?")
+        XCTAssertEqual(GrownUpGate.Problem(a: 23, b: 7).question, "What is twenty-three times seven?")
         XCTAssertTrue(GrownUpGate.check("42", for: problem))
         XCTAssertTrue(GrownUpGate.check(" 42 ", for: problem))
         XCTAssertFalse(GrownUpGate.check("41", for: problem))
@@ -416,8 +452,10 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertFalse(GrownUpGate.check("42.0", for: problem))
         for _ in 0..<200 {
             let random = GrownUpGate.randomProblem()
-            XCTAssertTrue((6...9).contains(random.a))
-            XCTAssertTrue((6...9).contains(random.b))
+            // Two digits times one digit, never a round ten: not a times-table fact.
+            XCTAssertTrue((12...29).contains(random.a))
+            XCTAssertNotEqual(random.a % 10, 0)
+            XCTAssertTrue((3...9).contains(random.b))
         }
         XCTAssertEqual(GrownUpGate.wrongAnswer, "Not quite. Ask a grown-up to help.")
     }
@@ -689,7 +727,7 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertTrue(cold.contains("Rain jacket and shoes that can get wet"))
         XCTAssertTrue(cold.contains("Windproof jacket"))
         let sunny = ActivityPlanner.outfit(for: activity("beach"), hour: hour(0, feels: 84, uv: 9), units: .imperial)
-        XCTAssertTrue(sunny.contains("Light, breathable top and shorts"))
+        XCTAssertTrue(sunny.contains("Light, cool top and shorts"))
         XCTAssertTrue(sunny.contains("Sunscreen, sunglasses and a hat"))
         XCTAssertTrue(sunny.contains("Swimsuit and towel"))
         // Running feels warmer than walking in the same air.

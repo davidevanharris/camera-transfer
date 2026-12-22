@@ -15,6 +15,9 @@ export function condKind(code) {
   return "cloudy";
 }
 
+// Freezing drizzle or freezing rain: it looks like rain and turns to ice where it lands.
+export const isFreezing = (code) => code === 56 || code === 57 || code === 66 || code === 67;
+
 const TITLES = { 0: ["Sunny", "Clear"], 1: ["Mostly sunny", "Mostly clear"], 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog",
   51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain",
   66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Light snow", 80: "Showers", 81: "Showers",
@@ -44,15 +47,16 @@ export function moodFor(p, units) {
   if (kind === "snow") return "snowy";
   if (kind === "rain" || kind === "drizzle") return "rainy";
   if (kind === "fog") return "foggy";
-  const t = num(p.temp), w = num(p.wind);
-  if (w != null && toMph(w, units) >= 22) return "windy";
+  // How it feels comes first: on a freezing, windy day the cold is what matters, and wind is why it feels so.
+  const t = num(p.feels) ?? num(p.temp), w = num(p.wind);
   if (t != null && toF(t, units) >= 88) return "hot";
   if (t != null && toF(t, units) <= 36) return "cold";
+  if (w != null && toMph(w, units) >= 22) return "windy";
   if (kind === "cloudy") return "cloudy";
   return p.isDay === false ? "clearNight" : "sunny";
 }
 
-// Colours per mood (design review round 1, section 2.0): sky top, sky middle, horizon, ground far, mid, near,
+// Colors per mood (design review round 1, section 2.0): sky top, sky middle, horizon, ground far, mid, near,
 // sheet (the content background), card, secondary text, and the header scrim strength.
 export const MOOD_COLORS = {
   sunny:      ["#2C7BD6", "#5AA6EC", "#A9DAF7", "#A8D49A", "#7DBB6E", "#569E4F", "#2F5F3A", "#1F5F9E", "#CFE6FA", 0.40],
@@ -100,6 +104,13 @@ function wetUntil(w, now) {
   return stop ? fmtHour(stop.time, w.offset) : null;
 }
 
+// Shown above every official weather alert, whose own wording is kept as it is (same words as the iPhone app).
+export const KID_ALERT_LINE = "There is an official weather alert. Ask a grown-up to read it with you.";
+export const FREEZING_LINE = "Freezing rain. Paths and steps may be icy, so walk carefully.";
+
+// False near the poles when the sun does not rise or does not set that day (the feed then gives no real times).
+export const hasSunTimes = (d) => !!d && num(d.sunrise) != null && num(d.sunset) != null && d.sunset - d.sunrise > 60e3 && d.sunrise > 864e5;
+
 // The one plain sentence shown first on the Forecast screen. Facts only, no safety or health advice.
 export function verdict(w, now) {
   const off = w.offset;
@@ -107,14 +118,17 @@ export function verdict(w, now) {
     const a = w.alerts[0];
     return a.expires ? `${a.event} until ${fmtDay(a.expires, off, now) === "Today" ? "" : fmtDay(a.expires, off, now) + " "}${fmtTime(a.expires, off)}.` : `${a.event} in effect.`;
   }
-  const r = rainSentence(w);
+  const c = w.current;
+  if (isFreezing(c.code)) return FREEZING_LINE;
+  // In a thunderstorm the thunder matters more than how long the rain lasts.
+  const r = condKind(c.code) === "storm" ? null : rainSentence(w);
   if (r) return r;
-  const u = U(w.units), c = w.current, m = moodFor(c, w.units), parts = [];
+  const u = U(w.units), m = moodFor(c, w.units), parts = [];
   const feels = num(c.feels) ?? num(c.temp);
   switch (m) {
     case "sunny": parts.push("Sunny and dry."); break;
     case "clearNight": parts.push("Clear skies tonight."); break;
-    case "cloudy": parts.push(condKind(c.code) === "partlyCloudy" ? "Partly cloudy and dry." : "Cloudy and dry."); break;
+    case "cloudy": parts.push("Gray clouds. No rain right now."); break;
     case "foggy": parts.push("Foggy. It's hard to see far."); break;
     case "rainy": { const t = wetUntil(w, now); parts.push(t ? `Rain until about ${t}.` : "Rain on and off."); break; }
     case "stormy": parts.push("Thunderstorms nearby."); break;

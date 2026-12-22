@@ -13,7 +13,7 @@ enum WeatherService {
     private static let session: URLSession = {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 20
-        config.httpAdditionalHeaders = ["User-Agent": "WeatherFrog iOS app"]
+        config.httpAdditionalHeaders = ["User-Agent": "WeatherFrog app"]
         return URLSession(configuration: config)
     }()
 
@@ -67,8 +67,10 @@ enum WeatherService {
 
     private static func cacheURL(for place: Place, units: Units) -> URL {
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let safe = place.id.replacingOccurrences(of: "/", with: "-")
-        return folder.appendingPathComponent("forecast-\(safe)-\(units.rawValue).json")
+        // Named from where the place is, not from its id: "my location" keeps one id wherever the device goes,
+        // and a saved forecast for the last town must never be shown under the new town's name.
+        let spot = String(format: "%.2f_%.2f", place.latitude, place.longitude)
+        return folder.appendingPathComponent("forecast-\(spot)-\(units.rawValue).json")
     }
 
     /// The last forecast fetched for this place, if one was saved in the past two days.

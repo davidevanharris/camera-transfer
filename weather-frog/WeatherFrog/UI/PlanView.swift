@@ -124,7 +124,7 @@ struct PlanView: View {
         }
         let reasons = row.scores.prefix(24).compactMap(\.limit)
         let common = Dictionary(grouping: reasons, by: { $0 }).max { $0.value.count < $1.value.count }?.key
-        return common.map { "Mostly \($0.lowercased())" } ?? "No good time in the next 2 days"
+        return common.map { "No good time. Main reason: \($0.lowercased())" } ?? "No good time in the next 2 days"
     }
 }
 
@@ -223,6 +223,13 @@ struct ActivityDetailView: View {
                     }
                 }
                 .frame(height: 140)
+                .overlay {
+                    // An empty grid says nothing: say it in words.
+                    if !scores.contains(where: { $0.score > 0 }) {
+                        Text("No good hours in this stretch.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .environment(\.timeZone, weather.timeZone)   // the place's clock, like the rows above
                 .accessibilityLabel("How good each of the next \(scores.count) hours is for \(activity.name.lowercased())")
             }
 
@@ -234,7 +241,7 @@ struct ActivityDetailView: View {
                 } header: {
                     Text("What to wear and bring")
                 } footer: {
-                    Text("For \(Fmt.weekday(hour.time, in: weather.timeZone)) at \(Fmt.hour(hour.time, in: weather.timeZone)): \(hour.condition.title.lowercased()), feels like \(Fmt.temp(hour.feelsLike)). General suggestions from the forecast. \(ActivityPlanner.caveat(for: activity) ?? "")")
+                    Text("For \(Fmt.weekday(hour.time, in: weather.timeZone, midSentence: true)) at \(Fmt.hour(hour.time, in: weather.timeZone)): \(hour.condition.title.lowercased()), feels like \(Fmt.temp(hour.feelsLike)). General suggestions from the forecast. \(ActivityPlanner.caveat(for: activity) ?? "")")
                 }
             }
         }
@@ -256,7 +263,7 @@ struct ActivityDetailView: View {
         let reasons = scores.compactMap(\.limit)
         let common = Dictionary(grouping: reasons, by: { $0 }).max { $0.value.count < $1.value.count }?.key
         if let common {
-            return "No good time in the next 2 days. Mostly \(common.lowercased())."
+            return "No good time in the next 2 days. Main reason: \(common.lowercased())."
         }
         return "No good time in the next 2 days."
     }

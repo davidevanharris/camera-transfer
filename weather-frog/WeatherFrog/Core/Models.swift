@@ -36,6 +36,9 @@ struct Condition: Equatable {
     let code: Int
     let isDay: Bool
 
+    /// Freezing drizzle or freezing rain: it looks like rain and turns to ice where it lands.
+    var isFreezing: Bool { [56, 57, 66, 67].contains(code) }
+
     var kind: ConditionKind {
         switch code {
         case 0, 1: return .clear
@@ -138,6 +141,8 @@ struct DayPoint: Identifiable {
     var low: Double
     var sunrise: Date
     var sunset: Date
+    /// False near the poles when the sun does not rise or does not set that day (the feed then gives no real times).
+    var hasSunTimes: Bool { sunset.timeIntervalSince(sunrise) > 60 && sunrise.timeIntervalSince1970 > 86_400 }
     var uvMax: Double
     var precipSum: Double
     var precipProbability: Double
@@ -194,6 +199,8 @@ struct Weather {
     var yesterday: DayPoint? = nil
     /// True when this came from the saved copy because the network could not be reached.
     var isCached = false
+    /// True when the last try to update failed, so what is shown may be old.
+    var isOffline = false
 
     /// Hours from now on (the feed starts at local midnight).
     var upcomingHours: [HourPoint] {
@@ -255,7 +262,8 @@ enum Moon {
 // MARK: - Formatting
 
 enum Fmt {
-    static func temp(_ value: Double) -> String { "\(Int(value.rounded()))°" }
+    /// With a real minus sign, which is as wide as a digit and is read aloud as "minus".
+    static func temp(_ value: Double) -> String { "\(Int(value.rounded()))°".replacingOccurrences(of: "-", with: "\u{2212}") }
 
     static func compass(_ degrees: Double) -> String {
         let names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -274,13 +282,15 @@ enum Fmt {
         units == .imperial ? String(format: "%.2f inHg", hPa * 0.02953) : "\(Int(hPa.rounded())) hPa"
     }
 
-    static func visibility(_ meters: Double, units: Units) -> String {
+    /// The feed gives visibility in meters for metric units and in feet for imperial ones.
+    static func visibility(_ distance: Double, units: Units) -> String {
         if units == .imperial {
-            let miles = meters / 1609.34
-            return miles >= 10 ? "\(Int(miles.rounded())) mi" : String(format: "%.1f mi", miles)
+            let miles = distance / 5280
+            return miles >= 10 ? "10+ mi" : String(format: "%.1f mi", miles)
         }
-        let km = meters / 1000
-        return km >= 10 ? "\(Int(km.rounded())) km" : String(format: "%.1f km", km)
+        // Past about ten miles the number means little: it is simply a clear day.
+        let km = distance / 1000
+        return km >= 16 ? "16+ km" : String(format: "%.1f km", km)
     }
 
     static func snow(_ amount: Double, units: Units) -> String {
@@ -340,10 +350,10 @@ enum Fmt {
         return f.string(from: date)
     }
 
-    static func weekday(_ date: Date, in zone: TimeZone) -> String {
+    static func weekday(_ date: Date, in zone: TimeZone, midSentence: Bool = false) -> String {
         var calendar = Calendar.current
         calendar.timeZone = zone
-        if calendar.isDateInToday(date) { return "Today" }
+        if calendar.isDateInToday(date) { return midSentence ? "today" : "Today" }
         let f = DateFormatter()
         f.timeZone = zone
         f.dateFormat = "EEE"

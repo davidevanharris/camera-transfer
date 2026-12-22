@@ -510,8 +510,8 @@ def travel_styles(browser, base):
     # Runners are faster than walkers, and climbers are the slowest (peak speed in body sizes a second).
     assert min(peak["run"]) > 1.5 * max(peak["walk"]), peak
     assert max(peak["climb"]) < min(peak["walk"] + peak["slither"]), peak
-    # Anything on the ground jumps when poked, and comes back down to exactly the ground.
-    for day, aid in ((20801, "capy-mara"), (20802, "snake-roundisland"), (20804, "bluesided"), (20803, "koala-nsw")):
+    # Anything with legs jumps when poked, and comes back down to exactly the ground (a snake only raises its head).
+    for day, aid in ((20801, "capy-mara"), (20804, "bluesided"), (20803, "koala-nsw")):
         s, p = demo(browser, base, day)
         p.evaluate("window.__wfClock.step(0.3)")
         p.locator(f'#animals .critter[data-id="{aid}"]').dispatch_event("pointerdown")
@@ -786,7 +786,9 @@ def tags_follow_and_stay_inside(browser, base):
 
 
 # ---------------- Ask a grown-up ----------------
-GATE_Q = "(() => document.querySelector('#gateQ [aria-hidden]').textContent.split(' × ').map(Number))()"
+# The question is written in words ("twenty-three times seven"), so a child cannot just copy digits; read it back as numbers.
+GATE_Q = """(async () => { const G = await import('./js/gate.js'), m = {}; for (let n = 0; n < 100; n++) m[G.words(n)] = n;
+  return document.querySelector('#gateQ').textContent.trim().split(' times ').map((w) => m[w]); })()"""
 
 
 @test
@@ -804,8 +806,8 @@ def grown_up_gate(browser, base):
     assert p.inner_text("#gateTitle").endswith("Ask a grown-up")
     assert p.evaluate("document.activeElement.id") == "gateAnswer"
     a, b = p.evaluate(GATE_Q)
-    assert 6 <= a <= 9 and 6 <= b <= 9
-    assert p.locator("#gateQ .sr").text_content() == f"{a} times {b}"
+    assert 12 <= a <= 29 and a % 10 != 0 and 3 <= b <= 9, (a, b)
+    assert not any(ch.isdigit() for ch in p.inner_text("#gateQ")), "the question is in words"
     s.shot("75-gate-390")
     # Wrong: a kind message, a new question, nothing opens.
     p.fill("#gateAnswer", str(a * b + 1)); p.keyboard.press("Enter")
@@ -839,12 +841,12 @@ def grown_up_gate(browser, base):
     p.click("#t-radar"); p.wait_for_selector(".leaflet-control-attribution a")
     p.click(".leaflet-control-attribution a >> nth=0"); p.wait_for_selector("dialog#gate[open]"); p.click("#gateCancel")
     assert p.evaluate("window.__opened.length") == 1 and len(s.ctx.pages) == 1
-    # Questions always use numbers from 6 to 9.
+    # Questions always use a two-digit number (never a round ten) times a one-digit number.
     seen = set()
     for _ in range(25):
         p.evaluate("(async () => (await import('./js/gate.js')).openGate('https://example.org/'))()")
         seen.add(tuple(p.evaluate(GATE_Q))); p.click("#gateCancel")
-    assert all(6 <= x <= 9 and 6 <= y <= 9 for x, y in seen) and len(seen) > 3, seen
+    assert all(12 <= x <= 29 and x % 10 != 0 and 3 <= y <= 9 for x, y in seen) and len(seen) > 3, seen
     s.assert_no_console_errors()
     s.close()
 

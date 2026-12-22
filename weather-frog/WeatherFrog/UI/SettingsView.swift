@@ -133,7 +133,7 @@ struct SettingsView: View {
                 } header: {
                     Text("The animals")
                 } footer: {
-                    Text("Each day the app shows one place and one to three animals that live there. A tick shows the animals you have met. You have met \(Self.metCount(model.seenAnimals)) of \(AnimalLibrary.all.count) animals.")
+                    Text("Each day the app shows one place and one to three animals that live there, or once did. A check mark shows the animals you have met. You have met \(Self.metCount(model.seenAnimals)) of \(AnimalLibrary.all.count) animals.")
                 }
 
                 Section {
@@ -143,11 +143,11 @@ struct SettingsView: View {
                 } header: {
                     Text("Weather data")
                 } footer: {
-                    Text("These sources are free for personal, non-commercial use. Official warnings are only for places in the United States. A grown-up opens these pages.")
+                    Text("Weather Frog uses these free sources. Official warnings are only for places in the United States. A grown-up opens these pages.")
                 }
 
                 Section("Privacy") {
-                    Text("Weather Frog has no accounts, ads or tracking. To get the weather, your location goes to the weather sources above, and to Apple to name the place and draw the map. Only places in or near the United States go to the US National Weather Service.")
+                    Text("Weather Frog has no accounts, ads or tracking. To get the weather, your location goes to the weather sources above, and to Apple to name the place and draw the map. Only places in or near the United States go to the US National Weather Service. Real photos of the animals come from Wikimedia Commons when you open Learn more.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

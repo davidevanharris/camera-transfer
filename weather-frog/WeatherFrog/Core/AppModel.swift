@@ -151,7 +151,7 @@ final class AppModel {
         units = newValue
         defaults.set(newValue.rawValue, forKey: "units")
         weather = [:]
-        Task { await refresh() }
+        Task { await refresh(); await loadMissing() }   // every place in the list, not only the one on screen
     }
 
     /// Moves a Forecast card one place up (-1) or down (+1).
@@ -253,7 +253,9 @@ final class AppModel {
         let requested = units
         do {
             let result = try await WeatherService.weather(for: place, units: requested)
-            guard requested == units else { return }
+            // The units changed, or this place moved (my location in a new town) while it loaded: drop the answer.
+            guard requested == units, let still = places.first(where: { $0.id == place.id }),
+                  still.latitude == place.latitude, still.longitude == place.longitude else { return }
             weather[place.id] = result
             errorMessage = nil
             if place.id == places.first?.id {
@@ -265,7 +267,7 @@ final class AppModel {
             if weather[place.id] == nil {
                 errorMessage = "Check your internet connection, then try again."
             } else {
-                weather[place.id]?.isCached = true
+                weather[place.id]?.isOffline = true
             }
         }
     }
@@ -274,7 +276,9 @@ final class AppModel {
     func loadMissing() async {
         for place in places where weather[place.id] == nil {
             let requested = units
-            if let result = try? await WeatherService.weather(for: place, units: requested), requested == units {
+            if let result = try? await WeatherService.weather(for: place, units: requested), requested == units,
+               let still = places.first(where: { $0.id == place.id }),
+               still.latitude == place.latitude, still.longitude == place.longitude {
                 weather[place.id] = result
             }
         }

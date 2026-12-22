@@ -151,6 +151,13 @@ class Stepper {
 }
 
 // ---- four legs: feet plant and step, legs bend at the knee, the tail trails behind
+// Where the top of the skull is in each head picture (share of its width and height): between the ears, not on them.
+const QUAD_CROWN = {
+  "capy-guineapig": [0.42, 0.14], "capy-mara": [0.45, 0.33], "koala-joey": [0.5, 0.12], "koala-nsw": [0.55, 0.14],
+  "koala-qld": [0.52, 0.12], "koala-vic": [0.5, 0.14], "panda-chinese-red": [0.5, 0.18], "panda-giant": [0.47, 0.14],
+  "panda-qinling": [0.48, 0.13], "panda-red": [0.5, 0.2], "sloth-maned": [0.62, 0.12], "sloth-pygmy": [0.52, 0.1],
+  "sloth-southern-maned": [0.5, 0.1],
+};
 class QuadBody extends Body {
   constructor(ch) {
     super(ch);
@@ -172,7 +179,7 @@ class QuadBody extends Body {
     this.steps.update(ch, dt, ch.airborne);
     this.dist += (Math.abs(ch.vx) * dt) / (this.steps.stride * ch.k);
     const H = this.L * this.ride * (1 - 0.6 * lie), sit = smooth(Math.min(1, ch.sit * 2)) * (moving ? 0 : 1);
-    this.hb = approach(this.hb, Math.max(this.bh * 0.3, H * (1 - 0.5 * sit) - (this.sinkB || 0)), 16, dt);
+    this.hb = approach(this.hb, Math.max(this.bh * 0.3, H * (1 - 0.3 * sit) - (this.sinkB || 0)), 16, dt);
     const fl = this.steps.feet, give = moving && !ch.airborne ? this.L * 0.5 : 0;
     const frontLift = (fl[0].lift + fl[1].lift) / (this.steps.liftHeight || 1), backLift = (fl[2].lift + fl[3].lift) / (this.steps.liftHeight || 1);
     this.hf = approach(this.hf, Math.max(this.bh * 0.3, H - give * 0.16 * frontLift), 16, dt);
@@ -190,10 +197,17 @@ class QuadBody extends Body {
   }
   frame() {
     const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.032 * (1 + this.ch.pant);
-    return { rot: -Math.atan2(this.hf - this.hb, this.span) * 0.9, cy: -((this.hb + this.hf) / 2 + this.bh * 0.14) - this.bob, breathe };
+    return { rot: clamp(-Math.atan2(this.hf - this.hb, this.span) * 0.9, -0.38, 0.38), cy: -((this.hb + this.hf) / 2 + this.bh * 0.14) - this.bob, breathe };
   }
   at(f, lx, ly) { const c = Math.cos(f.rot), s = Math.sin(f.rot); return { x: lx * c - ly * s, y: f.cy + lx * s + ly * c }; }
-  headAnchor() { const f = this.frame(), n = this.at(f, this.bw * 0.4, -this.bh * 0.24); return { x: n.x + this.P.head[2] * 0.12, y: n.y - this.P.head[3] * 0.62, rot: f.rot + this.head.x }; }
+  // The top of the skull, turned and lowered exactly as the head picture is drawn, so a hat stays on while the
+  // animal eats, sits, looks round or sleeps.
+  headAnchor() {
+    const f = this.frame(), n = this.at(f, this.bw * 0.4, -this.bh * 0.24), a = f.rot + this.head.x, hw = this.P.head[2], hh = this.P.head[3];
+    const crown = this.ch.rig.crown || QUAD_CROWN[this.ch.id] || [0.48, 0.12];
+    const ox = (crown[0] - 0.34) * hw, oy = (crown[1] - 0.7) * hh, c = Math.cos(a), s = Math.sin(a);
+    return { x: n.x + ox * c - oy * s, y: n.y + this.ch.asleep * this.bh * 0.16 + ox * s + oy * c, rot: a };
+  }
   draw(ctx) {
     const P = this.P, f = this.frame(), L = this.L, ch = this.ch, lie = ch.asleep;
     const drawLeg = (i, name) => {
@@ -343,7 +357,8 @@ class FlyerBody extends Body {
   headAnchor() {
     if (this.bat) return null;
     const lx = (this.crown[0] - 0.5) * this.bw, ly = (this.crown[1] - 0.5) * this.bh, c = Math.cos(this.pitch.x), s = Math.sin(this.pitch.x);
-    return { x: lx * c - ly * s, y: -(this.stand + this.bh * 0.5) + lx * s + ly * c, rot: this.pitch.x };
+    const bob = this.ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0;   // the same lift on each wingbeat as the body
+    return { x: lx * c - ly * s, y: -(this.stand + this.bh * 0.5) + bob + lx * s + ly * c, rot: this.pitch.x };
   }
   draw(ctx) {
     const P = this.P, ch = this.ch, o = this.open, bat = this.bat;
@@ -371,7 +386,9 @@ class FlyerBody extends Body {
       return;
     }
     const stand = this.stand, g = this.gear, cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);   // the body lifts on each downstroke
-    if (P.leg && g > 0.1) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, -0.3 * this.reach, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, g);
+    // The hips turn with the body, so the legs stay joined to it when it tips forward to land or to peck.
+    const pc = Math.cos(this.pitch.x), ps = Math.sin(this.pitch.x), hipY = this.bh * 0.3;
+    if (P.leg && g > 0.1) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx * pc - hipY * ps, cy + this.bw * dx * ps + hipY * pc, -0.3 * this.reach, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, g);
     ctx.save(); ctx.translate(0, cy); ctx.rotate(this.pitch.x);
     const fluff = 1 + 0.05 * ch.asleep + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015;
     if (P.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P.tail[2] * 0.95, P.tail[3] * 0.5);
@@ -554,19 +571,20 @@ class Character {
     this.wait = (2.5 + this.rand() * 4) / (fx.sleepy ? 0.8 : 1);
   }
   act(what) {
-    if (what === "hop") this.dropAccessory(); // a hat stays on for walking, eating and naps; only a jump shakes it off
+    const jumps = !this.flyer && this.rig.plan !== "snake";   // birds, bats and snakes do not jump: they bob or rear up
+    if (what === "hop" && jumps) this.dropAccessory(); // a hat stays on for walking, eating and naps; only a jump shakes it off
     if (what === "sleep") { this.setState("sleep"); this.hold = 9 + this.rand() * 3; }
-    else if (what === "hop") { this.setState("hop"); this.hold = 0.9; this.jump(0.55); }
+    else if (what === "hop") { this.setState("hop"); this.hold = 0.9; if (jumps) this.jump(0.55); else this.nod = 0.7; }
     else if (what === "eat" || what === "special") { this.setState(what); this.hold = 4; this.pose = this.body.sprite ? { cell: what === "eat" ? 3 : 4 } : null; }
     else { this.setState("rest"); }
   }
-  jump(power) { if (!this.airborne && !this.flyer) { this.vy = this.g * 0.33 * power; this.airborne = true; this.squash.v = 3; } }
-  poke() { this.dropAccessory(); if (this.state === "sleep") { this.setState("rest"); this.pose = null; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
+  jump(power) { if (!this.airborne && !this.flyer && this.rig.plan !== "snake") { this.vy = this.g * 0.33 * power; this.airborne = true; this.squash.v = 3; } }
+  poke() { if (!this.flyer && this.rig.plan !== "snake") this.dropAccessory(); if (this.state === "sleep") { this.setState("rest"); this.pose = null; this.asleep = 0; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
   dropAccessory() {
     if (!this.accessoryOn) return;
     this.accessoryOn = false;
     const a = this.accessoryPoint();
-    this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.35 + this.wind * this.size, vy: -this.size * 0.45, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
+    this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.75 + this.wind * this.size, vy: -this.size * 0.9, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
   }
   accessoryPoint() {
     const h = this.body.headAnchor && this.body.headAnchor(); const gy = this.world.ground(this.d);
@@ -636,8 +654,14 @@ class Character {
     if (p) {
       const dist = p.x - this.x, dir = Math.sign(dist) || 1;
       if (Math.abs(dist) < Math.max(1.5, this.size * 0.02) && (!this.airborne || this.flyer)) arrived = true;
+      // A walker that has just stepped past its place is there: it does not shuffle backwards to the exact spot.
+      if (!this.flyer && !this.airborne && p.side && dir !== p.side && Math.abs(dist) < this.size * 0.25) arrived = true;
+      p.side = dir;
       // A bat with a roost only visits: it flies out to the place, turns and comes home to hang up again.
-      if (arrived && this.roost && !p.back) { p.back = true; p.x = this.roost.x; this.trip = Math.max(Math.abs(p.x - this.x), 1); arrived = false; }
+      if (arrived && this.roost && !p.back) {
+        p.back = true; p.x = this.roost.x; this.trip = Math.max(Math.abs(p.x - this.x), 1); arrived = false;
+        const home = Math.sign(p.x - this.x); if (home && home !== this.facing) { this.facing = home; this.turn = 0.2; }   // it turns for home at once, however near home is
+      }
       else {
         if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) { /* a flyer that overshoots a little drifts back; it does not spin round */ this.facing = dir; this.turn = this.rig.plan === "snake" ? 1 : 0.2; }
         want = dir * Math.min(top, Math.abs(dist) * 2.6 + top * 0.12);
@@ -682,6 +706,10 @@ class Character {
       this.vy = approach(this.vy, (targetY - this.y) * 3.2, 5, dt);
       this.x += this.vx * dt; this.y += this.vy * dt;
       if (this.y < this.size * 0.3 && this.hung) this.y = this.size * 0.3;
+      // A bird that touches the ground on its way in has landed: it stops there, it does not skid past and drift back.
+      if (!this.hung && this.y <= 0 && this.landing && this.vy <= 0) {
+        this.y = 0; this.vy = 0; this.vx = 0; this.airborne = false; this.squash.v -= 2; this.arrive(); return;
+      }
       if (!this.hung && this.y < 0) { this.y = 0; }
     } else if (this.airborne) {
       // Arrived (or nowhere to go): settle onto the perch.
@@ -757,18 +785,21 @@ class Character {
     ctx.scale(this.facing * this.turn * (2 - sq), sq);
     const mix = this.poseMix;
     if (mix < 0.98 && !(this.body.sprite && mix > 0.5)) {
-      ctx.save(); ctx.globalAlpha *= 1 - mix; ctx.scale(this.k, this.k); this.body.draw(ctx); ctx.restore();
+      ctx.save(); ctx.globalAlpha *= 1 - mix; ctx.scale(this.k, this.k); this.body.draw(ctx);
+      // The accessory is drawn in the body's own space: it squashes, leans, shivers, turns and mirrors with the head.
+      const h = this.accessoryOn && mix < 0.5 && this.partsPic.ok && this.body.headAnchor ? this.body.headAnchor() : null;
+      if (h) drawProp(ctx, ACCESSORY[this.restCell], h.x, h.y, h.rot, (this.size * 0.34) / this.k, 1);
+      ctx.restore();
     }
     if (mix > 0.02 && this.lastPose) {
       const s = (this.size / 256) * (0.9 + 0.1 * mix), breathe = 1 + Math.sin(this.t * 2.4 + this.seedPhase) * 0.015;
       ctx.save(); ctx.scale(s, s * breathe); this.drawCell(ctx, this.lastPose.cell, this.body.sprite ? 1 : mix); ctx.restore();
     }
     ctx.restore();
-    if (this.accessoryOn && mix < 0.5) { const a = this.accessoryPoint(); if (!a.none) drawProp(ctx, ACCESSORY[this.restCell], a.x, a.y, a.rot + lean, this.size * 0.34, 1); }
     if (this.asleep > 0.6) { // sleepy Zs
       const z = (this.t * 0.5) % 1, b = this.box();
       ctx.save(); ctx.globalAlpha *= Math.sin(Math.PI * z) * 0.9; ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(this.size * (0.13 + 0.08 * z))}px system-ui, sans-serif`;
-      ctx.fillText("z", this.x + this.facing * this.size * (0.2 + 0.12 * z), b.top + this.size * (0.15 - 0.25 * z)); ctx.restore();
+      ctx.fillText("z", this.x + this.facing * this.size * (0.2 + 0.12 * z), b.top - this.size * (0.12 + 0.25 * z));   // above the nightcap, not across it ctx.restore();
     }
   }
 }
@@ -837,7 +868,10 @@ export class World {
     this.poi = { x, t: this.time };
     for (const c of this.chars) {
       const tx = clamp(x, c.low, c.high) + c.spacing * c.slot;
-      if (instant) { c.x = tx; c.plan = null; c.vx = 0; c.setState("rest"); }
+      if (instant) {
+        if (c.roost) { c.plan = null; continue; }   // with the scene still, a bat stays on its branch: there is nothing to hang from at the spot
+        c.x = tx; c.plan = null; c.vx = 0; c.setState("rest");
+      }
       else {
         if (c.state === "sleep") c.setState("rest"); c.pose = null;
         // Going right, the friend at the far end of a group leads off; going left, the leader does (see direct).
@@ -873,8 +907,11 @@ export class World {
     this.drops = this.drops.filter((d) => d.t < 0.6);
   }
   draw(ctx) {
+    // A hat that has landed lies behind the animals; one still in the air flies in front.
+    const lying = (p) => p.t > 0.45;
+    for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
     for (const c of [...this.chars].sort((a, b) => a.d - b.d)) c.draw(ctx);
-    for (const p of this.props) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
+    for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
     if (this.drops.length) { ctx.save(); ctx.fillStyle = "#cfe9ff"; for (const d of this.drops) { ctx.globalAlpha = 1 - d.t / 0.6; ctx.beginPath(); ctx.arc(d.x, d.y, 2, 0, TAU); ctx.fill(); } ctx.restore(); }
   }
   // What the page needs to place buttons and name tags, and what tests read.

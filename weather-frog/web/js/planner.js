@@ -1,6 +1,6 @@
 // Outdoor planner: the 26 activities, hour scores, best windows and what to wear.
 // Same table as the design demo and the same rules as the iPhone app (Core/ActivityPlanner.swift).
-import { condKind } from "./brain.js";
+import { condKind, isFreezing } from "./brain.js";
 import { num, toF, toMph, fmtHour, fmtDay, localDay, localHour } from "./util.js";
 
 // [id, name, icon, comfort low °F, comfort high °F, max wind mph, rain sensitivity, light, exertion °F, extras]
@@ -115,9 +115,11 @@ export function outfit(a, h, units) {
   const feels = toF(num(h.feels) ?? num(h.temp) ?? 60, units) + a[8];
   const wind = Math.max(toMph(num(h.wind) || 0, units), toMph(num(h.gusts) || 0, units) * 0.7);
   const kind = condKind(h.code), pop = num(h.pop) || 0, uv = num(h.uv) || 0, o = [];
-  o.push(feels >= 80 ? "Light, breathable top and shorts" : feels >= 65 ? "T-shirt with shorts or light pants" : feels >= 50 ? "Long sleeves or a light layer"
-    : feels >= 38 ? "Jacket or fleece over a base layer" : feels >= 25 ? "Warm coat, hat and gloves" : "Insulated coat, thermal layers, hat, gloves and warm boots");
-  if (kind === "snow") o.push("Waterproof boots and jacket");
+  o.push(feels >= 80 ? "Light, cool top and shorts" : feels >= 65 ? "T-shirt with shorts or light pants" : feels >= 50 ? "Long sleeves or a light layer"
+    : feels >= 38 ? "Jacket or fleece over a long-sleeve shirt" : feels >= 25 ? "Warm coat, hat and gloves" : "Very warm coat, warm layers underneath, hat, gloves and warm boots");
+  if (feels >= 90) o.push("Water to drink");
+  if (isFreezing(h.code)) o.push("Waterproof jacket and boots with a good grip");
+  else if (kind === "snow") o.push("Waterproof boots and jacket");
   else if (pop >= 70 || kind === "rain") o.push("Rain jacket and shoes that can get wet");
   else if (pop >= 40 || kind === "drizzle") o.push("A light rain jacket, just in case");
   if (wind >= 18) o.push("Windproof jacket");
@@ -143,12 +145,20 @@ export function bringLater(now, later, units, when) {
     o.push(`${layer}: it will feel like ${shown(cold)} around ${when(cold)}`);
   }
   if (F(warm) >= nowF + 10 && band(F(warm)) > band(nowF)) o.push(`Layers you can take off: it warms up to about ${shown(warm)} by ${when(warm)}`);
+  const kindNow = condKind(now.code);
+  const soaking = later.filter((h) => { const k = condKind(h.code); return k === "rain" || k === "storm"; });
+  const heavy = soaking.length >= 2 || soaking.some((h) => (num(h.pop) || 0) >= 80);
+  const storm = later.find((h) => condKind(h.code) === "storm"), icy = later.find((h) => isFreezing(h.code));
   const snow = later.find((h) => condKind(h.code) === "snow"), rain = later.find(wet);
-  if (snow && condKind(now.code) !== "snow") o.push(`Waterproof boots and gloves: snow around ${when(snow)}`);
+  if (storm && kindNow !== "storm") o.push(`Thunderstorms possible around ${when(storm)}: plan to be indoors then`);
+  else if (icy && !isFreezing(now.code)) o.push(`Boots with a good grip: freezing rain around ${when(icy)}`);
+  else if (snow && kindNow !== "snow") o.push(`Waterproof boots and gloves: snow around ${when(snow)}`);
   else if (rain && !wet(now)) {
     o.push(`An umbrella or rain jacket: rain is likely around ${when(rain)}`);
-    const soaking = later.filter((h) => { const k = condKind(h.code); return k === "rain" || k === "storm"; });
-    if (soaking.length >= 2 || soaking.some((h) => (num(h.pop) || 0) >= 80)) o.push("Rain boots: it could get properly wet");
+    if (heavy) o.push("Rain boots: it could get very wet");
+  } else if (heavy && kindNow !== "rain" && kindNow !== "storm") {
+    // Only drizzle now, proper rain later.
+    o.push(`A rain jacket and rain boots: heavier rain around ${when(soaking[0])}`);
   }
   const windy = later.find((h) => windOf(h) >= 18);
   if (windy && windOf(now) < 18) o.push(`A windproof layer: it gets windy around ${when(windy)}`);

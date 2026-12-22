@@ -3,7 +3,7 @@ import { speedName } from "./motion.js";
 import { startScene, sendTo } from "./scene.js";
 import { initGate } from "./gate.js";
 import { S, persist, currentPlace, currentWeather, CARD_KEYS } from "./state.js";
-import { $, esc, ago, deg, fmtTime, store } from "./util.js";
+import { $, esc, ago, deg, fmtTime, fmtWeekday, localDay, store } from "./util.js";
 import { ANIMALS, LANDSCAPES, animalById, spriteStyle } from "./animals.js";
 import { loadWeather, searchPlaces, sampleWeather, cached, MOODS } from "./data.js";
 import { condTitle, condIcon, verdict, nowOf, todayIndex } from "./brain.js";
@@ -59,7 +59,8 @@ function renderStatus(w) {
   if (S.demo) out.push('<div class="banner"><p>Design demo: sample data, not a live forecast.</p></div>');
   else if (place && S.loading.has(place.id) && w) out.push(`<div class="banner"><p>Updating…</p></div>`);
   if (w && !S.demo && !S.loading.has(place && place.id)) {
-    if (w.errors.forecast && w.source === "cache") out.push(`<div class="banner warn"><p>No internet right now. Showing the forecast from ${esc(fmtTime(w.fetchedAt, w.offset))} (${esc(ago(w.fetchedAt, Date.now()))}).</p>${retry}</div>`);
+    // Only after an update has failed (a saved copy shown while loading has no error).
+    if (w.errors.forecast && w.source === "cache") out.push(`<div class="banner warn"><p>No internet. This is the forecast from ${esc(savedWhen(w))}.</p>${retry}</div>`);
     else if (w.errors.forecast && w.source === "sample") out.push(`<div class="banner warn"><p>Couldn't get the forecast. Check the internet, then try again. Showing pretend weather for now, not a real forecast.</p>${retry}</div>`);
     else {
       const miss = [];
@@ -71,6 +72,12 @@ function renderStatus(w) {
   $("status").innerHTML = out.join("");
 }
 
+// "today at 3:04 PM" or "Thursday at 3:04 PM", in the place's own time.
+function savedWhen(w) {
+  const day = localDay(w.fetchedAt, w.offset) === localDay(Date.now(), w.offset) ? "today" : fmtWeekday(w.fetchedAt, w.offset);
+  return `${day} at ${fmtTime(w.fetchedAt, w.offset)}`;
+}
+
 function renderDemo() {
   $("demoBar").hidden = false;
   $("moodChips").innerHTML = Object.keys(MOODS).map((k) => `<button type="button" class="chip" data-mood="${k}" aria-pressed="${k === S.demoMood}">${MOODS[k].label}</button>`).join("");
@@ -79,19 +86,40 @@ function renderDemo() {
 }
 
 // ---------------- Loading ----------------
+// The saved forecast is named from where the place is and the units, not from its id: "My location" keeps one id
+// wherever the device goes, and a saved forecast for the last town must never be shown under the new town's name.
+const cacheSpot = (p, units) => ({ ...p, id: `${p.lat.toFixed(2)}_${p.lon.toFixed(2)}-${units}` });
+function saved(p, units = S.units) {
+  const w = cached(cacheSpot(p, units));
+  return w ? { ...w, place: p } : null;
+}
+async function fetchWeather(p, units) {
+  const w = await loadWeather(cacheSpot(p, units), units);
+  return { ...w, place: p };
+}
+// False when the units changed, or the place moved or was removed, while its forecast loaded: the answer is dropped.
+const stillWanted = (p, units) => S.units === units && S.places.some((x) => x.id === p.id && x.lat === p.lat && x.lon === p.lon);
+// Saved copies from before they were named by place (wf-cache:<id>) are never read again.
+try { Object.keys(localStorage).filter((k) => k.startsWith("wf-cache:") && !/^wf-cache:-?[\d.]+_-?[\d.]+-(metric|imperial)$/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
+
+const generation = new Map(); // place id -> number of the latest refresh, so an older answer never wins
 async function refresh(place = currentPlace()) {
   if (S.demo) { S.weather.set("sample", sampleWeather({ mood: S.demoMood, units: S.units, place: currentPlace() })); render(); return; }
   if (!place) { render(); return; }
   if (!S.weather.has(place.id)) {
-    const old = cached(place);
+    const old = saved(place);
     if (old) S.weather.set(place.id, { ...old, source: "cache", errors: {} });
   }
+  const units = S.units, g = (generation.get(place.id) || 0) + 1;
+  generation.set(place.id, g);
   S.loading.add(place.id);
   if (place === currentPlace()) render();
-  const w = await loadWeather(place, S.units);
+  const w = await fetchWeather(place, units);
+  if (generation.get(place.id) !== g) return; // a newer refresh for this place is under way
   S.loading.delete(place.id);
+  if (!stillWanted(place, units)) { render(); return; }
   S.weather.set(place.id, w);
-  if (place === currentPlace()) {
+  if (place.id === (currentPlace() || {}).id) {
     render();
     announce(w.errors.forecast ? (w.source === "cache" ? "Showing a saved forecast." : "Showing pretend weather for now, not a real forecast.") : `Forecast updated for ${place.name}. ${verdict(w, nowOf(w))}`);
   }
@@ -132,7 +160,7 @@ function renderPlaces() {
   const list = $("placeList");
   if (!S.places.length) list.innerHTML = '<li><p class="empty">No saved places yet. Use your location or search above.</p></li>';
   else list.innerHTML = S.places.map((p, i) => {
-    const w = S.weather.get(p.id) || cached(p);
+    const w = S.weather.get(p.id) || saved(p);
     const info = w && w.source !== "sample" ? `${condIcon(w.current.code, w.current.isDay)} ${deg(w.current.temp)}` : "";
     const sub = i === S.sel ? "Showing now" : p.region || (p.id === "here" ? "Where you are" : "");
     const line = [info, sub].filter(Boolean).join(". ");
@@ -152,7 +180,7 @@ function renderRightNow() {
   const box = $("rightNow");
   if (!S.places.length) { box.innerHTML = '<p class="empty">Saved places show here side by side.</p>'; return; }
   const rows = S.places.map((p) => {
-    const w = S.weather.get(p.id) || cached(p);
+    const w = S.weather.get(p.id) || saved(p);
     if (!w || w.source === "sample") return `<tr><th scope="row">${esc(p.name)}</th><td colspan="2" class="muted">${inflight.has(p.id) || S.loading.has(p.id) ? "Loading…" : "Not available"}</td></tr>`;
     const now = nowOf(w), t = w.daily[todayIndex(w, now)] || {}, old = !fresh(w) && w.source !== "live";
     const cond = condTitle(w.current.code, w.current.isDay);
@@ -170,9 +198,9 @@ async function loadOthers() {
   todo.forEach((p) => inflight.add(p.id));
   renderRightNow();
   const one = async (p) => {
-    const w = await loadWeather(p, S.units);
+    const units = S.units, w = await fetchWeather(p, units);
     inflight.delete(p.id);
-    if (!S.places.some((x) => x.id === p.id)) return;
+    if (!stillWanted(p, units)) return;
     // Never put sample weather in this table: without a real or saved forecast the row says "Not available".
     if (w.source !== "sample") S.weather.set(p.id, w);
     if (S.tab === "places") renderPlaces();
@@ -209,18 +237,23 @@ function locate() {
   }, { timeout: 15000, maximumAge: 10 * 60e3 });
 }
 
-let lastResults = [];
+let lastResults = [], searchNo = 0;
 async function doSearch(q) {
-  const out = $("searchResults");
+  const out = $("searchResults"), mine = ++searchNo; // only the latest search may write its answer
   q = q.trim();
-  if (q.length < 2) { out.innerHTML = '<p class="groupfoot">Type at least two letters.</p>'; return; }
+  if (q.length < 2) { lastResults = []; out.innerHTML = '<p class="groupfoot">Type at least two letters.</p>'; return; }
   out.innerHTML = '<p class="groupfoot">Searching…</p>';
+  let found;
   try {
-    lastResults = await searchPlaces(q);
+    found = await searchPlaces(q);
   } catch (e) {
-    out.innerHTML = `<p class="groupfoot err">Couldn't search right now. Check the internet and try again.</p>`; return;
+    if (mine !== searchNo) return;
+    lastResults = [];
+    out.innerHTML = `<p class="groupfoot err">Can't search right now. Check your internet connection.</p>`; return;
   }
-  if (!lastResults.length) { out.innerHTML = `<p class="groupfoot">No places match “${esc(q)}”. Check the spelling or try a nearby town.</p>`; return; }
+  if (mine !== searchNo) return;
+  lastResults = found;
+  if (!lastResults.length) { out.innerHTML = `<p class="groupfoot">No places match "${esc(q)}". Check the spelling or try a nearby town.</p>`; return; }
   out.innerHTML = `<ul class="group list" aria-label="Search results">${lastResults.map((r, i) => `<li><button type="button" class="row" data-add="${i}"><span class="grow"><b>${esc(r.name)}</b><small>${esc(r.region)}</small></span><span aria-hidden="true">＋</span><span class="sr">Add</span></button></li>`).join("")}</ul>`;
 }
 
@@ -238,7 +271,7 @@ async function doCompare() {
   const ia = +$("cmpA").value, ib = +$("cmpB").value, out = $("cmpOut");
   if (ia === ib) { out.innerHTML = '<p class="empty">Pick two different places.</p>'; return; }
   out.innerHTML = '<p class="empty">Getting both forecasts…</p>';
-  const get = async (p) => { const w = S.weather.get(p.id); if (w && w.source === "live" && Date.now() - w.fetchedAt < 30 * 60e3) return w; const n = await loadWeather(p, S.units); S.weather.set(p.id, n); return n; };
+  const get = async (p) => { const w = S.weather.get(p.id); if (w && w.source === "live" && Date.now() - w.fetchedAt < 30 * 60e3) return w; const units = S.units, n = await fetchWeather(p, units); if (stillWanted(p, units)) S.weather.set(p.id, n); return n; };
   const [A, B] = await Promise.all([get(S.places[ia]), get(S.places[ib])]);
   const col = (w) => {
     const now = nowOf(w), t = w.daily[todayIndex(w, now)] || {};
@@ -275,7 +308,7 @@ function moveCard(i, j) {
 }
 function renderLibrary() {
   const met = metIds();
-  $("metCount").textContent = `You've met ${ANIMALS.filter((s) => met.has(s.id)).length} of ${ANIMALS.length} animals on this device. A tick marks the ones you've seen.`;
+  $("metCount").textContent = `You've met ${ANIMALS.filter((s) => met.has(s.id)).length} of ${ANIMALS.length} animals on this device. A check mark shows the animals you have met.`;
   // Grouped by the wild place they live in.
   $("library").innerHTML = LANDSCAPES.map((l) => {
     const members = l.animals.map(animalById).filter(Boolean);
@@ -376,6 +409,8 @@ function wire() {
     if (t.id === "nextHour" || t.id === "prevHour") { S.demoOffset += t.id === "nextHour" ? 1 : -1; S.preview = null; renderScene(currentWeather()); renderDemo(); return; }
   });
   $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); doSearch($("searchInput").value); });
+  // Text shortened below two letters (or cleared): no "Searching…" left behind, and a late answer is dropped.
+  $("searchInput").addEventListener("input", (e) => { if (e.target.value.trim().length < 2) { searchNo++; lastResults = []; $("searchResults").innerHTML = ""; } });
   document.addEventListener("pointerdown", (e) => { lastPointer = [Date.now(), e.target.closest && e.target.closest(".critter")]; }, true);
   document.addEventListener("submit", (e) => {
     if (e.target.id !== "customForm") return;

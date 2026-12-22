@@ -49,7 +49,7 @@ export function makeMembers(list, landId) {
   const out = [];
   groups.forEach((group, g) => {
     const d = depths[Math.min(g, depths.length - 1)], shrink = group.length === 1 ? 1 : group.length === 2 ? 0.85 : 0.75;
-    const size = (70 + 80 * d) * shrink, share = size / 430, spacing = share * 1.1, m = share * 0.5 + 0.02, span = spacing * (group.length - 1);
+    const size = (70 + 80 * d) * shrink, share = size / 430, spacing = share * 1.1, m = share * 0.62 + 0.02,   /* room for a head that reaches forward: nobody is cut off by the edge */ span = spacing * (group.length - 1);
     let low = m, high = Math.max(low, 1 - m - span), home = low + (high - low) * (g + 0.5) / groups.length;
     const w = walkers.indexOf(group);
     if (w >= 0 && (walkers.length > 1 || roost)) {
@@ -110,9 +110,10 @@ const spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|a
 // ---------------- Layout and drawing ----------------
 // The picture is as wide as the scene and sits on its bottom. Animals stand on its ground, nearer ones lower and bigger.
 // Drawing size: the member's size (as on a 430-wide scene) scaled to this scene's width, a little bigger on wide screens.
-const sizeOf = (m) => (m.size * sc.layout.W) / 430;
+// Past a tablet's width the animals stop growing, or a bat ends up as tall as the tree it hangs in.
+const sizeOf = (m) => (m.size * Math.min(sc.layout.W, 760)) / 430;
 // Where bats sleep in each landscape picture: a branch or big leaf, as a share of the picture's width and height.
-const ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.228, 0.6] };
+const ROOSTS = { thai: [0.73, 0.57], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.228, 0.6] };
 function roostNow() { const r = ROOSTS[sc.land.id], L = sc.layout; return r ? { x: r[0] * L.W, y: L.picTop + r[1] * L.picH } : null; }
 // One short name on a tag: "Painted bat (painted woolly bat)" shows as "Painted bat". The full name stays on the animal's card.
 const shortName = (name) => String(name).replace(/\s*\([^)]*\)\s*/g, " ").trim();
@@ -157,9 +158,14 @@ function build() {
     if (!pic.dataset.wired) {
       pic.dataset.wired = "1";
       pic.addEventListener("load", () => { pic.hidden = false; document.getElementById("land").classList.add("haspic"); });
-      pic.addEventListener("error", () => { pic.hidden = true; document.getElementById("land").classList.remove("haspic"); });
+      // One failed load must not leave the day without its landscape: try once more, then give up.
+      pic.addEventListener("error", () => {
+        const src = pic.getAttribute("src") || "";
+        if (src && !/[?&]again=1/.test(src)) { setTimeout(() => { if (pic.getAttribute("src") === src) pic.setAttribute("src", src + (src.includes("?") ? "&" : "?") + "again=1"); }, 1000); return; }
+        pic.hidden = true; document.getElementById("land").classList.remove("haspic");
+      });
     }
-    if (pic.getAttribute("src") !== src) { document.getElementById("land").classList.remove("haspic"); pic.hidden = false; pic.setAttribute("src", src); }
+    if ((pic.getAttribute("src") || "").replace(/[?&]again=1$/, "") !== src) { document.getElementById("land").classList.remove("haspic"); pic.hidden = false; pic.setAttribute("src", src); }
     pic.style.cssText = `top:${L.picTop.toFixed(1)}px;height:${L.picH.toFixed(1)}px`;
     pic.classList.toggle("night", sc.night);
   }
@@ -176,6 +182,8 @@ function build() {
     sc.members.map((a) =>
     `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(words)}. Learn more"></button>`).join("");
   sc.canvas = document.getElementById("critterCanvas"); sc.dpr = dpr;
+  // At night the animals dim a little with the landscape, so they do not look pasted on.
+  sc.canvas.style.filter = sc.night ? "brightness(.82) saturate(.9)" : "";
   document.getElementById("tags").innerHTML = sc.members.map((a) =>
     `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i></div>`).join("");
   sc.els = sc.members.map((a) => {

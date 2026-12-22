@@ -45,7 +45,7 @@ struct NowPage: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("\(Fmt.temp(weather.current.temperature)), \(weather.current.condition.title)")
-                    Text(FrogBrain.line(for: weather, units: model.units))
+                    Text(FrogBrain.line(for: weather, units: model.units, onWatch: true))
                         .font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
                     if let today = weather.today {
@@ -61,7 +61,7 @@ struct NowPage: View {
                             .accessibilityHint("Shows how this animal is doing")
                         }
                     }
-                    if weather.isCached {
+                    if weather.isOffline {
                         Text("Saved forecast. The weather could not be updated.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -86,15 +86,18 @@ struct AnimalRow: View {
         HStack(spacing: 8) {
             AnimalStill(id: animal.id, size: 52)
             VStack(alignment: .leading, spacing: 1) {
+                // Both names in full, however long: they wrap, they are never cut off.
                 Text(animal.shortCommon)
                     .font(.footnote.weight(.semibold))
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(animal.latin)
                     .font(.caption2)
                     .italic()
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 2)
     }
@@ -160,6 +163,14 @@ struct WatchStatusView: View {
                     Button("Try again") {
                         Task { await model.refresh(force: true) }
                     }
+                } else if model.weather != nil, !model.isLoading {
+                    // A saved forecast too old to have any hours left.
+                    Text("No forecast for the next hours yet.")
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Try again") {
+                        Task { await model.refresh(force: true) }
+                    }
                 } else {
                     ProgressView()
                     Text("Getting the weather…")
@@ -173,7 +184,7 @@ struct WatchStatusView: View {
 
 struct AttributionText: View {
     var body: some View {
-        Text("Weather data by Open-Meteo.com")
+        Text("Weather data: Open-Meteo.com and the US National Weather Service")
             .font(.caption2)
             .foregroundStyle(.secondary)
             .padding(.top, 4)
@@ -242,10 +253,11 @@ struct HoursPage: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let weather = model.weather {
                     let hours = weather.hours(ahead: 8)
-                    ForEach(hours) { hour in
+                    ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
+                        let chance = Int(hour.precipProbability.rounded())
                         // Sized to fit the smallest watch (about 146 points between the margins) without cutting anything off.
                         HStack(spacing: 4) {
-                            Text(Fmt.hour(hour.time, in: weather.timeZone))
+                            Text(index == 0 ? "Now" : Fmt.hour(hour.time, in: weather.timeZone))
                                 .font(.footnote)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
@@ -260,18 +272,19 @@ struct HoursPage: View {
                                 .minimumScaleFactor(0.8)
                                 .frame(width: 32, alignment: .trailing)
                             Spacer(minLength: 0)
-                            HStack(spacing: 1) {
+                            // Only when rain is a real chance: a column of "0%" says nothing.
+                            if chance >= 20 { HStack(spacing: 1) {
                                 Image(systemName: "drop.fill")
                                     .font(.caption2)
                                     .foregroundStyle(.cyan)
                                     .accessibilityHidden(true)
-                                Text("\(Int(hour.precipProbability.rounded()))%")
+                                Text("\(chance)%")
                                     .font(.caption2)
                                     .lineLimit(1)
                                     .fixedSize()
                             }
                             .accessibilityElement(children: .combine)
-                            .accessibilityLabel("\(Int(hour.precipProbability.rounded())) percent chance of rain")
+                            .accessibilityLabel("\(chance) percent chance of rain") }
                         }
                         .padding(.vertical, 3)
                         Divider()
@@ -302,13 +315,13 @@ struct AboutPage: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Weather Frog")
                     .font(.headline)
-                Text("Weather data by Open-Meteo.com")
+                Text("Weather data: Open-Meteo.com and the US National Weather Service")
                     .font(.footnote)
                 Text(model.unitsFromPhone ? "Place and units come from Weather Frog on your iPhone." : "Units follow this watch's region. Open Weather Frog on your iPhone to share its place and units.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Each day shows real animals in danger from a changing climate. Tap the animal on the first page to learn about it.")
+                Text("Each day shows real animals that are in danger in the wild. Tap the animal on the first page to learn about it.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -352,7 +365,7 @@ struct AnimalCardView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
-        .navigationTitle(animal.shortCommon)
+        .navigationTitle("Animal")
     }
 }
 

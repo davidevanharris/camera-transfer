@@ -298,7 +298,7 @@ def meet_card(browser, base):
     src = r0.locator(".msrc a")
     assert src.get_attribute("href") == red["quoteUrl"] and red["quoteSource"] in src.inner_text() and r0.locator(".msrc").inner_text().startswith("Source: " + red["quoteSource"])
     assert rows.nth(1).locator(".status").inner_text().endswith("Extinct in the wild")
-    assert rows.nth(2).locator(".status").inner_text().endswith("Scientists recommend Endangered. Not yet officially listed.")
+    assert rows.nth(2).locator(".status").inner_text().endswith("Scientists recommend Endangered; not yet officially listed")
     assert rows.nth(2).locator(".sdots").inner_text() == "●●●○○"
     p.locator("#meetCard").scroll_into_view_if_needed()
     s.shot("63-meet-390")
@@ -413,7 +413,7 @@ def learn_more_screen(browser, base):
     assert "Scientists are still studying how climate change affects this animal." in html[3]
     # The statusLabel replaces the status name on this screen too.
     p.click('#library [data-animal="glass-mashpi"]'); p.wait_for_selector("dialog#sheet[open]")
-    assert body.locator(".lstatus .status").inner_text().endswith("Scientists recommend Endangered. Not yet officially listed.")
+    assert body.locator(".lstatus .status").inner_text().endswith("Scientists recommend Endangered; not yet officially listed")
     s.assert_no_console_errors(allow=("Failed to load resource",))
     s.close()
     s = Session(browser, base, places=["pdx"], width=1180, height=820)
@@ -461,10 +461,10 @@ def kid_friendly_words(browser, base):
     s = Session(browser, base, places=["denver"])
     p = s.open()
     card = p.locator(".alertcard").first
-    assert card.locator(".kidline").inner_text() == "A weather warning is in effect. Ask a grown-up to read this with you."
+    assert card.locator(".kidline").inner_text() == "There is an official weather alert. Ask a grown-up to read it with you."
     card.click(); p.wait_for_selector("dialog#sheet[open]")
     first = p.locator("#sheetBody > *").first
-    assert first.inner_text() == "A weather warning is in effect. Ask a grown-up to read this with you."
+    assert first.inner_text() == "There is an official weather alert. Ask a grown-up to read it with you."
     # The official wording is still there, word for word.
     raw = json.load(open(__import__("harness").FIX / "alerts-denver.json"))["features"][0]["properties"]
     assert raw["headline"] in p.inner_text("#sheetBody")
@@ -498,4 +498,177 @@ def batch3_accessibility(browser, base):
     for c in cols:
         assert _ratio(c, [255, 255, 255]) >= 4.5, c
     s.assert_no_console_errors()
+    s.close()
+
+
+# ---------------- 5. Same rules and words as the iPhone app (fixes ported from the Swift app) ----------------
+@test
+def iphone_rules_in_code(browser, base):
+    """Grown-up gate questions, headline rules, what to wear and bring, visibility, polar days and mid-sentence days."""
+    s = Session(browser, base, places=["pdx"])
+    p = s.open()
+    r = p.evaluate("""async () => {
+      const G = await import('./js/gate.js'), B = await import('./js/brain.js'), P = await import('./js/planner.js'), U = await import('./js/util.js');
+      const out = {};
+      out.q = [G.question(7, 6), G.question(23, 7), G.question(12, 9), G.question(29, 3)];
+      out.probs = Array.from({ length: 600 }, () => G.randomProblem());
+      out.rest = [G.TRIES_BEFORE_REST, G.REST_SECONDS, G.RESTING, G.WRONG];
+      // Mood: feels-like temperature, and hot or cold before windy.
+      out.mood = [B.moodFor({ code: 3, temp: 40, feels: 30, wind: 30, isDay: true }, 'imperial'),
+                  B.moodFor({ code: 0, temp: 86, feels: 91, wind: 25, isDay: true }, 'imperial'),
+                  B.moodFor({ code: 0, temp: 60, feels: 60, wind: 25, isDay: true }, 'imperial'),
+                  B.moodFor({ code: 0, temp: 2, feels: -3, wind: 10, isDay: true }, 'metric')];
+      const W = (code, rain) => ({ source: 'sample', units: 'imperial', offset: 0, alerts: [], hourly: [], daily: [],
+        current: { time: 0, code, temp: 50, feels: 50, wind: 5, isDay: true },
+        minutely: [0, 1, 2, 3].map((i) => ({ time: i * 900e3, precip: rain ? 0.05 : 0 })) });
+      out.headline = { freezing: B.verdict(W(66, true), 0), drizzle: B.verdict(W(56, false), 0), storm: B.verdict(W(95, true), 0),
+        rain: B.verdict(W(63, true), 0), cloudy: B.verdict(W(3, false), 0), alert: B.KID_ALERT_LINE };
+      // What to wear (a walk adds 4°F of exertion).
+      const H = (t, o) => Object.assign({ time: t * 3600e3, temp: 60, feels: 60, pop: 5, code: 1, wind: 4, gusts: 6, uv: 1, isDay: true }, o);
+      const walk = P.act('walk');
+      out.wear = { hot: P.outfit(walk, H(9, { feels: 86 }), 'imperial'), warm: P.outfit(walk, H(9, { feels: 80 }), 'imperial'),
+        cool: P.outfit(walk, H(9, { feels: 36 }), 'imperial'), frozen: P.outfit(walk, H(9, { feels: 10 }), 'imperial'),
+        icy: P.outfit(walk, H(9, { feels: 30, code: 66, pop: 90 }), 'imperial') };
+      const when = (h) => h.time / 3600e3 + ":00";
+      out.bring = {
+        storm: P.bringLater(H(9), [H(12, { code: 95, pop: 90 })], 'imperial', when),
+        icy: P.bringLater(H(9, { feels: 34 }), [H(12, { code: 67, pop: 80, feels: 33 })], 'imperial', when),
+        drizzleThenRain: P.bringLater(H(9, { code: 51, pop: 60 }), [H(12, { code: 63, pop: 85 }), H(13, { code: 65, pop: 90 })], 'imperial', when),
+        rain: P.bringLater(H(9), [H(12, { code: 63, pop: 85 }), H(13, { code: 63, pop: 90 })], 'imperial', when),
+        stormNow: P.bringLater(H(9, { code: 95, pop: 90 }), [H(12, { code: 95, pop: 90 })], 'imperial', when),
+      };
+      out.vis = [U.visText(5280 * 3, 'imperial'), U.visText(5280 * 12, 'imperial'), U.visText(16000, 'metric'), U.visText(1800, 'metric')];
+      const day = Date.UTC(2026, 11, 21);
+      out.sun = [B.hasSunTimes({ sunrise: day + 7 * 3600e3, sunset: day + 16 * 3600e3 }), B.hasSunTimes({ sunrise: day, sunset: day }),
+                 B.hasSunTimes({ sunrise: 0, sunset: 0 }), B.hasSunTimes({ sunrise: null, sunset: null }), B.hasSunTimes(undefined)];
+      out.mid = ['Today', 'Tonight', 'Tomorrow', 'Thu'].map(U.midSentence);
+      return out;
+    }""")
+    assert r["q"] == ["What is seven times six?", "What is twenty-three times seven?", "What is twelve times nine?", "What is twenty-nine times three?"], r["q"]
+    assert all(12 <= a <= 29 and a % 10 != 0 and 3 <= b <= 9 for a, b in r["probs"]), "two digits (never a round ten) times 3 to 9"
+    assert len({a for a, _ in r["probs"]}) >= 12 and len({b for _, b in r["probs"]}) == 7
+    assert r["rest"] == [3, 30, "Too many tries. Wait a little, then ask a grown-up.", "Not quite. Ask a grown-up to help."], r["rest"]
+    assert r["mood"] == ["cold", "hot", "windy", "cold"], r["mood"]
+    h = r["headline"]
+    assert h["freezing"] == h["drizzle"] == "Freezing rain. Paths and steps may be icy, so walk carefully.", h
+    assert h["storm"].startswith("Thunderstorms nearby."), h["storm"]
+    assert h["rain"].startswith("Rain for at least the next"), h["rain"]
+    assert h["cloudy"].startswith("Gray clouds. No rain right now."), h["cloudy"]
+    assert h["alert"] == "There is an official weather alert. Ask a grown-up to read it with you."
+    w = r["wear"]
+    assert w["hot"][:2] == ["Light, cool top and shorts", "Water to drink"], w["hot"]
+    assert w["warm"][0] == "Light, cool top and shorts" and "Water to drink" not in w["warm"], w["warm"]
+    assert w["cool"][0] == "Jacket or fleece over a long-sleeve shirt", w["cool"]
+    assert w["frozen"][0] == "Very warm coat, warm layers underneath, hat, gloves and warm boots", w["frozen"]
+    assert "Waterproof jacket and boots with a good grip" in w["icy"] and not any("Rain jacket" in x for x in w["icy"]), w["icy"]
+    b = r["bring"]
+    assert "Thunderstorms possible around 12:00: plan to be indoors then" in b["storm"] and not any("umbrella" in x for x in b["storm"]), b["storm"]
+    assert "Boots with a good grip: freezing rain around 12:00" in b["icy"], b["icy"]
+    assert "A rain jacket and rain boots: heavier rain around 12:00" in b["drizzleThenRain"], b["drizzleThenRain"]
+    assert "Rain boots: it could get very wet" in b["rain"], b["rain"]
+    assert not any("Thunderstorms" in x for x in b["stormNow"]), b["stormNow"]
+    assert r["vis"] == ["3.0 mi", "12 mi", "16 km", "1.8 km"], r["vis"]
+    assert r["sun"] == [True, False, False, False, False], r["sun"]
+    assert r["mid"] == ["today", "tonight", "tomorrow", "Thu"], r["mid"]
+    s.assert_no_console_errors()
+    s.close()
+
+
+@test
+def iphone_rules_on_screen(browser, base):
+    """Polar days, trace snow, the plan footer, Settings words, search failure, and every way out behind the gate."""
+    s = Session(browser, base, places=["pdx"])
+    s.ctx.add_init_script("window.__opened = []; window.open = (...a) => { window.__opened.push(a); return null; };")
+    p = s.open()
+    tiles = p.evaluate("""async () => {
+      const F = await import('./js/forecast.js'), St = await import('./js/state.js'), B = await import('./js/brain.js');
+      const w = St.currentWeather(), now = B.nowOf(w), ti = B.todayIndex(w, now), out = {};
+      const keep = w.daily.map((d) => [d.sunrise, d.sunset, d.snowSum]);
+      // A polar day: the feed gives the same time for sunrise and sunset.
+      w.daily.forEach((d) => { d.sunrise = d.date; d.sunset = d.date; });
+      F.renderBody(w); out.polar = document.getElementById('tiles').innerText;
+      w.daily.forEach((d, i) => { d.sunrise = keep[i][0]; d.sunset = keep[i][1]; });
+      // Trace snow is not shown; real snow is.
+      w.daily.forEach((d) => { d.snowSum = 0.04; });
+      F.renderBody(w); out.trace = [document.getElementById('snowCard').hidden, document.getElementById('days').innerText];
+      out.traceSheet = F.daySheet(w, ti).body;
+      w.daily[ti].snowSum = 0.3;
+      F.renderBody(w); out.snow = document.getElementById('snowCard').hidden;
+      w.daily.forEach((d, i) => { d.snowSum = keep[i][2]; });
+      F.renderBody(w); out.normal = document.getElementById('tiles').innerText;
+      return out;
+    }""")
+    for word in ("Sunrise", "Sunset", "Golden hour", "Blue hour", "12:00 AM"):
+        assert word not in tiles["polar"], (word, tiles["polar"])
+    assert "Golden hour" in tiles["normal"] and ("Sunset" in tiles["normal"] or "Sunrise" in tiles["normal"])
+    assert tiles["trace"][0] is True and "0.0 in" not in tiles["trace"][1], tiles["trace"]
+    assert "of snow" not in tiles["traceSheet"]
+    assert tiles["snow"] is False
+    # The plan footer: "For today at 3 PM", never "For Today 3 PM".
+    p.click("#t-plan"); p.click("#planList .actrow >> nth=0"); p.wait_for_selector("#leavingAt")
+    p.select_option("#leavingAt", "2")
+    foot = p.inner_text("#planDetail .groupfoot")
+    assert re.match(r"^For (today|tonight|tomorrow) at \d{1,2} (AM|PM): ", foot), foot
+    # Settings words.
+    p.click("#t-places"); p.click("#openSettings")
+    st = p.inner_text("#tab-settings")
+    for phrase in ("animals that live there, or once did", "Weather Frog uses these free sources. Official warnings are only for places in the United States.",
+                   "Real photos of the animals come from Wikimedia Commons when you open Learn more.", "A check mark shows the animals you have met."):
+        assert phrase in st, phrase
+    assert "tick" not in st.lower() and "colour" not in p.content().lower()
+    # Search: a failure says so; shortening the text clears "Searching…".
+    p.click("#settingsBack")
+    s.api.fail.add("geocode")
+    p.fill("#searchInput", "Lisbon"); p.click("#searchForm button[type=submit]")
+    p.wait_for_function("/Can't search right now/.test(document.getElementById('searchResults').textContent)")
+    assert p.inner_text("#searchResults") == "Can't search right now. Check your internet connection."
+    s.api.fail.discard("geocode")
+    p.fill("#searchInput", "Lisbon"); p.click("#searchForm button[type=submit]"); p.fill("#searchInput", "L")
+    p.wait_for_timeout(600)
+    assert p.inner_text("#searchResults").strip() == "", p.inner_text("#searchResults")
+    # The gate: a question in words, and a rest after three wrong answers.
+    p.click("#t-forecast")
+    p.click("#credit a >> nth=0"); p.wait_for_selector("dialog#gate[open]")
+    q = p.inner_text("label.gateq")
+    assert re.match(r"^What is (twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty(-[a-z]+)?) times (three|four|five|six|seven|eight|nine)\?$", q), q
+    for i in range(3):
+        p.fill("#gateAnswer", "1"); p.keyboard.press("Enter")
+        if i < 2:
+            assert p.inner_text("#gateMsg") == "Not quite. Ask a grown-up to help."
+    assert p.inner_text("#gateMsg") == "Too many tries. Wait a little, then ask a grown-up."
+    assert p.is_disabled("#gateGo")
+    # Even the right answer opens nothing while it rests, and closing and opening again does not skip the rest.
+    words = p.evaluate("""async () => { const G = await import('./js/gate.js'); const m = {}; for (let n = 0; n < 100; n++) m[G.words(n)] = n; return m; }""")
+    a, b = p.inner_text("#gateQ").split(" times ")
+    p.fill("#gateAnswer", str(words[a] * words[b])); p.keyboard.press("Enter")
+    assert p.evaluate("window.__opened.length") == 0
+    p.click("#gateCancel"); p.click("#credit a >> nth=0"); p.wait_for_selector("dialog#gate[open]")
+    assert p.is_disabled("#gateGo") and "Too many tries" in p.inner_text("#gateMsg")
+    p.click("#gateCancel")
+    # Middle click, the right-click menu and dragging a link out are caught too.
+    caught = p.evaluate("""() => { const a = document.querySelector('#credit a');
+      const ctx = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); a.dispatchEvent(ctx);
+      const drag = new Event('dragstart', { bubbles: true, cancelable: true }); a.dispatchEvent(drag);
+      const mid = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }); a.dispatchEvent(mid);
+      return [ctx.defaultPrevented, drag.defaultPrevented, mid.defaultPrevented, document.getElementById('gate').open]; }""")
+    assert caught == [True, True, True, True], caught
+    p.click("#gateCancel")
+    assert p.evaluate("window.__opened.length") == 0 and len(s.ctx.pages) == 1
+    s.assert_no_console_errors(allow=("Failed to load resource", "ERR_FAILED"))
+    s.close()
+
+
+@test
+def saved_forecast_follows_the_place(browser, base):
+    """A saved forecast belongs to where it was fetched: a place that moved never shows the old town's numbers."""
+    s = Session(browser, base, places=["pdx"])
+    p = s.open()
+    # The same place id ("My location" keeps one id), now somewhere else, while the internet is down.
+    p.evaluate("""localStorage.setItem('wf-places', JSON.stringify([{ id: 'p5391959', name: 'My location', region: '', lat: 39.7392, lon: -104.9847, cc: 'US' }]))""")
+    s.api.fail.add("all")
+    p.reload()
+    p.wait_for_function("/Couldn't get the forecast|No internet/.test(document.getElementById('status').textContent)")
+    st = p.inner_text("#status")
+    assert "Couldn't get the forecast" in st and "No internet." not in st, st
+    s.assert_no_console_errors(allow=("Failed to load resource", "ERR_INTERNET_DISCONNECTED", "ERR_FAILED"))
     s.close()

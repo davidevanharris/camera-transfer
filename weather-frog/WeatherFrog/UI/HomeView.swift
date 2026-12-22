@@ -4,6 +4,8 @@ import Charts
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var shownAlert: WeatherAlert?
+    @State private var askingToShare = false
+    @State private var sharing = false
     /// An hour the person tapped in the hourly strip: the scene shows that hour until they go back to now.
     @State private var previewTime: Date?
     @State private var shownAnimal: Animal?
@@ -22,8 +24,12 @@ struct HomeView: View {
                         } description: {
                             Text(message)
                         } actions: {
-                            Button("Try again") { Task { await model.refresh() } }
-                                .buttonStyle(.borderedProminent)
+                            if model.isLoading {
+                                ProgressView("Trying again…")
+                            } else {
+                                Button("Try again") { Task { await model.refresh() } }
+                                    .buttonStyle(.borderedProminent)
+                            }
                         }
                     } else {
                         LoadingScene()
@@ -100,6 +106,16 @@ struct HomeView: View {
                             .padding(.top, 96)   // clear of the tab bar that floats at the top of an iPad
                             .padding(.bottom, 24)
                     }
+                    // Cards fade out as they pass under the tab bar and the clock, so words never run into them.
+                    .mask(alignment: .top) {
+                        VStack(spacing: 0) {
+                            LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: .black, location: 1)],
+                                           startPoint: .top, endPoint: .bottom)
+                                .frame(height: 96)
+                            Color.black
+                        }
+                        .ignoresSafeArea()
+                    }
                     .background(palette.sheet.opacity(0.62))
                 }
             } else {
@@ -110,7 +126,7 @@ struct HomeView: View {
                         // in the header, where the tab bar never covers them.
                         cards(weather: weather, alerts: Array(weather.alerts.dropFirst(2)))
                             .padding(.top, 18)
-                            .padding(.bottom, 24)
+                            .padding(.bottom, 96)   // the last line ends above the tab bar that floats over the page
                             .background(palette.sheet.opacity(0.62), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
                             .padding(.top, -22)
                     }
@@ -132,10 +148,10 @@ struct HomeView: View {
 
     private func cards(weather: Weather, alerts: [WeatherAlert]) -> some View {
         VStack(spacing: 14) {
-            if weather.isCached {
+            if weather.isOffline {
                 HStack(spacing: 10) {
                     Image(systemName: "wifi.slash")
-                    Text("No internet. This is the forecast from \(Fmt.weekday(weather.fetchedAt, in: .current).lowercased()) at \(Fmt.time(weather.fetchedAt, in: .current)).")
+                    Text("No internet. This is the forecast from \(savedWhen(weather.fetchedAt)).")
                         .font(.subheadline)
                     Spacer(minLength: 4)
                     Button("Try again") { Task { await model.refresh() } }
@@ -233,13 +249,28 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                         .padding(.top, 6)
                     } else {
-                        ShareLink(item: shareText(place: place, weather: weather)) {
+                        // Sharing leaves the app (Messages, Mail), so a grown-up is asked first.
+                        Button { askingToShare = true } label: {
                             Label("Share", systemImage: "square.and.arrow.up")
                                 .labelStyle(.iconOnly)
                                 .font(.body.weight(.semibold))
                                 .frame(width: 44, height: 44)
                         }
+                        .buttonStyle(.plain)
                         .accessibilityLabel("Share this forecast")
+                        .accessibilityHint("Asks a grown-up first")
+                        .sheet(isPresented: $askingToShare) {
+                            GrownUpGateView(url: nil,
+                                            explanation: "This button sends the forecast to someone outside the app. A grown-up can type the answer to share it.",
+                                            action: "Share") {
+                                // After the check has closed.
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = true }
+                            }
+                        }
+                        .sheet(isPresented: $sharing) {
+                            ShareSheet(text: shareText(place: place, weather: weather))
+                                .presentationDetents([.medium, .large])
+                        }
                     }
                 }
                 .foregroundStyle(.white)
@@ -267,6 +298,12 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, minHeight: fill, alignment: .top)
             .environment(\.palette, palette)
         }
+    }
+
+    /// "today at 3:04 PM" or "Thursday at 3:04 PM".
+    private func savedWhen(_ date: Date) -> String {
+        let day = Calendar.current.isDateInToday(date) ? "today" : date.formatted(.dateTime.weekday(.wide))
+        return "\(day) at \(Fmt.time(date, in: .current))"
     }
 
     private func shareText(place: Place, weather: Weather) -> String {
@@ -344,7 +381,7 @@ struct AlertDetailView: View {
                         .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     Text(alert.headline).font(.headline)
                     if let expires = alert.expires {
-                        Text("Until \(Fmt.weekday(expires, in: timeZone)) \(Fmt.time(expires, in: timeZone))")
+                        Text("Until \(Fmt.weekday(expires, in: timeZone, midSentence: true)) at \(Fmt.time(expires, in: timeZone))")
                             .foregroundStyle(.secondary)
                     }
                     if !alert.instruction.isEmpty {
@@ -395,7 +432,7 @@ struct NextHoursRainCard: View {
                 .chartYAxis(.hidden)
                 .frame(height: 80)
                 .accessibilityLabel("Rain in the next 2 hours: \(Fmt.precip(total, units: units)) in total")
-                Text("\(Fmt.precip(total, units: units)) in the next 2 hours").font(.footnote).opacity(0.8)
+                Text("Total: \(Fmt.precip(total, units: units))").font(.footnote).opacity(0.8)
             }
         }
     }
@@ -456,14 +493,14 @@ struct HourlyCard: View {
                     AxisMarks(values: .automatic(desiredCount: 3)) { value in
                         AxisGridLine().foregroundStyle(.white.opacity(0.2))
                         AxisValueLabel {
-                            if let v = value.as(Double.self) { Text(Fmt.temp(v)).foregroundStyle(.white.opacity(0.7)) }
+                            if let v = value.as(Double.self) { Text(Fmt.temp(v)).foregroundStyle(.white.opacity(0.85)) }
                         }
                     }
                 }
                 .chartXAxis(.hidden)
                 .frame(height: 70)
                 .accessibilityLabel("Temperature over the next 24 hours")
-                Text("Chance of rain").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                Text("Chance of rain or snow").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
                 Chart(hours) { hour in
                     AreaMark(x: .value("Time", hour.time), y: .value("Chance", hour.precipProbability))
                         .foregroundStyle(Color(red: 0.45, green: 0.78, blue: 1.0).opacity(0.35))
@@ -477,17 +514,17 @@ struct HourlyCard: View {
                     AxisMarks(values: [0, 50, 100]) { value in
                         AxisGridLine().foregroundStyle(.white.opacity(0.2))
                         AxisValueLabel {
-                            if let v = value.as(Int.self) { Text("\(v)%").foregroundStyle(.white.opacity(0.7)) }
+                            if let v = value.as(Int.self) { Text("\(v)%").foregroundStyle(.white.opacity(0.85)) }
                         }
                     }
                 }
                 .chartXAxis {
                     AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
-                        AxisValueLabel(format: .dateTime.hour()).foregroundStyle(.white.opacity(0.7))
+                        AxisValueLabel(format: .dateTime.hour()).foregroundStyle(.white.opacity(0.85))
                     }
                 }
                 .frame(height: 90)
-                .accessibilityLabel("Chance of rain over the next 24 hours")
+                .accessibilityLabel("Chance of rain or snow over the next 24 hours")
             }
         }
     }
@@ -523,7 +560,7 @@ struct DailyCard: View {
                         }
                         .frame(width: 40)
                         Text(Fmt.temp(day.low))
-                            .foregroundStyle(.white.opacity(0.7))
+                            .foregroundStyle(.white.opacity(0.85))
                             .frame(width: 44, alignment: .trailing)
                         if typeSize.isAccessibilitySize {
                             Spacer(minLength: 0)
@@ -571,15 +608,17 @@ struct DayDetailView: View {
             List {
                 Section {
                     LabeledContent("High and low", value: "\(Fmt.temp(day.high)) / \(Fmt.temp(day.low))")
-                    LabeledContent("Chance of rain", value: "\(Int(day.precipProbability))%")
+                    LabeledContent("Chance of rain or snow", value: "\(Int(day.precipProbability))%")
                     LabeledContent("Rain", value: Fmt.precip(day.precipSum, units: units))
-                    if day.snowSum > 0 {
+                    if day.snowSum >= 0.05 {
                         LabeledContent("Snow", value: Fmt.snow(day.snowSum, units: units))
                     }
                     LabeledContent("Wind up to", value: "\(Int(day.windMax.rounded())) \(units.windLabel)")
                     LabeledContent("Highest UV index", value: "\(Int(day.uvMax.rounded()))")
-                    LabeledContent("Sunrise", value: Fmt.time(day.sunrise, in: zone))
-                    LabeledContent("Sunset", value: Fmt.time(day.sunset, in: zone))
+                    if day.hasSunTimes {
+                        LabeledContent("Sunrise", value: Fmt.time(day.sunrise, in: zone))
+                        LabeledContent("Sunset", value: Fmt.time(day.sunset, in: zone))
+                    }
                 } header: {
                     Text(day.condition.title)
                 }
@@ -775,20 +814,24 @@ struct DetailGrid: View {
                  value: "\(Int(now.humidity.rounded()))%",
                  note: "Dew point \(Fmt.temp(hour?.dewPoint ?? 0))")
             Tile(title: "Visibility", symbol: "eye",
-                 value: Fmt.visibility(hour?.visibilityMeters ?? 0, units: units), note: "")
+                 value: Fmt.visibility(hour?.visibilityMeters ?? 0, units: units), note: "How far you can see")
             Tile(title: "Pressure", symbol: "gauge.medium",
                  value: Fmt.pressure(now.pressureHPa, units: units), note: "Sea level")
             if let today = weather.today {
-                Tile(title: "Sunrise", symbol: "sunrise",
-                     value: Fmt.time(today.sunrise, in: weather.timeZone),
-                     note: "Sunset \(Fmt.time(today.sunset, in: weather.timeZone))")
-                Tile(title: "Golden hour", symbol: "camera",
-                     value: Fmt.time(goldenStart(today), in: weather.timeZone),
-                     note: goldenNote(today))
-                Tile(title: "Rain today", symbol: "drop",
+                if today.hasSunTimes {
+                    Tile(title: "Sunrise", symbol: "sunrise",
+                         value: Fmt.time(today.sunrise, in: weather.timeZone),
+                         note: "Sunset \(Fmt.time(today.sunset, in: weather.timeZone))")
+                    if weather.current.time < today.sunset {   // not after dark, when it has already been and gone
+                        Tile(title: "Golden hour", symbol: "camera",
+                             value: Fmt.time(goldenStart(today), in: weather.timeZone),
+                             note: goldenNote(today))
+                    }
+                }
+                Tile(title: today.snowSum >= 0.05 ? "Rain and snow today" : "Rain today", symbol: "drop",
                      value: Fmt.precip(today.precipSum, units: units),
                      note: "\(Int(today.precipProbability))% chance")
-                if snowAhead > 0 {
+                if snowAhead >= 0.05 {
                     Tile(title: "Snow", symbol: "snowflake",
                          value: Fmt.snow(today.snowSum, units: units),
                          note: "\(Fmt.snow(snowAhead, units: units)) over the next 3 days")

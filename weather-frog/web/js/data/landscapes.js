@@ -163,7 +163,7 @@ export const LANDSCAPES = [
     "x": 0.625
    },
    {
-    "name": "a broadleaf tree with autumn colours",
+    "name": "a broadleaf tree with fall colors",
     "x": 0.875
    }
   ],
@@ -502,7 +502,7 @@ export const LANDSCAPES = [
  {
   "id": "palmyra",
   "title": "Palmyra Atoll, Pacific Ocean",
-  "place": "tropical forest on Palmyra Atoll in the Pacific",
+  "place": "tropical forest on Palmyra Atoll in the Pacific, where sihek were set free in 2024",
   "spots": [
    {
     "name": "coconut palms",
@@ -529,7 +529,7 @@ export const LANDSCAPES = [
  {
   "id": "hawaii",
   "title": "ʻŌhiʻa and koa forest, Hawaiʻi",
-  "place": "ʻōhiʻa and koa forest of Hawaiʻi",
+  "place": "ʻōhiʻa and koa forest of Hawaiʻi, where ʻalalā once lived",
   "spots": [
    {
     "name": "an ʻōhiʻa tree with red pom-pom flowers",

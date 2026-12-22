@@ -76,7 +76,7 @@ function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } c
 
 function photoHTML(p) {
   const title = String(p.title || "Photo");
-  const credit = `Photo: ${esc(p.author || "unknown")}, ${link(p.licenseUrl, p.license || "licence")}`;
+  const credit = `Photo: ${esc(p.author || "unknown")}, ${link(p.licenseUrl, p.license || "license")}`;
   return `<li><figure><div class="pbox"><img src="${esc(p.src)}" alt="${esc(title)}" loading="lazy" decoding="async" width="800" height="600">` +
     `<p class="pfail" hidden>Photo couldn't load</p></div><figcaption>${link(p.page, title)}<br>${credit}</figcaption></figure></li>`;
 }

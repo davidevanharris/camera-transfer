@@ -7,7 +7,7 @@ struct RadarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var frames: [WeatherService.RadarFrame] = []
     @State private var index = 0
-    @State private var playing = true
+    @State private var playing = !UIAccessibility.isReduceMotionEnabled
     @State private var failed = false
     @State private var layer: MapLayer = .rain
     /// The part of the world the map shows now.
@@ -128,7 +128,8 @@ struct RadarView: View {
 
     private var frameLabel: String {
         guard frames.indices.contains(index) else { return "" }
-        return Fmt.time(frames[index].time, in: .current)
+        // The place's own clock, as on Forecast and Plan.
+        return Fmt.time(frames[index].time, in: model.selectedWeather?.timeZone ?? .current)
     }
 
     private func load() async {
@@ -163,7 +164,7 @@ struct RadarView: View {
             }
             .font(.caption.weight(.medium))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Colours run from \(key.low) to \(key.high)")
+            .accessibilityLabel("Colors run from \(key.low) to \(key.high)")
             if fieldFailed {
                 Text("Couldn't load this map layer. Tap the arrow at the top to try again.")
                     .font(.subheadline)

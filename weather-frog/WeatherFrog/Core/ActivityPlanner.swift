@@ -279,14 +279,21 @@ enum ActivityPlanner {
         if feels(warm) >= nowF + 10, band(feels(warm)) > band(nowF) {
             items.append("Layers you can take off: it warms up to about \(shown(warm)) by \(when(warm))")
         }
-        if let snow = later.first(where: { $0.condition.kind == .snow }), now.condition.kind != .snow {
+        let soaking = later.filter { $0.condition.kind == .rain || $0.condition.kind == .storm }
+        let heavy = soaking.count >= 2 || soaking.contains(where: { $0.precipProbability >= 80 })
+        let lightNow = now.condition.kind != .rain && now.condition.kind != .storm
+        if let storm = later.first(where: { $0.condition.kind == .storm }), now.condition.kind != .storm {
+            items.append("Thunderstorms possible around \(when(storm)): plan to be indoors then")
+        } else if let icy = later.first(where: { $0.condition.isFreezing }), !now.condition.isFreezing {
+            items.append("Boots with a good grip: freezing rain around \(when(icy))")
+        } else if let snow = later.first(where: { $0.condition.kind == .snow }), now.condition.kind != .snow {
             items.append("Waterproof boots and gloves: snow around \(when(snow))")
         } else if let rain = later.first(where: { wet($0) }), !wet(now) {
             items.append("An umbrella or rain jacket: rain is likely around \(when(rain))")
-            let soaking = later.filter { $0.condition.kind == .rain || $0.condition.kind == .storm }
-            if soaking.count >= 2 || soaking.contains(where: { $0.precipProbability >= 80 }) {
-                items.append("Rain boots: it could get properly wet")
-            }
+            if heavy { items.append("Rain boots: it could get very wet") }
+        } else if heavy, lightNow, let rain = soaking.first {
+            // Only drizzle now, proper rain later.
+            items.append("A rain jacket and rain boots: heavier rain around \(when(rain))")
         }
         if let windy = later.first(where: { wind($0) >= 18 }), wind(now) < 18 {
             items.append("A windproof layer: it gets windy around \(when(windy))")
@@ -318,15 +325,20 @@ enum ActivityPlanner {
         var items: [String] = []
 
         switch feels {
-        case 80...: items.append("Light, breathable top and shorts")
+        case 80...: items.append("Light, cool top and shorts")
         case 65...: items.append("T-shirt with shorts or light pants")
         case 50...: items.append("Long sleeves or a light layer")
-        case 38...: items.append("Jacket or fleece over a base layer")
+        case 38...: items.append("Jacket or fleece over a long-sleeve shirt")
         case 25...: items.append("Warm coat, hat and gloves")
-        default: items.append("Insulated coat, thermal layers, hat, gloves and warm boots")
+        default: items.append("Very warm coat, warm layers underneath, hat, gloves and warm boots")
         }
 
-        if kind == .snow {
+        if feels >= 90 {
+            items.append("Water to drink")
+        }
+        if hour.condition.isFreezing {
+            items.append("Waterproof jacket and boots with a good grip")
+        } else if kind == .snow {
             items.append("Waterproof boots and jacket")
         } else if hour.precipProbability >= 70 || kind == .rain {
             items.append("Rain jacket and shoes that can get wet")

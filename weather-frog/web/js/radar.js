@@ -262,17 +262,17 @@ function renderLegend(k, d) {
   if (k === "temp") {
     const lab = (c) => deg(m ? c : (c * 9) / 5 + 32) + (m ? "C" : "F");
     html = `<div class="lbar" style="background:${gradient(TEMP_STOPS)}" aria-hidden="true"></div>` +
-      `<ul class="lticks" aria-label="Temperature colours, from cold to hot">${TEMP_TICKS.map(([c, word]) => `<li><span class="sw" style="background:${rgb(colourFor("temp", c, "metric"))}" aria-hidden="true"></span><span><b>${word}</b> ${lab(c)}</span></li>`).join("")}</ul>` +
+      `<ul class="lticks" aria-label="Temperature colors, from cold to hot">${TEMP_TICKS.map(([c, word]) => `<li><span class="sw" style="background:${rgb(colourFor("temp", c, "metric"))}" aria-hidden="true"></span><span><b>${word}</b> ${lab(c)}</span></li>`).join("")}</ul>` +
       `<p class="lnote">Blue is cold. Red is hot.</p>`;
   } else if (k === "wind") {
     const lab = (kmh) => `${Math.round(m ? kmh : kmh / 1.609)} ${u.wind}`;
     html = `<div class="lbar" style="background:${gradient(WIND_STOPS)}" aria-hidden="true"></div>` +
-      `<ul class="lticks" aria-label="Wind colours, from calm to very windy">${WIND_TICKS.map(([v, word]) => `<li><span class="sw" style="background:${rgb(colourFor("wind", v, "metric"))}" aria-hidden="true"></span><span><b>${word}</b> ${lab(v)}</span></li>`).join("")}</ul>` +
+      `<ul class="lticks" aria-label="Wind colors, from calm to very windy">${WIND_TICKS.map(([v, word]) => `<li><span class="sw" style="background:${rgb(colourFor("wind", v, "metric"))}" aria-hidden="true"></span><span><b>${word}</b> ${lab(v)}</span></li>`).join("")}</ul>` +
       `<p class="lnote"><span aria-hidden="true">➜ </span>Arrows show where the wind is going.</p>`;
   } else if (k === "air") {
     const here = $("layerHere").dataset.value, cat = here ? aqiCat(+here) : AQI_CATS[0];
     let lo = 0;
-    html = `<ul class="aqilist" aria-label="Air quality colours">${AQI_CATS.map(([top, c, word]) => { const r = top === Infinity ? `${lo}+` : `${lo}–${top}`; lo = top + 1; return `<li><span class="sw" style="background:${c}" aria-hidden="true"></span><span><b>${word}</b> <span class="rng">${r}</span></span></li>`; }).join("")}</ul>` +
+    html = `<ul class="aqilist" aria-label="Air quality colors">${AQI_CATS.map(([top, c, word]) => { const r = top === Infinity ? `${lo}+` : `${lo}–${top}`; lo = top + 1; return `<li><span class="sw" style="background:${c}" aria-hidden="true"></span><span><b>${word}</b> <span class="rng">${r}</span></span></li>`; }).join("")}</ul>` +
       `<p class="lnote kid"><b>${cat[2]}:</b> ${cat[3].charAt(0).toLowerCase() + cat[3].slice(1)}</p>`;
   }
   $("layerLegend").innerHTML = html;

@@ -170,7 +170,7 @@
         {
           "title": "Same article (journal PDF)",
           "organisation": "Amphibian & Reptile Conservation",
-          "url": "https://www.amphibian-reptile-conservation.org/pdfs/Volume/Vol_14_no_2/ARC_14_2_[General_Section]_172-184_e245.pdf"
+          "url": "https://www.amphibian-reptile-conservation.org/pdfs/Volume/Vol_14_no_2/ARC_14_2_%5BGeneral_Section%5D_172-184_e245.pdf"
         }
       ]
     },
@@ -191,7 +191,7 @@
       ],
       "status": "EN",
       "statusAuthority": "Recommended by the scientists who described it (PeerJ 2022, peer-reviewed); not yet an official IUCN Red List listing",
-      "statusLabel": "Scientists recommend Endangered. Not yet officially listed.",
+      "statusLabel": "Scientists recommend Endangered; not yet officially listed",
       "statusUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935995",
       "climate": "unclear",
       "quote": "were observed in areas with active mining operations",
@@ -221,7 +221,7 @@
           "url": "https://amphibiansoftheworld.amnh.org/Amphibia/Anura/Centrolenidae/Hyalinobatrachinae/Hyalinobatrachium/Hyalinobatrachium-nouns"
         },
         {
-          "title": "Two new glass frog species discovered in Ecuadorian Andes (colour description)",
+          "title": "Two new glass frog species discovered in Ecuadorian Andes (color description)",
           "organisation": "Reptiles Magazine",
           "url": "https://reptilesmagazine.com/two-new-glass-frog-species-discovered-in-ecuadorian-andes/"
         }
@@ -244,7 +244,7 @@
       ],
       "status": "EN",
       "statusAuthority": "Recommended by the scientists who described it (PeerJ 2022, peer-reviewed); not yet an official IUCN Red List listing",
-      "statusLabel": "Scientists recommend Endangered. Not yet officially listed.",
+      "statusLabel": "Scientists recommend Endangered; not yet officially listed",
       "statusUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935995",
       "climate": "unclear",
       "quote": "Threatened by mining and other exploitative industries",
@@ -279,7 +279,7 @@
           "url": "https://publication.plazi.org/GgServer/html/03CBA42AC948FFC4FE3BFA0A7F2CFA6C"
         },
         {
-          "title": "Two new glass frog species discovered in Ecuadorian Andes (elevations, colour)",
+          "title": "Two new glass frog species discovered in Ecuadorian Andes (elevations, color)",
           "organisation": "Reptiles Magazine",
           "url": "https://reptilesmagazine.com/?p=114715"
         }
@@ -311,7 +311,7 @@
       "quoteUrl": "https://www.fws.gov/story/2024-03/small-wonder-island-sloth-proposed-endangered-species-act-protection",
       "learnMore": "Pygmy three-toed sloths are the smallest sloths. They live only on Isla Escudo de Veraguas, a tiny island off Panama, munching mangrove leaves and resting in forest trees. Building and tourism are the biggest worries. Climate change matters too: rising seas and erosion can shrink their island home, and storms are a risk. Good news: the U.S. Fish and Wildlife Service has proposed protecting them under the Endangered Species Act.",
       "indigenous": "Isla Escudo lies within the Ng\xE4be-Bugl\xE9 Comarca, an Indigenous territory in Panama. Sloth conservation here works with the Indigenous government and local fishers, and teaches Indigenous communities and schoolchildren about the island.",
-      "indigenousUrl": "https://dashboard.si.edu/newsdesk/releases/more-endangered-pygmy-sloths-panama-previously-estimated",
+      "indigenousUrl": "https://www.si.edu/newsdesk/releases/more-endangered-pygmy-sloths-panama-previously-estimated",
       "range": "Isla Escudo de Veraguas, Bocas del Toro, Panama (only)",
       "habitat": "Red mangroves along the island's edge and dense tropical rainforest in the island's interior",
       "photos": [
@@ -345,7 +345,7 @@
         {
           "title": "More Endangered Pygmy Sloths in Panama Than Previously Estimated",
           "organisation": "Smithsonian Tropical Research Institute",
-          "url": "https://dashboard.si.edu/newsdesk/releases/more-endangered-pygmy-sloths-panama-previously-estimated"
+          "url": "https://www.si.edu/newsdesk/releases/more-endangered-pygmy-sloths-panama-previously-estimated"
         },
         {
           "title": "Conserving the pygmy sloth: Project Summary 2017",
@@ -462,7 +462,7 @@
       "homeSentence": 'Southern maned sloths are Endangered; scientists in the Journal of Mammalogy say "Climate change and habitat loss have been identified as the main causes" of extinctions.',
       "quoteSource": "Journal of Mammalogy (Santos et al. 2022, peer-reviewed)",
       "quoteUrl": "https://repositorio.ufmg.br/bitstream/1843/72124/2/Natural%20forest%20regeneration.pdfA.pdf",
-      "learnMore": "The southern maned sloth was only recognised as its own species in 2022. It lives in Atlantic Forest in Esp\xEDrito Santo and Rio de Janeiro, Brazil, and is often a bit grayer than its northern cousin. Losing forest is a big danger, and the IUCN also lists climate change, including droughts and shifting habitat. Good news: scientists found that letting forests grow back could help protect maned sloths.",
+      "learnMore": "The southern maned sloth was only recognized as its own species in 2022. It lives in Atlantic Forest in Esp\xEDrito Santo and Rio de Janeiro, Brazil, and is often a bit grayer than its northern cousin. Losing forest is a big danger, and the IUCN also lists climate change, including droughts and shifting habitat. Good news: scientists found that letting forests grow back could help protect maned sloths.",
       "indigenous": null,
       "indigenousUrl": null,
       "range": "Esp\xEDrito Santo and Rio de Janeiro, southeastern Brazil",
@@ -494,7 +494,7 @@
     {
       "id": "koala-nsw",
       "kind": "Koala",
-      "common": "Koala (New South Wales)",
+      "common": "New South Wales koala",
       "latin": "Phascolarctos cinereus",
       "landscape": "eucalypt",
       "move": "climb",
@@ -507,8 +507,8 @@
         "asleep hugging a branch"
       ],
       "status": "EN",
-      "statusAuthority": "Australian Government, EPBC Act (DCCEEW) \u2013 combined Qld, NSW and ACT populations; global IUCN status for the species is VU",
-      "statusLabel": "Endangered in Australia (Queensland, New South Wales and the ACT).",
+      "statusAuthority": "Australian Government threatened species list",
+      "statusLabel": "Endangered in Australia (Queensland, New South Wales and the Australian Capital Territory)",
       "statusUrl": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas",
       "climate": "one of several",
       "quote": "Increased frequency and intensity of drought and high temperatures",
@@ -524,7 +524,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "title": "Photo of a koala (New South Wales)",
+          "title": "Photo of a New South Wales koala",
           "author": "Diliff",
           "credit": "Photo: Diliff, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -534,7 +534,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "title": "Photo of a koala (New South Wales)",
+          "title": "Photo of a New South Wales koala",
           "author": "Till Niermann",
           "credit": "Photo: Till Niermann, Wikimedia Commons",
           "license": "CC BY 3.0",
@@ -544,7 +544,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "title": "Photo of a koala (New South Wales)",
+          "title": "Photo of a New South Wales koala",
           "author": "Sanjay ach",
           "credit": "Photo: Sanjay ach, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -559,7 +559,7 @@
           "url": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas"
         },
         {
-          "title": "Final determination: Phascolarctos cinereus as an endangered species (fur colour north vs south)",
+          "title": "Final determination: Phascolarctos cinereus as an endangered species (fur color north vs south)",
           "organisation": "NSW Threatened Species Scientific Committee",
           "url": "https://www.environment.nsw.gov.au/sites/default/files/final-determination-phascolarctos-cinereus-endangered-species.pdf"
         },
@@ -583,7 +583,7 @@
     {
       "id": "koala-qld",
       "kind": "Koala",
-      "common": "Koala (Queensland)",
+      "common": "Queensland koala",
       "latin": "Phascolarctos cinereus",
       "landscape": "eucalypt",
       "move": "climb",
@@ -596,15 +596,15 @@
         "asleep hugging a branch"
       ],
       "status": "EN",
-      "statusAuthority": "Australian Government, EPBC Act (combined Qld, NSW and ACT populations); also shown as Endangered by the Queensland Government; global IUCN status for the species is VU",
-      "statusLabel": "Endangered in Australia (Queensland, New South Wales and the ACT).",
+      "statusAuthority": "Australian Government threatened species list and the Queensland Government",
+      "statusLabel": "Endangered in Australia (Queensland, New South Wales and the Australian Capital Territory)",
       "statusUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
       "climate": "one of several",
       "quote": "Climate change, especially hotter and drier summers",
       "homeSentence": 'Queensland koalas are Endangered; the Queensland Government lists "Climate change, especially hotter and drier summers" as one threat, alongside losing trees and disease.',
       "quoteSource": "Queensland Government",
       "quoteUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
-      "learnMore": "Queensland koalas often have shorter, silver-grey fur than koalas further south. They live in eucalypt forests and woodlands, feeding on leaves high in gum trees. Hotter, drier summers from climate change are a threat, and so are land clearing and disease like chlamydia. Good news: in 2024, Queensland worked with First Nations people to create a First Nations Koala Action Plan.",
+      "learnMore": "Queensland koalas often have shorter, silver-gray fur than koalas further south. They live in eucalypt forests and woodlands, feeding on leaves high in gum trees. Hotter, drier summers from climate change are a threat, and so are land clearing and disease like chlamydia. Good news: in 2024, Queensland worked with First Nations people to create a First Nations Koala Action Plan.",
       "indigenous": "WWF-Australia lists Bundjalung names for the koala, including gula and dunggir. In 2024, Queensland's government and First Nations people developed a First Nations Koala Action Plan together.",
       "indigenousUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
       "range": "Queensland, Australia",
@@ -613,7 +613,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "title": "Photo of a koala (Queensland)",
+          "title": "Photo of a Queensland koala",
           "author": "Diliff",
           "credit": "Photo: Diliff, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -623,7 +623,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "title": "Photo of a koala (Queensland)",
+          "title": "Photo of a Queensland koala",
           "author": "Till Niermann",
           "credit": "Photo: Till Niermann, Wikimedia Commons",
           "license": "CC BY 3.0",
@@ -633,7 +633,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "title": "Photo of a koala (Queensland)",
+          "title": "Photo of a Queensland koala",
           "author": "Sanjay ach",
           "credit": "Photo: Sanjay ach, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -655,10 +655,10 @@
         {
           "title": "Koala page (chlamydia in South East Queensland)",
           "organisation": "WWF-Australia",
-          "url": "https://prod.wwf.org.au/what-we-do/species/koala"
+          "url": "https://wwf.org.au/what-we-do/species/koala"
         },
         {
-          "title": "Final determination (northern koalas have shorter, silver-grey fur)",
+          "title": "Final determination (northern koalas have shorter, silver-gray fur)",
           "organisation": "NSW Threatened Species Scientific Committee",
           "url": "https://www.environment.nsw.gov.au/sites/default/files/final-determination-phascolarctos-cinereus-endangered-species.pdf"
         }
@@ -667,7 +667,7 @@
     {
       "id": "koala-vic",
       "kind": "Koala",
-      "common": "Koala (Victoria)",
+      "common": "Victorian koala",
       "latin": "Phascolarctos cinereus",
       "landscape": "eucalypt",
       "move": "climb",
@@ -688,7 +688,7 @@
       "homeSentence": 'Koalas are Vulnerable worldwide, says the IUCN; WWF-Australia says "climate change and extreme weather events, including bushfires and floods" are among their threats.',
       "quoteSource": "WWF-Australia",
       "quoteUrl": "https://wwf.org.au/what-we-do/species/koala-species-lessons",
-      "learnMore": "Koalas in Victoria often have longer, thicker, brown-grey fur than northern koalas. They live in eucalypt forests. The IUCN lists koalas as Vulnerable worldwide, but Victoria's koalas are not on Australia's national threatened list. Extreme weather like bushfires and floods, climate change, habitat loss and disease still affect koalas. Good news: WWF-Australia aims to double koala numbers by 2050 by restoring habitat.",
+      "learnMore": "Koalas in Victoria often have longer, thicker, brown-gray fur than northern koalas. They live in eucalypt forests. The IUCN lists koalas as Vulnerable worldwide, but Victoria's koalas are not on Australia's national threatened list. Extreme weather like bushfires and floods, climate change, habitat loss and disease still affect koalas. Good news: WWF-Australia aims to double koala numbers by 2050 by restoring habitat.",
       "indigenous": null,
       "indigenousUrl": null,
       "range": "Victoria, Australia",
@@ -697,7 +697,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "title": "Photo of a koala (Victoria)",
+          "title": "Photo of a Victorian koala",
           "author": "Diliff",
           "credit": "Photo: Diliff, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -707,7 +707,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "title": "Photo of a koala (Victoria)",
+          "title": "Photo of a Victorian koala",
           "author": "Till Niermann",
           "credit": "Photo: Till Niermann, Wikimedia Commons",
           "license": "CC BY 3.0",
@@ -717,7 +717,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "title": "Photo of a koala (Victoria)",
+          "title": "Photo of a Victorian koala",
           "author": "Sanjay ach",
           "credit": "Photo: Sanjay ach, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -747,7 +747,7 @@
           "url": "https://www.dcceew.gov.au/environment/biodiversity/threatened/species/koalas"
         },
         {
-          "title": "Final determination (southern koalas have longer, thicker, brown-grey fur)",
+          "title": "Final determination (southern koalas have longer, thicker, brown-gray fur)",
           "organisation": "NSW Threatened Species Scientific Committee",
           "url": "https://www.environment.nsw.gov.au/sites/default/files/final-determination-phascolarctos-cinereus-endangered-species.pdf"
         }
@@ -769,7 +769,7 @@
         "asleep hugging a branch, with her small joey riding on her back"
       ],
       "status": "VU",
-      "statusAuthority": "IUCN Red List (whole species); Endangered in Qld, NSW and ACT under Australia's EPBC Act",
+      "statusAuthority": "IUCN Red List (whole species); Endangered in Queensland, New South Wales and the Australian Capital Territory on the Australian Government threatened species list",
       "statusLabel": null,
       "statusUrl": "https://www.iucnredlist.org/species/16892/166496779",
       "climate": "one of several",
@@ -777,7 +777,7 @@
       "homeSentence": 'Koalas are Vulnerable worldwide, says the IUCN; WWF-Australia says koalas "face growing threats from deforestation, disease, and climate change."',
       "quoteSource": "WWF-Australia",
       "quoteUrl": "https://wwf.org.au/what-we-do/species/koala",
-      "learnMore": "A koala mum carries her baby, called a joey, on her back. At about 12 months old, the joey heads off to find its own patch of forest. Koalas need healthy eucalypt forests. Climate change, cutting down forests and disease all make life harder for koala families. Good news: the Australian Government is working with First Nations people, communities and governments to help koalas recover.",
+      "learnMore": "A koala mom carries her baby, called a joey, on her back. At about 12 months old, the joey heads off to find its own patch of forest. Koalas need healthy eucalypt forests. Climate change, cutting down forests and disease all make life harder for koala families. Good news: the Australian Government is working with First Nations people, communities and governments to help koalas recover.",
       "indigenous": "The word koala is said to come from the Dharug language of the Sydney region: 'gula' means no water, because koalas don't often drink water.",
       "indigenousUrl": "https://www.qld.gov.au/environment/plants-animals/animals/living-with/koalas/koala-information/koala-threatened-species-project",
       "range": "Eastern and southeastern Australia (Queensland, New South Wales, ACT, Victoria, South Australia)",
@@ -828,7 +828,7 @@
         {
           "title": "Koala page (joey independence at 12 months)",
           "organisation": "WWF-Australia",
-          "url": "https://prod.wwf.org.au/what-we-do/species/koala"
+          "url": "https://wwf.org.au/what-we-do/species/koala"
         },
         {
           "title": "Koala threatened species project (Dharug word 'gula')",
@@ -865,7 +865,7 @@
       "status": "VU",
       "statusAuthority": "IUCN Red List",
       "statusLabel": null,
-      "statusUrl": "http://www.iucnredlist.org/details/full/712/0",
+      "statusUrl": "https://www.iucnredlist.org/species/712/121745669",
       "climate": "one of several",
       "quote": "less able to adapt to a changing climate",
       "homeSentence": 'Giant pandas are Vulnerable; WWF says traits like eating almost only bamboo make them "less able to adapt to a changing climate."',
@@ -912,7 +912,7 @@
         {
           "title": "Ailuropoda melanoleuca assessment (VU, 2016; population increasing)",
           "organisation": "IUCN Red List",
-          "url": "http://www.iucnredlist.org/details/full/712/0"
+          "url": "https://www.iucnredlist.org/species/712/121745669"
         },
         {
           "title": "Giant pandas and climate change",
@@ -954,22 +954,22 @@
       "status": "VU",
       "statusAuthority": "IUCN Red List (status of the giant panda species; the Qinling subspecies is not assessed separately)",
       "statusLabel": null,
-      "statusUrl": "http://www.iucnredlist.org/details/full/712/0",
+      "statusUrl": "https://www.iucnredlist.org/species/712/121745669",
       "climate": "one of several",
       "quote": "Climate change might pose an additional threat to the already vulnerable giant panda",
       "homeSentence": 'Qinling pandas belong to the Vulnerable giant panda species; Qinling scientists say "Climate change might pose an additional threat to the already vulnerable giant panda."',
-      "quoteSource": "Peer-reviewed study of giant pandas in the Qinling Mountains (PubMed Central PMC5468157)",
+      "quoteSource": "Scientists studying pandas in the Qinling Mountains (peer-reviewed)",
       "quoteUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5468157",
       "learnMore": "Qinling pandas are a special group of giant pandas living only in the Qinling Mountains of Shaanxi, China. They are a bit smaller, with dark brown chest patches, and a very few are brown and white! Scientists predict climate change could shrink their bamboo habitat and push it uphill, adding to other pressures like habitat loss. Good news: nature reserves already protect about 62% of their suitable habitat.",
       "indigenous": null,
       "indigenousUrl": null,
       "range": "Qinling Mountains, Shaanxi Province, China",
-      "habitat": "Mountain forest with understorey bamboo (e.g. Bashania fargesii)",
+      "habitat": "Mountain forest with understory bamboo (e.g. Bashania fargesii)",
       "photos": [
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
-          "title": "Photo of a qinling panda",
+          "title": "Photo of a Qinling panda",
           "author": "AilieHM",
           "credit": "Photo: AilieHM, Wikimedia Commons",
           "license": "CC BY-SA 4.0",
@@ -1006,7 +1006,7 @@
         {
           "title": "Ailuropoda melanoleuca assessment",
           "organisation": "IUCN Red List",
-          "url": "http://www.iucnredlist.org/details/full/712/0"
+          "url": "https://www.iucnredlist.org/species/712/121745669"
         }
       ]
     },
@@ -1028,7 +1028,7 @@
       "status": "EN",
       "statusAuthority": "IUCN Red List (assessed as one species, Ailurus fulgens, including the Chinese red panda)",
       "statusLabel": null,
-      "statusUrl": "https://www.iucnredlist.org/es/species/714/110023718/pdf",
+      "statusUrl": "https://www.iucnredlist.org/species/714/110023718",
       "climate": "one of several",
       "quote": "As temperatures rise, the red panda will need to move to higher elevations",
       "homeSentence": 'Himalayan red pandas are Endangered; WWF says "As temperatures rise, the red panda will need to move to higher elevations," while forest loss remains a big threat.',
@@ -1043,7 +1043,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
-          "title": "Photo of a himalayan red panda",
+          "title": "Photo of a Himalayan red panda",
           "author": "Mathias Appel",
           "credit": "Photo: Mathias Appel, Wikimedia Commons",
           "license": "CC0",
@@ -1053,7 +1053,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
-          "title": "Photo of a himalayan red panda",
+          "title": "Photo of a Himalayan red panda",
           "author": "Fiver, der Hellseher",
           "credit": "Photo: Fiver, der Hellseher, Wikimedia Commons",
           "license": "CC BY-SA 4.0",
@@ -1063,7 +1063,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
-          "title": "Photo of a himalayan red panda",
+          "title": "Photo of a Himalayan red panda",
           "author": "Bernard Landgraf",
           "credit": "Photo: Bernard Landgraf, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -1075,7 +1075,7 @@
         {
           "title": "Ailurus fulgens assessment PDF (EN 2015; climate change named among compounding threats)",
           "organisation": "IUCN Red List",
-          "url": "https://www.iucnredlist.org/es/species/714/110023718/pdf"
+          "url": "https://www.iucnredlist.org/species/714/110023718"
         },
         {
           "title": "Red pandas, climate change, and the fight to save forests",
@@ -1085,12 +1085,12 @@
         {
           "title": "Red panda species page (nesting trees and bamboo; traps)",
           "organisation": "WWF",
-          "url": "https://www.worldwildlife.org/species/red-panda/?epslanguage=en"
+          "url": "https://www.worldwildlife.org/species/red-panda/"
         },
         {
           "title": "Red panda population genomics confirms two species (ranges)",
           "organisation": "CBC News reporting Science Advances study",
-          "url": "https://www.cbc.ca/news/science/red-pandas-1.5477826?cmp=rss"
+          "url": "https://www.cbc.ca/news/science/red-pandas-1.5477826"
         },
         {
           "title": "Eight amazing facts about red pandas (Himalayan: smaller, lighter fur)",
@@ -1122,7 +1122,7 @@
       "status": "EN",
       "statusAuthority": "IUCN Red List (IUCN treats A. styani as part of Ailurus fulgens, listed EN in 2015; not assessed separately)",
       "statusLabel": null,
-      "statusUrl": "https://www.iucnredlist.org/es/species/714/110023718/pdf",
+      "statusUrl": "https://www.iucnredlist.org/species/714/110023718",
       "climate": "one of several",
       "quote": "compounded by climate change and natural disasters",
       "homeSentence": `Chinese red pandas are Endangered; Smithsonian's National Zoo says threats like forest loss are "compounded by climate change and natural disasters."`,
@@ -1137,7 +1137,7 @@
         {
           "src": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Ailurus_fulgens_styani.jpg",
           "url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Ailurus_fulgens_styani.jpg",
-          "title": "Photo of a chinese red panda",
+          "title": "Photo of a Chinese red panda",
           "author": "Daiju Azuma",
           "credit": "Photo: Daiju Azuma, Wikimedia Commons",
           "license": "CC BY-SA 2.5",
@@ -1159,7 +1159,7 @@
         {
           "title": "Genomic evidence for two phylogenetic species of red panda",
           "organisation": "Science Advances (peer-reviewed), PubMed abstract",
-          "url": "https://www.pubmed.gov/32133395/"
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32133395/"
         },
         {
           "title": "Species coexistence of sympatric giant panda and Chinese red panda",
@@ -1174,7 +1174,7 @@
         {
           "title": "Ailurus fulgens assessment PDF (A. styani listed as synonym)",
           "organisation": "IUCN Red List",
-          "url": "https://www.iucnredlist.org/es/species/714/110023718/pdf"
+          "url": "https://www.iucnredlist.org/species/714/110023718"
         }
       ]
     },
@@ -1190,7 +1190,7 @@
         "running with long legs stretched (movement frame 1)",
         "running with legs gathered under its body (movement frame 2)",
         "grazing on grass",
-        "two maras, a pair, standing side by side (maras live in pairs)",
+        "a pair of maras standing side by side (maras live in pairs)",
         "resting, lying down with legs tucked"
       ],
       "status": "NT",
@@ -1211,7 +1211,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
-          "title": "Photo of a patagonian mara",
+          "title": "Photo of a Patagonian mara",
           "author": "Jason Hollinger",
           "credit": "Photo: Jason Hollinger, Wikimedia Commons",
           "license": "CC BY-SA 2.0",
@@ -1221,7 +1221,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
-          "title": "Photo of a patagonian mara",
+          "title": "Photo of a Patagonian mara",
           "author": "Hugo Hulsberg",
           "credit": "Photo: Hugo Hulsberg, Wikimedia Commons",
           "license": "CC0",
@@ -1231,7 +1231,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
-          "title": "Photo of a patagonian mara",
+          "title": "Photo of a Patagonian mara",
           "author": "Jan Ebr",
           "credit": "Photo: Jan Ebr, Wikimedia Commons",
           "license": "CC BY 4.0",
@@ -1266,7 +1266,7 @@
           "url": "https://www.cambridge.org/core/product/5BD2DC7859661B66D44D71A7F0621FA4/core-reader"
         },
         {
-          "title": "Dolichotis patagonum taxonomic treatment (colour)",
+          "title": "Dolichotis patagonum taxonomic treatment (color)",
           "organisation": "Plazi (Handbook of the Mammals of the World)",
           "url": "https://tb.plazi.org/GgServer/html/03FF87C7FFB753462041F30E555ABACE"
         }
@@ -1305,7 +1305,7 @@
         {
           "src": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Cavia_intermedia_f825.JPG",
           "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Cavia_intermedia_f825.JPG",
-          "title": "Photo of a santa Catarina's guinea pig",
+          "title": "Photo of a Santa Catarina's guinea pig",
           "author": "Carlos H. Salvador",
           "credit": "Photo: Carlos H. Salvador, Wikimedia Commons",
           "license": "Public domain",
@@ -1362,10 +1362,10 @@
       "statusUrl": "https://www.batcon.org/bat/ectophylla-alba-2/",
       "climate": "not a main threat",
       "quote": "due to habitat conversion for urban areas",
-      "homeSentence": `This Near Threatened bat's main problem is lost forest, not climate change: it is declining "due to habitat conversion for urban areas" (Handbook of Mammals of the World).`,
+      "homeSentence": `This Near Threatened bat's main problem is lost forest, not climate change: it is declining "due to habitat conversion for urban areas" (Handbook of the Mammals of the World).`,
       "quoteSource": "Handbook of the Mammals of the World (via Plazi)",
       "quoteUrl": "https://publication.plazi.org/GgServer/html/03A687BCFFE4FFE41641FE1CF84EF882",
-      "learnMore": "The Honduran white bat is a tiny, fluffy white bat with a bright yellow-orange nose and ears. It lives in lowland rainforests from Honduras to western Panama. It nibbles heliconia leaves so they fold into a cosy tent, and eats mostly figs. Its biggest danger is rainforest being cleared; scientists have not named climate change as a main threat. Good news: it was recently found living in Warunta, a forest that Miskitu communities protect.",
+      "learnMore": "The Honduran white bat is a tiny, fluffy white bat with a bright yellow-orange nose and ears. It lives in lowland rainforests from Honduras to western Panama. It nibbles heliconia leaves so they fold into a cozy tent, and eats mostly figs. Its biggest danger is rainforest being cleared; scientists have not named climate change as a main threat. Good news: it was recently found living in Warunta, a forest that Miskitu communities protect.",
       "indigenous": "In Honduras, white bats were found in Warunta, a forest that Miskitu people have looked after for generations and asked to protect as a Miskitu Indigenous reserve.",
       "indigenousUrl": "https://honduras.wcs.org/News/ID/24654.aspx",
       "range": "Honduras, Nicaragua, Costa Rica and western Panama",
@@ -1374,7 +1374,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
-          "title": "Photo of a honduran white bat",
+          "title": "Photo of a Honduran white bat",
           "author": "Leyo",
           "credit": "Photo: Leyo, Wikimedia Commons",
           "license": "CC BY-SA 2.5 ch",
@@ -1384,7 +1384,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
-          "title": "Photo of a honduran white bat",
+          "title": "Photo of a Honduran white bat",
           "author": "Charlie Jackson",
           "credit": "Photo: Charlie Jackson, Wikimedia Commons",
           "license": "CC BY 2.0",
@@ -1454,7 +1454,7 @@
       "homeSentence": 'Grey-headed flying-foxes are Vulnerable; losing forests is a big problem, and climate change adds danger because "Extreme heat events can cause heat stress in flying-fox camps" (NSW Government).',
       "quoteSource": "NSW Government (Environment and Heritage)",
       "quoteUrl": "https://www.environment.nsw.gov.au/topics/animals-and-plants/native-animals/native-animal-facts/land-mammals/flying-foxes/flying-fox-research",
-      "learnMore": "The grey-headed flying-fox is Australia's biggest bat, with wings over one metre wide. It lives in forests of eastern Australia, from Queensland to Victoria. At night it eats nectar and fruit, spreading pollen and seeds that help forests grow. Very hot days, which climate change makes more common, can make whole camps overheat. People clearing forests also takes away its food. Good news: scientists built a Heat Stress Forecaster to warn helpers before hot days.",
+      "learnMore": "The grey-headed flying-fox is Australia's biggest bat, with wings over one meter wide. It lives in forests of eastern Australia, from Queensland to Victoria. At night it eats nectar and fruit, spreading pollen and seeds that help forests grow. Very hot days, which climate change makes more common, can make whole camps overheat. People clearing forests also takes away its food. Good news: scientists built a Heat Stress Forecaster to warn helpers before hot days.",
       "indigenous": "Flying-foxes are important totems for many Aboriginal people. For Darug (Dharug) people of the Sydney area, the flying-fox is 'wirambi', a totem for Boorooberongal men; another Dharug name is 'ngununy'.",
       "indigenousUrl": "https://www.nationalparks.nsw.gov.au/plants-and-animals/grey-headed-flying-fox",
       "range": "Eastern Australia, Bundaberg (Queensland) to Melbourne (Victoria), coast to western slopes of NSW",
@@ -1547,7 +1547,7 @@
       "landscape": "thai",
       "move": "fly",
       "behaviours": [
-        "hanging upside down inside a dried, curled banana leaf",
+        "hanging upside down inside a curled dry banana leaf",
         "flying with wings raised (movement frame 1)",
         "flying with wings lowered (movement frame 2)",
         "flying and catching a tiny moth",
@@ -1560,7 +1560,7 @@
       "statusUrl": "https://www.iucnredlist.org/species/10985/22022952",
       "climate": "not a main threat",
       "quote": "expected to worsen with the rise and ease of global e-commerce",
-      "homeSentence": `Near Threatened mostly by trade, not climate change, the painted bat's status is "expected to worsen with the rise and ease of global e-commerce" (University of California).`,
+      "homeSentence": 'The painted bat is Near Threatened mostly because people catch and sell it, not because of climate change; the University of California says its status is "expected to worsen with the rise and ease of global e-commerce."',
       "quoteSource": "University of California",
       "quoteUrl": "https://www.universityofcalifornia.edu/news/e-sales-wild-bat-sold-decor-threaten-species",
       "learnMore": "The painted bat is a finger-sized bat with bright orange fur and black-and-orange wings. It lives in forests and fields across South and Southeast Asia and often sleeps alone or in pairs under leaves. Climate change is not listed as a main threat. Its beauty is its problem: people catch it and sell it online as a decoration, and forests are being cut. Good news: several websites have banned selling bats.",
@@ -1802,7 +1802,7 @@
         {
           "title": "King cobra (conservation section)",
           "organisation": "National Geographic",
-          "url": "https://www.nationalgeographic.com/animals/reptiles/k/king-cobra/?beta=true"
+          "url": "https://www.nationalgeographic.com/animals/reptiles/facts/king-cobra"
         },
         {
           "title": "Northern king cobra",
@@ -1844,7 +1844,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
-          "title": "Photo of a antiguan racer",
+          "title": "Photo of an Antiguan racer",
           "author": "Louis Imbeau",
           "credit": "Photo: Louis Imbeau, Wikimedia Commons",
           "license": "CC BY 4.0",
@@ -1854,7 +1854,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
-          "title": "Photo of a antiguan racer",
+          "title": "Photo of an Antiguan racer",
           "author": "Louis Imbeau",
           "credit": "Photo: Louis Imbeau, Wikimedia Commons",
           "license": "CC BY 4.0",
@@ -1886,7 +1886,7 @@
         {
           "title": "Five years of conserving the world's rarest snake",
           "organisation": "Oryx (peer-reviewed)",
-          "url": "https://cambridge.org/core/services/aop-cambridge-core/content/view/S0030605300031677"
+          "url": "https://doi.org/10.1017/S0030605300031677"
         },
         {
           "title": "Safeguard pest management plan (NEMMA KBA)",
@@ -1919,7 +1919,7 @@
       "homeSentence": 'The Round Island boa is Vulnerable mostly because "Grazing species such as goats and rabbits degraded and destroyed boa habitat" (EDGE of Existence); droughts and storms add risk.',
       "quoteSource": "EDGE of Existence (Zoological Society of London)",
       "quoteUrl": "https://www.edgeofexistence.org/species/round-island-keel-scaled-boa",
-      "learnMore": "The Round Island boa is a harmless snake found only on tiny islands off Mauritius. It is the last of its snake family and changes colour between day and night. Long ago, goats and rabbits ate the island's plants and the boas nearly vanished. Droughts and storms are also listed threats. Good news: goats and rabbits were removed, native plants were replanted, and boas were moved to a second island.",
+      "learnMore": "The Round Island boa is a harmless snake found only on tiny islands off Mauritius. It is the last of its snake family and changes color between day and night. Long ago, goats and rabbits ate the island's plants and the boas nearly vanished. Droughts and storms are also listed threats. Good news: goats and rabbits were removed, native plants were replanted, and boas were moved to a second island.",
       "indigenous": null,
       "indigenousUrl": null,
       "range": "Round Island and Gunner's Quoin, Mauritius",
@@ -1928,7 +1928,7 @@
         {
           "src": "https://upload.wikimedia.org/wikipedia/commons/3/33/Round_Island_Boa.jpeg",
           "url": "https://upload.wikimedia.org/wikipedia/commons/3/33/Round_Island_Boa.jpeg",
-          "title": "Photo of a round Island boa (keel-scaled boa)",
+          "title": "Photo of a Round Island boa (keel-scaled boa)",
           "author": "Simon J. Tonge",
           "credit": "Photo: Simon J. Tonge, Wikimedia Commons",
           "license": "CC BY 3.0",
@@ -1980,8 +1980,8 @@
         "asleep in a neat coil"
       ],
       "status": "EN",
-      "statusAuthority": "US Fish and Wildlife Service (Endangered Species Act)",
-      "statusLabel": "Endangered in the United States.",
+      "statusAuthority": "U.S. Fish and Wildlife Service (Endangered Species Act)",
+      "statusLabel": "Endangered in the United States",
       "statusUrl": "https://fws.gov/species/san-francisco-garter-snake-thamnophis-sirtalis-tetrataenia",
       "climate": "one of several",
       "quote": "Pollution and draining of wetlands has led to a decline",
@@ -1997,7 +1997,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
-          "title": "Photo of a san Francisco garter snake",
+          "title": "Photo of a San Francisco garter snake",
           "author": "Taka",
           "credit": "Photo: Taka, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -2007,7 +2007,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
-          "title": "Photo of a san Francisco garter snake",
+          "title": "Photo of a San Francisco garter snake",
           "author": "BS Thurner Hof",
           "credit": "Photo: BS Thurner Hof, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -2017,7 +2017,7 @@
         {
           "src": "https://upload.wikimedia.org/wikipedia/commons/b/b6/San_Francisco_Garter_Snake_%282203568275%29.jpg",
           "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/San_Francisco_Garter_Snake_%282203568275%29.jpg",
-          "title": "Photo of a san Francisco garter snake",
+          "title": "Photo of a San Francisco garter snake",
           "author": "Jean from Shelbyville, KY",
           "credit": "Photo: Jean from Shelbyville, KY, Wikimedia Commons",
           "license": "CC BY 2.0",
@@ -2028,7 +2028,7 @@
       "sources": [
         {
           "title": "San Francisco garter snake",
-          "organisation": "US Fish and Wildlife Service",
+          "organisation": "U.S. Fish and Wildlife Service",
           "url": "https://fws.gov/species/san-francisco-garter-snake-thamnophis-sirtalis-tetrataenia"
         },
         {
@@ -2081,7 +2081,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
-          "title": "Photo of a panamanian golden frog",
+          "title": "Photo of a Panamanian golden frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
           "license": "CC BY 2.0",
@@ -2091,7 +2091,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
-          "title": "Photo of a panamanian golden frog",
+          "title": "Photo of a Panamanian golden frog",
           "author": "Dave Pape",
           "credit": "Photo: Dave Pape, Wikimedia Commons",
           "license": "Public domain",
@@ -2101,7 +2101,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
-          "title": "Photo of a panamanian golden frog",
+          "title": "Photo of a Panamanian golden frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
           "license": "CC BY 2.0",
@@ -2168,10 +2168,10 @@
       "statusUrl": "https://amphibiaweb.org/species/88",
       "climate": "one of several",
       "quote": "linked to global climate change have been the leading cause of decline",
-      "homeSentence": 'For Critically Endangered harlequin frogs, weather shifts and a frog fungus "linked to global climate change have been the leading cause of decline" (Arizona State University).',
+      "homeSentence": 'Harlequin frogs are Critically Endangered; Arizona State University writes that changes in weather and the spread of a frog fungus "linked to global climate change have been the leading cause of decline."',
       "quoteSource": "Arizona State University",
       "quoteUrl": "https://ke.news.prod.rtd.asu.edu/2016/10/12/help-save-clown-frog",
-      "learnMore": "The variable harlequin frog is a slow-moving little toad painted in neon green, yellow, orange or pink with black. It lives by rocky mountain streams in Costa Rica and Panama. Changes in temperature, rain and stream flow, plus a frog disease scientists link to climate change, made it vanish from most places. Good news: hidden groups were rediscovered in Costa Rica, and Smithsonian scientists in Panama have released frogs raised in care.",
+      "learnMore": "The variable harlequin frog is a slow-moving little toad painted in neon green, yellow, orange or pink with black. It lives by rocky mountain streams in Costa Rica and Panama. Weather changes and a frog disease called chytrid made it vanish from most places. Scientists are still studying whether changing weather helped the disease spread. Good news: hidden groups were rediscovered in Costa Rica, and Smithsonian scientists in Panama have released frogs raised in care.",
       "indigenous": null,
       "indigenousUrl": null,
       "range": "Costa Rica and Panama",
@@ -2257,7 +2257,7 @@
       "statusUrl": "https://amphibiaweb.org/species/655",
       "climate": "one of several",
       "quote": "believed to be a result of rapid habitat loss, as well as chytridiomycosis",
-      "homeSentence": `The lemur leaf frog is Critically Endangered; Smithsonian's National Zoo says its decline is "believed to be a result of rapid habitat loss, as well as chytridiomycosis."`,
+      "homeSentence": `The lemur leaf frog is Critically Endangered; Smithsonian's National Zoo says its decline is "believed to be a result of rapid habitat loss, as well as chytridiomycosis," a frog disease.`,
       "quoteSource": "Smithsonian's National Zoo and Conservation Biology Institute",
       "quoteUrl": "https://nationalzoo.si.edu/animals/lemur-leaf-frog",
       "learnMore": "The lemur leaf frog is a small, thin tree frog with big silver-white eyes. It lives in rainforests on mountain slopes of Costa Rica, Panama and Colombia. By day it is bright green and rests on leaves; at night it turns brown and hunts insects. Forest loss and a frog disease are its main dangers, and climate change is listed as another threat. Good news: new wild groups were recently found in Costa Rica.",
@@ -2418,7 +2418,7 @@
       "homeSentence": 'The Golfodulcean poison frog is Vulnerable mainly from people, not climate change, facing "the threats of habitat loss and illegal trade" (Amphibian Conservation Needs Assessment).',
       "quoteSource": "Amphibian Conservation Needs Assessment (conservationneeds.org)",
       "quoteUrl": "https://conservationneeds.org/assessment/5285",
-      "learnMore": "The Golfodulcean poison frog is a tiny black frog with bright stripes and blue-green speckled legs. It lives only in rainforest near Golfo Dulce in southern Costa Rica, hopping through leaf litter by streams. Its colours warn animals not to eat it, and dads carry tadpoles to water. Forest loss and pet collecting, not climate change, are its main dangers. Good news: scientists used satellite maps and citizen science to find places for it.",
+      "learnMore": "The Golfodulcean poison frog is a tiny black frog with bright stripes and blue-green speckled legs. It lives only in rainforest near Golfo Dulce in southern Costa Rica, hopping through leaf litter by streams. Its colors warn animals not to eat it, and dads carry tadpoles to water. Forest loss and pet collecting, not climate change, are its main dangers. Good news: scientists used satellite maps and citizen science to find places for it.",
       "indigenous": null,
       "indigenousUrl": null,
       "range": "Southern Pacific rainforest of Costa Rica (Golfo Dulce region)",
@@ -2427,7 +2427,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
-          "title": "Photo of a golfodulcean poison frog",
+          "title": "Photo of a Golfodulcean poison frog",
           "author": "Luke Padon",
           "credit": "Photo: Luke Padon, Wikimedia Commons",
           "license": "CC BY 4.0",
@@ -2437,7 +2437,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
-          "title": "Photo of a golfodulcean poison frog",
+          "title": "Photo of a Golfodulcean poison frog",
           "author": "Celloc85",
           "credit": "Photo: Celloc85, Wikimedia Commons",
           "license": "CC BY 4.0",
@@ -2490,12 +2490,12 @@
       "climate": "not a main threat",
       "quote": "the accidental introduction of the predatory brown treesnake",
       "homeSentence": 'The sihek is Extinct in the Wild, not because of climate change but because of "the accidental introduction of the predatory brown treesnake" (U.S. Fish and Wildlife Service).',
-      "quoteSource": "US Fish and Wildlife Service",
+      "quoteSource": "U.S. Fish and Wildlife Service",
       "quoteUrl": "https://fws.gov/story/2023-05/species-spotlight-guam-kingfisher-sihek",
       "learnMore": "The sihek is a bright kingfisher with a cinnamon-orange head and shiny blue-green wings. It once lived only in the forests of Guam. Brown treesnakes arrived by accident and ate the birds, and the last wild sihek was seen in 1988; climate change was not the cause. Good news: in 2024, sihek were released on snake-free Palmyra Atoll, and they have laid their first wild eggs in nearly 40 years.",
       "indigenous": "Sihek is the bird's name in the CHamoru language of Guam, and the bird is culturally important to the CHamoru people; its return is linked with Guam's CHamoru cultural renaissance.",
       "indigenousUrl": "https://www.nationalzoo.si.edu/node/17403",
-      "range": "Formerly only Guam; now about 25 US zoos, a Guam Department of Agriculture facility, and a released group on Palmyra Atoll",
+      "range": "Formerly only Guam; now about 25 U.S. zoos, a Guam Department of Agriculture facility, and a released group on Palmyra Atoll",
       "habitat": "Formerly Guam's forests; nests in holes dug in decaying trees",
       "photos": [
         {
@@ -2522,12 +2522,12 @@
       "sources": [
         {
           "title": "Species Spotlight: Guam Kingfisher (Sihek)",
-          "organisation": "US Fish and Wildlife Service",
+          "organisation": "U.S. Fish and Wildlife Service",
           "url": "https://fws.gov/story/2023-05/species-spotlight-guam-kingfisher-sihek"
         },
         {
           "title": "Sihek conservation introduction to Palmyra Atoll",
-          "organisation": "US Fish and Wildlife Service",
+          "organisation": "U.S. Fish and Wildlife Service",
           "url": "https://www.fws.gov/project/sihek-conservation-introduction-palmyra-atoll"
         },
         {
@@ -2547,7 +2547,7 @@
         },
         {
           "title": "USFWS proposes experimental population of sihek on Palmyra",
-          "organisation": "US Fish and Wildlife Service",
+          "organisation": "U.S. Fish and Wildlife Service",
           "url": "https://www.fws.gov/press-release/2022-08/us-fish-and-wildlife-service-proposes-experimental-population-sihek-palmyra"
         }
       ]
@@ -2573,10 +2573,10 @@
       "statusUrl": "https://dlnr.hawaii.gov/wildlife/?p=4431",
       "climate": "not a main threat",
       "quote": "Former \u02BBAlal\u0101 habitat has been destroyed and severely degraded by human settlement",
-      "homeSentence": 'The \u02BBalal\u0101 is Extinct in the Wild mostly because of people and predators, not climate change: "Former \u02BBAlal\u0101 habitat has been destroyed and severely degraded by human settlement."',
+      "homeSentence": 'The \u02BBalal\u0101 is Extinct in the Wild mostly because of people and predators, not climate change; American Bird Conservancy says "Former \u02BBAlal\u0101 habitat has been destroyed and severely degraded by human settlement."',
       "quoteSource": "American Bird Conservancy",
-      "quoteUrl": "https://abcbirds.org/bird/alala/",
-      "learnMore": "The \u02BBalal\u0101 is a clever, noisy Hawaiian crow; its name means 'to cry out loud'. It once lived in \u02BB\u014Dhi\u02BBa and koa forests on Hawai\u02BBi Island and helped plant forests by spreading seeds. Forests were cleared, and cats, rats, mongooses and hawks preyed on it; climate change was not the main cause. The last wild birds were brought into care in 2002. Good news: in late 2024, five young \u02BBalal\u0101 were released on Maui.",
+      "quoteUrl": "https://abcbirds.org/birds/alala/",
+      "learnMore": "The \u02BBalal\u0101 is a clever, noisy Hawaiian crow; its name means 'to cry out loud'. It once lived in \u02BB\u014Dhi\u02BBa and koa forests on Hawai\u02BBi Island and helped plant forests by spreading seeds. Forests were cleared, and cats, rats, mongooses and hawks preyed on it; climate change was not the main cause. The last wild \u02BBalal\u0101 disappeared in 2002. Good news: in late 2024, five young \u02BBalal\u0101 were released on Maui.",
       "indigenous": "In Hawaiian culture, \u02BBalal\u0101 are regarded as \u02BBaum\u0101kua (family guardians), their cry warned people away from certain places, and they appear in the Kumulipo, the Native Hawaiian creation chant.",
       "indigenousUrl": "https://www.fws.gov/project/alala-project",
       "range": "Formerly western and southeastern Hawai\u02BBi Island; now Keauhou and Maui Bird Conservation Centers, plus a small release on Maui",
@@ -2585,7 +2585,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
-          "title": "Photo of a \u02BBAlal\u0101 (Hawaiian crow)",
+          "title": "Photo of an \u02BBalal\u0101 (Hawaiian crow)",
           "author": "U.S. Fish and Wildlife Service",
           "credit": "Photo: U.S. Fish and Wildlife Service, Wikimedia Commons",
           "license": "Public domain",
@@ -2595,7 +2595,7 @@
         {
           "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
           "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
-          "title": "Photo of a \u02BBAlal\u0101 (Hawaiian crow)",
+          "title": "Photo of an \u02BBalal\u0101 (Hawaiian crow)",
           "author": "U.S. Fish and Wildlife Service",
           "credit": "Photo: U.S. Fish and Wildlife Service, Wikimedia Commons",
           "license": "Public domain",
@@ -2612,7 +2612,7 @@
         {
           "title": "\u02BBAlal\u0101 (Hawaiian Crow)",
           "organisation": "American Bird Conservancy",
-          "url": "https://abcbirds.org/bird/alala/"
+          "url": "https://abcbirds.org/birds/alala/"
         },
         {
           "title": "\u02BBAlal\u0101 at a glance",
@@ -2621,17 +2621,17 @@
         },
         {
           "title": "The \u02BBAlal\u0101 Project",
-          "organisation": "US Fish and Wildlife Service",
+          "organisation": "U.S. Fish and Wildlife Service",
           "url": "https://www.fws.gov/project/alala-project"
         },
         {
           "title": "\u02BBAlal\u0101 species profile",
-          "organisation": "US Fish and Wildlife Service",
+          "organisation": "U.S. Fish and Wildlife Service",
           "url": "https://fws.gov/species/alala-corvus-hawaiiensis"
         },
         {
           "title": "\u02BBAlal\u0101 Project (legacy page)",
-          "organisation": "US Fish and Wildlife Service",
+          "organisation": "U.S. Fish and Wildlife Service",
           "url": "https://legacy.fws.gov/project/alala-project"
         }
       ]
@@ -2802,7 +2802,7 @@
           "x": 0.625
         },
         {
-          "name": "a broadleaf tree with autumn colours",
+          "name": "a broadleaf tree with fall colors",
           "x": 0.875
         }
       ],
@@ -3141,7 +3141,7 @@
     {
       "id": "palmyra",
       "title": "Palmyra Atoll, Pacific Ocean",
-      "place": "tropical forest on Palmyra Atoll in the Pacific",
+      "place": "tropical forest on Palmyra Atoll in the Pacific, where sihek were set free in 2024",
       "spots": [
         {
           "name": "coconut palms",
@@ -3168,7 +3168,7 @@
     {
       "id": "hawaii",
       "title": "\u02BB\u014Chi\u02BBa and koa forest, Hawai\u02BBi",
-      "place": "\u02BB\u014Dhi\u02BBa and koa forest of Hawai\u02BBi",
+      "place": "\u02BB\u014Dhi\u02BBa and koa forest of Hawai\u02BBi, where \u02BBalal\u0101 once lived",
       "spots": [
         {
           "name": "an \u02BB\u014Dhi\u02BBa tree with red pom-pom flowers",
@@ -3478,6 +3478,21 @@
       return this.feet ? this.feet.reduce((a, f) => a + f.lift, 0) / this.feet.length : 0;
     }
   };
+  var QUAD_CROWN = {
+    "capy-guineapig": [0.42, 0.14],
+    "capy-mara": [0.45, 0.33],
+    "koala-joey": [0.5, 0.12],
+    "koala-nsw": [0.55, 0.14],
+    "koala-qld": [0.52, 0.12],
+    "koala-vic": [0.5, 0.14],
+    "panda-chinese-red": [0.5, 0.18],
+    "panda-giant": [0.47, 0.14],
+    "panda-qinling": [0.48, 0.13],
+    "panda-red": [0.5, 0.2],
+    "sloth-maned": [0.62, 0.12],
+    "sloth-pygmy": [0.52, 0.1],
+    "sloth-southern-maned": [0.5, 0.1]
+  };
   var QuadBody = class extends Body {
     constructor(ch) {
       super(ch);
@@ -3512,7 +3527,7 @@
       this.steps.update(ch, dt, ch.airborne);
       this.dist += Math.abs(ch.vx) * dt / (this.steps.stride * ch.k);
       const H = this.L * this.ride * (1 - 0.6 * lie), sit = smooth(Math.min(1, ch.sit * 2)) * (moving ? 0 : 1);
-      this.hb = approach(this.hb, Math.max(this.bh * 0.3, H * (1 - 0.5 * sit) - (this.sinkB || 0)), 16, dt);
+      this.hb = approach(this.hb, Math.max(this.bh * 0.3, H * (1 - 0.3 * sit) - (this.sinkB || 0)), 16, dt);
       const fl = this.steps.feet, give = moving && !ch.airborne ? this.L * 0.5 : 0;
       const frontLift = (fl[0].lift + fl[1].lift) / (this.steps.liftHeight || 1), backLift = (fl[2].lift + fl[3].lift) / (this.steps.liftHeight || 1);
       this.hf = approach(this.hf, Math.max(this.bh * 0.3, H - give * 0.16 * frontLift), 16, dt);
@@ -3530,15 +3545,19 @@
     }
     frame() {
       const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.032 * (1 + this.ch.pant);
-      return { rot: -Math.atan2(this.hf - this.hb, this.span) * 0.9, cy: -((this.hb + this.hf) / 2 + this.bh * 0.14) - this.bob, breathe };
+      return { rot: clamp(-Math.atan2(this.hf - this.hb, this.span) * 0.9, -0.38, 0.38), cy: -((this.hb + this.hf) / 2 + this.bh * 0.14) - this.bob, breathe };
     }
     at(f, lx, ly) {
       const c = Math.cos(f.rot), s = Math.sin(f.rot);
       return { x: lx * c - ly * s, y: f.cy + lx * s + ly * c };
     }
+    // The top of the skull, turned and lowered exactly as the head picture is drawn, so a hat stays on while the
+    // animal eats, sits, looks round or sleeps.
     headAnchor() {
-      const f = this.frame(), n = this.at(f, this.bw * 0.4, -this.bh * 0.24);
-      return { x: n.x + this.P.head[2] * 0.12, y: n.y - this.P.head[3] * 0.62, rot: f.rot + this.head.x };
+      const f = this.frame(), n = this.at(f, this.bw * 0.4, -this.bh * 0.24), a = f.rot + this.head.x, hw = this.P.head[2], hh = this.P.head[3];
+      const crown = this.ch.rig.crown || QUAD_CROWN[this.ch.id] || [0.48, 0.12];
+      const ox = (crown[0] - 0.34) * hw, oy = (crown[1] - 0.7) * hh, c = Math.cos(a), s = Math.sin(a);
+      return { x: n.x + ox * c - oy * s, y: n.y + this.ch.asleep * this.bh * 0.16 + ox * s + oy * c, rot: a };
     }
     draw(ctx) {
       const P = this.P, f = this.frame(), L = this.L, ch = this.ch, lie = ch.asleep;
@@ -3762,7 +3781,8 @@
     headAnchor() {
       if (this.bat) return null;
       const lx = (this.crown[0] - 0.5) * this.bw, ly = (this.crown[1] - 0.5) * this.bh, c = Math.cos(this.pitch.x), s = Math.sin(this.pitch.x);
-      return { x: lx * c - ly * s, y: -(this.stand + this.bh * 0.5) + lx * s + ly * c, rot: this.pitch.x };
+      const bob = this.ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0;
+      return { x: lx * c - ly * s, y: -(this.stand + this.bh * 0.5) + bob + lx * s + ly * c, rot: this.pitch.x };
     }
     draw(ctx) {
       const P = this.P, ch = this.ch, o = this.open, bat = this.bat;
@@ -3812,7 +3832,8 @@
         return;
       }
       const stand = this.stand, g = this.gear, cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);
-      if (P.leg && g > 0.1) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, -0.3 * this.reach, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, g);
+      const pc = Math.cos(this.pitch.x), ps = Math.sin(this.pitch.x), hipY = this.bh * 0.3;
+      if (P.leg && g > 0.1) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx * pc - hipY * ps, cy + this.bw * dx * ps + hipY * pc, -0.3 * this.reach, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, g);
       ctx.save();
       ctx.translate(0, cy);
       ctx.rotate(this.pitch.x);
@@ -4150,14 +4171,16 @@
       this.wait = (2.5 + this.rand() * 4) / (fx.sleepy ? 0.8 : 1);
     }
     act(what) {
-      if (what === "hop") this.dropAccessory();
+      const jumps = !this.flyer && this.rig.plan !== "snake";
+      if (what === "hop" && jumps) this.dropAccessory();
       if (what === "sleep") {
         this.setState("sleep");
         this.hold = 9 + this.rand() * 3;
       } else if (what === "hop") {
         this.setState("hop");
         this.hold = 0.9;
-        this.jump(0.55);
+        if (jumps) this.jump(0.55);
+        else this.nod = 0.7;
       } else if (what === "eat" || what === "special") {
         this.setState(what);
         this.hold = 4;
@@ -4167,17 +4190,18 @@
       }
     }
     jump(power) {
-      if (!this.airborne && !this.flyer) {
+      if (!this.airborne && !this.flyer && this.rig.plan !== "snake") {
         this.vy = this.g * 0.33 * power;
         this.airborne = true;
         this.squash.v = 3;
       }
     }
     poke() {
-      this.dropAccessory();
+      if (!this.flyer && this.rig.plan !== "snake") this.dropAccessory();
       if (this.state === "sleep") {
         this.setState("rest");
         this.pose = null;
+        this.asleep = 0;
       }
       this.jump(0.7);
       if (this.body.wag != null) this.body.wag = 1.5;
@@ -4187,7 +4211,7 @@
       if (!this.accessoryOn) return;
       this.accessoryOn = false;
       const a = this.accessoryPoint();
-      this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.35 + this.wind * this.size, vy: -this.size * 0.45, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
+      this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.75 + this.wind * this.size, vy: -this.size * 0.9, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
     }
     accessoryPoint() {
       const h = this.body.headAnchor && this.body.headAnchor();
@@ -4304,11 +4328,18 @@
       if (p) {
         const dist = p.x - this.x, dir = Math.sign(dist) || 1;
         if (Math.abs(dist) < Math.max(1.5, this.size * 0.02) && (!this.airborne || this.flyer)) arrived = true;
+        if (!this.flyer && !this.airborne && p.side && dir !== p.side && Math.abs(dist) < this.size * 0.25) arrived = true;
+        p.side = dir;
         if (arrived && this.roost && !p.back) {
           p.back = true;
           p.x = this.roost.x;
           this.trip = Math.max(Math.abs(p.x - this.x), 1);
           arrived = false;
+          const home = Math.sign(p.x - this.x);
+          if (home && home !== this.facing) {
+            this.facing = home;
+            this.turn = 0.2;
+          }
         } else {
           if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) {
             this.facing = dir;
@@ -4392,6 +4423,15 @@
         this.x += this.vx * dt;
         this.y += this.vy * dt;
         if (this.y < this.size * 0.3 && this.hung) this.y = this.size * 0.3;
+        if (!this.hung && this.y <= 0 && this.landing && this.vy <= 0) {
+          this.y = 0;
+          this.vy = 0;
+          this.vx = 0;
+          this.airborne = false;
+          this.squash.v -= 2;
+          this.arrive();
+          return;
+        }
         if (!this.hung && this.y < 0) {
           this.y = 0;
         }
@@ -4502,6 +4542,8 @@
         ctx.globalAlpha *= 1 - mix;
         ctx.scale(this.k, this.k);
         this.body.draw(ctx);
+        const h = this.accessoryOn && mix < 0.5 && this.partsPic.ok && this.body.headAnchor ? this.body.headAnchor() : null;
+        if (h) drawProp(ctx, ACCESSORY[this.restCell], h.x, h.y, h.rot, this.size * 0.34 / this.k, 1);
         ctx.restore();
       }
       if (mix > 0.02 && this.lastPose) {
@@ -4512,18 +4554,13 @@
         ctx.restore();
       }
       ctx.restore();
-      if (this.accessoryOn && mix < 0.5) {
-        const a = this.accessoryPoint();
-        if (!a.none) drawProp(ctx, ACCESSORY[this.restCell], a.x, a.y, a.rot + lean, this.size * 0.34, 1);
-      }
       if (this.asleep > 0.6) {
         const z = this.t * 0.5 % 1, b = this.box();
         ctx.save();
         ctx.globalAlpha *= Math.sin(Math.PI * z) * 0.9;
         ctx.fillStyle = "#fff";
         ctx.font = `bold ${Math.round(this.size * (0.13 + 0.08 * z))}px system-ui, sans-serif`;
-        ctx.fillText("z", this.x + this.facing * this.size * (0.2 + 0.12 * z), b.top + this.size * (0.15 - 0.25 * z));
-        ctx.restore();
+        ctx.fillText("z", this.x + this.facing * this.size * (0.2 + 0.12 * z), b.top - this.size * (0.12 + 0.25 * z));
       }
     }
   };
@@ -4665,6 +4702,10 @@
       for (const c of this.chars) {
         const tx = clamp(x, c.low, c.high) + c.spacing * c.slot;
         if (instant) {
+          if (c.roost) {
+            c.plan = null;
+            continue;
+          }
           c.x = tx;
           c.plan = null;
           c.vx = 0;
@@ -4748,8 +4789,10 @@
       this.drops = this.drops.filter((d) => d.t < 0.6);
     }
     draw(ctx) {
+      const lying = (p) => p.t > 0.45;
+      for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
       for (const c of [...this.chars].sort((a, b) => a.d - b.d)) c.draw(ctx);
-      for (const p of this.props) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
+      for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
       if (this.drops.length) {
         ctx.save();
         ctx.fillStyle = "#cfe9ff";
@@ -4817,7 +4860,7 @@
     const out = [];
     groups.forEach((group, g) => {
       const d = depths[Math.min(g, depths.length - 1)], shrink = group.length === 1 ? 1 : group.length === 2 ? 0.85 : 0.75;
-      const size = (70 + 80 * d) * shrink, share = size / 430, spacing = share * 1.1, m = share * 0.5 + 0.02, span = spacing * (group.length - 1);
+      const size = (70 + 80 * d) * shrink, share = size / 430, spacing = share * 1.1, m = share * 0.62 + 0.02, span = spacing * (group.length - 1);
       let low = m, high = Math.max(low, 1 - m - span), home = low + (high - low) * (g + 0.5) / groups.length;
       const w = walkers.indexOf(group);
       if (w >= 0 && (walkers.length > 1 || roost)) {
@@ -4897,8 +4940,8 @@
     setTimeout(() => sp.remove(), 1800);
   }
   var spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|an) /i, "the ");
-  var sizeOf = (m) => m.size * sc.layout.W / 430;
-  var ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.228, 0.6] };
+  var sizeOf = (m) => m.size * Math.min(sc.layout.W, 760) / 430;
+  var ROOSTS = { thai: [0.73, 0.57], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.228, 0.6] };
   function roostNow() {
     const r = ROOSTS[sc.land.id], L = sc.layout;
     return r ? { x: r[0] * L.W, y: L.picTop + r[1] * L.picH } : null;
@@ -4959,11 +5002,18 @@
           document.getElementById("land").classList.add("haspic");
         });
         pic.addEventListener("error", () => {
+          const src2 = pic.getAttribute("src") || "";
+          if (src2 && !/[?&]again=1/.test(src2)) {
+            setTimeout(() => {
+              if (pic.getAttribute("src") === src2) pic.setAttribute("src", src2 + (src2.includes("?") ? "&" : "?") + "again=1");
+            }, 1e3);
+            return;
+          }
           pic.hidden = true;
           document.getElementById("land").classList.remove("haspic");
         });
       }
-      if (pic.getAttribute("src") !== src) {
+      if ((pic.getAttribute("src") || "").replace(/[?&]again=1$/, "") !== src) {
         document.getElementById("land").classList.remove("haspic");
         pic.hidden = false;
         pic.setAttribute("src", src);
@@ -4982,6 +5032,7 @@
     document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` + sc.members.map((a) => `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(words)}. Learn more"></button>`).join("");
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
+    sc.canvas.style.filter = sc.night ? "brightness(.82) saturate(.9)" : "";
     document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i></div>`).join("");
     sc.els = sc.members.map((a) => {
       const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
