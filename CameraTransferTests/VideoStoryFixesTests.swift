@@ -1,5 +1,6 @@
 import XCTest
 import AVFoundation
+import Photos
 @testable import CameraTransfer
 
 /// Video editor, Story and small-screen fixes from the December stability round.
@@ -211,5 +212,19 @@ final class VideoStoryFixesTests: XCTestCase {
         XCTAssertTrue(message?.contains("Settings") == true, "says where to turn it on")
         XCTAssertNil(StorySearchModel.stopMessage(for: StorySpeechError.failed("one video")), "one video's trouble does not stop the rest")
         XCTAssertNil(StorySearchModel.stopMessage(for: CancellationError()))
+    }
+
+    // MARK: Video editor: a Photos request that ends on a degraded picture still answers
+
+    func testPhotosImageRepliesAlwaysEndTheWait() {
+        XCTAssertEqual(EditorPhotosImageReply(hasImage: true, info: [PHImageResultIsDegradedKey: true]), .wait)
+        XCTAssertEqual(EditorPhotosImageReply(hasImage: true, info: [PHImageResultIsDegradedKey: false]), .image)
+        XCTAssertEqual(EditorPhotosImageReply(hasImage: true, info: nil), .image)
+        XCTAssertEqual(EditorPhotosImageReply(hasImage: true, info: [PHImageResultIsDegradedKey: true, PHImageCancelledKey: true]), .failed,
+                       "cancelled after a degraded picture: no final one follows")
+        XCTAssertEqual(EditorPhotosImageReply(hasImage: false, info: [PHImageResultIsDegradedKey: true,
+                                                                     PHImageErrorKey: NSError(domain: "test", code: 1)]), .failed)
+        XCTAssertEqual(EditorPhotosImageReply(hasImage: false, info: [PHImageResultIsInCloudKey: true]), .notOnDevice)
+        XCTAssertEqual(EditorPhotosImageReply(hasImage: false, info: nil), .failed)
     }
 }

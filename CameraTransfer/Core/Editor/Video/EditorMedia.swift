@@ -120,12 +120,13 @@ struct EditorMediaResolver: EditorMediaResolving {
             let target = CGSize(width: maxPixelSize, height: maxPixelSize)
             let image: UIImage = try await withCheckedThrowingContinuation { continuation in
                 PHImageManager.default().requestImage(for: asset, targetSize: target, contentMode: .aspectFit, options: options) { image, info in
-                    if (info?[PHImageResultIsDegradedKey] as? Bool) == true { return }
-                    if let image {
-                        continuation.resume(returning: image)
-                    } else if (info?[PHImageResultIsInCloudKey] as? Bool) == true {
+                    switch EditorPhotosImageReply(hasImage: image != nil, info: info) {
+                    case .wait: return
+                    case .image:
+                        if let image { continuation.resume(returning: image) }
+                    case .notOnDevice:
                         continuation.resume(throwing: EditorMediaError.notOnDevice)
-                    } else {
+                    case .failed:
                         continuation.resume(throwing: EditorMediaError.unreadable("Photos did not provide the picture."))
                     }
                 }
@@ -305,5 +306,25 @@ enum EditorBaseMedia {
             guard FileManager.default.fileExists(atPath: target.path) else { throw EditorMediaError.unreadable("base track") }
         }
         return target
+    }
+}
+
+/// What one Photos image callback means. A degraded picture is waited past, unless the request was
+/// cancelled or failed: then no better one follows and the waiter must be resumed.
+enum EditorPhotosImageReply: Equatable {
+    case wait, image, notOnDevice, failed
+
+    init(hasImage: Bool, info: [AnyHashable: Any]?) {
+        let degraded = (info?[PHImageResultIsDegradedKey] as? Bool) == true
+        let ended = (info?[PHImageCancelledKey] as? Bool) == true || info?[PHImageErrorKey] != nil
+        if degraded && !ended {
+            self = .wait
+        } else if hasImage && !degraded {
+            self = .image
+        } else if (info?[PHImageResultIsInCloudKey] as? Bool) == true {
+            self = .notOnDevice
+        } else {
+            self = .failed
+        }
     }
 }
