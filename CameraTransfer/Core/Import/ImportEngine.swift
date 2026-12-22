@@ -723,6 +723,9 @@ final class ImportEngine {
     let freeSpace: () -> Int64?
     /// Where "also keep a copy" puts files (nil: not wanted).
     let keepCopyRoot: URL?
+    /// The folder that holds "Recovered imports" (the app's Documents, shown in Files): staged files
+    /// the engine can no longer use go there, never deleted.
+    var recoveredRoot: URL
     /// Photos change blocks hold at most this many units and about this many bytes.
     var batchUnits = 20
     var batchBytes: Int64 = 500_000_000
@@ -759,6 +762,13 @@ final class ImportEngine {
         self.stagingRoot = stagingRoot
         self.freeSpace = freeSpace
         self.keepCopyRoot = keepCopyRoot
+        if stagingRoot.standardizedFileURL.path == ImportPaths.staging.standardizedFileURL.path,
+           let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            self.recoveredRoot = documents
+        } else {
+            // Tests and other staging roots: beside the staging folder.
+            self.recoveredRoot = stagingRoot.deletingLastPathComponent()
+        }
     }
 
     static func camera(for unit: ImportUnit) -> CameraModel? {
@@ -1148,6 +1158,31 @@ final class ImportEngine {
     }
 
     /// Staged files of `record` if they are all still there with the right sizes.
+    /// Moves the files of `record` still in staging to `Recovered imports/<session folder>/` (never
+    /// overwriting). Returns how many were moved and how many could not be.
+    @discardableResult
+    func recoverStagedFiles(_ record: StagedUnitRecord, staging: URL) -> (moved: Int, failed: Int) {
+        let fileManager = FileManager.default
+        let target = recoveredRoot
+            .appendingPathComponent(ImportStagingJanitor.recoveredFolderName, isDirectory: true)
+            .appendingPathComponent(staging.lastPathComponent, isDirectory: true)
+        var moved = 0
+        var failed = 0
+        for file in record.files {
+            let url = staging.appendingPathComponent(file.stagedPath)
+            guard fileManager.fileExists(atPath: url.path) else { continue }
+            do {
+                try fileManager.createDirectory(at: target, withIntermediateDirectories: true)
+                try fileManager.moveItem(at: url, to: ImportStagingJanitor.uniqueURL(for: url.lastPathComponent, in: target))
+                moved += 1
+            } catch {
+                failed += 1
+                log.append("\(file.filename): could not be moved to \(ImportStagingJanitor.recoveredFolderName): \(error.localizedDescription)")
+            }
+        }
+        return (moved, failed)
+    }
+
     private func existingStaged(_ record: StagedUnitRecord, unit: ImportUnit, staging: URL) -> StagedImportUnit? {
         let fileManager = FileManager.default
         var files: [URL] = []
@@ -1268,10 +1303,21 @@ final class ImportEngine {
         }
         // A staged record whose files are no longer all there (one missing, a size off) is no copy:
         // the unit is only on the card again (audit finding 4), so no "off the card" claim rests on it.
-        if priorStaged != nil, priorIntact == nil {
-            log.append("\(unit.name): its copy on this device is incomplete; it counts as only on the card until copied again")
-            recordAll([ImportSessionState.Event(unitID: unit.id, status: .pending, dropsStagedCopy: true)],
-                      fullSync: false, context: context)
+        if let staged = priorStaged, priorIntact == nil {
+            // The files of that copy that are still here may be the only ones left (the card can have
+            // been formatted since): they are moved to "Recovered imports" before the record goes, so
+            // the end of the run never deletes them with the staging folder.
+            let recovered = recoverStagedFiles(staged, staging: context.staging)
+            if recovered.failed == 0 {
+                log.append("\(unit.name): its copy on this device is incomplete; it counts as only on the card until copied again"
+                           + (recovered.moved > 0 ? " (\(recovered.moved) files of it moved to \(ImportStagingJanitor.recoveredFolderName))" : ""))
+                recordAll([ImportSessionState.Event(unitID: unit.id, status: .pending, dropsStagedCopy: true)],
+                          fullSync: false, context: context)
+            } else {
+                // A file could not be moved: the record stays, so its files are never deleted with the
+                // staging folder.
+                log.append("\(unit.name): its copy on this device is incomplete and could not be moved; it is kept")
+            }
         }
         if stagedOnly {
             box.sync { $0.summary.leftOnCard += 1 }

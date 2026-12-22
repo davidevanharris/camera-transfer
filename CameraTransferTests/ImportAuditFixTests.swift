@@ -123,6 +123,39 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(CardRemovalSafety.verdict(sessions: [reloaded], forCard: "memory"), .keep(1))
     }
 
+    /// A RAW+JPEG pair whose JPEG copy here is cut short: the record goes (only on the card), but the
+    /// good RAW copy may be the only one left (the card may be formatted by now). It is moved to
+    /// "Recovered imports", never deleted with the staging folder at the end of the run.
+    func testTheGoodHalfOfAnIncompleteStagedPairIsRecoveredNotDeleted() async throws {
+        let source = makeSource(["A.JPG", "A.ARW"])
+        let destination = FakeBatchDestination()
+        let engine = makeEngine(source, destination)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        XCTAssertEqual(units.count, 1, "one pair")
+        let unitID = units[0].id
+        destination.failingUnitIDs = [unitID]
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        let (_, first) = await run(engine, begun, units)
+        let record = try XCTUnwrap(first.stagedRecords[unitID])
+        XCTAssertEqual(record.files.count, 2)
+        let folder = engine.stagingRoot.appendingPathComponent(ImportJournal.folderName(begun.header.sessionID), isDirectory: true)
+        let jpeg = try XCTUnwrap(record.files.first { $0.filename == "A.JPG" })
+        let raw = try XCTUnwrap(record.files.first { $0.filename == "A.ARW" })
+        try Data([1, 2, 3]).write(to: folder.appendingPathComponent(jpeg.stagedPath))
+        let rawBytes = try Data(contentsOf: folder.appendingPathComponent(raw.stagedPath))
+        // The card was formatted: nothing can be read from it.
+        for item in units[0].items { source.errorsByID[item.id] = NSError(domain: NSPOSIXErrorDomain, code: Int(EIO)) }
+        destination.failingUnitIDs = []
+        let (_, second) = await run(engine, first, units, includeFailed: true)
+        XCTAssertNil(second.stagedRecords[unitID], "an incomplete copy is no copy")
+        XCTAssertEqual(CardRemovalSafety.verdict(sessions: [second], forCard: "memory"), .keep(1))
+        let recovered = directory
+            .appendingPathComponent(ImportStagingJanitor.recoveredFolderName, isDirectory: true)
+            .appendingPathComponent(folder.lastPathComponent, isDirectory: true)
+            .appendingPathComponent("A.ARW")
+        XCTAssertEqual(try Data(contentsOf: recovered), rawBytes, "the good RAW copy is kept, in Recovered imports")
+    }
+
     /// A complete staged copy that must be copied again (delete-after-import needs a checksum) and a
     /// card that cannot be read: the old copy stays where its record says.
     func testACompleteStagedCopySurvivesAFailedReCopy() async throws {
