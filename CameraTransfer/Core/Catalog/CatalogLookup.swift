@@ -269,7 +269,7 @@ struct CatalogExtensionGap: Hashable, Sendable {
     var brandIDs: [String]
 
     var description: String {
-        let importer = importerKind.map(\.rawValue) ?? "not recognised"
+        let importer = importerKind.map(\.rawValue) ?? "not recognized"
         return ".\(ext): \(catalogKind.rawValue) for \(brandIDs.joined(separator: ", ")); importer: \(importer)"
     }
 }

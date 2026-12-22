@@ -62,7 +62,7 @@ enum ResponsivenessSetting {
 }
 
 enum ResponsivenessWording {
-    static let settingTitle = "Show responsiveness while analysing"
+    static let settingTitle = "Show responsiveness while analyzing"
     static let settingFooter = "Best Photos shows a small line with the longest pause of the screen in the last 5 seconds and how many pauses over a quarter of a second there were since the run started. Only numbers are measured; nothing is stored."
 
     /// "Longest pause in the last 5 s: 0.12 s · 3 pauses over 0.25 s since the run started".

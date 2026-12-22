@@ -90,14 +90,14 @@ struct CullCameraChooserCard: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("\(model.sourceTitle) has photos from \(model.cameraCounts.count) cameras", systemImage: "camera.on.rectangle")
                 .font(.headline)
-            Text("Choose the cameras to cull. Only their photos are analysed. " + (leftOutNote ?? "Photos from other cameras aren't changed.") + " The choice is remembered for this card or folder.")
+            Text("Choose the cameras to cull. Only their photos are analyzed. " + (leftOutNote ?? "Photos from other cameras aren't changed.") + " The choice is remembered for this card or folder.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             CullCameraChips(model: model)
             Button {
                 model.setCameraSelection(model.cameraSelection)
             } label: {
-                Text("Analyse \(model.scopedItems.count) photos")
+                Text("Analyze \(model.scopedItems.count) photos")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
@@ -204,7 +204,7 @@ struct CullMarkLegend: View {
         }
         HStack(spacing: 10) {
             Image(systemName: "circle.dashed").font(.title3).foregroundStyle(.secondary).frame(width: 28)
-            Text("No mark: undecided and not analysed yet")
+            Text("No mark: undecided and not analyzed yet")
         }
         HStack(spacing: 10) {
             Image(systemName: "heart.fill").font(.title3).foregroundStyle(.pink).frame(width: 28)

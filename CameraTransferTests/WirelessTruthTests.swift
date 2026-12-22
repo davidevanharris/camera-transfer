@@ -146,9 +146,9 @@ final class WirelessTruthTests: XCTestCase {
 
     func testDJIDestinationLineSaysVideosStayInTheApp() {
         let line = WirelessDestination.line(.photos, camera: .djiAction6, videosToPhotos: false, albumTitle: "Trip", addOnly: false)
-        XCTAssertEqual(line, "Photos \u{2192} Photos library, album \u{201C}Trip\u{201D} \u{00B7} Videos \u{2192} kept in this app only")
+        XCTAssertEqual(line, "Photos go to Photos, album \u{201C}Trip\u{201D}. Videos stay in this app.")
         let both = WirelessDestination.line(.photos, camera: .djiAction6, videosToPhotos: true, albumTitle: nil, addOnly: true)
-        XCTAssertTrue(both.hasPrefix("Photos and videos \u{2192} Photos library (add-only access"))
+        XCTAssertEqual(both, "Goes to Photos. A copy stays in this app.")
         XCTAssertEqual(WirelessDestination.progressVerb(destination: .photos, goesToPhotos: false), "Downloading")
         XCTAssertEqual(WirelessDestination.progressVerb(destination: .photos, goesToPhotos: true), "Downloading and adding to Photos")
     }

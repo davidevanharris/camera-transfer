@@ -46,7 +46,7 @@ final class BestPhotosPlanTests: XCTestCase {
         let question = BestPhotosPlan.question(photos: 12_400)
         XCTAssertEqual(question.title, "Analyze 12,400 photos?")
         XCTAssertEqual(BestPhotosPlan.question(photos: 12_400, measuredSecondsPerPhoto: nil, device: "iPad").message,
-                       "Roughly 1.5 to 3.5 hours on this iPad. Photos analysed before are skipped. You can keep using the app.")
+                       "Roughly 1.5 to 3.5 hours on this iPad. Photos analyzed before are skipped. You can keep using the app.")
         XCTAssertEqual(BestPhotosPlan.mainAction(favorites: 1, picked: 40), "Share 1 Favorite\u{2026}")
         XCTAssertEqual(BestPhotosPlan.mainAction(favorites: 0, picked: 40), "Add 40 to an Album\u{2026}")
     }

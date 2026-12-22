@@ -18,7 +18,7 @@ enum AppTab: String, Hashable, CaseIterable {
         }
     }
 
-    /// Pure, for tests: "On iPhone" or "On iPad".
+    /// Pure, for tests: "In This App" on every device.
     static func onDeviceTitle(device: String) -> String {
         ShellOptions.onDeviceTabTitle(device: device)
     }
@@ -247,7 +247,7 @@ final class AppModel {
             // Disarm: forget the baselines and stop polling.
             LibraryStore.shared.clearBaselines()
             for model in orderedBrowsers {
-                model.autoTransfer.stop("Auto-transfer turned off.")
+                model.autoTransfer.stop("Auto-Transfer turned off.")
             }
         } else if oldMode == .manual {
             // Arm: the next camera listing records which photos already exist.

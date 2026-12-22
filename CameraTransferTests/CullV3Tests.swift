@@ -506,7 +506,7 @@ final class CullV3Tests: XCTestCase {
         XCTAssertEqual(changes[ids[0]], .keep)
         XCTAssertEqual(changes[ids[2]], .reject)
         XCTAssertEqual(changes[ids[3]], .reject)
-        XCTAssertNil(changes[ids[4]], "not analysed yet: left alone")
+        XCTAssertNil(changes[ids[4]], "not analyzed yet: left alone")
         let rejectedPick = CullBulkDecisions.rejectRest(frameIDs: ids, picks: [ids[0]], suggestions: suggestions, decisions: [ids[0]: .reject])
         XCTAssertNil(rejectedPick[ids[0]], "a manual reject is kept too")
         let accepted = CullBulkDecisions.acceptSuggestions(frameIDs: ids, suggestions: suggestions, decisions: decisions)

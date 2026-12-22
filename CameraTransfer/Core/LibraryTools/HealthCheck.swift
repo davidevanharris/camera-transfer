@@ -97,7 +97,7 @@ enum LTHealthCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
     var fixInPhotos: String {
         switch self {
         case .onlyInApp:
-            return "Add them to Photos from the On iPhone tab. Your original files stay in this app until you remove them."
+            return "Add them to Photos from the In This App tab. Your original files stay in this app until you remove them."
         default:
             return "Add to Album changes album membership only. Your original image files and their details in Photos are not changed. You can undo it."
         }

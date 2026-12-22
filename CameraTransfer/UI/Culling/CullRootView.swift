@@ -49,7 +49,7 @@ struct CullRootView: View {
                 review(id)
             } else if model.hasSession {
                 ContentUnavailableView("Pick a burst", systemImage: "photo.stack",
-                                       description: Text("Bursts appear in the list as soon as they are analysed."))
+                                       description: Text("Bursts appear in the list as soon as they are analyzed."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .cullWorkspace()
             } else {
@@ -145,8 +145,9 @@ struct CullRootView: View {
                     }
                 }
         } else {
+            // The review is immersive on every size: no tab bar floating over the photo (Close returns).
             BurstReviewView(model: model, burstID: id)
-                .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
+                .toolbar(.hidden, for: .tabBar)
                 .toolbar {
                     if sizeClass == .compact {
                         ToolbarItem(placement: .secondaryAction) {
@@ -175,8 +176,10 @@ struct CullSourceChooserView: View {
 
     enum Page: String, CaseIterable, Identifiable {
         case bursts = "Bursts"
+        // Raw values are stored (SceneStorage); the title is what shows.
         case best = "Best of the Day"
         var id: String { rawValue }
+        var title: String { self == .best ? "Best Photos" : rawValue }
     }
 
     @SceneStorage("cullPage") private var page: Page = .bursts
@@ -204,7 +207,7 @@ struct CullSourceChooserView: View {
         List {
             Section {
                 Picker("View", selection: $page) {
-                    ForEach(Page.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(Page.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
@@ -223,18 +226,20 @@ struct CullSourceChooserView: View {
                 }
             }
         }
+        // The last row and its footer scroll clear of the tab bar and the activity pill (as on Import).
+        .contentMargins(.bottom, Spacing.xxl + Spacing.xl, for: .scrollContent)
         .navigationTitle("Cull")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let app {
                     // The shell's root More menu: Cull's own items, then Settings, History, What's New, Help.
                     RootMoreMenu(app: app) {
-                        Button { showTuning = true } label: { Label("Tuning\u{2026}", systemImage: "slider.horizontal.3") }
+                        Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
                         Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
                     }
                 } else {
                     Menu {
-                        Button { showTuning = true } label: { Label("Tuning\u{2026}", systemImage: "slider.horizontal.3") }
+                        Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
                         Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
                     } label: {
                         Label("More", systemImage: "ellipsis.circle")
@@ -263,7 +268,7 @@ struct CullSourceChooserView: View {
         .sheet(isPresented: $showLog) {
             NavigationStack {
                 ScrollView {
-                    DebugLogView(lines: model.log, title: "Cull log", onClear: { model.clearLog() })
+                    DebugLogView(lines: model.log, title: "Cull Log", onClear: { model.clearLog() })
                         .padding()
                 }
                 .navigationTitle("Cull Log")
@@ -359,7 +364,7 @@ struct CullSourceChooserView: View {
     private var bestOfDay: some View {
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Label("Best of the Day", systemImage: "sparkles")
+                Label("Best Photos", systemImage: "sparkles")
                     .font(.headline)
                 Text("The day's best photos in ranked order, with the reason for each. Mark the ones you like as Favorites.")
                     .font(.subheadline)
@@ -679,7 +684,7 @@ struct CullBurstListView: View {
                     Button {
                         presentAfterMenu { showTuning = true }
                     } label: {
-                        Label("Tuning\u{2026}", systemImage: "slider.horizontal.3")
+                        Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3")
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
@@ -687,10 +692,12 @@ struct CullBurstListView: View {
                 .equatable()
                 // On a phone, Finish sits at the bottom in thumb reach instead.
                 if !usesThumbBar {
+                    // Prominent: the screen's main action, which must not look disabled on the dark workspace.
                     Button("Finish\u{2026}") {
                         showActions = true
                     }
                     .fontWeight(.semibold)
+                    .buttonStyle(.borderedProminent)
                     .accessibilityHint("Import, apply or export your Keep and Reject decisions.")
                 }
             }
@@ -829,7 +836,8 @@ struct CullProgressHeader: View {
                     Spacer()
                     // Pause is direct; Stop Analysis is in More and asks first (status rules).
                     Button("Pause") { model.pauseAnalysis() }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                         .frame(minHeight: 44)
                 }
                 .font(.footnote)
@@ -997,7 +1005,8 @@ struct CullBurstRow: View {
             status(CullReviewedEarlier.statusLine(kept: counts.kept, rejected: counts.rejected),
                    symbol: "clock.arrow.circlepath", tint: .secondary)
         } else if !burst.isReady {
-            status(model.checkingSavedAnalysis ? "Checking Saved Analysis" : "Analyzing", symbol: "hourglass", tint: .secondary)
+            // The header above the list says what the analysis is doing; the row only says it is not ready.
+            status("Not ready yet", symbol: "hourglass", tint: .secondary)
         } else if model.needsReview(burst) {
             status("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
                    symbol: "circle.dashed", tint: .orange)

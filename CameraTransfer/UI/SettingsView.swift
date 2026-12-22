@@ -98,7 +98,7 @@ struct SettingsView: View {
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Settings")
         .navigationTitle("Settings")
         .onChange(of: autoMode) { old, new in
-            SettingsUndo.record(key: AutoTransferSettings.modeKey, title: "Auto-transfer: \(new.menuTitle)") {
+            SettingsUndo.record(key: AutoTransferSettings.modeKey, title: "Auto-Transfer: \(new.menuTitle)") {
                 UserDefaults.standard.set(old.rawValue, forKey: AutoTransferSettings.modeKey)
             }
         }
@@ -200,7 +200,7 @@ struct SettingsView: View {
             }
             Button { showWhatsNew = true } label: {
                 LabeledContent {
-                    Text("Version \(shortVersion)")
+                    Text("Version \(appVersion)")
                 } label: {
                     SettingsLabel(title: "What's New", symbol: "sparkles", tint: .accentColor)
                 }
@@ -210,7 +210,7 @@ struct SettingsView: View {
                 SettingsLabel(title: "Advanced", symbol: "slider.horizontal.3", tint: .gray)
             }
         } footer: {
-            Text("Advanced: camera receiver, camera addresses, logs and troubleshooting. Version \(appVersion).")
+            Text("Advanced: camera receiver, camera addresses, logs and troubleshooting.")
         }
 
         Section {
@@ -218,10 +218,13 @@ struct SettingsView: View {
                 SettingsLabel(title: "Show the Welcome Again", symbol: "hand.wave", tint: .accentColor)
             }
             .foregroundStyle(.primary)
-            Button { showShortcuts = true } label: {
-                SettingsLabel(title: "Keyboard Shortcuts", symbol: "keyboard", tint: .gray)
+            // iPad only, as in the More menu (an iPhone has no keyboard shortcuts to show).
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                Button { showShortcuts = true } label: {
+                    SettingsLabel(title: "Keyboard Shortcuts", symbol: "keyboard", tint: .gray)
+                }
+                .foregroundStyle(.primary)
             }
-            .foregroundStyle(.primary)
         } header: {
             Text(SettingsEntry.Group.help.rawValue)
         }
@@ -279,10 +282,6 @@ struct SettingsView: View {
                 SettingText(title: entry.title, explanation: entry.explanation)
             }
         }
-    }
-
-    private var shortVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
     private var appVersion: String {
@@ -348,7 +347,7 @@ struct SonyReceiverSettings: View {
                      : "Use a port between 1024 and 65535. The password keeps other devices on the same network out.")
             }
         }
-        .navigationTitle("Sony A7CR receiver")
+        .navigationTitle("Sony A7CR Receiver")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -444,11 +443,16 @@ struct BaseURLSection: View {
         } footer: {
             switch camera {
             case .olympus:
-                Text("For testing in the Simulator with tools/mock_cameras.py use http://127.0.0.1:8001 (Ricoh) and http://127.0.0.1:8002 (OM System). Only local addresses are accepted.")
+                #if targetEnvironment(simulator)
+                // Developer note, Simulator builds only: the mock cameras in tools/ listen on this Mac.
+                Text("Simulator: use the local addresses of the mock cameras in tools/mock_cameras.py. Only local addresses are accepted.")
+                #else
+                Text("The camera\u{2019}s address on its own Wi-Fi. Only local addresses are accepted.")
+                #endif
             case .om5:
                 Text("Assumed to be the same as the OM-3's (not yet tried on an OM-5).")
             case .djiAction6:
-                Text("The camera's address on its own Wi-Fi, used for HTTP and the UDP file-list session (beta).")
+                Text("The camera\u{2019}s address on its own Wi-Fi. Only local addresses are accepted.")
             default:
                 EmptyView()
             }

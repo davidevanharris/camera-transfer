@@ -5,6 +5,8 @@ import SwiftUI
 /// protocol values live in Troubleshooting (the ••• menu).
 struct CameraBrowserView: View {
     @Bindable var model: CameraBrowserViewModel
+    /// Firmware, in this page's More menu (set by the camera page's host).
+    @Environment(\.openCameraFirmware) private var openFirmware
     /// Secondary action: "Import from a card or USB" opens the Import tab (nil hides it).
     var openImporter: (() -> Void)? = nil
     /// DJI only: the Bluetooth remote (R SDK) shown as the "Remote control" card.
@@ -50,7 +52,7 @@ struct CameraBrowserView: View {
                     AutoTransferCard(model: model)
                     setupGuide
                 } else if model.autoTransfer.isRunning {
-                    Banner(kind: .info, message: "Auto-transfer is using the camera. Stop it to browse and download yourself.")
+                    Banner(kind: .info, message: "Auto-Transfer is using the camera. Stop it to browse and download yourself.")
                 }
                 if model.isConnected {
                     photosSection
@@ -279,6 +281,9 @@ struct CameraBrowserView: View {
                     Button(action: openImporter) { Label("Import from a Card or USB", systemImage: "sdcard") }
                 }
                 Section {
+                    if let openFirmware {
+                        Button { presentAfterMenu { openFirmware() } } label: { Label("Firmware", systemImage: "cpu") }
+                    }
                     Button { presentAfterMenu { showDiagnostics = true } } label: { Label("Troubleshooting", systemImage: "stethoscope") }
                 }
             } label: {
@@ -350,7 +355,7 @@ struct CameraBrowserView: View {
                 }
             }
             if model.autoTransfer.isRunning {
-                Banner(kind: .info, message: "Auto-transfer is using the camera. Stop it to browse and download yourself.")
+                Banner(kind: .info, message: "Auto-Transfer is using the camera. Stop it to browse and download yourself.")
             }
         }
         .dsCard()
@@ -624,6 +629,9 @@ struct CameraBrowserView: View {
             .padding(.horizontal, Spacing.m)
             .padding(.bottom, Spacing.s)
             .dsReadableWidth()
+            // A solid band behind it, so the steps above do not show through as they scroll under.
+            .frame(maxWidth: .infinity)
+            .background(Color.dsBackground.ignoresSafeArea(edges: .bottom))
         } else if model.isConnected && !model.photos.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 destinationMenu

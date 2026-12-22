@@ -37,7 +37,7 @@ final class BackgroundPolicyTests: XCTestCase {
     func testProgressCadenceKeepsTaskAlive() {
         var machine = BackgroundWorkMachine()
         let t0 = Date(timeIntervalSince1970: 1_800_000_000)
-        _ = machine.begin(title: "Analysing", subtitle: "100 photos")
+        _ = machine.begin(title: "Analyzing", subtitle: "100 photos")
         _ = machine.launched(attempt: 1, now: t0)
         let quiet = machine.heartbeat(now: t0.addingTimeInterval(5))
         XCTAssertFalse(quiet.contains { if case .setProgress = $0 { return true } else { return false } })
@@ -55,11 +55,11 @@ final class BackgroundPolicyTests: XCTestCase {
         work.activityCenter = nil
         let presenter = FakeLiveActivityPresenter()
         work.liveActivity = ImportLiveActivity(kind: .analysis, presenter: presenter, now: { t0 }, usesTimer: false)
-        work.begin(title: "Analysing Dec 11", subtitle: "11070 photos")
+        work.begin(title: "Analyzing Dec 11", subtitle: "11070 photos")
         let submission = try XCTUnwrap(scheduler.submissions.first)
         let handle = FakeTaskHandle()
         submission.launched(handle)
-        work.report(done: 4212, of: 11070, verb: "Analysed")
+        work.report(done: 4212, of: 11070, verb: "Analyzed")
         submission.expired(handle)
         XCTAssertEqual(presenter.updates.last?.content.state, .paused)
         XCTAssertEqual(presenter.updates.last?.content.phase, "Paused at 4,212 of 11,070 \u{00B7} open the app to continue")

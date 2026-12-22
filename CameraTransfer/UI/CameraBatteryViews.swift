@@ -99,7 +99,7 @@ struct CameraStatusHeader: View {
     /// "Connected · Auto-transfer on", plain text; with a details button for Wi-Fi cameras.
     @ViewBuilder
     private func connectionLabel(_ connection: (text: String, isConnected: Bool), oneLine: Bool) -> some View {
-        let text = connection.text + (app.browsers[camera] != nil && autoMode != .manual ? " \u{00B7} Auto-transfer on" : "")
+        let text = connection.text + (app.browsers[camera] != nil && autoMode != .manual ? " \u{00B7} Auto-Transfer on" : "")
         let label = Label(text, systemImage: connection.isConnected ? "dot.radiowaves.left.and.right" : "wifi.slash")
             .font(.subheadline)
             .foregroundStyle(connection.isConnected ? Color.primary : Color.secondary)
@@ -248,7 +248,7 @@ enum CameraConnectionText {
             case .needsManualJoin: return ("Join the camera's Wi-Fi", false)
             case .failed, .idle: break
             }
-            if model.autoTransfer.isRunning { return ("Auto-transfer session", true) }
+            if model.autoTransfer.isRunning { return ("Auto-Transfer session", true) }
             if camera == .ricoh && RicohBLE.shared.isConnected && RicohBLE.shared.isPaired {
                 return ("Connected over Bluetooth", true)
             }

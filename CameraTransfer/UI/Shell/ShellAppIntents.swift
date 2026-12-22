@@ -30,7 +30,7 @@ struct CullLatestIntent: AppIntent {
 
 struct BestOfTodayIntent: AppIntent {
     static let title: LocalizedStringResource = "Best of Today"
-    static let description = IntentDescription("Opens Cull's Best of the Day for today.")
+    static let description = IntentDescription("Opens Best Photos in Cull for today.")
     static let openAppWhenRun = true
 
     @MainActor

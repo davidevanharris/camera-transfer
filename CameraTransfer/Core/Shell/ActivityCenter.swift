@@ -59,8 +59,8 @@ enum ActivityKind: String, CaseIterable, Sendable {
         case .wifiDownload: return "Downloading over Wi-Fi"
         case .sonyReceiver: return "Sony receiver on"
         case .cullImport: return "Importing picks"
-        case .cullAnalysis: return "Analysing photos"
-        case .videoAnalysis: return "Analysing videos"
+        case .cullAnalysis: return "Analyzing photos"
+        case .videoAnalysis: return "Analyzing videos"
         case .rawPairing: return "Pairing RAW files"
         case .backup: return "Backing up"
         }

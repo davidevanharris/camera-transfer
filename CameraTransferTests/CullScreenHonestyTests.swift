@@ -179,8 +179,8 @@ final class CullScreenHonestyTests: XCTestCase {
         model.start(FakeCullSource(items: items))
         await waitUntil { model.phase == .finished }
         XCTAssertEqual(model.hiddenSinglesCount, 7)
-        XCTAssertEqual(CullScreenWording.singlesFooter(count: 7), "7 single photos are not shown. To review them too, turn them on in Tuning.")
-        XCTAssertEqual(CullScreenWording.singlesFooter(count: 1), "1 single photo is not shown. To review them too, turn them on in Tuning.")
+        XCTAssertEqual(CullScreenWording.singlesFooter(count: 7), "7 single photos are not shown. To review them too, turn them on in Cull Options.")
+        XCTAssertEqual(CullScreenWording.singlesFooter(count: 1), "1 single photo is not shown. To review them too, turn them on in Cull Options.")
         model.close()
     }
 
@@ -214,7 +214,7 @@ final class CullScreenHonestyTests: XCTestCase {
         model.start(FakeCullSource(items: items))
         await waitUntil { !model.analyses.isEmpty || model.phase == .finished }
         model.pauseAnalysis()
-        XCTAssertTrue(isConsistent(model), "after Pause the list matches what was analysed")
+        XCTAssertTrue(isConsistent(model), "after Pause the list matches what was analyzed")
         XCTAssertEqual(model.visibleBursts.count, 30)
         model.close()
     }
@@ -227,7 +227,7 @@ final class CullScreenHonestyTests: XCTestCase {
         await waitUntil { !model.analyses.isEmpty || model.phase == .finished }
         let wasRunning = model.isRunning
         model.cancelAnalysis()
-        XCTAssertTrue(isConsistent(model), "after Stop the list matches what was analysed")
+        XCTAssertTrue(isConsistent(model), "after Stop the list matches what was analyzed")
         if wasRunning && model.progressDone < model.progressTotal {
             XCTAssertTrue(model.analysisIsIncomplete)
             XCTAssertEqual(CullScreenWording.stopped(done: 5, total: 480),

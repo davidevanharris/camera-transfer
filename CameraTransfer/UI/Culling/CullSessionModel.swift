@@ -639,7 +639,7 @@ final class CullSessionModel {
     private func analyseScope(from source: CullSource) async {
         let order = analysisOrder(for: scopedItems)
         if order.count < scopedItems.count {
-            appendLog("\(scopedItems.count - order.count) single photos are not analysed (single photos are hidden)")
+            appendLog("\(scopedItems.count - order.count) single photos are not analyzed (single photos are hidden)")
         }
         // Frames that could not be analysed earlier in this session are not tried again on their own.
         let todo = order.filter { failures[$0.id] == nil }
@@ -722,7 +722,7 @@ final class CullSessionModel {
             let failed = failures.count
             ActivityCenter.shared.finish(.cullAnalysis, status: .done,
                                          title: "Analyzed \(progressTotal) photo\(progressTotal == 1 ? "" : "s")", detail: sourceTitle)
-            appendLog("Analysis finished: \(analyses.count) analysed, \(failed) not analysed" + (rate.map { String(format: ", %.1f frames/s", $0) } ?? ""))
+            appendLog("Analysis finished: \(analyses.count) analyzed, \(failed) not analyzed" + (rate.map { String(format: ", %.1f frames/s", $0) } ?? ""))
             logSummary()
         }
         regroup()
@@ -739,9 +739,9 @@ final class CullSessionModel {
             backgroundWork = pausedWork ?? makeBackgroundWork()
             pausedWork = nil
             backgroundWork?.onPause = { [weak self] in self?.pauseForBackground() }
-            backgroundWork?.begin(title: "Analysing \(sourceTitle)", subtitle: "\(total) photos")
+            backgroundWork?.begin(title: "Analyzing \(sourceTitle)", subtitle: "\(total) photos")
         } else {
-            backgroundWork?.report(done: 0, of: total, verb: "Analysed", subtitle: sourceTitle)
+            backgroundWork?.report(done: 0, of: total, verb: "Analyzed", subtitle: sourceTitle)
         }
     }
 
@@ -772,7 +772,7 @@ final class CullSessionModel {
             }
             return true
         }
-        appendLog("Analysing \(missing.count) more frames")
+        appendLog("Analyzing \(missing.count) more frames")
         let done = order.count - missing.count
         task = Task { [weak self] in
             await self?.analyse(missing, from: source, alreadyDone: done)
@@ -787,10 +787,10 @@ final class CullSessionModel {
         }
         for (id, reason) in batch.failures {
             failures[id] = reason
-            if !batch.fromCache { appendLog("Not analysed: \(item(id)?.name ?? id.rawValue): \(reason)") }
+            if !batch.fromCache { appendLog("Not analyzed: \(item(id)?.name ?? id.rawValue): \(reason)") }
         }
         if batch.fromCache {
-            appendLog("\(batch.analyses.count) results from the cache" + (batch.failures.isEmpty ? "" : ", \(batch.failures.count) not analysable earlier"))
+            appendLog("\(batch.analyses.count) results from the cache" + (batch.failures.isEmpty ? "" : ", \(batch.failures.count) not analyzable earlier"))
             checkingSavedAnalysis = false
             savedAnalysedCount = runBaseline + batch.analyses.count
         } else {
@@ -803,7 +803,7 @@ final class CullSessionModel {
         progressDone = runBaseline + batch.done
         analysisEstimate.add(done: Double(progressDone), total: Double(progressTotal), at: Date())
         reportActivity()
-        backgroundWork?.report(done: progressDone, of: progressTotal, verb: "Analysed", subtitle: sourceTitle)
+        backgroundWork?.report(done: progressDone, of: progressTotal, verb: "Analyzed", subtitle: sourceTitle)
         if batch.fromCache {
             // The saved results are shown at once, not after the regroup delay; then the burst that was
             // open when the app was last used.
@@ -1428,7 +1428,7 @@ final class CullSessionModel {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: TasteLearner.noticeKey) else { return }
         defaults.set(true, forKey: TasteLearner.noticeKey)
-        message = "Your choices are now remembered on this device (numbers only) to learn your taste. Tuning > Your Taste shows what was learned and can reset it."
+        message = "Your choices are now remembered on this device (numbers only) to learn your taste. Cull Options > Your Taste shows what was learned and can reset it."
     }
 
     func subjectKindOverride(_ burst: CullBurstState) -> SubjectKind? {

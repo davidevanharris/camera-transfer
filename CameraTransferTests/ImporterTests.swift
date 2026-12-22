@@ -100,7 +100,7 @@ final class ImporterTests: XCTestCase {
     func testLedgerProvider() {
         let imported = item("DCIM/100/P1.JPG")
         let provider = LedgerProvider(identities: [imported.identity])
-        XCTAssertEqual(provider.importedReason(for: item("OTHER/P1.JPG")), .importedByImporter, "recognised from another source")
+        XCTAssertEqual(provider.importedReason(for: item("OTHER/P1.JPG")), .importedByImporter, "recognized from another source")
         XCTAssertNil(provider.importedReason(for: item("DCIM/100/P1.JPG", size: 5)))
     }
 

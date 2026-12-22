@@ -222,7 +222,7 @@ final class BestPhotosRunTests: XCTestCase {
         var unfinished = makeRun()
         unfinished.done = 4_212
         unfinished.total = 11_070
-        XCTAssertEqual(line(unfinished), "Dec 5 \u{2013} 18 \u{00B7} not finished \u{00B7} 4,212 of 11,070 analysed")
+        XCTAssertEqual(line(unfinished), "Dec 5 \u{2013} 18 \u{00B7} not finished \u{00B7} 4,212 of 11,070 analyzed")
     }
 
     func testUnfinishedRunWithNoCountsYet() {

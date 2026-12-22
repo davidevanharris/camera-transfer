@@ -340,7 +340,7 @@ struct CullImportEntryView: View {
                 Section { Text(message).font(.footnote) }
             }
         }
-        .navigationTitle("Cull and import")
+        .navigationTitle("Cull and Import")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

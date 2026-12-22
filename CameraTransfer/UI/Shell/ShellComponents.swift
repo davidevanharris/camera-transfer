@@ -83,7 +83,7 @@ struct RootMoreMenu<Extra: View>: View {
         Menu {
             extra
             Button { presentAfterMenu { app.showSettings = true } } label: { Label("Settings", systemImage: "gearshape") }
-            Button { presentAfterMenu { app.showHistory = true } } label: { Label("History", systemImage: "clock.arrow.circlepath") }
+            Button { presentAfterMenu { app.showHistory = true } } label: { Label("Import History", systemImage: "clock.arrow.circlepath") }
             Button { presentAfterMenu { app.whatsNew = WhatsNew.bundled().first } } label: { Label("What's New", systemImage: "sparkles") }
             Button { presentAfterMenu { app.showWelcome = true } } label: { Label("Help", systemImage: "questionmark.circle") }
             if UIDevice.current.userInterfaceIdiom == .pad {

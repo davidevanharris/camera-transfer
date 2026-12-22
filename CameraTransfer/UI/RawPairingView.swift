@@ -412,7 +412,7 @@ struct RawPairingView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("RAW catch-up")
+        .navigationTitle("RAW Catch-Up")
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.folder]) { result in
             model.folderPicked(result)
         }

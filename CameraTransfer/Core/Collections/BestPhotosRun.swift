@@ -152,7 +152,7 @@ enum BestPhotosRunWording {
         case .analysing:
             parts.append("not finished")
             if run.total > 0 {
-                parts.append("\(number(min(run.done, run.total), locale)) of \(number(run.total, locale)) analysed")
+                parts.append("\(number(min(run.done, run.total), locale)) of \(number(run.total, locale)) analyzed")
             }
         }
         return parts.joined(separator: " \u{00B7} ")

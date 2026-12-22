@@ -153,7 +153,7 @@ final class LiveActivityTests: XCTestCase {
         for (outcome, state) in cases {
             let presenter = FakeLiveActivityPresenter()
             let activity = make(presenter, clock: { self.t0 })
-            activity.start(LiveActivityProgress(title: "Analysing"))
+            activity.start(LiveActivityProgress(title: "Analyzing"))
             activity.report(fraction: 0.4)
             activity.finish(outcome)
             XCTAssertEqual(presenter.ends.first?.content.state, state)
@@ -221,13 +221,13 @@ final class LiveActivityTests: XCTestCase {
         work.log = { _ in }
         work.activityCenter = nil
         work.liveActivity = make(presenter, clock: { clock }, kind: ImportActivityAttributes.Kind(.cullingAnalysis))
-        work.begin(title: "Analysing OM-3", subtitle: "300 photos")
+        work.begin(title: "Analyzing OM-3", subtitle: "300 photos")
         XCTAssertEqual(presenter.requests.first?.kind, .analysis)
-        XCTAssertEqual(presenter.requests.first?.content.title, "Analysing OM-3")
+        XCTAssertEqual(presenter.requests.first?.content.title, "Analyzing OM-3")
         clock = t0.addingTimeInterval(5)
-        work.report(done: 30, of: 300, verb: "Analysed", subtitle: "OM-3")
+        work.report(done: 30, of: 300, verb: "Analyzed", subtitle: "OM-3")
         let update = try XCTUnwrap(presenter.updates.last)
-        XCTAssertEqual(update.content.title, "Analysing OM-3", "the job title stays; the count is shown on its own")
+        XCTAssertEqual(update.content.title, "Analyzing OM-3", "the job title stays; the count is shown on its own")
         XCTAssertEqual(update.content.countLine, "30 of 300")
         clock = t0.addingTimeInterval(10)
         work.setTimeRemaining(120)

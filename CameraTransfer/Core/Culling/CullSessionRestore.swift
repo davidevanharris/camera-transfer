@@ -134,17 +134,17 @@ enum CullRestore {
 /// How the analysis progress reads once the photos are listed (docs/STATUS-LANGUAGE.md: a count, digits,
 /// title case for status words). The listing phase ("Reading photos…") is in `CullProgressWording.swift`.
 extension CullProgressWording {
-    /// "Checking Saved Analysis…" until the saved results have been matched, then "Analyzing 60 left of 2,400".
+    /// "Checking saved analysis…" until the saved results have been matched, then "2,340 of 2,400 analyzed".
     static func headline(checkingSaved: Bool, done: Int, total: Int, locale: Locale = .current) -> String {
-        if checkingSaved { return "Checking Saved Analysis\u{2026}" }
-        guard total > 0 else { return "Analyzing Photos" }
-        return "Analyzing \(number(max(0, total - done), locale)) left of \(number(total, locale))"
+        if checkingSaved { return "Checking saved analysis\u{2026}" }
+        guard total > 0 else { return "Analyzing photos\u{2026}" }
+        return "\(number(min(max(0, done), total), locale)) of \(number(total, locale)) analyzed"
     }
 
-    /// "2,340 of 2,400 already analyzed"; nil when nothing was saved.
+    /// Under the headline: "2,340 of them from last time"; nil when nothing was saved.
     static func savedLine(saved: Int, total: Int, locale: Locale = .current) -> String? {
         guard saved > 0, total > 0 else { return nil }
-        return "\(number(min(saved, total), locale)) of \(number(total, locale)) already analyzed"
+        return "\(number(min(saved, total), locale)) of them from last time"
     }
 
     private static func number(_ value: Int, _ locale: Locale) -> String {

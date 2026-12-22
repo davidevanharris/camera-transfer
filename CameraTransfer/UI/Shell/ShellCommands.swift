@@ -24,7 +24,7 @@ enum ShellShortcut: CaseIterable {
         case .cullTab: return "Go to Cull"
         case .onDeviceTab: return "Go to \(AppTab.onDevice.title)"
         case .settings: return "Settings"
-        case .history: return "History"
+        case .history: return "Import History"
         case .shortcuts: return "Keyboard Shortcuts"
         case .undo: return "Undo (while the Undo banner shows, outside Cull)"
         }
@@ -57,7 +57,7 @@ struct ShellCommands: Commands {
             Divider()
             Button("Settings") { app?.showSettings = true }
                 .keyboardShortcut(",", modifiers: .command)
-            Button("History") { app?.showHistory = true }
+            Button("Import History") { app?.showHistory = true }
                 .keyboardShortcut("y", modifiers: .command)
             Button("Keyboard Shortcuts") { app?.showShortcuts = true }
                 .keyboardShortcut("/", modifiers: .command)

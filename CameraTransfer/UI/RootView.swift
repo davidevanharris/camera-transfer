@@ -153,6 +153,18 @@ struct SettingsSheet: View {
     }
 }
 
+private struct OpenCameraFirmwareKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Opens the camera's Firmware sheet (set by the camera page's host).
+    var openCameraFirmware: (() -> Void)? {
+        get { self[OpenCameraFirmwareKey.self] }
+        set { self[OpenCameraFirmwareKey.self] = newValue }
+    }
+}
+
 /// The page of each camera, with its status line (connection and battery) pinned at the top.
 @MainActor
 struct CameraDestination: View {
@@ -166,9 +178,13 @@ struct CameraDestination: View {
         page
             .cameraStatusHeader(app: app, camera: camera,
                                 onDetails: app.browsers[camera] == nil ? nil : { showDetails = true })
+            // Pages with their own More menu put Firmware in it (one "…" on screen); the others get it here.
+            .environment(\.openCameraFirmware, { showFirmware = true })
             .toolbar {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button { showFirmware = true } label: { Label("Firmware", systemImage: "cpu") }
+                if camera.route == .cardOrUSB {
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button { showFirmware = true } label: { Label("Firmware", systemImage: "cpu") }
+                    }
                 }
             }
             .sheet(isPresented: $showFirmware) {

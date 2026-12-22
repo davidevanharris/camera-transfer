@@ -81,11 +81,13 @@ struct ImportStartSheet: View {
                 Text(cardName)
                     .font(.title2.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .fixedSize(horizontal: false, vertical: true)
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: Spacing.s)
             Button {
@@ -106,7 +108,8 @@ struct ImportStartSheet: View {
 
     private var subtitle: String {
         let camera = model.currentSourceID == sourceID ? model.currentCameraModel : nil
-        guard !isChecking else { return camera ?? "Checking\u{2026}" }
+        // While checking, the line under the counts says so (once).
+        guard !isChecking else { return camera ?? "" }
         // "732 new photos", "732 new photos and 12 videos".
         let new = facts.photos == 0
             ? "\(facts.videos.formatted()) new " + (facts.videos == 1 ? "video" : "videos")
@@ -120,7 +123,7 @@ struct ImportStartSheet: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             HStack(spacing: Spacing.xs) {
                 ProgressView().controlSize(.small)
-                Text("Checking \(cardName)\u{2026}").font(.subheadline.weight(.semibold))
+                Text("Checking the card\u{2026}").font(.subheadline.weight(.semibold))
             }
             .padding(.horizontal, Spacing.screen)
             .accessibilityElement(children: .combine)
@@ -273,7 +276,8 @@ struct ImportStartSheet: View {
         let facts = self.facts
         return VStack(spacing: Spacing.xs) {
             if isChecking {
-                Text("Checking Card\u{2026}")
+                // Dimmed until the card is checked; the line above says it is being checked.
+                Text("Import")
                     .font(.headline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 54)
@@ -402,12 +406,13 @@ struct ImportStripThumb: View {
 /// An inset grouped list section (system look, without a List so it sits in one scroll view).
 struct ImportList<Content: View>: View {
     @ViewBuilder var content: Content
+    @Environment(\.importCardSurface) private var surface
 
     var body: some View {
         VStack(spacing: 0) {
             content
         }
-        .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .padding(.horizontal, Spacing.screen)
     }
 }

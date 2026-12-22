@@ -15,13 +15,13 @@ final class BackgroundWorkInstanceTests: XCTestCase {
         cull.activityCenter = center
         XCTAssertNotEqual(scan.instance, cull.instance)
         scan.begin(title: "Checking your library", subtitle: "On this iPhone")
-        cull.begin(title: "Analysing Card", subtitle: "200 photos")
+        cull.begin(title: "Analyzing Card", subtitle: "200 photos")
         XCTAssertEqual(center.activities.count, 2)
         scan.finish(.success)
         let running = center.activities.filter { $0.status == .running }
-        XCTAssertEqual(running.map(\.title), ["Analysing Card"], "the other job still shows as running")
-        cull.report(fraction: 0.5, title: "Analysed 100 of 200")
-        XCTAssertTrue(center.activities.contains { $0.title == "Analysed 100 of 200" && $0.status == .running })
+        XCTAssertEqual(running.map(\.title), ["Analyzing Card"], "the other job still shows as running")
+        cull.report(fraction: 0.5, title: "Analyzed 100 of 200")
+        XCTAssertTrue(center.activities.contains { $0.title == "Analyzed 100 of 200" && $0.status == .running })
         cull.finish(.cancelled)
     }
 

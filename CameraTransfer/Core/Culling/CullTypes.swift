@@ -379,8 +379,8 @@ enum CullSuggestion: String, Codable, Sendable {
         case .stackExtra: return "Other stack frame"
         case .soft: return "Soft"
         case .unusable: return "Unusable"
-        case .pending: return "Analysing"
-        case .failed: return "Not analysed"
+        case .pending: return "Analyzing"
+        case .failed: return "Not analyzed"
         }
     }
 

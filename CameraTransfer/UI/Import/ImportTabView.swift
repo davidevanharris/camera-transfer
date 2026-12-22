@@ -195,10 +195,10 @@ struct ImportTabView: View {
             .sheet(isPresented: $showLog) {
                 NavigationStack {
                     ScrollView {
-                        DebugLogView(lines: ImportLog.shared.lines(), title: "Import log", onClear: { ImportLog.shared.clear() })
+                        DebugLogView(lines: ImportLog.shared.lines(), title: "Import Log", onClear: { ImportLog.shared.clear() })
                             .padding()
                     }
-                    .navigationTitle("Import log")
+                    .navigationTitle("Import Log")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showLog = false } } }
                 }
@@ -234,6 +234,8 @@ struct ImportTabView: View {
     private func scrollHeader(showsCounts: Bool, showsState: Bool = true) -> some View {
         ImportScrollHeader(model: model, showsCounts: showsCounts, openCull: openCull, showFilter: { showFilter = true },
                            onSlot: perform, onNextStep: nextStep, showsState: showsState)
+            // The Import screen is on the plain background: its cards are grey, as in Settings.
+            .environment(\.importCardSurface, Color(uiColor: .secondarySystemBackground))
     }
 
     private func nextStep(_ step: ImportNextStep) {

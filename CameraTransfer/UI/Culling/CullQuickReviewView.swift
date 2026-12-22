@@ -389,7 +389,7 @@ struct CullQuickReviewView: View {
             ], width: width - 24, menuTitle: "Burst Actions", menuSymbol: "rectangle.stack", allowsIconsOnly: false)
             .font(.subheadline)
             if !burst.isReady {
-                Text("Still analysing this burst. Suggestions may change.")
+                Text("Still analyzing this burst. Suggestions may change.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -406,7 +406,7 @@ struct CullQuickReviewView: View {
             if model.visibleBursts.isEmpty {
                 if model.isRunning {
                     ProgressView()
-                    Text("Bursts appear here as soon as they are analysed.").foregroundStyle(.secondary)
+                    Text("Bursts appear here as soon as they are analyzed.").foregroundStyle(.secondary)
                 } else {
                     Text("No bursts to review.").foregroundStyle(.secondary)
                 }

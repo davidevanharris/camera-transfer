@@ -84,7 +84,7 @@ struct ImportReportView: View {
                 Text("The report lists file names on the card, counts, error codes and the recent import log. No photos and no personal folders.")
             }
         }
-        .navigationTitle("Import report")
+        .navigationTitle("Import Report")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -173,7 +173,7 @@ struct ImportHistoryView: View {
                 }
             }
         }
-        .navigationTitle("Import history")
+        .navigationTitle("Import History")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.reloadHistory() }
         .onReceive(NotificationCenter.default.publisher(for: .importHistoryChanged)) { _ in model.reloadHistory() }

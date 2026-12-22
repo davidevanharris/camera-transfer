@@ -158,10 +158,11 @@ struct ImportPinnedStatus: View {
 }
 
 enum ImportStatusDetails {
-    /// Details exist while running and after a run that added something.
+    /// Details exist only while running. A finished run says where its photos went and how many in
+    /// its own lines; the live figures are gone by then and would read "0 of 0".
     @MainActor
     static func binding(for block: ImportStatusBlock, model: ImporterModel) -> Binding<Bool>? {
-        guard block.status == .running || block.status == .done else { return nil }
+        guard block.status == .running else { return nil }
         return Binding(get: { model.showsRunDetails }, set: { model.showsRunDetails = $0 })
     }
 }
@@ -357,11 +358,12 @@ struct ImportStateBody: View {
     /// The iPad inspector keeps Details open.
     var alwaysShowsDetails = false
     @State private var showsAllFailures = false
+    @Environment(\.importCardSurface) private var cardSurface
 
     var body: some View {
         let _ = SampleTicker.watch()
         VStack(alignment: .leading, spacing: Spacing.m) {
-            if model.showsRunDetails || alwaysShowsDetails, block.status == .running || block.status == .done {
+            if model.showsRunDetails || alwaysShowsDetails, block.status == .running {
                 detailsList
             }
             if let line = block.cardDoneLine {
@@ -387,7 +389,7 @@ struct ImportStateBody: View {
             }
             if let missingID = model.missingPhotosSourceID {
                 // A plain button on the screen; the screen's root presents the list.
-                Button("Show Missing Photos") { model.showMissingPhotos(forSource: missingID) }
+                Button("Show Photos Only on the Card") { model.showMissingPhotos(forSource: missingID) }
                     .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                     .padding(.horizontal, Spacing.screen)
             }
@@ -486,24 +488,16 @@ struct ImportStateBody: View {
         }
     }
 
-    /// Under the details while an import runs. "Everything is off the card" only when the one rule
-    /// (`CardRemovalSafety`) says so for every session of this card.
+    /// Under the details while an import runs. What the card holds is said once, above (the card line
+    /// of the block or the "Don't format this card yet" warning, both from `CardRemovalSafety`), so
+    /// this line never repeats it.
     private var runningFootnote: String {
         let stay = "The screen stays on during the import."
         let id = model.session?.header.sourceID ?? model.currentSourceID
         let verdict = id.map { model.cardRemovalVerdict(forSource: $0) } ?? .safe
-        if case .keep(let count) = verdict {
-            return CardRemovalWording.keepLine(count) + " " + stay
-        }
-        let notImported = id.map { model.cardFilesNotImported(forSource: $0) } ?? 0
-        if let id, let incomplete = model.cardListingIncomplete(forSource: id), model.cardFinished || model.addingStagedOnly {
-            return CardRemovalWording.incompleteListingLine(incomplete) + " " + stay
-        }
-        if notImported > 0, model.cardFinished || model.addingStagedOnly {
-            return CardRemovalWording.notImportedLine(notImported) + " " + stay
-        }
+        if case .keep = verdict { return stay }
         return model.cardFinished || model.addingStagedOnly
-            ? "Everything is off the card. " + stay
+            ? stay
             : "Keep the card connected until step 1 is finished. " + stay
     }
 
@@ -580,7 +574,7 @@ struct ImportStateBody: View {
                     .buttonStyle(.plain)
                 }
             }
-            .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(cardSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, Spacing.screen)
             if model.isImporting {
                 Text(runningFootnote)
@@ -621,7 +615,7 @@ struct ImportStateBody: View {
                         .padding(.horizontal, Spacing.screen)
                 }
             }
-            .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(cardSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, Spacing.screen)
             if model.uncertainFailedCount > 0 {
                 Text("\(model.uncertainFailedCount) may already be in Photos (the app ended while adding them). Try Again leaves them alone; check Photos first.")
@@ -827,7 +821,18 @@ private struct ImportFiguresStackedKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct ImportCardSurfaceKey: EnvironmentKey {
+    static let defaultValue = Color.dsSurface
+}
+
 extension EnvironmentValues {
+    /// The fill of the rounded cards (Details, Next Steps, lists). On a grouped background that is the
+    /// grouped card colour; on the Import screen's plain background it must be a grey, or the card vanishes.
+    var importCardSurface: Color {
+        get { self[ImportCardSurfaceKey.self] }
+        set { self[ImportCardSurfaceKey.self] = newValue }
+    }
+
     /// Figure rows put the label above the value (narrow columns such as the iPad inspector).
     var importFiguresStacked: Bool {
         get { self[ImportFiguresStackedKey.self] }

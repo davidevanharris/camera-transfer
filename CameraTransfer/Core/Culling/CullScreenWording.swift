@@ -25,7 +25,7 @@ enum CullScreenWording {
 
     /// The footer of the list while single photos are off.
     static func singlesFooter(count: Int) -> String {
-        let tail = "To review them too, turn them on in Tuning."
+        let tail = "To review them too, turn them on in Cull Options."
         switch count {
         case 0: return "Single photos are not shown. \(tail)"
         case 1: return "1 single photo is not shown. \(tail)"
