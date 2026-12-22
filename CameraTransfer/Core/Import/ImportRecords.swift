@@ -35,6 +35,14 @@ protocol ImportedItemProvider {
 struct ImportedChecker {
     var providers: [ImportedItemProvider]
 
+    /// The same checker with every Photos-library provider narrowed to the time offsets of the card
+    /// whose files are `items` (`LibraryIndexProvider.restricted(to:)`).
+    func restrictingLibraryOffsets(to items: [ImportItem]) -> ImportedChecker {
+        ImportedChecker(providers: providers.map { provider in
+            (provider as? LibraryIndexProvider).map { $0.restricted(to: items) } ?? provider
+        })
+    }
+
     func reason(for item: ImportItem) -> ImportedReason? {
         for provider in providers {
             if let reason = provider.importedReason(for: item) { return reason }

@@ -212,7 +212,13 @@ struct ContentIdentity: Codable, Hashable, Sendable {
     func matches(_ other: ContentIdentity) -> Bool {
         guard filename == other.filename, size == other.size else { return false }
         if let lhs = captureSecond, let rhs = other.captureSecond {
-            return ContentIdentity.timesAgree(lhs, rhs)
+            // A whole-hour shift (the same file read in another time zone) only for the same path: a
+            // camera's file counter that wrapped puts a different photo with the same name and size in
+            // another folder, and its time can differ by whole hours by chance (audit finding 2).
+            if let lhsPath = path, !lhsPath.isEmpty, lhsPath == other.path {
+                return ContentIdentity.timesAgree(lhs, rhs)
+            }
+            return abs(lhs - rhs) <= 1
         }
         if let lhsPath = path, lhsPath == other.path, let lhs = modifiedSecond, let rhs = other.modifiedSecond {
             // FAT stores modification times with 2-second resolution.

@@ -905,7 +905,8 @@ final class ImporterModel {
     func recomputeImported() {
         let started = Date()
         defer { scanCheckSeconds += Date().timeIntervalSince(started) }
-        let checker = checker()
+        // "Already in Photos" by name and time only at this card's own time offsets (audit finding 2).
+        let checker = checker().restrictingLibraryOffsets(to: items)
         let links = fieldJPEGProvider ?? PhotoLinkProvider(links: PhotoLinkStore.shared.allLinks())
         fieldJPEGProvider = links
         var reasons: [String: ImportedReason] = [:]

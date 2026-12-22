@@ -246,6 +246,81 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertEqual(model.pendingResume?.header.sessionID, state.header.sessionID, "Resume stays offered")
     }
 
+    // MARK: Finding 2: a wrapped file counter is not "the same photo"
+
+    private func identity(_ path: String, at date: Date, size: Int64 = 24_000_000) -> ContentIdentity {
+        ContentIdentity(filename: "DSC00001.ARW", size: size, captureDate: date, path: path, modified: nil)
+    }
+
+    func testALedgerMatchAtAWholeHourNeedsTheSamePath() {
+        let imported = identity("DCIM/100MSDCF/DSC00001.ARW", at: morning)
+        // The counter wrapped: same name and size, another folder, three hours later to the second.
+        let wrapped = identity("DCIM/101MSDCF/DSC00001.ARW", at: morning.addingTimeInterval(3 * 3600))
+        XCTAssertFalse(imported.matches(wrapped), "a different photo is never taken for one imported before")
+        XCTAssertFalse(LedgerProvider(identities: [imported]).importedReason(for: ImportItem(
+            id: "x", filename: "DSC00001.ARW", relativePath: "DCIM/101MSDCF/DSC00001.ARW", kind: .raw, size: 24_000_000,
+            captureDate: morning.addingTimeInterval(3 * 3600))) != nil)
+    }
+
+    func testTheSameFileReadAgainInAnotherTimeZoneIsStillRecognised() {
+        let imported = identity("DCIM/100MSDCF/DSC00001.ARW", at: morning)
+        XCTAssertTrue(imported.matches(identity("DCIM/100MSDCF/DSC00001.ARW", at: morning.addingTimeInterval(3600))),
+                      "same path, clock read one hour apart: the same file")
+        XCTAssertTrue(imported.matches(identity("DCIM/100MSDCF/DSC00001.ARW", at: morning)))
+        XCTAssertTrue(imported.matches(identity("DCIM/105MSDCF/DSC00001.ARW", at: morning.addingTimeInterval(1))),
+                      "the same second in another folder still matches (a re-inserted card read through another path)")
+    }
+
+    private func libraryRecord(_ name: String, created: Date) -> LibraryAssetRecord {
+        LibraryAssetRecord(id: UUID().uuidString, filenames: [name], created: Int64(created.timeIntervalSince1970), width: 0, height: 0)
+    }
+
+    private func cardItem(_ name: String, at date: Date) -> ImportItem {
+        ImportItem(id: name, filename: name, relativePath: "DCIM/100/" + name, kind: .raw, size: 1, captureDate: date)
+    }
+
+    /// The card's photos are in Photos with a 9-hour offset (camera clock in local time). One photo
+    /// after the counter wrapped has a same-name item in Photos at a 3-hour offset by chance.
+    func testAPhotosNameMatchAtAnotherOffsetThanTheCardsIsNotAlreadyInPhotos() {
+        var records: [LibraryAssetRecord] = []
+        var items: [ImportItem] = []
+        for index in 0..<20 {
+            let name = String(format: "DSC%05d.ARW", index + 2)
+            let shot = morning.addingTimeInterval(TimeInterval(index * 60))
+            records.append(libraryRecord(name, created: shot.addingTimeInterval(-9 * 3600)))
+            items.append(cardItem(name, at: shot))
+        }
+        let wrapped = cardItem("DSC00001.ARW", at: morning.addingTimeInterval(5_000))
+        records.append(libraryRecord("DSC00001.ARW", created: wrapped.captureDate!.addingTimeInterval(3 * 3600)))
+        items.append(wrapped)
+        let provider = LibraryIndexProvider(records: records)
+        XCTAssertNotNil(provider.importedReason(for: wrapped), "the old rule took it for one in Photos")
+        let card = provider.restricted(to: items)
+        XCTAssertEqual(card.allowedHourOffsets, [-9])
+        XCTAssertNil(card.importedReason(for: wrapped), "a random offset is not the card's")
+        XCTAssertEqual(items.filter { card.importedReason(for: $0) != nil }.count, 20, "the real ones still are")
+    }
+
+    func testACardInOneTimeZoneWithoutOffsetAndASecondTripAreBothRecognised() {
+        var records: [LibraryAssetRecord] = []
+        var items: [ImportItem] = []
+        for index in 0..<10 {
+            let name = "A\(index).JPG"
+            let shot = morning.addingTimeInterval(TimeInterval(index * 60))
+            records.append(libraryRecord(name, created: shot))
+            items.append(cardItem(name, at: shot))
+        }
+        for index in 0..<4 {
+            let name = "B\(index).JPG"
+            let shot = morning.addingTimeInterval(TimeInterval(86_400 * 30 + index * 60))
+            records.append(libraryRecord(name, created: shot.addingTimeInterval(3600)))
+            items.append(cardItem(name, at: shot))
+        }
+        let card = LibraryIndexProvider(records: records).restricted(to: items)
+        XCTAssertEqual(card.allowedHourOffsets, [0, 1])
+        XCTAssertEqual(items.filter { card.importedReason(for: $0) != nil }.count, 14)
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {
