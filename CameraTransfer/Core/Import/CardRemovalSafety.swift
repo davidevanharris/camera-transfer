@@ -1,6 +1,6 @@
 import Foundation
 
-// The ONE rule for "you can remove the card": it holds only when, for EVERY session of that card
+// The ONE rule for "all originals are copied": it holds only when, for EVERY session of that card
 // (unfinished or just finished), no photo still needs the card. A photo needs the card when it has
 // no copy on this device (not staged here, not in Photos, not already imported). Every surface that
 // would say "you can remove the card", "All originals copied" or show a green check asks this file.
@@ -121,20 +121,24 @@ enum CardRemovalWording {
         count == 1 ? "1 photo" : "\(count.formatted()) photos"
     }
 
-    /// Under a result: "Keep the card. 188 photos are only on it."
+    /// The one amber line for a card some photo still needs, on every surface (Done screen, Done
+    /// notification, import rows, Check Before Formatting): "Keep the card: 188 photos are only on it."
     static func keepLine(_ count: Int) -> String {
-        "Keep the card. \(photos(count)) \(count == 1 ? "is" : "are") only on it."
+        "Keep the card: \(photos(count)) \(count == 1 ? "is" : "are") only on it."
     }
 
-    /// While step 2 runs from copies already on this device.
-    static func stepTwoLine(_ count: Int) -> String {
-        "Keep the card in. \(photos(count)) still \(count == 1 ? "has" : "have") to be read from it."
-    }
+    /// While step 2 runs from copies already on this device (the same words as `keepLine`).
+    static func stepTwoLine(_ count: Int) -> String { keepLine(count) }
 
-    /// The calm warning on the import screen and the import rows.
-    static func warning(_ count: Int) -> String {
-        "Don\u{2019}t format this card yet. \(photos(count)) \(count == 1 ? "is" : "are") only on it."
-    }
+    /// The calm warning on the import screen and the import rows (the same words as `keepLine`).
+    static func warning(_ count: Int) -> String { keepLine(count) }
+
+    /// Every original of this import is on this device. Not a verdict on formatting: that is only ever
+    /// given by Check Before Formatting, so this line sends the person there instead of "remove".
+    static let copiedLine = "All originals are copied. Check the card before you format it."
+
+    /// While step 2 runs with every original already off the card: the card may be unplugged.
+    static let unplugLine = "All originals are copied. You can unplug the card. Don\u{2019}t format it yet."
 
     /// Instead of "you can remove the card" when the card holds files no import took: "This import
     /// is copied. 12 other files on the card were not imported. Check before formatting."
@@ -151,15 +155,16 @@ enum CardRemovalWording {
     /// The Done notification body. `notImported`: files on the card no import took; `incompleteListing`:
     /// the percentage of the card listed when its listing was cut short. Either way the card is never
     /// called removable.
-    static func doneNotification(added: Int, verdict: CardRemovalSafety.Verdict, notImported: Int = 0,
+    static func doneNotification(added: Int, videos: Int = 0, verdict: CardRemovalSafety.Verdict, notImported: Int = 0,
                                  incompleteListing: Int? = nil) -> String {
-        let head = "\(ImportCountWording.photos(added).capitalizedFirst) added to Photos."
+        let videos = min(max(0, videos), added)
+        let head = "\(ImportCountWording.photosAndVideos(photos: added - videos, videos: videos).capitalizedFirst) added to Photos."
         switch verdict {
         case .keep(let count): return head + " " + keepLine(count)
         case .safe:
             if let incompleteListing { return head + " " + incompleteListingLine(incompleteListing) }
             if notImported > 0 { return head + " " + notImportedLine(notImported) }
-            return head + " All originals copied: you can remove the card."
+            return head + " " + copiedLine
         }
     }
 

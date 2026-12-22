@@ -21,31 +21,33 @@ enum ImportNotificationWording {
         let safe = "\(ImportCountWording.photos(input.added).capitalizedFirst) \(input.added == 1 ? "is" : "are") in Photos."
         switch block.status {
         case .done:
-            // "All originals copied" only when no photo of any session of this card is only on it.
+            // "All originals are copied" only when no photo of any session of this card is only on it.
             let needed = max(input.cardNeeded, input.needCard ?? 0)
-            return ImportNotificationContent(title: "\(card): Done",
-                                             body: CardRemovalWording.doneNotification(added: input.newlyAdded,
+            return ImportNotificationContent(title: "\(card): \(block.word)",
+                                             body: CardRemovalWording.doneNotification(added: input.newlyAdded, videos: input.newlyAddedVideos,
                                                                                        verdict: needed > 0 ? .keep(needed) : .safe,
                                                                                        notImported: input.notImported,
                                                                                        incompleteListing: input.incompleteListing))
         case .partlyDone:
-            return ImportNotificationContent(title: "\(card): Partly Done",
+            return ImportNotificationContent(title: "\(card): \(block.word)",
                                              body: "\(input.added.formatted()) of \(ImportCountWording.photos(input.total)) added. \(input.failed.formatted()) \(input.failed == 1 ? "is" : "are") still on the card. Open the app to try \(input.failed == 1 ? "it" : "them") again.")
         case .paused:
             // The person's own pause needs no notification.
             guard input.pauseCause == .iOS || input.pauseCause == .appClosed else { return nil }
-            return ImportNotificationContent(title: "\(card): Paused",
-                                             body: "iOS paused the import at \(at). Open the app to resume.")
+            return ImportNotificationContent(title: "\(card): \(block.word)",
+                                             body: input.pauseCause == .iOS
+                                                ? "The import paused at \(at) while the app was in the background. Open the app to continue."
+                                                : "The import paused at \(at). Open the app to continue.")
         case .needsYou:
             switch input.pauseCause {
             case .disconnected?:
-                return ImportNotificationContent(title: "\(card): Needs You",
+                return ImportNotificationContent(title: "\(card): \(block.word)",
                                                  body: "\(card) was disconnected at \(at). \(safe) Reconnect the card to import the remaining \(left.formatted()).")
             case .storage?:
-                return ImportNotificationContent(title: "\(card): Needs You",
+                return ImportNotificationContent(title: "\(card): \(block.word)",
                                                  body: "This \(DeviceWords.word) is out of space at \(at). \(safe) Free up space, then open the app.")
             default:
-                return ImportNotificationContent(title: "\(card): Needs You",
+                return ImportNotificationContent(title: "\(card): \(block.word)",
                                                  body: "The import stopped at \(at). \(safe) Open the app to see what it needs.")
             }
         case .couldnt:

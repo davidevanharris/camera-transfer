@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>This app connects to your camera over its Wi-Fi network to copy photos and videos (for the DJI Osmo Action 6 also a UDP session and a short TCP connection for its file list), and runs a small FTP server so your Sony camera can send photos to this device. It only connects to local network addresses, never to the internet.</string>
+	<string>To copy photos and videos from your camera over its Wi-Fi, and to receive the photos a camera sends to this device. Only devices on your local network are contacted.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>This app uses Bluetooth to switch on your Ricoh GR IV's Wi-Fi, notice when it is turned on and read its battery level, and to remote-control your DJI Osmo Action 6, read the status and battery it reports and ask it for its Wi-Fi details.</string>
+	<string>To turn on your camera's Wi-Fi, read its battery, and use it as a remote control.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
@@ -19,9 +19,9 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>This app adds transferred and imported photos and videos to your library when you ask it to, or automatically in an auto-transfer mode. With add-only access it cannot see your existing photos.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera is used only to scan the QR code that your camera shows on its connection or pairing screen, and this permission also lets the app read photos from a camera or memory card connected by USB. Nothing is recorded or sent anywhere.</string>
+	<string>To read a memory card or camera you plug in, and to scan the QR code your camera shows. Nothing is recorded.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Used only if you turn on RAW pairing, choose Full library access, or cull photos already in your library: to pair RAWs with JPEGs this app added, put imports in an album, recognise photos already in your library and pick the best frames of bursts. Everything stays on this device; the app never uses the internet.</string>
+	<string>To spot photos you already have, put imports in an album, pair RAWs with their JPEGs, and cull photos already in Photos. Everything stays on this device.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>

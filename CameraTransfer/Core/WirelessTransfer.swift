@@ -325,6 +325,9 @@ final class WirelessTransfer: @unchecked Sendable {
         photos.flatMap { [$0.id, AutoTransferKeys.key($0)] }
     }
 
+    /// Before why one file failed: it is still on the camera, and the other files are not affected.
+    static let downloadFailedPrefix = "Didn\u{2019}t download (still on the camera; other files are safe): "
+
     static func isCancellation(_ error: Error) -> Bool {
         Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled
     }
@@ -379,7 +382,7 @@ final class WirelessTransfer: @unchecked Sendable {
                     stoppedPartWay = true
                     break
                 }
-                let message = "Download failed: " + CameraError.userMessage(for: error, baseURL: nil)
+                let message = WirelessTransfer.downloadFailedPrefix + CameraError.userMessage(for: error, baseURL: nil)
                 if saved.isEmpty {
                     if let relative { deliveries.removePartial(paths: [relative]) }
                     return result(unit, files: [], outcome: .downloadFailed(message))
@@ -396,7 +399,7 @@ final class WirelessTransfer: @unchecked Sendable {
                 // Only the bytes this download just wrote are removed; the original is on the camera.
                 try? FileManager.default.removeItem(at: destination)
                 if let relative { deliveries.removePartial(paths: [relative]) }
-                let message = "Download failed: \(problem)"
+                let message = WirelessTransfer.downloadFailedPrefix + problem
                 if saved.isEmpty {
                     return result(unit, files: [], outcome: .downloadFailed(message))
                 }

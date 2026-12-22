@@ -106,7 +106,7 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.needCard = 188
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertNil(block.cardDoneLine, "no green check while 188 photos are only on the card")
-        XCTAssertEqual(block.cardKeepLine, "Keep the card in. 188 photos still have to be read from it.")
+        XCTAssertEqual(block.cardKeepLine, "Keep the card: 188 photos are only on it.")
         XCTAssertEqual(block.step, "Step 2 of 2")
     }
 
@@ -120,7 +120,7 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.cardNeeded = 1
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertNil(block.cardDoneLine)
-        XCTAssertEqual(block.cardKeepLine, "Keep the card in. 1 photo still has to be read from it.")
+        XCTAssertEqual(block.cardKeepLine, "Keep the card: 1 photo is only on it.")
     }
 
     func testStepTwoStillSaysRemoveWhenNothingIsOnlyOnTheCard() throws {
@@ -131,7 +131,7 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.added = 5
         input.needCard = 0
         let block = try XCTUnwrap(ImportStatusWording.block(input))
-        XCTAssertEqual(block.cardDoneLine, "All originals copied. You can remove the card.")
+        XCTAssertEqual(block.cardDoneLine, CardRemovalWording.unplugLine)
         XCTAssertNil(block.cardKeepLine)
     }
 
@@ -202,7 +202,7 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.cardNeeded = CardRemovalSafety.verdict(sessions: [after], forCard: "memory").count
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertNil(block.cardDoneLine)
-        XCTAssertEqual(block.cardKeepLine, "Keep the card in. 1 photo still has to be read from it.")
+        XCTAssertEqual(block.cardKeepLine, "Keep the card: 1 photo is only on it.")
     }
 
     // MARK: Every surface
@@ -218,16 +218,16 @@ final class CardRemovalSafetyTests: XCTestCase {
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertEqual(block.status, .done)
         XCTAssertNil(block.cardDoneLine)
-        XCTAssertEqual(block.cardKeepLine, "Keep the card. 188 photos are only on it.")
+        XCTAssertEqual(block.cardKeepLine, "Keep the card: 188 photos are only on it.")
         let note = try XCTUnwrap(ImportNotificationWording.content(card: "Card A", block: block, input: input))
         XCTAssertFalse(note.body.contains("remove the card"), note.body)
-        XCTAssertFalse(note.body.contains("All originals copied"), note.body)
-        XCTAssertEqual(note.body, "10 photos added to Photos. Keep the card. 188 photos are only on it.")
+        XCTAssertFalse(note.body.contains("All originals are copied"), note.body)
+        XCTAssertEqual(note.body, "10 photos added to Photos. Keep the card: 188 photos are only on it.")
     }
 
     func testDoneNotificationKeepsItsWordsWhenTheCardIsSafe() {
         XCTAssertEqual(CardRemovalWording.doneNotification(added: 1, verdict: .safe),
-                       "1 photo added to Photos. All originals copied: you can remove the card.")
+                       "1 photo added to Photos. All originals are copied. Check the card before you format it.")
     }
 
     func testTheRAWUnconfirmedBlockNeverShowsAGreenCheckWhileThePhotosAreOnlyOnTheCard() throws {
@@ -239,13 +239,13 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.cardNeeded = 3
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertNil(block.cardDoneLine)
-        XCTAssertEqual(block.cardKeepLine, "Keep the card. 3 photos are only on it.")
+        XCTAssertEqual(block.cardKeepLine, "Keep the card: 3 photos are only on it.")
     }
 
     func testTheVoiceOverMessageDoesNotSayRemoveItWhileAnotherSessionNeedsTheCard() {
         let text = ImportCardStage.message(notCopied: 0, keepForDelete: false, cardNeeded: 188)
         XCTAssertFalse(text.contains("remove it"), text)
-        XCTAssertTrue(text.hasPrefix("Keep the card. 188 photos are only on it."), text)
+        XCTAssertTrue(text.hasPrefix("Keep the card: 188 photos are only on it."), text)
         XCTAssertTrue(ImportCardStage.message(notCopied: 0, keepForDelete: false).contains("you can remove it"))
     }
 
@@ -329,19 +329,19 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.cardNeeded = 2
         input.notImported = 5
         let block = try XCTUnwrap(ImportStatusWording.block(input))
-        XCTAssertEqual(block.cardKeepLine, "Keep the card. 2 photos are only on it.")
+        XCTAssertEqual(block.cardKeepLine, "Keep the card: 2 photos are only on it.")
         XCTAssertEqual(CardRemovalWording.doneNotification(added: 10, verdict: .keep(2), notImported: 5),
-                       "10 photos added to Photos. Keep the card. 2 photos are only on it.")
+                       "10 photos added to Photos. Keep the card: 2 photos are only on it.")
     }
 
     // MARK: Words
 
     func testWordsUseSingularFormsAndThousandsSeparators() {
-        XCTAssertEqual(CardRemovalWording.keepLine(1), "Keep the card. 1 photo is only on it.")
-        XCTAssertEqual(CardRemovalWording.keepLine(1_234), "Keep the card. \((1_234).formatted()) photos are only on it.")
-        XCTAssertEqual(CardRemovalWording.stepTwoLine(188), "Keep the card in. 188 photos still have to be read from it.")
-        XCTAssertEqual(CardRemovalWording.warning(188), "Don\u{2019}t format this card yet. 188 photos are only on it.")
-        XCTAssertEqual(CardRemovalWording.warning(1), "Don\u{2019}t format this card yet. 1 photo is only on it.")
+        XCTAssertEqual(CardRemovalWording.keepLine(1), "Keep the card: 1 photo is only on it.")
+        XCTAssertEqual(CardRemovalWording.keepLine(1_234), "Keep the card: \((1_234).formatted()) photos are only on it.")
+        XCTAssertEqual(CardRemovalWording.stepTwoLine(188), "Keep the card: 188 photos are only on it.")
+        XCTAssertEqual(CardRemovalWording.warning(188), "Keep the card: 188 photos are only on it.")
+        XCTAssertEqual(CardRemovalWording.warning(1), "Keep the card: 1 photo is only on it.")
     }
 
     // MARK: "Not found on the card"

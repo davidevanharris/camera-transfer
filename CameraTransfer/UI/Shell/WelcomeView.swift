@@ -10,6 +10,7 @@ struct WelcomeView: View {
     @State private var page = 0
     @State private var photosStatus = PHPhotoLibrary.authorizationStatus(for: .addOnly)
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let pageCount = 3
 
@@ -41,7 +42,7 @@ struct WelcomeView: View {
         VStack(spacing: Spacing.s) {
             pageDots
             if page < Self.pageCount - 1 {
-                Button("Continue") { withAnimation { page += 1 } }
+                Button("Continue") { withAnimation(reduceMotion ? nil : .default) { page += 1 } }
                     .buttonStyle(.ds(.primary))
             } else {
                 // Continue asks iOS for add-only access (the one prompt the welcome triggers).
@@ -125,6 +126,7 @@ struct WelcomeView: View {
                 StatusLabel(kind: photosStatusText == "Allowed" ? .done : .needsYou, text: photosStatusText)
             }
             Text("Asked later, only when you need it").font(.headline).accessibilityAddTraits(.isHeader)
+            permissionRow(symbol: "sdcard", title: "Camera", reason: "To read a card or camera you plug in. Nothing is recorded.")
             permissionRow(symbol: "network", title: "Local Network", reason: "To reach a camera on its Wi-Fi.")
             permissionRow(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth", reason: "To wake a camera.")
             permissionRow(symbol: "photo.on.rectangle", title: "Full Photos access", reason: "To cull or check photos already in Photos.")

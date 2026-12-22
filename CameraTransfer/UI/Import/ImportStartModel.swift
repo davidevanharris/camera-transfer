@@ -115,6 +115,15 @@ enum ImportOptionsWording {
         }
     }
 
+    /// Why Include Videos cannot be turned on (it is off and dimmed), or nil when it can.
+    static func videosFootnote(_ options: ImportOptions) -> String? {
+        switch ImportRawChoice(options) {
+        case .jpegOnly: return "JPEG Only imports no videos. Choose Together or As Separate Photos to include them."
+        case .rawOnly: return "RAW Only imports no videos. Choose Together or As Separate Photos to include them."
+        case .together, .separate: return nil
+        }
+    }
+
     /// Include Videos applies to Together and As Separate Photos (JPEG Only and RAW Only are photos).
     static func setVideos(_ on: Bool, in options: inout ImportOptions) {
         switch ImportRawChoice(options) {

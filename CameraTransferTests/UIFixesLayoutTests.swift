@@ -45,7 +45,7 @@ final class UIFixesLayoutTests: XCTestCase {
 
     func testCardButtonUsesTheRootButtonsWords() {
         XCTAssertEqual(ImportButtonWording.label(verb: "Import", count: 46, more: false),
-                       ImportRootAction.importNew(46).label)
+                       ImportRootAction.importNew(photos: 46, videos: 0).label)
         XCTAssertEqual(ImportButtonWording.label(verb: "Import", count: 1, more: false), "Import 1 Photo")
         XCTAssertEqual(ImportButtonWording.label(verb: "Queue", count: 3, more: true), "Queue 3 Photos\u{2026}")
     }

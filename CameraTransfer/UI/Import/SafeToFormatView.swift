@@ -8,6 +8,7 @@ struct SafeToFormatView: View {
     /// The importer's listing (dates for matching; the only list for cards read directly).
     let items: [ImportItem]
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var compareContents = false
     @State private var running = false
     @State private var progressText: String?
@@ -15,6 +16,8 @@ struct SafeToFormatView: View {
     @State private var coversWholeCard = false
     @State private var task: Task<Void, Never>?
     @State private var cancel = ImportCancelFlag()
+    /// The verdict takes VoiceOver focus when it appears (the focused Stop button goes away).
+    @AccessibilityFocusState private var verdictFocused: Bool
 
     private var folderRoot: URL? { (source as? FolderImportSource)?.root }
 
@@ -64,6 +67,7 @@ struct SafeToFormatView: View {
         .onDisappear {
             cancel.stop(.user)
             task?.cancel()
+            allowSleep()
         }
     }
 
@@ -84,6 +88,17 @@ struct SafeToFormatView: View {
             }
             .padding(.vertical, Spacing.xs)
             .accessibilityElement(children: .combine)
+            .accessibilityFocused($verdictFocused)
+            ShareLink(item: SafeToFormatWording.shareText(report, cardName: source.displayName, coversWholeCard: coversWholeCard)) {
+                Text("Share Report\u{2026}")
+            }
+            if SafeToFormatWording.offersFullAccess(report) {
+                // Add-only access: the copies are in Photos, but this app cannot look. iOS Settings is
+                // where full access is given; then Check Again.
+                Button(SafeToFormatWording.allowFullAccess) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            }
         }
         Section("Copies") {
             LabeledContent("Files checked", value: "\(report.totalFiles)")
@@ -100,8 +115,11 @@ struct SafeToFormatView: View {
             }
         }
         if !report.unverified.isEmpty {
-            Section("No Verified Copy (\(report.unverified.count))") {
-                ForEach(report.unverified.prefix(500), id: \.file.id) { status in
+            let listTitle: String = report.onlyNeedsPhotosAccess ? "Can\u{2019}t Check Now (\(report.unverified.count))"
+                                                                 : "No Verified Copy (\(report.unverified.count))"
+            Section(listTitle) {
+                // Every file (the list is lazy), so the proof is complete.
+                ForEach(report.unverified, id: \.file.id) { status in
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(status.file.relativePath)
                             .font(.subheadline)
@@ -113,11 +131,13 @@ struct SafeToFormatView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if report.unverified.count > 500 {
-                    Footnote("And \(report.unverified.count - 500) more.")
-                }
             }
         }
+    }
+
+    /// The screen may sleep again, unless an import or download still keeps it awake.
+    private func allowSleep() {
+        if !KeepAwake.isKeepingAwake { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     private func start() {
@@ -126,6 +146,8 @@ struct SafeToFormatView: View {
         running = true
         report = nil
         progressText = "Listing files\u{2026}"
+        // A long check (Compare File Contents) must not stop because the screen locked.
+        UIApplication.shared.isIdleTimerDisabled = true
         let root = folderRoot
         let listed = items
         // A camera's listing cut short: the check never calls the card safe (audit finding 8).
@@ -169,9 +191,15 @@ struct SafeToFormatView: View {
             }.value
             running = false
             progressText = nil
+            allowSleep()
             guard !flag.isSet else { return }
             report = result.0
             coversWholeCard = result.1
+            // The verdict decides whether a card gets formatted: felt, heard, and focused.
+            let headline = SafeToFormatWording.headline(result.0, coversWholeCard: result.1)
+            UINotificationFeedbackGenerator().notificationOccurred(result.0.verdict == .safe ? .success : .warning)
+            AccessibilityNotification.Announcement(headline).post()
+            verdictFocused = true
             ImportLog.shared.append("Safe to format? \(result.0.title): \(result.0.verifiedCount) of \(result.0.totalFiles) verified")
         }
     }

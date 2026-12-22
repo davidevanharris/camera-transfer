@@ -280,9 +280,11 @@ enum ImportButtonWording {
 
     /// The card screen's Import button, worded like the Import root's ("Import 46 Photos"): one action,
     /// the same words wherever it shows. `verb` is Import or Queue; `more` adds "…" when options come first.
-    static func label(verb: String, count: Int, more: Bool) -> String {
-        let noun = count == 1 ? "1 Photo" : "\(count.formatted()) Photos"
-        return "\(verb) \(noun)" + (more ? "\u{2026}" : "")
+    /// `videos` of `count` are videos: "Import 40 Photos and 6 Videos" (videos are never called photos).
+    static func label(verb: String, count: Int, videos: Int = 0, more: Bool) -> String {
+        let videos = min(max(0, videos), count)
+        let words = ImportCountWording.importButton(photos: count - videos, videos: videos)
+        return verb + String(words.dropFirst("Import".count)) + (more ? "\u{2026}" : "")
     }
 
     /// Why Import cannot be tapped now, or nil when it can.

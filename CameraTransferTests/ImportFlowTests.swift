@@ -53,7 +53,7 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.step, "Step 2 of 2")
         XCTAssertEqual(block.title, "Finishing in Photos")
         XCTAssertEqual(block.count, "590 of 732")
-        XCTAssertEqual(block.cardDoneLine, "All originals copied. You can remove the card.")
+        XCTAssertEqual(block.cardDoneLine, CardRemovalWording.unplugLine)
         XCTAssertEqual(block.line, "Estimating\u{2026}")
     }
 
@@ -72,7 +72,7 @@ final class ImportFlowTests: XCTestCase {
     func testPausedByIOSAndAppClosed() throws {
         var ios = input(.ended)
         ios.pauseCause = .iOS
-        XCTAssertEqual(ImportStatusWording.block(ios)?.sentences.first, "iOS paused this import when the iPhone locked.")
+        XCTAssertEqual(ImportStatusWording.block(ios)?.sentences.first, "The import paused while the app was in the background.")
         let closed = input(.unfinished)
         XCTAssertEqual(ImportStatusWording.block(closed)?.sentences.first, "The app was closed during this import.")
         var away = input(.unfinished)
@@ -150,7 +150,8 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.status, .done)
         XCTAssertEqual(block.title, "732 photos added")
         XCTAssertEqual(block.line, "Took 11 min")
-        XCTAssertEqual(block.button?.label, "Cull 732 Photos")
+        XCTAssertEqual(block.button, .done, "Done is the button after an import")
+        XCTAssertEqual(block.secondaryButton?.label, "Review 732 Photos")
 
         var nothing = input(.ended, added: 10, total: 10)
         nothing.newlyAdded = 0
@@ -339,7 +340,7 @@ final class ImportFlowTests: XCTestCase {
         var done = input(.ended, added: 732)
         done.newlyAdded = 732
         XCTAssertEqual(content(done), ImportNotificationContent(
-            title: "Card A: Done", body: "732 photos added to Photos. All originals copied: you can remove the card."))
+            title: "Card A: Done", body: "732 photos added to Photos. All originals are copied. Check the card before you format it."))
 
         var gone = input(.ended, added: 120, total: 404)
         gone.cardName = "Card B"
@@ -351,7 +352,7 @@ final class ImportFlowTests: XCTestCase {
 
         var ios = input(.ended)
         ios.pauseCause = .iOS
-        XCTAssertEqual(content(ios)?.body, "iOS paused the import at 298 of 732. Open the app to resume.")
+        XCTAssertEqual(content(ios)?.body, "The import paused at 298 of 732 while the app was in the background. Open the app to continue.")
 
         var partly = input(.ended, added: 720)
         partly.newlyAdded = 720
