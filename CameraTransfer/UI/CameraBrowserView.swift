@@ -476,7 +476,7 @@ struct CameraBrowserView: View {
                             }
                             .font(.subheadline.weight(isOn ? .semibold : .regular).monospacedDigit())
                             .padding(.horizontal, Spacing.m)
-                            .frame(minHeight: 44)
+                            .frame(minHeight: HitTarget.minimum)
                             .foregroundStyle(isOn ? Color.white : Color.primary)
                             .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                         }

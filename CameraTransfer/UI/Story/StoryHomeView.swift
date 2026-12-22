@@ -70,12 +70,12 @@ struct StoryHomeView: View {
                         Button { presentAfterMenu { showTranscripts = true } } label: { Label("Transcripts\u{2026}", systemImage: "text.quote") }
                         Button { presentAfterMenu { showLanguage = true } } label: { Label("Speech Languages\u{2026}", systemImage: "globe") }
                     } label: {
-                        Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                        Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                     }
                     .accessibilityLabel("More")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button(action: onClose) { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
             }
@@ -87,15 +87,14 @@ struct StoryHomeView: View {
             .sheet(isPresented: $showDay, onDismiss: openAfterSheet) { daySheet }
             .sheet(isPresented: $showAlbums, onDismiss: openAfterSheet) {
                 StoryAlbumPicker { identifier, title in
+                    afterSheet = PendingOpen(title: title) {
+                        BestVideoLibrary.photosVideos(.album(localIdentifier: identifier, title: title))
+                    }
                     showAlbums = false
-                    open(title: title, items: BestVideoLibrary.photosVideos(.album(localIdentifier: identifier, title: title)))
                 }
             }
             .sheet(isPresented: $showTranscripts) { StoryTranscriptsSheet() }
             .sheet(isPresented: $showLanguage) { StoryLanguageSheet() }
-                    afterSheet = PendingOpen(title: title) {
-                        BestVideoLibrary.photosVideos(.album(localIdentifier: identifier, title: title))
-                    }
             .fullScreenCover(isPresented: $showSearch) {
                 StorySearchView(onClose: { showSearch = false })
             }
@@ -127,7 +126,7 @@ struct StoryHomeView: View {
                     message = "Videos chosen here can be used only with access to Photos."
                     return
                 }
-                open(title: "Chosen Videos", items: BestVideoLibrary.photosVideos(.assets(identifiers, title: "Chosen Videos")))
+                open(title: "Chosen Videos") { BestVideoLibrary.photosVideos(.assets(identifiers, title: "Chosen Videos")) }
             }
         }
     }
@@ -140,6 +139,7 @@ struct StoryHomeView: View {
         suggestions = StorySuggester.suggest(loaded.metas, now: Date())
         loading = false
     }
+
     /// Reads the videos off the main thread (a Photos fetch or a folder scan), then opens them.
     private func open(title: String, load: @escaping @Sendable () -> [BestVideoItem]) {
         message = nil
@@ -156,14 +156,13 @@ struct StoryHomeView: View {
         open(title: pending.title, load: pending.load)
     }
 
-
     private func open(title: String, items: [BestVideoItem]) {
         guard !items.isEmpty else {
             message = "No videos were found there."
             return
         }
-        offerSettings = false
         message = nil
+        offerSettings = false
         if session.model != nil {
             pendingTitle = title
             pendingItems = items
@@ -291,13 +290,13 @@ struct StoryHomeView: View {
             Text("Or Choose Videos")
         } footer: {
             VStack(alignment: .leading, spacing: Spacing.s) {
+                if let message { Text(message) }
                 if offerSettings {
                     Button("Open iOS Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                     .font(.footnote.weight(.semibold))
                 }
-                if let message { Text(message) }
                 Text("Grouped on this device by time, camera and what is said. Places are not looked up online.")
             }
         }
@@ -315,7 +314,6 @@ struct StoryHomeView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showDay = false } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Use Day") {
-                        showDay = false
                         let start = Calendar.current.startOfDay(for: day)
                         afterSheet = PendingOpen(title: StorySuggester.dayName(start, now: Date(), calendar: .current)) {
                             BestVideoLibrary.photosVideos(.day(start))
@@ -327,6 +325,12 @@ struct StoryHomeView: View {
         }
         .presentationDetents([.large])
     }
+}
+
+/// Videos to open once a sheet has closed: a title and how to read them.
+struct PendingOpen {
+    let title: String
+    let load: @Sendable () -> [BestVideoItem]
 }
 
 /// Status words for a story (icon + word; never colour alone).
@@ -368,12 +372,6 @@ enum StoryStatusText {
 struct StorySuggestionRow: View {
     let suggestion: StorySuggestion
     let items: [BestVideoItem]
-
-/// Videos to open once a sheet has closed: a title and how to read them.
-struct PendingOpen {
-    let title: String
-    let load: @Sendable () -> [BestVideoItem]
-}
 
     var body: some View {
         HStack(alignment: .center, spacing: Spacing.m) {
@@ -443,7 +441,7 @@ struct StoryTranscribingView: View {
                         Button("Build the Edit from \(model.finishedTranscripts) Videos") { model.makeFromWhatIsDone() }
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                    Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                 }
                 .equatable()
                 .accessibilityLabel("More")

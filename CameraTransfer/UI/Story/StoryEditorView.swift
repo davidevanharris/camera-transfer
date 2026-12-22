@@ -31,7 +31,7 @@ struct StoryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 56)
             .padding(.horizontal, Spacing.s)
             .foregroundStyle(primary ? StoryStyle.onAccent : Color.primary)
-            .background(primary ? Color.accentColor : Color(uiColor: .tertiarySystemFill),
+            .background(primary ? Color.accentColor : Color.dsInset,
                         in: RoundedRectangle(cornerRadius: StoryStyle.buttonRadius, style: .continuous))
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
     }
@@ -121,7 +121,7 @@ struct StoryEditorWorkspace: View {
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarLeading) {
             Button { model.undo() } label: {
-                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
+                Image(systemName: "arrow.uturn.backward").frame(width: HitTarget.minimum, height: HitTarget.minimum)
             }
             .disabled(!model.canUndo)
             .keyboardShortcut("z", modifiers: .command)
@@ -140,7 +140,7 @@ struct StoryEditorWorkspace: View {
                 .pickerStyle(.menu)
                 Button { model.share(file: false, cutList: true) } label: { Label("Share the Cut List as Text\u{2026}", systemImage: "list.bullet.rectangle") }
             } label: {
-                Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum)
             }
             .accessibilityLabel("More")
         }
@@ -159,7 +159,7 @@ struct StoryEditorWorkspace: View {
             }
             .accessibilityHint("Shows every version of this story")
             Button(action: onClose) {
-                Image(systemName: "xmark").frame(width: 44, height: 44)
+                Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum)
             }
             .accessibilityLabel("Close")
         }
@@ -226,7 +226,7 @@ struct StoryEditorWorkspace: View {
         Button { model.togglePlay() } label: {
             Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
                 .font(.title3)
-                .frame(width: 44, height: 44)
+                .frame(width: HitTarget.minimum, height: HitTarget.minimum)
                 .background(StoryStyle.raised, in: Circle())
         }
         .keyboardShortcut(.space, modifiers: [])
@@ -246,7 +246,7 @@ struct StoryEditorWorkspace: View {
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, Spacing.m)
-                    .frame(minHeight: 44)
+                    .frame(minHeight: HitTarget.minimum)
                     .background(StoryStyle.raised, in: Capsule())
             }
             .buttonStyle(.plain)
@@ -279,7 +279,7 @@ struct StoryEditorWorkspace: View {
             }
             .frame(maxWidth: .infinity, minHeight: 52)
             .foregroundStyle(selected ? Color.primary : Color.secondary)
-            .background(selected ? StoryStyle.raised : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(selected ? StoryStyle.raised : Color.clear, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -295,7 +295,7 @@ struct StoryEditorWorkspace: View {
                     model.undo()
                 }
                 .font(.subheadline.weight(.semibold))
-                .frame(minHeight: 44)
+                .frame(minHeight: HitTarget.minimum)
             }
             .padding(.horizontal, Spacing.l)
             .frame(minHeight: 56)
@@ -345,7 +345,7 @@ struct StoryMomentsList: View {
                             Button("Restore") { model.edit(.restore(id: removed.id)) }
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, Spacing.m)
-                                .frame(minHeight: 44)
+                                .frame(minHeight: HitTarget.minimum)
                                 .background(StoryStyle.raised, in: Capsule())
                                 .buttonStyle(.plain)
                         }
@@ -457,8 +457,8 @@ struct StoryListControls: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(StoryStyle.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(maxWidth: .infinity, minHeight: HitTarget.minimum)
+                .background(StoryStyle.raised, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(label ?? title)
@@ -698,9 +698,9 @@ struct StoryRefineSheet: View {
             Label(chip.title, systemImage: on ? "checkmark" : "plus")
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, Spacing.m)
-                .frame(minHeight: 44)
+                .frame(minHeight: HitTarget.minimum)
                 .foregroundStyle(on ? Color(uiColor: .systemBackground) : Color.primary)
-                .background(on ? Color.primary : Color(uiColor: .tertiarySystemFill), in: Capsule())
+                .background(on ? Color.primary : Color.dsInset, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

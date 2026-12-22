@@ -415,25 +415,25 @@ final class LibraryToolsModel {
 
     private func addToAlbums(_ work: [(String, [String])], folder: String?, kind: Job,
                              then: @escaping @MainActor ([LTAlbumAddResult]) -> Void = { _ in }) {
+        // Another job is running: leave the current Undo alone (nothing starts).
+        guard job == nil else { return }
         let work = work.filter { !$0.1.isEmpty }
         guard !work.isEmpty else {
             message = "Nothing to add."
             return
         }
+        let total = work.reduce(0) { $0 + $1.1.count }
+        let ledger = LTAlbumAddLedger()
+        let previous = undo
         undo = nil
         // Resume after a Pause would re-run an earlier scan: an add is started again from its button
         // (it adds nothing twice).
         lastRun = nil
         let started = run(.album, work: { control -> [LTAlbumAddResult] in
-        // Another job is running: leave the current Undo alone (nothing starts).
-        guard job == nil else { return }
             var before = 0
             control.begin("Adding", purpose: "to the album", total: total)
             for (title, ids) in work {
                 let result = try await LTAlbumAdder.add(ids, toAlbumTitled: title, inFolder: folder, writer: LTLiveAlbumWriter(),
-        let total = work.reduce(0) { $0 + $1.1.count }
-        let ledger = LTAlbumAddLedger()
-        let previous = undo
                                                         isCancelled: { control.isCancelled },
                                                         progress: { done, _ in control.progress("Adding", done: before + done, total: total) },
                                                         soFar: { ledger.update($0) })
@@ -447,14 +447,6 @@ final class LibraryToolsModel {
             if kind == .subjects { Task { await self.refreshSubjectDestinations() } }
             self.undo = UndoAction(message: text, results: results, kind: kind)
             then(results)
-        })
-    }
-
-    func dismissUndo(_ id: UUID) {
-        if undo?.id == id { undo = nil }
-    }
-
-    /// Takes the photos the last action added out of the album again (the photos stay in Photos).
         }, stopped: { [weak self] outcome in
             // Stopped part-way: what was added stays in the albums and can still be taken out again.
             guard let self else { return }
@@ -464,8 +456,16 @@ final class LibraryToolsModel {
             // After a Pause the Undo line says it all ("Stopped. 120 of 450 …"); an error keeps its message.
             if outcome == .cancelled { self.message = nil }
             self.undo = UndoAction(message: LTUndoWording.stopped(results, total: total), results: results, kind: kind)
-    func performUndo() {
+        })
         if !started { undo = previous }
+    }
+
+    func dismissUndo(_ id: UUID) {
+        if undo?.id == id { undo = nil }
+    }
+
+    /// Takes the photos the last action added out of the album again (the photos stay in Photos).
+    func performUndo() {
         guard job == nil, let action = undo else { return }
         undo = nil
         lastRun = nil
@@ -477,7 +477,11 @@ final class LibraryToolsModel {
             if action.kind == .duplicates { self.similarAdded = nil }
             if action.kind == .subjects { Task { await self.refreshSubjectDestinations() } }
             UIAccessibility.post(notification: .announcement, argument: "Undone")
+        }, stopped: { [weak self] _ in
+            // The undo did not finish: offer it again (taking out a photo that is already out is harmless).
+            self?.undo = action
         })
+        if !started { undo = action }
     }
 }
 
@@ -485,11 +489,7 @@ final class LibraryToolsModel {
 
 extension LibraryToolsModel: LTReviewSource {
     var reviewTitle: String { "Similar Photos" }
-        }, stopped: { [weak self] _ in
-            // The undo did not finish: offer it again (taking out a photo that is already out is harmless).
-            self?.undo = action
     var reviewGroupIDs: [String] { similarGroups.map(\.id) }
-        if !started { undo = action }
     func reviewItems(inGroup groupID: String) -> [String] { similarGroup(groupID)?.members ?? [] }
     func reviewSuggestion(inGroup groupID: String) -> String? { similarGroup(groupID)?.keeper }
     func reviewReason(inGroup groupID: String) -> String { similarGroup(groupID).map(LTSimilarWording.suggestion) ?? "" }

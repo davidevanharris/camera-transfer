@@ -123,9 +123,9 @@ final class PrintPicksModel {
             options.predicate = NSPredicate(format: "favorite == YES AND mediaType == %d", PHAssetMediaType.image.rawValue)
             options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
             options.fetchLimit = 200
-            PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in ids.append(asset.localIdentifier) }
-            sourceLine = ids.isEmpty ? "" : "From your \(ids.count) Favorites (no kept photos yet)."
-        } else {
+            PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in images.append(asset) }
+            found.fromFavorites = true
+        }
         found.ids = images.map(\.localIdentifier)
         for asset in images { found.sources[asset.localIdentifier] = source(asset) }
         return found
@@ -134,17 +134,6 @@ final class PrintPicksModel {
     /// The newest `limit` items, newest first (undated last).
     nonisolated static func newest<T>(_ items: [(T, Date?)], limit: Int) -> [(T, Date?)] {
         Array(items.sorted { ($0.1 ?? .distantPast) > ($1.1 ?? .distantPast) }.prefix(limit))
-            sourceLine = "From your \(ids.count) kept photos."
-        }
-        identifiers = ids
-        var map: [String: PHAsset] = [:]
-        PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil).enumerateObjects { asset, _, _ in map[asset.localIdentifier] = asset }
-        assets = map
-        for id in ids { sources[id] = Self.source(map[id]) }
-        loaded = true
-        if !ids.isEmpty {
-            session.start(PhotosCullSource(scope: .assets(ids, title: "Print Picks"), excludeFavorites: false, allowNetwork: false))
-        }
     }
 
     nonisolated static func source(_ asset: PHAsset?) -> PrintSource {
@@ -238,14 +227,14 @@ struct PrintPicksView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     // One action: a plain button. A menu with one item is an extra tap, and this screen re-renders
                     // while photos are measured, which closes an open menu again.
                     Button { share = model.selected.sorted().map { .asset($0, isVideo: false) } } label: {
-                        Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+                        Image(systemName: "square.and.arrow.up").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                     }
                     .disabled(model.selected.isEmpty)
                     .accessibilityLabel("Share")
@@ -299,8 +288,6 @@ struct PrintPicksView: View {
                 Spacer(minLength: 0)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-        // A second quick tap does nothing while the first is adding.
-        guard !working else { return }
                     .foregroundStyle(on ? Color.accentColor : Color.secondary)
                     .accessibilityHidden(true)
             }
@@ -312,6 +299,8 @@ struct PrintPicksView: View {
     }
 
     private func addToAlbum() async {
+        // A second quick tap does nothing while the first is adding.
+        guard !working else { return }
         working = true
         defer { working = false }
         let target = await CollectionAlbums.target("To Print")

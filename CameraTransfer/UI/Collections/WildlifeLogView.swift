@@ -142,7 +142,7 @@ struct WildlifeLogView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, Spacing.m)
                                 .frame(minHeight: 36)
-                                .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                                .background(Color.dsInset, in: Capsule())
                                 .accessibilityIdentifier("wildlife.dateChip")
                         }
                         .buttonStyle(.plain)
@@ -159,7 +159,7 @@ struct WildlifeLogView: View {
                                         .padding(.horizontal, Spacing.m)
                                         .frame(minHeight: 36)
                                         .foregroundStyle(on ? Color(uiColor: .systemBackground) : Color.primary)
-                                        .background(on ? Color.primary : Color(uiColor: .tertiarySystemFill), in: Capsule())
+                                        .background(on ? Color.primary : Color.dsInset, in: Capsule())
                                         .buttonStyle(.plain)
                                         .accessibilityAddTraits(on ? .isSelected : [])
                                 }
@@ -227,7 +227,7 @@ struct WildlifeLogView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button { model.close(); onClose() } label: { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .topBarLeading) {

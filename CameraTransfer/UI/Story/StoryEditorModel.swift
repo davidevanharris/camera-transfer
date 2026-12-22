@@ -652,7 +652,6 @@ final class StoryEditorModel {
                 work.setPhase("Adding to Photos")
                 let result = try await StoryExporter.addToPhotos(url)
                 savedFile = url
-                let bytes = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value ?? 0
                 guard result.kept else {
                     // Photos did not keep it: say so (the rendered file stays for Share until the editor closes).
                     saveState = .failed(reason: "Photos didn\u{2019}t keep the video", detail: result.line,
@@ -661,6 +660,7 @@ final class StoryEditorModel {
                     work.finish(.failure)
                     return
                 }
+                let bytes = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value ?? 0
                 saveState = .done(SavedInfo(version: version.id, duration: edit.duration, resolution: option.label, bytes: bytes, line: result.line))
                 taste.recordSave(duration: plan.duration, transition: transition, includeBRoll: version.settings.includeBRoll)
                 taste.save()
@@ -768,7 +768,6 @@ final class StoryEditorModel {
         return CullActivityPresenter.present(items: items, excluded: []) { _, _ in }
     }
 
-    func showInPhotos() {
     /// The editor opened: a new edit made while it was closed starts playing now.
     func editorAppeared() {
         editorOnScreen = true
@@ -784,6 +783,7 @@ final class StoryEditorModel {
         player.pause()
     }
 
+    func showInPhotos() {
         if let url = URL(string: "photos-redirect://") { UIApplication.shared.open(url) }
     }
 

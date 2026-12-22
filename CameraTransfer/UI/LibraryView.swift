@@ -481,7 +481,7 @@ struct LibraryView: View {
                         }
                         .font(.subheadline.weight(isOn ? .semibold : .regular).monospacedDigit())
                         .padding(.horizontal, Spacing.m)
-                        .frame(minHeight: 44)
+                        .frame(minHeight: HitTarget.minimum)
                         .foregroundStyle(isOn ? Color.white : Color.primary)
                         .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                     }
@@ -638,10 +638,10 @@ struct LocalThumbnailCell: View {
                 if status.isInPhotos {
                     Image(systemName: "photo.fill.on.rectangle.fill")
                         .font(.caption2)
-                        .padding(4)
+                        .padding(Spacing.xs)
                         .background(.black.opacity(0.5), in: Circle())
                         .foregroundStyle(.white)
-                        .padding(4)
+                        .padding(Spacing.xs)
                         .accessibilityHidden(true)
                 }
             }

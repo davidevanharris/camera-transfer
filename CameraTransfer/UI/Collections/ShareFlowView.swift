@@ -306,12 +306,12 @@ struct ReviewBeforeSharingView: View {
                         if let image = images[item.id] { Image(uiImage: image).resizable().scaledToFill() } else { Color.secondary.opacity(0.2) }
                     }
                     .frame(width: 88, height: 88)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                     .opacity(out ? 0.4 : 1)
                     Image(systemName: out ? "circle" : "checkmark.circle.fill")
                         .foregroundStyle(out ? Color.secondary : Color.accentColor)
                         .background(Circle().fill(.background))
-                        .padding(4)
+                        .padding(Spacing.xs)
                 }
                 Text(out ? "Left Out" : "Sharing").font(.caption)
             }
@@ -333,6 +333,7 @@ struct ReviewBeforeSharingView: View {
         }
         var prints: [String: [[Float]]] = [:]
         for item in items where item.isMedia && !item.isVideo {
+            if Task.isCancelled { break }
             guard let image = await ShareInspector.image(item) else { continue }
             if items.count <= 60 { images[item.id] = UIImage(cgImage: image) }
             // Vision off the main thread, so the screen stays responsive while it checks.
@@ -345,9 +346,9 @@ struct ReviewBeforeSharingView: View {
     }
 
     private func finish() async {
-        problem = nil
         // A second quick tap does nothing while the first is adding or preparing.
         guard working == nil else { return }
+        problem = nil
         switch destination {
         case .photosAlbum(let id, let title):
             guard let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [id], options: nil).firstObject else {

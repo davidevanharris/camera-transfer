@@ -73,7 +73,7 @@ struct CaptionDraftsView: View {
             onUse(nil)
             dismiss()
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: HitTarget.minimum)
     }
 
     private func load() async {
@@ -116,7 +116,7 @@ struct CaptionDraftsView: View {
                 editing = editing == style ? nil : style
                 chosen = style
             } label: {
-                Image(systemName: editing == style ? "checkmark" : "pencil").frame(width: 44, height: 44)
+                Image(systemName: editing == style ? "checkmark" : "pencil").frame(width: HitTarget.minimum, height: HitTarget.minimum)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(editing == style ? "Done Editing" : "Edit \(style.label)")

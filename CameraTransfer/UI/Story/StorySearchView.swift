@@ -156,7 +156,7 @@ struct StorySearchView: View {
             .onChange(of: model.query) { _, _ in model.search() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button(action: close) { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
             }
@@ -204,7 +204,7 @@ struct StorySearchView: View {
                         Spacer(minLength: 0)
                         Image(systemName: "play.fill").foregroundStyle(.secondary).accessibilityHidden(true)
                     }
-                    .frame(minHeight: 44)
+                    .frame(minHeight: HitTarget.minimum)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -289,6 +289,7 @@ struct StorySearchPlayer: View {
     @State private var story: StoryEditorBox?
     @State private var openEditor = false
     @State private var clips: ClipFinderModel?
+    @State private var confirmReplace = false
 
     var body: some View {
         NavigationStack {
@@ -303,7 +304,6 @@ struct StorySearchPlayer: View {
                         .padding(Spacing.m)
                         .allowsHitTesting(false)
                 }
-    @State private var confirmReplace = false
                 .aspectRatio(16 / 9, contentMode: .fit)
                 if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
                 if let clips {
@@ -339,7 +339,7 @@ struct StorySearchPlayer: View {
                         player.pause()
                         clips?.shutDown()
                         onClose()
-                    } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    } label: { Image(systemName: "xmark").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .accessibilityLabel("Close")
                 }
             }
@@ -354,6 +354,11 @@ struct StorySearchPlayer: View {
                     message = "This video could not be played on this device."
                 }
             }
+            .confirmationDialog("Start a new story?", isPresented: $confirmReplace, titleVisibility: .visible) {
+                Button("Start New Story", role: .destructive) { startStory() }
+            } message: {
+                Text("The current story and its versions are deleted. Videos already saved stay in Photos; finished transcripts are kept.")
+            }
             .sheet(item: $story) { box in
                 NavigationStack {
                     StoryTranscribingView(model: box.model, onReady: { openEditor = true })
@@ -367,16 +372,6 @@ struct StorySearchPlayer: View {
     }
 }
 
-/// Box so a model can drive `sheet(item:)`.
-            .confirmationDialog("Start a new story?", isPresented: $confirmReplace, titleVisibility: .visible) {
-                Button("Start New Story", role: .destructive) { startStory() }
-            } message: {
-                Text("The current story and its versions are deleted. Videos already saved stay in Photos; finished transcripts are kept.")
-            }
-struct StoryEditorBox: Identifiable {
-    let id = UUID()
-    let model: StoryEditorModel
-}
 extension StorySearchPlayer {
     /// A new story from this video (replaces the open one, which the caller asked about).
     private func startStory() {
@@ -387,3 +382,8 @@ extension StorySearchPlayer {
     }
 }
 
+/// Box so a model can drive `sheet(item:)`.
+struct StoryEditorBox: Identifiable {
+    let id = UUID()
+    let model: StoryEditorModel
+}
