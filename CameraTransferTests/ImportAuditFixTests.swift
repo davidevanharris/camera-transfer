@@ -175,6 +175,77 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: target.appendingPathComponent("A.JPG").path))
     }
 
+    // MARK: Finding 3: resume checks it is the same card and the same files
+
+    private func resumeSession(names: [String], sizes: [Int64]?, volume: String? = nil, sourceID: String = "card") -> ImportSessionState {
+        let ids = names.map { "DCIM/100MSDCF/" + $0 }
+        let header = ImportSessionState.Header(sessionID: "resume-\(names.count)", sourceID: sourceID, sourceName: "CARD_A",
+                                               options: ImportOptions(), units: ids.map { [$0] }, unitNames: names,
+                                               startedAt: Date(timeIntervalSince1970: 0), sourceVolume: volume, unitBytes: sizes)
+        return ImportSessionState(header: header)
+    }
+
+    private func listing(_ names: [String], sizes: [Int64]) -> [String: ImportItem] {
+        var result: [String: ImportItem] = [:]
+        for (name, size) in zip(names, sizes) {
+            let id = "DCIM/100MSDCF/" + name
+            result[id] = ImportItem(id: id, filename: name, relativePath: id, kind: .raw, size: size)
+        }
+        return result
+    }
+
+    func testAFileWithTheSamePathButAnotherSizeIsNotTakenForTheSessionsFile() {
+        let state = resumeSession(names: ["DSC00001.ARW", "DSC00002.ARW"], sizes: [24_000_000, 25_000_000])
+        let otherCard = listing(["DSC00001.ARW", "DSC00002.ARW"], sizes: [24_000_000, 26_000_000])
+        let built = ImportResumeUnits.build(state: state, listed: otherCard, cardIsOpen: true)
+        XCTAssertEqual(built.units.map(\.id), ["DCIM/100MSDCF/DSC00001.ARW"])
+        XCTAssertEqual(built.unlisted, ["DCIM/100MSDCF/DSC00002.ARW"], "stays to do, on the card it came from")
+        let plan = ImportResumePlan.make(state: state, built: built)
+        XCTAssertEqual(plan.missing, 1)
+    }
+
+    func testTheSameFilesStillResume() {
+        let state = resumeSession(names: ["DSC00001.ARW"], sizes: [24_000_000])
+        let built = ImportResumeUnits.build(state: state, listed: listing(["DSC00001.ARW"], sizes: [24_000_000]), cardIsOpen: true)
+        XCTAssertEqual(built.units.count, 1)
+        XCTAssertTrue(built.unlisted.isEmpty)
+        // Older records without sizes keep working as before.
+        let old = resumeSession(names: ["DSC00001.ARW"], sizes: nil)
+        XCTAssertEqual(ImportResumeUnits.build(state: old, listed: listing(["DSC00001.ARW"], sizes: [5]), cardIsOpen: true).units.count, 1)
+    }
+
+    func testAStagedCopyIsUsedWhenTheCardsFileHasAnotherSize() {
+        var state = resumeSession(names: ["DSC00001.ARW"], sizes: nil)
+        let id = "DCIM/100MSDCF/DSC00001.ARW"
+        let original = ImportItem(id: id, filename: "DSC00001.ARW", relativePath: id, kind: .raw, size: 100)
+        state.apply(.init(unitID: id, status: .staged(StagedUnitRecord(files: [StagedFileRecord(item: original, stagedPath: "0/DSC00001.ARW", sha256: nil)]))))
+        let built = ImportResumeUnits.build(state: state, listed: listing(["DSC00001.ARW"], sizes: [999]), cardIsOpen: true)
+        XCTAssertEqual(built.units.first?.items.first?.size, 100, "the staged copy, not the other card's file")
+    }
+
+    func testADifferentCardIsOnlyKnownWhenBothIdentitiesAreKnown() {
+        XCTAssertTrue(ImportResumeUnits.isDifferentCard(recorded: "uuid:A", current: "uuid:B"))
+        XCTAssertFalse(ImportResumeUnits.isDifferentCard(recorded: "uuid:A", current: "uuid:A"))
+        XCTAssertFalse(ImportResumeUnits.isDifferentCard(recorded: nil, current: "uuid:B"))
+        XCTAssertFalse(ImportResumeUnits.isDifferentCard(recorded: "uuid:A", current: nil))
+        XCTAssertFalse(ImportResumeUnits.isDifferentCard(recorded: "", current: "uuid:B"))
+    }
+
+    @MainActor
+    func testResumeRefusesAnotherCardWithTheSameSourceID() async {
+        let names = ["DSC00001.ARW"]
+        let model = ImporterModel()
+        let source = InMemoryImportSource(id: "card", displayName: "CARD_B", items: Array(listing(names, sizes: [10]).values), files: [:])
+        source.volumeIdentity = "uuid:B"
+        model.useExtraSource(source)
+        for _ in 0..<200 where model.isScanning { try? await Task.sleep(nanoseconds: 20_000_000) }
+        let state = resumeSession(names: names, sizes: [10], volume: "uuid:A")
+        model.resume(state)
+        XCTAssertFalse(model.isImporting, "another card's files are never imported as this session's")
+        XCTAssertEqual(model.resumeNote, "This doesn\u{2019}t look like the card this import came from. Connect CARD_A, then tap Resume.")
+        XCTAssertEqual(model.pendingResume?.header.sessionID, state.header.sessionID, "Resume stays offered")
+    }
+
     // MARK: Finding 8: a camera listing cut at 5 minutes
 
     func testAListingCutShortIsKnownAsIncomplete() {

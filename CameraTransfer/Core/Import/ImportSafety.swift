@@ -57,12 +57,18 @@ enum ImportResumeUnits {
     /// are the units still to do that neither provides: the card is not open, or it listed nothing or
     /// only part of its files (as it can right after the phone was unlocked). The engine reports
     /// those as still on the card (`unlistedStayOnCard`) instead of dropping them.
+    ///
+    /// A file found under a recorded path counts only when it still looks like the file of this
+    /// import (audit finding 3): the unit's files together have the size recorded when the session
+    /// began, and a file with a staged copy has that copy's size. Another card with the same folder
+    /// and file names is not taken for this one.
     static func build(state: ImportSessionState, listed: [String: ImportItem], cardIsOpen: Bool,
                       includeFailed: Bool = false) -> (units: [ImportUnit], unlisted: [String]) {
         let remaining = Set(state.remaining(includingFailed: includeFailed))
         var units: [ImportUnit] = []
         var unlisted: [String] = []
-        for ids in state.header.units {
+        let legacy = legacyIndex(listed)
+        for (index, ids) in state.header.units.enumerated() {
             let unitID = ids.joined(separator: "+")
             let found = ids.compactMap { listed[$0] }
             if cardIsOpen && found.count == ids.count {
@@ -74,6 +80,45 @@ enum ImportResumeUnits {
             }
         }
         return (units, unlisted)
+    }
+
+    /// Listed files by their path from DCIM, for the ids of older records: only where exactly one
+    /// listed file has that path and its id is not the path itself.
+    static func legacyIndex(_ listed: [String: ImportItem]) -> [String: ImportItem] {
+        var byPath: [String: [ImportItem]] = [:]
+        for item in listed.values where item.id != item.relativePath {
+            byPath[item.relativePath, default: []].append(item)
+        }
+        var result: [String: ImportItem] = [:]
+        for (path, items) in byPath where items.count == 1 && listed[path] == nil {
+            result[path] = items[0]
+        }
+        return result
+    }
+
+    /// The listed files of unit `index` have the size the session recorded for it (when it did) and
+    /// the sizes of the unit's staged copy (when there is one).
+    static func looksLikeTheSameFiles(_ found: [ImportItem], index: Int, unitID: String, state: ImportSessionState) -> Bool {
+        if let sizes = state.header.unitBytes, sizes.indices.contains(index) {
+            guard found.reduce(Int64(0), { $0 + $1.size }) == sizes[index] else { return false }
+        }
+        if let staged = state.stagedRecords[unitID] {
+            for file in staged.files {
+                guard let item = found.first(where: { $0.id == file.id }), file.size <= 0 || item.size == file.size else { return false }
+            }
+        }
+        return true
+    }
+
+    /// The card connected now is known to be another card than the session's: both identities are
+    /// known and differ. Unknown on either side is not a mismatch (cameras over USB report none).
+    static func isDifferentCard(recorded: String?, current: String?) -> Bool {
+        guard let recorded, !recorded.isEmpty, let current, !current.isEmpty else { return false }
+        return recorded != current
+    }
+
+    static func differentCardNote(_ sourceName: String) -> String {
+        "This doesn\u{2019}t look like the card this import came from. Connect \(sourceName), then tap Resume."
     }
 }
 

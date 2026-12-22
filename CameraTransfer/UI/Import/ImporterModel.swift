@@ -697,7 +697,8 @@ final class ImporterModel {
         // the card ("Checking Card A…") and then continue by itself.
         if !isImporting, resumeAfterListing == nil,
            let state = unfinishedSessions.first(where: { $0.header.sourceID == sourceID }),
-           marks.mark(for: state.header.sessionID) == nil, !SampleMode.isActive {
+           marks.mark(for: state.header.sessionID) == nil, !SampleMode.isActive,
+           !ImportResumeUnits.isDifferentCard(recorded: state.header.sourceVolume, current: entry.source.volumeIdentity) {
             pendingResume = state
             resumeAfterListing = state.header.sessionID
             ImportLog.shared.append("Auto-resume: \(entry.name) is connected; checking it before continuing")
@@ -1154,6 +1155,14 @@ final class ImporterModel {
             } else {
                 message = "Connect \(state.header.sourceName), then tap Resume."
             }
+            return
+        }
+        // Another card under the same id (a card with no volume UUID, a reused reader): never read
+        // its files as this import's (audit finding 3).
+        if ImportResumeUnits.isDifferentCard(recorded: state.header.sourceVolume, current: source.volumeIdentity) {
+            pendingResume = state
+            resumeNote = ImportResumeUnits.differentCardNote(state.header.sourceName)
+            ImportLog.shared.append("Resume refused: the connected card is not the one \(state.header.sourceName)'s import came from")
             return
         }
         let units = units(for: state)
