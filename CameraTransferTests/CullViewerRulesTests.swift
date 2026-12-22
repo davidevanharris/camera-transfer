@@ -97,4 +97,25 @@ final class CullViewerRulesTests: XCTestCase {
         XCTAssertEqual(CullViewerRules.retained(around: "photo30", in: items), ["photo29", "photo30"])
         XCTAssertEqual(CullViewerRules.retained(around: "gone", in: items), ["gone"])
     }
+
+    // MARK: Compare with three or four panes
+
+    func testOnlyTheCurrentFrameIsFullSizeInALargeCompare() {
+        XCTAssertFalse(CullViewerRules.comparePaneUsesReducedImage(paneIndex: 0, paneCount: 1))
+        XCTAssertFalse(CullViewerRules.comparePaneUsesReducedImage(paneIndex: 1, paneCount: 2), "Compare 2 stays full size")
+        XCTAssertFalse(CullViewerRules.comparePaneUsesReducedImage(paneIndex: 0, paneCount: 4), "the current frame is full size")
+        XCTAssertTrue(CullViewerRules.comparePaneUsesReducedImage(paneIndex: 1, paneCount: 3))
+        XCTAssertTrue(CullViewerRules.comparePaneUsesReducedImage(paneIndex: 3, paneCount: 4))
+    }
+
+    func testAReducedCopyShowsTheSamePartOfThePhoto() {
+        // 100% on a 6000 px photo is 2048 / 6000 on its 2048 px copy, and back again.
+        let onCopy = CullViewerRules.scale(1, referenceLongEdge: 6000, shownLongEdge: 2048)
+        XCTAssertEqual(onCopy ?? 0, 2048.0 / 6000.0, accuracy: 0.0001)
+        let back = CullViewerRules.scale(onCopy, referenceLongEdge: 2048, shownLongEdge: 6000)
+        XCTAssertEqual(back ?? 0, 1, accuracy: 0.0001)
+        XCTAssertNil(CullViewerRules.scale(nil, referenceLongEdge: 6000, shownLongEdge: 2048), "Fit stays Fit")
+        XCTAssertEqual(CullViewerRules.scale(0.5, referenceLongEdge: nil, shownLongEdge: 2048), 0.5, "no reference: as is")
+        XCTAssertEqual(CullViewerRules.longEdge(CGSize(width: 4000, height: 6000)), 6000)
+    }
 }

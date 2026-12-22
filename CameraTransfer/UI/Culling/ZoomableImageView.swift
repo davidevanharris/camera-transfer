@@ -184,7 +184,10 @@ struct ZoomableImageView: UIViewRepresentable {
                 coordinator.staleImage = nil
             }
         }
+        // The same picture can change role: a reduced copy shown as a stand-in (Fit, no zoom) becomes the
+        // pane's real image (zoom applies), as in Compare with three or four panes.
         let imageChanged = coordinator.imageView?.image !== incoming
+            || (incoming != nil && coordinator.showingReduced != incomingIsReduced)
         if imageChanged {
             coordinator.setImage(incoming, reduced: incomingIsReduced)
         }

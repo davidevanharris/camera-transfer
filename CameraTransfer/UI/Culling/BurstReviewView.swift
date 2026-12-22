@@ -21,8 +21,16 @@ struct BurstReviewView: View {
     @State private var compareIDs: [CullContentID] = []
     @State private var compareMode = false
     @State private var showDetails = false
-    @State private var sync = ZoomSyncGroup()
+    /// Panes link by region (the same part of each photo), since Compare with three or four panes shows the
+    /// other frames from reduced copies with fewer pixels than the current frame.
+    @State private var sync: ZoomSyncGroup = {
+        let group = ZoomSyncGroup()
+        group.matchesRegion = true
+        return group
+    }()
     @State private var images: [CullContentID: CullDisplayImage] = [:]
+    /// Compare with three or four panes: reduced copies (about 2048 px) of the frames beside the current one.
+    @State private var paneCopies: [CullContentID: UIImage] = [:]
     @State private var imageFailures: [CullContentID: String] = [:]
     @State private var peaks: [CullContentID: UIImage] = [:]
     /// Long edge of the image area in pixels (sizes the focus-peaking mask at Fit).
@@ -148,6 +156,9 @@ struct BurstReviewView: View {
                     // The frames beside the one on screen and the overlays go; the photos on screen stay.
                     model.images.releaseNeighbours()
                     peaks = [:]
+                    // Compare panes beside the current frame go too (they are loaded again when shown).
+                    images = images.filter { $0.key == current }
+                    paneCopies = [:]
                     neighboursReady += 1
                 }
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
@@ -270,7 +281,15 @@ struct BurstReviewView: View {
     private func pane(id: CullContentID, burst: CullBurstState, label: String?) -> some View {
         let anchor = model.anchor(for: id)
         let zoom = model.zoom
-        let image = images[id] ?? model.images.cachedDisplay(id)
+        let reducedPane = isReducedPane(id)
+        let image = reducedPane
+            ? paneCopies[id].map { CullDisplayImage(image: $0, lowConfidence: false, note: nil) }
+            : (images[id] ?? model.images.cachedDisplay(id))
+        // A reduced copy shows the same part of the photo as the current frame's full-size image.
+        let scale = reducedPane
+            ? CullViewerRules.scale(zoom.scale, referenceLongEdge: referenceLongEdge,
+                                    shownLongEdge: CullViewerRules.longEdge(image.map { Self.pixelSize($0.image) }))
+            : zoom.scale
         // One photo: it is given its neighbours, so a swipe slides the next frame in under the finger
         // and Keep / Reject fly off to the frame the review moves to. Compare panes cross-fade.
         let single = paneIDs.count == 1
@@ -281,7 +300,7 @@ struct BurstReviewView: View {
         return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: image?.image,
                               overlay: showPeaking ? peaks[id] : nil,
-                              scale: zoom.scale,
+                              scale: scale,
                               centre: ZoomMath.paneCentre(shared: zoom.centre, sharedAnchor: zoom.anchor, frameAnchor: anchor, headLock: headLock),
                               revision: zoom.revision,
                               anchor: anchor,
@@ -1159,6 +1178,12 @@ struct BurstReviewView: View {
     /// The user pinched or panned: that becomes the shared zoom (not re-applied to the pane it came from).
     private func userZoomed(scale: CGFloat?, centre: CGPoint, on id: CullContentID) {
         keyFocus = true
+        var scale = scale
+        if isReducedPane(id), let shown = paneCopies[id] {
+            // Measured on a reduced copy: stored as the scale for the full-size image.
+            scale = CullViewerRules.scale(scale, referenceLongEdge: CullViewerRules.longEdge(Self.pixelSize(shown)),
+                                          shownLongEdge: referenceLongEdge)
+        }
         model.zoom.scale = scale
         model.zoom.centre = centre
         model.zoom.anchor = model.anchor(for: id)
@@ -1182,6 +1207,23 @@ struct BurstReviewView: View {
             // At the first / last frame: stay in this burst.
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         }
+    }
+
+    /// Compare with three or four panes: every pane but the current frame's shows a reduced copy.
+    private func isReducedPane(_ id: CullContentID) -> Bool {
+        let ids = paneIDs
+        guard let index = ids.firstIndex(of: id) else { return false }
+        return CullViewerRules.comparePaneUsesReducedImage(paneIndex: index, paneCount: ids.count)
+    }
+
+    /// The long edge, in pixels, of the image the shared zoom is measured on: the current frame's full image.
+    private var referenceLongEdge: CGFloat? {
+        guard let current, let image = displayImage(current) else { return nil }
+        return CullViewerRules.longEdge(Self.pixelSize(image))
+    }
+
+    private static func pixelSize(_ image: UIImage) -> CGSize {
+        CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
     }
 
     private func displayImage(_ id: CullContentID) -> UIImage? {
@@ -1291,16 +1333,35 @@ struct BurstReviewView: View {
         guard let source = model.source else { return }
         async let neighbours: Void = loadNeighbours(source: source)
         var loaded: [CullContentID: CullDisplayImage] = [:]
-        for id in ids {
+        // Three or four panes: the frames beside the current one load as reduced copies (about 2048 px),
+        // never four full-size images at once. The current frame loads first: its size is what their zoom
+        // is matched to.
+        let reduced = Set(ids.indices.filter { CullViewerRules.comparePaneUsesReducedImage(paneIndex: $0, paneCount: ids.count) }.map { ids[$0] })
+        for id in ids where !reduced.contains(id) {
             if let cached = images[id] ?? model.images.cachedDisplay(id) {
                 loaded[id] = cached
             }
         }
         images = loaded
+        paneCopies = paneCopies.filter { reduced.contains($0.key) }
+        for id in ids where reduced.contains(id) {
+            if let copy = paneCopies[id] { loaded[id] = CullDisplayImage(image: copy, lowConfidence: false, note: nil) }
+        }
         for id in ids where loaded[id] == nil {
             guard let item = model.item(id) else { continue }
             // Tried again each time the frame is shown: an earlier failure may have been a busy moment.
             imageFailures[id] = nil
+            if reduced.contains(id) {
+                let copy = await model.images.reducedImage(for: item, source: source)
+                if Task.isCancelled { return }
+                if let copy {
+                    loaded[id] = CullDisplayImage(image: copy, lowConfidence: false, note: nil)
+                    paneCopies[id] = copy
+                } else {
+                    imageFailures[id] = model.images.failure(id) ?? "\(item.name) could not be loaded."
+                }
+                continue
+            }
             let image = await model.images.display(for: item, source: source)
             // Cancelled (the frame changed): a load cut short is not a failure, and the next task owns the panes.
             if Task.isCancelled { return }
@@ -1317,7 +1378,10 @@ struct BurstReviewView: View {
                                                    viewportLongEdgePixels: viewportLongEdgePixels)
             for id in ids {
                 guard let display = loaded[id] else { continue }
-                if let overlay = await model.images.peaking(for: id, display: display, edge: edge) {
+                // A reduced copy gives a mask no larger than itself (so the cached mask is as good as one made
+                // from the full image at that size).
+                let paneEdge = reduced.contains(id) ? min(edge, CullImageSizing.neighbourLongEdge) : edge
+                if let overlay = await model.images.peaking(for: id, display: display, edge: paneEdge) {
                     if Task.isCancelled { return }
                     overlays[id] = overlay
                     peaks = overlays
