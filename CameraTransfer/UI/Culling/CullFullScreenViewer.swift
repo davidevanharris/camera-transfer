@@ -221,6 +221,8 @@ struct CullFullScreenViewer: View {
         // Paging previews only for the single photo (compare panes page without a slide).
         let previousID = !comparing && neighboursReady >= 0 ? panes.neighbour(-1, frames: frames) : nil
         let nextID = !comparing ? panes.neighbour(1, frames: frames) : nil
+        // Keep / Reject moves to the next undecided frame (as in the reviews): that frame flies in.
+        let afterID = !comparing ? (frameAfterDecision(on: id) ?? nextID) : nil
         return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: image?.image,
                               scale: ZoomMath.paneScale(shared: zoom.scale, reference: zoomReference,
@@ -240,6 +242,8 @@ struct CullFullScreenViewer: View {
                               placeholder: image == nil ? model.images.slideImage(id) : nil,
                               canGoPrevious: comparing || previousID != nil,
                               canGoNext: comparing || nextID != nil,
+                              imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
+                              usesImageAfterDecision: !comparing,
                               request: isActive && !comparing ? swipeRequest : nil)
                 .accessibilityLabel(paneLabel(id, index: index, sideBySide: sideBySide))
                 .accessibilityHint(comparing && !isActive ? "Double-tap to steer this photo." : "Actions available: Keep, Reject, Favorite, next and previous photo.")
@@ -1090,8 +1094,18 @@ struct CullFullScreenViewer: View {
                   decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)
         if advance {
             panes.activate(index)
-            panes.step(1, frames: frames)
+            // The next undecided frame, as in Burst Review and Quick Review; with none left, the next frame.
+            if let next = frameAfterDecision(on: id) {
+                panes.show(next)
+            } else {
+                panes.step(1, frames: frames)
+            }
         }
+    }
+
+    /// The frame a Keep or Reject on `id` moves to: the next undecided one (nil when none is left).
+    private func frameAfterDecision(on id: CullContentID) -> CullContentID? {
+        CullViewerRules.frameAfterDecision(on: id, frames: frames) { model.decision($0) == .undecided }
     }
 
     /// Keep A Only / Keep B Only / Keep Both: one Undo step for both frames.
@@ -1535,9 +1549,10 @@ struct CullFullScreenViewer: View {
     /// (never a second full-size image). Runs alongside the photo's own load, not after it.
     private func loadNeighbours(source: CullSource) async {
         guard !panes.isComparing else { return }
-        for offset in [1, -1] {
-            guard let id = panes.neighbour(offset, frames: frames), model.images.cachedReduced(id) == nil,
-                  let item = model.item(id) else { continue }
+        var wanted = [1, -1].compactMap { panes.neighbour($0, frames: frames) }
+        if let after = frameAfterDecision(on: panes.activeID), !wanted.contains(after) { wanted.append(after) }
+        for id in wanted {
+            guard model.images.cachedReduced(id) == nil, let item = model.item(id) else { continue }
             _ = await model.images.reducedImage(for: item, source: source)
             if Task.isCancelled { return }
             neighboursReady += 1

@@ -1263,9 +1263,7 @@ struct BurstReviewView: View {
     /// The frame a Keep or Reject on `id` moves to: the next undecided one after it, else the first
     /// undecided one; nil when that decision finishes the burst. The same rule as `decide`.
     private func frameAfterDecision(on id: CullContentID, burst: CullBurstState) -> CullContentID? {
-        let undecided = burst.frameIDs.filter { $0 != id && model.decision($0) == .undecided }
-        guard let index = burst.frameIDs.firstIndex(of: id) else { return undecided.first }
-        return burst.frameIDs[(index + 1)...].first { model.decision($0) == .undecided } ?? undecided.first
+        CullViewerRules.frameAfterDecision(on: id, frames: burst.frameIDs) { model.decision($0) == .undecided }
     }
 
     /// Keep / Reject by button or key. One photo: it plays the swipe's fly-off, which then decides (as
