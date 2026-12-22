@@ -95,7 +95,7 @@ enum StoryAudio {
     /// Returns false when there is no sound track.
     @discardableResult
     static func read(_ asset: AVAsset, format: AVAudioFormat, range: CMTimeRange? = nil,
-                     handler: (AVAudioPCMBuffer, Double) throws -> Void) async throws -> Bool {
+                     handler: (AVAudioPCMBuffer, Double) async throws -> Void) async throws -> Bool {
         let tracks = try await asset.loadTracks(withMediaType: .audio)
         guard !tracks.isEmpty else { return false }
         let isFloat = format.commonFormat == .pcmFormatFloat32
@@ -142,9 +142,9 @@ enum StoryAudio {
             let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
             if let converter, let converted = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameCapacity) {
                 try converter.convert(to: converted, from: buffer)
-                try handler(converted, time.isFinite ? time : 0)
+                try await handler(converted, time.isFinite ? time : 0)
             } else {
-                try handler(buffer, time.isFinite ? time : 0)
+                try await handler(buffer, time.isFinite ? time : 0)
             }
         }
         if reader.status == .failed { throw StorySpeechError.failed(reader.error?.localizedDescription ?? "the sound track could not be read") }
@@ -419,7 +419,12 @@ struct StoryAnalyzerEngine {
         let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) ?? fallback
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         try await analyzer.prepareToAnalyze(in: format)
-        let (stream, input) = AsyncStream.makeStream(of: AnalyzerInput.self, bufferingPolicy: .unbounded)
+        // The track is read far faster than the analyzer listens: the reader waits while more than
+        // `StoryAudioBacklog.limit` seconds are queued, so a long video never sits in memory whole.
+        // (Never a dropping buffer policy: that would lose audio.)
+        let (base, input) = AsyncStream.makeStream(of: AnalyzerInput.self, bufferingPolicy: .unbounded)
+        let backlog = StoryAudioBacklog()
+        let stream = StoryCountingSequence(base: base, backlog: backlog)
         let collector = Task { () throws -> [StoryWord] in
             var words: [StoryWord] = []
             for try await result in transcriber.results where result.isFinal {
@@ -433,6 +438,8 @@ struct StoryAnalyzerEngine {
             try await analyzer.start(inputSequence: stream)
             do {
                 try await StoryAudio.read(asset, format: format) { buffer, time in
+                    try await backlog.waitForRoom()
+                    backlog.queued(seconds: Double(buffer.frameLength) / max(1, buffer.format.sampleRate))
                     input.yield(AnalyzerInput(buffer: buffer))
                     if duration > 0 { progress(min(0.99, time / duration)) }
                 }
@@ -477,6 +484,72 @@ struct StoryAnalyzerEngine {
         }
         return out
     }
+}
+
+/// Seconds of audio handed to the analyzer but not yet taken by it.
+final class StoryAudioBacklog: @unchecked Sendable {
+    static let limit: Double = 120
+    private let lock = NSLock()
+    private var waiting: [Double] = []
+    private var total: Double = 0
+    private var takenCount = 0
+
+    var queuedSeconds: Double {
+        lock.lock()
+        defer { lock.unlock() }
+        return total
+    }
+
+    private var taken: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return takenCount
+    }
+
+    func queued(seconds: Double) {
+        lock.lock()
+        waiting.append(seconds)
+        total += seconds
+        lock.unlock()
+    }
+
+    func tookOne() {
+        lock.lock()
+        if !waiting.isEmpty { total = max(0, total - waiting.removeFirst()) }
+        takenCount += 1
+        lock.unlock()
+    }
+
+    /// Waits while more than `limit` seconds are queued. Throws when the consumer has taken nothing
+    /// for `stallAfter` (the analyzer stopped: the caller falls back to the classic recogniser).
+    func waitForRoom(limit: Double = StoryAudioBacklog.limit, poll: UInt64 = 100_000_000, stallAfter: Int = 300) async throws {
+        var stalled = 0
+        while queuedSeconds > limit {
+            let before = taken
+            try await Task.sleep(nanoseconds: poll)
+            stalled = taken == before ? stalled + 1 : 0
+            if stalled >= stallAfter { throw StorySpeechError.failed("the speech analyzer stopped taking audio") }
+        }
+    }
+}
+
+/// Passes an AsyncStream through and tells `backlog` each time the consumer takes an element.
+struct StoryCountingSequence<Element>: AsyncSequence, @unchecked Sendable {
+    let base: AsyncStream<Element>
+    let backlog: StoryAudioBacklog
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        var base: AsyncStream<Element>.Iterator
+        let backlog: StoryAudioBacklog
+
+        mutating func next() async -> Element? {
+            let element = await base.next()
+            if element != nil { backlog.tookOne() }
+            return element
+        }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { AsyncIterator(base: base.makeAsyncIterator(), backlog: backlog) }
 }
 
 // MARK: - Transcriber

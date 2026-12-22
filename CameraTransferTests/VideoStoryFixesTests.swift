@@ -113,4 +113,48 @@ final class VideoStoryFixesTests: XCTestCase {
         XCTAssertEqual(StoryClassicEngine.failedChunkCount([noSpeech, recogniserBusy]), 1)
         XCTAssertEqual(StoryClassicEngine.failedChunkCount([recogniserBusy, CancellationError()]), 1)
     }
+
+    // MARK: Story: the iOS 26 transcriber never queues the whole track
+
+    func testBacklogCountsWhatTheConsumerHasTaken() async {
+        let backlog = StoryAudioBacklog()
+        let (base, input) = AsyncStream.makeStream(of: Int.self, bufferingPolicy: .unbounded)
+        let sequence = StoryCountingSequence(base: base, backlog: backlog)
+        for value in 1...3 {
+            backlog.queued(seconds: 50)
+            input.yield(value)
+        }
+        XCTAssertEqual(backlog.queuedSeconds, 150, accuracy: 0.001)
+        var iterator = sequence.makeAsyncIterator()
+        let first = await iterator.next()
+        XCTAssertEqual(first, 1, "elements pass through unchanged")
+        XCTAssertEqual(backlog.queuedSeconds, 100, accuracy: 0.001)
+        input.finish()
+        _ = await iterator.next()
+        _ = await iterator.next()
+        let end = await iterator.next()
+        XCTAssertNil(end)
+        XCTAssertEqual(backlog.queuedSeconds, 0, accuracy: 0.001)
+    }
+
+    func testReaderWaitsForRoomAndGoesOnWhenTheAnalyzerTakesAudio() async throws {
+        let backlog = StoryAudioBacklog()
+        try await backlog.waitForRoom(limit: 120, poll: 1_000_000, stallAfter: 5)   // empty: no wait
+        backlog.queued(seconds: 100)
+        backlog.queued(seconds: 100)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { backlog.tookOne() }
+        try await backlog.waitForRoom(limit: 120, poll: 5_000_000, stallAfter: 1_000)
+        XCTAssertLessThanOrEqual(backlog.queuedSeconds, 120)
+    }
+
+    func testReaderStopsWaitingWhenTheAnalyzerStopsTakingAudio() async {
+        let backlog = StoryAudioBacklog()
+        backlog.queued(seconds: 500)
+        do {
+            try await backlog.waitForRoom(limit: 120, poll: 1_000_000, stallAfter: 5)
+            XCTFail("a stalled analyzer ends the wait")
+        } catch {
+            XCTAssertTrue(error is StorySpeechError)
+        }
+    }
 }
