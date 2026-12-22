@@ -311,9 +311,9 @@ struct CullQuickReviewView: View {
                             .onTapGesture { current = id }
                             .cullQuickLook(model: model, id: id) {
                                 CullFavoriteMenuButton(model: model, id: id)
-                                Button("Keep") { model.setDecision(.keep, for: id) }
-                                Button("Reject") { model.setDecision(.reject, for: id) }
-                                Button("Unmark") { model.setDecision(.undecided, for: id) }
+                                Button("Keep") { mark(.keep, id: id) }
+                                Button("Reject") { mark(.reject, id: id) }
+                                Button("Unmark") { mark(.undecided, id: id) }
                             }
                             // One element per frame: the badges and thumbnail inside are decorative.
                             .accessibilityElement(children: .ignore)
@@ -545,7 +545,12 @@ struct CullQuickReviewView: View {
         case .toggleZoom: if let shownID { toggleSubjectZoom(shownID) }
         case .undo: undo()
         case .redo: model.redo()
-        case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst); goToNextBurst() }
+        case .rejectBurst:
+            guard burst.count > 1, !model.isFullyRejected(burst) else { break }
+            model.rejectWholeBurst(burst)
+            CullHaptics.decided(.reject)
+            showToast("Rejected this burst")
+            goToNextBurst()
         case .favorite:
             if let id = shownID {
                 let on = !model.isFavorite(id)
@@ -617,6 +622,15 @@ struct CullQuickReviewView: View {
         if let index = burst.frameIDs.firstIndex(of: id) {
             current = burst.frameIDs[(index + 1)...].first { model.decision($0) == .undecided } ?? undecided.first
         }
+    }
+
+    /// The filmstrip's menu: marks that frame only (it stays where it is), with a haptic and Undo.
+    private func mark(_ decision: CullDecision, id: CullContentID) {
+        guard model.decision(id) != decision else { return }
+        model.setDecision(decision, for: id)
+        CullHaptics.decided(decision)
+        let verb = decision == .keep ? "Kept" : (decision == .reject ? "Rejected" : "Unmarked")
+        showToast("\(verb) \(model.item(id)?.name ?? "")")
     }
 
     private func frameAccessibilityLabel(_ id: CullContentID) -> String {

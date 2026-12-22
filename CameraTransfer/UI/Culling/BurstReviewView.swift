@@ -846,13 +846,15 @@ struct BurstReviewView: View {
                           symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
                           isEmphasized: true,
                           accessibilityLabel: "Accept suggestions for this burst") {
-                    model.acceptSuggestions(burst)
+                    bulk("Suggestions accepted for this burst", burst: burst) { model.acceptSuggestions(burst) }
+                    CullHaptics.burstDone()
                     goToNextBurst()
                 },
                 RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
                           isDisabled: burst.count < 2 || model.isFullyRejected(burst),
                           accessibilityLabel: "Reject the whole burst") {
-                    model.rejectWholeBurst(burst)
+                    bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
+                    CullHaptics.decided(.reject)
                     goToNextBurst()
                 },
                 RowAction(id: "next", title: "Next Burst", symbol: "forward.end") { goToNextBurst() }
@@ -905,7 +907,7 @@ struct BurstReviewView: View {
                     Button {
                         // The burst as it is now (the menu keeps the one it was built with).
                         if let burst = self.burst {
-                            model.rejectAllButPicks(burst)
+                            bulk("Rejected the rest of this burst", burst: burst) { model.rejectAllButPicks(burst) }
                             goToNextBurst()
                         }
                     } label: {
@@ -942,7 +944,9 @@ struct BurstReviewView: View {
                         Label("Automatic grouping for this burst", systemImage: "arrow.counterclockwise")
                     }
                     Button(role: .destructive) {
-                        if let burst = self.burst { model.rejectWholeBurst(burst) }
+                        if let burst = self.burst {
+                            bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
+                        }
                     } label: {
                         Label("Reject whole burst (\(burst.count) frames)", systemImage: "xmark.square")
                     }
@@ -1115,7 +1119,8 @@ struct BurstReviewView: View {
         case .headLock: headLock.toggle()
         case .undo: model.undo()
         case .redo: model.redo()
-        case .rejectBurst: if burst.count > 1 { model.rejectWholeBurst(burst) }
+        case .rejectBurst:
+            if burst.count > 1 { bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) } }
         case .favorite:
             if let current {
                 let on = !model.isFavorite(current)
@@ -1349,6 +1354,15 @@ struct BurstReviewView: View {
     private func showToast(_ text: String) {
         // The shell's Undo message, bound to exactly this change (see CullSessionModel.postUndo).
         model.postUndo(text)
+    }
+
+    /// A decision for many frames at once, with its Undo message, as in Quick Review. No message when it
+    /// changed nothing (the Undo would otherwise undo an earlier change under this one's name).
+    private func bulk(_ message: String, burst: CullBurstState, _ change: () -> Void) {
+        let before = burst.frameIDs.map { model.decision($0) }
+        change()
+        guard burst.frameIDs.map({ model.decision($0) }) != before else { return }
+        showToast(message)
     }
 
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
