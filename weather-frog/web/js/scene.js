@@ -36,18 +36,32 @@ export const unit = (id, salt) => genFirst((fnv(id) ^ Math.imul(salt, 7919)) >>>
 // ---------------- Who is where ----------------
 // Same kind moves together, except "Wildcard" (each is a different species and moves alone).
 const groupKey = (s) => (s.kind === "Wildcard" || !s.kind ? "id:" + s.id : "kind:" + s.kind);
-export function makeMembers(list) {
+// Body size next to the others of its kind: a red panda is far smaller than a giant panda.
+const SPECIES_SIZE = { "panda-red": 0.72, "panda-chinese-red": 0.72 };
+const isBat = (s) => !!(RIGS[s.id] && RIGS[s.id].plan === "bat");
+// Each group that walks the ground gets its own stretch of it, so two kinds of animal never stand in each other.
+// Bats fly over everyone; when the picture has a roost for them, the ground animals keep clear of it.
+export function makeMembers(list, landId) {
   const groups = [];
   for (const s of list) { const g = groups.find((x) => groupKey(x[0]) === groupKey(s)); if (g) g.push(s); else groups.push([s]); }
   const depths = groups.length <= 1 ? [1] : groups.length === 2 ? [1, 0.5] : [1, 0.62, 0.3];
+  const walkers = groups.filter((g) => !isBat(g[0])), roost = groups.length > walkers.length ? ROOSTS[landId] : null;
   const out = [];
   groups.forEach((group, g) => {
     const d = depths[Math.min(g, depths.length - 1)], shrink = group.length === 1 ? 1 : group.length === 2 ? 0.85 : 0.75;
-    const size = (70 + 80 * d) * shrink, share = size / 430, spacing = share * 0.85, m = share * 0.5 + 0.02;
-    const low = m, high = Math.max(low, 1 - m - spacing * (group.length - 1)), home = low + (high - low) * (g + 0.5) / groups.length;
+    const size = (70 + 80 * d) * shrink, share = size / 430, spacing = share * 1.1, m = share * 0.5 + 0.02, span = spacing * (group.length - 1);
+    let low = m, high = Math.max(low, 1 - m - span), home = low + (high - low) * (g + 0.5) / groups.length;
+    const w = walkers.indexOf(group);
+    if (w >= 0 && (walkers.length > 1 || roost)) {
+      let a = w / walkers.length, b = (w + 1) / walkers.length;
+      if (roost && walkers.length === 1) { if (roost[0] > 0.5) b = roost[0] - 0.1; else a = roost[0] + 0.1; }
+      low = Math.max(low, a + share * 0.5); high = Math.min(high, b - share * 0.5 - span);
+      if (high < low) low = high = clamp((low + high) / 2, m, Math.max(m, 1 - m - span));
+      home = (low + high) / 2;
+    }
     const leader = group[0];
     group.forEach((s, i) => out.push({ s, id: s.id, kind: s.kind, move: s.move, leaderId: leader.id, leaderMove: leader.move, index: i, groupSize: group.length,
-      home, low, high, spacing, d, size }));
+      home, low, high, spacing, d, size: size * (SPECIES_SIZE[s.id] || 1) }));
   });
   return out;
 }
@@ -98,7 +112,7 @@ const spotLabel = (name) => "Send the animals to " + String(name).replace(/^(a|a
 // Drawing size: the member's size (as on a 430-wide scene) scaled to this scene's width, a little bigger on wide screens.
 const sizeOf = (m) => (m.size * sc.layout.W) / 430;
 // Where bats sleep in each landscape picture: a branch or big leaf, as a share of the picture's width and height.
-const ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.2, 0.61] };
+const ROOSTS = { thai: [0.69, 0.655], eucalypt: [0.165, 0.615], caribbean: [0.125, 0.555], wettropics: [0.228, 0.6] };
 function roostNow() { const r = ROOSTS[sc.land.id], L = sc.layout; return r ? { x: r[0] * L.W, y: L.picTop + r[1] * L.picH } : null; }
 // One short name on a tag: "Painted bat (painted woolly bat)" shows as "Painted bat". The full name stays on the animal's card.
 const shortName = (name) => String(name).replace(/\s*\([^)]*\)\s*/g, " ").trim();
@@ -121,7 +135,7 @@ export function setScene({ day, land, list, mood, night: isNight, W, H, wide, fr
   let fresh = false;
   if (!sc || sc.key !== key || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
     // Scene time starts at 0 for each day's scene; the loop is a function of that time.
-    sc = { key, day, land, list, members: makeMembers(list), start: clock.t, t: 0, cmd: null, mood, found: loadFound(key), layout: null, els: [],
+    sc = { key, day, land, list, members: makeMembers(list, land.id), start: clock.t, t: 0, cmd: null, mood, found: loadFound(key), layout: null, els: [],
       world: new World({ seed: day, base: SPRITES, rigs: RIGS }) };
     fresh = true;
   }
@@ -204,14 +218,15 @@ function placeTags() {
   const L = sc.layout, floor = L.floor, ceil = 2;
   const items = (sc.info || sc.world.info()).map((f, i) => {
     const base = groundAt(f.d);
-    return { e: sc.els[i], x: f.x, top: base + 4, head: Math.min(f.top, base - f.size * 0.6), w: sc.tagSizes[i][0], h: sc.tagSizes[i][1],
+    return { e: sc.els[i], x: f.x, hung: f.roost != null && !f.airborne, top: base + 4, head: Math.min(f.top, base - f.size * 0.6), w: sc.tagSizes[i][0], h: sc.tagSizes[i][1],
       // An animal flying past is gone in a moment: tags do not dodge it.
       body: f.airborne ? { left: 0, w: 0, top: 0, h: 0 } : { left: f.x - f.size * 0.4, w: f.size * 0.8, top: f.top + (f.bottom - f.top) * 0.1, h: (f.bottom - f.top) * 0.8 } };
   }).sort((p, q) => q.top - p.top);
   const placed = [];
   const clampX = (l, w) => Math.max(6, Math.min(L.W - 6 - w, l));
   const hit = (g, p) => Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top));
-  const bodies = (g) => items.reduce((sum, o) => sum + (o === g.self ? 0 : hit(g, o.body)), 0);
+  // A tag never sits on another animal, nor on its own bat hanging at its roost (the one body that is not above its tag).
+  const bodies = (g) => items.reduce((sum, o) => sum + (o === g.self && !o.hung ? 0 : hit(g, o.body)), 0);
   // Other tags must not be covered at all; covering part of another animal is allowed only when nothing better exists.
   const overlap = (g) => bodies(g) + 20 * placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
   for (const g of items) {
@@ -265,7 +280,7 @@ window.__wfScene = () => sc && {
   key: sc.key, land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length,
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
-      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
+      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, gear: f.gear, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
 };
 export const sceneNow = () => sc;
 export { todayNumber };

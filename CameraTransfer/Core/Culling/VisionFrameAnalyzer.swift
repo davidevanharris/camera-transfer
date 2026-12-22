@@ -84,9 +84,12 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Focus inside the subject at working resolution. Ranking uses the texture-normalised measure.
         let region = analysis.subjectBox.padded(by: 0.08)
         var subjectCrop: LumaImage?
+        // The subject weights are built once and reused for the head / rest split below.
+        var subjectWeights: [Float]?
         if let crop = LumaRenderer.render(image, region: region, maxLongEdge: config.workingSize) {
             subjectCrop = crop
             let weights = subjectMask.weights(width: crop.width, height: crop.height, region: region)
+            subjectWeights = weights
             let measures = FocusMeasure.measure(crop, weights: weights)
             analysis.subjectSharpness = measures.detail
             analysis.subjectMeanSharpness = measures.sharpness
@@ -100,6 +103,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Whole frame, and subject vs background at the same (lower) resolution.
         let full = NormRect(x: 0, y: 0, width: 1, height: 1)
         let frameLuma = LumaRenderer.render(image, region: full, maxLongEdge: config.frameMeasureSize)
+        var backgroundAnisotropy: Double?
         if let frame = frameLuma {
             let whole = FocusMeasure.measure(frame)
             analysis.frameSharpness = whole.sharpness
@@ -110,6 +114,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 let outside = FocusMeasure.measure(frame, weights: subjectMask.weights(width: frame.width, height: frame.height, inverted: true))
                 analysis.subjectAtFrameScale = inside.sharpness
                 analysis.backgroundSharpness = outside.sharpness
+                backgroundAnisotropy = outside.anisotropy
             }
         }
 
@@ -160,13 +165,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             analysis.eye = VisionFrameAnalyzer.blobEye(image: image, subjectBox: analysis.subjectBox, mask: subjectMask)
         }
 
-        // Head / eye region vs the rest of the subject vs the background (deliberate blur).
-        var backgroundAnisotropy: Double?
-        if analysis.subjectMethod != .centre,
-           let frame = LumaRenderer.render(image, region: NormRect(x: 0, y: 0, width: 1, height: 1), maxLongEdge: config.frameMeasureSize) {
-            let outside = FocusMeasure.measure(frame, weights: subjectMask.weights(width: frame.width, height: frame.height, inverted: true))
-            backgroundAnisotropy = outside.anisotropy
-        }
+        // Head / eye region vs the rest of the subject vs the background (deliberate blur). The background
+        // anisotropy is the one measured on the whole frame above (no second render of the frame).
         if analysis.subjectMethod != .centre || analysis.faceCount > 0 {
             func measureRegions(_ head: (box: NormRect, source: CullHeadSource)) -> CullRegionSharpness? {
                 let headRegion = head.box.padded(by: 0.1)
@@ -174,8 +174,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 let headMeasure = FocusMeasure.measure(headCrop)
                 var regions = CullRegionSharpness(headBox: head.box, headSource: head.source, head: headMeasure.detail,
                                                   headAnisotropy: headMeasure.anisotropy, backgroundAnisotropy: backgroundAnisotropy)
-                if let crop = subjectCrop {
-                    var weights = subjectMask.weights(width: crop.width, height: crop.height, region: region)
+                if let crop = subjectCrop, var weights = subjectWeights {
                     VisionFrameAnalyzer.clear(head.box, in: &weights, width: crop.width, height: crop.height, region: region)
                     if weights.reduce(0, +) > Float(crop.width * crop.height) * 0.02 {
                         let rest = FocusMeasure.measure(crop, weights: weights)
@@ -195,13 +194,20 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 analysis.areaRegions = measureRegions(patch)
             }
         }
+        // The subject crop and its weights (about 20 MB at 2048 px) are not needed after this.
+        subjectCrop = nil
+        subjectWeights = nil
 
         // Whole-frame scene measures (landscape, architecture): Vision's horizon when it finds one, else
         // the edge-based estimate; verticals, clipped sky, contrast and corner sharpness from the edges.
         if let frame = frameLuma {
             var scene = SceneGeometry.measure(frame, grid: analysis.focusGrid)
+            // The horizon on a frame-measure-size copy: Vision's horizon detector transforms its whole input
+            // (an FFT), and at the working size that was a large allocation (crash report of 2026-12-20).
             let horizon = VNDetectHorizonRequest()
-            if (try? handler.performBackgroundSafe([horizon])) != nil, let found = horizon.results?.first {
+            let small = CullImageResize.downsample(image, maxLongEdge: config.frameMeasureSize) ?? image
+            let horizonHandler = small === image ? handler : VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
+            if (try? horizonHandler.performBackgroundSafe([horizon])) != nil, let found = horizon.results?.first {
                 scene.horizonTilt = Double(found.angle) * 180 / .pi
                 scene.horizonSource = "vision"
             }
@@ -227,6 +233,10 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         analysis.assessorMillis = millis
         return analysis
     }
+
+    /// One Core Image context for the face detectors (a detector made with no context makes a new one each
+    /// time), without cached intermediates.
+    static let faceContext = CIContext(options: [.cacheIntermediates: false])
 
     // MARK: Subject kind
 
@@ -349,7 +359,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
         }
         // Core Image's face detector has an explicit blink flag (CIDetectorEyeBlink).
-        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContext, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
             let features = detector.features(in: CIImage(cgImage: image), options: [CIDetectorEyeBlink: true])
             let faces = features.compactMap { $0 as? CIFaceFeature }
             if let largest = faces.max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }),
@@ -390,7 +400,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         }
         // Core Image smile and blink flags (CIDetectorSmile, CIDetectorEyeBlink), in frame coordinates.
         var ciFaces: [(box: NormRect, smile: Bool, closed: Bool)] = []
-        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContext, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
             let features = detector.features(in: CIImage(cgImage: image), options: [CIDetectorSmile: true, CIDetectorEyeBlink: true])
             for case let feature as CIFaceFeature in features {
                 let b = feature.bounds
@@ -535,13 +545,15 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         guard !instances.isEmpty else { return nil }
         let buffer = observation.instanceMask
         guard let labels = PixelBufferReader.labels(buffer) else { return nil }
-        var counts: [Int: Int] = [:]
+        var counts = [Int](repeating: 0, count: 256)
         for label in labels.values where label > 0 {
-            counts[label, default: 0] += 1
+            counts[Int(label)] += 1
         }
-        guard let best = counts.filter({ instances.contains($0.key) }).max(by: { $0.value < $1.value })?.key
-                ?? counts.max(by: { $0.value < $1.value })?.key else { return nil }
-        let values = labels.values.map { $0 == best ? Float(1) : Float(0) }
+        let present = counts.indices.filter { counts[$0] > 0 }
+        guard let best = present.filter({ instances.contains($0) }).max(by: { counts[$0] < counts[$1] })
+                ?? present.max(by: { counts[$0] < counts[$1] }) else { return nil }
+        let target = UInt8(best)
+        let values = labels.values.map { $0 == target ? Float(1) : Float(0) }
         return SubjectMask(width: labels.width, height: labels.height, values: values)
     }
 }
@@ -551,7 +563,8 @@ enum PixelBufferReader {
     struct Labels {
         let width: Int
         let height: Int
-        let values: [Int]
+        /// Instance labels, one byte per pixel (Vision's masks have at most 255 instances).
+        let values: [UInt8]
     }
 
     static func labels(_ buffer: CVPixelBuffer) -> Labels? {
@@ -562,20 +575,21 @@ enum PixelBufferReader {
         let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
         guard width > 0, height > 0, let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
         let format = CVPixelBufferGetPixelFormatType(buffer)
-        var values = [Int](repeating: 0, count: width * height)
+        var values = [UInt8](repeating: 0, count: width * height)
         switch format {
         case kCVPixelFormatType_OneComponent8:
             for y in 0..<height {
                 let row = base.advanced(by: y * rowBytes).assumingMemoryBound(to: UInt8.self)
-                for x in 0..<width { values[y * width + x] = Int(row[x]) }
+                for x in 0..<width { values[y * width + x] = row[x] }
             }
         case kCVPixelFormatType_OneComponent32Float:
             for y in 0..<height {
                 let row = base.advanced(by: y * rowBytes).assumingMemoryBound(to: Float.self)
-                for x in 0..<width { values[y * width + x] = Int(row[x].rounded()) }
+                for x in 0..<width {
+                    let label = row[x]
+                    values[y * width + x] = label.isFinite ? UInt8(max(0, min(255, label.rounded()))) : 0
+                }
             }
-        case kCVPixelFormatType_OneComponent16Half:
-            return nil
         default:
             return nil
         }

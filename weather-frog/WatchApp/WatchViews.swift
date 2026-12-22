@@ -72,6 +72,7 @@ struct NowPage: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("Now")
     }
@@ -195,6 +196,7 @@ struct WearPage: View {
                     ForEach(Array(ActivityPlanner.outfit(for: walk, hour: shown, units: model.units).enumerated()), id: \.offset) { _, item in
                         Label(item, systemImage: "checkmark")
                             .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)   // long advice wraps; it is never cut off
                     }
                     let later = ActivityPlanner.hoursLater(in: weather)
                     let bring = ActivityPlanner.bringLater(now: shown, later: later.hours, units: model.units, zone: weather.timeZone)
@@ -206,14 +208,17 @@ struct WearPage: View {
                         Label(later.tonight ? "Nothing extra. The next few hours look much like now." : "Nothing extra. The rest of today looks much like now.",
                               systemImage: "checkmark")
                             .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else {
                         ForEach(Array(bring.enumerated()), id: \.offset) { _, item in
                             Label(item, systemImage: "plus")
                                 .font(.footnote)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     Text("For a walk outside. Suggestions from the forecast only.")
                         .font(.caption2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
                 } else {
@@ -221,6 +226,7 @@ struct WearPage: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("Wear")
     }
@@ -237,17 +243,22 @@ struct HoursPage: View {
                 if let weather = model.weather {
                     let hours = weather.hours(ahead: 8)
                     ForEach(hours) { hour in
-                        HStack(spacing: 6) {
+                        // Sized to fit the smallest watch (about 146 points between the margins) without cutting anything off.
+                        HStack(spacing: 4) {
                             Text(Fmt.hour(hour.time, in: weather.timeZone))
                                 .font(.footnote)
-                                .frame(width: 44, alignment: .leading)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(width: 42, alignment: .leading)
                             Image(systemName: hour.condition.symbol)
                                 .symbolRenderingMode(.multicolor)
-                                .frame(width: 24)
+                                .frame(width: 22)
                                 .accessibilityLabel(hour.condition.title)
                             Text(Fmt.temp(hour.temperature))
                                 .font(.footnote.weight(.semibold))
-                                .frame(width: 36, alignment: .trailing)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(width: 32, alignment: .trailing)
                             Spacer(minLength: 0)
                             HStack(spacing: 1) {
                                 Image(systemName: "drop.fill")
@@ -256,6 +267,8 @@ struct HoursPage: View {
                                     .accessibilityHidden(true)
                                 Text("\(Int(hour.precipProbability.rounded()))%")
                                     .font(.caption2)
+                                    .lineLimit(1)
+                                    .fixedSize()
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityLabel("\(Int(hour.precipProbability.rounded())) percent chance of rain")
@@ -273,6 +286,7 @@ struct HoursPage: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("Next hours")
     }
@@ -300,6 +314,7 @@ struct AboutPage: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("About")
     }
@@ -335,6 +350,7 @@ struct AnimalCardView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle(animal.shortCommon)
     }

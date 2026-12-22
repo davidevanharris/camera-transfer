@@ -73,9 +73,9 @@ class Body {
   //   cap: share of the picture that lies behind the first joint (the rounded top hidden under the body)
   //   up: the picture's joint end is at its bottom (wings); across: the picture lies sideways, joint end at its right (tails)
   //   wide: width scale; px: where across the picture's width the joint sits (0..1)
-  bent(ctx, name, pts, { cap = 0, up = false, across = false, wide = 1, px = 0.5, alpha = null } = {}) {
+  bent(ctx, name, pts, { cap = 0, up = false, across = false, wide = 1, px = 0.5, alpha = null, far = false } = {}) {
     const r = this.P[name]; if (!r || !this.ch.partsPic.ok) return;
-    const img = this.ch.partsPic.img, seg = []; let T = 0;
+    const img = (far && this.farPicture()) || this.ch.partsPic.img, seg = []; let T = 0;
     for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); T += d; }
     if (T < 1e-3) return;
     const at = (s) => { let d = clamp(s, 0, 1) * T; for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? Math.min(1, d / seg[i]) : 0; return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; } d -= seg[i]; } return pts[pts.length - 1]; };
@@ -94,6 +94,20 @@ class Body {
       ctx.restore();
     }
     if (alpha != null) ctx.restore();
+  }
+  // The parts picture washed a little paler, for the legs on the far side of the body: with both pairs the same
+  // dark colour (pandas, koalas) the steps could not be told apart.
+  farPicture() {
+    const pic = this.ch.partsPic;
+    if (pic.far === undefined) {
+      pic.far = null;
+      try {
+        const c = document.createElement("canvas"); c.width = pic.img.naturalWidth; c.height = pic.img.naturalHeight;
+        const g = c.getContext("2d"); g.drawImage(pic.img, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(205,215,225,0.3)"; g.fillRect(0, 0, c.width, c.height);
+        pic.far = c;
+      } catch (e) { pic.far = null; }
+    }
+    return pic.far;
   }
   eyesShut() { return this.ch.asleep > 0.5 || this.blink > 0; }
   headAnchor() { return { x: 0, y: -this.top, rot: 0 }; }
@@ -190,7 +204,7 @@ class QuadBody extends Body {
       if (lie > 0.01) { fx = lerp(fx, hip.x + L * (front ? 0.85 : 0.7), lie); fy = lerp(fy, -r[2] * 0.25, lie); }   // tucked forward to sleep
       if (i === 2 && ch.scratch > 0 && !ch.airborne) { const a = smooth(Math.min(1, ch.scratch * 3)); fx = lerp(fx, hip.x + L * 0.5, a); fy = lerp(fy, hip.y + L * (0.3 + 0.07 * Math.sin(ch.t * 26)), a); }
       const k = reach(hip.x, hip.y, fx, fy, this.bone, this.bone, front ? -1 : 1);
-      this.bent(ctx, name, [[hip.x, hip.y], [k.jx, k.jy], [k.ex, k.ey]], { cap: 1 - L / r[3] });
+      this.bent(ctx, name, [[hip.x, hip.y], [k.jx, k.jy], [k.ex, k.ey]], { cap: 1 - L / r[3], far: i % 2 === 1 });
     };
     drawLeg(3, P.backFar ? "backFar" : "back"); drawLeg(1, P.frontFar ? "frontFar" : "front");
     if (ch.rig.tail && P.extra) {
@@ -288,6 +302,7 @@ class FrogBody extends Body {
 }
 
 // ---- bats and birds: flapping wings, real flight
+const CROWN = { sihek: [0.4, 0.07], alala: [0.66, 0.08] };
 class FlyerBody extends Body {
   constructor(ch) {
     super(ch);
@@ -298,6 +313,11 @@ class FlyerBody extends Body {
     this.legL = P.leg ? P.leg[3] * 0.85 : this.bh * 0.5;
     this.natural = this.bat ? this.bw * 1.05 + this.legL * 0.6 : this.bh + this.legL; this.fit = this.bat ? 0.78 : 0.62;
     this.perch = this.bat ? 1 : 0;
+    // Legs: down on the ground, tucked up in flight, and let down again on the way in to land (before touching).
+    this.gear = 1; this.reach = 0;
+    // Where the top of the head is in the body picture (share of its width and height): the beak makes the
+    // picture much wider than the head, so the middle of the picture is not the head.
+    this.crown = ch.rig.crown || CROWN[ch.id] || [0.6, 0.06];
   }
   update(dt) {
     const ch = this.ch, flying = ch.airborne;
@@ -313,9 +333,18 @@ class FlyerBody extends Body {
     spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
     const hang = this.bat ? 1 - this.open : 0;
     this.hang = hang;
-    this.top = this.bat ? this.bh : this.legL * (1 - this.open) * (1 - 0.3 * ch.asleep) + this.bh;
+    const down = !flying || ch.landing;
+    this.gear = approach(this.gear, down ? 1 : 0, down ? 12 : 5, dt);
+    this.reach = approach(this.reach, flying && down ? 1 : 0, 10, dt);     // feet reach forward for the ground
+    this.stand = this.legL * this.gear * (1 - 0.3 * ch.asleep);
+    this.top = this.bat ? this.bh : this.stand + this.bh;
   }
-  headAnchor() { return this.bat ? null : { x: this.bw * 0.28, y: -(this.legL * (1 - this.open) + this.bh * 0.95), rot: this.pitch.x }; }
+  // The top of the head, turned with the body, so a hat sits on the head and nods with it.
+  headAnchor() {
+    if (this.bat) return null;
+    const lx = (this.crown[0] - 0.5) * this.bw, ly = (this.crown[1] - 0.5) * this.bh, c = Math.cos(this.pitch.x), s = Math.sin(this.pitch.x);
+    return { x: lx * c - ly * s, y: -(this.stand + this.bh * 0.5) + lx * s + ly * c, rot: this.pitch.x };
+  }
   draw(ctx) {
     const P = this.P, ch = this.ch, o = this.open, bat = this.bat;
     const wing = (far) => {
@@ -341,8 +370,8 @@ class FlyerBody extends Body {
       ctx.restore();
       return;
     }
-    const stand = this.legL * (1 - o) * (1 - 0.3 * ch.asleep), cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);   // the body lifts on each downstroke
-    if (P.leg && o < 0.9) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, 0, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, 1 - o);
+    const stand = this.stand, g = this.gear, cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);   // the body lifts on each downstroke
+    if (P.leg && g > 0.1) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx, cy + this.bh * 0.3, -0.3 * this.reach, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, g);
     ctx.save(); ctx.translate(0, cy); ctx.rotate(this.pitch.x);
     const fluff = 1 + 0.05 * ch.asleep + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015;
     if (P.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P.tail[2] * 0.95, P.tail[3] * 0.5);
@@ -372,15 +401,42 @@ class SnakeBody extends Body {
     // moves forward, so each bend stays where it was made, as with a real snake. Standing still freezes it.
     this.wave += speed * dt * TAU / this.lambda + (ch.ripple > 0 ? dt * 2.2 : 0);
     this.swing = approach(this.swing, clamp(speed / (ch.pace / k * 0.4 + 1e-6), 0.45, 1), 3, dt);
+    this.follow();
     for (let i = 0; i <= this.n; i++) {
       const env = Math.min(1, 0.25 + i / 7) * (1 - 0.35 * Math.pow(i / this.n, 2));
-      this.pts[i].x = -i * this.seg * 0.92;
+      this.pts[i].x = this.behind(i * this.seg * 0.92);
       const amp = this.th * 1.7 * env * this.swing;
       // Seen from the side the sideways bends show as low arches: keep every bend on or above the ground.
       this.pts[i].y = (Math.sin(this.wave - (i * this.seg * TAU) / this.lambda) - 1) * amp;
     }
+    // Where the body has doubled back past itself (after a turn), that stretch lies a little further away, so
+    // the two lanes read as a U on the ground and not as one thick ribbon.
+    for (let i = 0; i <= this.n; i++) {
+      let back = 0, count = 0;
+      for (let j = Math.max(0, i - 3); j <= Math.min(this.n - 1, i + 3); j++) { back += this.pts[j + 1].x > this.pts[j].x + 1e-6 ? 1 : 0; count++; }
+      this.pts[i].fold = approach(this.pts[i].fold || 0, count ? back / count : 0, 9, dt);
+    }
     spring(this.lift, (speed < 1 ? 0.45 : 0.04) * (1 - ch.asleep) + ch.nod, 40, 9, dt);
     this.tongue -= dt; if (this.tongue < -2.5 - ch.rand() * 3 && !ch.asleep) this.tongue = 0.35;
+  }
+  // The body lies where the head has been: a record of the head's path along the ground, so a snake that turns
+  // round doubles back past its own body instead of flipping over in one go.
+  follow() {
+    const ch = this.ch, x = ch.x, need = this.len * ch.k * 1.15;
+    if (!this.trail || this.trailK !== ch.k || Math.abs(x - this.lastX) > ch.size * 0.6) { this.trail = [{ s: 0, x }]; this.cum = 0; this.trailK = ch.k; this.back = -ch.facing; }
+    const moved = Math.abs(x - this.lastX);
+    if (moved > 0.01) { this.cum += moved; this.trail.push({ s: this.cum, x }); }
+    this.lastX = x;
+    while (this.trail.length > 2 && this.trail[1].s < this.cum - need) this.trail.shift();
+  }
+  // Where the body is, `d` part-pixels back along that path, in the snake's own space (x forward).
+  behind(d) {
+    const ch = this.ch, T = this.trail;
+    if (!T) return -d;
+    const s = this.cum - d * ch.k; let wx;
+    if (s <= T[0].s) wx = T[0].x + this.back * (T[0].s - s);
+    else { let j = T.length - 1; while (j > 0 && T[j - 1].s > s) j--; const a = T[Math.max(0, j - 1)], b = T[j], u = b.s > a.s ? (s - a.s) / (b.s - a.s) : 1; wx = a.x + (b.x - a.x) * clamp(u, 0, 1); }
+    return ((wx - ch.x) * ch.facing) / ch.k;
   }
   // The top of the head, as it was last drawn (so a hat sits on the head wherever the head is).
   headAnchor() { return this.hat || { x: this.th, y: -this.th * 1.3, rot: 0 }; }
@@ -392,9 +448,10 @@ class SnakeBody extends Body {
     // A cobra holds its head up: the front of the body curves smoothly from flat on the ground to upright under the hood.
     const m = 12, rise = this.hood ? th * 1.7 * (1 - 0.6 * this.ch.asleep) : 0;
     const P2 = (i) => {
-      if (!this.hood || i >= m) return { x: pts[i].x, y: ground + pts[i].y * 0.42 - lifted(i) };
+      const away = (pts[i].fold || 0) * th * 1.05;
+      if (!this.hood || i >= m) return { x: pts[i].x, y: ground + pts[i].y * 0.42 - lifted(i) - away };
       const u = 1 - i / m, e = u * u, base = pts[m];   // steepest at the top, where it meets the upright hood
-      return { x: base.x + (pts[i].x - base.x) * (1 - 0.55 * u * u), y: ground + pts[i].y * 0.42 * (1 - e) - rise * e };
+      return { x: base.x + (pts[i].x - base.x) * (1 - 0.55 * u * u), y: ground + pts[i].y * 0.42 * (1 - e) - rise * e - away * (1 - e) };
     };
     // Tail first, head last, so the nearer coils overlap properly.
     const tip = P2(n), prev = P2(n - 1), ta = Math.atan2(prev.y - tip.y, prev.x - tip.x);
@@ -469,9 +526,9 @@ class Character {
       const p = this.plan;
       if (p.delay > 0) { p.delay -= dt; return; }
       if (!p.started) {
-        // Already there: do the thing without setting off (and without losing the hat).
+        // Already there: do the thing without setting off.
         if (Math.abs(p.x - this.x) < Math.max(2, this.size * 0.03) && !this.airborne) { this.plan = null; if (p.then !== "rest") this.act(p.then); return; }
-        p.started = true; this.dropAccessory(); this.setState("move"); this.asleep = 0;
+        p.started = true; this.setState("move"); this.asleep = 0;
       }
       return;
     }
@@ -497,14 +554,14 @@ class Character {
     this.wait = (2.5 + this.rand() * 4) / (fx.sleepy ? 0.8 : 1);
   }
   act(what) {
-    if (what !== "sleep") this.dropAccessory(); // a nightcap (or hat) stays on for a nap
+    if (what === "hop") this.dropAccessory(); // a hat stays on for walking, eating and naps; only a jump shakes it off
     if (what === "sleep") { this.setState("sleep"); this.hold = 9 + this.rand() * 3; }
     else if (what === "hop") { this.setState("hop"); this.hold = 0.9; this.jump(0.55); }
     else if (what === "eat" || what === "special") { this.setState(what); this.hold = 4; this.pose = this.body.sprite ? { cell: what === "eat" ? 3 : 4 } : null; }
     else { this.setState("rest"); }
   }
   jump(power) { if (!this.airborne && !this.flyer) { this.vy = this.g * 0.33 * power; this.airborne = true; this.squash.v = 3; } }
-  poke() { if (this.state === "sleep") { this.setState("rest"); this.pose = null; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
+  poke() { this.dropAccessory(); if (this.state === "sleep") { this.setState("rest"); this.pose = null; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
   dropAccessory() {
     if (!this.accessoryOn) return;
     this.accessoryOn = false;
@@ -582,7 +639,7 @@ class Character {
       // A bat with a roost only visits: it flies out to the place, turns and comes home to hang up again.
       if (arrived && this.roost && !p.back) { p.back = true; p.x = this.roost.x; this.trip = Math.max(Math.abs(p.x - this.x), 1); arrived = false; }
       else {
-        if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) { /* a flyer that overshoots a little drifts back; it does not spin round */ this.facing = dir; this.turn = 0.2; }
+        if (dir !== this.facing && Math.abs(dist) > this.size * (this.airborne && this.flyer ? 0.7 : 0.05)) { /* a flyer that overshoots a little drifts back; it does not spin round */ this.facing = dir; this.turn = this.rig.plan === "snake" ? 1 : 0.2; }
         want = dir * Math.min(top, Math.abs(dist) * 2.6 + top * 0.12);
       }
     }
@@ -616,6 +673,7 @@ class Character {
     if (p && !arrived) {
       if (!this.airborne) { this.airborne = true; this.vy = this.hung ? -this.size * 0.6 : this.size * 1.6; this.trip = Math.max(Math.abs(p.x - this.x), 1); }
       const dist = Math.abs(p.x - this.x), near = clamp(dist / (this.size * 1.4), 0, 1);
+      this.landing = !this.hung && dist < this.size * 1.1 && dist < this.trip * 0.6;
       // Birds climb to a cruising height and come down to land; bats let go, swoop low and swing back up to the twig.
       const done = 1 - clamp(dist / this.trip, 0, 1);
       const targetY = this.hung ? perchY + this.size * (this.roost ? 0.7 : -0.28) * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
@@ -627,6 +685,7 @@ class Character {
       if (!this.hung && this.y < 0) { this.y = 0; }
     } else if (this.airborne) {
       // Arrived (or nowhere to go): settle onto the perch.
+      this.landing = true;
       this.vx = approach(this.vx, 0, 6, dt); this.x += this.vx * dt;
       this.vy = approach(this.vy, (perchY - this.y) * 5, 8, dt); this.y += this.vy * dt;
       if (Math.abs(this.y - perchY) < this.size * 0.03 && Math.abs(this.vx) < this.pace * 0.1) {
@@ -649,9 +708,11 @@ class Character {
     if (acting) this.perform();
     for (const key of ["sniff", "sit", "scratch", "gulp", "stretch", "reachT", "peck", "wingStretch", "ripple", "lookHold"]) this[key] = resting || acting ? Math.max(0, this[key] - dt) : 0;
     if (this.lookHold <= 0) this.lookBias = 0;
-    // Accessories go back on after a quiet moment; they come off (and fall) when the animal sets off.
+    // Accessories go on after a quiet moment and stay on while the animal walks, eats or naps; a tap or a jump
+    // shakes one off, and it comes back at the next rest.
     this.restT = resting ? this.restT + dt : 0;
     if (resting && this.restT > 1.2 && this.restCell && !this.accessoryOn && !this.hung) this.accessoryOn = true;
+    if (this.accessoryOn && (this.hung || (this.airborne && this.rig.plan === "bat"))) this.dropAccessory(); // bats fly and hang bare-headed
     this.asleep = approach(this.asleep, this.state === "sleep" ? 1 : 0, 3, dt);
     this.poseMix = approach(this.poseMix, this.pose ? 1 : 0, 9, dt);
     if (this.pose) this.lastPose = this.pose;
@@ -761,7 +822,10 @@ export class World {
   direct(leader, what, x) {
     const group = this.chars.filter((c) => c === leader || c.leader === leader);
     for (const c of group) {
-      const delay = c === leader ? 0 : 0.35 * c.slot + c.rand() * 0.3;
+      // Followers stand to the leader's right. Going right, the one at the far end sets off first and the leader
+      // last; going left, the leader first. Nobody has to walk through a friend who has not moved yet.
+      const last = Math.max(...group.map((k) => k.slot)), right = what === "go" && x > leader.x;
+      const delay = right ? 0.35 * (last - c.slot) + (c.slot === last ? 0 : c.rand() * 0.2) : c === leader ? 0 : 0.35 * c.slot + c.rand() * 0.3;
       if (what === "go") c.goTo(x + c.spacing * c.slot, "rest", delay);
       else if (c === leader) c.act(what);
       else if (c.state === "sleep" && what !== "sleep") continue; // let a sleeping friend sleep
@@ -774,7 +838,13 @@ export class World {
     for (const c of this.chars) {
       const tx = clamp(x, c.low, c.high) + c.spacing * c.slot;
       if (instant) { c.x = tx; c.plan = null; c.vx = 0; c.setState("rest"); }
-      else { if (c.state === "sleep") c.setState("rest"); c.pose = null; c.goTo(tx, then, c.leader ? 0.3 * c.slot + c.rand() * 0.25 : c.rand() * 0.15); }
+      else {
+        if (c.state === "sleep") c.setState("rest"); c.pose = null;
+        // Going right, the friend at the far end of a group leads off; going left, the leader does (see direct).
+        const lead = c.leader || c, last = this.chars.reduce((n, k) => (k === lead || k.leader === lead ? Math.max(n, k.slot) : n), 0);
+        const right = clamp(x, lead.low, lead.high) > lead.x, order = right ? last - c.slot : c.slot;
+        c.goTo(tx, then, order ? 0.3 * order + c.rand() * 0.25 : c.rand() * 0.15);
+      }
     }
   }
   poke(id) { const c = this.chars.find((k) => k.id === id); if (c) { c.poke(); this.poi = { x: c.x, t: this.time }; } }
@@ -810,7 +880,7 @@ export class World {
   // What the page needs to place buttons and name tags, and what tests read.
   info() {
     return this.chars.map((c) => { const b = c.box(); return { id: c.id, x: c.x, top: b.top, bottom: b.bottom, size: c.size, d: c.d, state: c.plan && c.plan.started ? "move" : c.state, facing: c.facing, y: c.y,
-      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null }; });
+      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null, gear: c.body.gear != null ? c.body.gear : null }; });
   }
 }
 export function whenPicturesChange(fn) { onPicture = fn; }

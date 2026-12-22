@@ -80,7 +80,7 @@ final class LibraryIndexStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if let cache { return cache }
-        let loaded = (try? Data(contentsOf: recordsURL)).flatMap { try? JSONDecoder().decode([LibraryAssetRecord].self, from: $0) } ?? []
+        let loaded = (try? Data(contentsOf: recordsURL, options: .mappedIfSafe)).flatMap { try? JSONDecoder().decode([LibraryAssetRecord].self, from: $0) } ?? []
         cache = loaded
         return loaded
     }
@@ -152,12 +152,18 @@ final class LibraryIndexStore: @unchecked Sendable {
                     var deleted: Set<String> = []
                     var touched: Set<String> = []
                     for change in changes {
-                        let details = try change.changeDetails(for: .asset)
-                        deleted.formUnion(details.deletedLocalIdentifiers)
-                        touched.formUnion(details.insertedLocalIdentifiers)
-                        touched.formUnion(details.updatedLocalIdentifiers)
+                        try autoreleasepool {
+                            let details = try change.changeDetails(for: .asset)
+                            deleted.formUnion(details.deletedLocalIdentifiers)
+                            touched.formUnion(details.insertedLocalIdentifiers)
+                            touched.formUnion(details.updatedLocalIdentifiers)
+                        }
                     }
-                    var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+                    // Built in place (no intermediate array of pairs, a second copy of the whole index; that
+                    // allocation is where a crash report of 2026-12-20 ran out of memory).
+                    var byID: [String: LibraryAssetRecord] = [:]
+                    byID.reserveCapacity(existing.count)
+                    for record in existing { byID[record.id] = record }
                     for id in deleted { byID[id] = nil }
                     let ids = Array(touched.subtracting(deleted))
                     try await LibraryIndexPaging.walk(total: ids.count, pageSize: 500, shouldPause: shouldPause,

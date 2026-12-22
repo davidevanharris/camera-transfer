@@ -9,40 +9,20 @@ final class CullImageCache {
     static let displaySize = 5000
     static let thumbnailSize = 320
 
-    private let thumbnails = NSCache<NSString, UIImage>()
-    private let large = NSCache<NSString, CullDisplayImage>()
-    private let peaking = NSCache<NSString, UIImage>()
+    /// The images themselves are kept in one store for the whole app: every session (the Cull tab, Best
+    /// Photos, the Wildlife log...) has its own `CullImageCache`, and with a store each their limits added up.
+    /// Keys are content identities, so two sessions showing the same photo share it.
+    private var thumbnails: NSCache<NSString, UIImage> { CullImageStore.shared.thumbnails }
+    private var large: NSCache<NSString, CullDisplayImage> { CullImageStore.shared.large }
+    private var peaking: NSCache<NSString, UIImage> { CullImageStore.shared.peaking }
     /// Reduced (about 2048 px) copies of the frames beside the one being looked at, for the slide animation.
-    private let reduced = NSCache<NSString, UIImage>()
+    private var reduced: NSCache<NSString, UIImage> { CullImageStore.shared.reduced }
 
-    private var memoryWarning: NSObjectProtocol?
+    /// Full-size loads under way, so a photo asked for twice at once (the viewer and the review under it, a
+    /// preload) is decoded once. The decode is cancelled when everyone waiting for it has gone.
+    private static var loading: [CullContentID: CullSharedLoad] = [:]
 
-    init() {
-        thumbnails.countLimit = 800
-        thumbnails.totalCostLimit = CullImageCost.thumbnailLimit
-        // Full-size images: the panes on screen (1, or 2 in Compare) plus one being loaded. Neighbours are
-        // kept reduced (`reduced`), so a swipe never needs a second full-size copy.
-        large.countLimit = CullImageCost.largeCount
-        large.totalCostLimit = CullImageCost.largeLimit
-        reduced.countLimit = 4
-        reduced.totalCostLimit = CullImageCost.reducedLimit
-        peaking.countLimit = 6
-        peaking.totalCostLimit = CullImageCost.peakingLimit
-        // iOS asks for memory back: drop the big images. A view keeps the image it is showing, and
-        // anything else loads again when it is needed.
-        memoryWarning = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
-                                                               object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.large.removeAllObjects()
-                self?.peaking.removeAllObjects()
-                self?.reduced.removeAllObjects()
-            }
-        }
-    }
-
-    deinit {
-        if let memoryWarning { NotificationCenter.default.removeObserver(memoryWarning) }
-    }
+    init() {}
 
     private func peakingKey(_ id: CullContentID, edge: Int) -> NSString {
         "\(id.rawValue)|\(edge)" as NSString
@@ -131,9 +111,10 @@ final class CullImageCache {
         // show it while this load runs.
         failures[item.id] = nil
         do {
-            let loaded = try await source.image(for: item, maxPixelSize: CullImageCache.displaySize, purpose: .display)
-            let result = CullDisplayImage(image: UIImage(cgImage: loaded.image), lowConfidence: loaded.lowConfidence, note: loaded.note)
-            large.setObject(result, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(result.image))
+            let result = try await sharedDisplayLoad(item, source: source)
+            if large.object(forKey: item.id.rawValue as NSString) !== result {
+                large.setObject(result, forKey: item.id.rawValue as NSString, cost: CullImageCost.bytes(result.image))
+            }
             return result
         } catch {
             if CullDisplayLoadPolicy.isCancellation(error, taskCancelled: Task.isCancelled) { return nil }
@@ -152,6 +133,31 @@ final class CullImageCache {
         }
     }
 
+    /// Joins the full-size load of this photo that is already running, or starts one.
+    private func sharedDisplayLoad(_ item: CullItem, source: CullSource) async throws -> CullDisplayImage {
+        let id = item.id
+        let load: CullSharedLoad
+        if let running = CullImageCache.loading[id] {
+            load = running
+        } else {
+            load = CullSharedLoad(Task {
+                let loaded = try await source.image(for: item, maxPixelSize: CullImageCache.displaySize, purpose: .display)
+                return CullDisplayImage(image: UIImage(cgImage: loaded.image), lowConfidence: loaded.lowConfidence, note: loaded.note)
+            })
+            CullImageCache.loading[id] = load
+        }
+        let token = load.join()
+        defer {
+            load.finish(token)
+            if load.isIdle, CullImageCache.loading[id] === load { CullImageCache.loading[id] = nil }
+        }
+        return try await withTaskCancellationHandler {
+            try await load.task.value
+        } onCancel: {
+            Task { @MainActor in load.cancel(token) }
+        }
+    }
+
     /// Why a review image could not be shown (so the review shows a message, not an endless spinner).
     /// Cleared when the photo is tried again.
     private(set) var failures: [CullContentID: String] = [:]
@@ -163,6 +169,77 @@ final class CullImageCache {
         large.removeAllObjects()
         peaking.removeAllObjects()
         reduced.removeAllObjects()
+    }
+}
+
+/// One full-size load shared by everyone waiting for the same photo.
+@MainActor
+final class CullSharedLoad {
+    let task: Task<CullDisplayImage, Error>
+    /// Callers awaiting the result, and those of them whose task was cancelled.
+    private var active: Set<Int> = []
+    private var cancelled: Set<Int> = []
+    private var nextToken = 0
+
+    init(_ task: Task<CullDisplayImage, Error>) { self.task = task }
+
+    func join() -> Int {
+        nextToken += 1
+        active.insert(nextToken)
+        return nextToken
+    }
+
+    func finish(_ token: Int) {
+        active.remove(token)
+        cancelled.remove(token)
+    }
+
+    var isIdle: Bool { active.isEmpty }
+
+    /// A caller was cancelled; when every caller still waiting was, the decode is cancelled too (one that
+    /// has not started yet is skipped, see `CullBlockingWork.run`).
+    func cancel(_ token: Int) {
+        guard active.contains(token) else { return }
+        cancelled.insert(token)
+        if cancelled == active { task.cancel() }
+    }
+}
+
+/// The app's one store of Cull review images (see `CullImageCache`).
+@MainActor
+final class CullImageStore {
+    static let shared = CullImageStore()
+
+    let thumbnails = NSCache<NSString, UIImage>()
+    let large = NSCache<NSString, CullDisplayImage>()
+    let peaking = NSCache<NSString, UIImage>()
+    let reduced = NSCache<NSString, UIImage>()
+    private var memoryWarning: NSObjectProtocol?
+
+    private init() {
+        thumbnails.countLimit = 800
+        thumbnails.totalCostLimit = CullImageCost.thumbnailLimit
+        // Full-size images: the panes on screen (1, or 2 in Compare) plus one being loaded. Neighbours are
+        // kept reduced (`reduced`), so a swipe never needs a second full-size copy.
+        large.countLimit = CullImageCost.largeCount
+        large.totalCostLimit = CullImageCost.largeLimit
+        reduced.countLimit = 4
+        reduced.totalCostLimit = CullImageCost.reducedLimit
+        peaking.countLimit = 6
+        peaking.totalCostLimit = CullImageCost.peakingLimit
+        // iOS asks for memory back: drop the big images and half the thumbnails. A view keeps the image it is
+        // showing, and anything else loads again when it is needed.
+        memoryWarning = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.releaseForMemoryWarning() }
+        }
+    }
+
+    func releaseForMemoryWarning() {
+        large.removeAllObjects()
+        peaking.removeAllObjects()
+        reduced.removeAllObjects()
+        thumbnails.removeAllObjects()
     }
 }
 

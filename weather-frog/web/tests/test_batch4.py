@@ -105,13 +105,11 @@ def demo(browser, base, day, mood="sunny", **kw):
 
 
 def accessory_problems(trace, has):
-    """Accessories follow the rest: on after a quiet moment of rest (for weather that has one), only while resting or napping, never on hanging bats."""
+    """Accessories follow the rest: on after a quiet moment of rest (for weather that has one), kept on while walking, eating or napping, never on hanging bats."""
     out = []
     for aid in [a["id"] for a in trace[0]["animals"]]:
         fr, streak, checked = frames(trace, aid), 0, 0
         for i, f in enumerate(fr):
-            if f["accessory"] and f["state"] not in ("rest", "sleep"):  # it keeps its nightcap (or hat) on for a nap
-                out.append(f"{aid} wears its accessory while {f['state']} at frame {i}")
             if f["rig"] == "bat":
                 if f["accessory"]:
                     out.append(f"{aid} is a hanging bat but wears an accessory at frame {i}")
@@ -367,32 +365,21 @@ def behaviour_loop_and_speed(browser, base):
 
 
 @test
-def accessory_drops_when_moving(browser, base):
-    s, p = demo(browser, base, 20801)  # one mara: every prop in the air is its own
-    found, problems = 0, []
+def accessory_stays_on_when_moving(browser, base):
+    s, p = demo(browser, base, 20801)  # one mara
     for mood in ("sunny", "rainy", "snowy", "clearNight"):
         p.click(f"[data-mood={mood}]")
         p.wait_for_function(f"window.__wfScene().mood === '{mood}'")
         tr = p.evaluate(TRACE, [600, 0.1])
         bad = accessory_problems(tr, True)
-        assert all(m.startswith("ENGINE") for m in bad), (mood, bad[:5])
-        problems += [f"{mood}: {m}" for m in bad]
+        assert not bad, (mood, bad[:5])
         fr = frames(tr, "capy-mara")
-        drops = []
-        for i in range(1, len(fr)):
-            if fr[i - 1]["accessory"] and fr[i]["state"] not in ("rest", "sleep"):
-                # It sets off (or starts eating, or its special move): the accessory comes off and falls.
-                assert not fr[i]["accessory"] and tr[i]["props"] > 0, (mood, i, fr[i], tr[i]["props"])
-            if fr[i - 1]["accessory"] and not fr[i]["accessory"]:
-                drops.append(tr[i]["t"])  # (one that falls while it sits still is reported by accessory_problems)
-        found += len(drops)
-        assert drops, f"{mood}: it never set off wearing its accessory"
-        # Each falling accessory lasts about a second and a half, then it is gone.
-        for x in tr:
-            lo = sum(1 for t in drops if x["t"] - 1.45 <= t <= x["t"] + 1e-9)
-            hi = sum(1 for t in drops if x["t"] - 1.75 <= t <= x["t"] + 1e-9)
-            assert lo <= x["props"] <= hi, (mood, x["t"], x["props"], drops)
-    assert found >= 4, found
+        on = next((i for i, f in enumerate(fr) if f["accessory"]), None)
+        assert on is not None, f"{mood}: it never put its accessory on"
+        # Once on, it stays on while the mara walks, eats and naps: nothing falls unless someone taps the animal.
+        assert all(f["accessory"] for f in fr[on:]), (mood, next(i for i, f in enumerate(fr[on:], on) if not f["accessory"]))
+        assert all(x["props"] == 0 for x in tr), f"{mood}: an accessory fell"
+        assert any(f["state"] == "move" for f in fr[on:]), f"{mood}: it never set off wearing its accessory"
     # Cloudy, foggy and windy weather has no accessory: nothing is worn and nothing falls, though the mara is busy.
     for mood in ("cloudy", "foggy", "windy"):
         p.click(f"[data-mood={mood}]")
@@ -402,8 +389,51 @@ def accessory_drops_when_moving(browser, base):
         assert not any(a["accessory"] for x in tr for a in x["animals"]) and all(x["props"] == 0 for x in tr), mood
         assert any(a["state"] != "rest" for x in tr for a in x["animals"]), mood
     s.close()
-    assert not problems, " | ".join(problems)
 
+
+@test
+def animals_keep_apart(browser, base):
+    """No two animals on the ground ever stand in each other: not on their own, and not when sent to a hidden spot."""
+    measure = """([n, dt]) => { let worst = null;
+      for (let k = 0; k < n; k++) { window.__wfClock.step(dt); const sc = window.__wfScene(), A = sc.animals;
+        for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j];
+          if (a.airborne || b.airborne || a.roost != null || b.roost != null) continue;
+          const gap = Math.abs(a.x - b.x) * a.W - 0.36 * (a.size + b.size);
+          if (!worst || gap < worst[0]) worst = [Math.round(gap), a.id, b.id, +sc.t.toFixed(1), a.state, b.state]; } }
+      return worst; }"""
+    # Two pandas of different sizes, three glass frogs, a cobra under a bat's roost, two koalas, three different frogs.
+    for day in (20816, 20820, 20825, 20803, 20810, 20830):
+        for width in (390, 1180):
+            s = Session(browser, base, places=["pdx"], day=day, width=width, height=844 if width < 900 else 820, manual_clock=True)
+            p = s.open()
+            worst = [p.evaluate(measure, [240, 0.25])]
+            for spot in range(4):
+                p.evaluate(f"import('./js/scene.js').then(m => m.sendTo({spot}))")
+                worst.append(p.evaluate(measure, [60, 0.25]))
+            s.close()
+            for w in worst:
+                assert w is None or w[0] >= -6, (day, width, w)
+
+
+@test
+def birds_put_legs_down_before_landing(browser, base):
+    """A bird lets its legs down on the way in, so it lands on them; it does not land and then grow legs."""
+    step = """([n, dt]) => { const out = []; for (let k = 0; k < n; k++) { window.__wfClock.step(dt);
+      const a = window.__wfScene().animals[0]; out.push([a.airborne, a.gear, a.lift]); } return out; }"""
+    for day in (20807, 20813):   # the sihek, the 'alala
+        s = Session(browser, base, places=["pdx"], day=day, width=390, height=844, manual_clock=True)
+        p = s.open()
+        p.evaluate(step, [60, 0.05])
+        landings = 0
+        for spot in (3, 0, 2):
+            p.evaluate(f"import('./js/scene.js').then(m => m.sendTo({spot}))")
+            fr = p.evaluate(step, [240, 0.05])
+            for i in range(1, len(fr)):
+                if fr[i - 1][0] and not fr[i][0]:
+                    landings += 1
+                    assert fr[i - 1][1] > 0.85, (day, spot, "legs still up at touchdown", fr[i - 1])
+        s.close()
+        assert landings >= 1, (day, "the bird never flew and landed")
 
 @test
 def night_rest_and_sleep(browser, base):
@@ -526,11 +556,12 @@ def groups_move_together(browser, base):
             send(p, spot)
             tr = trip(p)
             tap = tr[-1]["cmd"]["x"]
-            # Followers set off after their leader, in slot order, within a second.
+            # They set off one after another within a second: the leader first when going left, the friend at the far
+            # end first when going right (followers stand to the leader's right), so nobody walks through a friend.
             # An animal that was already walking when the spot was tapped simply changes course: that counts as starting at once.
             first = [0 if frames(tr, aid)[0]["state"] == "move" else (starts(tr, aid)[0] if starts(tr, aid) else None) for aid in ids]
             assert all(f is not None for f in first), (day, spot, first)
-            assert first[-1] <= first[0] + 10 and (first == sorted(first) or max(first) == 0), (day, spot, first)
+            assert max(first) <= min(first) + 10 and (first == sorted(first) or first == sorted(first, reverse=True) or max(first) == 0), (day, spot, first)
             # They end the trip side by side in slot order, a spacing apart, each at its place by the spot.
             end = tr[-1]["animals"]
             bad = [m for m in (arrival(a, tap) for a in end) if m]
@@ -539,7 +570,7 @@ def groups_move_together(browser, base):
                 for a, b in zip(end, end[1:]):
                     assert abs(b["x"] - a["x"] - a["spacing"]) < 0.01, (day, spot, a["x"], b["x"], a["spacing"])
             assert end[0]["spacing"] * end[0]["W"] >= 0.8 * end[0]["size"] * 0.99
-        # On their own, too: whenever the leader sets off, the others follow a moment later and stop in their slots beside it.
+        # On their own, too: whenever the leader sets off, the others travel within a moment of it and stop in their slots beside it.
         tr = p.evaluate(TRACE, [1800, 0.1])
         trips = starts(tr, ids[0])
         assert trips, "the leader travels at least once"
@@ -548,8 +579,9 @@ def groups_move_together(browser, base):
                 continue  # the recording ends before the followers' moment to set off
             for aid in ids[1:]:
                 # A follower still finishing its last hop when the leader sets off again is already travelling: that counts.
-                travelling = any(a["state"] == "move" for k in range(i, min(len(tr), i + 13)) for a in tr[k]["animals"] if a["id"] == aid)
-                if not travelling and not [j for j in starts(tr, aid) if i < j <= i + 12]:
+                # Going right, the friends at the far end set off a moment before the leader: that counts too.
+                travelling = any(a["state"] == "move" for k in range(max(0, i - 12), min(len(tr), i + 13)) for a in tr[k]["animals"] if a["id"] == aid)
+                if not travelling and not [j for j in starts(tr, aid) if i - 12 <= j <= i + 12]:
                     seen = [(round(x["t"], 1), [(q["state"], round(q["x"], 3), q["airborne"], round(q["asleep"], 2)) for q in x["animals"]]) for x in tr[max(0, i - 3):i + 16:3]]
                     problems.append(f"ENGINE: {day}: {aid} did not follow the trip at {tr[i]['t']:.1f} s; W={tr[i]['animals'][0]['W']} seen={seen}")
             done = next((k for k in range(i + 12, len(tr)) if all(a["state"] != "move" for a in tr[k]["animals"])), None)

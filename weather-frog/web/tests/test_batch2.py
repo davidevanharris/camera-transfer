@@ -229,8 +229,8 @@ def custom_activity(browser, base):
     p.keyboard.press("Enter")  # empty name -> error
     assert text(p, "#cErr") == "Give the activity a name."
     p.keyboard.type("Evening stroll")
-    p.keyboard.press("Tab"); p.keyboard.press("Control+a"); p.keyboard.type("55")
-    p.keyboard.press("Tab"); p.keyboard.press("Control+a"); p.keyboard.type("50")
+    p.keyboard.press("Tab"); p.keyboard.press("ControlOrMeta+a"); p.keyboard.type("55")
+    p.keyboard.press("Tab"); p.keyboard.press("ControlOrMeta+a"); p.keyboard.type("50")
     p.keyboard.press("Enter")
     assert text(p, "#cErr") == "The first temperature must be lower than the second."
     p.fill("#cHi", "70")

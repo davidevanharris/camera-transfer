@@ -313,6 +313,8 @@ final class LTThumbnailLoader {
 
     init() {
         cache.countLimit = 600
+        cache.totalCostLimit = ThumbnailCacheLimits.bytes
+        ThumbnailCacheLimits.clearOnMemoryWarning(cache)
     }
 
     func image(for id: String, side: CGFloat) async -> UIImage? {
@@ -337,7 +339,7 @@ final class LTThumbnailLoader {
                 continuation.resume(returning: image)
             }
         }
-        if let image { cache.setObject(image, forKey: key) }
+        if let image { cache.setObject(image, forKey: key, cost: ThumbnailCacheLimits.cost(image)) }
         return image
     }
 }

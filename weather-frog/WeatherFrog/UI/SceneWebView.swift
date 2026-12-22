@@ -32,6 +32,8 @@ enum SceneScript {
 /// What the web scene tells the app.
 enum SceneMessage: Equatable {
     case ready
+    /// The day's landscape picture is on screen (or could not be loaded): the page can take over from the still.
+    case shown
     case animal(String)
     case spots([Int], String)
 
@@ -41,6 +43,8 @@ enum SceneMessage: Equatable {
         switch type {
         case "ready":
             return .ready
+        case "shown":
+            return .shown
         case "animal":
             guard let id = dict["id"] as? String, !id.isEmpty else { return nil }
             return .animal(id)
@@ -148,6 +152,7 @@ struct SceneWebView: UIViewRepresentable {
         weak var webView: WKWebView?
 
         private var ready = false
+        private var shown = false
         private var failed = false
         private var sentScript: String?
 
@@ -156,6 +161,15 @@ struct SceneWebView: UIViewRepresentable {
             guard ready, !failed, let webView = webView, sentScript != script else { return }
             sentScript = script
             webView.evaluateJavaScript(script, completionHandler: nil)
+        }
+
+        /// Tells the app, once per page load, that the page's scene is on screen.
+        private func show() {
+            guard ready, !shown, !failed else { return }
+            shown = true
+            DispatchQueue.main.async { [weak self] in
+                self?.onReady()
+            }
         }
 
         /// Reports a failure once; the app then shows its own scene.
@@ -171,12 +185,17 @@ struct SceneWebView: UIViewRepresentable {
             guard message.name == SceneScript.handlerName, let parsed = SceneMessage.parse(message.body) else { return }
             switch parsed {
             case .ready:
+                // The page has loaded and gets its values now. The app keeps its still landscape up until the page
+                // says its own picture is showing, so the scene is never an empty sky with name tags.
                 ready = true
+                shown = false
                 sentScript = nil
                 push()
-                DispatchQueue.main.async { [weak self] in
-                    self?.onReady()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                    self?.show()   // a page that never says so still takes over
                 }
+            case .shown:
+                show()
             case .animal(let id):
                 DispatchQueue.main.async { [weak self] in
                     self?.onAnimal(id)

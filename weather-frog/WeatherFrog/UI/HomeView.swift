@@ -28,6 +28,8 @@ struct HomeView: View {
                     } else {
                         LoadingScene()
                     }
+                } else if model.isFindingPlace {
+                    LoadingScene(text: "Finding your place…")
                 } else {
                     ContentUnavailableView {
                         Label("No place yet", systemImage: "location.slash")
@@ -86,39 +88,41 @@ struct HomeView: View {
             if geo.size.width >= 820 {
                 // iPad and other wide screens: the scene stays on the left, the details scroll on the right.
                 HStack(alignment: .top, spacing: 0) {
+                    // The landscape stands on the bottom of the screen with the sky filling everything above it.
                     ScrollView {
-                        header(place: place, weather: weather, mood: mood, preview: preview)
+                        header(place: place, weather: weather, mood: mood, preview: preview, wide: true,
+                               fill: geo.size.height + geo.safeAreaInsets.bottom)
                     }
                     .frame(width: min(geo.size.width * 0.46, 560))
-                    .background(palette.ground[2])
+                    .ignoresSafeArea(edges: .bottom)
                     ScrollView {
-                        cards(weather: weather)
-                            .padding(.top, 48)
+                        cards(weather: weather, alerts: weather.alerts)
+                            .padding(.top, 96)   // clear of the tab bar that floats at the top of an iPad
                             .padding(.bottom, 24)
                     }
-                    .background(palette.sheet)
+                    .background(palette.sheet.opacity(0.62))
                 }
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        header(place: place, weather: weather, mood: mood, preview: preview)
-                        // The cards sit on a sheet that rises over the bottom of the landscape.
-                        cards(weather: weather)
+                        header(place: place, weather: weather, mood: mood, preview: preview, wide: false)
+                        // The cards sit on a sheet that rises over the bottom of the landscape. The first alerts are
+                        // in the header, where the tab bar never covers them.
+                        cards(weather: weather, alerts: Array(weather.alerts.dropFirst(2)))
                             .padding(.top, 18)
                             .padding(.bottom, 24)
-                            .background(palette.sheet, in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
+                            .background(palette.sheet.opacity(0.62), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
                             .padding(.top, -22)
                     }
                 }
             }
         }
         .background(
-            // Sky above (for pull to refresh), sheet below (for the end of the list).
-            LinearGradient(stops: [
-                .init(color: palette.sky[0], location: 0), .init(color: palette.sky[0], location: 0.35),
-                .init(color: palette.sheet, location: 0.36), .init(color: palette.sheet, location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-            .ignoresSafeArea()
+            // The weather at the place on screen fills the whole background: its sky, clouds, rain, snow or stars
+            // stay put behind the cards, which sit on a see-through sheet.
+            SkyScene(mood: mood, isDay: preview?.condition.isDay ?? weather.current.condition.isDay, still: model.calmScene)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
         )
         .ignoresSafeArea(edges: .top)
         .refreshable { await model.refresh() }
@@ -126,7 +130,7 @@ struct HomeView: View {
         .environment(\.palette, palette)
     }
 
-    private func cards(weather: Weather) -> some View {
+    private func cards(weather: Weather, alerts: [WeatherAlert]) -> some View {
         VStack(spacing: 14) {
             if weather.isCached {
                 HStack(spacing: 10) {
@@ -141,7 +145,7 @@ struct HomeView: View {
                 .foregroundStyle(.white)
                 .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
-            ForEach(weather.alerts) { alert in
+            ForEach(alerts) { alert in
                 Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
                     .buttonStyle(.plain)
             }
@@ -159,7 +163,7 @@ struct HomeView: View {
         .environment(\.timeZone, weather.timeZone)
     }
 
-    private func header(place: Place, weather: Weather, mood: FrogMood, preview: HourPoint?) -> some View {
+    private func header(place: Place, weather: Weather, mood: FrogMood, preview: HourPoint?, wide: Bool, fill: CGFloat? = nil) -> some View {
         let now = weather.current
         let isDay = preview?.condition.isDay ?? now.condition.isDay
         let palette = MoodPalette.make(mood, isDay: isDay)
@@ -197,6 +201,25 @@ struct HomeView: View {
                         .foregroundStyle(palette.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 4)
+                    if !wide && preview == nil {
+                        // On a phone the alert sits here, in view the moment the app opens.
+                        ForEach(weather.alerts.prefix(2)) { alert in
+                            Button { shownAlert = alert } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                    Text(alert.event).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                                    Image(systemName: "chevron.right").font(.footnote.weight(.bold))
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 44)
+                                .background(Color(red: 0.80, green: 0.22, blue: 0.16), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Weather alert: \(alert.event)")
+                            .accessibilityHint("Shows the full alert")
+                            .padding(.top, 10)
+                        }
+                    }
                     if preview != nil {
                         Button {
                             withAnimation(.easeInOut(duration: 0.3)) { previewTime = nil }
@@ -230,6 +253,8 @@ struct HomeView: View {
                         .allowsHitTesting(false)
                 }
 
+                if fill != nil { Spacer(minLength: 0) }
+
                 // One landscape a day, the same for everyone, with one to three of its animals.
                 let day = DailyScene.dayNumber(for: timeline.date)
                 let land = DailyScene.landscape(day: day)
@@ -239,10 +264,7 @@ struct HomeView: View {
                     .task(id: animals.map(\.id)) { model.markSeen(animals) }
             }
             .padding(.top, 56)
-            .frame(maxWidth: .infinity)
-            .background {
-                SkyScene(mood: mood, isDay: isDay, still: model.calmScene)
-            }
+            .frame(maxWidth: .infinity, minHeight: fill, alignment: .top)
             .environment(\.palette, palette)
         }
     }
@@ -697,13 +719,14 @@ struct WearNowCard: View {
 
 /// Shown while the first forecast loads: the landscape without animals, so the screen never looks blank.
 struct LoadingScene: View {
+    var text = "Getting the weather…"
     var body: some View {
         let palette = MoodPalette.make(.cloudy, isDay: true)
         VStack(spacing: 14) {
             ProgressView()
                 .controlSize(.large)
                 .tint(.white)
-            Text("Getting the weather…")
+            Text(text)
                 .font(.headline)
                 .foregroundStyle(.white)
             Spacer(minLength: 0)

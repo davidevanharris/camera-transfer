@@ -410,6 +410,11 @@ struct LandscapeView: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
+            if webScene == .loading {
+                // The still landscape while the page starts, so the scene is never an empty sky.
+                background(width: width, height: height, picture: picture)
+                    .allowsHitTesting(false)
+            }
             SceneWebView(script: SceneScript.call(day: day, mood: mood.rawValue, night: !isDay,
                                                   speed: model.animationSpeed,
                                                   // Only the app's own "Keep the scene still" switch stops the animals here.
@@ -422,8 +427,9 @@ struct LandscapeView: View {
         }
         .frame(width: width, height: height, alignment: .topLeading)
         .task {
-            // No "ready" from the page within 4 seconds: show the native scene instead.
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            // A page that cannot load reports it at once (onFailed). This is only for a page that never answers:
+            // a slow start (an old iPad, a cold start) can take several seconds and must not lose the scene.
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
             if Task.isCancelled { return }
             if webScene == .loading { webScene = .failed }
         }
