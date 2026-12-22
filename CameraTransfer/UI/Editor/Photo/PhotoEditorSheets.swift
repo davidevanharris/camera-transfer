@@ -75,8 +75,6 @@ struct PhotoEditSaveSheet: View {
                 destinationRow(.files, title: PhotoEditSaveWording.fileTitle, detail: PhotoEditSaveWording.fileDetail, symbol: "folder", enabled: true)
             } header: {
                 Text("Where")
-            } footer: {
-                Text(PhotoEditSaveWording.keepDetail)
             }
             if destination != .original {
                 PhotoEditExportFormatSection(options: $options, sizeChoice: $sizeChoice)
