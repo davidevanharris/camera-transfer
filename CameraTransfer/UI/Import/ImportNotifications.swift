@@ -25,7 +25,9 @@ enum ImportNotificationWording {
             let needed = max(input.cardNeeded, input.needCard ?? 0)
             return ImportNotificationContent(title: "\(card): Done",
                                              body: CardRemovalWording.doneNotification(added: input.newlyAdded,
-                                                                                       verdict: needed > 0 ? .keep(needed) : .safe))
+                                                                                       verdict: needed > 0 ? .keep(needed) : .safe,
+                                                                                       notImported: input.notImported,
+                                                                                       incompleteListing: input.incompleteListing))
         case .partlyDone:
             return ImportNotificationContent(title: "\(card): Partly Done",
                                              body: "\(input.added.formatted()) of \(ImportCountWording.photos(input.total)) added. \(input.failed.formatted()) \(input.failed == 1 ? "is" : "are") still on the card. Open the app to try \(input.failed == 1 ? "it" : "them") again.")

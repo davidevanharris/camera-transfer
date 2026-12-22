@@ -260,6 +260,13 @@ struct ImportStatusInput: Equatable {
     var cardNeeded = 0
     /// The card is open, fully read, and shows none of the photos that are left (formatted or swapped).
     var cardShowsNone = false
+    /// Files on this card that no import of it took and no import record covers (left out by the
+    /// options, rejected in Cull, not selected, only matched in Photos by name). While above 0 no line
+    /// says the card can be removed.
+    var notImported = 0
+    /// The card's listing was cut short (a slow camera): how much of it was read, in percent. While
+    /// set, no line says the card can be removed.
+    var incompleteListing: Int? = nil
 }
 
 enum ImportStatusWording {
@@ -273,6 +280,13 @@ enum ImportStatusWording {
             block.cardDoneLine = nil
             block.cardKeepLine = block.status == .running ? CardRemovalWording.stepTwoLine(needed)
                                                            : CardRemovalWording.keepLine(needed)
+        } else if let incomplete = input.incompleteListing, block.cardDoneLine != nil {
+            block.cardDoneLine = nil
+            block.cardKeepLine = CardRemovalWording.incompleteListingLine(incomplete)
+        } else if input.notImported > 0, block.cardDoneLine != nil {
+            // This import is copied, but the card holds files no import took: never a green check.
+            block.cardDoneLine = nil
+            block.cardKeepLine = CardRemovalWording.notImportedLine(input.notImported)
         }
         return block
     }

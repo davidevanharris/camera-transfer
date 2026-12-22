@@ -25,7 +25,10 @@ enum ImportCardStage {
     /// What the running import says once card reading has ended.
     /// `cardNeeded`: photos only on the card over every session of it (`CardRemovalSafety`); while it
     /// is above 0 the run's own "all copied" never says the card can be removed.
-    static func message(notCopied: Int, keepForDelete: Bool, cardNeeded: Int = 0) -> String {
+    /// `notImported`: files on the card no import took; `incompleteListing`: the card's listing was
+    /// cut short (its percentage). Either keeps "you can remove it" away.
+    static func message(notCopied: Int, keepForDelete: Bool, cardNeeded: Int = 0, notImported: Int = 0,
+                        incompleteListing: Int? = nil) -> String {
         if notCopied > 0 {
             let items = notCopied == 1 ? "1 item" : "\(notCopied) items"
             return "\(items) could not be copied off the card. Keep the card and don\u{2019}t format it; the summary lists what is missing."
@@ -33,9 +36,16 @@ enum ImportCardStage {
         if cardNeeded > 0 {
             return CardRemovalWording.keepLine(cardNeeded) + " Adding to Photos continues\u{2026}"
         }
-        return keepForDelete
-            ? "All files are copied off the card. Adding to Photos continues\u{2026} Keep the card connected to delete the imported files from it afterwards."
-            : "All files are copied off the card: you can remove it. Adding to Photos continues\u{2026}"
+        if keepForDelete {
+            return "All files are copied off the card. Adding to Photos continues\u{2026} Keep the card connected to delete the imported files from it afterwards."
+        }
+        if let incompleteListing {
+            return CardRemovalWording.incompleteListingLine(incompleteListing) + " Adding to Photos continues\u{2026}"
+        }
+        if notImported > 0 {
+            return CardRemovalWording.notImportedLine(notImported) + " Adding to Photos continues\u{2026}"
+        }
+        return "All files are copied off the card: you can remove it. Adding to Photos continues\u{2026}"
     }
 }
 

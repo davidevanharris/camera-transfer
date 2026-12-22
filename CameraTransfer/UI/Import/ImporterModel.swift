@@ -264,6 +264,8 @@ final class ImporterModel {
     @ObservationIgnored private var reconnectWatcher: Task<Void, Never>?
     /// The current card's identity, read once its listing ended (for offering delete-from-card).
     @ObservationIgnored private var currentVolumeSnapshot: String?
+    /// Files on each card no import took, as last counted while that card was open and read.
+    @ObservationIgnored private var notImportedByCard: [String: Int] = [:]
     #if canImport(ImageCaptureCore)
     @ObservationIgnored private var deviceSources: [ICCameraDevice: DeviceImportSource] = [:]
     @ObservationIgnored private var observer: UUID?
@@ -1508,7 +1510,10 @@ final class ImporterModel {
     var cardFinishedText: String {
         let keepForDelete = session?.header.options.deleteAfterImport == true && session?.header.options.allowsDelete == true
         let needed = session.map { cardRemovalVerdict(forSource: $0.header.sourceID).count } ?? 0
-        return ImportCardStage.message(notCopied: progress.cardNotCopied, keepForDelete: keepForDelete, cardNeeded: needed)
+        let notImported = session.map { cardFilesNotImported(forSource: $0.header.sourceID) } ?? 0
+        let incomplete = session.flatMap { cardListingIncomplete(forSource: $0.header.sourceID) }
+        return ImportCardStage.message(notCopied: progress.cardNotCopied, keepForDelete: keepForDelete, cardNeeded: needed,
+                                       notImported: notImported, incompleteListing: incomplete)
     }
 
     // MARK: Can the card be removed? (one rule: `CardRemovalSafety`)
@@ -1518,6 +1523,26 @@ final class ImporterModel {
     func cardRemovalVerdict(forSource sourceID: String) -> CardRemovalSafety.Verdict {
         let volume = sourceID == currentSourceID ? currentVolumeSnapshot : nil
         return CardRemovalSafety.verdict(sessions: newestSessions(), forCard: sourceID, volume: volume)
+    }
+
+    /// Files on card `sourceID` that no import of it took and no import record covers (audit finding 1).
+    /// Counted from the listing while that card is open and read; the last count is kept otherwise.
+    func cardFilesNotImported(forSource sourceID: String) -> Int {
+        if sourceID == currentSourceID, !isScanning, !items.isEmpty {
+            let count = CardRemovalSafety.filesNotInAnyImport(listed: items, sessions: newestSessions(), forCard: sourceID,
+                                                              volume: currentVolumeSnapshot, reasons: importedReasons)
+            notImportedByCard[sourceID] = count
+            return count
+        }
+        return notImportedByCard[sourceID] ?? 0
+    }
+
+    /// The card `sourceID` is connected and its last listing was cut short (audit finding 8): how much
+    /// of it was read, in percent; nil when it is complete or the card is not connected.
+    func cardListingIncomplete(forSource sourceID: String) -> Int? {
+        guard let source = sources.first(where: { $0.id == sourceID })?.source,
+              let percent = source.incompleteListingPercent else { return nil }
+        return percent
     }
 
     /// Every session known now, each in its newest copy (journal, resumable, finished, running).
@@ -2184,6 +2209,8 @@ final class ImporterModel {
             input.needCard = counts.needCard
             input.rawUnconfirmed = counts.rawUnconfirmed
             input.cardNeeded = cardRemovalVerdict(forSource: pending.header.sourceID).count
+            input.notImported = cardFilesNotImported(forSource: pending.header.sourceID)
+            input.incompleteListing = cardListingIncomplete(forSource: pending.header.sourceID)
             switch marks.mark(for: pending.header.sessionID) {
             case .ended?: input.ended = true
             case .paused?: input.pauseCause = .you
@@ -2277,6 +2304,8 @@ final class ImporterModel {
             input.failedKept = counts.failedKept
             input.needCard = counts.needCard
             input.cardNeeded = cardRemovalVerdict(forSource: state.header.sourceID).count
+            input.notImported = cardFilesNotImported(forSource: state.header.sourceID)
+            input.incompleteListing = cardListingIncomplete(forSource: state.header.sourceID)
             input.cardShowsNone = (input.needCard ?? 0) > 0 && cardShowsNoneOf(state)
             input.tookSeconds = lastRunSeconds
             input.ended = marks.mark(for: state.header.sessionID) == .ended
@@ -2331,6 +2360,8 @@ final class ImporterModel {
         input.cardFinished = cardFinished
         input.stagedOnly = addingStagedOnly
         input.cardNeeded = cardRemovalVerdict(forSource: state.header.sourceID).count
+        input.notImported = cardFilesNotImported(forSource: state.header.sourceID)
+        input.incompleteListing = cardListingIncomplete(forSource: state.header.sourceID)
         // The bar covers both steps by size and continues from the photos done before this run.
         let runUnits = max(0, runSessionTotal - runBaseline)
         let runFraction = progress.bytesTotal > 0 ? Double(progress.bytesDone) / Double(progress.bytesTotal) : 0
