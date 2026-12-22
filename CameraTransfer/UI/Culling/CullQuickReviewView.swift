@@ -23,6 +23,8 @@ struct CullQuickReviewView: View {
     @State private var neighboursReady = 0
     @State private var showList = false
     @State private var loadedBurst: CullContentID?
+    /// Went past the last burst: the end screen stays until you choose a burst (regrouping does not move you).
+    @State private var reachedEnd = false
     @FocusState private var keyFocus: Bool
     @State private var captionExpanded = false
     @State private var fullScreenStart: CullFullScreenPanes?
@@ -80,12 +82,18 @@ struct CullQuickReviewView: View {
             pickStartBurst()
             keyFocus = true
         }
-        .onChange(of: model.selectedBurstID) { _, _ in
+        .onChange(of: model.selectedBurstID) { _, id in
+            if id != nil { reachedEnd = false }
             swipeRequest = nil
             resetForBurst()
         }
         .onChange(of: model.bursts.count) { _, _ in
-            if model.selectedBurstID == nil || burst == nil { pickStartBurst() }
+            // Analysis regrouped: choose again only if the burst shown has gone (or none was chosen yet),
+            // never out of the "Every burst is reviewed" screen.
+            if CullViewerRules.needsStartBurst(selected: model.selectedBurstID, selectedExists: burst != nil,
+                                               reachedEnd: reachedEnd) {
+                pickStartBurst()
+            }
         }
         .task(id: shownID) { await loadImage() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
@@ -649,6 +657,7 @@ struct CullQuickReviewView: View {
         let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1)
         model.selectedBurstID = next
         if next == nil {
+            reachedEnd = true
             current = nil
             // The burst shown next (say "Review Again from the Start" with one burst) is set up afresh.
             loadedBurst = nil

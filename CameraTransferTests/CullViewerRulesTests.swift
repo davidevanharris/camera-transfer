@@ -75,4 +75,16 @@ final class CullViewerRulesTests: XCTestCase {
         XCTAssertNil(CullViewerRules.frameAfterDecision(on: id("1"), frames: [id("1")], isUndecided: { _ in true }),
                      "the last undecided frame: nothing to move to")
     }
+
+    // MARK: Quick Review stays on its end screen
+
+    func testRegroupingDoesNotLeaveTheEndScreen() {
+        XCTAssertFalse(CullViewerRules.needsStartBurst(selected: nil, selectedExists: false, reachedEnd: true),
+                       "every burst reviewed: analysis regrouping does not pull you back to burst 1")
+        XCTAssertTrue(CullViewerRules.needsStartBurst(selected: nil, selectedExists: false, reachedEnd: false),
+                      "the first bursts appear while analysing: one is chosen")
+        XCTAssertTrue(CullViewerRules.needsStartBurst(selected: id("b"), selectedExists: false, reachedEnd: false),
+                      "the burst shown was regrouped away")
+        XCTAssertFalse(CullViewerRules.needsStartBurst(selected: id("b"), selectedExists: true, reachedEnd: false))
+    }
 }
