@@ -311,4 +311,30 @@ final class PhotoEditorFixesTests: XCTestCase {
         model.undo()
         XCTAssertEqual(model.document.layers.count, 1, "each reset can be undone")
     }
+
+    // MARK: 4. The radial mask outline is where the mask is
+
+    func testTheDrawnEllipseLiesOnTheRenderedOne() {
+        let size = CGSize(width: 3000, height: 2000)
+        let extent = CGRect(origin: .zero, size: size)
+        let unit: CGFloat = 1000
+        for rotation in [0.0, 30, 45, -60, 90, 135] {
+            let centre = PhotoEditPoint(x: 0.3, y: 0.4)
+            let t = PhotoEditMaskRenderer.radialTransform(centre: centre, radiusX: 0.2, radiusY: 0.08, rotation: rotation, extent: extent, unit: unit)
+            let back = t.inverted()
+            for step in 0..<16 {
+                let angle = Double(step) / 16 * 2 * .pi
+                let p = PhotoEditMaskRenderer.ellipsePoint(centre: centre, radiusX: 0.2, radiusY: 0.08, rotation: rotation, angle: angle, size: size)
+                let ci = CGPoint(x: p.x * size.width, y: (1 - p.y) * size.height).applying(back)
+                XCTAssertEqual(hypot(ci.x, ci.y), unit, accuracy: 0.5, "rotation \(rotation), angle \(angle)")
+            }
+        }
+    }
+
+    func testAPositiveTurnLeansTheWidthDownToTheRight() {
+        // y down: at +45 degrees the width handle sits right of and below the centre.
+        let p = PhotoEditMaskRenderer.ellipsePoint(centre: .centre, radiusX: 0.2, radiusY: 0.1, rotation: 45, angle: 0, size: CGSize(width: 1000, height: 1000))
+        XCTAssertGreaterThan(p.x, 0.5)
+        XCTAssertGreaterThan(p.y, 0.5)
+    }
 }

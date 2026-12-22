@@ -381,13 +381,8 @@ struct PhotoEditorMaskOverlay: View {
 
     /// The ellipse's point at `angle` (radians) in the original's pixels, normalised.
     private func ellipsePoint(centre: PhotoEditPoint, rx: Double, ry: Double, rotation: Double, angle: Double, scale: Double = 1) -> PhotoEditPoint {
-        let w = Double(model.fullSize.width), h = Double(model.fullSize.height)
-        let r = -rotation * .pi / 180
-        let ex: Double = cos(angle) * rx * w * scale
-        let ey: Double = sin(angle) * ry * h * scale
-        let x: Double = centre.x * w + ex * cos(r) - ey * sin(r)
-        let y: Double = centre.y * h + ex * sin(r) + ey * cos(r)
-        return PhotoEditPoint(x: x / max(w, 1), y: y / max(h, 1))
+        PhotoEditMaskRenderer.ellipsePoint(centre: centre, radiusX: rx, radiusY: ry, rotation: rotation, angle: angle,
+                                           size: model.fullSize, scale: scale)
     }
 
     private func radialHandles(_ component: PhotoEditMaskComponent, centre: PhotoEditPoint, rx: Double, ry: Double, rotation: Double, feather: Double) -> some View {
