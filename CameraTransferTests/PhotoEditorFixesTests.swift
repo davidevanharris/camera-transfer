@@ -365,4 +365,18 @@ final class PhotoEditorFixesTests: XCTestCase {
         let pixels = turned.crop.width * Double(turnedFrame.width) / (turned.crop.height * Double(turnedFrame.height))
         XCTAssertEqual(pixels, try XCTUnwrap(turned.aspect.ratio(frame: turnedFrame)), accuracy: 0.01)
     }
+
+    // MARK: 9. Batch Export to Files says what really happened
+
+    func testBatchFilesSayWhatBecameOfThem() {
+        let waiting = PhotoEditBatch.summary(applied: 0, exported: nil, destination: nil, problems: [], stopped: false, files: .waitingForFolder(12))
+        XCTAssertEqual(waiting, "12 new files ready: choose a folder.")
+        XCTAssertFalse(waiting.contains("Exported"), "nothing is exported before a folder is chosen")
+        XCTAssertEqual(PhotoEditBatch.summary(applied: 2, exported: nil, destination: nil, problems: [], stopped: false, files: .moved(1)),
+                       "Edit settings stored for 2 photos (their original files are unchanged). Exported 1 new file to the folder you chose.")
+        XCTAssertEqual(PhotoEditBatch.summary(applied: 0, exported: nil, destination: nil, problems: [], stopped: false, files: .noFolderChosen),
+                       "No files were exported: no folder was chosen.")
+        XCTAssertTrue(PhotoEditBatch.summary(applied: 0, exported: nil, destination: nil, problems: [], stopped: true, files: .failed("The disk is full."))
+            .hasPrefix("No files were exported: The disk is full."))
+    }
 }
