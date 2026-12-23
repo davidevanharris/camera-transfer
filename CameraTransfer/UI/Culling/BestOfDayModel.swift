@@ -361,6 +361,8 @@ final class BestOfDayModel {
         let assessors = self.assessors
         let config = session.config
         let settings = self.settings
+        // Species variety uses stored species results only while species identification is on.
+        let speciesOn = SpeciesSettings.isEnabled()
         let taste = TasteLearner.shared.active
         var videoCandidates: [BestCandidate] = []
         var videoExcluded: [BestExclusion: Int] = [:]
@@ -404,7 +406,7 @@ final class BestOfDayModel {
                           kind: burst.kind)
             }
             let built = BestOfDay.candidates(groups: groups, analyses: analyses, users: users, dates: dates,
-                                             assessors: assessors, config: config, cameras: cameras)
+                                             assessors: assessors, config: config, cameras: cameras, species: speciesOn)
             let all = built.candidates + finalVideos
             var excluded = built.excluded
             for (reason, count) in finalVideoExcluded { excluded[reason, default: 0] += count }
