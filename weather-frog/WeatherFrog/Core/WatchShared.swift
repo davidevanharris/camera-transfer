@@ -50,8 +50,8 @@ extension DailyScene {
                       library: [Animal] = AnimalLibrary.all) -> (landscape: Landscape?, animals: [Animal]) {
         let day = dayNumber(for: date, calendar: calendar)
         let land = landscape(day: day, from: landscapes)
-        let animals: [Animal] = land.map { animals(day: day, landscape: $0, from: library) } ?? []
-        return (land, animals)
+        let cast: [Animal] = land.map { Self.animals(day: day, landscape: $0, from: library) } ?? []
+        return (land, cast)
     }
 }
 
