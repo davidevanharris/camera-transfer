@@ -246,7 +246,9 @@ struct CullSettingsSection: View {
                 CullAnalysisCache.shared.clear()
                 CullMetadataCache.shared.clear()
                 CullPhotosResourceCache.shared.clear()
-                message = "Analysis cache cleared. Frames are analyzed again next time."
+                // Best Photos' finished days (checkmarks and saved picks) go too: they came from this analysis.
+                BestDayStore.shared.clear()
+                message = "Analysis cache cleared. Frames are analyzed again next time, and Best Photos forgets its finished days."
             }
             Button("Forget All Keep and Reject Decisions…", role: .destructive) {
                 decisionCount = CullDecisionStore.shared.count
