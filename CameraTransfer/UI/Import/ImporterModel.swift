@@ -2477,6 +2477,7 @@ final class ImporterModel {
             input.copied = counts.copied
         }
         input.rawCheckPending = progress.rawChecksWaiting
+        input.leaveAppLine = LeaveAppPolicy.line(.cardImport, mode: LeaveAppPolicy.mode(.cardImport, continuedTask: background.keepsRunningInBackground))
         input.cardFinished = cardFinished
         input.stagedOnly = addingStagedOnly
         input.cardNeeded = cardRemovalVerdict(forSource: state.header.sourceID).count
