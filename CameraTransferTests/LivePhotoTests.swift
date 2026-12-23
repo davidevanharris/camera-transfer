@@ -76,25 +76,30 @@ final class LivePhotoTests: XCTestCase {
     // MARK: Writer
 
     func testWriterPairsPhotoAndVideoAndMarksTheKeyFrame() async throws {
-        let files = try await LivePhotoWriter.write(input(count: 12, key: 7, fps: 10), to: folder, name: "PAIR", identifier: "TEST-ID-1")
+        // A UUID, as Photos uses (ImageIO stores maker note 17 in a 36-character field).
+        let id = UUID().uuidString
+        let files = try await LivePhotoWriter.write(input(count: 12, key: 7, fps: 10), to: folder, name: "PAIR", identifier: id)
 
         // Photo: HEIC with the identifier in the Apple maker note.
         let source = try XCTUnwrap(CGImageSourceCreateWithURL(files.photoURL as CFURL, nil))
         XCTAssertEqual(CGImageSourceGetType(source) as String?, UTType.heic.identifier)
         let properties = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
         let maker = try XCTUnwrap(properties[kCGImagePropertyMakerAppleDictionary] as? [String: Any])
-        XCTAssertEqual(maker["17"] as? String, "TEST-ID-1")
+        XCTAssertEqual(maker["17"] as? String, id)
 
         // Video: same identifier at the top level; still-image-time at frame 7 of 10 fps.
         let movie = AVURLAsset(url: files.videoURL)
         let metadata = try await movie.load(.metadata)
         let content = metadata.first { $0.identifier?.rawValue == "mdta/" + LivePhotoWriter.contentIdentifierKey }
         let contentValue = try await content?.load(.stringValue)
-        XCTAssertEqual(contentValue, "TEST-ID-1")
+        XCTAssertEqual(contentValue, id)
+        print("Live Photo test codec: \(files.videoCodec.rawValue), photo \(files.photoBytes) B, video \(files.videoBytes) B")
         let stillTime = try await LivePhotoLibrary.stillImageTime(of: movie)
         XCTAssertEqual(try XCTUnwrap(stillTime), 0.7, accuracy: 0.001)
-        XCTAssertEqual(try await movie.load(.duration).seconds, 1.2, accuracy: 0.02)
-        let track = try await XCTUnwrapAsync(try await movie.loadTracks(withMediaType: .video).first)
+        let duration = try await movie.load(.duration).seconds
+        XCTAssertEqual(duration, 1.2, accuracy: 0.02)
+        let tracks = try await movie.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
         let natural = try await track.load(.naturalSize)
         XCTAssertEqual(natural, CGSize(width: 1920, height: 1440), "video frames fitted to 1920 on the long edge")
         XCTAssertEqual(files.videoPixelSize, CGSize(width: 1920, height: 1440))
@@ -290,8 +295,4 @@ final class LivePhotoTests: XCTestCase {
         let filled = LivePhotoLibrary.fill(image, into: CGRect(x: 0, y: 0, width: 4032, height: 3024))
         XCTAssertEqual(filled.extent, CGRect(x: 0, y: 0, width: 4032, height: 3024))
     }
-}
-
-private func XCTUnwrapAsync<T>(_ value: T?, file: StaticString = #filePath, line: UInt = #line) throws -> T {
-    try XCTUnwrap(value, file: file, line: line)
 }

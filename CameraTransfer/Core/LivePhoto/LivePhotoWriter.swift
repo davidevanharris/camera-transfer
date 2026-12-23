@@ -66,6 +66,8 @@ enum LivePhotoWriter {
     static let makerAppleAssetIdentifierKey = "17"
     static let stillQuality = 0.9
 
+    /// `identifier` must be a UUID string: ImageIO keeps maker note 17 in a 36-character field and pads
+    /// anything shorter.
     static func write(_ input: LivePhotoInput, to folder: URL, name: String, identifier: String = UUID().uuidString,
                       progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }) async throws -> LivePhotoFiles {
         guard input.frameCount > 0, input.keyIndex >= 0, input.keyIndex < input.frameCount else { throw WriteError.noFrames }

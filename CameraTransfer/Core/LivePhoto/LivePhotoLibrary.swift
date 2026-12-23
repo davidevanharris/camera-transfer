@@ -54,6 +54,7 @@ enum LivePhotoLibrary {
         }
         if album == nil { album = await PhotoAlbums.resolveForImport().album }
         if let found = album, !found.canPerform(.addContent) { album = nil }
+        let target = album
         let box = IdentifierBox()
         do {
             try await PHPhotoLibrary.shared().performChanges {
@@ -70,7 +71,7 @@ enum LivePhotoLibrary {
                 if let location { request.location = location }
                 if let placeholder = request.placeholderForCreatedAsset {
                     box.value = placeholder.localIdentifier
-                    if let album, let albumRequest = PHAssetCollectionChangeRequest(for: album) {
+                    if let target, let albumRequest = PHAssetCollectionChangeRequest(for: target) {
                         albumRequest.addAssets([placeholder] as NSArray)
                     }
                 }
@@ -80,13 +81,13 @@ enum LivePhotoLibrary {
         }
         guard let identifier = box.value else { throw LibraryError.refused("no new item was made") }
         guard PhotoAccess.canReadOwnAssets else {
-            return Saved(localIdentifier: identifier, verified: false, albumTitle: album?.localizedTitle)
+            return Saved(localIdentifier: identifier, verified: false, albumTitle: target?.localizedTitle)
         }
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject else {
             throw LibraryError.notFound
         }
         guard asset.mediaSubtypes.contains(.photoLive) else { throw LibraryError.notLive }
-        return Saved(localIdentifier: identifier, verified: true, albumTitle: album?.localizedTitle)
+        return Saved(localIdentifier: identifier, verified: true, albumTitle: target?.localizedTitle)
     }
 
     /// The place recorded in a photo's GPS metadata, for the new item's location.

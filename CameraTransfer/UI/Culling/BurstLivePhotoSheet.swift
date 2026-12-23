@@ -323,7 +323,7 @@ struct BurstLivePhotoSheet: View {
         let keyItem = items[keyIndex]
         let fps = LivePhotoPlan.frameRate(captureDates: items.map(\.captureDate))
         let albumID: String? = {
-            if let photos = source as? CullPhotosSource, case .album(let id, _) = photos.scope { return id }
+            if let photos = source as? PhotosCullSource, case .album(let id, _) = photos.scope { return id }
             return nil
         }()
         busy = true
