@@ -197,6 +197,15 @@ final class CullSessionModel {
     @ObservationIgnored var restoreBurstID: CullContentID?
     /// Frames already counted as done before this run's own count starts (a continued run).
     @ObservationIgnored private var runBaseline = 0
+    /// Continue Reviewing: this cull's row is kept up to date (set by the Cull tab only, like `lastSourceStore`).
+    @ObservationIgnored var sessionIndex: CullSessionIndexStore?
+    /// Photos the cull had when it was last open (opened from Continue Reviewing), to say how many are new.
+    @ObservationIgnored var resumeBaseline: Int?
+    /// The pending update of the Continue Reviewing row (written a moment after the last change).
+    @ObservationIgnored var sessionNoteTask: Task<Void, Never>?
+    /// The cull finished (Finish applied, nothing left to review) and left Continue Reviewing: not listed again
+    /// until it is opened again.
+    @ObservationIgnored var sessionLeftListID: String?
 
     private func setScope(_ list: [CullItem]) {
         scopedItems = list
@@ -440,6 +449,7 @@ final class CullSessionModel {
     /// - Parameter openBurst: the burst to open once the first results are in (restoring the last session).
     func start(_ newSource: CullSource, openBurst: CullContentID? = nil) {
         close()
+        sessionLeftListID = nil
         restoreBurstID = openBurst
         source = newSource
         sourceTitle = newSource.title
@@ -572,6 +582,7 @@ final class CullSessionModel {
 
     /// Ends the session (decisions stay saved).
     func close() {
+        noteSessionProgressNow()
         regroupGeneration &+= 1
         ActivityCenter.shared.end(.cullAnalysis)
         pausedByYou = false
@@ -934,6 +945,7 @@ final class CullSessionModel {
         selectedBurstID = CullSelection.resolve(selectedBurstID, bursts: bursts.map { ($0.id, $0.frameIDs) },
                                                 visible: Set(visibleBursts.map(\.id)))
         lastRegroupSeconds = seconds
+        noteSessionProgress()
     }
 
     /// Bumped by every regroup request; a background result applies only if it is still the latest.
@@ -998,6 +1010,7 @@ final class CullSessionModel {
             for member in item(id)?.memberIDs ?? [id] { stored[member] = decision }
         }
         decisionStore.set(stored)
+        noteSessionProgress()
     }
 
     // MARK: Favorites

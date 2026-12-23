@@ -179,6 +179,8 @@ enum SampleScreen: String, CaseIterable {
     /// The Wildlife Log while reading photos, and with no photos in the dates.
     case wildlifeReading = "wildlife-reading"
     case wildlifeNone = "wildlife-none"
+    /// Cull's Continue Reviewing list (synthetic culls in every state) and the overnight analysis setting.
+    case cullContinue = "cull-continue"
 }
 
 enum SampleMode {
@@ -441,7 +443,7 @@ enum SampleData {
         case .importInProgressAway, .importInProgressAwayEnd, .importRecentNeedsYou, .importReportWhatHappened,
              .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry:
             LateChangeSamples.prepare(app, screen: screen)
-        case .wildlifeReading, .wildlifeNone:
+        case .wildlifeReading, .wildlifeNone, .cullContinue:
             app.selectedTab = .cull
         }
         return app
@@ -760,6 +762,8 @@ struct SampleScreenHost: View {
             PolishSamples.view(screen, app: app)
         case .importReportWhatHappened, .importInProgressAwayEnd, .importRecentNeedsYou, .wildlifeReading, .wildlifeNone:
             LateChangeSamples.view(screen, app: app)
+        case .cullContinue:
+            CullContinueSamples.view()
         default:
             RootView(app: app)
         }

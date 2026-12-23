@@ -30,7 +30,10 @@ struct CullRootView: View {
         self.app = app
         let created = session ?? CullSessionModel()
         // The Cull tab's own session remembers what it had open (a sample or another flow's session does not).
-        if session == nil { created.lastSourceStore = .shared }
+        if session == nil {
+            created.lastSourceStore = .shared
+            if !SampleMode.isActive { created.sessionIndex = .shared }
+        }
         _model = State(initialValue: created)
     }
 
@@ -77,6 +80,8 @@ struct CullRootView: View {
             if phase == .background {
                 model.decisionStore.flush()
                 CullAnalysisCache.shared.flush()
+                model.noteSessionProgressNow()
+                NightAnalysis.scheduleNext()
             } else if phase == .inactive {
                 // Results are written as they come; this also covers the app switcher and a call.
                 CullAnalysisCache.shared.flush()
@@ -123,6 +128,10 @@ struct CullRootView: View {
             }
         case .bestOfToday:
             showBestOfToday = true
+        case .continueReviewing:
+            // The reminder was tapped: the list of culls, unless a cull is open (it is left as it is).
+            CullRootView.didAutoOpen = true
+            if !model.hasSession { CullContinueList.shared.showRequested = true }
         case .importCard, .history:
             break
         }
@@ -195,6 +204,8 @@ struct CullSourceChooserView: View {
     @State private var storyEntry: StoryEntryDestination?
     @State private var cullImportFolder: URL?
     @State private var showBestOfDay = false
+    /// Continue Reviewing: unfinished culls (CullContinueReviewing.swift).
+    private let continueList = CullContinueList.shared
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -290,17 +301,33 @@ struct CullSourceChooserView: View {
         .onAppear {
             rememberedFolder = CullFolderBookmark.resolve()
             photosLevel = CullPhotosAccess.level
+            showContinueIfRequested()
         }
+        .task { await continueList.reload() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { photosLevel = CullPhotosAccess.level }
+            if phase == .active {
+                photosLevel = CullPhotosAccess.level
+                Task { await continueList.reload() }
+            }
         }
+        .onChange(of: continueList.showRequested) { _, _ in showContinueIfRequested() }
     }
 
     // MARK: Bursts
 
+    /// The overnight reminder was tapped: the Bursts page, where Continue Reviewing is.
+    private func showContinueIfRequested() {
+        guard continueList.showRequested else { return }
+        continueList.showRequested = false
+        page = .bursts
+        Task { await continueList.reload() }
+    }
+
     @ViewBuilder
     private var burstSources: some View {
-        if let rememberedFolder {
+        CullContinueReviewingSection(list: continueList, model: model)
+        // The remembered card is offered here only when Continue Reviewing does not list it already.
+        if let rememberedFolder, !continueList.records.contains(where: { $0.kind == .folder && $0.title == rememberedFolder.lastPathComponent }) {
             Section {
                 Button {
                     model.start(FileCullSource(folder: rememberedFolder))
