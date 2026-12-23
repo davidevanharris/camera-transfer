@@ -202,10 +202,23 @@ enum WildlifeLog {
         taxon?.kind ?? fallback
     }
 
-    /// "Possible bird", "Bird ✓ Confirmed by you", "Possible animal, kind unclear"
+    /// "Possible bird", "Bird ✓ Confirmed by you", "Possible animal, kind unclear"; just "Bird" when the kind came
+    /// from the species model and the species line under it says "Probably …" (so the two never disagree; the tick
+    /// stays for the person's own confirmation).
     static func wording(_ entry: WildlifeEntry, note: WildlifeNote?) -> String {
         if let kind = note?.kind { return "\(kind.noun.capitalizedFirst) \u{2713} Confirmed by you" }
-        return entry.kind == .unclear ? "Possible animal, kind unclear" : "Possible \(entry.kind.noun)"
+        if entry.kind == .unclear { return "Possible animal, kind unclear" }
+        if speciesLineIsProbable(entry, note: note) { return entry.kind.noun.capitalizedFirst }
+        return "Possible \(entry.kind.noun)"
+    }
+
+    /// Whether the entry's species line is the model's own "Probably …" words, from a result whose taxonomy gave
+    /// the entry its kind (not the person's named species, not "Possibly …").
+    static func speciesLineIsProbable(_ entry: WildlifeEntry, note: WildlifeNote?) -> Bool {
+        guard note?.notAnimal != true, note?.namedSpecies == nil,
+              let taxon = clearestTaxon(entry, note: note), taxon.kind == entry.kind,
+              speciesLine(entry, note: note) == taxon.text else { return false }
+        return taxon.text.hasPrefix("Probably ")
     }
 
     /// The species line of an entry: the clearest burst's words, unless the person changed the kind (their own

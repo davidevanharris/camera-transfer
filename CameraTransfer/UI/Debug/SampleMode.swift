@@ -170,6 +170,9 @@ enum SampleScreen: String, CaseIterable {
     case importStartRejected = "import-start-rejected"
     /// The Cull burst list filtered to Reviewed earlier.
     case cullReviewedEarlier = "cull-reviewed-earlier"
+    /// The Cull burst list grouped by species, and the Show chooser with Group by species (UI/Debug/SpeciesOrderSamples.swift).
+    case cullSpeciesGroups = "cull-species-groups"
+    case cullSpeciesChooser = "cull-species-chooser"
     // Rows, notes and headers added late (UI/Debug/LateChangeSamples.swift).
     /// The Import root with three unfinished imports whose card is away, each with its "..." menu; the
     /// second scrolled to the end of the list.
@@ -471,6 +474,8 @@ enum SampleData {
         case .importInProgressAway, .importInProgressAwayEnd, .importRecentNeedsYou, .importReportWhatHappened,
              .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry:
             LateChangeSamples.prepare(app, screen: screen)
+        case .cullSpeciesGroups, .cullSpeciesChooser:
+            SpeciesOrderSamples.prepare(app, screen: screen)
         case .wildlifeReading, .wildlifeNone, .wildlifeSpecies, .wildlifeIdentify, .cullContinue:
             app.selectedTab = .cull
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
