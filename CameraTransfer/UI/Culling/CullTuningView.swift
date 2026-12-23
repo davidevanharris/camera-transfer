@@ -246,6 +246,8 @@ struct CullSettingsSection: View {
                 CullAnalysisCache.shared.clear()
                 CullMetadataCache.shared.clear()
                 CullPhotosResourceCache.shared.clear()
+                // The overnight analysis looks at every recent day again.
+                NightAnalysisStateStore.shared.update { $0.doneDays = [:] }
                 message = "Analysis cache cleared. Frames are analyzed again next time."
             }
             Button("Forget All Keep and Reject Decisions…", role: .destructive) {

@@ -51,7 +51,10 @@ enum SettingsRoute: Hashable {
                 .navigationTitle("RAW Pairing")
                 .navigationBarTitleDisplayMode(.inline)
         case .culling:
-            Form { CullSettingsSection() }
+            Form {
+                CullSettingsSection()
+                NightAnalysisSettingsSection()
+            }
                 .navigationTitle("Cull Options")
                 .navigationBarTitleDisplayMode(.inline)
         case .sonyReceiver:
