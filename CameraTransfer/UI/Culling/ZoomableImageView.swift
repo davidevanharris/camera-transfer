@@ -5,6 +5,14 @@ enum ZoomSwipe {
     case left, right, up, down
 }
 
+/// A horizontal drag that scrubs through a burst (`ZoomableImageView.onScrub`): `dx` is the drag so far in
+/// points, `width` the photo's width.
+enum ZoomScrub {
+    case began
+    case changed(dx: CGFloat, width: CGFloat)
+    case ended
+}
+
 /// Keeps several zoom panes at the same zoom and position while the user pinches or pans one of them
 /// (compare view). With head-lock, each pane keeps the same offset from its own frame's eye / head anchor.
 final class ZoomSyncGroup {
@@ -108,6 +116,17 @@ struct ZoomableImageView: UIViewRepresentable {
     /// while the review is on that frame or the one it left (`CullStaleImageRule`): moving to any other frame
     /// or burst shows that frame at once, never the previous burst's photo.
     var frameKey: String? = nil
+    /// Burst scrubbing (one photo): a horizontal drag is reported as it moves, and the review swaps the frame
+    /// at once, instead of the photo sliding to the next frame. Vertical drags still keep / reject.
+    var onScrub: ((ZoomScrub) -> Void)? = nil
+    /// Press and hold (true when it starts, false when the finger lifts), e.g. to play a burst.
+    var onHold: ((Bool) -> Void)? = nil
+    /// The image is a preview standing in for the frame's full image (fewer pixels): it may be zoomed this
+    /// many times further, so the review's zoom shows the same part of the photo on it.
+    var zoomLimitFactor: CGFloat = 1
+    /// The image is a preview of the frame `frameKey`: when the same frame's full image replaces it, it
+    /// cross-fades quickly (off with Reduce Motion): no flash, no jump.
+    var imageIsPreview = false
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -167,6 +186,8 @@ struct ZoomableImageView: UIViewRepresentable {
             coordinator.sync = nil
         }
         coordinator.sync?.setAnchor(anchor, for: scrollView)
+        if onHold != nil { coordinator.installHold() }
+        coordinator.hold?.isEnabled = onHold != nil
         if coordinator.overlayView?.image !== overlay {
             coordinator.overlayView?.image = overlay
         }
@@ -195,7 +216,19 @@ struct ZoomableImageView: UIViewRepresentable {
         let imageChanged = coordinator.imageView?.image !== incoming
             || (incoming != nil && coordinator.showingReduced != incomingIsReduced)
         if imageChanged {
+            // The sharp image of the frame already shown as a preview: a short cross-fade.
+            if let frameKey, frameKey == coordinator.shownFrameKey, coordinator.shownIsPreview,
+               incoming != nil, incoming === image, !imageIsPreview, !UIAccessibility.isReduceMotionEnabled {
+                let fade = CATransition()
+                fade.type = .fade
+                fade.duration = 0.15
+                scrollView.layer.add(fade, forKey: "sharpen")
+            }
             coordinator.setImage(incoming, reduced: incomingIsReduced)
+        }
+        if incoming != nil {
+            coordinator.shownFrameKey = frameKey
+            coordinator.shownIsPreview = imageIsPreview || incomingIsReduced || incoming !== image
         }
         if imageChanged || revision != coordinator.appliedRevision || scrollView.bounds.size != coordinator.lastBounds {
             coordinator.apply(scale: coordinator.showingReduced ? nil : scale, centre: centre, revision: revision)
@@ -293,6 +326,13 @@ struct ZoomableImageView: UIViewRepresentable {
         var showingReduced = false
         /// The view is being taken down: a swipe that finishes now is passed on later (see `deliver`).
         var isDismantled = false
+        /// Press and hold (made only for views that use it).
+        weak var hold: UILongPressGestureRecognizer?
+        /// The frame and kind of picture on screen (see `frameKey`).
+        var shownFrameKey: String?
+        var shownIsPreview = false
+        /// A horizontal drag is scrubbing (see `onScrub`).
+        private var scrubbing = false
         private var memoryWarning: NSObjectProtocol?
         private var axis = CullSwipeAxis.undecided
         private var pastThreshold = false
@@ -348,9 +388,10 @@ struct ZoomableImageView: UIViewRepresentable {
             appliedRevision = revision
             guard bounds.width > 0, bounds.height > 0, let image = imageSize else { return }
             let range = ZoomMath.scaleRange(image: image, viewport: bounds)
+            let upper = range.upperBound * max(1, parent?.zoomLimitFactor ?? 1)
             scrollView.minimumZoomScale = range.lowerBound
-            scrollView.maximumZoomScale = range.upperBound
-            scrollView.setZoomScale(ZoomMath.clampScale(scale, image: image, viewport: bounds), animated: false)
+            scrollView.maximumZoomScale = upper
+            scrollView.setZoomScale(scale.map { min(upper, max(range.lowerBound, $0)) } ?? range.lowerBound, animated: false)
             ZoomableImageView.updateInsets(scrollView)
             scrollView.contentOffset = ZoomMath.contentOffset(centre: scale == nil ? CGPoint(x: 0.5, y: 0.5) : centre,
                                                               scale: scrollView.zoomScale, image: image, viewport: bounds)
@@ -436,6 +477,17 @@ struct ZoomableImageView: UIViewRepresentable {
                     return
                 }
                 if axis == .undecided { axis = CullSwipeGesture.lockAxis(translation) }
+                // Scrubbing: the photo stays put and the review swaps frames under the finger.
+                if axis == .horizontal, interactive, let onScrub = parent.onScrub {
+                    if !scrubbing {
+                        scrubbing = true
+                        container.setOffset(.zero)
+                        container.badge.alpha = 0
+                        onScrub(.began)
+                    }
+                    onScrub(.changed(dx: translation.x, width: size.width))
+                    return
+                }
                 guard interactive else { return }
                 let offset = CullSwipeGesture.displayOffset(translation, axis: axis, size: size,
                                                             canGoPrevious: parent.canGoPrevious, canGoNext: parent.canGoNext)
@@ -444,6 +496,11 @@ struct ZoomableImageView: UIViewRepresentable {
                 container.setOffset(offset)
                 if parent.allowsDecisionSwipes { updateBadge(translation: translation, size: size) }
             case .ended, .cancelled, .failed:
+                if scrubbing {
+                    scrubbing = false
+                    parent.onScrub?(.ended)
+                    return
+                }
                 let velocity = recognizer.state == .ended ? recognizer.velocity(in: container) : .zero
                 let outcome = recognizer.state == .ended
                     ? CullSwipeGesture.outcome(translation: translation, velocity: velocity, size: size, axis: axis,
@@ -641,6 +698,33 @@ struct ZoomableImageView: UIViewRepresentable {
             }
         }
 
+        /// Adds press and hold to the photo once; taps wait for it to fail (it fails as soon as the finger lifts).
+        func installHold() {
+            guard hold == nil, let scrollView else { return }
+            let recognizer = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
+            recognizer.minimumPressDuration = 0.35
+            recognizer.allowableMovement = 10
+            recognizer.delegate = self
+            scrollView.addGestureRecognizer(recognizer)
+            for case let tap as UITapGestureRecognizer in scrollView.gestureRecognizers ?? [] {
+                tap.require(toFail: recognizer)
+            }
+            hold = recognizer
+        }
+
+        @objc func held(_ recognizer: UILongPressGestureRecognizer) {
+            switch recognizer.state {
+            case .began: parent?.onHold?(true)
+            case .ended, .cancelled, .failed: parent?.onHold?(false)
+            default: break
+            }
+        }
+
+        private var isHolding: Bool {
+            guard let state = hold?.state else { return false }
+            return state == .began || state == .changed
+        }
+
         @objc func doubleTapped(_ recognizer: UITapGestureRecognizer) {
             guard let imageView else { return }
             let point = recognizer.location(in: imageView)
@@ -699,7 +783,7 @@ struct ZoomableImageView: UIViewRepresentable {
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer, pan === self.pan, let scrollView else { return true }
             guard parent?.onSwipe != nil else { return false }
-            guard !isPinching else { return false }
+            guard !isPinching, !isHolding else { return false }
             guard isZoomed else { return true }
             // Zoomed in: the drag pans the image; it pages only at the image's edge, and never decides.
             let velocity = pan.velocity(in: scrollView)

@@ -17,6 +17,8 @@ final class CullImageCache {
     private var peaking: NSCache<NSString, UIImage> { CullImageStore.shared.peaking }
     /// Reduced (about 2048 px) copies of the frames beside the one being looked at, for the slide animation.
     private var reduced: NSCache<NSString, UIImage> { CullImageStore.shared.reduced }
+    /// Screen-size previews of every frame of the burst on screen, for scrubbing (`BurstPreloadPlan`).
+    private var scrub: NSCache<NSString, UIImage> { CullImageStore.shared.scrub }
 
     /// Full-size loads under way, so a photo asked for twice at once (the viewer and the review under it, a
     /// preload) is decoded once. The decode is cancelled when everyone waiting for it has gone.
@@ -28,6 +30,7 @@ final class CullImageCache {
     private var largeKeys = Set<NSString>()
     private var peakingKeys = Set<NSString>()
     private var reducedKeys = Set<NSString>()
+    private var scrubKeys = Set<NSString>()
 
     init() {}
 
@@ -73,7 +76,57 @@ final class CullImageCache {
     /// decoded, else its filmstrip thumbnail. A soft photo that slides with the finger is better than
     /// no slide; the sharp image replaces it as soon as the frame is current.
     func slideImage(_ id: CullContentID) -> UIImage? {
-        cachedReduced(id) ?? cachedThumbnail(id)
+        cachedReduced(id) ?? cachedScrub(id) ?? cachedThumbnail(id)
+    }
+
+    // MARK: Scrub previews
+
+    func cachedScrub(_ id: CullContentID) -> UIImage? {
+        scrub.object(forKey: id.rawValue as NSString)
+    }
+
+    /// What scrubbing shows for a frame whose full image is not decoded: its reduced copy (sharper) or its
+    /// screen-size preview. Nil when neither is ready (the thumbnail stands in at Fit).
+    func scrubImage(_ id: CullContentID) -> UIImage? {
+        cachedReduced(id) ?? cachedScrub(id)
+    }
+
+    /// A screen-size preview of `item` (long edge at most `edge`), decoded and drawn off the main thread so
+    /// it shows at once. Read like a thumbnail: a RAW file's embedded preview, and for Photos items only
+    /// what is on this device (never iCloud). Nil when it could not be made or the task was cancelled.
+    func scrubPreview(for item: CullItem, source: CullSource, edge: Int) async -> UIImage? {
+        if let cached = cachedScrub(item.id) { return cached }
+        guard !Task.isCancelled,
+              let loaded = try? await source.image(for: item, maxPixelSize: edge, purpose: .thumbnail),
+              !Task.isCancelled else { return nil }
+        let cg = loaded.image
+        let ready = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            // Larger than asked (Photos may give more): a smaller bitmap. Else decoded now, not on first draw.
+            if max(cg.width, cg.height) > edge + edge / 8, let small = CullImageResize.downsample(cg, maxLongEdge: edge) {
+                return UIImage(cgImage: small)
+            }
+            let image = UIImage(cgImage: cg)
+            return image.preparingForDisplay() ?? image
+        }.value
+        guard let ready else { return nil }
+        let key = item.id.rawValue as NSString
+        scrub.setObject(ready, forKey: key, cost: CullImageCost.bytes(ready))
+        scrubKeys.insert(key)
+        return ready
+    }
+
+    /// The previews kept for scrubbing: `limit` bytes in all, and those of frames no longer wanted go (another
+    /// burst, or a long burst's window moved on).
+    func keepScrubPreviews(only wanted: Set<CullContentID>, limit: Int) {
+        scrub.totalCostLimit = max(1, limit)
+        let keep = Set(wanted.map { $0.rawValue as NSString })
+        for key in scrubKeys where !keep.contains(key) { scrub.removeObject(forKey: key) }
+        scrubKeys.formIntersection(keep)
+    }
+
+    /// The review closed or memory is short: the scrub previews go.
+    func releaseScrubPreviews() {
+        Self.remove(&scrubKeys, from: scrub)
     }
 
     /// A reduced copy (at most `CullImageSizing.neighbourLongEdge` px) of a neighbouring frame: made from the
@@ -101,6 +154,7 @@ final class CullImageCache {
     func releaseNeighbours() {
         Self.remove(&reducedKeys, from: reduced)
         Self.remove(&peakingKeys, from: peaking)
+        Self.remove(&scrubKeys, from: scrub)
     }
 
     func cachedThumbnail(_ id: CullContentID) -> UIImage? {
@@ -207,6 +261,7 @@ final class CullImageCache {
         Self.remove(&largeKeys, from: large)
         Self.remove(&peakingKeys, from: peaking)
         Self.remove(&reducedKeys, from: reduced)
+        Self.remove(&scrubKeys, from: scrub)
     }
 }
 
@@ -252,6 +307,7 @@ final class CullImageStore {
     let large = NSCache<NSString, CullDisplayImage>()
     let peaking = NSCache<NSString, UIImage>()
     let reduced = NSCache<NSString, UIImage>()
+    let scrub = NSCache<NSString, UIImage>()
     private var memoryWarning: NSObjectProtocol?
 
     private init() {
@@ -263,6 +319,8 @@ final class CullImageStore {
         large.totalCostLimit = CullImageCost.largeLimit
         reduced.countLimit = 4
         reduced.totalCostLimit = CullImageCost.reducedLimit
+        // Scrub previews: the budget is set for the burst on screen (`keepScrubPreviews`).
+        scrub.totalCostLimit = CullImageCost.scrubLimit
         peaking.countLimit = 6
         peaking.totalCostLimit = CullImageCost.peakingLimit
         // iOS asks for memory back: drop the big images and half the thumbnails. A view keeps the image it is
@@ -277,6 +335,7 @@ final class CullImageStore {
         large.removeAllObjects()
         peaking.removeAllObjects()
         reduced.removeAllObjects()
+        scrub.removeAllObjects()
         thumbnails.removeAllObjects()
     }
 }
@@ -289,6 +348,8 @@ enum CullImageCost {
     static let largeLimit = 240 * 1024 * 1024
     /// Four reduced neighbour copies (2048 px, about 17 MB each).
     static let reducedLimit = 80 * 1024 * 1024
+    /// Scrub previews before a burst sets its own budget (`BurstPreloadPlan.budgetBytes`, at most 128 MB).
+    static let scrubLimit = 32 * 1024 * 1024
     static let peakingLimit = 60 * 1024 * 1024
     static let thumbnailLimit = 120 * 1024 * 1024
 
